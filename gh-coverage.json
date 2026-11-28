@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-28 22:39 UTC",
+ "generatedAt": "2026-11-28 22:51 UTC",
  "counts": {
   "done": 789,
   "open": 43,
@@ -3535,13 +3535,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 6,
+   "parameterCount": 2,
    "coveredParameters": [
     "cutPlane",
-    "cutPlane.axisX",
-    "cutPlane.axisY",
-    "cutPlane.axisZ",
-    "cutPlane.basePoint",
     "elements"
    ],
    "missingParameters": [],
@@ -4443,14 +4439,11 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 6,
+   "parameterCount": 3,
    "coveredParameters": [
     "elementsGroup1",
     "elementsGroup2",
-    "settings",
-    "settings.performSurfaceCheck",
-    "settings.surfaceTolerance",
-    "settings.volumeTolerance"
+    "settings"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -5007,12 +5000,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementsWithURLReferences",
-    "elementsWithURLReferences.description",
-    "elementsWithURLReferences.elementId",
-    "elementsWithURLReferences.url"
+    "elementsWithURLReferences"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -8932,12 +8922,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 1,
    "coveredParameters": [
-    "splines",
-    "splines.coordinates",
-    "splines.elementId",
-    "splines.segmentIndex"
+    "splines"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -16851,11 +16838,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementsWithDetails",
-    "elementsWithDetails.details",
-    "elementsWithDetails.elementId"
+    "elementsWithDetails"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -16870,7 +16855,7 @@
    "reason": "",
    "components": [],
    "parameters": null,
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
@@ -20614,13 +20599,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 1,
    "coveredParameters": [
-    "loads",
-    "loads.customData",
-    "loads.edgeLoad",
-    "loads.pointLoad",
-    "loads.surfaceLoad"
+    "loads"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -20860,11 +20841,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementPairs",
-    "elementPairs.elementId1",
-    "elementPairs.elementId2"
+    "elementPairs"
    ],
    "missingParameters": [],
    "pullRequests": [],

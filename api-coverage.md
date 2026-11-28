@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 66 | 66 |  |  |  |  | 9 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 100 % | 1447 | 1441 | 6 |  |  |  | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-11-28 22:39 UTC.
+Archicad 25–30 DevKits; updated 2026-11-28 22:51 UTC.
 
 | | Status |
 |---|---|
@@ -1096,7 +1096,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Polygon_DisposeRegularizedPoly` – Deallocates handles in an @ref API_RegularizedPoly struct. <sub>(was `APIAny_DisposeRegularizedPolyID`)</sub>
 - ✅ `ACAPI_Polygon_InsertPolyNode` – Inserts a node into a polygon. <sub>(was `APIAny_InsertPolyNodeID`)</sub>
 - ✅ `ACAPI_Polygon_InsertSubPoly` – Inserts a whole subpolygon (hole) into a polygon. <sub>(was `APIAny_InsertSubPolyID`)</sub>
-- ✅ `ACAPI_Polygon_PolygonId2SurfaceType` – Converts a picture to another image format. <sub>(was `APIAny_PolygonId2SurfaceTypeID`)</sub> — [#3126](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3126 "Refine API schemas following Tapir 2.0.1: Geometry and analytical operations")
+- ✅ `ACAPI_Polygon_PolygonId2SurfaceType` – Converts a picture to another image format. <sub>(was `APIAny_PolygonId2SurfaceTypeID`)</sub>
 - ✅ `ACAPI_Polygon_RegularizePolygon` – Regularizes a polygon and returns the regularized polygons. <sub>(was `APIAny_RegularizePolygonID`)</sub>
 - ✅ `ACAPI_Polygon_RegularizePolyline` – Regularizes a polyline and returns the regularized polyline. <sub>(was `APIAny_RegularizePolylineID`)</sub>
 - ✅ `ACAPI_Polygon_TriangulatePoly` – Decomposes a polygon into triangles. <sub>(was `APIAny_TriangulatePolyID`)</sub>

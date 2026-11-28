@@ -34,7 +34,7 @@ Parameters of the 789 used commands: 🟢 718 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 1 |  |  |  |
 
-Updated 2026-11-28 22:39 UTC.
+Updated 2026-11-28 22:51 UTC.
 
 | | Status |
 |---|---|
@@ -207,7 +207,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `Get3DGeometryOfElements` 🟢 1/1 parameters – `Get3DGeometryOfElementsComponent`
 - ✅ `GetElementConnections` 🟢 1/1 parameters – `GetElementConnectionsComponent`
 - ✅ `GetBodyMaterialsOfElements` 🟢 1/1 parameters – `GetBodyMaterialsOfElementsComponent`
-- ✅ `GetCutPolygonsOfElements` 🟢 6/6 parameters – `GetCutPolygonsOfElementsComponent`
+- ✅ `GetCutPolygonsOfElements` 🟢 2/2 parameters – `GetCutPolygonsOfElementsComponent`
 - ✅ `GetElementAtCoordinate` 🟢 4/4 parameters – `GetElementAtCoordinateComponent`
 - ✅ `GetSkylightHolePolygons` 🟢 1/1 parameters – `GetSkylightHolePolygonsComponent`
 - ✅ `GetVisibleSkinStatus` 🟢 2/2 parameters – `GetVisibleSkinStatusComponent`
@@ -249,7 +249,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `UpdateZones` 🟢 4/4 parameters – `UpdateZonesComponent`
 - ✅ `SetZoneLabelingSettings` 🟢 2/2 parameters – `SetZoneLabelingSettingsComponent`
 - ✅ `GetZoneLabelingSettings` 🟢 0/0 parameters – `GetZoneLabelingSettingsComponent`
-- ✅ `GetCollisions` 🟢 6/6 parameters – `GetCollisionsComponent`
+- ✅ `GetCollisions` 🟢 3/3 parameters – `GetCollisionsComponent`
 - ✅ `HighlightElements` 🟢 4/4 parameters – `HighlightElementsComponent`
 - ✅ `MoveElements` 🟢 7/7 parameters – `MoveElementsComponent`
 - ✅ `AlignElements` 🟢 3/3 parameters – `AlignElementsComponent`
@@ -272,7 +272,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetMarkerParametersOfElements` 🟢 1/1 parameters – `GetMarkerParametersComponent`
 - ✅ `SetMarkerParametersOfElements` 🟢 6/6 parameters – `SetMarkerParametersComponent`
 - ✅ `GetURLReferencesOfElements` 🟢 1/1 parameters – `GetURLReferencesOfElementsComponent`
-- ✅ `SetURLReferencesOfElements` 🟢 4/4 parameters – `SetURLReferencesOfElementsComponent`
+- ✅ `SetURLReferencesOfElements` 🟢 1/1 parameters – `SetURLReferencesOfElementsComponent`
 - ✅ `ChangeLibraryPartOfElements` 🟢 8/8 parameters – `ChangeLibraryPartOfElementsComponent`
 - ✅ `GetCalculatedParametersOfCurtainWallSubElements` 🟢 1/1 parameters – `GetCalculatedParametersOfCurtainWallSubElementsComponent`
 - ✅ `GetHotspotsOfElements` 🟢 1/1 parameters – `GetHotspotsOfElementsComponent`
@@ -373,7 +373,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `RemoveElementNotificationClient` 🟢 2/2 parameters – `RemoveElementNotificationClientComponent`
 - ✅ `RegularizePolygons` 🟢 2/2 parameters – `RegularizePolygonsComponent`
 - ✅ `RegularizePolylines` 🟢 2/2 parameters – `RegularizePolylinesComponent`
-- ✅ `GetSplineMaxDistances` 🟢 4/4 parameters – `GetSplineMaxDistancesComponent`
+- ✅ `GetSplineMaxDistances` 🟢 1/1 parameters – `GetSplineMaxDistancesComponent`
 - ⬜ `GetProfileValuesOfElements`
 
 ## Element grouping Commands
@@ -727,7 +727,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateInteriorElevations` 🟢 1/1 parameters – `CreateInteriorElevationsComponent`
 - ✅ `CreateElevations` 🟠 7/8 parameters – `CreateElevationsComponent`<br><sub>no input: `elevationsData.details`</sub>
 - ✅ `GetSectionsAndElevationsDetails` 🟢 1/1 parameters – `GetSectionsAndElevationsDetailsComponent`
-- ✅ `SetSectionsAndElevationsDetails` 🟢 3/3 parameters – `SetSectionsAndElevationsDetailsComponent`
+- ✅ `SetSectionsAndElevationsDetails` 🟢 1/1 parameters – `SetSectionsAndElevationsDetailsComponent`
 - ⬜ `SetInteriorElevationsDetails`
 - ✅ `MoveNavigatorItem` 🟢 3/3 parameters – `CreateViewMapFolderComponent`, `MoveNavigatorItem`
 - ✅ `RenameNavigatorItem` 🟢 4/4 parameters – `RenameNavigatorItem`
@@ -923,7 +923,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateAnalyticalLinks` 🟢 1/1 parameters – `CreateAnalyticalLinksComponent`
 - ✅ `ConvertAnalyticalLinksToNonShortest` 🟢 2/2 parameters – `ConvertAnalyticalLinksToNonShortestComponent`
 - ✅ `GetAnalyticalLoads` 🟢 2/2 parameters – `GetAnalyticalLoadsComponent`
-- ✅ `CreateAnalyticalLoads` 🟢 5/5 parameters – `CreateAnalyticalLoadsComponent`
+- ✅ `CreateAnalyticalLoads` 🟢 1/1 parameters – `CreateAnalyticalLoadsComponent`
 - ✅ `CreateElementsFromAnalyticalMembers` 🟢 1/1 parameters – `CreateElementsFromAnalyticalMembersComponent`
 
 ## Solid Element Operation Commands
@@ -937,7 +937,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ⬜ `RemoveElementTrimDirection`
 - ✅ `GetElementTrims` 🟢 1/1 parameters – `GetElementTrimsComponent`
 - ✅ `MergeElements` 🟢 1/1 parameters – `MergeElementsComponent`
-- ✅ `UnmergeElements` 🟢 3/3 parameters – `UnmergeElementsComponent`
+- ✅ `UnmergeElements` 🟢 1/1 parameters – `UnmergeElementsComponent`
 - ✅ `GetMergedElements` 🟢 1/1 parameters – `GetMergedElementsComponent`
 
 ## Script UI Commands

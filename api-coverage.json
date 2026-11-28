@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-28 22:39 UTC",
+ "generatedAt": "2026-11-28 22:51 UTC",
  "versions": [
   25,
   26,
@@ -15044,12 +15044,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3126,
-     "title": "Refine API schemas following Tapir 2.0.1: Geometry and analytical operations"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
