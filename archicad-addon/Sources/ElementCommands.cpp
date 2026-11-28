@@ -11628,6 +11628,38 @@ static GSErrCode CalculateSolidBodyBounds (const API_Elem_Head& elemHead, API_Bo
     return NoError;
 }
 
+#ifdef ServerMainVers_2800
+// Widens bounds by the solid bodies of an external element (an MEP element) and of its subelements,
+// down to three levels: a routing element has no body of its own, its routing segments neither;
+// the rigid segments, elbows and transitions under them carry the 3D model. ACAPI_Element_CalcBounds
+// gives such elements only their plan box, at z 0.
+static void AccumulateExternalElementBounds (const API_Guid& elemGuid, API_Box3D& bounds, bool& foundSolidBody, int level = 0)
+{
+    API_Elem_Head elemHead = {};
+    elemHead.guid = elemGuid;
+    if (ACAPI_Element_GetHeader (&elemHead) == NoError) {
+        AccumulateSolidBodyBounds (elemHead, bounds, foundSolidBody);
+    }
+    if (level == 2) {
+        return;
+    }
+    std::vector<API_SubElement> subelements;
+    const GS::OnExit disposeSubelements ([&subelements] () {
+        for (API_SubElement& subelement : subelements) {
+            ACAPI_DisposeElemMemoHdls (&subelement.memo);
+        }
+    });
+    if (ACAPI_Element_GetMemo_ExternalHierarchical (elemGuid, subelements) != NoError) {
+        return;
+    }
+    for (const API_SubElement& subelement : subelements) {
+        if (subelement.subElem.header.guid != elemGuid) {
+            AccumulateExternalElementBounds (subelement.subElem.header.guid, bounds, foundSolidBody, level + 1);
+        }
+    }
+}
+#endif
+
 #ifdef ServerMainVers_2900
 static API_Coord3D TransformBodyVertex (const API_Tranmat& tranmat, double x, double y, double z);
 
@@ -11969,6 +12001,16 @@ GS::ObjectState Get3DBoundingBoxesCommand::Execute (const GS::ObjectState& param
 #ifdef ServerMainVers_2900
         } else if (typeID == API_OpeningID) {
             err = CalculateOpeningBounds (elemHead.guid, box3D);
+#endif
+#ifdef ServerMainVers_2800
+        } else if (typeID == API_ExternalElemID) {
+            InitializeEmptyBounds (box3D);
+            bool foundSolidBody = false;
+            AccumulateExternalElementBounds (elemHead.guid, box3D, foundSolidBody);
+            if (!foundSolidBody) {
+                // No solid body in the 3D model (e.g. filtered out of it): the plan box, as before.
+                err = ACAPI_Element_CalcBounds (&elemHead, &box3D);
+            }
 #endif
         } else {
             err = ACAPI_Element_CalcBounds (&elemHead, &box3D);
