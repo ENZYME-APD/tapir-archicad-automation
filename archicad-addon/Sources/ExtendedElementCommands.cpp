@@ -18246,7 +18246,7 @@ GS::Optional<GS::UniString> ModifyWallsCommand::GetInputParametersSchema () cons
                             "minimum": 0.0, "exclusiveMinimum": true,
                             "description": "Only takes effect on a Basic (homogeneous) wall - a Composite or Profile wall takes its thickness from the composite or profile attribute. Send structureType 'Basic' in the same call to switch such a wall first."
                         },
-                        "bottomOffset": { "type": "number" },
+                        "bottomOffset": { "type": "number", "description": "Base level of the wall relative to its home story level. Archicad keeps the wall's height when only the base moves, so on a wall whose top is linked to a story (relativeTopStory non-zero) the top moves with the base: the link stays, and topOffset changes by the same amount (bottomOffset -0.02 turns topOffset 0.78 into 0.76). To move only the base and keep the top where it is, send the wall's relativeTopStory and topOffset (as GetDetailsOfElements returns them) in the same item." },
                         "offset": { "type": "number", "description": "Reference line offset. Unavailable when the wall's referenceLineLocation is Center or CoreCenter after this item is applied (Archicad keeps 0 there): a non-zero value on such a wall fails the item instead of being dropped. 0 is accepted." },
                         "structureType": {
                             "$ref": "#/WallStructureType"
@@ -22742,7 +22742,7 @@ GS::Optional<GS::UniString> ModifyColumnsCommand::GetInputParametersSchema () co
                         "zCoordinate": { "type": "number", "description": "Absolute Z of the column's bottom. The home story is derived from it unless floorIndex is given; a Z below the lowest story stays on the lowest story with a negative bottomOffset." },
                         "floorIndex": { "type": "integer", "description": "Optional home story index (as returned by GetStories). With zCoordinate it pins the story the Z is resolved against; alone it only changes the home story (combine with bottomOffset to set the offset relative to it)." },
                         "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - see the note on relativeTopStory below." },
-                        "bottomOffset": { "type": "number" },
+                        "bottomOffset": { "type": "number", "description": "Base level of the column relative to its home story level (zCoordinate sets it too). Archicad keeps the column's height when only the base moves, so on a column whose top is linked to a story (relativeTopStory non-zero) the top moves with the base: the link stays, and topOffset changes by the same amount (bottomOffset -0.02 turns topOffset 0.78 into 0.76). To move only the base and keep the top where it is, send the column's relativeTopStory and topOffset (as GetDetailsOfElements returns them) in the same item." },
                         "axisRotationAngle": { "type": "number" },
                         "coreAnchor": { "$ref": "#/ColumnCoreAnchor" },
                         "isSlanted": { "type": "boolean" },
@@ -22750,7 +22750,7 @@ GS::Optional<GS::UniString> ModifyColumnsCommand::GetInputParametersSchema () co
                         "slantDirectionAngle": { "type": "number" },
                         "isFlipped": { "type": "boolean", "description": "Archicad does not apply isFlipped to a column (rectangular, circular, slanted or with a custom profile): the value stays as it is, and the item's result carries a warning whenever isFlipped is given." },
                         "wrapping": { "type": "boolean" },
-                        "topOffset": { "type": "number" },
+                        "topOffset": { "type": "number", "description": "Offset of the column's top from the level of the linked top story (negative is below it). Only has an effect when relativeTopStory is non-zero. See bottomOffset for how moving the base changes it." },
                         "relativeTopStory": { "type": "number", "description": "Non-zero links the column's top to another story instead of an explicit height - do not set together with 'height' in the same call, see the note on 'height' above." },
                         "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Cross section width of the column, the diameter of a round one. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
                         "depth": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Cross section depth (height) of the column. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the depth: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
