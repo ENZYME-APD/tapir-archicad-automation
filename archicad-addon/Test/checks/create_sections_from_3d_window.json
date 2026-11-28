@@ -1,0 +1,33 @@
+{
+  "title": "CreateSections works with the 3D window active (failed with APIERR_BADDATABASE unless a floor plan was active)",
+  "minTapir": "2.0.2",
+  "steps": [
+    {
+      "id": "3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "3DModel"}
+    },
+    {
+      "id": "a section from the 3D window",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          {"startCoordinate": {"x": 0.0, "y": -90.0}, "endCoordinate": {"x": 5.0, "y": -90.0}}
+        ]
+      },
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "created"}
+      ]
+    },
+    {
+      "id": "the 3D window stays the current one",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "currentWindowType", "eq": "3DModel"}
+      ]
+    }
+  ]
+}
