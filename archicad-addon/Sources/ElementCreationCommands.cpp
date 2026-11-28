@@ -6366,7 +6366,7 @@ GS::Optional<GS::UniString> CreateRailingsCommand::GetInputParametersSchema () c
                     },
                     "templateElementId": {
                         "$ref": "#/ElementId",
-                        "description": "Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite): its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, bottom offset, layer and home story. floorIndex, bottomOffset and height given here override them. The reference line of a railing cannot be changed through the Archicad API, so a railing is given a new reference line by creating it again with itself as templateElementId and deleting the old one."
+                        "description": "Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite): its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, bottom offset, layer, home story and renovation status. floorIndex, bottomOffset and height given here override them. The reference line of a railing cannot be changed through the Archicad API, so a railing is given a new reference line by creating it again with itself as templateElementId and deleting the old one."
                     },
                     "coordinates": {
                         "type": "array",
@@ -6461,11 +6461,15 @@ static GS::Optional<GS::ObjectState> ApplyRailingTemplate (const GS::ObjectState
         }
 
         // The new railing keeps the story link of the tool defaults (the template's would place it relative to the
-        // story it was created from), and takes the template's layer, bottom offset and home story.
+        // story it was created from), and takes the template's layer, bottom offset and home story. The renovation
+        // status is in the element header, which the tool defaults do not take over, so it is copied as well; without
+        // it the new railing got the renovation status of the tool defaults (#3146).
         element.railing.linkToSettings = previousDefaults.railing.linkToSettings;
         element.railing.bottomOffset = templ.railing.bottomOffset;
         element.header.layer = templ.header.layer;
         element.header.floorInd = templ.header.floorInd;
+        element.header.renovationStatus = templ.header.renovationStatus;
+        element.header.renovationFilterGuid = templ.header.renovationFilterGuid;
     }
     return {};
 }
@@ -6578,7 +6582,7 @@ GS::Optional<GS::UniString> CreateRailingsFromPolylineCommand::GetInputParameter
                     },
                     "templateElementId": {
                         "$ref": "#/ElementId",
-                        "description": "Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite), as in CreateRailings: its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, layer and home story. floorIndex and height given here override them. With itself as template, a railing is given a new 3D reference line by creating it again and deleting the old one."
+                        "description": "Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite), as in CreateRailings: its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, layer, home story and renovation status. floorIndex and height given here override them. With itself as template, a railing is given a new 3D reference line by creating it again and deleting the old one."
                     }
                 },
                 "additionalProperties": false,
@@ -6684,7 +6688,7 @@ GS::Optional<GS::UniString> CreateCurtainWallsCommand::GetInputParametersSchema 
                     },
                     "templateElementId": {
                         "$ref": "#/ElementId",
-                        "description": "Optional existing Curtain Wall whose settings the new curtain wall takes instead of the tool defaults (or the favorite): its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer and slant angle. The fields given here override them. With itself as template, a curtain wall is given a reference line with more or fewer segments by creating it again and deleting the old one (see RecreateCurtainWalls)."
+                        "description": "Optional existing Curtain Wall whose settings the new curtain wall takes instead of the tool defaults (or the favorite): its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer, renovation status and slant angle. The fields given here override them. With itself as template, a curtain wall is given a reference line with more or fewer segments by creating it again and deleting the old one (see RecreateCurtainWalls)."
                     },
                     "id": {
                         "type": "string",
@@ -7031,6 +7035,9 @@ static GS::Optional<GS::ObjectState> ApplyCurtainWallTemplate (const API_Guid& t
     element.curtainWall.height = templ.curtainWall.height;
     element.header.layer = templ.header.layer;
     element.header.floorInd = templ.header.floorInd;
+    // The renovation status is in the element header, which the tool defaults do not take over (#3146).
+    element.header.renovationStatus = templ.header.renovationStatus;
+    element.header.renovationFilterGuid = templ.header.renovationFilterGuid;
     element.curtainWall.planeMatrix = {};
     element.curtainWall.planeMatrix.tmx[0] = 1.0;
     element.curtainWall.planeMatrix.tmx[5] = 1.0;
