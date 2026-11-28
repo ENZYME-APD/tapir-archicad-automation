@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-28 21:52 UTC",
+ "generatedAt": "2026-11-28 22:16 UTC",
  "versions": [
   25,
   26,
@@ -6763,10 +6763,6 @@
      "title": "[3/5] Radial dimensions: prefix, text box and ModifyRadialDimensions"
     },
     {
-     "number": 3119,
-     "title": "Refine API schemas following Tapir 2.0.1: Properties, IFC and element data"
-    },
-    {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
     },
@@ -6828,10 +6824,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3119,
-     "title": "Refine API schemas following Tapir 2.0.1: Properties, IFC and element data"
-    },
     {
      "number": 2781,
      "title": "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"

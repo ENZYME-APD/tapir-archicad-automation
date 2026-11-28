@@ -34,7 +34,7 @@ Parameters of the 789 used commands: 🟢 718 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 1 |  |  |  |
 
-Updated 2026-11-28 21:52 UTC.
+Updated 2026-11-28 22:16 UTC.
 
 | | Status |
 |---|---|
@@ -171,7 +171,7 @@ A parameter counts as covered when the component's code names it (a static check
 
 ## Custom Data Commands
 
-- ✅ `SetElementUserData` 🟢 6/6 parameters – `SetElementUserDataComponent`
+- ✅ `SetElementUserData` 🟢 1/1 parameters – `SetElementUserDataComponent`
 - ✅ `GetElementUserData` 🟢 2/2 parameters – `GetElementUserDataComponent`
 
 ## Element Commands
@@ -244,8 +244,8 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetZoneReductions` 🟢 1/1 parameters – `GetZoneReductionsComponent`
 - ✅ `GetPropertyObjectsOfElements` 🟢 1/1 parameters – `GetPropertyObjectsOfElementsComponent`
 - ✅ `GetDescriptorsOfElements` 🟢 1/1 parameters – `GetDescriptorsOfElementsComponent`
-- ✅ `GetLinkedPropertyObjectsOfElements` 🟢 3/3 parameters – `GetLinkedPropertyObjectsOfElementsComponent`
-- ✅ `SetLinkedPropertyObjectsOfElements` 🟢 5/5 parameters – `SetLinkedPropertyObjectsOfElementsComponent`
+- ✅ `GetLinkedPropertyObjectsOfElements` 🟢 1/1 parameters – `GetLinkedPropertyObjectsOfElementsComponent`
+- ✅ `SetLinkedPropertyObjectsOfElements` 🟢 1/1 parameters – `SetLinkedPropertyObjectsOfElementsComponent`
 - ✅ `UpdateZones` 🟢 4/4 parameters – `UpdateZonesComponent`
 - ✅ `SetZoneLabelingSettings` 🟢 2/2 parameters – `SetZoneLabelingSettingsComponent`
 - ✅ `GetZoneLabelingSettings` 🟢 0/0 parameters – `GetZoneLabelingSettingsComponent`
@@ -453,7 +453,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetPropertyValuesOfElementDefaults` 🟢 2/2 parameters – `GetPropertyValuesOfElementDefaultsComponent`
 - ✅ `ModifyPropertyValueOfElements` 🟢 3/3 parameters – `ModifyPropertyValueOfElementsComponent`
 - ✅ `GetPropertyExpressionReferences` 🟢 1/1 parameters – `GetPropertyExpressionReferencesComponent`
-- ✅ `CheckPropertyValues` 🟢 3/3 parameters – `CheckPropertyValuesComponent`
+- ✅ `CheckPropertyValues` 🟢 1/1 parameters – `CheckPropertyValuesComponent`
 - ✅ `GetPropertyEditability` 🟢 4/4 parameters – `GetPropertyEditabilityComponent`
 - ✅ `GetPropertyAvailabilityOfDefaults` 🟢 2/2 parameters – `GetPropertyAvailabilityOfDefaultsComponent`
 - ✅ `MakePropertyAvailableForElements` 🟢 2/2 parameters – `MakePropertyAvailableForElementsComponent`
@@ -479,7 +479,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `UpdateClassificationItems` 🟢 1/1 parameters – `UpdateClassificationItemsComponent`
 - ✅ `GetClassificationItemParents` 🟢 1/1 parameters – `GetClassificationItemParentsComponent`
 - ✅ `ImportClassificationsXml` 🟢 3/3 parameters – `ImportClassificationsXmlComponent`
-- ✅ `GetClassificationItemVisibility` 🟢 5/5 parameters – `GetClassificationItemVisibilityComponent`
+- ✅ `GetClassificationItemVisibility` 🟢 2/2 parameters – `GetClassificationItemVisibilityComponent`
 
 ## Attribute Commands
 
@@ -832,7 +832,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `RequestProjectData` 🟢 2/2 parameters – `RequestProjectDataComponent`
 - ✅ `GrantProjectData` 🟢 2/2 parameters – `GrantProjectDataComponent`
 - ✅ `GetModulData` 🟢 2/2 parameters – `GetModulDataComponent`
-- ✅ `StoreModulData` 🟢 4/4 parameters – `StoreModulDataComponent`
+- ✅ `StoreModulData` 🟢 1/1 parameters – `StoreModulDataComponent`
 - ✅ `DeleteModulData` 🟢 1/1 parameters – `DeleteModulDataComponent`
 
 ## MEP Commands
@@ -876,7 +876,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `ModifyElectricalCircuits` 🟢 1/1 parameters – `ModifyElectricalCircuitsComponent`
 - ✅ `ModifyElectricalDevices` 🟢 1/1 parameters – `ModifyElectricalDevicesComponent`
 - ✅ `ConnectToElectricalCircuits` 🟢 1/1 parameters – `ConnectToElectricalCircuitsComponent`
-- ✅ `ModifyElectricalProjectSettings` 🟢 10/10 parameters – `ModifyElectricalProjectSettingsComponent`
+- ✅ `ModifyElectricalProjectSettings` 🟢 7/7 parameters – `ModifyElectricalProjectSettingsComponent`
 - ✅ `GetMEPElementDetails` 🟢 1/1 parameters – `GetMEPElementDetailsComponent`
 
 ## MEP Commands (extended)

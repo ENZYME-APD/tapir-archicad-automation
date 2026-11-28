@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-28 21:52 UTC",
+ "generatedAt": "2026-11-28 22:16 UTC",
  "counts": {
   "done": 789,
   "open": 43,
@@ -2537,14 +2537,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 6,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementUserData",
-    "elementUserData.elementId",
-    "elementUserData.keysToDelete",
-    "elementUserData.userData",
-    "elementUserData.userData.key",
-    "elementUserData.userData.value"
+    "elementUserData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -3322,7 +3317,7 @@
    "reason": "",
    "components": [],
    "parameters": null,
-   "parameterCount": 5,
+   "parameterCount": 3,
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
@@ -3944,7 +3939,7 @@
    "reason": "",
    "components": [],
    "parameters": null,
-   "parameterCount": 4,
+   "parameterCount": 2,
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
@@ -3974,7 +3969,7 @@
    "reason": "",
    "components": [],
    "parameters": null,
-   "parameterCount": 4,
+   "parameterCount": 2,
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
@@ -4352,11 +4347,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elements",
-    "elements.elementId",
-    "elements.elementType"
+    "elements"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -4376,13 +4369,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementsWithLinkedPropertyObjects",
-    "elementsWithLinkedPropertyObjects.elementId",
-    "elementsWithLinkedPropertyObjects.elementType",
-    "elementsWithLinkedPropertyObjects.individualLibraryPartIndex",
-    "elementsWithLinkedPropertyObjects.linkByCriteria"
+    "elementsWithLinkedPropertyObjects"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -10712,11 +10701,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "propertyValues",
-    "propertyValues.propertyId",
-    "propertyValues.propertyValue"
+    "propertyValues"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -11232,13 +11219,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 2,
    "coveredParameters": [
     "classificationItemIds",
-    "targets",
-    "targets.attributeId",
-    "targets.elementId",
-    "targets.elementType"
+    "targets"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -18869,12 +18853,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 1,
    "coveredParameters": [
-    "modulData",
-    "modulData.content",
-    "modulData.dataVersion",
-    "modulData.name"
+    "modulData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -19066,7 +19047,7 @@
    "reason": "",
    "components": [],
    "parameters": null,
-   "parameterCount": 5,
+   "parameterCount": 1,
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
@@ -19774,17 +19755,14 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 10,
+   "parameterCount": 7,
    "coveredParameters": [
     "clearLoadClassifications",
     "clearWiringTypes",
     "loadClassificationsToAdd",
-    "loadClassificationsToAdd.demandFactor",
     "loadClassificationsToRemove",
     "voltage",
     "wiringTypesToAdd",
-    "wiringTypesToAdd.crossSectionalArea",
-    "wiringTypesToAdd.name",
     "wiringTypesToRemove"
    ],
    "missingParameters": [],
