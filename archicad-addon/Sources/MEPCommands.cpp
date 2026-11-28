@@ -3320,6 +3320,60 @@ GS::ObjectState ModifyMEPPortsCommand::Execute (const GS::ObjectState& parameter
 #endif
 }
 
+#ifdef ServerMainVers_2800
+
+// The largest distance between the end nodes of two routes that ConnectMEPElements closes before
+// connecting them. Coordinates are read back rounded (Archicad's JSON output keeps 9 decimals), so a
+// route started at an end node copied from GetMEPRoutingElements misses that end by up to about 1e-9 m.
+static constexpr double RouteEndSnapTolerance = 1e-6;
+
+// Moves an end node of the 'connectToId' route exactly onto an end node of the routing element when
+// the two are closer than RouteEndSnapTolerance but not equal. ConnectLogically needs them equal:
+// with the ends a rounding error apart it split the routing element at its end into a route of zero
+// length and added a tee whose ports were off both routes, instead of merging the two routes, and
+// the rigid segments of both were then drawn away from their nodes (Archicad 29). Returns whether a
+// node was moved.
+static bool SnapRouteEndOntoRouteEnd (RoutingElement& routingElement, const API_Guid& connectToGuid)
+{
+    ACAPI::Result<RoutingElement> connectTo = RoutingElement::Get (Adapter::UniqueID (connectToGuid));
+    if (connectTo.IsErr ()) {
+        return false;
+    }
+    const auto endNodeIds = [] (RoutingElement& route) {
+        const std::vector<ACAPI::MEP::UniqueID> nodeIds = route.GetRoutingNodeIds ();
+        return nodeIds.empty () ? std::vector<ACAPI::MEP::UniqueID> {} : std::vector<ACAPI::MEP::UniqueID> { nodeIds.front (), nodeIds.back () };
+    };
+
+    std::vector<API_Coord3D> routeEnds;
+    for (const ACAPI::MEP::UniqueID& nodeId : endNodeIds (routingElement)) {
+        ACAPI::Result<RoutingNode> node = RoutingNode::Get (nodeId);
+        if (node.IsOk ()) {
+            routeEnds.push_back (node->GetPosition ());
+        }
+    }
+    for (const ACAPI::MEP::UniqueID& nodeId : endNodeIds (*connectTo)) {
+        ACAPI::Result<RoutingNode> node = RoutingNode::Get (nodeId);
+        if (node.IsErr ()) {
+            continue;
+        }
+        const API_Coord3D position = node->GetPosition ();
+        for (const API_Coord3D& routeEnd : routeEnds) {
+            const double dx = routeEnd.x - position.x;
+            const double dy = routeEnd.y - position.y;
+            const double dz = routeEnd.z - position.z;
+            const double distance = std::sqrt (dx * dx + dy * dy + dz * dz);
+            if (distance > 0.0 && distance <= RouteEndSnapTolerance) {
+                return node->Modify ([&] (RoutingNode::Modifier& modifier) {
+                    modifier.SetPosition (routeEnd);
+                }, "Connect MEP Elements").IsOk ();
+            }
+        }
+    }
+    return false;
+}
+
+#endif
+
 #ifdef ServerMainVers_2700
 
 // Says which condition of ConnectLogically/Connect the two elements break, as far as it can be told without modifying them.
@@ -3427,23 +3481,38 @@ GS::ObjectState ConnectMEPElementsCommand::Execute (const GS::ObjectState& param
         changeReporter.Add (GetGuidFromObjectState (*routingElementId));
         changeReporter.Add (GetGuidFromObjectState (*connectToId));
 
+        // The snap and the connection are one undo step.
         std::optional<RouteConnectionResult> connectionResult;
         std::optional<ACAPI::Error> connectionError;
-        ACAPI::Result<void> modifyResult = routingElement->Modify ([&](RoutingElement::Modifier& modifier) {
-            ACAPI::Result<RouteConnectionResult> result = modifier.ConnectLogically (Adapter::UniqueID (GetGuidFromObjectState (*connectToId)));
-            if (result.IsOk ()) {
-                connectionResult = result.Unwrap ();
-            } else {
-                connectionError = result.UnwrapErr ();
+        GSErrCode modifyError = NoError;
+        ACAPI_CallUndoableCommand ("Connect MEP Elements", [&] () -> GSErrCode {
+            SnapRouteEndOntoRouteEnd (*routingElement, GetGuidFromObjectState (*connectToId));
+            // Read again: a snapped node changed the routes.
+            ACAPI::Result<RoutingElement> route = RoutingElement::Get (Adapter::UniqueID (GetGuidFromObjectState (*routingElementId)));
+            if (route.IsErr ()) {
+                modifyError = route.UnwrapErr ().kind;
+                return NoError;
             }
-        }, "Connect MEP Elements");
+            ACAPI::Result<void> modifyResult = route->Modify ([&](RoutingElement::Modifier& modifier) {
+                ACAPI::Result<RouteConnectionResult> result = modifier.ConnectLogically (Adapter::UniqueID (GetGuidFromObjectState (*connectToId)));
+                if (result.IsOk ()) {
+                    connectionResult = result.Unwrap ();
+                } else {
+                    connectionError = result.UnwrapErr ();
+                }
+            }, "Connect MEP Elements");
+            if (modifyResult.IsErr ()) {
+                modifyError = modifyResult.UnwrapErr ().kind;
+            }
+            return NoError;
+        });
 
         if (connectionError.has_value ()) {
             connectionResults (CreateErrorResponse (connectionError->kind, GetMEPConnectionFailureMessage (routingElement, GetGuidFromObjectState (*connectToId), *connectionError)));
             continue;
         }
-        if (modifyResult.IsErr () || !connectionResult.has_value ()) {
-            connectionResults (CreateErrorResponse (modifyResult.IsErr () ? modifyResult.UnwrapErr ().kind : APIERR_GENERAL, "Failed to connect the elements."));
+        if (modifyError != NoError || !connectionResult.has_value ()) {
+            connectionResults (CreateErrorResponse (modifyError != NoError ? modifyError : APIERR_GENERAL, "Failed to connect the elements."));
             continue;
         }
 
