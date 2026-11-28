@@ -23333,6 +23333,10 @@
                 "items": {
                     "$ref": "#/Coordinate3D"
                 }
+            },
+            "floorIndex": {
+                "type": "integer",
+                "description": "New home story index (as returned by GetStories) of the routing element and all its parts. The nodes stay where they are (after nodePositions, when both are given): only the story the route belongs to and its offset from it change. A story that does not exist fails the item, and nothing is changed."
             }
         },
         "additionalProperties": false,
