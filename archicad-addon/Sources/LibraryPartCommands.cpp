@@ -361,11 +361,11 @@ GS::ObjectState GetLibraryPartPicturesCommand::Execute (const GS::ObjectState& p
         const auto AddPicturesOrError = [&] (const auto& pictures, const char* key, const char* errorKey, const GS::UniString& what) {
             if (pictures.IsErr ()) {
                 const GS::UniString errorText (pictures.UnwrapErr ().text.c_str ());
-                response.Add (errorKey, "Failed to get the " + what + " of the library part '" + name + "'" + (errorText.IsEmpty () ? GS::UniString () : " (" + errorText + ")") + ".");
+                response.Add (errorKey, GS::UniString ("Failed to get the " + what + " of the library part '" + name + "'" + (errorText.IsEmpty () ? GS::UniString () : GS::UniString (" (" + errorText + ")")) + "."));
                 return;
             }
             if (!AddPictureList (response, key, pictures.Unwrap ())) {
-                response.Add (errorKey, "Failed to encode one of the " + what + " of the library part '" + name + "'.");
+                response.Add (errorKey, GS::UniString ("Failed to encode one of the " + what + " of the library part '" + name + "'."));
             }
         };
 
