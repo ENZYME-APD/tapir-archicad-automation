@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-28 22:16 UTC",
+ "generatedAt": "2026-11-28 22:39 UTC",
  "counts": {
   "done": 789,
   "open": 43,
@@ -685,7 +685,7 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 11,
+   "parameterCount": 9,
    "coveredParameters": [
     "coordinate",
     "disabled",
@@ -695,8 +695,6 @@
     "offset",
     "redrawCountLimit",
     "screenPoint",
-    "screenPoint.h",
-    "screenPoint.v",
     "timeoutMilliseconds"
    ],
    "missingParameters": [],
@@ -1056,11 +1054,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "projectInfoFields",
-    "projectInfoFields.name",
-    "projectInfoFields.projectInfoFieldId"
+    "projectInfoFields"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -1080,12 +1076,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 1,
    "coveredParameters": [
-    "projectInfoFields",
-    "projectInfoFields.beforeProjectInfoFieldId",
-    "projectInfoFields.projectInfoFieldId",
-    "projectInfoFields.projectInfoGroupId"
+    "projectInfoFields"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -1534,10 +1527,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 2,
+   "parameterCount": 1,
    "coveredParameters": [
-    "hotlinkNodes",
-    "hotlinkNodes.hotlinkNodeId"
+    "hotlinkNodes"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -1562,11 +1554,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "hotlinkNodes",
-    "hotlinkNodes.hotlinkNodeId",
-    "hotlinkNodes.sourceLocation"
+    "hotlinkNodes"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -1586,10 +1576,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 2,
+   "parameterCount": 1,
    "coveredParameters": [
-    "hotlinkNodes",
-    "hotlinkNodes.hotlinkNodeId"
+    "hotlinkNodes"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -1609,10 +1598,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 2,
+   "parameterCount": 1,
    "coveredParameters": [
-    "hotlinkNodes",
-    "hotlinkNodes.hotlinkNodeId"
+    "hotlinkNodes"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -2512,12 +2500,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 2,
    "coveredParameters": [
     "maxCloseMatches",
-    "names",
-    "names.kind",
-    "names.name"
+    "names"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -2684,10 +2670,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 2,
    "coveredParameters": [
     "stateId",
-    "stateId.guid",
     "toStateId"
    ],
    "missingParameters": [],
@@ -2708,10 +2693,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 2,
+   "parameterCount": 1,
    "coveredParameters": [
-    "stateId",
-    "stateId.guid"
+    "stateId"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -9140,11 +9124,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementSets",
-    "elementSets.elementSetId",
-    "elementSets.elementSetId.guid"
+    "elementSets"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -9275,12 +9257,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 2,
    "coveredParameters": [
     "dryRun",
-    "elementSets",
-    "elementSets.elementSetId",
-    "elementSets.elementSetId.guid"
+    "elementSets"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -9766,11 +9746,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 2,
    "coveredParameters": [
     "favoriteName",
-    "source",
-    "source.toolDefault"
+    "source"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -11542,12 +11521,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 6,
+   "parameterCount": 4,
    "coveredParameters": [
     "attributeType",
     "attributes",
-    "attributes.attributeId",
-    "attributes.newIndex",
     "dryRun",
     "maxPlaceholders"
    ],
@@ -11569,12 +11546,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 3,
    "coveredParameters": [
     "attributeType",
     "attributes",
-    "attributes.attributeId",
-    "attributes.replacementAttributeId",
     "dryRun"
    ],
    "missingParameters": [],
@@ -12227,11 +12202,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "attributes",
-    "attributes.attributeId",
-    "attributes.newName"
+    "attributes"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -15338,7 +15311,7 @@
    "reason": "",
    "components": [],
    "parameters": null,
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
@@ -17105,10 +17078,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 2,
+   "parameterCount": 1,
    "coveredParameters": [
-    "viewpointId",
-    "viewpointId.guid"
+    "viewpointId"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -17128,11 +17100,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "viewpointIds",
-    "viewpointIds.viewpointId",
-    "viewpointIds.viewpointId.guid"
+    "viewpointIds"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -17152,7 +17122,7 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 8,
+   "parameterCount": 7,
    "coveredParameters": [
     "viewpoints",
     "viewpoints.data",
@@ -17160,7 +17130,6 @@
     "viewpoints.displayName",
     "viewpoints.itemType",
     "viewpoints.parentViewpointId",
-    "viewpoints.parentViewpointId.guid",
     "viewpoints.viewSettingsFlags"
    ],
    "missingParameters": [],
@@ -17597,13 +17566,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 8,
+   "parameterCount": 5,
    "coveredParameters": [
     "revisionIssues",
     "revisionIssues.customSchemeData",
-    "revisionIssues.customSchemeData.customSchemeKey",
-    "revisionIssues.customSchemeData.customSchemeName",
-    "revisionIssues.customSchemeData.customSchemeValue",
     "revisionIssues.description",
     "revisionIssues.id",
     "revisionIssues.revisionIssueId"
@@ -17954,11 +17920,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "designOptionsToActivate",
-    "designOptionsToActivate.designOptionCombinationId",
-    "designOptionsToActivate.designOptionId"
+    "designOptionsToActivate"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -18048,12 +18012,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 1,
    "coveredParameters": [
-    "designOptions",
-    "designOptions.designOptionId",
-    "designOptions.id",
-    "designOptions.name"
+    "designOptions"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -18073,11 +18034,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "designOptionSets",
-    "designOptionSets.designOptionSetId",
-    "designOptionSets.name"
+    "designOptionSets"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -18097,11 +18056,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "designOptionCombinations",
-    "designOptionCombinations.designOptionCombinationId",
-    "designOptionCombinations.name"
+    "designOptionCombinations"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -18187,11 +18144,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "hotlinks",
-    "hotlinks.elementId",
-    "hotlinks.hotlinkNodeId"
+    "hotlinks"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -18211,15 +18166,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 7,
+   "parameterCount": 1,
    "coveredParameters": [
-    "hotlinkInstances",
-    "hotlinkInstances.activeDesignOptionCombination",
-    "hotlinkInstances.activeDesignOptions",
-    "hotlinkInstances.activeDesignOptions.designOptionName",
-    "hotlinkInstances.activeDesignOptions.setName",
-    "hotlinkInstances.elementId",
-    "hotlinkInstances.filterMode"
+    "hotlinkInstances"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -18276,11 +18225,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "designOptionSets",
-    "designOptionSets.beforeDesignOptionSetId",
-    "designOptionSets.designOptionSetId"
+    "designOptionSets"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -18300,11 +18247,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "designOptions",
-    "designOptions.beforeDesignOptionId",
-    "designOptions.designOptionId"
+    "designOptions"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -18415,10 +18360,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 2,
+   "parameterCount": 1,
    "coveredParameters": [
-    "hotlinkNodes",
-    "hotlinkNodes.hotlinkNodeId"
+    "hotlinkNodes"
    ],
    "missingParameters": [],
    "pullRequests": [],

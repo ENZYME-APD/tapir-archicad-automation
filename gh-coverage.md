@@ -34,7 +34,7 @@ Parameters of the 789 used commands: 🟢 718 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 1 |  |  |  |
 
-Updated 2026-11-28 22:16 UTC.
+Updated 2026-11-28 22:39 UTC.
 
 | | Status |
 |---|---|
@@ -83,7 +83,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `DeleteGhostRecords` 🟢 1/1 parameters – `DeleteGhostRecordsComponent`
 - ✅ `GetUserGSID` 🟢 0/0 parameters – `GetUserGSIDComponent`
 - ✅ `ShowAlert` 🟢 7/7 parameters – `ShowAlertComponent`
-- ✅ `ShowNotificationBubble` 🟢 11/11 parameters – `ShowNotificationBubbleComponent`
+- ✅ `ShowNotificationBubble` 🟢 9/9 parameters – `ShowNotificationBubbleComponent`
 - ✅ `GetSpecialFolders` 🟢 1/1 parameters – `GetSpecialFoldersComponent`
 - ✅ `GetEditModeState` 🟢 0/0 parameters – `GetEditModeStateComponent`
 - ✅ `GetArchicadVisibility` 🟢 0/0 parameters – `GetArchicadVisibilityComponent`
@@ -103,8 +103,8 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `SetProjectInfoField` 🟢 2/2 parameters – `SetProjectInfoFieldsComponent`
 - ✅ `CreateProjectInfoFields` 🟢 1/1 parameters – `CreateProjectInfoFieldsComponent`
 - ✅ `DeleteProjectInfoFields` 🟢 2/2 parameters – `DeleteProjectInfoFieldsComponent`
-- ✅ `RenameProjectInfoFields` 🟢 3/3 parameters – `RenameProjectInfoFieldsComponent`
-- ✅ `MoveProjectInfoFields` 🟢 4/4 parameters – `MoveProjectInfoFieldsComponent`
+- ✅ `RenameProjectInfoFields` 🟢 1/1 parameters – `RenameProjectInfoFieldsComponent`
+- ✅ `MoveProjectInfoFields` 🟢 1/1 parameters – `MoveProjectInfoFieldsComponent`
 - ✅ `GetProjectInfoGroups` 🟢 0/0 parameters – `GetProjectInfoGroupsComponent`
 - ✅ `CreateProjectInfoGroups` 🟢 2/2 parameters – `CreateProjectInfoGroupsComponent`
 - ✅ `RenameProjectInfoGroups` 🟢 1/1 parameters – `RenameProjectInfoGroupsComponent`
@@ -125,10 +125,10 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateHotlinkNodes` 🟢 5/5 parameters – `CreateHotlinkNodesComponent`
 - ✅ `CreateHotlinkInstances` 🟢 1/1 parameters – `CreateHotlinkInstancesComponent`
 - ✅ `ChangeHotlinkInstances` 🟢 1/1 parameters – `ChangeHotlinkInstancesComponent`
-- ✅ `UpdateHotlinks` 🟢 2/2 parameters – `UpdateHotlinksComponent` — [#2193](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2193 "Long-running commands: progress reporting and cancel")
-- ✅ `ChangeHotlinkNodes` 🟢 3/3 parameters – `ChangeHotlinkNodesComponent`
-- ✅ `BreakHotlinkNodes` 🟢 2/2 parameters – `BreakHotlinkNodesComponent`
-- ✅ `DeleteHotlinkNodes` 🟢 2/2 parameters – `DeleteHotlinkNodesComponent`
+- ✅ `UpdateHotlinks` 🟢 1/1 parameters – `UpdateHotlinksComponent` — [#2193](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2193 "Long-running commands: progress reporting and cancel")
+- ✅ `ChangeHotlinkNodes` 🟢 1/1 parameters – `ChangeHotlinkNodesComponent`
+- ✅ `BreakHotlinkNodes` 🟢 1/1 parameters – `BreakHotlinkNodesComponent`
+- ✅ `DeleteHotlinkNodes` 🟢 1/1 parameters – `DeleteHotlinkNodesComponent`
 - ⬜ `MergeFile`
 - ✅ `GetHotlinkOwnersOfElements` 🟢 1/1 parameters – `GetHotlinkOwnersOfElementsComponent`
 - ✅ `GetHotlinkProxyElementTable` 🟢 1/1 parameters – `GetHotlinkProxyElementTableComponent`
@@ -167,7 +167,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `RebuildView` 🟢 1/1 parameters – `RebuildViewComponent`
 - ✅ `GetAutoIntersect` 🟢 0/0 parameters – `GetAutoIntersectComponent`
 - ✅ `SetAutoIntersect` 🟢 1/1 parameters – `SetAutoIntersectComponent`
-- ✅ `ResolveNames` 🟢 4/4 parameters – `ResolveNamesComponent`
+- ✅ `ResolveNames` 🟢 2/2 parameters – `ResolveNamesComponent`
 
 ## Custom Data Commands
 
@@ -180,8 +180,8 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetElementsByType` 🟢 3/3 parameters – `GetElementsByTypeComponent` — [#2193](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2193 "Long-running commands: progress reporting and cancel")
 - ✅ `GetAllElements` 🟢 2/2 parameters – `ElementMetadata`, `GetAllElementsComponent`
 - ✅ `CaptureElementState` 🟢 1/1 parameters – `CaptureElementStateComponent`
-- ✅ `GetElementChangesSince` 🟢 3/3 parameters – `GetElementChangesSinceComponent`
-- ✅ `ReleaseElementState` 🟢 2/2 parameters – `ReleaseElementStateComponent`
+- ✅ `GetElementChangesSince` 🟢 2/2 parameters – `GetElementChangesSinceComponent`
+- ✅ `ReleaseElementState` 🟢 1/1 parameters – `ReleaseElementStateComponent`
 - ✅ `GetElementTypeNames` 🟢 1/1 parameters – `GetElementTypeNamesComponent`
 - ✅ `GetElementsInCreationOrder` 🟢 1/1 parameters – `GetElementsInCreationOrderComponent`
 - ✅ `ChangeSelectionOfElements` 🟢 2/2 parameters – `ChangeSelectionComponent`
@@ -385,13 +385,13 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetMainGroups` 🟢 1/1 parameters – `GetMainGroupsComponent`
 - ✅ `GetAllElementsOfGroups` 🟢 1/1 parameters – `GetAllElementsOfGroupsComponent`
 - ✅ `GetAutoGroupMode` 🟢 0/0 parameters – `GetAutoGroupModeComponent`
-- ✅ `GetElementSetData` 🟢 3/3 parameters – `GetElementSetDataComponent`
+- ✅ `GetElementSetData` 🟢 1/1 parameters – `GetElementSetDataComponent`
 - ✅ `GetUserDataOfGroups` 🟢 1/1 parameters – `GetUserDataOfGroupsComponent`
 - ✅ `SetUserDataOfGroups` 🟢 3/3 parameters – `SetUserDataOfGroupsComponent`
 - ✅ `GetSuspendGroupsMode` 🟢 0/0 parameters – `GetSuspendGroupsModeComponent`
 - ✅ `SetSuspendGroupsMode` 🟢 1/1 parameters – `SetSuspendGroupsModeComponent`
 - ✅ `CreateElementSets` 🟢 2/2 parameters – `CreateElementSetsComponent`
-- ✅ `DeleteElementSets` 🟢 4/4 parameters – `DeleteElementSetsComponent`
+- ✅ `DeleteElementSets` 🟢 2/2 parameters – `DeleteElementSetsComponent`
 - ✅ `GetElementSetsOfElements` 🟢 1/1 parameters – `GetElementSetsOfElementsComponent`
 
 ## Favorites Commands
@@ -415,7 +415,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `DeleteFavoriteFolder` 🟢 2/2 parameters – `DeleteFavoriteFolderComponent`
 - ✅ `GetFavoriteSettings` 🟢 1/1 parameters – `GetFavoriteSettingsComponent`
 - ✅ `CreateFavorite` 🟢 4/4 parameters – `CreateFavoriteComponent`
-- ✅ `ChangeFavorite` 🟢 3/3 parameters – `ChangeFavoriteComponent`
+- ✅ `ChangeFavorite` 🟢 2/2 parameters – `ChangeFavoriteComponent`
 - ✅ `ApplyFavoriteToToolDefault` 🟢 1/1 parameters – `ApplyFavoriteToToolDefaultComponent`
 - ✅ `MoveFavoriteFolder` 🟢 2/2 parameters – `MoveFavoriteFolderComponent`
 - ✅ `GetFavoriteContents` 🟢 1/1 parameters – `GetFavoriteContentsComponent`
@@ -496,8 +496,8 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `RenameAttributeFolders` 🟢 1/1 parameters – `RenameAttributeFoldersComponent`
 - ✅ `MoveAttributesAndFolders` 🟢 3/3 parameters – `MoveAttributesAndFoldersComponent`
 - ✅ `ReindexLayers` 🟢 5/5 parameters – `ReindexLayersComponent`
-- ✅ `ReindexAttributes` 🟢 6/6 parameters – `ReindexAttributesComponent`
-- ✅ `DeleteAndReplaceAttributes` 🟢 5/5 parameters – `DeleteAndReplaceAttributesComponent`
+- ✅ `ReindexAttributes` 🟢 4/4 parameters – `ReindexAttributesComponent`
+- ✅ `DeleteAndReplaceAttributes` 🟢 3/3 parameters – `DeleteAndReplaceAttributesComponent`
 - ✅ `GetUnusedAttributes` 🟢 1/1 parameters – `GetUnusedAttributesComponent`
 - ✅ `GetMissingAttributes` 🟢 2/2 parameters – `GetMissingAttributesComponent`
 - ✅ `CreateLayers` 🟢 9/9 parameters – `CreateLayersComponent`, `SetLayersComponent`
@@ -518,7 +518,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `ActivateLayerCombination` 🟢 1/1 parameters – `ActivateLayerCombinationComponent`
 - ✅ `GetLayerOfElementDefaults` 🟢 1/1 parameters – `GetLayerOfElementDefaultsComponent`
 - ✅ `SetLayerOfElementDefaults` 🟢 3/3 parameters – `SetLayerOfElementDefaultsComponent`
-- ✅ `RenameAttributes` 🟢 3/3 parameters – `RenameAttributesComponent`
+- ✅ `RenameAttributes` 🟢 1/1 parameters – `RenameAttributesComponent`
 - ⬜ `DuplicateAttributes`
 - ⬜ `ModifyLayers`
 - ✅ `GetLines` 🟢 2/2 parameters – `GetLinesComponent`
@@ -737,9 +737,9 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetNavigatorParentItems` 🟢 1/1 parameters – `CreateViewMapFolderComponent`, `GetNavigatorParentItemsComponent`
 - ✅ `SetMasterLayoutContext` 🟢 1/1 parameters – `SetMasterLayoutContextComponent`
 - ✅ `GetAddOnViewpointRoots` 🟢 0/0 parameters – `GetAddOnViewpointRootsComponent`
-- ✅ `GetAddOnViewpointChildren` 🟢 2/2 parameters – `GetAddOnViewpointChildrenComponent`
-- ✅ `GetAddOnViewpoints` 🟢 3/3 parameters – `GetAddOnViewpointsComponent`
-- ✅ `CreateAddOnViewpoints` 🟢 8/8 parameters – `CreateAddOnViewpointsComponent`
+- ✅ `GetAddOnViewpointChildren` 🟢 1/1 parameters – `GetAddOnViewpointChildrenComponent`
+- ✅ `GetAddOnViewpoints` 🟢 1/1 parameters – `GetAddOnViewpointsComponent`
+- ✅ `CreateAddOnViewpoints` 🟢 7/7 parameters – `CreateAddOnViewpointsComponent`
 - ✅ `ChangeAddOnViewpoints` 🟢 1/1 parameters – `ChangeAddOnViewpointsComponent`
 - ✅ `ReorderNavigatorItems` 🟢 2/2 parameters – `ReorderNavigatorItemsComponent`
 
@@ -767,7 +767,7 @@ A parameter counts as covered when the component's code names it (a static check
 ## Revision Management Commands
 
 - ✅ `GetRevisionIssues` 🟢 0/0 parameters – `GetRevisionIssuesComponent`
-- ✅ `ModifyRevisionIssues` 🟢 8/8 parameters – `ModifyRevisionIssuesComponent`
+- ✅ `ModifyRevisionIssues` 🟢 5/5 parameters – `ModifyRevisionIssuesComponent`
 - ✅ `GetRevisionChanges` 🟢 0/0 parameters – `GetRevisionChangesComponent`
 - ✅ `GetRevisionChangeCustomScheme` 🟢 0/0 parameters – `GetRevisionChangeCustomSchemeComponent`
 - ✅ `GetDocumentRevisions` 🟢 0/0 parameters – `GetDocumentRevisionsComponent`
@@ -787,27 +787,27 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateDesignOptions` 🟢 1/1 parameters – `CreateDesignOptionsComponent`
 - ✅ `CreateDesignOptionCombinations` 🟢 1/1 parameters – `CreateDesignOptionCombinationsComponent`
 - ✅ `SetActiveDesignOptionsInCombinations` 🟢 3/3 parameters – `SetActiveDesignOptionsInCombinationsComponent`
-- ✅ `ActivateDesignOptionsInCombinations` 🟢 3/3 parameters – `ActivateDesignOptionsInCombinationsComponent`
+- ✅ `ActivateDesignOptionsInCombinations` 🟢 1/1 parameters – `ActivateDesignOptionsInCombinationsComponent`
 - ✅ `DeactivateDesignOptionsInCombinations` 🟢 1/1 parameters – `DeactivateDesignOptionsInCombinationsComponent`
 - ✅ `MoveElementsToDesignOptions` 🟢 3/3 parameters – `MoveElementsToDesignOptionsComponent`
 - ✅ `MoveDesignOptionsToAnotherSet` 🟢 3/3 parameters – `MoveDesignOptionsToAnotherSetComponent`
-- ✅ `RenameDesignOptions` 🟢 4/4 parameters – `RenameDesignOptionsComponent`
-- ✅ `RenameDesignOptionSets` 🟢 3/3 parameters – `RenameDesignOptionSetsComponent`
-- ✅ `RenameDesignOptionCombinations` 🟢 3/3 parameters – `RenameDesignOptionCombinationsComponent`
+- ✅ `RenameDesignOptions` 🟢 1/1 parameters – `RenameDesignOptionsComponent`
+- ✅ `RenameDesignOptionSets` 🟢 1/1 parameters – `RenameDesignOptionSetsComponent`
+- ✅ `RenameDesignOptionCombinations` 🟢 1/1 parameters – `RenameDesignOptionCombinationsComponent`
 - ✅ `DeleteDesignOptions` 🟢 1/1 parameters – `DeleteDesignOptionsComponent`
 - ✅ `DeleteDesignOptionSets` 🟢 1/1 parameters – `DeleteDesignOptionSetsComponent`
 - ✅ `DeleteDesignOptionCombinations` 🟢 1/1 parameters – `DeleteDesignOptionCombinationsComponent`
-- ✅ `GetHotlinkDesignOptionTables` 🟢 3/3 parameters – `GetHotlinkDesignOptionTablesComponent`
-- ✅ `SetHotlinkDesignOptionTables` 🟢 7/7 parameters – `SetHotlinkDesignOptionTablesComponent`
+- ✅ `GetHotlinkDesignOptionTables` 🟢 1/1 parameters – `GetHotlinkDesignOptionTablesComponent`
+- ✅ `SetHotlinkDesignOptionTables` 🟢 1/1 parameters – `SetHotlinkDesignOptionTablesComponent`
 - ✅ `SetDefaultDesignOption` 🟢 1/1 parameters – `SetDefaultDesignOptionComponent`
 - ⬜ `GetDefaultDesignOption`
-- ✅ `ReorderDesignOptionSets` 🟢 3/3 parameters – `ReorderDesignOptionSetsComponent`
-- ✅ `ReorderDesignOptionsInSet` 🟢 3/3 parameters – `ReorderDesignOptionsInSetComponent`
+- ✅ `ReorderDesignOptionSets` 🟢 1/1 parameters – `ReorderDesignOptionSetsComponent`
+- ✅ `ReorderDesignOptionsInSet` 🟢 1/1 parameters – `ReorderDesignOptionsInSetComponent`
 - ✅ `CanMoveElementsToDesignOptions` 🟢 1/1 parameters – `CanMoveElementsToDesignOptionsComponent`
 - ✅ `DuplicateDesignOptionCombinations` 🟢 1/1 parameters – `DuplicateDesignOptionCombinationsComponent`
 - ✅ `GetDesignOptionCombinationOfViews` 🟢 1/1 parameters – `GetDesignOptionCombinationOfViewsComponent`
 - ✅ `SetDesignOptionCombinationOfViews` 🟢 4/4 parameters – `SetDesignOptionCombinationOfViewsComponent`
-- ✅ `GetHotlinkDesignOptionTableDetails` 🟢 2/2 parameters – `GetHotlinkDesignOptionTableDetailsComponent`
+- ✅ `GetHotlinkDesignOptionTableDetails` 🟢 1/1 parameters – `GetHotlinkDesignOptionTableDetailsComponent`
 
 ## Keynote Commands
 
