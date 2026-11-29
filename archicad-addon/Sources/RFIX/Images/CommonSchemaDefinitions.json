@@ -26296,7 +26296,7 @@
             },
             "crossSectionReferenceId": {
                 "type": "integer",
-                "description": "Optional cross section reference id of the segment preference table (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table of the current routing tool default."
+                "description": "Optional cross section reference id of the segment preference table (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table of the current routing tool default. For a circular segment, a reference id that no valid row of a circular table has fails the item and nothing is placed; the error lists the table's diameters and reference ids."
             },
             "preferenceTableId": {
                 "$ref": "#/Guid",
@@ -26438,7 +26438,7 @@
             },
             "crossSectionReferenceId": {
                 "type": "integer",
-                "description": "New cross section reference id of the segment preference table applied to all segments (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table the segments already use."
+                "description": "New cross section reference id of the segment preference table applied to all segments (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table the segments already use. For a circular segment, a reference id that no valid row of a circular table has fails the item and nothing is changed; the error lists the table's diameters and reference ids."
             },
             "preferenceTableId": {
                 "$ref": "#/Guid",

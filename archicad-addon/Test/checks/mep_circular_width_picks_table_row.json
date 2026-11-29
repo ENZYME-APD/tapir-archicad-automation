@@ -1,5 +1,5 @@
 {
-  "title": "CreateMEPRoutingElements and ModifyMEPRoutingElements size a circular duct given only crossSectionWidth by the table row with that diameter, and refuse a width no row has instead of keeping the default size",
+  "title": "CreateMEPRoutingElements and ModifyMEPRoutingElements size a circular duct given only crossSectionWidth by the table row with that diameter, and refuse a width or a reference id no row has instead of keeping the default size",
   "minTapir": "2.0.2",
   "minArchicad": "28",
   "steps": [
@@ -91,6 +91,28 @@
       ]
     },
     {
+      "id": "circular duct by a reference id no row has",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Ventilation",
+            "nodeCoordinates": [
+              {"x": 0.0, "y": -74.0, "z": 3.0},
+              {"x": 4.0, "y": -74.0, "z": 3.0}
+            ],
+            "crossSectionShape": "Circular",
+            "preferenceTableId": "${table}",
+            "crossSectionReferenceId": 9999
+          }
+        ]
+      },
+      "expect": [
+        {"path": "elements[0].elementId", "exists": false, "name": "refused"},
+        {"path": "elements[0].error.message", "contains": "9999", "name": "names the reference id"}
+      ]
+    },
+    {
       "id": "routes after the refused create",
       "command": "GetMEPElements",
       "creates": false,
@@ -151,6 +173,19 @@
       },
       "expect": [
         {"path": "executionResults[0].success", "eq": false, "name": "refused, they disagree"}
+      ]
+    },
+    {
+      "id": "the duct to a reference id no row has",
+      "command": "ModifyMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "routingElementsData": [
+          {"elementId": {"guid": "${duct}"}, "crossSectionReferenceId": 9999}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": false, "name": "refused"}
       ]
     },
     {

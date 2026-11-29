@@ -2366,16 +2366,22 @@ GS::ObjectState GetMEPDistributionSystemsCommand::Execute (const GS::ObjectState
 
 #ifdef ServerMainVers_2800
 // Archicad sizes a circular segment by the reference id of a row of its preference table: a width set
-// on it is dropped and the segment keeps its size. So the width is turned into the reference id of the
-// row with that diameter (the given reference id if that row has it). Gives the refusal, without its
-// "nothing was ..." ending, when no row has that diameter or the given reference id is another row.
+// on it is dropped and a reference id no row has is ignored, and either way the segment keeps its size.
+// So a width is turned into the reference id of the row with that diameter (the given reference id if
+// that row has it), and a reference id alone must be one of a valid row. Gives the refusal, without its
+// "nothing was ..." ending, when no row fits. A reference id alone is let through when the segment's
+// table is not a circular one, as there is no row to check it against.
 template <typename TableT>
-static std::optional<GS::UniString> FindReferenceIdOfCircularWidthInTable (const ACAPI::MEP::UniqueID& tableId, double width, const std::optional<uint32_t>& givenReferenceId, uint32_t& referenceId)
+static std::optional<GS::UniString> FindReferenceIdOfCircularSizeInTable (const ACAPI::MEP::UniqueID& tableId, const std::optional<double>& width, const std::optional<uint32_t>& givenReferenceId, uint32_t& referenceId)
 {
     constexpr double DiameterTolerance = 0.0005;
     ACAPI::Result<TableT> table = TableT::Get (tableId);
     if (table.IsErr ()) {
-        return GS::UniString::Printf ("The 'crossSectionWidth' %g of a circular segment must be a diameter of its circular preference table, but the segment's preference table is not a circular one; give a circular 'preferenceTableId'", width);
+        if (!width.has_value ()) {
+            referenceId = givenReferenceId.value ();
+            return std::nullopt;
+        }
+        return GS::UniString::Printf ("The 'crossSectionWidth' %g of a circular segment must be a diameter of its circular preference table, but the segment's preference table is not a circular one; give a circular 'preferenceTableId'", *width);
     }
     std::optional<uint32_t> referenceIdOfWidth;
     GS::UniString diameters;
@@ -2387,31 +2393,36 @@ static std::optional<GS::UniString> FindReferenceIdOfCircularWidthInTable (const
             continue;
         }
         diameters += GS::UniString::Printf ("%s%g (%u)", diameters.IsEmpty () ? "" : ", ", *diameter, *rowReferenceId);
-        if (std::fabs (*diameter - width) > DiameterTolerance) {
+        if (width.has_value () && std::fabs (*diameter - *width) > DiameterTolerance) {
             continue;
         }
         if (!givenReferenceId.has_value () || *givenReferenceId == *rowReferenceId) {
             referenceId = *rowReferenceId;
             return std::nullopt;
         }
-        if (!referenceIdOfWidth.has_value ()) {
+        if (width.has_value () && !referenceIdOfWidth.has_value ()) {
             referenceIdOfWidth = *rowReferenceId;
         }
     }
+    const GS::UniString diameterList = diameters.IsEmpty () ? GS::UniString ("none") : diameters;
+    if (!width.has_value ()) {
+        return GS::UniString::Printf ("No valid row of the segment's circular preference table has the 'crossSectionReferenceId' %u (a circular segment takes its size from a row); its diameters (reference ids) are %T; give one of them",
+            *givenReferenceId, diameterList.ToPrintf ());
+    }
     if (referenceIdOfWidth.has_value ()) {
         return GS::UniString::Printf ("The 'crossSectionWidth' %g and the 'crossSectionReferenceId' %u disagree: in the segment's circular preference table the diameter %g is reference id %u; give one of them",
-            width, *givenReferenceId, width, *referenceIdOfWidth);
+            *width, *givenReferenceId, *width, *referenceIdOfWidth);
     }
     return GS::UniString::Printf ("No row of the segment's circular preference table has the diameter %g given in 'crossSectionWidth' (a circular segment takes its size from a row); its diameters (reference ids) are %T; give one of them or a 'crossSectionReferenceId'",
-        width, (diameters.IsEmpty () ? GS::UniString ("none") : diameters).ToPrintf ());
+        *width, diameterList.ToPrintf ());
 }
 
-static std::optional<GS::UniString> FindReferenceIdOfCircularWidth (Domain domain, const ACAPI::MEP::UniqueID& tableId, double width, const std::optional<uint32_t>& givenReferenceId, uint32_t& referenceId)
+static std::optional<GS::UniString> FindReferenceIdOfCircularSize (Domain domain, const ACAPI::MEP::UniqueID& tableId, const std::optional<double>& width, const std::optional<uint32_t>& givenReferenceId, uint32_t& referenceId)
 {
     if (domain == Domain::Piping) {
-        return FindReferenceIdOfCircularWidthInTable<PipeSegmentPreferenceTable> (tableId, width, givenReferenceId, referenceId);
+        return FindReferenceIdOfCircularSizeInTable<PipeSegmentPreferenceTable> (tableId, width, givenReferenceId, referenceId);
     }
-    return FindReferenceIdOfCircularWidthInTable<DuctCircularSegmentPreferenceTable> (tableId, width, givenReferenceId, referenceId);
+    return FindReferenceIdOfCircularSizeInTable<DuctCircularSegmentPreferenceTable> (tableId, width, givenReferenceId, referenceId);
 }
 #endif
 
@@ -2586,27 +2597,27 @@ GS::ObjectState CreateMEPRoutingElementsCommand::Execute (const GS::ObjectState&
                     }
                 });
             }
-            std::optional<uint32_t> referenceIdOfWidth;
-            if (hasWidth && domain.value () != Domain::CableCarrier && segmentDefault.GetCrossSectionShape () == ConnectorShape::Circular) {
-                const std::optional<uint32_t> givenReferenceId = hasReferenceId && referenceId >= 0 ? std::optional<uint32_t> (static_cast<uint32_t> (referenceId)) : std::nullopt;
+            const std::optional<uint32_t> givenReferenceId = hasReferenceId && referenceId >= 0 ? std::optional<uint32_t> (static_cast<uint32_t> (referenceId)) : std::nullopt;
+            std::optional<uint32_t> tableReferenceId;
+            if ((hasWidth || givenReferenceId.has_value ()) && domain.value () != Domain::CableCarrier && segmentDefault.GetCrossSectionShape () == ConnectorShape::Circular) {
                 uint32_t foundReferenceId = 0;
-                const std::optional<GS::UniString> widthRefusal = FindReferenceIdOfCircularWidth (domain.value (), segmentDefault.GetPreferenceTableId (), width, givenReferenceId, foundReferenceId);
-                if (widthRefusal.has_value ()) {
-                    elements (CreateErrorResponse (APIERR_BADPARS, widthRefusal.value () + "; nothing was placed."));
+                const std::optional<GS::UniString> sizeRefusal = FindReferenceIdOfCircularSize (domain.value (), segmentDefault.GetPreferenceTableId (), hasWidth ? std::optional<double> (width) : std::nullopt, givenReferenceId, foundReferenceId);
+                if (sizeRefusal.has_value ()) {
+                    elements (CreateErrorResponse (APIERR_BADPARS, sizeRefusal.value () + "; nothing was placed."));
                     continue;
                 }
-                referenceIdOfWidth = foundReferenceId;
+                tableReferenceId = foundReferenceId;
             }
             if (hasWidth || hasHeight || hasReferenceId) {
                 segmentDefault.Modify ([&](RoutingSegmentDefault::Modifier& modifier) {
-                    if (hasWidth && !referenceIdOfWidth.has_value ()) {
+                    if (hasWidth && !tableReferenceId.has_value ()) {
                         modifier.SetCrossSectionWidth (width);
                     }
                     if (hasHeight) {
                         modifier.SetCrossSectionHeight (height);
                     }
-                    if (referenceIdOfWidth.has_value ()) {
-                        modifier.SetCrossSectionReferenceId (referenceIdOfWidth.value ());
+                    if (tableReferenceId.has_value ()) {
+                        modifier.SetCrossSectionReferenceId (tableReferenceId.value ());
                     } else if (hasReferenceId && referenceId >= 0) {
                         modifier.SetCrossSectionReferenceId (static_cast<uint32_t> (referenceId));
                     }
@@ -3014,8 +3025,8 @@ GS::ObjectState ModifyMEPRoutingElementsCommand::Execute (const GS::ObjectState&
             }
         }
 
-        // The width of each circular segment is turned into the reference id of its table's row
-        // before anything is changed, as Archicad drops a width set on a circular segment.
+        // The width or reference id of each circular segment is checked against its table's rows
+        // before anything is changed, as Archicad drops a size no row has (see FindReferenceIdOfCircularSize).
         double width = 0.0;
         double height = 0.0;
         GS::UniString shapeStr;
@@ -3026,10 +3037,10 @@ GS::ObjectState ModifyMEPRoutingElementsCommand::Execute (const GS::ObjectState&
         const bool hasReferenceId = routingElementData.Get ("crossSectionReferenceId", referenceId);
         const bool hasPreferenceTableId = preferenceTableIdField == OptionalGuidField::Valid;
         const std::optional<ConnectorShape> shape = hasShape ? ConnectorShapeFromString (shapeStr) : std::nullopt;
-        GS::HashTable<API_Guid, uint32_t> referenceIdsOfWidth;
-        std::optional<GS::UniString> widthRefusal;
-        if (hasWidth && routingElement->GetDomain () != Domain::CableCarrier) {
-            const std::optional<uint32_t> givenReferenceId = hasReferenceId && referenceId >= 0 ? std::optional<uint32_t> (static_cast<uint32_t> (referenceId)) : std::nullopt;
+        const std::optional<uint32_t> givenReferenceId = hasReferenceId && referenceId >= 0 ? std::optional<uint32_t> (static_cast<uint32_t> (referenceId)) : std::nullopt;
+        GS::HashTable<API_Guid, uint32_t> tableReferenceIds;
+        std::optional<GS::UniString> sizeRefusal;
+        if ((hasWidth || givenReferenceId.has_value ()) && routingElement->GetDomain () != Domain::CableCarrier) {
             for (const ACAPI::MEP::UniqueID& segmentId : routingElement->GetRoutingSegmentIds ()) {
                 ACAPI::Result<RoutingSegment> segment = RoutingSegment::Get (segmentId);
                 if (segment.IsErr () || shape.value_or (segment->GetCrossSectionShape ()) != ConnectorShape::Circular) {
@@ -3037,15 +3048,15 @@ GS::ObjectState ModifyMEPRoutingElementsCommand::Execute (const GS::ObjectState&
                 }
                 uint32_t foundReferenceId = 0;
                 const ACAPI::MEP::UniqueID tableId = hasPreferenceTableId ? Adapter::UniqueID (preferenceTableGuid) : segment->GetPreferenceTableId ();
-                widthRefusal = FindReferenceIdOfCircularWidth (routingElement->GetDomain (), tableId, width, givenReferenceId, foundReferenceId);
-                if (widthRefusal.has_value ()) {
+                sizeRefusal = FindReferenceIdOfCircularSize (routingElement->GetDomain (), tableId, hasWidth ? std::optional<double> (width) : std::nullopt, givenReferenceId, foundReferenceId);
+                if (sizeRefusal.has_value ()) {
                     break;
                 }
-                referenceIdsOfWidth.Add (MEPUniqueIDToAPIGuid (segmentId), foundReferenceId);
+                tableReferenceIds.Add (MEPUniqueIDToAPIGuid (segmentId), foundReferenceId);
             }
         }
-        if (widthRefusal.has_value ()) {
-            executionResults (CreateFailedExecutionResult (APIERR_BADPARS, widthRefusal.value () + "; nothing was changed."));
+        if (sizeRefusal.has_value ()) {
+            executionResults (CreateFailedExecutionResult (APIERR_BADPARS, sizeRefusal.value () + "; nothing was changed."));
             continue;
         }
 
@@ -3113,7 +3124,7 @@ GS::ObjectState ModifyMEPRoutingElementsCommand::Execute (const GS::ObjectState&
                     continue;
                 }
                 const API_Guid segmentGuid = MEPUniqueIDToAPIGuid (segmentId);
-                const std::optional<uint32_t> referenceIdOfWidth = referenceIdsOfWidth.ContainsKey (segmentGuid) ? std::optional<uint32_t> (referenceIdsOfWidth[segmentGuid]) : std::nullopt;
+                const std::optional<uint32_t> tableReferenceId = tableReferenceIds.ContainsKey (segmentGuid) ? std::optional<uint32_t> (tableReferenceIds[segmentGuid]) : std::nullopt;
                 bool settersSucceeded = true;
                 ACAPI::Result<void> result = segment->Modify ([&](RoutingSegment::Modifier& modifier) {
                     // Same order as in CreateMEPRoutingElements: table first, then the reference id
@@ -3124,14 +3135,14 @@ GS::ObjectState ModifyMEPRoutingElementsCommand::Execute (const GS::ObjectState&
                     if (shape.has_value ()) {
                         modifier.SetCrossSectionShape (shape.value ());
                     }
-                    if (hasWidth && !referenceIdOfWidth.has_value ()) {
+                    if (hasWidth && !tableReferenceId.has_value ()) {
                         modifier.SetCrossSectionWidth (width);
                     }
                     if (hasHeight) {
                         modifier.SetCrossSectionHeight (height);
                     }
-                    if (referenceIdOfWidth.has_value ()) {
-                        modifier.SetCrossSectionReferenceId (referenceIdOfWidth.value ());
+                    if (tableReferenceId.has_value ()) {
+                        modifier.SetCrossSectionReferenceId (tableReferenceId.value ());
                     } else if (hasReferenceId && referenceId >= 0) {
                         modifier.SetCrossSectionReferenceId (static_cast<uint32_t> (referenceId));
                     }
