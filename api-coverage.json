@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29 18:24 UTC",
+ "generatedAt": "2026-11-29 19:02 UTC",
  "versions": [
   25,
   26,
@@ -2921,12 +2921,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 2781,
-     "title": "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -5667,10 +5662,6 @@
     {
      "number": 2880,
      "title": "Add LabelElements: label elements with the Label tool's current settings"
-    },
-    {
-     "number": 2781,
-     "title": "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"
     }
    ],
    "issues": []
@@ -5781,10 +5772,6 @@
     {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
-    },
-    {
-     "number": 2781,
-     "title": "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"
     },
     {
      "number": 2751,
@@ -6812,20 +6799,11 @@
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
     },
     {
-     "number": 2781,
-     "title": "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"
-    },
-    {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
     }
    ],
-   "issues": [
-    {
-     "number": 2780,
-     "title": "Expose Zone tool defaults (stamp libInd/catInd): CreateZones fails when the template's default stamp is missing"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_Element_ChangeDefaultsExt",
@@ -7513,20 +7491,11 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 2781,
-     "title": "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"
-    },
-    {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
     }
    ],
-   "issues": [
-    {
-     "number": 2780,
-     "title": "Expose Zone tool defaults (stamp libInd/catInd): CreateZones fails when the template's default stamp is missing"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_Element_GetDefaultsExt",
@@ -11857,18 +11826,8 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 2781,
-     "title": "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"
-    }
-   ],
-   "issues": [
-    {
-     "number": 2780,
-     "title": "Expose Zone tool defaults (stamp libInd/catInd): CreateZones fails when the template's default stamp is missing"
-    }
-   ]
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ACAPI_LibraryPart_GetActParameters",
@@ -12186,18 +12145,9 @@
     {
      "number": 2880,
      "title": "Add LabelElements: label elements with the Label tool's current settings"
-    },
-    {
-     "number": 2781,
-     "title": "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"
     }
    ],
-   "issues": [
-    {
-     "number": 2780,
-     "title": "Expose Zone tool defaults (stamp libInd/catInd): CreateZones fails when the template's default stamp is missing"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_LibraryPart_GetSect_2DDrawHdl",
@@ -29558,12 +29508,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 2781,
-     "title": "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37319,10 +37264,6 @@
     {
      "number": 2797,
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
-    },
-    {
-     "number": 2781,
-     "title": "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"
     },
     {
      "number": 2755,

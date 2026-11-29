@@ -1,8 +1,8 @@
 {
- "generatedAt": "2026-11-29 18:24 UTC",
+ "generatedAt": "2026-11-29 19:02 UTC",
  "counts": {
   "done": 789,
-  "open": 44,
+  "open": 46,
   "not applicable": 1
  },
  "parameters": {
@@ -5026,6 +5026,36 @@
    "coveredParameters": [
     "elementsWithLibraryPart"
    ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
+   "id": "GetZoneStampOfDefaults",
+   "group": "Element Commands",
+   "version": "2.0.2",
+   "brief": "Returns the zone stamp of the Zone tool defaults, which every new Zone starts from: its library part index, name and main guid, and whether it is missing from the loaded libraries, together with the Zone Category of the defaults and that category's own zone stamp. A project from a template of an older Archicad can carry a default zone stamp that is not loaded; Archicad then refuses every CreateZones call, which SetZoneStampOfDefaults fixes.",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 0,
+   "coveredParameters": [],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
+   "id": "SetZoneStampOfDefaults",
+   "group": "Element Commands",
+   "version": "2.0.2",
+   "brief": "Changes the zone stamp and/or the Zone Category of the Zone tool defaults. The zone stamp is given by name, index or guid (libraryPart), or taken from the Zone Category (useStampOfCategory); the defaults get the new stamp's own parameters. Returns the zone stamp read back. Use it when CreateZones fails because the default zone stamp is missing (see GetZoneStampOfDefaults); like a change in the Zone Settings dialog, it is saved with the project.",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 3,
+   "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
    "issues": []
