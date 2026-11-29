@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-11-29 16:03 UTC",
+ "generatedAt": "2026-11-29 18:32 UTC",
  "devkit": 30,
  "counts": {
   "key, written": 1912,
-  "generic only": 927,
+  "generic only": 882,
   "key, read": 907,
-  "read only": 112,
-  "not needed": 48
+  "not needed": 93,
+  "read only": 112
  },
  "types": [
   {
@@ -349,42 +349,48 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[0].base.type.variationID",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[0].base.type.classID",
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[0].base.line",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[0].base.special",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[0].base.inIndex",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[0].base.guid",
@@ -398,21 +404,24 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[0].base.node_status",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[0].base.node_typ",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[0].loc.x",
@@ -454,42 +463,48 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[1].base.type.variationID",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[1].base.type.classID",
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[1].base.line",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[1].base.special",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[1].base.inIndex",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[1].base.guid",
@@ -503,21 +518,24 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[1].base.node_status",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[1].base.node_typ",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[1].loc.x",
@@ -559,42 +577,48 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[2].base.type.variationID",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[2].base.type.classID",
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[2].base.line",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[2].base.special",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[2].base.inIndex",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[2].base.guid",
@@ -608,21 +632,24 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[2].base.node_status",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[2].base.node_typ",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[2].loc.x",
@@ -664,42 +691,48 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[3].base.type.variationID",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[3].base.type.classID",
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[3].base.line",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[3].base.special",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[3].base.inIndex",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[3].base.guid",
@@ -713,21 +746,24 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[3].base.node_status",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[3].base.node_typ",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what a reference point is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "base[3].loc.x",
@@ -809,8 +845,9 @@
    ],
    "counts": {
     "key, written": 59,
-    "generic only": 49,
+    "generic only": 13,
     "key, read": 1,
+    "not needed": 36,
     "read only": 4
    }
   },
@@ -6323,42 +6360,48 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what an arc dimension chain is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "arcBase.base.type.variationID",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what an arc dimension chain is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "arcBase.base.type.classID",
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what an arc dimension chain is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "arcBase.base.line",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what an arc dimension chain is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "arcBase.base.special",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what an arc dimension chain is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "arcBase.base.inIndex",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what an arc dimension chain is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "arcBase.base.guid",
@@ -6372,21 +6415,24 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what an arc dimension chain is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "arcBase.base.node_status",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what an arc dimension chain is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "arcBase.base.node_typ",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "what an arc dimension chain is attached to (API_Base), which Archicad fills from the attached element"
     },
     {
      "path": "arcBase.loc.x",
@@ -6545,8 +6591,9 @@
    ],
    "counts": {
     "key, written": 68,
-    "generic only": 31,
+    "generic only": 22,
     "key, read": 1,
+    "not needed": 9,
     "read only": 1
    }
   },

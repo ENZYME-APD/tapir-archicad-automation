@@ -1,4 +1,4 @@
-**2819 of 3746** fields of the Archicad element types that a command can write or read have a command key of their own (75 %; 3906 fields in all): ✏️ 1912 key, written, 👁️ 907 key, read, 🔧 927 generic only, ➖ 48 not needed, 🔒 112 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
+**2819 of 3701** fields of the Archicad element types that a command can write or read have a command key of their own (76 %; 3906 fields in all): ✏️ 1912 key, written, 👁️ 907 key, read, 🔧 882 generic only, ➖ 93 not needed, 🔒 112 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
 
 | Element type | With a key | Fields | ✏️ | 👁️ | 🔧 | ➖ | 🔒 |
 |---|---|---|---|---|---|---|---|
@@ -7,11 +7,11 @@
 | [`API_ShellType`](#api_shelltype) | 94 % | 189 | 107 | 71 | 11 |  |  |
 | [`API_CurtainWallType`](#api_curtainwalltype) | 37 % | 187 | 42 | 6 | 81 | 48 | 10 |
 | [`API_RailingNodeType`](#api_railingnodetype) | 8 % | 133 | 8 | 1 | 108 |  | 16 |
-| [`API_AngleDimensionType`](#api_angledimensiontype) | 55 % | 113 | 59 | 1 | 49 |  | 4 |
+| [`API_AngleDimensionType`](#api_angledimensiontype) | 82 % | 113 | 59 | 1 | 13 | 36 | 4 |
 | [`API_RoofType`](#api_rooftype) | 94 % | 108 | 78 | 24 | 6 |  |  |
 | [`API_LabelType`](#api_labeltype) | 45 % | 107 | 47 |  | 58 |  | 2 |
 | [`API_InteriorElevationType`](#api_interiorelevationtype) | 88 % | 102 | 20 | 65 | 12 |  | 5 |
-| [`API_DimensionType`](#api_dimensiontype) | 69 % | 101 | 68 | 1 | 31 |  | 1 |
+| [`API_DimensionType`](#api_dimensiontype) | 76 % | 101 | 68 | 1 | 22 | 9 | 1 |
 | [`API_CutPlaneType`](#api_cutplanetype) | 81 % | 99 | 67 | 12 | 19 |  | 1 |
 | [`API_ElevationType`](#api_elevationtype) | 81 % | 99 | 67 | 12 | 19 |  | 1 |
 | [`API_LevelDimensionType`](#api_leveldimensiontype) | 82 % | 89 | 73 |  | 16 |  |  |
@@ -70,4 +70,4 @@
 | [`API_RailingFinishType`](#api_railingfinishtype) | 100 % | 2 |  | 2 |  |  |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 1 |  |  | 1 |  |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-11-29 16:03 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-11-29 18:32 UTC.
