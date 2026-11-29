@@ -803,6 +803,8 @@ const char* TableReadOnlyReason = "Archicad computes it, or it chooses the shape
 
 const char* LibraryPartReadOnlyReason = "it is the library part of the element, which Archicad only changes together with the parameters of the new library part, and SetElementFields writes no parameters: use ChangeLibraryPartOfElements";
 
+const char* WallOpeningFlagReadOnlyReason = "Archicad sets it from the windows and doors placed in the wall (output only in API_WallType): place or delete an opening to change it";
+
 const char* NoteLeaderLineReadOnlyReason = "Archicad gives a leader line only to the notes of angle dimensions, floor plan dimensions and hatches (API_NoteType), and refuses the leader line fields of the notes of a level dimension";
 
 bool EndsWith (const std::string& text, const char* suffix)
@@ -833,11 +835,16 @@ bool IsNoteLeaderLineField (const std::string& path, const char* prefix)
 // element), an element (ofElement; not the tool defaults, which were not checked) has fields Archicad
 // refuses whatever their value, even the value GetElementFields just read (#3054, Archicad 30): the
 // library part of the elements ChangeLibraryPartOfElements changes, and the leader lines of the notes
-// of a level dimension.
+// of a level dimension. The hasWindow and hasDoor flags of a wall are output only, of an element and
+// of the tool defaults alike: Archicad accepts a change and then recomputes them from the openings of
+// the wall, so the read-back cannot catch it (#3163).
 const char* GetReadOnlyReason (API_ElemTypeID typeId, const FieldInfo& field, bool ofElement)
 {
     if (field.readOnly) {
         return TableReadOnlyReason;
+    }
+    if (typeId == API_WallID && (std::strcmp (field.path, "hasWindow") == 0 || std::strcmp (field.path, "hasDoor") == 0)) {
+        return WallOpeningFlagReadOnlyReason;
     }
     if (!ofElement) {
         return nullptr;
