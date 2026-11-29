@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29 20:53 UTC",
+ "generatedAt": "2026-11-29 21:15 UTC",
  "counts": {
   "done": 789,
   "open": 46,
@@ -2900,7 +2900,7 @@
    "id": "GetDetailsOfElements",
    "group": "Element Commands",
    "version": "1.5.7",
-   "brief": "Gets the details of elements (geometry parameters etc). When elements is omitted, all elements matching the optional server-side filter (types, floorIndices, layerIndices) are queried; an empty elements list returns no details. Use the optional fields parameter to return only the fields you need (e.g. elementId, type, id, floorIndex) and skip the computation of the others (for example floorPlanPolygons). Use the optional additionalFields parameter to also get the info string, the compound info string, the library part unique ID and the creator tool unique ID. The components of a Railing (posts, inner posts, rails, top rails, handrails, balusters, baluster sets, panels, patterns, rail ends, rail connections and end finishes, as GetSubelementsOfHierarchicalElements lists them) return their owner, library part and settings. A Stair returns the structure settings of each part and side (structures, with the monolith or side stringer data of its type), and a StairStructure subelement returns the same keys. A Stair also returns its plan outline (its left and right boundary lines) and its walking lines. An element of another database (a layout, a section, a worksheet ...) returns only its header fields (type, floor index, layer, draw index) with fromOtherDatabase set to true, unless readFromOtherDatabases is true: then it is read in full in its own database, without opening a window. Archicad 29 already reads such elements in full without it.",
+   "brief": "Gets the details of elements (geometry parameters etc). When elements is omitted, all elements matching the optional server-side filter (types, floorIndices, layerIndices) are queried; an empty elements list returns no details. Use the optional fields parameter to return only the fields you need (e.g. elementId, type, id, floorIndex) and skip the computation of the others (for example floorPlanPolygons). Use the optional additionalFields parameter to also get the info string, the compound info string, the library part unique ID and the creator tool unique ID. The components of a Railing (posts, inner posts, rails, top rails, handrails, balusters, baluster sets, panels, patterns, rail ends, rail connections and end finishes, as GetSubelementsOfHierarchicalElements lists them) return their owner, library part and settings. A Stair returns the structure settings of each part and side (structures, with the monolith or side stringer data of its type), and a StairStructure subelement returns the same keys. A Stair also returns its plan outline (its left and right boundary lines) and its walking lines. An element of another database (a layout, a section, a worksheet ...) returns only its header fields (type, floor index, layer, draw index) with fromOtherDatabase set to true, unless readFromOtherDatabases is true: then it is read in full in its own database, without opening a window. Archicad 29 already reads such elements in full without it. From Archicad 28 an MEP element returns the details the MEP commands give: a route (routing element), routing segment or routing node as GetMEPRoutingElements, any other MEP element (rigid segment, elbow, transition, terminal, ...) as GetMEPElementDetails; its type stays Unknown, and the MEP type is in GetMEPElements (and in the details of the elements GetMEPElementDetails reads).",
    "status": "done",
    "reason": "",
    "components": [
@@ -16722,7 +16722,7 @@
    "id": "CreateSections",
    "group": "Navigator Commands",
    "version": "1.5.0",
-   "brief": "Creates Section elements on the floor plan. A section looks to the left of its start to end direction, with its depth line that far on that side. GetDetailsOfElements reads the geometry of existing sections back. The floor plan must be the active window: creation fails while a Section or Elevation window is active.",
+   "brief": "Creates Section elements on the floor plan, from any window. A section line is straight (startCoordinate, endCoordinate) or staggered (mainCoordinates, an even number of points, more than two, with right-angled breaks). A section looks to the left of its first segment, with its depth line that far on that side. GetDetailsOfElements reads the geometry of existing sections back.",
    "status": "done",
    "reason": "",
    "components": [
@@ -16732,7 +16732,7 @@
     }
    ],
    "parameters": "partial",
-   "parameterCount": 9,
+   "parameterCount": 10,
    "coveredParameters": [
     "sectionsData",
     "sectionsData.depth",
@@ -16744,7 +16744,8 @@
     "sectionsData.startCoordinate"
    ],
    "missingParameters": [
-    "sectionsData.details"
+    "sectionsData.details",
+    "sectionsData.mainCoordinates"
    ],
    "pullRequests": [],
    "issues": []
@@ -18867,7 +18868,7 @@
    "id": "GetMEPRoutingElements",
    "group": "MEP Commands",
    "version": "1.5.6",
-   "brief": "Retrieves the details of the given MEP routing elements: domain, MEP system, offset from the home story, branch preference table, the ports logically connected at the route's beginning and end, the floor plan display settings (cut plane position, floor plan display option, show projection and on-story visibility, from Archicad 29), route polyline, segments with cross section data (shape, size, preference table and reference id), begin and end nodes, anchor, reference line offsets, wall thickness, flange size, connection style, insulation thickness and rigid segments, and nodes with their incoming and outgoing segments, preferred transition placement, elbows and transitions, and the node positions with the key ModifyMEPRoutingElements writes them with. Available from Archicad 28.",
+   "brief": "Retrieves the details of the given MEP routing elements: domain, MEP system, offset from the home story, branch preference table, the ports logically connected at the route's beginning and end, the floor plan display settings (cut plane position, floor plan display option, show projection and on-story visibility, from Archicad 29), route polyline, segments with cross section data (shape, size, preference table and reference id), begin and end nodes, anchor, reference line offsets, wall thickness, flange size, connection style, insulation thickness and rigid segments, and nodes with their incoming and outgoing segments, preferred transition placement, elbows and transitions, and the node positions with the key ModifyMEPRoutingElements writes them with. Each rigid segment, elbow and transition comes with the centres of its two drawn ends (beginPosition and endPosition: the positions of its ports, ordered along the route), which show where it is drawn even where that is off the polyline. Available from Archicad 28.",
    "status": "done",
    "reason": "",
    "components": [

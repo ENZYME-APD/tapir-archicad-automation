@@ -34,7 +34,7 @@ Parameters of the 789 used commands: 🟢 718 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 1 |  |  |  |
 
-Updated 2026-11-29 20:53 UTC.
+Updated 2026-11-29 21:15 UTC.
 
 | | Status |
 |---|---|
@@ -725,7 +725,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `ZoomToElements` 🟢 2/2 parameters – `ZoomToElementsComponent`
 - ✅ `SetZoom` 🟢 1/1 parameters – `SetZoomComponent`
 - ✅ `ResetZoom` 🟢 1/1 parameters – `ResetZoomComponent`
-- ✅ `CreateSections` 🟠 8/9 parameters – `CreateSectionsComponent`<br><sub>no input: `sectionsData.details`</sub>
+- ✅ `CreateSections` 🟠 8/10 parameters – `CreateSectionsComponent`<br><sub>no input: `sectionsData.details`, `sectionsData.mainCoordinates`</sub>
 - ✅ `ModifySections` 🟠 6/7 parameters – `ModifySectionsComponent`<br><sub>no input: `sectionsWithDetails.startCoordinate`</sub>
 - ✅ `CreateInteriorElevations` 🟢 1/1 parameters – `CreateInteriorElevationsComponent`
 - ✅ `CreateElevations` 🟠 7/8 parameters – `CreateElevationsComponent`<br><sub>no input: `elevationsData.details`</sub>
