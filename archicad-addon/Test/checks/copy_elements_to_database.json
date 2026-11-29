@@ -1,6 +1,6 @@
 {
-  "title": "CopyElementsToDatabase copies a polyline from the floor plan into a worksheet, moved by the offset, and refuses an unknown element",
-  "minTapir": "1.8.1",
+  "title": "CopyElementsToDatabase copies a polyline from the floor plan into a worksheet, moved by the offset, keeps the autotext keys of a text (#3145), and refuses an unknown element",
+  "minTapir": "2.0.2",
   "steps": [
     {
       "id": "floor plan",
@@ -19,6 +19,36 @@
       "save": { "polyline": "elements[0].elementId.guid" }
     },
     {
+      "id": "text with autotexts on the floor plan",
+      "command": "CreateTexts",
+      "params": {
+        "textsData": [
+          {
+            "coordinate": { "x": 800.0, "y": 790.0, "z": 0.0 },
+            "text": "Project <PROJECTNAME> | Drawing <DRAWINGNAME>",
+            "height": 2.5,
+            "justification": "Left"
+          }
+        ]
+      },
+      "save": { "text": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text created" }
+      ]
+    },
+    {
+      "id": "the original text holds the keys",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${text}" } } ],
+        "fields": [ "details" ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.rawText", "eq": "Project <PROJECTNAME> | Drawing <DRAWINGNAME>", "name": "original text holds the autotext keys" }
+      ]
+    },
+    {
       "id": "target worksheet",
       "command": "CreateWorksheets",
       "creates": false,
@@ -33,22 +63,24 @@
       }
     },
     {
-      "id": "[polyline, nonexistent guid] into the worksheet, offset (1, 0)",
+      "id": "[polyline, nonexistent guid, text] into the worksheet, offset (1, 0)",
       "command": "CopyElementsToDatabase",
       "creates": false,
       "params": {
         "elements": [
           { "elementId": { "guid": "${polyline}" } },
-          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } },
+          { "elementId": { "guid": "${text}" } }
         ],
         "targetDatabaseId": { "guid": "${worksheetDb}" },
         "offset": { "x": 1.0, "y": 0.0 }
       },
-      "save": { "copy": "elements[0].elementId.guid" },
+      "save": { "copy": "elements[0].elementId.guid", "textCopy": "elements[2].elementId.guid" },
       "expect": [
-        { "path": "elements", "len": 2, "name": "one item per element" },
+        { "path": "elements", "len": 3, "name": "one item per element" },
         { "path": "elements[0].elementId.guid", "exists": true, "name": "polyline copied" },
-        { "path": "elements[1].error", "exists": true, "name": "nonexistent guid refused" }
+        { "path": "elements[1].error", "exists": true, "name": "nonexistent guid refused" },
+        { "path": "elements[2].elementId.guid", "exists": true, "name": "text copied" }
       ]
     },
     {
@@ -91,6 +123,19 @@
         { "path": "detailsOfElements[0].details.coordinates[1].x", "approx": 804.0, "name": "second point moved by the offset" },
         { "path": "detailsOfElements[0].details.coordinates[1].y", "approx": 803.0 },
         { "path": "detailsOfElements[0].details.coordinates[2].x", "approx": 807.0, "name": "third point moved by the offset" }
+      ]
+    },
+    {
+      "id": "read the text copy",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${textCopy}" } } ],
+        "fields": [ "type", "details" ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Text", "name": "a text" },
+        { "path": "detailsOfElements[0].details.rawText", "eq": "Project <PROJECTNAME> | Drawing <DRAWINGNAME>", "name": "copy keeps the autotext keys, not their values (#3145)" }
       ]
     },
     {

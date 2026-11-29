@@ -9539,6 +9539,23 @@ GS::ObjectState CopyElementsToDatabaseCommand::Execute (const GS::ObjectState& p
         return CreateErrorResponse (err, "Failed to get the current database.");
     }
 
+    // #3145: with Archicad's autotext flag on, the memo of a text or a label is read with its
+    // autotexts replaced by their values, and the copy would hold those values instead of the
+    // keys. The flag is turned off for the read and the creation, as GetRawTextContent and
+    // CreateElementsCommandBase do, so the copy keeps the keys and resolves them in the target
+    // database. It is restored when the command ends.
+    bool savedAutoTextFlag = false;
+    const bool autoTextFlagRead = ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag) == NoError;
+    if (autoTextFlagRead && savedAutoTextFlag) {
+        bool keysAutoTextFlag = false;
+        ACAPI_AutoText_ChangeAutoTextFlag (&keysAutoTextFlag);
+    }
+    const GS::OnExit restoreAutoTextFlag ([&autoTextFlagRead, &savedAutoTextFlag] () {
+        if (autoTextFlagRead && savedAutoTextFlag) {
+            ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag);
+        }
+    });
+
     err = ACAPI_CallUndoableCommand ("Copy Elements To Database", [&]() -> GSErrCode {
         if (sourceDatabaseIdOs != nullptr) {
             const GSErrCode sourceErr = ChangeCurrentDatabaseTo (GetGuidFromObjectState (*sourceDatabaseIdOs));
