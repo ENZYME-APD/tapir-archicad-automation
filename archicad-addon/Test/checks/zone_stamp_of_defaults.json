@@ -1,6 +1,6 @@
 {
   "title": "GetZoneStampOfDefaults reads and SetZoneStampOfDefaults changes the zone stamp of the Zone tool defaults, and CreateZones uses it (#2780)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.0.2",
   "requiresEmpty": [ "Zone" ],
   "steps": [
     {
