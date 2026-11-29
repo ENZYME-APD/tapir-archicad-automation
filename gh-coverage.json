@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29 08:14 UTC",
+ "generatedAt": "2026-11-29 08:27 UTC",
  "counts": {
   "done": 789,
   "open": 44,
@@ -7929,26 +7929,22 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 48,
+   "parameterCount": 44,
    "coveredParameters": [
     "roofsWithDetails",
     "roofsWithDetails.angle",
     "roofsWithDetails.buildingMaterialId",
     "roofsWithDetails.compositeId",
-    "roofsWithDetails.contourPolygon.holes",
-    "roofsWithDetails.contourPolygon.polygonArcs",
-    "roofsWithDetails.contourPolygon.polygonOutline",
     "roofsWithDetails.eavesOverhang",
     "roofsWithDetails.elementId",
     "roofsWithDetails.floorIndex",
+    "roofsWithDetails.holes",
     "roofsWithDetails.level",
     "roofsWithDetails.levels",
     "roofsWithDetails.pivotEdges",
     "roofsWithDetails.pivotLine",
-    "roofsWithDetails.pivotLine.begCoordinate",
-    "roofsWithDetails.pivotLine.begin",
-    "roofsWithDetails.pivotLine.end",
-    "roofsWithDetails.pivotLine.endCoordinate",
+    "roofsWithDetails.polygonArcs",
+    "roofsWithDetails.polygonOutline",
     "roofsWithDetails.structureType",
     "roofsWithDetails.thickness"
    ],
@@ -8405,15 +8401,11 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 9,
+   "parameterCount": 5,
    "coveredParameters": [
     "framesWithDetails",
     "framesWithDetails.classIndex",
     "framesWithDetails.frameContour",
-    "framesWithDetails.frameContour.a1",
-    "framesWithDetails.frameContour.a2",
-    "framesWithDetails.frameContour.b1",
-    "framesWithDetails.frameContour.b2",
     "framesWithDetails.frameId",
     "framesWithDetails.type"
    ],
@@ -11894,14 +11886,12 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 50,
+   "parameterCount": 41,
    "coveredParameters": [
     "overwriteExisting",
     "profileDataArray",
     "profileDataArray.attributeId",
     "profileDataArray.name",
-    "profileDataArray.newProfileModifiers.begin",
-    "profileDataArray.newProfileModifiers.end",
     "profileDataArray.skinOverrides.buildingMaterialId"
    ],
    "missingParameters": [
@@ -11919,14 +11909,11 @@
     "profileDataArray.moveVertices.skinIds",
     "profileDataArray.moveVertices.vector",
     "profileDataArray.newProfileModifiers",
-    "profileDataArray.newProfileModifiers.edges",
-    "profileDataArray.newProfileModifiers.projectionAngle",
     "profileDataArray.newSkins",
     "profileDataArray.nominalSize",
     "profileDataArray.openingReferenceLines",
     "profileDataArray.otherGDLObjectType",
     "profileDataArray.renameProfileModifiers",
-    "profileDataArray.renameProfileModifiers.modifierId",
     "profileDataArray.replaceSkins",
     "profileDataArray.skinOverrides",
     "profileDataArray.skinOverrides.areaMethod",
@@ -11943,10 +11930,6 @@
     "profileDataArray.skinOverrides.visibleCutEndLines",
     "profileDataArray.sourceAttributeId",
     "profileDataArray.stretchZones",
-    "profileDataArray.stretchZones.horizontal",
-    "profileDataArray.stretchZones.removeHorizontal",
-    "profileDataArray.stretchZones.removeVertical",
-    "profileDataArray.stretchZones.vertical",
     "profileDataArray.wallType"
    ],
    "pullRequests": [],
