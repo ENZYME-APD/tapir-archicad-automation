@@ -277,8 +277,8 @@
                 "$ref": "#/MEPConnectionStyle"
             },
             "rigidSegments": {
-                "$ref": "#/Elements",
-                "description": "The rigid segments (the straight duct, pipe or cable carrier pieces) of the routing segment."
+                "$ref": "#/MEPRouteParts",
+                "description": "The rigid segments (the straight duct, pipe or cable carrier pieces) of the routing segment, with where their drawn ends are."
             }
         },
         "additionalProperties": false,
@@ -288,6 +288,34 @@
             "crossSectionHeight",
             "crossSectionShape"
         ]
+    },
+    "MEPRoutePart": {
+        "type": "object",
+        "description": "A rigid segment, elbow or transition of an MEP route, with the centres of its two drawn ends: the positions of its two ports (as GetMEPPorts gives them), ordered along the route. They show where the part is drawn, which can differ from the route's polyline.",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "beginPosition": {
+                "$ref": "#/Coordinate3D",
+                "description": "The centre of the end towards the start of the route. Not present when the part does not have two ports."
+            },
+            "endPosition": {
+                "$ref": "#/Coordinate3D",
+                "description": "The centre of the end towards the end of the route. Not present when the part does not have two ports."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
+    },
+    "MEPRouteParts": {
+        "type": "array",
+        "description": "Rigid segments, elbows or transitions of an MEP route, each with where its drawn ends are.",
+        "items": {
+            "$ref": "#/MEPRoutePart"
+        }
     },
     "MEPRoutingNodeDetails": {
         "type": "object",
@@ -315,12 +343,12 @@
                 "$ref": "#/MEPPreferredTransitionPlacement"
             },
             "elbows": {
-                "$ref": "#/Elements",
-                "description": "The elbows (bends in Archicad 28) at this node."
+                "$ref": "#/MEPRouteParts",
+                "description": "The elbows (bends in Archicad 28) at this node, with where their drawn ends are."
             },
             "transitions": {
-                "$ref": "#/Elements",
-                "description": "The transitions at this node."
+                "$ref": "#/MEPRouteParts",
+                "description": "The transitions at this node, with where their drawn ends are."
             }
         },
         "additionalProperties": false,
