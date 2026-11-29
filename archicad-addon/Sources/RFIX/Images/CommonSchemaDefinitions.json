@@ -21221,7 +21221,7 @@
             },
             "mainCoordinates": {
                 "type": "array",
-                "description": "The points of the section or elevation line, from start to end. More than two for a broken section line. Empty when the line cannot be read.",
+                "description": "The points of the section or elevation line, from start to end (mainCoordinates of CreateSections). More than two for a staggered section line. Empty when the line cannot be read.",
                 "items": {
                     "$ref": "#/Coordinate2D"
                 }
