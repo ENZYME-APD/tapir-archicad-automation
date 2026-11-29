@@ -2173,17 +2173,37 @@ bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId)
     if (err != APIERR_BADDATABASE) {
         return false;
     }
-#if defined (ServerMainVers_2700)
-    API_DatabaseInfo database = DatabaseIdResolver::Instance ().GetDatabaseWithId (databaseId);
-    if (ACAPI_Window_GetDatabaseInfo (&database) != NoError) {
+    const API_DatabaseInfo resolvedDatabase = DatabaseIdResolver::Instance ().GetDatabaseWithId (databaseId);
+    API_DatabaseInfo database = resolvedDatabase;
+    bool resolved = ACAPI_Window_GetDatabaseInfo (&database) == NoError;
+    if (!resolved && resolvedDatabase.typeID == API_ZombieWindowID) {
+        // #3159: the database of a section, elevation or interior elevation whose window was never
+        // opened is not found from its id alone (APIERR_BADDATABASE), only with its type given,
+        // as ChangeWindow does with the windowType.
+        for (const API_WindowTypeID typeID : { APIWind_SectionID, APIWind_ElevationID, APIWind_InteriorElevationID }) {
+            database = resolvedDatabase;
+            database.typeID = typeID;
+            if (ACAPI_Window_GetDatabaseInfo (&database) == NoError) {
+                resolved = true;
+                break;
+            }
+        }
+    }
+    if (!resolved) {
         return false;
     }
+#if defined (ServerMainVers_2700)
     const GS::Optional<API_Guid> projectMapItem = FindProjectMapItemOfWorksheetOrDetail (database);
     if (projectMapItem.HasValue ()) {
         const GS::UniString guidStr = APIGuidToString (projectMapItem.Get ());
         return ACAPI_View_GoToView (guidStr.ToCStr ().Get ()) == NoError;
     }
 #endif
+    // #3159: any other database whose window was never opened (a section or an elevation just
+    // made by CreateSections or by hand) gets one when its window is opened, as ChangeWindow does.
+    if (database.typeID == APIWind_SectionID || database.typeID == APIWind_ElevationID || database.typeID == APIWind_InteriorElevationID) {
+        return ACAPI_Window_ChangeWindow (&database) == NoError;
+    }
     return false;
 }
 

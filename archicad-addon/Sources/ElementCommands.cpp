@@ -9630,9 +9630,13 @@ GS::ObjectState CopyElementsToDatabaseCommand::Execute (const GS::ObjectState& p
 
         const GSErrCode targetErr = ChangeCurrentDatabaseTo (targetDatabaseId);
         if (targetErr != NoError) {
+            // #3159: name the likely cause, as a viewpoint's database only exists once its window was opened.
+            const GS::UniString targetMessage = targetErr == APIERR_BADDATABASE
+                ? GS::UniString ("Failed to switch to the target database. If it is a view whose window has never been opened, open it once with ChangeWindow first.")
+                : GS::UniString ("Failed to switch to the target database.");
             for (Copy& copy : copies) {
                 if (!copy.result.HasValue ()) {
-                    copy.result = CreateErrorResponse (targetErr, "Failed to switch to the target database.");
+                    copy.result = CreateErrorResponse (targetErr, targetMessage);
                 }
             }
             ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
