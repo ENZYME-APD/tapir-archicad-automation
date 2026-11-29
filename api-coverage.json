@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-28 22:51 UTC",
+ "generatedAt": "2026-11-28 23:52 UTC",
  "versions": [
   25,
   26,
@@ -3622,7 +3622,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3148,
+     "title": "CopyElementsToDatabase: keep the autotext keys of copied texts"
+    }
+   ],
    "issues": []
   },
   {
@@ -3691,7 +3696,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3148,
+     "title": "CopyElementsToDatabase: keep the autotext keys of copied texts"
+    }
+   ],
    "issues": []
   },
   {
@@ -7310,10 +7320,6 @@
     {
      "number": 3138,
      "title": "[3/5] Radial dimensions: prefix, text box and ModifyRadialDimensions"
-    },
-    {
-     "number": 3137,
-     "title": "[2/5] Level dimensions: text box keys for both texts (textBox, secondTextBox)"
     },
     {
      "number": 2797,
@@ -11881,6 +11887,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3149,
+     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
+    },
+    {
      "number": 2781,
      "title": "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"
     }
@@ -12158,7 +12168,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3149,
+     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
+    }
+   ],
    "issues": []
   },
   {
@@ -25264,10 +25279,6 @@
      "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
     },
     {
-     "number": 2544,
-     "title": "ModifyBeams: set the surfaces of a beam segment"
-    },
-    {
      "number": 2520,
      "title": "Input schemas: hand Archicad the $refs in the form it resolves, so shared definitions are validated"
     }
@@ -28028,7 +28039,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3149,
+     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
+    }
+   ],
    "issues": []
   },
   {
@@ -28099,7 +28115,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3149,
+     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
+    }
+   ],
    "issues": []
   },
   {
@@ -29985,7 +30006,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3149,
+     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
+    }
+   ],
    "issues": []
   },
   {
@@ -30003,7 +30029,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3149,
+     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
+    }
+   ],
    "issues": []
   },
   {
@@ -30858,6 +30889,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3149,
+     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
+    },
     {
      "number": 3140,
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
@@ -37330,10 +37365,6 @@
      "title": "[3/5] Radial dimensions: prefix, text box and ModifyRadialDimensions"
     },
     {
-     "number": 3137,
-     "title": "[2/5] Level dimensions: text box keys for both texts (textBox, secondTextBox)"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     },
@@ -37368,10 +37399,6 @@
     {
      "number": 2550,
      "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
-    },
-    {
-     "number": 2544,
-     "title": "ModifyBeams: set the surfaces of a beam segment"
     }
    ],
    "issues": []
@@ -43994,6 +44021,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3149,
+     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
+    },
+    {
      "number": 3140,
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
     },
@@ -47125,6 +47156,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3149,
+     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
+    },
     {
      "number": 3140,
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"

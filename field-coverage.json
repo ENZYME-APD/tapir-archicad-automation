@@ -1,10 +1,10 @@
 {
- "generatedAt": "2026-11-28 22:58 UTC",
+ "generatedAt": "2026-11-29 00:04 UTC",
  "devkit": 30,
  "counts": {
-  "key, written": 1817,
+  "key, written": 1824,
   "generic only": 939,
-  "key, read": 990,
+  "key, read": 983,
   "read only": 112,
   "not needed": 48
  },
@@ -1104,54 +1104,54 @@
      "kind": "OverriddenAttribute",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "topMaterial",
      "kind": "OverriddenAttribute",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "rightMaterial",
      "kind": "OverriddenAttribute",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "bottomMaterial",
      "kind": "OverriddenAttribute",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "endsMaterial",
      "kind": "OverriddenAttribute",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "extrusionMaterial",
      "kind": "OverriddenAttribute",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "materialsChained",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     }
    ],
    "counts": {
-    "key, read": 8,
-    "key, written": 12,
+    "key, read": 1,
+    "key, written": 19,
     "generic only": 1
    }
   },

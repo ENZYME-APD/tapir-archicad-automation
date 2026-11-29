@@ -34,7 +34,7 @@ Parameters of the 789 used commands: 🟢 718 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 1 |  |  |  |
 
-Updated 2026-11-28 22:51 UTC.
+Updated 2026-11-28 23:52 UTC.
 
 | | Status |
 |---|---|
@@ -329,11 +329,11 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateMeshes` 🟢 28/28 parameters – `CreateMeshesComponent`, `MeshesComponent`
 - ✅ `CreateLabels` 🟡 16/18 parameters – `LabelElementsComponent`, `LabelsComponent`<br><sub>no input: `databaseId`, `labelsData.textWay`</sub>
 - ✅ `CreateTexts` 🟡 14/15 parameters – `CreateTextsComponent`, `TextsComponent`<br><sub>no input: `databaseId`</sub>
-- ✅ `CreateLevelDimensions` 🟢 26/26 parameters – `LevelDimensionsComponent`
+- ✅ `CreateLevelDimensions` 🟢 28/28 parameters – `LevelDimensionsComponent`
 - ⬜ `CreateAngleDimensions`
 - ⬜ `CreateRadialDimensions`
 - ⬜ `ModifyAngleDimensions`
-- ✅ `ModifyLevelDimensions` 🟡 24/25 parameters – `LevelDimensionsComponent`<br><sub>no input: `levelDimensionsWithDetails.staticLevel`</sub>
+- ✅ `ModifyLevelDimensions` 🟡 26/27 parameters – `LevelDimensionsComponent`<br><sub>no input: `levelDimensionsWithDetails.staticLevel`</sub>
 - ✅ `ModifyWalls` 🟡 46/47 parameters – `ModifyWallsComponent`, `WallsApiComponent`, `WallsComponent`<br><sub>no input: `wallsWithDetails.endThickness`</sub>
 - ✅ `ModifyBeams` 🟡 26/45 parameters – `BeamsComponent`, `ModifyBeamsComponent`<br><sub>no input: `beamsWithDetails.aboveViewLinePen`, `beamsWithDetails.aboveViewLineTypeId`, `beamsWithDetails.belowViewLinePen`, `beamsWithDetails.belowViewLineTypeId`, `beamsWithDetails.cutContourLinePen`, `beamsWithDetails.cutContourLineTypeId`, `beamsWithDetails.displayOption`, `beamsWithDetails.hiddenLinePen`, `beamsWithDetails.hiddenLineTypeId`, `beamsWithDetails.isAutoOnStoryVisibility`, `beamsWithDetails.overheadProjectionMode`, `beamsWithDetails.referenceLinePen`, `beamsWithDetails.referenceLineTypeId`, `beamsWithDetails.segments`, `beamsWithDetails.showContourLines`, `beamsWithDetails.showReferenceAxis`, `beamsWithDetails.uncutProjectionMode`, `beamsWithDetails.viewDepthLimitation`, `beamsWithDetails.visibility`</sub>
 - ✅ `ModifySlabs` 🟡 18/32 parameters – `ModifySlabsComponent`, `SlabsComponent`<br><sub>no input: `slabsWithDetails.contourLineTypeId`, `slabsWithDetails.contourPen`, `slabsWithDetails.edgeSideMaterials`, `slabsWithDetails.edgeTrim`, `slabsWithDetails.edgeTrims`, `slabsWithDetails.fillVisibility`, `slabsWithDetails.hiddenContourLinePen`, `slabsWithDetails.hiddenContourLineTypeId`, `slabsWithDetails.isAutoOnStoryVisibility`, `slabsWithDetails.linkToSettings`, `slabsWithDetails.materialsChained`, `slabsWithDetails.sectionContourLineTypeId`, `slabsWithDetails.sectionContourPen`, `slabsWithDetails.visibility`</sub>
