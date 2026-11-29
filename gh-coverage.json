@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29 21:39 UTC",
+ "generatedAt": "2026-11-29 22:37 UTC",
  "counts": {
   "done": 789,
   "open": 46,
@@ -7225,7 +7225,7 @@
    "id": "CreateLabels",
    "group": "Element Commands",
    "version": "1.2.5",
-   "brief": "Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the favorite in favoriteName.",
+   "brief": "Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the favorite in favoriteName. A text label given neither text nor runs keeps the content of the favorite or of the Label tool's current settings, autotext included; with parentElementId and no coordinates this is Document > Label Selected Items: an associative label at its default position.",
    "status": "done",
    "reason": "",
    "components": [
