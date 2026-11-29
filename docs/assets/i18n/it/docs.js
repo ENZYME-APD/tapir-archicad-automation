@@ -31,6 +31,10 @@
     'What the Archicad API can\'t do, such as undo, the clipboard or the rows of a schedule, with what to do instead and the DevKit evidence.':
         'Cosa non può fare l’API di Archicad, come annulla, gli appunti o le righe di un abaco, con cosa fare invece e la prova nel DevKit.',
     'See the limits': 'Vedi i limiti',
+    'Written tutorials': 'Tutorial scritti',
+    'Step by step: properties to Excel, Grasshopper, renaming views, numbering doors and windows, and your first Python script.':
+        'Passo dopo passo: proprietà in Excel, Grasshopper, rinominare le viste, numerare porte e finestre e il tuo primo script Python.',
+    'Read the tutorials': 'Leggi i tutorial',
 
     // How it works
     'How it works': 'Come funziona',
@@ -63,5 +67,13 @@
     'Use Tapir with AI': 'Usa Tapir con l\'IA',
     'Learn by watching': 'Impara guardando',
     'Six videos, from installing Tapir to whole workflows.': 'Sei video, dall\'installazione di Tapir a interi flussi di lavoro.',
-    'Watch the tutorials': 'Guarda i tutorial'
+    'Watch the tutorials': 'Guarda i tutorial',
+
+    // The field coverage teaser
+    'Element settings':
+        'Impostazioni degli elementi',
+    'Field coverage':
+        'Copertura dei campi',
+    'Which settings of each Archicad element type a Tapir command has a key for, and which a script reaches only through the generic field commands.':
+        'Quali impostazioni di ogni tipo di elemento di Archicad hanno una chiave in un comando Tapir, e quali uno script raggiunge solo tramite i comandi generici dei campi.'
 });

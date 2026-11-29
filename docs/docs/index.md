@@ -22,6 +22,14 @@ The tool components, one per Archicad tool, with inputs named after the settings
 
 Read the guide
 
+Grasshopper
+
+### [Grasshopper components](https://archicad-api.com/grasshopper-components/)
+
+Every component of the plugin with its inputs, outputs and the Tapir commands it calls, and the JSON keys of the tool components.
+
+Open the reference
+
 Archicad API
 
 ### [API coverage](https://archicad-api.com/api-coverage/)
@@ -35,6 +43,14 @@ Components
 ### [Grasshopper coverage](https://archicad-api.com/gh-coverage/)
 
 Which Tapir commands have a Grasshopper component, and which inputs each component still lacks.
+
+See the coverage
+
+Element settings
+
+### [Field coverage](https://archicad-api.com/field-coverage/)
+
+Which settings of each Archicad element type a Tapir command has a key for, and which a script reaches only through the generic field commands.
 
 See the coverage
 
