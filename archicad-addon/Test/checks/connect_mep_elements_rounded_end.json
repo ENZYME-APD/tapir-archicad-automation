@@ -104,7 +104,8 @@
       },
       "expect": [
         {"path": "routingElements[0].polyline[0].x", "approx": 0.0, "tol": 0.0001, "name": "A's start kept"},
-        {"path": "routingElements[0].polyline[-1].x", "approx": 5.0, "tol": 0.0001, "name": "ends at B's end"}
+        {"path": "routingElements[0].polyline", "len": 3, "name": "A's two nodes and B's end"},
+        {"path": "routingElements[0].polyline[2].x", "approx": 5.0, "tol": 0.0001, "name": "ends at B's end"}
       ]
     }
   ]
