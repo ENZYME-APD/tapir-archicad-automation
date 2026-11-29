@@ -2209,6 +2209,139 @@ GS::ObjectState GetMEPPortsCommand::Execute (const GS::ObjectState& parameters, 
 #endif
 }
 
+#ifdef ServerMainVers_2800
+
+// The details of an MEP element (MEPElementDetails) as GetMEPElementDetails gives them, typeName being
+// its GetMEPElementTypeName, or the error response when they cannot be read.
+static GS::ObjectState CreateMEPElementDetails (const API_Guid& elemGuid, const API_Guid& classId, const GS::UniString& typeName)
+{
+    const ACAPI::MEP::UniqueID elemId = Adapter::UniqueID (elemGuid);
+    GS::ObjectState detailsOs;
+    detailsOs.Add ("elementId", CreateGuidObjectState (elemGuid));
+    detailsOs.Add ("type", typeName);
+    detailsOs.Add ("domain", GetMEPElementDomainName (classId));
+
+    // Only these types have data of their own in the MEP API; the routing element is covered by
+    // GetMEPRoutingElements and the ports of every type by GetMEPPorts.
+    if (typeName == "RigidSegment") {
+        ACAPI::Result<ACAPI::MEP::RigidSegment> rigidSegment = ACAPI::MEP::RigidSegment::Get (elemId);
+        if (rigidSegment.IsErr ()) {
+            return CreateErrorResponse (rigidSegment.UnwrapErr ().kind, "Failed to get the rigid segment.");
+        }
+        AddNumberIfAvailable (detailsOs, "insulationThickness", rigidSegment->GetInsulationThickness ());
+        AddElementIdIfAvailable (detailsOs, "routingSegmentId", rigidSegment->GetRoutingSegmentId ());
+    } else if (typeName == "FlexibleSegment") {
+        ACAPI::Result<ACAPI::MEP::FlexibleSegment> flexibleSegment = ACAPI::MEP::FlexibleSegment::Get (elemId);
+        if (flexibleSegment.IsErr ()) {
+            return CreateErrorResponse (flexibleSegment.UnwrapErr ().kind, "Failed to get the flexible segment.");
+        }
+        const auto controlPoints = ToOptional (flexibleSegment->GetControlPoints ());
+        if (controlPoints.has_value ()) {
+            const auto& controlPointList = detailsOs.AddList<GS::ObjectState> ("controlPoints");
+            for (const auto& point : controlPoints.value ()) {
+                controlPointList (Create3DCoordinateObjectState (API_Coord3D { point.x, point.y, point.z }));
+            }
+        }
+        // A flexible segment placed as a polyline (Piping) has its line and spline parts.
+        ACAPI::Result<FlexibleSegmentPolyline> polyline = flexibleSegment->GetPolyline ();
+        if (polyline.IsOk ()) {
+            AddFlexibleSegmentPolyline (detailsOs, "polyline", *polyline);
+        }
+        // The size ModifyMEPElements writes with the same keys.
+        AddNumberIfAvailable (detailsOs, "width", flexibleSegment->GetWidth ());
+        AddNumberIfAvailable (detailsOs, "height", flexibleSegment->GetHeight ());
+    } else if (typeName == "Elbow") {
+#ifdef ServerMainVers_2900
+        ACAPI::Result<ACAPI::MEP::Elbow> elbow = ACAPI::MEP::Elbow::Get (elemId);
+        if (elbow.IsErr ()) {
+            return CreateErrorResponse (elbow.UnwrapErr ().kind, "Failed to get the elbow.");
+        }
+        AddNumberIfAvailable (detailsOs, "factorRadius", elbow->GetFactorRadius ());
+        AddNumberIfAvailable (detailsOs, "insulationThickness", elbow->GetInsulationThickness ());
+        AddGuidIfAvailable (detailsOs, "preferenceTableId", elbow->GetPreferenceTable ());
+        AddElementIdIfAvailable (detailsOs, "routingNodeId", elbow->GetRoutingNodeId ());
+#else
+        // Archicad 28 has no Elbow class; its elbows are bends (see GetMEPElementTypeName).
+        return CreateErrorResponse (APIERR_NOTSUPPORTED, "The details of elbows are available from Archicad 29.");
+#endif
+    } else if (typeName == "Branch") {
+        ACAPI::Result<ACAPI::MEP::Branch> branch = ACAPI::MEP::Branch::Get (elemId);
+        if (branch.IsErr ()) {
+            return CreateErrorResponse (branch.UnwrapErr ().kind, "Failed to get the branch.");
+        }
+        AddNumberIfAvailable (detailsOs, "branchAngle", branch->GetBranchAngle ());
+        AddNumberIfAvailable (detailsOs, "branchLength", branch->GetBranchLength ());
+        AddNumberIfAvailable (detailsOs, "insulationThickness", branch->GetInsulationThickness ());
+    } else if (typeName == "Transition") {
+        ACAPI::Result<ACAPI::MEP::Transition> transition = ACAPI::MEP::Transition::Get (elemId);
+        if (transition.IsErr ()) {
+            return CreateErrorResponse (transition.UnwrapErr ().kind, "Failed to get the transition.");
+        }
+        AddNumberIfAvailable (detailsOs, "insulationThickness", transition->GetInsulationThickness ());
+        AddNumberIfAvailable (detailsOs, "offsetY", transition->GetOffsetY ());
+        AddNumberIfAvailable (detailsOs, "offsetZ", transition->GetOffsetZ ());
+        AddGuidIfAvailable (detailsOs, "widerPortId", transition->GetWiderPortID ());
+        AddGuidIfAvailable (detailsOs, "narrowerPortId", transition->GetNarrowerPortID ());
+        AddElementIdIfAvailable (detailsOs, "routingNodeId", transition->GetRoutingNodeId ());
+#ifdef ServerMainVers_2900
+        AddGuidIfAvailable (detailsOs, "preferenceTableId", transition->GetPreferenceTable ());
+        AddBoolIfAvailable (detailsOs, "isControlledByPreference", transition->IsControlledByPreference ());
+#endif
+    }
+
+    // The placement ModifyMEPElements writes, with the same keys and read from the same
+    // ModifiableElement (terminals, accessories, equipment, fittings, flexible segments and the
+    // other modifiable elements), so it can be sent back.
+    ACAPI::Result<ModifiableElement> modifiableElement = ModifiableElement::Get (elemId);
+    if (modifiableElement.IsOk ()) {
+        detailsOs.Add ("anchorPoint", Create3DCoordinateObjectState (modifiableElement->GetAnchorPoint ()));
+        detailsOs.Add ("orientation", CreateMEPOrientationObjectState (modifiableElement->GetOrientation ()));
+        detailsOs.Add ("libraryPartId", CreateGuidObjectState (modifiableElement->GetObjectId ()));
+        // ElementBase::GetObjectXSize and GetObjectYSize exist from Archicad 30 (MEPElementBase.hpp
+        // of the 29 DevKit has neither, and AddElectricalPlacement is in an Archicad 30 block too).
+#ifdef ServerMainVers_3000
+        detailsOs.Add ("xSize", modifiableElement->GetObjectXSize ());
+        detailsOs.Add ("ySize", modifiableElement->GetObjectYSize ());
+#endif
+    }
+
+    return detailsOs;
+}
+
+std::optional<GS::ObjectState> GetDetailsOfMEPElement (const API_Elem_Head& header)
+{
+    const API_Guid& classId = header.type.classID;
+    const ACAPI::MEP::UniqueID elemId = Adapter::UniqueID (header.guid);
+    if (IsRoutingElement (classId)) {
+        ACAPI::Result<RoutingElement> routingElement = RoutingElement::Get (elemId);
+        if (routingElement.IsErr ()) {
+            return CreateErrorResponse (routingElement.UnwrapErr ().kind, "Failed to get the routing element.");
+        }
+        return CreateMEPRoutingElementDetails (header.guid, *routingElement);
+    }
+    if (classId == VentilationRoutingSegmentID || classId == PipingRoutingSegmentID || classId == CableCarrierRoutingSegmentID) {
+        ACAPI::Result<RoutingSegment> segment = RoutingSegment::Get (elemId);
+        if (segment.IsErr ()) {
+            return CreateErrorResponse (segment.UnwrapErr ().kind, "Failed to get the routing segment.");
+        }
+        return CreateMEPRoutingSegmentDetails (elemId, *segment);
+    }
+    if (classId == VentilationRoutingNodeID || classId == PipingRoutingNodeID || classId == CableCarrierRoutingNodeID) {
+        ACAPI::Result<RoutingNode> node = RoutingNode::Get (elemId);
+        if (node.IsErr ()) {
+            return CreateErrorResponse (node.UnwrapErr ().kind, "Failed to get the routing node.");
+        }
+        return CreateMEPRoutingNodeDetails (elemId, *node);
+    }
+    const GS::UniString typeName = GetMEPElementTypeName (classId);
+    if (typeName.IsEmpty ()) {
+        return std::nullopt;
+    }
+    return CreateMEPElementDetails (header.guid, classId, typeName);
+}
+
+#endif
+
 GetMEPElementDetailsCommand::GetMEPElementDetailsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -2289,103 +2422,7 @@ GS::ObjectState GetMEPElementDetailsCommand::Execute (const GS::ObjectState& par
             continue;
         }
 
-        const ACAPI::MEP::UniqueID elemId = Adapter::UniqueID (elemGuid);
-        GS::ObjectState detailsOs;
-        detailsOs.Add ("elementId", CreateGuidObjectState (elemGuid));
-        detailsOs.Add ("type", typeName);
-        detailsOs.Add ("domain", GetMEPElementDomainName (header.type.classID));
-
-        // Only these types have data of their own in the MEP API; the routing element is covered by
-        // GetMEPRoutingElements and the ports of every type by GetMEPPorts.
-        if (typeName == "RigidSegment") {
-            ACAPI::Result<ACAPI::MEP::RigidSegment> rigidSegment = ACAPI::MEP::RigidSegment::Get (elemId);
-            if (rigidSegment.IsErr ()) {
-                elementDetails (CreateErrorResponse (rigidSegment.UnwrapErr ().kind, "Failed to get the rigid segment."));
-                continue;
-            }
-            AddNumberIfAvailable (detailsOs, "insulationThickness", rigidSegment->GetInsulationThickness ());
-            AddElementIdIfAvailable (detailsOs, "routingSegmentId", rigidSegment->GetRoutingSegmentId ());
-        } else if (typeName == "FlexibleSegment") {
-            ACAPI::Result<ACAPI::MEP::FlexibleSegment> flexibleSegment = ACAPI::MEP::FlexibleSegment::Get (elemId);
-            if (flexibleSegment.IsErr ()) {
-                elementDetails (CreateErrorResponse (flexibleSegment.UnwrapErr ().kind, "Failed to get the flexible segment."));
-                continue;
-            }
-            const auto controlPoints = ToOptional (flexibleSegment->GetControlPoints ());
-            if (controlPoints.has_value ()) {
-                const auto& controlPointList = detailsOs.AddList<GS::ObjectState> ("controlPoints");
-                for (const auto& point : controlPoints.value ()) {
-                    controlPointList (Create3DCoordinateObjectState (API_Coord3D { point.x, point.y, point.z }));
-                }
-            }
-            // A flexible segment placed as a polyline (Piping) has its line and spline parts.
-            ACAPI::Result<FlexibleSegmentPolyline> polyline = flexibleSegment->GetPolyline ();
-            if (polyline.IsOk ()) {
-                AddFlexibleSegmentPolyline (detailsOs, "polyline", *polyline);
-            }
-            // The size ModifyMEPElements writes with the same keys.
-            AddNumberIfAvailable (detailsOs, "width", flexibleSegment->GetWidth ());
-            AddNumberIfAvailable (detailsOs, "height", flexibleSegment->GetHeight ());
-        } else if (typeName == "Elbow") {
-#ifdef ServerMainVers_2900
-            ACAPI::Result<ACAPI::MEP::Elbow> elbow = ACAPI::MEP::Elbow::Get (elemId);
-            if (elbow.IsErr ()) {
-                elementDetails (CreateErrorResponse (elbow.UnwrapErr ().kind, "Failed to get the elbow."));
-                continue;
-            }
-            AddNumberIfAvailable (detailsOs, "factorRadius", elbow->GetFactorRadius ());
-            AddNumberIfAvailable (detailsOs, "insulationThickness", elbow->GetInsulationThickness ());
-            AddGuidIfAvailable (detailsOs, "preferenceTableId", elbow->GetPreferenceTable ());
-            AddElementIdIfAvailable (detailsOs, "routingNodeId", elbow->GetRoutingNodeId ());
-#else
-            // Archicad 28 has no Elbow class; its elbows are bends (see GetMEPElementTypeName).
-            elementDetails (CreateErrorResponse (APIERR_NOTSUPPORTED, "The details of elbows are available from Archicad 29."));
-            continue;
-#endif
-        } else if (typeName == "Branch") {
-            ACAPI::Result<ACAPI::MEP::Branch> branch = ACAPI::MEP::Branch::Get (elemId);
-            if (branch.IsErr ()) {
-                elementDetails (CreateErrorResponse (branch.UnwrapErr ().kind, "Failed to get the branch."));
-                continue;
-            }
-            AddNumberIfAvailable (detailsOs, "branchAngle", branch->GetBranchAngle ());
-            AddNumberIfAvailable (detailsOs, "branchLength", branch->GetBranchLength ());
-            AddNumberIfAvailable (detailsOs, "insulationThickness", branch->GetInsulationThickness ());
-        } else if (typeName == "Transition") {
-            ACAPI::Result<ACAPI::MEP::Transition> transition = ACAPI::MEP::Transition::Get (elemId);
-            if (transition.IsErr ()) {
-                elementDetails (CreateErrorResponse (transition.UnwrapErr ().kind, "Failed to get the transition."));
-                continue;
-            }
-            AddNumberIfAvailable (detailsOs, "insulationThickness", transition->GetInsulationThickness ());
-            AddNumberIfAvailable (detailsOs, "offsetY", transition->GetOffsetY ());
-            AddNumberIfAvailable (detailsOs, "offsetZ", transition->GetOffsetZ ());
-            AddGuidIfAvailable (detailsOs, "widerPortId", transition->GetWiderPortID ());
-            AddGuidIfAvailable (detailsOs, "narrowerPortId", transition->GetNarrowerPortID ());
-            AddElementIdIfAvailable (detailsOs, "routingNodeId", transition->GetRoutingNodeId ());
-#ifdef ServerMainVers_2900
-            AddGuidIfAvailable (detailsOs, "preferenceTableId", transition->GetPreferenceTable ());
-            AddBoolIfAvailable (detailsOs, "isControlledByPreference", transition->IsControlledByPreference ());
-#endif
-        }
-
-        // The placement ModifyMEPElements writes, with the same keys and read from the same
-        // ModifiableElement (terminals, accessories, equipment, fittings, flexible segments and the
-        // other modifiable elements), so it can be sent back.
-        ACAPI::Result<ModifiableElement> modifiableElement = ModifiableElement::Get (elemId);
-        if (modifiableElement.IsOk ()) {
-            detailsOs.Add ("anchorPoint", Create3DCoordinateObjectState (modifiableElement->GetAnchorPoint ()));
-            detailsOs.Add ("orientation", CreateMEPOrientationObjectState (modifiableElement->GetOrientation ()));
-            detailsOs.Add ("libraryPartId", CreateGuidObjectState (modifiableElement->GetObjectId ()));
-            // ElementBase::GetObjectXSize and GetObjectYSize exist from Archicad 30 (MEPElementBase.hpp
-            // of the 29 DevKit has neither, and AddElectricalPlacement is in an Archicad 30 block too).
-#ifdef ServerMainVers_3000
-            detailsOs.Add ("xSize", modifiableElement->GetObjectXSize ());
-            detailsOs.Add ("ySize", modifiableElement->GetObjectYSize ());
-#endif
-        }
-
-        elementDetails (detailsOs);
+        elementDetails (CreateMEPElementDetails (elemGuid, header.type.classID, typeName));
     }
 
     return response;
