@@ -9271,8 +9271,8 @@ static GS::Optional<GS::ObjectState> ApplyLevelDimensionNoteContent (
 
 // The text box of a dimension text (#/DimensionNote), defined with the angle dimension commands below.
 static GS::ObjectState CreateDimensionTextBoxObjectState (const API_NoteType& note);
-static GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS, const GS::UniString& path, API_NoteType& note, API_NoteType* noteMask);
-static GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_NoteType& wanted, const API_NoteType& got, const GS::UniString& path);
+GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS, const GS::UniString& path, API_NoteType& note, API_NoteType* noteMask);
+GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_NoteType& wanted, const API_NoteType& got, const GS::UniString& path);
 
 // The #/DimensionNote fields the #/DimensionNote of a level dimension text does not take (#3133):
 // the alignment of a multiline text and the leader line, which the DevKit gives only to angle
@@ -9949,8 +9949,9 @@ static GS::ObjectState CreateDimensionTextBoxObjectState (const API_NoteType& no
     return os;
 }
 
-// The text box of a dimension text as #/DimensionNote returns it, with all of its fields.
-static GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note)
+// The text box of a dimension text as #/DimensionNote returns it, with all of its fields. Also used
+// by the radial dimension commands (ExtendedElementCommands.cpp).
+GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note)
 {
     GS::ObjectState os = CreateDimensionTextBoxObjectState (note);
     os.Add ("justification", JustificationToString (note.just));
@@ -9985,8 +9986,9 @@ static GS::Optional<GS::ObjectState> GetPenOfObjectState (const GS::ObjectState&
 // marks them in noteMask, the same note in the element mask, when it is not nullptr. path is the key
 // of noteOS (textBox, secondTextBox), named in the error messages. The arrowhead is written as a
 // whole, as ApplyLabelLeaderLineSettableDetails does: Archicad drops a change of one arrowData field
-// unless all of them are masked. Returns the error response of an invalid value.
-static GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS, const GS::UniString& path, API_NoteType& note, API_NoteType* noteMask)
+// unless all of them are masked. Returns the error response of an invalid value. Also used by the
+// radial dimension commands (ExtendedElementCommands.cpp).
+GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS, const GS::UniString& path, API_NoteType& note, API_NoteType* noteMask)
 {
     if (noteOS.Get ("textAngle", note.noteAngle) && noteMask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, noteAngle);
@@ -10121,8 +10123,9 @@ static GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& 
 }
 
 // Names (each with a leading space, prefixed with path) the fields of a #/DimensionNote given in
-// noteOS that Archicad did not keep: got is the note read back, wanted the note as written.
-static GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_NoteType& wanted, const API_NoteType& got, const GS::UniString& path)
+// noteOS that Archicad did not keep: got is the note read back, wanted the note as written. Also
+// used by the radial dimension commands (ExtendedElementCommands.cpp).
+GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_NoteType& wanted, const API_NoteType& got, const GS::UniString& path)
 {
     const double tolerance = 1e-6;
     GS::UniString notKept;
