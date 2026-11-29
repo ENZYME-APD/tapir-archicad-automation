@@ -18,6 +18,14 @@ It consists of two main components:
   Grasshopper (Rhino) plugin that exposes the above commands as visual components so
   non-programmers can use them. Work in progress.
 
+The **official Python client** for Tapir is [multiconn_archicad](https://github.com/SzamosiMate/multiconn_archicad)
+(SzamosiMate, on PyPI): the Tapir and official commands with validated inputs and typed answers, for one or
+several Archicads; the Tapir MCP server is built on it. Point Python users to it (the README and the Get
+started page do). `python-client/` in this repository is a thin generated client from #2987 that is not
+published (#3001, which would publish it, is on hold): do not extend it, publish it or start
+a second Python client here; what Python users need from Tapir goes to multiconn_archicad, agreed with its
+maintainer.
+
 The Add-On uses the **Archicad API (DevKit)**. The API interface headers live under
 [archicad-addon/Build/DevKits/](archicad-addon/Build/DevKits/) — e.g.
 `archicad-addon/Build/DevKits/AC29/Support` for Archicad 29, with one folder per

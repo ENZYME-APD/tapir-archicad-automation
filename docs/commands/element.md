@@ -3100,7 +3100,7 @@ Returns:
 
 Grasshopper: `ModifyAssociativeDimensionsComponent`
 
-Example: [archicad-addon/Examples/Element/ModifyAssociativeDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyAssociativeDimensions.py): Creates a linear dimension, then changes its pens, marker, texts and witness lines with ModifyAssociativeDimensions. The keys are the ones the dimension creation commands take, and GetDetailsOfElements returns them, so the settings read from one dimension can be written to others. The text settings (height, pen, frame and textStyle: font, bold/italic/underline, width factor) and the witness line settings are applied to every witness point; witnessPointTexts changes the text of single witness points (here the second one gets a custom text, which GetDimensionData reads back). In a custom text, {MeasuredValue} stands for the measured value (Archicad 26 and later), so "approx. {MeasuredValue}" adds a prefix to it. Run it with a floor plan window active.
+Example: [archicad-addon/Examples/Element/ModifyAssociativeDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyAssociativeDimensions.py): Creates a linear dimension, then changes its pens, marker, texts and witness lines with ModifyAssociativeDimensions. The keys are the ones the dimension creation commands take, and GetDetailsOfElements returns them, so the settings read from one dimension can be written to others. The text settings (height, pen, frame and textStyle: font, bold/italic/underline, width factor), the text box (textBox: background, frame pen, alignment and leader line style) and the witness line settings are applied to every witness point; witnessPointTexts changes the text of single witness points (here the second one gets a custom text, which GetDimensionData reads back). In a custom text, {MeasuredValue} stands for the measured value (Archicad 26 and later), so "approx. {MeasuredValue}" adds a prefix to it. Run it with a floor plan window active.
 
 ### GetDimensionData
 
@@ -3917,7 +3917,7 @@ Returns:
 
 - `executionResults` (ExecutionResults, required)
 
-Example: [archicad-addon/Examples/Element/ModifyAngleDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyAngleDimensions.py): Creates a 30 degree angle dimension, then changes its pen, text and measured arc with ModifyAngleDimensions. The settings have the keys CreateAngleDimensions takes and GetDetailsOfElements returns; only the given ones are changed. The lines and the arc position cannot be changed (Archicad keeps them): delete the dimension and create it again with CreateAngleDimensions for a new geometry.
+Example: [archicad-addon/Examples/Element/ModifyAngleDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyAngleDimensions.py): Creates a 30 degree angle dimension, then changes its pen, text, marker, witness lines, text box and measured arc with ModifyAngleDimensions. The settings have the keys CreateAngleDimensions takes and GetDetailsOfElements returns; only the given ones are changed (also inside marker and textBox). The lines and the arc position cannot be changed (Archicad keeps them): delete the dimension and create it again with CreateAngleDimensions for a new geometry.
 
 ### ModifyLevelDimensions
 
@@ -3959,7 +3959,7 @@ Returns:
 
 Grasshopper: `LevelDimensionsComponent`
 
-Example: [archicad-addon/Examples/Element/ModifyLevelDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyLevelDimensions.py): Creates a level dimension showing a fixed level, then moves it and changes its marker and texts with ModifyLevelDimensions. The settings have the keys CreateLevelDimensions takes and GetDetailsOfElements returns; only the given ones are changed. The text height, pen, font and style apply to both texts of the marker. customText replaces the measured value by own text (with Autotext keys, as GetDetailsOfElements reads them in customText); textContent 'Measured' shows the value again. level gives a static dimension a new value; staticLevel switches the Static checkbox and parentElementId sets a new owner element.
+Example: [archicad-addon/Examples/Element/ModifyLevelDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyLevelDimensions.py): Creates a level dimension showing a fixed level, then moves it and changes its marker and texts with ModifyLevelDimensions. The settings have the keys CreateLevelDimensions takes and GetDetailsOfElements returns; only the given ones are changed. The text height, pen, font and style apply to both texts of the marker. customText replaces the measured value by own text (with Autotext keys, as GetDetailsOfElements reads them in customText); textContent 'Measured' shows the value again. textBox and secondTextBox give each text an angle, a background and a frame with their pens. level gives a static dimension a new value; staticLevel switches the Static checkbox and parentElementId sets a new owner element.
 
 ### ModifyWalls
 
@@ -4085,7 +4085,7 @@ Returns:
 
 Grasshopper: `BeamsComponent`, `ModifyBeamsComponent`
 
-Example: [archicad-addon/Examples/Element/ModifyBeams.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyBeams.py): Creates a beam, then changes its cross section and adds a round hole with ModifyBeams, moves it: a new reference line and its absolute elevation (zCoordinate, as in CreateBeams), changes its floor plan display: home story only, cut contour pen 21 and dashed hidden lines, and tapers one segment of the beam with segments. Only the given fields change; holes replaces every hole of the beam. The display settings have the names GetDetailsOfElements reads them under, so what it returns can be sent back.
+Example: [archicad-addon/Examples/Element/ModifyBeams.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyBeams.py): Creates a beam, then changes its cross section and adds a round hole with ModifyBeams, gives its segment its own top and bottom surfaces, moves it: a new reference line and its absolute elevation (zCoordinate, as in CreateBeams), changes its floor plan display: home story only, cut contour pen 21 and dashed hidden lines, and tapers one segment of the beam with segments. Only the given fields change; holes replaces every hole of the beam. segments changes single segments, chosen by segmentIndex (0 for a beam of one segment): their surfaces, in the shape GetDetailsOfElements returns them, and, last, the taper of one segment. The display settings have the names GetDetailsOfElements reads them under, so what it returns can be sent back.
 
 ### ModifySlabs
 
