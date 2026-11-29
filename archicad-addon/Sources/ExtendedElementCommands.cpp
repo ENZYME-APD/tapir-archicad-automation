@@ -25125,7 +25125,9 @@ static GS::Optional<GS::UniString> ApplySectionElevationSettableDetails (const G
 
 // The points of the section line of one CreateSections item: startCoordinate and endCoordinate, or
 // mainCoordinates (a staggered line when more than two). Archicad breaks a staggered section line at
-// right angles only, so every segment must be at a right angle to the one before it.
+// right angles only, so every segment must be at a right angle to the one before it, and the line
+// starts and ends on a main segment, so it has an even number of points (Archicad 29 refuses an odd
+// count with a bare APIERR_BADPARS).
 static GS::Optional<GS::UniString> GetSectionMainCoordinates (const GS::ObjectState& data, GS::Array<API_Coord>& coords)
 {
     const bool hasStart = data.Contains ("startCoordinate");
@@ -25169,6 +25171,10 @@ static GS::Optional<GS::UniString> GetSectionMainCoordinates (const GS::ObjectSt
             return GS::UniString::Printf ("Segment %u of 'mainCoordinates' (points %u to %u) is not at a right angle to the segment before it: Archicad breaks a staggered section line at right angles only.",
                 static_cast<unsigned int> (i - 1), static_cast<unsigned int> (i - 1), static_cast<unsigned int> (i));
         }
+    }
+    if (coords.GetSize () % 2 != 0) {
+        return GS::UniString::Printf ("'mainCoordinates' has %u points: a staggered section line starts and ends on a main segment, so it needs an even number of points (2, 4, 6 and so on).",
+            static_cast<unsigned int> (coords.GetSize ()));
     }
     return {};
 }
@@ -25222,7 +25228,7 @@ GS::Optional<GS::UniString> CreateSectionsCommand::GetInputParametersSchema () c
                         "endCoordinate": { "$ref": "#/Coordinate2D", "description": "The end point of a straight section line. Give it with startCoordinate, or give mainCoordinates instead." },
                         "mainCoordinates": {
                             "type": "array",
-                            "description": "The points of the section line, from start to end, instead of startCoordinate and endCoordinate: more than two make a staggered section line. Each segment must be at a right angle to the one before it, as Archicad draws the breaks of a staggered section. The section looks to the left of the first segment. GetDetailsOfElements reads them back as mainCoordinates.",
+                            "description": "The points of the section line, from start to end, instead of startCoordinate and endCoordinate: more than two make a staggered section line. Each segment must be at a right angle to the one before it, as Archicad draws the breaks of a staggered section, and the line starts and ends on a main segment, so the number of points is even (2, 4, 6 and so on). The section looks to the left of the first segment. GetDetailsOfElements reads them back as mainCoordinates.",
                             "items": { "$ref": "#/Coordinate2D" },
                             "minItems": 2
                         },
