@@ -26910,7 +26910,7 @@
         "properties": {
             "routingElementId": {
                 "$ref": "#/ElementId",
-                "description": "The routing element to connect to. When connecting two routes, the first or last node of the 'connectToId' route must lie exactly on this route (on its centerline, not within a tolerance). For a tee, this is the main route, which is split and gets the branch element."
+                "description": "The routing element to connect to. When connecting two routes, the first or last node of the 'connectToId' route must lie exactly on this route (on its centerline, not within a tolerance). To merge two routes end to end, an end node of the 'connectToId' route that lies within 1e-6 m of an end node of this route is first moved exactly onto it, since read-back coordinates are rounded to 9 decimals and so cannot be copied exactly; without it Archicad split this route into a zero-length piece and added a tee. For a tee, this is the main route, which is split and gets the branch element."
             },
             "connectToId": {
                 "$ref": "#/ElementId",
