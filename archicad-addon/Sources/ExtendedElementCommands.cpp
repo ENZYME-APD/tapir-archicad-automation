@@ -25123,6 +25123,87 @@ static GS::Optional<GS::UniString> ApplySectionElevationSettableDetails (const G
     return {};
 }
 
+// The points of the section line of one CreateSections item: startCoordinate and endCoordinate, or
+// mainCoordinates (a staggered line when more than two). Archicad breaks a staggered section line at
+// right angles only, so every segment must be at a right angle to the one before it, and the line
+// starts and ends on a main segment, so it has an even number of points (Archicad 29 refuses an odd
+// count with a bare APIERR_BADPARS).
+static GS::Optional<GS::UniString> GetSectionMainCoordinates (const GS::ObjectState& data, GS::Array<API_Coord>& coords)
+{
+    const bool hasStart = data.Contains ("startCoordinate");
+    const bool hasEnd = data.Contains ("endCoordinate");
+    const bool hasMain = data.Contains ("mainCoordinates");
+    if (hasMain && (hasStart || hasEnd)) {
+        return GS::UniString ("Give either 'startCoordinate' and 'endCoordinate', or 'mainCoordinates', not both.");
+    }
+    if (hasMain) {
+        GS::Array<GS::ObjectState> points;
+        data.Get ("mainCoordinates", points);
+        for (const GS::ObjectState& point : points) {
+            coords.Push (Get2DCoordinateFromObjectState (point));
+        }
+        if (coords.GetSize () < 2) {
+            return GS::UniString ("'mainCoordinates' must contain at least 2 points.");
+        }
+    } else if (hasStart && hasEnd) {
+        coords.Push (Get2DCoordinateFromObjectState (*data.Get ("startCoordinate")));
+        coords.Push (Get2DCoordinateFromObjectState (*data.Get ("endCoordinate")));
+    } else {
+        return GS::UniString ("Missing required 'startCoordinate' and 'endCoordinate', or 'mainCoordinates'.");
+    }
+
+    for (UIndex i = 1; i < coords.GetSize (); ++i) {
+        const double dx = coords[i].x - coords[i - 1].x;
+        const double dy = coords[i].y - coords[i - 1].y;
+        if (sqrt (dx * dx + dy * dy) < 1e-6) {
+            return hasMain
+                ? GS::UniString::Printf ("Points %u and %u of 'mainCoordinates' are too close.", static_cast<unsigned int> (i - 1), static_cast<unsigned int> (i))
+                : GS::UniString ("Start and end coordinates are too close.");
+        }
+    }
+    for (UIndex i = 2; i < coords.GetSize (); ++i) {
+        const double ax = coords[i - 1].x - coords[i - 2].x;
+        const double ay = coords[i - 1].y - coords[i - 2].y;
+        const double bx = coords[i].x - coords[i - 1].x;
+        const double by = coords[i].y - coords[i - 1].y;
+        const double cosine = (ax * bx + ay * by) / (sqrt (ax * ax + ay * ay) * sqrt (bx * bx + by * by));
+        if (fabs (cosine) > 1e-3) {
+            return GS::UniString::Printf ("Segment %u of 'mainCoordinates' (points %u to %u) is not at a right angle to the segment before it: Archicad breaks a staggered section line at right angles only.",
+                static_cast<unsigned int> (i - 1), static_cast<unsigned int> (i - 1), static_cast<unsigned int> (i));
+        }
+    }
+    if (coords.GetSize () % 2 != 0) {
+        return GS::UniString::Printf ("'mainCoordinates' has %u points: a staggered section line starts and ends on a main segment, so it needs an even number of points (2, 4, 6 and so on).",
+            static_cast<unsigned int> (coords.GetSize ()));
+    }
+    return {};
+}
+
+// The 2 points of the straight depth line of a section line: parallel to its first segment, depth to
+// the left of it, and as wide as the whole line seen along the first segment. For a straight line
+// that is the line itself moved by depth.
+static void PlaceSectionDepthLine (const GS::Array<API_Coord>& mainCoords, double depth, API_Coord depthCoords[2])
+{
+    const API_Coord& beg = mainCoords[0];
+    const double dx = mainCoords[1].x - beg.x;
+    const double dy = mainCoords[1].y - beg.y;
+    const double length = sqrt (dx * dx + dy * dy);
+    const double ux = dx / length;
+    const double uy = dy / length;
+    double first = 0.0;
+    double last = 0.0;
+    for (const API_Coord& point : mainCoords) {
+        const double along = (point.x - beg.x) * ux + (point.y - beg.y) * uy;
+        first = std::min (first, along);
+        last = std::max (last, along);
+    }
+    // The left normal of the first segment.
+    const double nx = -uy;
+    const double ny = ux;
+    depthCoords[0] = { beg.x + ux * first + nx * depth, beg.y + uy * first + ny * depth };
+    depthCoords[1] = { beg.x + ux * last + nx * depth, beg.y + uy * last + ny * depth };
+}
+
 CreateSectionsCommand::CreateSectionsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -25143,9 +25224,15 @@ GS::Optional<GS::UniString> CreateSectionsCommand::GetInputParametersSchema () c
                 "items": {
                     "type": "object",
                     "properties": {
-                        "startCoordinate": { "$ref": "#/Coordinate2D" },
-                        "endCoordinate": { "$ref": "#/Coordinate2D" },
-                        "depth": { "type": "number", "description": "The distance of the depth line from the section line, on the left of the start to end direction, which is the direction the section looks in. Default is 1." },
+                        "startCoordinate": { "$ref": "#/Coordinate2D", "description": "The start point of a straight section line. Give it with endCoordinate, or give mainCoordinates instead." },
+                        "endCoordinate": { "$ref": "#/Coordinate2D", "description": "The end point of a straight section line. Give it with startCoordinate, or give mainCoordinates instead." },
+                        "mainCoordinates": {
+                            "type": "array",
+                            "description": "The points of the section line, from start to end, instead of startCoordinate and endCoordinate: more than two make a staggered section line. Each segment must be at a right angle to the one before it, as Archicad draws the breaks of a staggered section, and the line starts and ends on a main segment, so the number of points is even (2, 4, 6 and so on). The section looks to the left of the first segment. GetDetailsOfElements reads them back as mainCoordinates.",
+                            "items": { "$ref": "#/Coordinate2D" },
+                            "minItems": 2
+                        },
+                        "depth": { "type": "number", "description": "The distance of the depth line from the first segment of the section line, on the left of its start to end direction, which is the direction the section looks in. The depth line is straight and as wide as the whole section line. Default is 1." },
                         "name": { "type": "string" },
                         "id": { "type": "string", "description": "The reference ID shown in the section marker and in the Project Map. A '/' splits it between the start and the end marker. Without it the section takes the ID of the Section tool defaults, or none with a favoriteName, as a Section favorite carries no ID." },
                         "favoriteName": {
@@ -25155,8 +25242,7 @@ GS::Optional<GS::UniString> CreateSectionsCommand::GetInputParametersSchema () c
                         "floorIndex": { "type": "integer" },
                         "details": { "$ref": "#/SectionElevationSettableDetails" }
                     },
-                    "additionalProperties": false,
-                    "required": ["startCoordinate", "endCoordinate"]
+                    "additionalProperties": false
                 }
             }
         },
@@ -25242,12 +25328,12 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
                 continue;
             }
 
-            if (data.Get ("startCoordinate") == nullptr || data.Get ("endCoordinate") == nullptr) {
-                elements.Push (CreateErrorResponse (APIERR_BADPARS, "Missing required 'startCoordinate' or 'endCoordinate' field."));
+            GS::Array<API_Coord> mainCoords;
+            const GS::Optional<GS::UniString> coordsError = GetSectionMainCoordinates (data, mainCoords);
+            if (coordsError.HasValue ()) {
+                elements.Push (CreateErrorResponse (APIERR_BADPARS, coordsError.Get ()));
                 continue;
             }
-            const API_Coord startCoord = Get2DCoordinateFromObjectState (*data.Get ("startCoordinate"));
-            const API_Coord endCoord = Get2DCoordinateFromObjectState (*data.Get ("endCoordinate"));
 
             short floorIndex = 0;
             if (data.Get ("floorIndex", floorIndex)) {
@@ -25264,21 +25350,11 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
                 CopySectionString (element.cutPlane.segment.cutPlIdStr, id);
             }
 
-            const double dx = endCoord.x - startCoord.x;
-            const double dy = endCoord.y - startCoord.y;
-            const double lineLength = sqrt (dx * dx + dy * dy);
-            if (lineLength < 1e-6) {
-                elements.Push (CreateErrorResponse (APIERR_BADPARS, "Start and end coordinates are too close."));
-                continue;
-            }
-
             double depth = 1.0;
             data.Get ("depth", depth);
 
-            const double nx = -dy / lineLength;
-            const double ny = dx / lineLength;
-
-            element.cutPlane.segment.nMainCoord = 2;
+            const UInt32 nMain = static_cast<UInt32> (mainCoords.GetSize ());
+            element.cutPlane.segment.nMainCoord = nMain;
             element.cutPlane.segment.nDepthCoord = 2;
             element.cutPlane.linkData.sourceMarker = true;
             marker.subType = APISubElement_MainMarker;
@@ -25286,18 +25362,16 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
             if (memo.sectionSegmentMainCoords != nullptr) {
                 BMpFree (reinterpret_cast<GSPtr> (memo.sectionSegmentMainCoords));
             }
-            memo.sectionSegmentMainCoords = reinterpret_cast<API_Coord*> (BMpAll (2 * sizeof (API_Coord)));
-            memo.sectionSegmentMainCoords[0] = startCoord;
-            memo.sectionSegmentMainCoords[1] = endCoord;
+            memo.sectionSegmentMainCoords = reinterpret_cast<API_Coord*> (BMpAll (nMain * sizeof (API_Coord)));
+            for (UInt32 i = 0; i < nMain; ++i) {
+                memo.sectionSegmentMainCoords[i] = mainCoords[i];
+            }
 
             if (memo.sectionSegmentDepthCoords != nullptr) {
                 BMpFree (reinterpret_cast<GSPtr> (memo.sectionSegmentDepthCoords));
             }
             memo.sectionSegmentDepthCoords = reinterpret_cast<API_Coord*> (BMpAll (2 * sizeof (API_Coord)));
-            memo.sectionSegmentDepthCoords[0].x = startCoord.x + nx * depth;
-            memo.sectionSegmentDepthCoords[0].y = startCoord.y + ny * depth;
-            memo.sectionSegmentDepthCoords[1].x = endCoord.x + nx * depth;
-            memo.sectionSegmentDepthCoords[1].y = endCoord.y + ny * depth;
+            PlaceSectionDepthLine (mainCoords, depth, memo.sectionSegmentDepthCoords);
 
             const GS::ObjectState* details = data.Get ("details");
             if (details != nullptr) {
