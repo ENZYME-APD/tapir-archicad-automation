@@ -1671,6 +1671,241 @@ static GS::ObjectState CreateMEPPortDetails (const ACAPI::MEP::UniqueID& portId,
     return portOs;
 }
 
+static std::optional<API_Coord3D> GetMEPRoutingNodePosition (const ACAPI::MEP::UniqueID& nodeId)
+{
+    ACAPI::Result<RoutingNode> node = RoutingNode::Get (nodeId);
+    if (node.IsErr ()) {
+        return std::nullopt;
+    }
+    return node->GetPosition ();
+}
+
+static API_Coord3D GetNormalizedMEPVector (const API_Coord3D& vector, const API_Coord3D& fallback)
+{
+    const double length = std::sqrt (vector.x * vector.x + vector.y * vector.y + vector.z * vector.z);
+    if (length < 1e-9) {
+        return fallback;
+    }
+    return API_Coord3D { vector.x / length, vector.y / length, vector.z / length };
+}
+
+// The unit vector from a to b, the zero vector when they are the same point.
+static API_Coord3D GetMEPUnitVector (const API_Coord3D& a, const API_Coord3D& b)
+{
+    return GetNormalizedMEPVector (API_Coord3D { b.x - a.x, b.y - a.y, b.z - a.z }, API_Coord3D { 0.0, 0.0, 0.0 });
+}
+
+// The way the route runs at a node, for ordering the ends of its elbows and transitions: the sum of the
+// unit vectors of the segment coming in and the segment going out (only one of them at an end node).
+static API_Coord3D GetMEPRouteDirectionAtNode (const RoutingNode& node)
+{
+    API_Coord3D direction { 0.0, 0.0, 0.0 };
+    const API_Coord3D position = node.GetPosition ();
+    const auto addSegment = [&] (const std::optional<ACAPI::MEP::UniqueID>& segmentId, bool incoming) {
+        if (!segmentId.has_value ()) {
+            return;
+        }
+        ACAPI::Result<RoutingSegment> segment = RoutingSegment::Get (segmentId.value ());
+        if (segment.IsErr ()) {
+            return;
+        }
+        const std::optional<API_Coord3D> otherEnd = GetMEPRoutingNodePosition (incoming ? segment->GetBeginNodeId () : segment->GetEndNodeId ());
+        if (!otherEnd.has_value ()) {
+            return;
+        }
+        const API_Coord3D unit = incoming ? GetMEPUnitVector (otherEnd.value (), position) : GetMEPUnitVector (position, otherEnd.value ());
+        direction.x += unit.x;
+        direction.y += unit.y;
+        direction.z += unit.z;
+    };
+    addSegment (node.GetIncomingSegmentId (), true);
+    addSegment (node.GetOutgoingSegmentId (), false);
+    return direction;
+}
+
+// A rigid segment, elbow or transition of a route (MEPRoutePart): its id and the centres of its two drawn
+// ends, which are the positions of its two ports, the one towards the start of the route first. Which
+// one that is comes from alongRoute, the way the route runs at the part. The ends are left out when the
+// part does not have exactly two ports or the way the route runs cannot be told.
+static GS::ObjectState CreateMEPRoutePartDetails (const ACAPI::MEP::UniqueID& partId, const API_Coord3D& alongRoute)
+{
+    GS::ObjectState partOs = CreateIdObjectState ("elementId", MEPUniqueIDToAPIGuid (partId));
+    ACAPI::Result<Element> part = Element::Get (partId);
+    if (part.IsErr ()) {
+        return partOs;
+    }
+    std::vector<API_Coord3D> portPositions;
+    for (const ACAPI::MEP::UniqueID& portId : part->GetPortIDs ()) {
+        ACAPI::Result<Port> port = Port::Get (portId);
+        if (port.IsOk ()) {
+            portPositions.push_back (port->GetPosition ());
+        }
+    }
+    if (portPositions.size () != 2) {
+        return partOs;
+    }
+    const auto distanceAlongRoute = [&] (const API_Coord3D& point) {
+        return point.x * alongRoute.x + point.y * alongRoute.y + point.z * alongRoute.z;
+    };
+    const double difference = distanceAlongRoute (portPositions[1]) - distanceAlongRoute (portPositions[0]);
+    if (std::fabs (difference) < 1e-9) {
+        return partOs;
+    }
+    if (difference < 0.0) {
+        std::swap (portPositions[0], portPositions[1]);
+    }
+    partOs.Add ("beginPosition", Create3DCoordinateObjectState (portPositions[0]));
+    partOs.Add ("endPosition", Create3DCoordinateObjectState (portPositions[1]));
+    return partOs;
+}
+
+// The details of a routing segment (MEPRoutingSegmentDetails), as GetMEPRoutingElements lists them under
+// the segments of its routing element.
+static GS::ObjectState CreateMEPRoutingSegmentDetails (const ACAPI::MEP::UniqueID& segmentId, const RoutingSegment& segment)
+{
+    GS::ObjectState segmentOs;
+    segmentOs.Add ("elementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (segmentId)));
+    segmentOs.Add ("routingElementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (segment.GetRoutingElementId ())));
+    segmentOs.Add ("crossSectionWidth", segment.GetCrossSectionWidth ());
+    segmentOs.Add ("crossSectionHeight", segment.GetCrossSectionHeight ());
+    segmentOs.Add ("crossSectionShape", ConnectorShapeToString (segment.GetCrossSectionShape ()));
+    ACAPI::Result<uint32_t> referenceId = segment.GetCrossSectionReferenceId ();
+    if (referenceId.IsOk ()) {
+        segmentOs.Add ("crossSectionReferenceId", static_cast<Int32> (referenceId.Unwrap ()));
+    }
+    segmentOs.Add ("preferenceTableId", segment.GetPreferenceTableId ().GetGuid ().ToUniString ());
+    segmentOs.Add ("beginNodeId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (segment.GetBeginNodeId ())));
+    segmentOs.Add ("endNodeId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (segment.GetEndNodeId ())));
+    segmentOs.Add ("anchor", AnchorIdToString (segment.GetAnchor ()));
+    segmentOs.Add ("referenceLineOffsetX", segment.GetReferenceLineOffsetX ());
+    segmentOs.Add ("referenceLineOffsetY", segment.GetReferenceLineOffsetY ());
+    segmentOs.Add ("wallThickness", segment.GetWallThickness ());
+    const std::optional<double> flangeSize = segment.GetFlangeSize ();
+    if (flangeSize.has_value ()) {
+        segmentOs.Add ("flangeSize", flangeSize.value ());
+    }
+    AddMEPEnumName (segmentOs, "connectionStyle", ConnectionStyleNames, segment.GetConnectionStyle ());
+    // Read from the rigid segments, which carry the geometry: the segment's rigid segment
+    // defaults did not report a thickness set by ModifyMEPRoutingElements.
+    std::optional<double> insulationThickness;
+    const std::optional<API_Coord3D> beginNodePosition = GetMEPRoutingNodePosition (segment.GetBeginNodeId ());
+    const std::optional<API_Coord3D> endNodePosition = GetMEPRoutingNodePosition (segment.GetEndNodeId ());
+    const API_Coord3D alongSegment = beginNodePosition.has_value () && endNodePosition.has_value () ?
+        GetMEPUnitVector (beginNodePosition.value (), endNodePosition.value ()) : API_Coord3D { 0.0, 0.0, 0.0 };
+    const auto& rigidSegments = segmentOs.AddList<GS::ObjectState> ("rigidSegments");
+    for (const ACAPI::MEP::UniqueID& rigidSegmentId : segment.GetRigidSegmentIds ()) {
+        rigidSegments (CreateMEPRoutePartDetails (rigidSegmentId, alongSegment));
+        ACAPI::Result<RigidSegment> rigidSegment = RigidSegment::Get (rigidSegmentId);
+        if (!insulationThickness.has_value () && rigidSegment.IsOk ()) {
+            insulationThickness = rigidSegment->GetInsulationThickness ();
+        }
+    }
+    if (insulationThickness.has_value ()) {
+        segmentOs.Add ("insulationThickness", insulationThickness.value ());
+    }
+    return segmentOs;
+}
+
+// The details of a routing node (MEPRoutingNodeDetails), as GetMEPRoutingElements lists them under the
+// nodes of its routing element.
+static GS::ObjectState CreateMEPRoutingNodeDetails (const ACAPI::MEP::UniqueID& nodeId, const RoutingNode& node)
+{
+    GS::ObjectState nodeOs;
+    nodeOs.Add ("elementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (nodeId)));
+    nodeOs.Add ("routingElementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (node.GetRoutingElementId ())));
+    nodeOs.Add ("position", Create3DCoordinateObjectState (node.GetPosition ()));
+    const std::optional<ACAPI::MEP::UniqueID> incomingSegmentId = node.GetIncomingSegmentId ();
+    if (incomingSegmentId.has_value ()) {
+        nodeOs.Add ("incomingSegmentId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (incomingSegmentId.value ())));
+    }
+    const std::optional<ACAPI::MEP::UniqueID> outgoingSegmentId = node.GetOutgoingSegmentId ();
+    if (outgoingSegmentId.has_value ()) {
+        nodeOs.Add ("outgoingSegmentId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (outgoingSegmentId.value ())));
+    }
+    AddMEPEnumName (nodeOs, "preferredTransitionPlacement", PreferredTransitionPlacementNames, node.GetPreferredTransitionPlacement ());
+    const API_Coord3D alongRoute = GetMEPRouteDirectionAtNode (node);
+    const auto& elbows = nodeOs.AddList<GS::ObjectState> ("elbows");
+#ifdef ServerMainVers_2900
+    for (const ACAPI::MEP::UniqueID& elbowId : node.GetElbowIds ()) {
+#else
+    // Archicad 28 calls the elbows bends (RoutingNode::GetBendIds).
+    for (const ACAPI::MEP::UniqueID& elbowId : node.GetBendIds ()) {
+#endif
+        elbows (CreateMEPRoutePartDetails (elbowId, alongRoute));
+    }
+    const auto& transitions = nodeOs.AddList<GS::ObjectState> ("transitions");
+    for (const ACAPI::MEP::UniqueID& transitionId : node.GetTransitionIds ()) {
+        transitions (CreateMEPRoutePartDetails (transitionId, alongRoute));
+    }
+    return nodeOs;
+}
+
+// The details of a routing element (MEPRoutingElementDetails), as GetMEPRoutingElements returns them.
+static GS::ObjectState CreateMEPRoutingElementDetails (const API_Guid& elemGuid, RoutingElement& routingElement)
+{
+    GS::ObjectState routingElementOs;
+    routingElementOs.Add ("domain", DomainToString (routingElement.GetDomain ()));
+    routingElementOs.Add ("mepSystemId", CreateMEPSystemIdObjectState (routingElement.GetMEPSystem ()));
+    API_Element routingElementHead = {};
+    routingElementHead.header.guid = elemGuid;
+    if (ACAPI_Element_Get (&routingElementHead) == NoError) {
+        routingElementOs.Add ("floorIndex", static_cast<Int32> (routingElementHead.header.floorInd));
+    }
+    routingElementOs.Add ("offsetFromHomeStory", routingElement.GetOffsetFromHomeStory ());
+    ACAPI::Result<ACAPI::MEP::UniqueID> branchPreferenceTableId = routingElement.GetBranchPreferenceTableId ();
+    if (branchPreferenceTableId.IsOk ()) {
+        routingElementOs.Add ("branchPreferenceTableId", branchPreferenceTableId.Unwrap ().GetGuid ().ToUniString ());
+    }
+    const std::optional<ACAPI::MEP::UniqueID> portIdAtRouteBegin = routingElement.GetLogicallyConnectedPortIdAtRouteBegin ();
+    if (portIdAtRouteBegin.has_value ()) {
+        routingElementOs.Add ("logicallyConnectedPortIdAtRouteBegin", APIGuidToString (MEPUniqueIDToAPIGuid (portIdAtRouteBegin.value ())));
+    }
+    const std::optional<ACAPI::MEP::UniqueID> portIdAtRouteEnd = routingElement.GetLogicallyConnectedPortIdAtRouteEnd ();
+    if (portIdAtRouteEnd.has_value ()) {
+        routingElementOs.Add ("logicallyConnectedPortIdAtRouteEnd", APIGuidToString (MEPUniqueIDToAPIGuid (portIdAtRouteEnd.value ())));
+    }
+#ifdef ServerMainVers_2900
+    AddMEPEnumName (routingElementOs, "cutPlanePosition", CutPlanePositionNames, routingElement.GetCutPlanePosition ());
+    AddMEPEnumName (routingElementOs, "floorPlanDisplayOption", FloorPlanDisplayOptionNames, routingElement.GetFloorPlanDisplayOption ());
+    AddMEPEnumName (routingElementOs, "showProjection", ShowProjectionNames, routingElement.GetShowProjection ());
+    AddMEPEnumName (routingElementOs, "onStoryVisibility", OnStoryVisibilityNames, routingElement.GetOnStoryVisibility ());
+#endif
+
+    const auto& polyline = routingElementOs.AddList<GS::ObjectState> ("polyline");
+    for (const API_Coord3D& coordinate : routingElement.GetPolyLine ()) {
+        polyline (Create3DCoordinateObjectState (coordinate));
+    }
+
+    const auto& segments = routingElementOs.AddList<GS::ObjectState> ("segments");
+    for (const ACAPI::MEP::UniqueID& segmentId : routingElement.GetRoutingSegmentIds ()) {
+        ACAPI::Result<RoutingSegment> segment = RoutingSegment::Get (segmentId);
+        if (segment.IsErr ()) {
+            continue;
+        }
+        segments (CreateMEPRoutingSegmentDetails (segmentId, *segment));
+    }
+
+    std::vector<API_Coord3D> nodePositions;
+    const auto& nodes = routingElementOs.AddList<GS::ObjectState> ("nodes");
+    for (const ACAPI::MEP::UniqueID& nodeId : routingElement.GetRoutingNodeIds ()) {
+        ACAPI::Result<RoutingNode> node = RoutingNode::Get (nodeId);
+        if (node.IsErr ()) {
+            continue;
+        }
+        nodes (CreateMEPRoutingNodeDetails (nodeId, *node));
+        nodePositions.push_back (node->GetPosition ());
+    }
+
+    // The node positions with the key ModifyMEPRoutingElements writes them with, in the same
+    // order of the nodes, so they can be sent back.
+    const auto& nodePositionList = routingElementOs.AddList<GS::ObjectState> ("nodePositions");
+    for (const API_Coord3D& nodePosition : nodePositions) {
+        nodePositionList (Create3DCoordinateObjectState (nodePosition));
+    }
+
+    return routingElementOs;
+}
+
 #endif
 
 GetMEPElementsCommand::GetMEPElementsCommand () :
@@ -1865,129 +2100,7 @@ GS::ObjectState GetMEPRoutingElementsCommand::Execute (const GS::ObjectState& pa
             continue;
         }
 
-        GS::ObjectState routingElementOs;
-        routingElementOs.Add ("domain", DomainToString (routingElement->GetDomain ()));
-        routingElementOs.Add ("mepSystemId", CreateMEPSystemIdObjectState (routingElement->GetMEPSystem ()));
-        API_Element routingElementHead = {};
-        routingElementHead.header.guid = elemGuid;
-        if (ACAPI_Element_Get (&routingElementHead) == NoError) {
-            routingElementOs.Add ("floorIndex", static_cast<Int32> (routingElementHead.header.floorInd));
-        }
-        routingElementOs.Add ("offsetFromHomeStory", routingElement->GetOffsetFromHomeStory ());
-        ACAPI::Result<ACAPI::MEP::UniqueID> branchPreferenceTableId = routingElement->GetBranchPreferenceTableId ();
-        if (branchPreferenceTableId.IsOk ()) {
-            routingElementOs.Add ("branchPreferenceTableId", branchPreferenceTableId.Unwrap ().GetGuid ().ToUniString ());
-        }
-        const std::optional<ACAPI::MEP::UniqueID> portIdAtRouteBegin = routingElement->GetLogicallyConnectedPortIdAtRouteBegin ();
-        if (portIdAtRouteBegin.has_value ()) {
-            routingElementOs.Add ("logicallyConnectedPortIdAtRouteBegin", APIGuidToString (MEPUniqueIDToAPIGuid (portIdAtRouteBegin.value ())));
-        }
-        const std::optional<ACAPI::MEP::UniqueID> portIdAtRouteEnd = routingElement->GetLogicallyConnectedPortIdAtRouteEnd ();
-        if (portIdAtRouteEnd.has_value ()) {
-            routingElementOs.Add ("logicallyConnectedPortIdAtRouteEnd", APIGuidToString (MEPUniqueIDToAPIGuid (portIdAtRouteEnd.value ())));
-        }
-#ifdef ServerMainVers_2900
-        AddMEPEnumName (routingElementOs, "cutPlanePosition", CutPlanePositionNames, routingElement->GetCutPlanePosition ());
-        AddMEPEnumName (routingElementOs, "floorPlanDisplayOption", FloorPlanDisplayOptionNames, routingElement->GetFloorPlanDisplayOption ());
-        AddMEPEnumName (routingElementOs, "showProjection", ShowProjectionNames, routingElement->GetShowProjection ());
-        AddMEPEnumName (routingElementOs, "onStoryVisibility", OnStoryVisibilityNames, routingElement->GetOnStoryVisibility ());
-#endif
-
-        const auto& polyline = routingElementOs.AddList<GS::ObjectState> ("polyline");
-        for (const API_Coord3D& coordinate : routingElement->GetPolyLine ()) {
-            polyline (Create3DCoordinateObjectState (coordinate));
-        }
-
-        const auto& segments = routingElementOs.AddList<GS::ObjectState> ("segments");
-        for (const ACAPI::MEP::UniqueID& segmentId : routingElement->GetRoutingSegmentIds ()) {
-            ACAPI::Result<RoutingSegment> segment = RoutingSegment::Get (segmentId);
-            if (segment.IsErr ()) {
-                continue;
-            }
-            GS::ObjectState segmentOs;
-            segmentOs.Add ("elementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (segmentId)));
-            segmentOs.Add ("routingElementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (segment->GetRoutingElementId ())));
-            segmentOs.Add ("crossSectionWidth", segment->GetCrossSectionWidth ());
-            segmentOs.Add ("crossSectionHeight", segment->GetCrossSectionHeight ());
-            segmentOs.Add ("crossSectionShape", ConnectorShapeToString (segment->GetCrossSectionShape ()));
-            ACAPI::Result<uint32_t> referenceId = segment->GetCrossSectionReferenceId ();
-            if (referenceId.IsOk ()) {
-                segmentOs.Add ("crossSectionReferenceId", static_cast<Int32> (referenceId.Unwrap ()));
-            }
-            segmentOs.Add ("preferenceTableId", segment->GetPreferenceTableId ().GetGuid ().ToUniString ());
-            segmentOs.Add ("beginNodeId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (segment->GetBeginNodeId ())));
-            segmentOs.Add ("endNodeId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (segment->GetEndNodeId ())));
-            segmentOs.Add ("anchor", AnchorIdToString (segment->GetAnchor ()));
-            segmentOs.Add ("referenceLineOffsetX", segment->GetReferenceLineOffsetX ());
-            segmentOs.Add ("referenceLineOffsetY", segment->GetReferenceLineOffsetY ());
-            segmentOs.Add ("wallThickness", segment->GetWallThickness ());
-            const std::optional<double> flangeSize = segment->GetFlangeSize ();
-            if (flangeSize.has_value ()) {
-                segmentOs.Add ("flangeSize", flangeSize.value ());
-            }
-            AddMEPEnumName (segmentOs, "connectionStyle", ConnectionStyleNames, segment->GetConnectionStyle ());
-            // Read from the rigid segments, which carry the geometry: the segment's rigid segment
-            // defaults did not report a thickness set by ModifyMEPRoutingElements.
-            std::optional<double> insulationThickness;
-            const auto& rigidSegments = segmentOs.AddList<GS::ObjectState> ("rigidSegments");
-            for (const ACAPI::MEP::UniqueID& rigidSegmentId : segment->GetRigidSegmentIds ()) {
-                rigidSegments (CreateIdObjectState ("elementId", MEPUniqueIDToAPIGuid (rigidSegmentId)));
-                ACAPI::Result<RigidSegment> rigidSegment = RigidSegment::Get (rigidSegmentId);
-                if (!insulationThickness.has_value () && rigidSegment.IsOk ()) {
-                    insulationThickness = rigidSegment->GetInsulationThickness ();
-                }
-            }
-            if (insulationThickness.has_value ()) {
-                segmentOs.Add ("insulationThickness", insulationThickness.value ());
-            }
-            segments (segmentOs);
-        }
-
-        std::vector<API_Coord3D> nodePositions;
-        const auto& nodes = routingElementOs.AddList<GS::ObjectState> ("nodes");
-        for (const ACAPI::MEP::UniqueID& nodeId : routingElement->GetRoutingNodeIds ()) {
-            ACAPI::Result<RoutingNode> node = RoutingNode::Get (nodeId);
-            if (node.IsErr ()) {
-                continue;
-            }
-            GS::ObjectState nodeOs;
-            nodeOs.Add ("elementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (nodeId)));
-            nodeOs.Add ("routingElementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (node->GetRoutingElementId ())));
-            nodeOs.Add ("position", Create3DCoordinateObjectState (node->GetPosition ()));
-            nodePositions.push_back (node->GetPosition ());
-            const std::optional<ACAPI::MEP::UniqueID> incomingSegmentId = node->GetIncomingSegmentId ();
-            if (incomingSegmentId.has_value ()) {
-                nodeOs.Add ("incomingSegmentId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (incomingSegmentId.value ())));
-            }
-            const std::optional<ACAPI::MEP::UniqueID> outgoingSegmentId = node->GetOutgoingSegmentId ();
-            if (outgoingSegmentId.has_value ()) {
-                nodeOs.Add ("outgoingSegmentId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (outgoingSegmentId.value ())));
-            }
-            AddMEPEnumName (nodeOs, "preferredTransitionPlacement", PreferredTransitionPlacementNames, node->GetPreferredTransitionPlacement ());
-            const auto& elbows = nodeOs.AddList<GS::ObjectState> ("elbows");
-#ifdef ServerMainVers_2900
-            for (const ACAPI::MEP::UniqueID& elbowId : node->GetElbowIds ()) {
-#else
-            // Archicad 28 calls the elbows bends (RoutingNode::GetBendIds).
-            for (const ACAPI::MEP::UniqueID& elbowId : node->GetBendIds ()) {
-#endif
-                elbows (CreateIdObjectState ("elementId", MEPUniqueIDToAPIGuid (elbowId)));
-            }
-            const auto& transitions = nodeOs.AddList<GS::ObjectState> ("transitions");
-            for (const ACAPI::MEP::UniqueID& transitionId : node->GetTransitionIds ()) {
-                transitions (CreateIdObjectState ("elementId", MEPUniqueIDToAPIGuid (transitionId)));
-            }
-            nodes (nodeOs);
-        }
-
-        // The node positions with the key ModifyMEPRoutingElements writes them with, in the same
-        // order of the nodes, so they can be sent back.
-        const auto& nodePositionList = routingElementOs.AddList<GS::ObjectState> ("nodePositions");
-        for (const API_Coord3D& nodePosition : nodePositions) {
-            nodePositionList (Create3DCoordinateObjectState (nodePosition));
-        }
-
-        routingElements (routingElementOs);
+        routingElements (CreateMEPRoutingElementDetails (elemGuid, *routingElement));
     }
 
     return response;
@@ -8215,15 +8328,6 @@ GS::ObjectState GetMEPPhysicalSystemsOfElementsCommand::Execute (const GS::Objec
 }
 
 #ifdef ServerMainVers_2800
-
-static API_Coord3D GetNormalizedMEPVector (const API_Coord3D& vector, const API_Coord3D& fallback)
-{
-    const double length = std::sqrt (vector.x * vector.x + vector.y * vector.y + vector.z * vector.z);
-    if (length < 1e-9) {
-        return fallback;
-    }
-    return API_Coord3D { vector.x / length, vector.y / length, vector.z / length };
-}
 
 // The orientation at one end of a flexible segment: the given one, or else the direction from the
 // point 'from' to the point 'to', with a horizontal rotation vector perpendicular to it (the
