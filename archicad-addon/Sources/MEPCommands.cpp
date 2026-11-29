@@ -562,6 +562,47 @@ static GSErrCode SetLayerOfRoutingElement (const ACAPI::MEP::UniqueID& routingEl
     });
 }
 
+std::vector<API_Guid> GetMEPRouteBodyPartGuids (const API_Guid& elemGuid)
+{
+    std::vector<API_Guid> partGuids;
+    const auto addRigidSegmentsOf = [&] (const ACAPI::MEP::UniqueID& segmentId) {
+        auto segment = RoutingSegment::Get (segmentId);
+        if (segment.IsOk ()) {
+            for (const auto& rigidSegmentId : segment->GetRigidSegmentIds ()) {
+                partGuids.push_back (MEPUniqueIDToAPIGuid (rigidSegmentId));
+            }
+        }
+    };
+
+    auto routingElement = RoutingElement::Get (Adapter::UniqueID (elemGuid));
+    if (routingElement.IsErr ()) {
+        addRigidSegmentsOf (Adapter::UniqueID (elemGuid));
+        return partGuids;
+    }
+    for (const auto& segmentId : routingElement->GetRoutingSegmentIds ()) {
+        addRigidSegmentsOf (segmentId);
+    }
+    for (const auto& nodeId : routingElement->GetRoutingNodeIds ()) {
+        auto node = RoutingNode::Get (nodeId);
+        if (node.IsErr ()) {
+            continue;
+        }
+#ifdef ServerMainVers_2900
+        for (const auto& elbowId : node->GetElbowIds ()) {
+            partGuids.push_back (MEPUniqueIDToAPIGuid (elbowId));
+        }
+#else
+        for (const auto& bendId : node->GetBendIds ()) {
+            partGuids.push_back (MEPUniqueIDToAPIGuid (bendId));
+        }
+#endif
+        for (const auto& transitionId : node->GetTransitionIds ()) {
+            partGuids.push_back (MEPUniqueIDToAPIGuid (transitionId));
+        }
+    }
+    return partGuids;
+}
+
 // The points that define where a placed MEP element is: the node positions of a routing element,
 // the anchor point of any other MEP element. Empty if they cannot be read.
 static std::vector<API_Coord3D> GetMEPElementPositions (const ACAPI::MEP::UniqueID& elemId, bool isRoutingElement)

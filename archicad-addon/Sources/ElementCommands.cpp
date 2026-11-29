@@ -6,6 +6,7 @@
 #include "RevisionCommands.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
+#include "MEPCommands.hpp"
 #include "GSUnID.hpp"
 #include "Plane.hpp"
 #include "Polygon2D.hpp"
@@ -11645,6 +11646,24 @@ static GSErrCode CalculateSolidBodyBounds (const API_Elem_Head& elemHead, API_Bo
     return NoError;
 }
 
+#ifdef ServerMainVers_2800
+// Widens bounds by the solid bodies of an external element (an MEP element). A routing element and
+// a routing segment have no body of their own: the rigid segments, elbows and transitions under
+// them carry the 3D model. ACAPI_Element_CalcBounds gives such elements only their plan box, at z 0.
+static void AccumulateExternalElementBounds (const API_Guid& elemGuid, API_Box3D& bounds, bool& foundSolidBody)
+{
+    std::vector<API_Guid> bodyGuids = GetMEPRouteBodyPartGuids (elemGuid);
+    bodyGuids.push_back (elemGuid);
+    for (const API_Guid& bodyGuid : bodyGuids) {
+        API_Elem_Head bodyHead = {};
+        bodyHead.guid = bodyGuid;
+        if (ACAPI_Element_GetHeader (&bodyHead) == NoError) {
+            AccumulateSolidBodyBounds (bodyHead, bounds, foundSolidBody);
+        }
+    }
+}
+#endif
+
 #ifdef ServerMainVers_2900
 static API_Coord3D TransformBodyVertex (const API_Tranmat& tranmat, double x, double y, double z);
 
@@ -11986,6 +12005,16 @@ GS::ObjectState Get3DBoundingBoxesCommand::Execute (const GS::ObjectState& param
 #ifdef ServerMainVers_2900
         } else if (typeID == API_OpeningID) {
             err = CalculateOpeningBounds (elemHead.guid, box3D);
+#endif
+#ifdef ServerMainVers_2800
+        } else if (typeID == API_ExternalElemID) {
+            InitializeEmptyBounds (box3D);
+            bool foundSolidBody = false;
+            AccumulateExternalElementBounds (elemHead.guid, box3D, foundSolidBody);
+            if (!foundSolidBody) {
+                // No solid body in the 3D model (e.g. filtered out of it): the plan box, as before.
+                err = ACAPI_Element_CalcBounds (&elemHead, &box3D);
+            }
 #endif
         } else {
             err = ACAPI_Element_CalcBounds (&elemHead, &box3D);
