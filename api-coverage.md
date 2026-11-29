@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 66 | 66 |  |  |  |  | 9 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 100 % | 1447 | 1441 | 6 |  |  |  | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-11-29 03:37 UTC.
+Archicad 25–30 DevKits; updated 2026-11-29 07:55 UTC.
 
 | | Status |
 |---|---|
@@ -122,7 +122,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_AddClassificationItem` – Classifies an element.
 - ✅ `ACAPI_Element_AddClassificationItemDefault` – Classifies an element.
 - ✅ `ACAPI_Element_AttachObserver` – Attaches an observer to the given element.
-- ✅ `ACAPI_Element_CalcBounds` – Returns the model extent of an element in the current database. <sub>(was `APIDb_CalcBoundsID`)</sub>
+- ✅ `ACAPI_Element_CalcBounds` – Returns the model extent of an element in the current database. <sub>(was `APIDb_CalcBoundsID`)</sub> — [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts")
 - ✅ `ACAPI_Element_CalcCoreOffsetToSideOffset` – Converts the reveal depth offset from core skin to wall side for wall openings. <sub>(was `APIAny_CalcCoreOffsetToSideOffsetID`)</sub>
 - ✅ `ACAPI_Element_CalcSideOffsetToCoreOffset` – Converts the reveal depth offset from wall side to core skin for wall openings. <sub>(was `APIAny_CalcSideOffsetToCoreOffsetID`)</sub>
 - ✅ `ACAPI_Element_CatchChangeDefaults` – Register or unregister your add-on to be notified if the default settings of a given element type is modified. <sub>(was `ACAPI_Notify_CatchChangeDefaults`)</sub>
@@ -138,7 +138,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_ChangeMorphEdgeType` <sub>AC29–30</sub> – Modifies a morph element's edge type in the current database.
 - ✅ `ACAPI_Element_ChangeParameters` – Changes the parameters of a number of elements.
 - ✅ `ACAPI_Element_Create` — [#2880](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2880 "Add LabelElements: label elements with the Label tool's current settings"), [#2751](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2751 "CreateWalls/ModifyWalls: create and change polygonal walls"), [#3014](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3014 "Stairs: set the left and right boundaries or the walking line (not possible through the Archicad API)"), [#2970](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2970 "ChangeDrawingLink creates the new drawing with anchorPoint BottomLeft and shifts content vs. clip frame (native relink keeps everything)")
-- ✅ `ACAPI_Element_CreateExt` – Places a new Window, Door, Skylight, Section, Elevation, Interior Elevation, ChangeMarker, Detail, or Worksheet element with the specified marker into the current database.
+- ✅ `ACAPI_Element_CreateExt` – Places a new Window, Door, Skylight, Section, Elevation, Interior Elevation, ChangeMarker, Detail, or Worksheet element with the specified marker into the current database. — [#3157](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3157 "CreateSections: work from any window")
 - ✅ `ACAPI_Element_Decompose` – Enumerates the planes of a Multi-plane Roof.
 - ✅ `ACAPI_Element_Delete` – Deletes a number of elements. — [#2751](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2751 "CreateWalls/ModifyWalls: create and change polygonal walls")
 - ✅ `ACAPI_Element_DeleteSelected` – Deletes the selected elements.
@@ -149,7 +149,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_ElemHasVisibleSkin` – Returns if elem has visible skin depending on Partial Structure Display. <sub>(was `APIAny_ElemHasVisibleSkinID`)</sub>
 - ➖ `ACAPI_Element_ElemTypeToNeigID` <sub>AC26–30</sub> – Returns a neig for the given element type. <sub>(was `ACAPI_Goodies_ElemTypeToNeigID`)</sub> *(neig ids, an internal of interactive input and selection)*
 - ✅ `ACAPI_Element_Filter` – Tests an element by some given criteria.
-- ✅ `ACAPI_Element_Get` – Returns information on the main parameters of a given element. — [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2751](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2751 "CreateWalls/ModifyWalls: create and change polygonal walls"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI_Element_Get` – Returns information on the main parameters of a given element. — [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2751](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2751 "CreateWalls/ModifyWalls: create and change polygonal walls"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI_Element_GetActualOverrideStyle` – Get actual (merged) visual override style for an element.
 - ✅ `ACAPI_Element_GetClassificationInSystem` – Retrieves a classification of an elem in a given classification system.
 - ✅ `ACAPI_Element_GetClassificationInSystemDefault` – Retrieves a classification of a default elem in a given classification system.
@@ -171,7 +171,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_GetElementsWithClassification` – Query elements with the given classification.
 - ✅ `ACAPI_Element_GetExtent` – Returns the drawing extent of the current database. <sub>(was `APIDb_GetExtentID`)</sub>
 - ✅ `ACAPI_Element_GetExtent3D` – Returns the model extent of the current database. <sub>(was `APIDb_GetExtent3DID`)</sub>
-- ✅ `ACAPI_Element_GetHeader` – Returns general information on the given element. — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2880](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2880 "Add LabelElements: label elements with the Label tool's current settings")
+- ✅ `ACAPI_Element_GetHeader` – Returns general information on the given element. — [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2880](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2880 "Add LabelElements: label elements with the Label tool's current settings")
 - ✅ `ACAPI_Element_GetHotspots` – Retrieves the hotspots of the given element.
 - ✅ `ACAPI_Element_GetMemo` — [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI_Element_GetMemo_ExternalHierarchical` <sub>AC27–30</sub> – @brief Retrieves all additional information of the sub-elements of an external hierarchical element.
@@ -507,7 +507,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 
 - ➖ `ACAPI_ActivatePropertyObjectHandler` – Activates or deactivates an add-on's property handler. *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
 - ✅ `ACAPI_CallCommand` – Performs an operation without opening an undoable session.
-- ✅ `ACAPI_CallUndoableCommand` – Performs an undoable operation. — [#2313](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2313 "Self-audit of the whole repository: AI slop, performance and safety"), [#1820](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/1820 "Run several commands as one undo step")
+- ✅ `ACAPI_CallUndoableCommand` – Performs an undoable operation. — [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"), [#2313](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2313 "Self-audit of the whole repository: AI slop, performance and safety"), [#1820](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/1820 "Run several commands as one undo step")
 - ✅ `ACAPI_DisposeAddParHdl` – Frees the memory occupied by a handle to an array of @ref API_AddParType. — [#2880](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2880 "Add LabelElements: label elements with the Label tool's current settings"), [#2781](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2781 "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)")
 - ✅ `ACAPI_DisposeAttrDefsHdls` – Frees the memory occupied by all of the attribute definition handles.
 - ✅ `ACAPI_DisposeAttrDefsHdlsExt` – Frees the memory occupied by all of the attribute definition handles.
@@ -582,7 +582,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 ## Database
 
 - ➖ `ACAPI_Database_BuildWindowValidator` – Registers a new window validator for the given guid. <sub>(was `APIDb_BuildWindowValidatorID`)</sub> *(validators of the add-on's own windows (add-on infrastructure))*
-- ✅ `ACAPI_Database_ChangeCurrentDatabase` – Changes the current (active) database. <sub>(was `APIDb_ChangeCurrentDatabaseID`)</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI_Database_ChangeCurrentDatabase` – Changes the current (active) database. <sub>(was `APIDb_ChangeCurrentDatabaseID`)</sub> — [#3157](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3157 "CreateSections: work from any window"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ➖ `ACAPI_Database_CheckWindowValidator` – Cheks the already added list of elements and checksums form the validator (identified by the guid) against the lists from the parameter if there was any changes. <sub>(was `APIDb_CheckWindowValidatorID`)</sub> *(validators of the add-on's own windows (add-on infrastructure))*
 - ✅ `ACAPI_Database_DeleteDatabase` – Deletes an independent detail, worksheet, layout, or master layout database. <sub>(was `APIDb_DeleteDatabaseID`)</sub>
 - ➖ `ACAPI_Database_DoClip` – Clips the elements created during a clipping session. <sub>(was `APIDb_DoClipID`)</sub> *(clipping session for the add-on's own drawing primitive calls, no effect a JSON caller can see)*
@@ -1378,10 +1378,10 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 
 ## C++ MEPAPI
 
-- ✅ `ACAPI::MEP::Accessory::Get` <sub>AC27–30</sub> — [#2755](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2755 "Refuse unknown keys inside shared schema definitions ($ref), for every command")
-- ✅ `ACAPI::MEP::Accessory::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::Accessory::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"), [#2755](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2755 "Refuse unknown keys inside shared schema definitions ($ref), for every command")
+- ✅ `ACAPI::MEP::Accessory::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::Accessory::Modifier::Inject` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::Accessory::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::Accessory::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::Accessory::PickUpDefault` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::AccessoryDefault::Place` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::AccessoryUIManager::ApplyAccessoryDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
@@ -1389,42 +1389,42 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::AngleSetBase::Exists` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::GetAngle` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::GetName` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::AngleSetBase::GetSize` <sub>AC29–30</sub>
+- ✅ `ACAPI::MEP::AngleSetBase::GetSize` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::AngleSetBase::IsAngleDefined` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::Delete` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::SetName` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::AngleSetBase::Modify` <sub>AC29–30</sub>
+- ✅ `ACAPI::MEP::AngleSetBase::Modify` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::Bend::Modifier::SetFactorRadius` <sub>AC27</sub>
-- ✅ `ACAPI::MEP::Bend::Modify` <sub>AC27</sub>
+- ✅ `ACAPI::MEP::Bend::Modify` <sub>AC27</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ➖ `ACAPI::MEP::BendUIManager::ApplyBendDefaultToToolUIData` <sub>AC28</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::BendUIManager::CreateBendDefaultFromToolUIData` <sub>AC28</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::Branch::Get` <sub>AC27–30</sub> — [#2755](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2755 "Refuse unknown keys inside shared schema definitions ($ref), for every command")
+- ✅ `ACAPI::MEP::Branch::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"), [#2755](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2755 "Refuse unknown keys inside shared schema definitions ($ref), for every command")
 - ✅ `ACAPI::MEP::Branch::GetBranchAngle` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Branch::GetBranchLength` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Branch::GetBranchOffset` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::Branch::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::Branch::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::Branch::GetInsulationThickness` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Branch::GetLength` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Branch::Modifier::Inject` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Branch::Modifier::RemoveInsulation` <sub>AC27–28</sub>
 - ✅ `ACAPI::MEP::Branch::Modifier::SetInsulationThickness` <sub>AC27–28</sub>
-- ✅ `ACAPI::MEP::Branch::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::Branch::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::Branch::PickUpDefault` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::BranchUIManager::ApplyBranchDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::BranchUIManager::CreateBranchDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::CableCarrierPort::Get` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::CableCarrierPort::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::CableCarrierPortDefault::GetHeight` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierPortDefault::Modifier::SetHeight` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::CableCarrierPortDefault::Modify` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::CableCarrierPortDefault::Modify` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Get` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Get` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::GetDescription` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::GetMaximumSegmentationLength` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::GetMinimumSegmentationLength` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::GetName` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::GetSize` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::GetSize` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::GetUseIndividualSegmentLengths` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::GetValue` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::IsEditable` <sub>AC28–30</sub>
@@ -1435,7 +1435,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Modifier::SetSegmentationLengths` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Modifier::SetUseIndividualSegmentLengths` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Modifier::SetValue` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Modify` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Modify` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::CollectAllMEPElements` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CreateAccessoryDefault` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::CreateAccessoryUIManager` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
@@ -1485,7 +1485,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DistributionSystemsGraphTreeNode::GetNextElements` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DistributionSystemsGraphTreeNode::GetPreviousElement` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Get` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Get` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::GetBranchAxisAngle` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::GetBranchAxisDiameter` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::GetBranchAxisDiameterByKey` <sub>AC29–30</sub>
@@ -1508,9 +1508,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::GetMainAxisDiameterByReferenceIds` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::GetMainAxisReferenceId` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::GetName` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctBranchPreferenceTable::GetSize` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctBranchPreferenceTable::GetSize` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::IsEditable` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctBranchPreferenceTable::IsRowValid` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctBranchPreferenceTable::IsRowValid` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::IsRowValidByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::IsRowValidByReferenceIds` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Modifier::AddNewRow` <sub>AC28–30</sub>
@@ -1536,26 +1536,26 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ⛔ `ACAPI::MEP::DuctBranchPreferenceTable::Modifier::SetMainAxisDiameterByKey` <sub>AC29–30</sub> *(ignores the branch angle and changes the first row with the same reference ids (#1740, b2640243); SetMEPPreferenceTableRows sets branch rows by index instead)*
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Modifier::SetMainAxisDiameterByReferenceIds` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Modifier::SetName` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Modify` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Modify` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Get` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Get` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetDescription` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetDescriptionByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetDescriptionByReferenceId` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetDiameter` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetDiameter` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetDiameterByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetDiameterByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetMaximumSegmentationLength` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetMinimumSegmentationLength` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetName` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetReferenceId` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetSize` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetReferenceId` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
+- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetSize` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetUseIndividualSegmentLengths` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetWallThickness` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetWallThicknessByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetWallThicknessByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::IsEditable` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::IsRowValid` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::IsRowValid` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::IsRowValidByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::IsRowValidByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modifier::EmptyRow` <sub>AC28–30</sub>
@@ -1573,24 +1573,24 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modifier::SetWallThickness` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modifier::SetWallThicknessByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modifier::SetWallThicknessByReferenceId` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modify` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modify` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Get` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Get` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetAngle` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetDescription` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetDescriptionByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetDescriptionByReferenceId` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetDiameter` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetDiameter` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetDiameterByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetDiameterByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetRadius` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetRadiusByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetRadiusByReferenceId` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetReferenceId` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetSize` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetReferenceId` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
+- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetSize` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::IsEditable` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::IsRowValid` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::IsRowValid` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::IsRowValidByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::IsRowValidByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modifier::AddNewRow` <sub>AC29–30</sub>
@@ -1608,14 +1608,14 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modifier::SetRadius` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modifier::SetRadiusByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modifier::SetRadiusByReferenceId` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modify` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modify` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Get` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Get` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::GetDescription` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::GetMaximumSegmentationLength` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::GetMinimumSegmentationLength` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::GetName` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::GetSize` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::GetSize` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::GetUseIndividualSegmentLengths` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::GetValue` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::IsEditable` <sub>AC28–30</sub>
@@ -1626,9 +1626,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Modifier::SetSegmentationLengths` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Modifier::SetUseIndividualSegmentLengths` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Modifier::SetValue` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Modify` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Modify` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Exists` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Get` <sub>AC29–30</sub>
+- ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Get` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::GetAngle` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::GetAngleByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::GetBeginDiameter` <sub>AC29–30</sub>
@@ -1640,9 +1640,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::GetEndDiameterByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::GetEndReferenceId` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::GetName` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::GetSize` <sub>AC29–30</sub>
+- ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::GetSize` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::IsRowValid` <sub>AC29–30</sub>
+- ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::IsRowValid` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::IsRowValidByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::AddNewRow` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::DeleteRow` <sub>AC29–30</sub>
@@ -1656,9 +1656,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::SetEndDiameter` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::SetEndDiameterByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::SetName` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modify` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::Elbow::Get` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::Get`)</sub>
-- ✅ `ACAPI::MEP::Elbow::GetDomain` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetDomain`)</sub>
+- ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modify` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
+- ✅ `ACAPI::MEP::Elbow::Get` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::Get`)</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
+- ✅ `ACAPI::MEP::Elbow::GetDomain` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetDomain`)</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::Elbow::GetFactorRadius` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetFactorRadius`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetHeight` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetHeight`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetInsulationThickness` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetInsulationThickness`)</sub>
@@ -1672,10 +1672,10 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElbowDefault::GetPreferenceTable` <sub>AC28–30</sub> <sub>(was `ACAPI::MEP::BendDefault::GetPreferenceTable`)</sub>
 - ✅ `ACAPI::MEP::ElbowDefault::Modifier::SetFactorRadius` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::BendDefault::Modifier::SetFactorRadius`)</sub>
 - ✅ `ACAPI::MEP::ElbowDefault::Modifier::SetPreferenceTable` <sub>AC28–30</sub> <sub>(was `ACAPI::MEP::BendDefault::Modifier::SetPreferenceTable`)</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
-- ✅ `ACAPI::MEP::ElbowDefault::Modify` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::BendDefault::Modify`)</sub>
+- ✅ `ACAPI::MEP::ElbowDefault::Modify` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::BendDefault::Modify`)</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ➖ `ACAPI::MEP::ElbowUIManager::ApplyElbowDefaultToToolUIData` <sub>AC29–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::ElbowUIManager::CreateElbowDefaultFromToolUIData` <sub>AC29–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::ElectricalCircuit::Get` <sub>AC30</sub>
+- ✅ `ACAPI::MEP::ElectricalCircuit::Get` <sub>AC30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::ElectricalCircuit::GetChildDeviceIds` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalCircuit::GetChildPanelIds` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalCircuit::GetCircuitDescription` <sub>AC30</sub>
@@ -1703,8 +1703,8 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElectricalCircuit::Modifier::SetIsPhaseCUsed` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalCircuit::Modifier::SetVoltage` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalCircuit::Modifier::SetWiringTypeName` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::ElectricalCircuit::Modify` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::ElectricalDevice::Get` <sub>AC30</sub>
+- ✅ `ACAPI::MEP::ElectricalCircuit::Modify` <sub>AC30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
+- ✅ `ACAPI::MEP::ElectricalDevice::Get` <sub>AC30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::ElectricalDevice::GetApparentPower` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalDevice::GetApparentPowerEnabled` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalDevice::GetDemandLoad` <sub>AC30</sub>
@@ -1715,13 +1715,13 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElectricalDevice::Modifier::SetApparentPower` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalDevice::Modifier::SetApparentPowerEnabled` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalDevice::Modifier::SetLoadClassificationName` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::ElectricalDevice::Modify` <sub>AC30</sub>
+- ✅ `ACAPI::MEP::ElectricalDevice::Modify` <sub>AC30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::ElectricalDevice::PickUpDefault` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalDeviceDefault::GetApparentPower` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalDeviceDefault::GetApparentPowerEnabled` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalDeviceDefault::GetLoadClassificationName` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalDeviceDefault::Place` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::ElectricalPanel::Get` <sub>AC30</sub>
+- ✅ `ACAPI::MEP::ElectricalPanel::Get` <sub>AC30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::ElectricalPanel::GetCircuitIdStyle` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalPanel::GetCircuitIds` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalPanel::GetCircuitNamePrefix` <sub>AC30</sub>
@@ -1742,14 +1742,14 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElectricalPanel::Modifier::SetCircuitIdStyle` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalPanel::Modifier::SetCircuitNamePrefix` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalPanel::Modifier::SetPanelName` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::ElectricalPanel::Modify` <sub>AC30</sub>
+- ✅ `ACAPI::MEP::ElectricalPanel::Modify` <sub>AC30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::ElectricalPanel::PickUpDefault` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalPanelDefault::GetCircuitDefaultCount` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalPanelDefault::GetCircuitIdStyle` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalPanelDefault::GetCircuitNamePrefix` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalPanelDefault::GetPanelName` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalPanelDefault::Place` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::ElectricalProjectSettings::Get` <sub>AC30</sub>
+- ✅ `ACAPI::MEP::ElectricalProjectSettings::Get` <sub>AC30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::GetLoadClassificationDemandFactor` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::GetLoadClassificationNames` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::GetVoltage` <sub>AC30</sub>
@@ -1763,8 +1763,8 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modifier::RemoveLoadClassification` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modifier::RemoveWiringType` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modifier::SetVoltage` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::ElectricalProjectSettings::Modify` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::Element::Get` <sub>AC27–30</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2880](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2880 "Add LabelElements: label elements with the Label tool's current settings"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2781](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2781 "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"), [#2755](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2755 "Refuse unknown keys inside shared schema definitions ($ref), for every command"), [#2751](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2751 "CreateWalls/ModifyWalls: create and change polygonal walls"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::MEP::ElectricalProjectSettings::Modify` <sub>AC30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
+- ✅ `ACAPI::MEP::Element::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2880](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2880 "Add LabelElements: label elements with the Label tool's current settings"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2781](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2781 "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"), [#2755](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2755 "Refuse unknown keys inside shared schema definitions ($ref), for every command"), [#2751](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2751 "CreateWalls/ModifyWalls: create and change polygonal walls"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI::MEP::ElementBase::Exists` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ElementBase::GetAnchorPoint` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ElementBase::GetBaseRotation` <sub>AC30</sub>
@@ -1779,7 +1779,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElementDefault::GetBaseRotation` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElementDefault::GetCableCarrierPortDefault` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ElementDefault::GetCableCarrierPortDefaults` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::ElementDefault::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::ElementDefault::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::ElementDefault::GetDomainOfPort` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ElementDefault::GetInsulationThickness` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ElementDefault::GetObjectId` <sub>AC27–30</sub>
@@ -1800,27 +1800,27 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElementDefault::Modifier::SetObjectXSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElementDefault::Modifier::SetObjectYSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElementDefault::Modifier::SetReflected` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::ElementDefault::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::ElementDefault::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ➖ `ACAPI::MEP::ElementUIManager::ApplyElementDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::ElementUIManager::CreateElementDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::Equipment::Get` <sub>AC27–30</sub> — [#2755](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2755 "Refuse unknown keys inside shared schema definitions ($ref), for every command")
+- ✅ `ACAPI::MEP::Equipment::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"), [#2755](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2755 "Refuse unknown keys inside shared schema definitions ($ref), for every command")
 - ✅ `ACAPI::MEP::Equipment::Modifier::Inject` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::Equipment::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::Equipment::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::Equipment::PickUpDefault` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::EquipmentDefault::Place` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::EquipmentUIManager::ApplyEquipmentDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::EquipmentUIManager::CreateEquipmentDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::Fitting::Get` <sub>AC27–30</sub> — [#2755](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2755 "Refuse unknown keys inside shared schema definitions ($ref), for every command")
-- ✅ `ACAPI::MEP::Fitting::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::Fitting::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"), [#2755](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2755 "Refuse unknown keys inside shared schema definitions ($ref), for every command")
+- ✅ `ACAPI::MEP::Fitting::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::Fitting::Modifier::Inject` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::Fitting::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::Fitting::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::Fitting::PickUpDefault` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FittingDefault::Place` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::FittingUIManager::ApplyFittingDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::FittingUIManager::CreateFittingDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::FlexibleSegment::Get` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::FlexibleSegment::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::FlexibleSegment::GetControlPoints` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::FlexibleSegment::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::FlexibleSegment::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::FlexibleSegment::GetHeight` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::GetPolyline` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::GetWidth` <sub>AC27–30</sub>
@@ -1829,7 +1829,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::FlexibleSegment::Modifier::SetHeight` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::Modifier::SetPolyline` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::Modifier::SetWidth` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::FlexibleSegment::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::FlexibleSegment::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::FlexibleSegment::PickUpDefault` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegmentDefault::GetHeight` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegmentDefault::GetShape` <sub>AC27–30</sub>
@@ -1886,18 +1886,18 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::IsTerminal` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::IsTransition` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::IsVentilation` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::ModifiableElement::Get` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::ModifiableElementBase::Modifier::SetAnchorPoint` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::ModifiableElement::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
+- ✅ `ACAPI::MEP::ModifiableElementBase::Modifier::SetAnchorPoint` <sub>AC27–30</sub> — [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex")
 - ✅ `ACAPI::MEP::ModifiableElementBase::Modifier::SetBaseRotation` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ModifiableElementBase::Modifier::SetObjectId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ModifiableElementBase::Modifier::SetObjectXSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ModifiableElementBase::Modifier::SetObjectYSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ModifiableElementBase::Modifier::SetOrientation` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ModifiableElementBase::Modifier::SetReflected` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::ModifiableElementBase::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::ModifiableElementBase::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ⛔ `ACAPI::MEP::PhysicalSystem::Create` <sub>AC29–30</sub> *(has no id getter for the new system; CreateMEPPhysicalSystems uses SystemGroup::Modifier::Add, which returns the new id directly)*
 - ✅ `ACAPI::MEP::PhysicalSystem::FindSystemIdsFromElementIds` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::PhysicalSystem::Get` <sub>AC29–30</sub>
+- ✅ `ACAPI::MEP::PhysicalSystem::Get` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::PhysicalSystem::GetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PhysicalSystem::GetRootElementId` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PhysicalSystem::GetSystemCategory` <sub>AC29–30</sub>
@@ -1905,9 +1905,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PhysicalSystem::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PhysicalSystem::Modifier::SetRootElement` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PhysicalSystem::Modifier::SetSystemCategory` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::PhysicalSystem::Modify` <sub>AC29–30</sub>
+- ✅ `ACAPI::MEP::PhysicalSystem::Modify` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Get` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Get` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::GetBranchAxisAngle` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::GetBranchAxisDiameter` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::GetBranchAxisDiameterByKey` <sub>AC29–30</sub>
@@ -1930,9 +1930,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::GetMainAxisDiameterByReferenceIds` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::GetMainAxisReferenceId` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::GetName` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipeBranchPreferenceTable::GetSize` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeBranchPreferenceTable::GetSize` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::IsEditable` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipeBranchPreferenceTable::IsRowValid` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeBranchPreferenceTable::IsRowValid` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::IsRowValidByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::IsRowValidByReferenceIds` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Modifier::AddNewRow` <sub>AC28–30</sub>
@@ -1958,24 +1958,24 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ⛔ `ACAPI::MEP::PipeBranchPreferenceTable::Modifier::SetMainAxisDiameterByKey` <sub>AC29–30</sub> *(ignores the branch angle and changes the first row with the same reference ids (#1740, b2640243); SetMEPPreferenceTableRows sets branch rows by index instead)*
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Modifier::SetMainAxisDiameterByReferenceIds` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Modifier::SetName` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Modify` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Modify` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Get` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Get` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetAngle` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetDescription` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetDescriptionByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetDescriptionByReferenceId` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetDiameter` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetDiameter` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetDiameterByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetDiameterByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetRadius` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetRadiusByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetRadiusByReferenceId` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetReferenceId` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetSize` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetReferenceId` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
+- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetSize` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::IsEditable` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::IsRowValid` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::IsRowValid` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::IsRowValidByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::IsRowValidByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modifier::AddNewRow` <sub>AC29–30</sub>
@@ -1993,26 +1993,26 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modifier::SetRadius` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modifier::SetRadiusByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modifier::SetRadiusByReferenceId` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modify` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modify` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Get` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Get` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetDescription` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetDescriptionByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetDescriptionByReferenceId` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetDiameter` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetDiameter` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetDiameterByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetDiameterByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetMaximumSegmentationLength` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetMinimumSegmentationLength` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetName` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetReferenceId` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetSize` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetReferenceId` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
+- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetSize` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetUseIndividualSegmentLengths` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetWallThickness` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetWallThicknessByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetWallThicknessByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::IsEditable` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::IsRowValid` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::IsRowValid` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::IsRowValidByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::IsRowValidByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modifier::EmptyRow` <sub>AC28–30</sub>
@@ -2030,9 +2030,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modifier::SetWallThickness` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modifier::SetWallThicknessByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modifier::SetWallThicknessByReferenceId` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modify` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modify` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Exists` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Get` <sub>AC29–30</sub>
+- ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Get` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::GetBeginDiameter` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::GetBeginDiameterByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::GetBeginReferenceId` <sub>AC29–30</sub>
@@ -2044,9 +2044,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::GetLength` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::GetLengthByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::GetName` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::GetSize` <sub>AC29–30</sub>
+- ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::GetSize` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::IsRowValid` <sub>AC29–30</sub>
+- ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::IsRowValid` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::IsRowValidByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::AddNewRow` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::DeleteRow` <sub>AC29–30</sub>
@@ -2060,8 +2060,8 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::SetLength` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::SetLengthByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::SetName` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modify` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::PipingPort::Get` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modify` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
+- ✅ `ACAPI::MEP::PipingPort::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::PipingPort::GetFlangeSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::PipingPort::GetFlowDirection` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipingPort::GetNominalSize` <sub>AC30</sub>
@@ -2072,8 +2072,8 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipingPort::Modifier::SetNominalSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::PipingPort::Modifier::SetOuterDiameter` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PipingPort::Modifier::SetWallThickness` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::PipingPort::Modify` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::PipingPortDefault::GetDiameter` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipingPort::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
+- ✅ `ACAPI::MEP::PipingPortDefault::GetDiameter` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::PipingPortDefault::GetFlangeSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::PipingPortDefault::GetFlowDirection` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipingPortDefault::GetWallThickness` <sub>AC28–30</sub>
@@ -2081,20 +2081,20 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipingPortDefault::Modifier::SetFlangeSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::PipingPortDefault::Modifier::SetFlowDirection` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipingPortDefault::Modifier::SetWallThickness` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipingPortDefault::Modify` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::Port::Get` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::PipingPortDefault::Modify` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
+- ✅ `ACAPI::MEP::Port::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::PortBase::Exists` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetConnectedMEPElementId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetConnectedPortId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetConnectionStyle` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::PortBase::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::PortBase::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::PortBase::GetElemId` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetHeight` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetMEPElementId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetMEPSystem` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetName` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetOrientation` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::PortBase::GetPosition` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::PortBase::GetPosition` <sub>AC27–30</sub> — [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::PortBase::GetShape` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetWidth` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::IsConnectable` <sub>AC27</sub>
@@ -2106,9 +2106,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PortBase::Modifier::SetMEPSystem` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::Modifier::SetShape` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::Modifier::SetWidth` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::PortBase::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::PortBase::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::PortDefaultBase::GetConnectionStyle` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::PortDefaultBase::GetDomain` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PortDefaultBase::GetDomain` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::PortDefaultBase::GetMEPSystem` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PortDefaultBase::GetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PortDefaultBase::GetShape` <sub>AC28–30</sub>
@@ -2117,7 +2117,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PortDefaultBase::Modifier::SetMEPSystem` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PortDefaultBase::Modifier::SetShape` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PortDefaultBase::Modifier::SetWidth` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PortDefaultBase::Modify` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PortDefaultBase::Modify` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::PreferenceTableBase::Exists` <sub>AC27</sub>
 - ✅ `ACAPI::MEP::PreferenceTableBase::Get` <sub>AC27</sub>
 - ✅ `ACAPI::MEP::PreferenceTableBase::GetDescription` <sub>AC27</sub>
@@ -2137,17 +2137,17 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PreferenceTableContainerBase::Modify` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Exists` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::GetName` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::ReferenceSetBase::GetReferenceId` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::ReferenceSetBase::GetSize` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::ReferenceSetBase::GetReferenceId` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
+- ✅ `ACAPI::MEP::ReferenceSetBase::GetSize` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsEditable` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsReferenceIdDefined` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Delete` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::SetName` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::ReferenceSetBase::Modify` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::ReferenceSetBase::Modify` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ➖ `ACAPI::MEP::RegisterCalculationCallback` <sub>AC29–30</sub> *(interfaces an add-on implements or registers, not commands: classes the add-on writes so that Archicad can call it (calculations, model checks, keynotes, imports), not calls a script could make)*
-- ✅ `ACAPI::MEP::RigidSegment::Get` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RigidSegment::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RigidSegment::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
+- ✅ `ACAPI::MEP::RigidSegment::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::RigidSegment::GetHeight` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RigidSegment::GetInsulationThickness` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RigidSegment::GetLength` <sub>AC27–30</sub>
@@ -2159,10 +2159,10 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::RigidSegmentDefault::GetWidth` <sub>AC27–28</sub>
 - ➖ `ACAPI::MEP::RigidSegmentUIManager::ApplyRigidSegmentDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::RigidSegmentUIManager::CreateRigidSegmentDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::RoutingElement::Get` <sub>AC27–30</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
+- ✅ `ACAPI::MEP::RoutingElement::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
 - ✅ `ACAPI::MEP::RoutingElement::GetBranchPreferenceTableId` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::GetCutPlanePosition` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::RoutingElement::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingElement::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::RoutingElement::GetFloorPlanDisplayOption` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::GetLogicallyConnectedPortIdAtRouteBegin` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::GetLogicallyConnectedPortIdAtRouteEnd` <sub>AC28–30</sub>
@@ -2171,12 +2171,12 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::RoutingElement::GetOnStoryVisibility` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::GetPolyLine` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::GetRoutingNodeDefaultParameters` <sub>AC27–30</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
-- ✅ `ACAPI::MEP::RoutingElement::GetRoutingNodeIds` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingElement::GetRoutingNodeIds` <sub>AC27–30</sub> — [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::RoutingElement::GetRoutingSegmentDefaultParameters` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RoutingElement::GetRoutingSegmentIds` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingElement::GetRoutingSegmentIds` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts")
 - ✅ `ACAPI::MEP::RoutingElement::GetShowProjection` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::Modifier::Connect` <sub>AC27</sub>
-- ✅ `ACAPI::MEP::RoutingElement::Modifier::ConnectLogically` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::RoutingElement::Modifier::ConnectLogically` <sub>AC28–30</sub> — [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::RoutingElement::Modifier::Inject` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::Modifier::SetBranchPreferenceTableId` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::Modifier::SetCutPlanePosition` <sub>AC29–30</sub>
@@ -2186,11 +2186,11 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::RoutingElement::Modifier::SetRoutingNodeDefaultParameters` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::Modifier::SetRoutingSegmentDefaultParameters` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::Modifier::SetShowProjection` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::RoutingElement::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingElement::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::RoutingElement::PickUpDefault` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingElementDefault::GetBranchPreferenceTableId` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingElementDefault::GetCutPlanePosition` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::RoutingElementDefault::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingElementDefault::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::RoutingElementDefault::GetFloorPlanDisplayOption` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::RoutingElementDefault::GetMEPSystem` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingElementDefault::GetOnStoryVisibility` <sub>AC29–30</sub>
@@ -2205,33 +2205,33 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::RoutingElementDefault::Modifier::SetRoutingNodeDefault` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingElementDefault::Modifier::SetRoutingSegmentDefault` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingElementDefault::Modifier::SetShowProjection` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::RoutingElementDefault::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingElementDefault::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::RoutingElementDefault::Place` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::RoutingElementUIManager::ApplyRoutingElementDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::RoutingElementUIManager::CreateRoutingElementDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::RoutingNode::Get` <sub>AC27–30</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
+- ✅ `ACAPI::MEP::RoutingNode::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
 - ✅ `ACAPI::MEP::RoutingNode::GetBendDefaultParameters` <sub>AC27–28</sub>
-- ✅ `ACAPI::MEP::RoutingNode::GetBendIds` <sub>AC27–28</sub>
-- ✅ `ACAPI::MEP::RoutingNode::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingNode::GetBendIds` <sub>AC27–28</sub> — [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts")
+- ✅ `ACAPI::MEP::RoutingNode::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::RoutingNode::GetElbowDefaultParameters` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::RoutingNode::GetElbowIds` <sub>AC29–30</sub>
+- ✅ `ACAPI::MEP::RoutingNode::GetElbowIds` <sub>AC29–30</sub> — [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts")
 - ✅ `ACAPI::MEP::RoutingNode::GetIncomingSegmentId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingNode::GetOutgoingSegmentId` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RoutingNode::GetPosition` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingNode::GetPosition` <sub>AC27–30</sub> — [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::RoutingNode::GetPreferredTransitionPlacement` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingNode::GetRoutingElementId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingNode::GetTransitionDefaultParameters` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RoutingNode::GetTransitionIds` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingNode::GetTransitionIds` <sub>AC27–30</sub> — [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts")
 - ✅ `ACAPI::MEP::RoutingNode::Modifier::Inject` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingNode::Modifier::SetBendDefaultParameters` <sub>AC27–28</sub>
 - ✅ `ACAPI::MEP::RoutingNode::Modifier::SetElbowDefaultParameters` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::RoutingNode::Modifier::SetPosition` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingNode::Modifier::SetPosition` <sub>AC27–30</sub> — [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::RoutingNode::Modifier::SetPreferredTransitionPlacement` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingNode::Modifier::SetTransitionDefaultParameters` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RoutingNode::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingNode::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::RoutingNode::PickUpDefault` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingNodeDefault::GetBendDefault` <sub>AC27–28</sub>
-- ✅ `ACAPI::MEP::RoutingNodeDefault::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingNodeDefault::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::RoutingNodeDefault::GetElbowDefault` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::RoutingNodeDefault::GetPreferredTransitionPlacement` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingNodeDefault::GetTransitionDefault` <sub>AC27–30</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
@@ -2239,33 +2239,33 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::RoutingNodeDefault::Modifier::SetElbowDefault` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::RoutingNodeDefault::Modifier::SetPreferredTransitionPlacement` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingNodeDefault::Modifier::SetTransitionDefault` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RoutingNodeDefault::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingNodeDefault::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ➖ `ACAPI::MEP::RoutingNodeUIManager::ApplyRoutingNodeDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::RoutingNodeUIManager::CreateRoutingNodeDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::RoutingSegment::Get` <sub>AC27–30</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
+- ✅ `ACAPI::MEP::RoutingSegment::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
 - ✅ `ACAPI::MEP::RoutingSegment::GetAnchor` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::GetBeginNodeId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::GetConnectionStyle` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::GetCrossSectionHeight` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::GetCrossSectionReferenceId` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::RoutingSegment::GetCrossSectionShape` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingSegment::GetCrossSectionShape` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::RoutingSegment::GetCrossSectionWidth` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RoutingSegment::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingSegment::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::RoutingSegment::GetEndNodeId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::GetFlangeSize` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::RoutingSegment::GetPreferenceTableId` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingSegment::GetPreferenceTableId` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::RoutingSegment::GetReferenceLineOffsetX` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::GetReferenceLineOffsetY` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::GetRigidSegmentDefaultParameters` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RoutingSegment::GetRigidSegmentIds` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingSegment::GetRigidSegmentIds` <sub>AC27–30</sub> — [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts")
 - ✅ `ACAPI::MEP::RoutingSegment::GetRoutingElementId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::GetWallThickness` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::Modifier::Inject` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::Modifier::SetAnchor` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::Modifier::SetConnectionStyle` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::Modifier::SetCrossSectionHeight` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RoutingSegment::Modifier::SetCrossSectionReferenceId` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::RoutingSegment::Modifier::SetCrossSectionShape` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingSegment::Modifier::SetCrossSectionReferenceId` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
+- ✅ `ACAPI::MEP::RoutingSegment::Modifier::SetCrossSectionShape` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::RoutingSegment::Modifier::SetCrossSectionWidth` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::Modifier::SetFlangeSize` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::Modifier::SetPreferenceTableId` <sub>AC27–30</sub>
@@ -2273,17 +2273,17 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::RoutingSegment::Modifier::SetReferenceLineOffsetY` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::Modifier::SetRigidSegmentDefaultParameters` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::Modifier::SetWallThickness` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::RoutingSegment::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingSegment::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::RoutingSegment::PickUpDefault` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::GetAnchor` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::GetConnectionStyle` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::GetCrossSectionHeight` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::GetCrossSectionReferenceId` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::RoutingSegmentDefault::GetCrossSectionShape` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingSegmentDefault::GetCrossSectionShape` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::GetCrossSectionWidth` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RoutingSegmentDefault::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingSegmentDefault::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::GetFlangeSize` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::RoutingSegmentDefault::GetPreferenceTableId` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingSegmentDefault::GetPreferenceTableId` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::GetReferenceLineOffsetX` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::GetReferenceLineOffsetY` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::GetRigidSegmentDefault` <sub>AC27–30</sub>
@@ -2291,8 +2291,8 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::Modifier::SetAnchor` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::Modifier::SetConnectionStyle` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::Modifier::SetCrossSectionHeight` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RoutingSegmentDefault::Modifier::SetCrossSectionReferenceId` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::RoutingSegmentDefault::Modifier::SetCrossSectionShape` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingSegmentDefault::Modifier::SetCrossSectionReferenceId` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
+- ✅ `ACAPI::MEP::RoutingSegmentDefault::Modifier::SetCrossSectionShape` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::Modifier::SetCrossSectionWidth` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::Modifier::SetFlangeSize` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::Modifier::SetPreferenceTableId` <sub>AC27–30</sub>
@@ -2300,41 +2300,41 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::Modifier::SetReferenceLineOffsetY` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::Modifier::SetRigidSegmentDefault` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegmentDefault::Modifier::SetWallThickness` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::RoutingSegmentDefault::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::RoutingSegmentDefault::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ➖ `ACAPI::MEP::RoutingSegmentUIManager::ApplyRoutingSegmentDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::RoutingSegmentUIManager::CreateRoutingSegmentDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::SystemBrowserCalculationCallbackInterface::CalculationsRequested` <sub>AC29–30</sub> *(interfaces an add-on implements or registers, not commands: classes the add-on writes so that Archicad can call it (calculations, model checks, keynotes, imports), not calls a script could make)*
 - ➖ `ACAPI::MEP::SystemBrowserCalculationCallbackInterface::RegisterCalculatedColumns` <sub>AC29–30</sub> *(interfaces an add-on implements or registers, not commands: classes the add-on writes so that Archicad can call it (calculations, model checks, keynotes, imports), not calls a script could make)*
 - ➖ `ACAPI::MEP::SystemBrowserCalculationCallbackInterface::SubmitCalculations` <sub>AC29–30</sub> *(interfaces an add-on implements or registers, not commands: classes the add-on writes so that Archicad can call it (calculations, model checks, keynotes, imports), not calls a script could make)*
-- ✅ `ACAPI::MEP::SystemGroup::Get` <sub>AC29–30</sub>
+- ✅ `ACAPI::MEP::SystemGroup::Get` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::SystemGroup::GetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::GetSystemIDs` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::Remove` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::SetName` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::SystemGroup::Modify` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::TakeOff::Get` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::TakeOff::GetDomain` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::SystemGroup::Modify` <sub>AC29–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
+- ✅ `ACAPI::MEP::TakeOff::Get` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
+- ✅ `ACAPI::MEP::TakeOff::GetDomain` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::TakeOff::GetLength` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::TakeOff::Modifier::Inject` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::TakeOff::Modifier::SetLength` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::TakeOff::Modify` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::TakeOff::Modify` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::TakeOff::PickUpDefault` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::TakeOffDefault::Place` <sub>AC28–30</sub>
 - ➖ `ACAPI::MEP::TakeOffUIManager::ApplyTakeOffDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::TakeOffUIManager::CreateTakeOffDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::Terminal::Get` <sub>AC27–30</sub> — [#2755](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2755 "Refuse unknown keys inside shared schema definitions ($ref), for every command")
-- ✅ `ACAPI::MEP::Terminal::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::Terminal::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"), [#2755](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2755 "Refuse unknown keys inside shared schema definitions ($ref), for every command")
+- ✅ `ACAPI::MEP::Terminal::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::Terminal::Modifier::Inject` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::Terminal::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::Terminal::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::Terminal::PickUpDefault` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::TerminalDefault::Place` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::TerminalUIManager::ApplyTerminalDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::TerminalUIManager::CreateTerminalDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::Transition::Get` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::Transition::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::Transition::GetAngle` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::Transition::GetDomain` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::Transition::GetDomain` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks")
 - ✅ `ACAPI::MEP::Transition::GetInsulationThickness` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Transition::GetLength` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Transition::GetNarrowerPortID` <sub>AC27–30</sub>
@@ -2345,7 +2345,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::Transition::GetWiderPortID` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Transition::IsControlledByPreference` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::Transition::Modifier::SetAngle` <sub>AC27</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
-- ✅ `ACAPI::MEP::Transition::Modify` <sub>AC27</sub>
+- ✅ `ACAPI::MEP::Transition::Modify` <sub>AC27</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::Transition::PickUpDefault` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::TransitionDefault::GetAngle` <sub>AC27–30</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
 - ✅ `ACAPI::MEP::TransitionDefault::GetOffsetY` <sub>AC27–30</sub>
@@ -2353,17 +2353,17 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::TransitionDefault::GetPreferenceTable` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::TransitionDefault::Modifier::SetAngle` <sub>AC27–30</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
 - ✅ `ACAPI::MEP::TransitionDefault::Modifier::SetPreferenceTable` <sub>AC29–30</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
-- ✅ `ACAPI::MEP::TransitionDefault::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::TransitionDefault::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ➖ `ACAPI::MEP::TransitionUIManager::ApplyTransitionDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::TransitionUIManager::CreateTransitionDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::VentilationPort::Get` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::VentilationPort::Get` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3156](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3156 "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::VentilationPort::GetFlangeSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::VentilationPort::GetFlowDirection` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::VentilationPort::GetWallThickness` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::VentilationPort::Modifier::SetFlangeSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::VentilationPort::Modifier::SetFlowDirection` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::VentilationPort::Modifier::SetWallThickness` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::VentilationPort::Modify` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::VentilationPort::Modify` <sub>AC27–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 - ✅ `ACAPI::MEP::VentilationPortDefault::GetFlangeSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::VentilationPortDefault::GetFlowDirection` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::VentilationPortDefault::GetHeight` <sub>AC28–30</sub>
@@ -2372,7 +2372,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::VentilationPortDefault::Modifier::SetFlowDirection` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::VentilationPortDefault::Modifier::SetHeight` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::VentilationPortDefault::Modifier::SetWallThickness` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::VentilationPortDefault::Modify` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::VentilationPortDefault::Modify` <sub>AC28–30</sub> — [#3158](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3158 "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"), [#3155](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3155 "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"), [#3154](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3154 "ConnectMEPElements: merge routes whose ends differ only by read-back rounding")
 
 ## C++ ArchicadAPI
 

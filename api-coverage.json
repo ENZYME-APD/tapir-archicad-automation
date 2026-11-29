@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29 03:37 UTC",
+ "generatedAt": "2026-11-29 07:55 UTC",
  "versions": [
   25,
   26,
@@ -4039,7 +4039,16 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": [
     {
      "number": 2313,
@@ -4769,6 +4778,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3157,
+     "title": "CreateSections: work from any window"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -6627,7 +6640,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    }
+   ],
    "issues": []
   },
   {
@@ -7026,7 +7044,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3157,
+     "title": "CreateSections: work from any window"
+    }
+   ],
    "issues": []
   },
   {
@@ -7270,6 +7293,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
     {
      "number": 2797,
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
@@ -7776,6 +7803,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -30543,6 +30574,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    },
+    {
      "number": 2755,
      "title": "Refuse unknown keys inside shared schema definitions ($ref), for every command"
     }
@@ -30565,7 +30612,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -30603,7 +30655,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -30745,7 +30810,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -30797,6 +30867,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -30860,7 +30934,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -30892,7 +30979,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -30944,6 +31044,22 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    },
     {
      "number": 2755,
      "title": "Refuse unknown keys inside shared schema definitions ($ref), for every command"
@@ -31024,7 +31140,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -31134,7 +31255,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -31208,7 +31342,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -31262,7 +31413,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -31298,7 +31462,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -31386,7 +31567,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -31581,7 +31767,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -32489,7 +32688,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -32884,7 +33100,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -32920,7 +33141,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -33364,7 +33590,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -33400,7 +33639,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -33469,7 +33725,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -33572,7 +33833,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -33590,7 +33856,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -33694,7 +33965,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -34001,7 +34277,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -34037,7 +34326,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -34123,7 +34429,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -34243,7 +34554,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -34261,7 +34577,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -34297,7 +34618,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -34602,7 +34928,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -34638,7 +34977,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -34726,7 +35082,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -34921,7 +35282,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -34955,7 +35329,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -35159,7 +35550,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -35193,7 +35589,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -35436,7 +35837,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -35457,7 +35871,24 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -35478,7 +35909,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -35774,7 +36210,20 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -35824,7 +36273,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -36272,7 +36738,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -36288,7 +36767,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -36464,7 +36960,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -36560,7 +37069,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -36896,7 +37422,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -37008,7 +37547,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -37232,7 +37788,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -37252,6 +37821,22 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -37551,7 +38136,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -37914,7 +38504,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -37971,6 +38574,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    },
+    {
      "number": 2755,
      "title": "Refuse unknown keys inside shared schema definitions ($ref), for every command"
     }
@@ -38012,7 +38631,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -38107,6 +38739,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    },
+    {
      "number": 2755,
      "title": "Refuse unknown keys inside shared schema definitions ($ref), for every command"
     }
@@ -38129,7 +38777,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -38167,7 +38820,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -38260,7 +38926,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -38298,7 +38981,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -38467,7 +39155,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -39484,7 +40185,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -39503,7 +40221,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    }
+   ],
    "issues": []
   },
   {
@@ -39624,7 +40347,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -39675,7 +40411,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -39811,7 +40564,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -39847,7 +40613,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -40242,7 +41025,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -40278,7 +41066,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -40722,7 +41515,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -40758,7 +41564,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -40844,7 +41667,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -40964,7 +41792,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -40982,7 +41815,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -41018,7 +41856,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -41323,7 +42166,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -41359,7 +42215,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -41428,7 +42301,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -41531,7 +42409,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -41549,7 +42432,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -41653,7 +42541,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -41960,7 +42853,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -41994,7 +42900,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -42198,7 +43121,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -42232,7 +43160,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -42470,7 +43403,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -42489,7 +43435,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -42684,7 +43647,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -42702,7 +43678,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -42842,7 +43823,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -42861,7 +43855,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -42953,7 +43964,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -43083,7 +44099,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -43300,7 +44321,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -43334,7 +44368,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -43494,7 +44533,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -43835,7 +44887,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -43853,7 +44910,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -43908,6 +44970,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -43974,7 +45040,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -44010,7 +45089,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -44029,7 +45125,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -44251,6 +45352,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    },
+    {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
     }
@@ -44308,7 +45425,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -44478,7 +45600,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -44516,7 +45651,16 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    }
+   ],
    "issues": []
   },
   {
@@ -44567,7 +45711,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -44748,7 +45897,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -44821,7 +45983,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -45091,7 +46258,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -45167,6 +46347,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    },
+    {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
     }
@@ -45204,7 +46400,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    }
+   ],
    "issues": []
   },
   {
@@ -45223,7 +46424,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -45257,7 +46463,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    }
+   ],
    "issues": []
   },
   {
@@ -45314,7 +46525,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -45390,7 +46606,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    }
+   ],
    "issues": []
   },
   {
@@ -45462,7 +46683,16 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -45519,7 +46749,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -45574,7 +46817,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -45725,7 +46973,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -45781,6 +47042,22 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    },
     {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
@@ -45896,7 +47173,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -45934,7 +47216,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -45990,7 +47277,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -46064,7 +47356,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    }
+   ],
    "issues": []
   },
   {
@@ -46193,7 +47490,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -46212,7 +47514,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -46360,7 +47667,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -46471,7 +47791,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -46509,7 +47834,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -46546,7 +47876,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -46692,7 +48027,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -46711,7 +48051,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -46859,7 +48204,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -46963,7 +48321,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -47033,6 +48408,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     },
@@ -47095,7 +48474,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -47113,7 +48505,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -47131,7 +48540,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -47203,7 +48617,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -47296,6 +48723,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    },
+    {
      "number": 2755,
      "title": "Refuse unknown keys inside shared schema definitions ($ref), for every command"
     }
@@ -47318,7 +48761,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -47356,7 +48804,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -47449,7 +48910,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -47487,7 +48965,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    }
+   ],
    "issues": []
   },
   {
@@ -47691,7 +49174,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -47854,7 +49350,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -47909,7 +49418,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3156,
+     "title": "Get3DBoundingBoxes: real 3D boxes for MEP routes and their parts"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -48034,7 +49560,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
@@ -48192,7 +49731,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3158,
+     "title": "MEP routes: size circular segments by their table's rows, refuse sizes it lacks"
+    },
+    {
+     "number": 3155,
+     "title": "MEP home story: keep the nodes in place; ModifyMEPRoutingElements floorIndex"
+    },
+    {
+     "number": 3154,
+     "title": "ConnectMEPElements: merge routes whose ends differ only by read-back rounding"
+    }
+   ],
    "issues": []
   },
   {
