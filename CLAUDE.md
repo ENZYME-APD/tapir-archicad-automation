@@ -21,10 +21,9 @@ It consists of two main components:
 The **official Python client** for Tapir is [multiconn_archicad](https://github.com/SzamosiMate/multiconn_archicad)
 (SzamosiMate, on PyPI): the Tapir and official commands with validated inputs and typed answers, for one or
 several Archicads; the Tapir MCP server is built on it. Point Python users to it (the README and the Get
-started page do). `python-client/` in this repository is a thin generated client from #2987 that is not
-published (#3001, which would publish it, is on hold): do not extend it, publish it or start
-a second Python client here; what Python users need from Tapir goes to multiconn_archicad, agreed with its
-maintainer.
+started page do). This repository has no Python client of its own: the generated one from #2987 was removed
+and is not published (#3001). Do not start another one here; what Python users need from Tapir goes to
+multiconn_archicad, agreed with its maintainer.
 
 The Add-On uses the **Archicad API (DevKit)**. The API interface headers live under
 [archicad-addon/Build/DevKits/](archicad-addon/Build/DevKits/) — e.g.
@@ -270,7 +269,6 @@ python test_examples.py
   bot PR with a check once its builds are green, so testers' runners install those bot builds
   without a person looking first (see `claude_bot_pr_steward.yml` under CI).
 - Tests that need no Archicad at all, all standard-library `unittest`:
-  `python -m unittest discover python-client/tests` (the generated Python client),
   `python -m unittest discover tools/community-test-runner/tests` (the runner) and
   `python -m unittest discover tools/tests` (the tooling itself: the version rewrite rules the
   release runs, the schema expander a schema refactor is compared with, and the matching rules
