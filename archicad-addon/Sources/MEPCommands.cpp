@@ -661,52 +661,105 @@ static GS::Optional<GS::ObjectState> GetFloorIndexParameter (const GS::ObjectSta
     return GS::NoValue;
 }
 
-// Moves a placed MEP element (a routing element with all its parts) to the given home story,
-// keeping its coordinates absolute. Archicad places MEP elements on a home story derived from the
-// active story, and the MEP API has no setter for it, so the classic element API is used. If the
-// change moves the element, the home story is set back and an error is returned. Runs inside the
-// caller's undoable command. Returns the error response of the item, or nothing on success.
-static GS::Optional<GS::ObjectState> SetHomeStoryOfPlacedMEPElement (const ACAPI::MEP::UniqueID& placedId, bool isRoutingElement, short floorIndex)
+// Moves an MEP element back to the points GetMEPElementPositions read: the node positions of a
+// routing element, the anchor point of any other MEP element.
+static void SetMEPElementPositions (const ACAPI::MEP::UniqueID& elemId, bool isRoutingElement, const std::vector<API_Coord3D>& positions)
 {
-    const API_Guid placedGuid = MEPUniqueIDToAPIGuid (placedId);
-    const GS::UniString placedGuidStr = APIGuidToString (placedGuid);
-
-    API_Element placedElement = {};
-    placedElement.header.guid = placedGuid;
-    GSErrCode err = ACAPI_Element_Get (&placedElement);
-    if (err != NoError) {
-        return CreateErrorResponse (err, GS::UniString::Printf (
-            "The MEP element with guid %T was placed, but its home story could not be read.", placedGuidStr.ToPrintf ()));
+    if (isRoutingElement) {
+        auto routingElement = RoutingElement::Get (elemId);
+        if (routingElement.IsErr ()) {
+            return;
+        }
+        const std::vector<ACAPI::MEP::UniqueID> nodeIds = routingElement->GetRoutingNodeIds ();
+        if (nodeIds.size () != positions.size ()) {
+            return;
+        }
+        for (size_t i = 0; i < nodeIds.size (); ++i) {
+            auto node = RoutingNode::Get (nodeIds[i]);
+            if (node.IsOk ()) {
+                node->Modify ([&] (RoutingNode::Modifier& modifier) {
+                    modifier.SetPosition (positions[i]);
+                }, "Set Home Story of MEP Element");
+            }
+        }
+    } else if (positions.size () == 1) {
+        auto element = ModifiableElement::Get (elemId);
+        if (element.IsOk ()) {
+            element->Modify ([&] (ModifiableElementBase::Modifier& modifier) {
+                modifier.SetAnchorPoint (positions[0]);
+            }, "Set Home Story of MEP Element");
+        }
     }
-    const short originalFloorIndex = placedElement.header.floorInd;
+}
+
+// Why SetHomeStoryOfMEPElement left the home story as it was.
+struct HomeStoryError {
+    GSErrCode       code;
+    GS::UniString   reason;
+};
+
+// Moves an MEP element (a routing element with all its parts) to the given home story, keeping its
+// coordinates absolute. Archicad places MEP elements on a home story derived from the active story,
+// and the MEP API has no setter for it, so the classic element API is used. That change keeps the
+// element's height above its home story, so it moves the element by the difference of the two story
+// levels; the node positions (the anchor point) are then put back. If they cannot be put back, the
+// home story is set back too. Runs inside the caller's undoable command.
+static std::optional<HomeStoryError> SetHomeStoryOfMEPElement (const ACAPI::MEP::UniqueID& elemId, bool isRoutingElement, short floorIndex)
+{
+    const API_Guid elemGuid = MEPUniqueIDToAPIGuid (elemId);
+
+    API_Element element = {};
+    element.header.guid = elemGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return HomeStoryError { err, "its home story could not be read" };
+    }
+    const short originalFloorIndex = element.header.floorInd;
     if (originalFloorIndex == floorIndex) {
-        return GS::NoValue;
+        return std::nullopt;
     }
 
     const auto setFloorIndex = [&] (short newFloorIndex) -> GSErrCode {
         if (isRoutingElement) {
-            return ChangeRoutingElementAndParts (placedId, [&] (const API_Guid& elemGuid) {
-                return SetFloorIndexOfElement (elemGuid, newFloorIndex);
+            return ChangeRoutingElementAndParts (elemId, [&] (const API_Guid& partGuid) {
+                return SetFloorIndexOfElement (partGuid, newFloorIndex);
             });
         }
-        return SetFloorIndexOfElement (placedGuid, newFloorIndex);
+        return SetFloorIndexOfElement (elemGuid, newFloorIndex);
+    };
+    const auto setFloorIndexBack = [&] (const std::vector<API_Coord3D>& positions) {
+        setFloorIndex (originalFloorIndex);
+        if (!AreSamePositions (positions, GetMEPElementPositions (elemId, isRoutingElement))) {
+            SetMEPElementPositions (elemId, isRoutingElement, positions);
+        }
     };
 
-    const std::vector<API_Coord3D> positionsBefore = GetMEPElementPositions (placedId, isRoutingElement);
+    const std::vector<API_Coord3D> positionsBefore = GetMEPElementPositions (elemId, isRoutingElement);
+    if (positionsBefore.empty ()) {
+        return HomeStoryError { APIERR_GENERAL, "its position could not be read" };
+    }
     err = setFloorIndex (floorIndex);
     if (err != NoError) {
-        setFloorIndex (originalFloorIndex);
-        return CreateErrorResponse (err, GS::UniString::Printf (
-            "The MEP element with guid %T was placed, but its home story could not be set.", placedGuidStr.ToPrintf ()));
+        setFloorIndexBack (positionsBefore);
+        return HomeStoryError { err, "its home story could not be set" };
     }
 
-    const std::vector<API_Coord3D> positionsAfter = GetMEPElementPositions (placedId, isRoutingElement);
-    if (!AreSamePositions (positionsBefore, positionsAfter)) {
-        setFloorIndex (originalFloorIndex);
-        return CreateErrorResponse (APIERR_GENERAL, GS::UniString::Printf (
-            "The MEP element with guid %T was placed, but setting its home story would have moved it, so its home story was left unchanged.", placedGuidStr.ToPrintf ()));
+    if (!AreSamePositions (positionsBefore, GetMEPElementPositions (elemId, isRoutingElement))) {
+        SetMEPElementPositions (elemId, isRoutingElement, positionsBefore);
+        if (!AreSamePositions (positionsBefore, GetMEPElementPositions (elemId, isRoutingElement))) {
+            setFloorIndexBack (positionsBefore);
+            return HomeStoryError { APIERR_GENERAL, "its position could not be kept on the new home story, so its home story was left unchanged" };
+        }
     }
-    return GS::NoValue;
+    return std::nullopt;
+}
+
+// The error response of a CreateMEPRoutingElements or CreateMEPElements item whose element was
+// placed but could not be moved to the 'floorIndex' home story.
+static GS::ObjectState CreatePlacedButHomeStoryErrorResponse (const ACAPI::MEP::UniqueID& placedId, const HomeStoryError& error)
+{
+    return CreateErrorResponse (error.code, GS::UniString::Printf ("The MEP element with guid %T was placed, but %T.",
+        APIGuidToString (MEPUniqueIDToAPIGuid (placedId)).ToPrintf (), error.reason.ToPrintf ()));
 }
 
 // Sets the insulation of an MEP element default (rigid segment, elbow, bend or transition); a
@@ -1410,9 +1463,9 @@ static GS::ObjectState PlaceMEPElementFromDefault (ACAPI::Result<DefaultT>& elem
     }
     const ACAPI::MEP::UniqueID placedId = newElementId.Unwrap ();
     if (floorIndex.has_value ()) {
-        const GS::Optional<GS::ObjectState> floorError = SetHomeStoryOfPlacedMEPElement (placedId, false, floorIndex.value ());
-        if (floorError.HasValue ()) {
-            return floorError.Get ();
+        const std::optional<HomeStoryError> floorError = SetHomeStoryOfMEPElement (placedId, false, floorIndex.value ());
+        if (floorError.has_value ()) {
+            return CreatePlacedButHomeStoryErrorResponse (placedId, floorError.value ());
         }
     }
     return CreateElementIdObjectState (MEPUniqueIDToAPIGuid (placedId));
@@ -2626,9 +2679,9 @@ GS::ObjectState CreateMEPRoutingElementsCommand::Execute (const GS::ObjectState&
             }
 
             if (floorIndex.has_value ()) {
-                const GS::Optional<GS::ObjectState> floorError = SetHomeStoryOfPlacedMEPElement (placedId, true, floorIndex.value ());
-                if (floorError.HasValue ()) {
-                    elements (floorError.Get ());
+                const std::optional<HomeStoryError> floorError = SetHomeStoryOfMEPElement (placedId, true, floorIndex.value ());
+                if (floorError.has_value ()) {
+                    elements (CreatePlacedButHomeStoryErrorResponse (placedId, floorError.value ()));
                     continue;
                 }
             }
@@ -2890,6 +2943,7 @@ GS::ObjectState ModifyMEPRoutingElementsCommand::Execute (const GS::ObjectState&
     // The modified routes are reported to the notification clients as changed (#1825).
     ElementChangeReporter changeReporter;
     changeReporter.AddElementIdsOf (routingElementsData);
+    const Stories stories = GetStories ();
 
     for (const GS::ObjectState& routingElementData : routingElementsData) {
         const GS::ObjectState* elementId = routingElementData.Get ("elementId");
@@ -2967,6 +3021,16 @@ GS::ObjectState ModifyMEPRoutingElementsCommand::Execute (const GS::ObjectState&
         const API_AttributeIndex mepSystem = mepSystemId != nullptr ? GetAttributeIndexFromGuid (API_MEPSystemID, GetGuidFromObjectState (*mepSystemId)) : ACAPI_CreateAttributeIndex (-1);
         if (mepSystemId != nullptr && mepSystem == ACAPI_CreateAttributeIndex (-1)) {
             executionResults (CreateFailedExecutionResult (APIERR_BADID, "The 'mepSystemId' is not an MEP system attribute."));
+            continue;
+        }
+
+        // The home story is checked before anything is changed. It is set after the other changes, so
+        // the node positions given in the same item are the ones it keeps.
+        Int32 floorIndex = 0;
+        const bool hasFloorIndex = routingElementData.Get ("floorIndex", floorIndex);
+        if (hasFloorIndex && (floorIndex < std::numeric_limits<short>::min () || floorIndex > std::numeric_limits<short>::max () ||
+                              stories.find (static_cast<short> (floorIndex)) == stories.end ())) {
+            executionResults (CreateFailedExecutionResult (APIERR_BADINDEX, "The 'floorIndex' parameter does not refer to an existing story; nothing was changed."));
             continue;
         }
 
@@ -3135,8 +3199,21 @@ GS::ObjectState ModifyMEPRoutingElementsCommand::Execute (const GS::ObjectState&
             }
         }
 
+        std::optional<HomeStoryError> floorError;
+        if (hasFloorIndex) {
+            ACAPI_CallUndoableCommand ("Modify Home Story of Routing Element", [&] () -> GSErrCode {
+                floorError = SetHomeStoryOfMEPElement (Adapter::UniqueID (GetGuidFromObjectState (*elementId)), true, static_cast<short> (floorIndex));
+                return NoError;
+            });
+        }
+
         if (success) {
             changeReporter.MarkChanged (GetGuidFromObjectState (*elementId));
+        }
+        if (floorError.has_value ()) {
+            executionResults (CreateFailedExecutionResult (floorError->code, GS::UniString ("The home story was not changed: ") + floorError->reason +
+                (success ? ". The other changes were made." : ". Some other changes failed as well.")));
+            continue;
         }
         executionResults (success
             ? CreateSuccessfulExecutionResult ()
@@ -9303,7 +9380,7 @@ static std::vector<GS::UniString> CarryOverRoutingElementIdentity (const ACAPI::
         notCarriedOver.push_back ("the layer and renovation status");
     }
 
-    if (SetHomeStoryOfPlacedMEPElement (rebuiltId, true, identity.header.floorInd).HasValue ()) {
+    if (SetHomeStoryOfMEPElement (rebuiltId, true, identity.header.floorInd).has_value ()) {
         notCarriedOver.push_back ("the home story");
     }
 
