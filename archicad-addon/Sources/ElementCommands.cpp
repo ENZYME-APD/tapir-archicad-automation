@@ -6,6 +6,7 @@
 #include "RevisionCommands.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
+#include "MEPCommands.hpp"
 #include "GSUnID.hpp"
 #include "Plane.hpp"
 #include "Polygon2D.hpp"
@@ -11629,32 +11630,18 @@ static GSErrCode CalculateSolidBodyBounds (const API_Elem_Head& elemHead, API_Bo
 }
 
 #ifdef ServerMainVers_2800
-// Widens bounds by the solid bodies of an external element (an MEP element) and of its subelements,
-// down to three levels: a routing element has no body of its own, its routing segments neither;
-// the rigid segments, elbows and transitions under them carry the 3D model. ACAPI_Element_CalcBounds
-// gives such elements only their plan box, at z 0.
-static void AccumulateExternalElementBounds (const API_Guid& elemGuid, API_Box3D& bounds, bool& foundSolidBody, int level = 0)
+// Widens bounds by the solid bodies of an external element (an MEP element). A routing element and
+// a routing segment have no body of their own: the rigid segments, elbows and transitions under
+// them carry the 3D model. ACAPI_Element_CalcBounds gives such elements only their plan box, at z 0.
+static void AccumulateExternalElementBounds (const API_Guid& elemGuid, API_Box3D& bounds, bool& foundSolidBody)
 {
-    API_Elem_Head elemHead = {};
-    elemHead.guid = elemGuid;
-    if (ACAPI_Element_GetHeader (&elemHead) == NoError) {
-        AccumulateSolidBodyBounds (elemHead, bounds, foundSolidBody);
-    }
-    if (level == 2) {
-        return;
-    }
-    std::vector<API_SubElement> subelements;
-    const GS::OnExit disposeSubelements ([&subelements] () {
-        for (API_SubElement& subelement : subelements) {
-            ACAPI_DisposeElemMemoHdls (&subelement.memo);
-        }
-    });
-    if (ACAPI_Element_GetMemo_ExternalHierarchical (elemGuid, subelements) != NoError) {
-        return;
-    }
-    for (const API_SubElement& subelement : subelements) {
-        if (subelement.subElem.header.guid != elemGuid) {
-            AccumulateExternalElementBounds (subelement.subElem.header.guid, bounds, foundSolidBody, level + 1);
+    std::vector<API_Guid> bodyGuids = GetMEPRouteBodyPartGuids (elemGuid);
+    bodyGuids.push_back (elemGuid);
+    for (const API_Guid& bodyGuid : bodyGuids) {
+        API_Elem_Head bodyHead = {};
+        bodyHead.guid = bodyGuid;
+        if (ACAPI_Element_GetHeader (&bodyHead) == NoError) {
+            AccumulateSolidBodyBounds (bodyHead, bounds, foundSolidBody);
         }
     }
 }

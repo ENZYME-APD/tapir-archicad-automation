@@ -2,6 +2,15 @@
 
 #include "CommandBase.hpp"
 
+#include <vector>
+
+#ifdef ServerMainVers_2800
+// The parts that carry the 3D model of a routing element (its rigid segments, elbows - bends in
+// Archicad 28 - and transitions) or of a routing segment (its rigid segments). Empty for any other
+// element: those carry their own 3D model.
+std::vector<API_Guid> GetMEPRouteBodyPartGuids (const API_Guid& elemGuid);
+#endif
+
 class GetMEPElementsCommand : public CommandBase
 {
 public:
