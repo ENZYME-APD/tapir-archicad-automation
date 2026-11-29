@@ -3481,7 +3481,8 @@ GS::ObjectState ConnectMEPElementsCommand::Execute (const GS::ObjectState& param
         changeReporter.Add (GetGuidFromObjectState (*routingElementId));
         changeReporter.Add (GetGuidFromObjectState (*connectToId));
 
-        // The snap and the connection are one undo step.
+        // The snap and the connection are one undo step; a failed connection returns an error from
+        // it, so Archicad reverts the snap too and the model is left as it was.
         std::optional<RouteConnectionResult> connectionResult;
         std::optional<ACAPI::Error> connectionError;
         GSErrCode modifyError = NoError;
@@ -3491,7 +3492,7 @@ GS::ObjectState ConnectMEPElementsCommand::Execute (const GS::ObjectState& param
             ACAPI::Result<RoutingElement> route = RoutingElement::Get (Adapter::UniqueID (GetGuidFromObjectState (*routingElementId)));
             if (route.IsErr ()) {
                 modifyError = route.UnwrapErr ().kind;
-                return NoError;
+                return APIERR_CANCEL;
             }
             ACAPI::Result<void> modifyResult = route->Modify ([&](RoutingElement::Modifier& modifier) {
                 ACAPI::Result<RouteConnectionResult> result = modifier.ConnectLogically (Adapter::UniqueID (GetGuidFromObjectState (*connectToId)));
@@ -3504,7 +3505,7 @@ GS::ObjectState ConnectMEPElementsCommand::Execute (const GS::ObjectState& param
             if (modifyResult.IsErr ()) {
                 modifyError = modifyResult.UnwrapErr ().kind;
             }
-            return NoError;
+            return connectionResult.has_value () ? NoError : APIERR_CANCEL;
         });
 
         if (connectionError.has_value ()) {
