@@ -1,0 +1,84 @@
+{
+  "title": "GetLibraryPartPictures finds a library part by the fileName and documentName GetAvailableLibraryParts lists, and returns the pictures it read with an error field for a section it could not read (#3144)",
+  "minTapir": "2.0.2",
+  "minArchicad": "28",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "library part (setup)",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "TapirCheckPictures3144",
+            "parentName": "Model Element",
+            "path": "TapirCheck3144/TapirCheckPictures3144.gsm",
+            "script3D": "BLOCK A, B, 1"
+          }
+        ]
+      },
+      "expect": [
+        { "path": "libraryParts[0].name", "eq": "TapirCheckPictures3144", "name": "part created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "add a preview and a GDL picture (setup)",
+      "command": "SetLibraryPartPictureImages",
+      "creates": false,
+      "params": {
+        "name": "TapirCheckPictures3144.gsm",
+        "previewPicture": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "gdlPictures": ["iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="]
+      },
+      "expect": [
+        { "path": "success", "eq": true, "name": "pictures set" }
+      ]
+    },
+    {
+      "id": "pictures by the fileName",
+      "command": "GetLibraryPartPictures",
+      "creates": false,
+      "params": { "name": "TapirCheckPictures3144.gsm" },
+      "expect": [
+        { "path": "error", "exists": false, "name": "found by the fileName" },
+        { "path": "previewPicture", "exists": true, "name": "preview picture" },
+        { "path": "gdlPictures", "len": 1, "name": "one GDL picture" },
+        { "path": "gdlPicturesError", "exists": false, "name": "no GDL picture error" },
+        { "path": "darkGdlPicturesError", "exists": false, "name": "no dark GDL picture error" }
+      ]
+    },
+    {
+      "id": "pictures by the documentName",
+      "command": "GetLibraryPartPictures",
+      "creates": false,
+      "params": { "name": "TapirCheckPictures3144" },
+      "expect": [
+        { "path": "error", "exists": false, "name": "found by the documentName" },
+        { "path": "previewPicture", "exists": true, "name": "preview picture by the documentName" },
+        { "path": "gdlPictures", "len": 1, "name": "one GDL picture by the documentName" }
+      ]
+    },
+    {
+      "id": "pictures of a missing part",
+      "command": "GetLibraryPartPictures",
+      "creates": false,
+      "params": { "name": "TapirCheckNoSuchPart3144.gsm" },
+      "expect": [
+        { "path": "error", "exists": true, "name": "a missing part is an error" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheck3144/TapirCheckPictures3144.gsm" },
+          { "path": "TapirCheck3144" }
+        ]
+      }
+    }
+  ]
+}

@@ -524,58 +524,7 @@ GS::Optional<GS::UniString> GetAttributeIndexesCommand::GetRawResponseSchema () 
         "type": "object",
         "oneOf": [
             {
-                "type": "object",
-                "properties": {
-                    "attributeIndexes": {
-                        "type": "array",
-                        "description": "One item per requested attribute type, in the order of attributeTypes.",
-                        "items": {
-                            "type": "object",
-                            "oneOf": [
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "attributeType": {
-                                            "$ref": "#/AttributeType"
-                                        },
-                                        "count": {
-                                            "type": "integer",
-                                            "description": "The number of attributes of the type."
-                                        },
-                                        "firstIndex": {
-                                            "type": "integer",
-                                            "description": "The index of the first valid attribute of the type, as Archicad reports it. Left out when the type has no attribute."
-                                        },
-                                        "lastIndex": {
-                                            "type": "integer",
-                                            "description": "The highest index in use. Left out when the type has no attribute."
-                                        },
-                                        "freeIndexes": {
-                                            "type": "array",
-                                            "description": "The indexes between firstIndex and lastIndex that no attribute uses, for example those of deleted attributes, in ascending order. Archicad 29 gives a new Layer the lowest free index.",
-                                            "items": {
-                                                "type": "integer"
-                                            }
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "attributeType",
-                                        "count",
-                                        "freeIndexes"
-                                    ]
-                                },
-                                {
-                                    "$ref": "#/ErrorItem"
-                                }
-                            ]
-                        }
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "attributeIndexes"
-                ]
+                "$ref": "#/AttributeIndexSummary"
             },
             {
                 "$ref": "#/ErrorItem"
@@ -706,125 +655,7 @@ GS::Optional<GS::UniString> ImportAttributesFromProjectCommand::GetRawResponseSc
         "type": "object",
         "oneOf": [
             {
-                "type": "object",
-                "properties": {
-                    "attributesByType": {
-                        "type": "array",
-                        "description": "One item per requested attribute type, in the order of attributeTypes.",
-                        "items": {
-                            "type": "object",
-                            "oneOf": [
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "attributeType": {
-                                            "$ref": "#/AttributeType"
-                                        },
-                                        "attributes": {
-                                            "type": "array",
-                                            "description": "One item per imported (or, with dryRun, importable) attribute of the source file.",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "name": {
-                                                        "type": "string",
-                                                        "description": "The name of the attribute in the source file."
-                                                    },
-                                                    "sourceIndex": {
-                                                        "type": "integer",
-                                                        "description": "The index of the attribute in the source file. Archicad hands out a new guid for the attributes of another file on every read, so they are identified by name and index."
-                                                    },
-                                                    "result": {
-                                                        "type": "string",
-                                                        "enum": [
-                                                            "created",
-                                                            "overwritten",
-                                                            "skipped",
-                                                            "failed"
-                                                        ],
-                                                        "description": "created: new in the open project. overwritten: an attribute of the same name was overwritten. skipped: an attribute of the same name exists and overwriteExisting is false. failed: see error, for example a reference that cannot be mapped. With dryRun the result is what an import would do."
-                                                    },
-                                                    "attributeId": {
-                                                        "$ref": "#/AttributeId",
-                                                        "description": "The attribute in the open project. Missing when it was not created (failed, or created with dryRun)."
-                                                    },
-                                                    "references": {
-                                                        "type": "array",
-                                                        "description": "For a Composite, Profile or LayerCombination that is created or overwritten (or would be, with dryRun): the attributes it refers to, each once, and how they were mapped to the open project.",
-                                                        "items": {
-                                                            "type": "object",
-                                                            "properties": {
-                                                                "attributeType": {
-                                                                    "type": "string",
-                                                                    "enum": [
-                                                                        "Line",
-                                                                        "Fill",
-                                                                        "BuildingMaterial",
-                                                                        "Surface",
-                                                                        "Layer"
-                                                                    ],
-                                                                    "description": "The type of the attribute referred to."
-                                                                },
-                                                                "sourceIndex": {
-                                                                    "type": "integer",
-                                                                    "description": "Its index in the source file."
-                                                                },
-                                                                "sourceName": {
-                                                                    "type": "string",
-                                                                    "description": "Its name in the source file. Only for Line and Fill: Archicad does not read the other types from a closed file."
-                                                                },
-                                                                "mappedBy": {
-                                                                    "type": "string",
-                                                                    "enum": [
-                                                                        "name",
-                                                                        "index",
-                                                                        "none"
-                                                                    ],
-                                                                    "description": "name: an attribute of the open project with the same name. index: the attribute of the open project with the same index (referencesByIndex). none: not mapped, so the attribute was not imported."
-                                                                },
-                                                                "attributeId": {
-                                                                    "$ref": "#/AttributeId",
-                                                                    "description": "The attribute of the open project referred to after the import. Missing when not mapped, or when it is created by the same dry run."
-                                                                }
-                                                            },
-                                                            "additionalProperties": false,
-                                                            "required": [
-                                                                "attributeType",
-                                                                "sourceIndex",
-                                                                "mappedBy"
-                                                            ]
-                                                        }
-                                                    },
-                                                    "error": {
-                                                        "$ref": "#/Error"
-                                                    }
-                                                },
-                                                "additionalProperties": false,
-                                                "required": [
-                                                    "name",
-                                                    "sourceIndex",
-                                                    "result"
-                                                ]
-                                            }
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "attributeType",
-                                        "attributes"
-                                    ]
-                                },
-                                {
-                                    "$ref": "#/ErrorItem"
-                                }
-                            ]
-                        }
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "attributesByType"
-                ]
+                "$ref": "#/ImportedAttributesByType"
             },
             {
                 "$ref": "#/ErrorItem"
@@ -1608,9 +1439,19 @@ GS::ObjectState ActivateLayerCombinationCommand::Execute (const GS::ObjectState&
     API_Attribute attribute = {};
     attribute.header.typeID = API_LayerCombID;
     attribute.header.guid = GetGuidFromObjectState (attributeId);
+    const API_Guid requestedGuid = attribute.header.guid;
     GSErrCode err = ACAPI_Attribute_Get (&attribute);
     if (err != NoError) {
         return CreateFailedExecutionResult (err, "Layer combination not found.");
+    }
+
+    // A lookup by guid also finds attributes of other types (the guid of a Layer returned the Layer, whose index
+    // then activated an unrelated layer combination). Reading the layer combination back by that index tells them apart.
+    API_Attribute layerComb = {};
+    layerComb.header.typeID = API_LayerCombID;
+    layerComb.header.index = attribute.header.index;
+    if (attribute.header.typeID != API_LayerCombID || ACAPI_Attribute_Get (&layerComb) != NoError || layerComb.header.guid != requestedGuid) {
+        return CreateFailedExecutionResult (APIERR_BADID, "Layer combination not found.");
     }
 
     // Applies the combination to the current window, like choosing it in the
@@ -3033,6 +2874,59 @@ static GS::Optional<GS::UniString> CheckProfileCoordinates (const GS::ObjectStat
     return {};
 }
 
+// Maps an arc of a CreateProfiles newSkins contour (begIndex/endIndex 0-based within the contour's own
+// polygonCoordinates, nVertices of them) onto the contour's closed vertex list, in which the closing edge
+// ends at the repeated first vertex, index nVertices (see BuildHatchPolygonGeometry). The arc must lie on
+// one edge of the contour, in either direction; the closing edge may be given as nVertices-1 -> 0 (as
+// CreateSlabs takes it) or nVertices-1 -> nVertices. The edge is always returned forward (i -> i+1), as
+// Archicad's polygons store their arcs; outReversed is true when the arc was given backwards, and its
+// arcAngle must then be negated to describe the same arc. Returns false for an arc that is not on an
+// edge of the contour.
+static bool GetProfileContourArcEdge (Int32 begIndex, Int32 endIndex, Int32 nVertices, Int32& outBegIndex, Int32& outEndIndex, bool& outReversed)
+{
+    if (nVertices < 3 || begIndex < 0 || endIndex < 0 || begIndex > nVertices || endIndex > nVertices) {
+        return false;
+    }
+    const Int32 beg = begIndex % nVertices;
+    const Int32 end = endIndex % nVertices;
+    if ((beg + 1) % nVertices == end) {
+        outBegIndex = beg;
+        outEndIndex = beg + 1;
+        outReversed = false;
+        return true;
+    }
+    if ((end + 1) % nVertices == beg) {
+        outBegIndex = end;
+        outEndIndex = end + 1;
+        outReversed = true;
+        return true;
+    }
+    return false;
+}
+
+static GS::Optional<GS::UniString> CheckProfileContourArcs (const GS::ObjectState& contour, const GS::UniString& contourPath)
+{
+    GS::Array<GS::ObjectState> polygonCoordinates;
+    contour.Get ("polygonCoordinates", polygonCoordinates);
+    GS::Array<GS::ObjectState> polygonArcs;
+    if (polygonCoordinates.GetSize () < 3 || !contour.Get ("polygonArcs", polygonArcs)) {
+        return {};
+    }
+    const Int32 nVertices = (Int32) polygonCoordinates.GetSize ();
+    for (UIndex a = 0; a < polygonArcs.GetSize (); ++a) {
+        Int32 begIndex = -1, endIndex = -1;
+        Int32 mappedBeg, mappedEnd;
+        bool reversed;
+        polygonArcs[a].Get ("begIndex", begIndex);
+        polygonArcs[a].Get ("endIndex", endIndex);
+        if (!GetProfileContourArcEdge (begIndex, endIndex, nVertices, mappedBeg, mappedEnd, reversed)) {
+            return GS::UniString::Printf ("%T: begIndex %d and endIndex %d are not the two ends of one edge of the contour; they must be consecutive vertices (0 to %d), and the closing edge is %d -> 0.",
+                ProfileItemPath (contourPath, "polygonArcs", a).ToPrintf (), (int) begIndex, (int) endIndex, (int) nVertices - 1, (int) nVertices - 1);
+        }
+    }
+    return {};
+}
+
 static GS::Optional<GS::UniString> CheckProfileEdgeOverrides (const GS::ObjectState& skinOs, const GS::UniString& skinPath)
 {
     GS::Array<GS::ObjectState> edgeOverrides;
@@ -3132,22 +3026,34 @@ static GS::Optional<GS::UniString> CheckProfileNestedItems (const GS::ObjectStat
                 return error;
             }
             GS::Array<GS::ObjectState> contours;
-            if (newSkins[i].Get ("contours", contours)) {
-                for (UIndex c = 0; c < contours.GetSize (); ++c) {
-                    const GS::UniString contourPath = ProfileItemPath (path, "contours", c);
-                    error = CheckProfileItemKeys (contours[c], contourPath, { "polygonCoordinates", "polygonArcs" });
-                    if (!error.HasValue ()) {
-                        error = CheckProfileCoordinates (contours[c], "polygonCoordinates", contourPath);
+            if (!newSkins[i].Get ("contours", contours) || contours.IsEmpty ()) {
+                return GS::UniString::Printf ("%T/contours: a new skin needs at least one contour.", path.ToPrintf ());
+            }
+            for (UIndex c = 0; c < contours.GetSize (); ++c) {
+                const GS::UniString contourPath = ProfileItemPath (path, "contours", c);
+                error = CheckProfileItemKeys (contours[c], contourPath, { "polygonCoordinates", "polygonArcs" });
+                if (!error.HasValue ()) {
+                    error = CheckProfileCoordinates (contours[c], "polygonCoordinates", contourPath);
+                }
+                // A contour of fewer than 3 vertices would be skipped by BuildHatchPolygonGeometry, so a hole
+                // given as 2 vertices with two semicircle arcs disappeared while the profile was created (#2971).
+                GS::Array<GS::ObjectState> polygonCoordinates;
+                contours[c].Get ("polygonCoordinates", polygonCoordinates);
+                if (!error.HasValue () && polygonCoordinates.GetSize () < 3) {
+                    error = GS::UniString::Printf ("%T/polygonCoordinates: a contour needs at least 3 vertices, it has %d. A circle or a curved contour is given as 3 or more vertices with an arc on each curved edge.",
+                        contourPath.ToPrintf (), (int) polygonCoordinates.GetSize ());
+                }
+                GS::Array<GS::ObjectState> polygonArcs;
+                if (!error.HasValue () && contours[c].Get ("polygonArcs", polygonArcs)) {
+                    for (UIndex a = 0; a < polygonArcs.GetSize () && !error.HasValue (); ++a) {
+                        error = CheckProfileItemKeys (polygonArcs[a], ProfileItemPath (contourPath, "polygonArcs", a), { "begIndex", "endIndex", "arcAngle" });
                     }
-                    GS::Array<GS::ObjectState> polygonArcs;
-                    if (!error.HasValue () && contours[c].Get ("polygonArcs", polygonArcs)) {
-                        for (UIndex a = 0; a < polygonArcs.GetSize () && !error.HasValue (); ++a) {
-                            error = CheckProfileItemKeys (polygonArcs[a], ProfileItemPath (contourPath, "polygonArcs", a), { "begIndex", "endIndex", "arcAngle" });
-                        }
-                    }
-                    if (error.HasValue ()) {
-                        return error;
-                    }
+                }
+                if (!error.HasValue ()) {
+                    error = CheckProfileContourArcs (contours[c], contourPath);
+                }
+                if (error.HasValue ()) {
+                    return error;
                 }
             }
             error = CheckProfileSkinSettings (newSkins[i], path);
@@ -3647,7 +3553,8 @@ static GS::Optional<GS::UniString> ApplyProfileStretchZones (ProfileVectorImage&
 //     public API's polygon+holes convention (e.g. Hole2D) - this module has no separate "hole" concept,
 //     a hatch's shape is simply however many closed subpolys its coords/subPolyEnds describe.
 // arcs' begIndex/endIndex are taken as 0-based within their own contour's polygonCoordinates (matching
-// the public API's PolyArc convention) and rebased onto the absolute coords array here.
+// the public API's PolyArc convention) and rebased onto the absolute coords array here; an arc on the
+// closing edge (n-1 -> 0) goes to the repeated first vertex (GetProfileContourArcEdge).
 #ifdef ServerMainVers_2700
 static void BuildHatchPolygonGeometry (const GS::Array<GS::ObjectState>& contours, GS::Array<Coord>& outCoords, GS::Array<PolyArcRec>& outArcs, GS::Array<UInt32>& outSubPolyEnds)
 {
@@ -3676,8 +3583,15 @@ static void BuildHatchPolygonGeometry (const GS::Array<GS::ObjectState>& contour
             for (const GS::ObjectState& arcOs : polygonArcs) {
                 Int32 begIndex = 0, endIndex = 0;
                 double arcAngle = 0.0;
-                if (arcOs.Get ("begIndex", begIndex) && arcOs.Get ("endIndex", endIndex) && arcOs.Get ("arcAngle", arcAngle)) {
-                    outArcs.Push (PolyArcRec (iStart + (UIndex) begIndex, iStart + (UIndex) endIndex, arcAngle));
+                Int32 edgeBeg = 0, edgeEnd = 0;
+                bool reversed = false;
+                // The closing edge ends at the repeated first vertex (iStart + n), not at iStart: an arc
+                // n-1 -> 0 pointing back at iStart left Archicad with an invalid skin it dropped (#2828).
+                // A backwards arc is stored forward with its angle negated, which is the same arc.
+                // Arcs not on an edge are refused by CheckProfileContourArcs before anything is built.
+                if (arcOs.Get ("begIndex", begIndex) && arcOs.Get ("endIndex", endIndex) && arcOs.Get ("arcAngle", arcAngle) &&
+                    GetProfileContourArcEdge (begIndex, endIndex, (Int32) polygonCoordinates.GetSize (), edgeBeg, edgeEnd, reversed)) {
+                    outArcs.Push (PolyArcRec (iStart + (UIndex) edgeBeg, iStart + (UIndex) edgeEnd, reversed ? -arcAngle : arcAngle));
                 }
             }
         }
@@ -6131,7 +6045,8 @@ GS::Optional<GS::UniString> CreateBuildingMaterialsCommand::GetInputParametersSc
                         },
                         "name": {
                             "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Building Material with the given name will be overwritten."
+                            "description": "Name. If overwriteExisting is true, then the existing Building Material with the given name will be overwritten. It must not be empty.",
+                            "minLength": 1
                         },
                         "id": {
                             "type": "string",
@@ -6330,7 +6245,8 @@ GS::Optional<GS::UniString> CreateLayersCommand::GetInputParametersSchema () con
                         },
                         "name": {
                             "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Layer with the given name will be overwritten."
+                            "description": "Name. If overwriteExisting is true, then the existing Layer with the given name will be overwritten. It must not be empty.",
+                            "minLength": 1
                         },
                         "isHidden": {
                             "type": "boolean",
@@ -6425,7 +6341,8 @@ GS::Optional<GS::UniString> CreateLayerCombinationsCommand::GetInputParametersSc
                         },
                         "name": {
                             "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Layer Combination with the given name will be overwritten."
+                            "description": "Name. If overwriteExisting is true, then the existing Layer Combination with the given name will be overwritten. It must not be empty.",
+                            "minLength": 1
                         },
                         "layers": {
                             "$ref": "#/LayersOfLayerCombination",
@@ -6593,7 +6510,8 @@ GS::Optional<GS::UniString> CreateLinesCommand::GetInputParametersSchema () cons
                         },
                         "name": {
                             "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Line with the given name will be overwritten."
+                            "description": "Name. If overwriteExisting is true, then the existing Line with the given name will be overwritten. It must not be empty.",
+                            "minLength": 1
                         },
                         "scaleWithPlan": {
                             "type": "boolean",
@@ -6802,7 +6720,8 @@ GS::Optional<GS::UniString> CreateFillsCommand::GetInputParametersSchema () cons
                         },
                         "name": {
                             "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Fill with the given name will be overwritten."
+                            "description": "Name. If overwriteExisting is true, then the existing Fill with the given name will be overwritten. It must not be empty.",
+                            "minLength": 1
                         },
                         "subType": {
                             "type": "string",
@@ -7352,7 +7271,8 @@ GS::Optional<GS::UniString> CreateZoneCategoriesCommand::GetInputParametersSchem
                         },
                         "name": {
                             "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Zone Category with the given name will be overwritten."
+                            "description": "Name. If overwriteExisting is true, then the existing Zone Category with the given name will be overwritten. It must not be empty.",
+                            "minLength": 1
                         },
                         "categoryCode": {
                             "type": "string",
@@ -7532,7 +7452,8 @@ GS::Optional<GS::UniString> CreateMEPSystemsCommand::GetInputParametersSchema ()
                         },
                         "name": {
                             "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing MEP System with the given name will be overwritten."
+                            "description": "Name. If overwriteExisting is true, then the existing MEP System with the given name will be overwritten. It must not be empty.",
+                            "minLength": 1
                         },
                         "domain": {
                             "$ref": "#/MEPDomain",
@@ -7680,7 +7601,8 @@ GS::Optional<GS::UniString> CreateSurfacesCommand::GetInputParametersSchema () c
                         },
                         "name": {
                             "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing surface with the given name will be overwritten."
+                            "description": "Name. If overwriteExisting is true, then the existing surface with the given name will be overwritten. It must not be empty.",
+                            "minLength": 1
                         },
                         "materialType": {
                             "$ref": "#/SurfaceType"
@@ -7916,7 +7838,8 @@ GS::Optional<GS::UniString> CreatePenTablesCommand::GetInputParametersSchema () 
                         },
                         "name": {
                             "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Pen Table with the given name will be overwritten."
+                            "description": "Name. If overwriteExisting is true, then the existing Pen Table with the given name will be overwritten. It must not be empty.",
+                            "minLength": 1
                         },
                         "isActiveForModel": {
                             "type": "boolean",
@@ -8254,12 +8177,7 @@ GS::Optional<GS::UniString> ModifyPensCommand::GetInputParametersSchema () const
                 }
             },
             "target": {
-                "type": "string",
-                "description": "Which active Pen Table to change: the one in effect for the model views (the default) or the one in effect for the layouts. The two can be the same Pen Table.",
-                "enum": [
-                    "model",
-                    "layout"
-                ]
+                "$ref": "#/PenTarget"
             }
         },
         "additionalProperties": false,
@@ -8397,6 +8315,166 @@ GS::ObjectState ModifyPensCommand::Execute (const GS::ObjectState& parameters, G
     return response;
 }
 
+ModifyLayersCommand::ModifyLayersCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String ModifyLayersCommand::GetName () const
+{
+    return "ModifyLayers";
+}
+
+GS::Optional<GS::UniString> ModifyLayersCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "layers": {
+                "type": "array",
+                "description": "The layers to change. Only the given fields of a layer are changed; every other setting of it is kept.",
+                "items": {
+                    "type": "object",
+                    "description": "An existing layer and the settings to change.",
+                    "properties": {
+                        "attributeId": {
+                            "description": "Identifier of the existing Layer to change.",
+                            "$ref": "#/AttributeId"
+                        },
+                        "name": {
+                            "type": "string",
+                            "description": "New name. It must not be empty, and no other Layer may have it."
+                        },
+                        "isHidden": {
+                            "type": "boolean",
+                            "description": "Hide/Show."
+                        },
+                        "isLocked": {
+                            "type": "boolean",
+                            "description": "Lock/Unlock."
+                        },
+                        "isWireframe": {
+                            "type": "boolean",
+                            "description": "Force the model to wireframe."
+                        },
+                        "intersectionGroupNr": {
+                            "type": "integer",
+                            "description": "Intersection group. Elements on layers having the same group will be intersected."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "attributeId"
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "layers"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> ModifyLayersCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "executionResults": {
+                "$ref": "#/ExecutionResults",
+                "description": "One result per layer, in the input order."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "executionResults"
+        ]
+    })";
+}
+
+static void SetLayerFlag (const GS::ObjectState& layerData, const char* fieldName, short flag, API_Attribute& layer)
+{
+    bool value = false;
+    if (layerData.Get (fieldName, value)) {
+        if (value)
+            layer.header.flags |= flag;
+        else
+            layer.header.flags &= ~flag;
+    }
+}
+
+// The layer is read with ACAPI_Attribute_Get and written back with only the given fields changed (the way
+// CreateLayers overwrites an existing layer), so the settings that are not given are kept.
+static GS::ObjectState ModifyLayer (const GS::ObjectState& layerData)
+{
+    const GS::ObjectState* attributeId = layerData.Get ("attributeId");
+    if (attributeId == nullptr) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "attributeId is missing.");
+    }
+    const API_Guid guid = GetGuidFromObjectState (*attributeId);
+
+    GS::UniString newName;
+    const bool hasNewName = layerData.Get ("name", newName);
+    if (hasNewName) {
+        if (newName.IsEmpty ()) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, "name must not be empty.");
+        }
+        // Searched by type and Unicode name (ACAPI_Attribute_Search tries the guid first, so it is left null).
+        GS::UniString searchedName = newName;
+        API_Attr_Head sameName = {};
+        sameName.typeID = API_LayerID;
+        sameName.uniStringNamePtr = &searchedName;
+        if (ACAPI_Attribute_Search (&sameName) == NoError && sameName.guid != guid) {
+            return CreateFailedExecutionResult (APIERR_NAMEALREADYUSED, GS::UniString ("Another Layer is already called '") + newName + "'.");
+        }
+    }
+
+    GS::UniString name;
+    API_Attribute layer = {};
+    layer.header.typeID = API_LayerID;
+    layer.header.guid = guid;
+    layer.header.uniStringNamePtr = &name;
+    GSErrCode err = ACAPI_Attribute_Get (&layer);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, "Layer not found.");
+    }
+
+    // ACAPI_Attribute_Get wrote the current name through uniStringNamePtr; the new one replaces it.
+    if (hasNewName) {
+        name = newName;
+    }
+    SetLayerFlag (layerData, "isHidden", APILay_Hidden, layer);
+    SetLayerFlag (layerData, "isLocked", APILay_Locked, layer);
+    SetLayerFlag (layerData, "isWireframe", APILay_ForceToWire, layer);
+    layerData.Get ("intersectionGroupNr", layer.layer.conClassId);
+
+    API_AttributeDef layerDef = {};
+    err = ACAPI_Attribute_Modify (&layer, &layerDef);
+    ACAPI_DisposeAttrDefsHdls (&layerDef);
+    if (err == APIERR_REFUSEDPAR && hasNewName) {
+        return CreateFailedExecutionResult (err, "Archicad does not allow this change (the built-in Archicad Layer cannot be renamed).");
+    }
+    return err == NoError
+        ? CreateSuccessfulExecutionResult ()
+        : CreateFailedExecutionResult (err, "Failed to modify the Layer. In a Teamwork project the LayerSettingsDialog lockable object set must be reserved first (see ReserveLockableObjectSet).");
+}
+
+GS::ObjectState ModifyLayersCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> layers;
+    parameters.Get ("layers", layers);
+
+    GS::ObjectState response;
+    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+
+    for (const GS::ObjectState& layerData : layers) {
+        executionResults (ModifyLayer (layerData));
+    }
+
+    return response;
+}
+
 CreateProfilesCommand::CreateProfilesCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -8414,7 +8492,7 @@ GS::Optional<GS::UniString> CreateProfilesCommand::GetInputParametersSchema () c
         "properties": {
             "profileDataArray": {
                 "type": "array",
-                "description" : "Array of data to create new Profiles.",
+                "description": "Array of data to create new Profiles.",
                 "items": {
                     "type": "object",
                     "description": "Data to create or modify a Profile. Its geometry (the cross-section shape) comes from sourceAttributeId (an existing Profile's geometry, copied), from newSkins (AC27+ only, caller-supplied polygon geometry), or both combined. When creating a brand-new Profile (overwriteExisting false, or true but no existing match), at least one of the two must be given. When overwriteExisting targets an existing Profile, both are optional - the existing Profile's own current geometry is preserved by default (e.g. to change only wallType, or to add newSkins on top of the unchanged existing shape). skinOverrides and newSkins' edgeOverrides target skins/edges by the identifiers/indices GetProfiles reports.",
@@ -8429,7 +8507,8 @@ GS::Optional<GS::UniString> CreateProfilesCommand::GetInputParametersSchema () c
                         },
                         "name": {
                             "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Profile with the given name will be overwritten."
+                            "description": "Name. If overwriteExisting is true, then the existing Profile with the given name will be overwritten. It must not be empty.",
+                            "minLength": 1
                         },
                         "sourceAttributeId": {
                             "description": "Identifier of an existing Profile whose geometry (cross-section shape) will be copied as the starting point. Optional if newSkins is given: omit it to build the Profile's geometry entirely from newSkins instead of copying anything (AC27+ only).",
@@ -8508,7 +8587,9 @@ GS::Optional<GS::UniString> CreateProfilesCommand::GetInputParametersSchema () c
                                     }
                                 },
                                 "additionalProperties": false,
-                                "required": ["skinId"]
+                                "required": [
+                                    "skinId"
+                                ]
                             }
                         },
                         "moveVertices": {
@@ -8549,7 +8630,9 @@ GS::Optional<GS::UniString> CreateProfilesCommand::GetInputParametersSchema () c
                                     }
                                 },
                                 "additionalProperties": false,
-                                "required": ["vector"]
+                                "required": [
+                                    "vector"
+                                ]
                             }
                         },
                         "newSkins": {
@@ -8575,77 +8658,18 @@ GS::Optional<GS::UniString> CreateProfilesCommand::GetInputParametersSchema () c
                             "type": "array",
                             "description": "Adds offset modifiers (Profile Manager, Modifiers) to the Profile, read back with GetProfiles' profileModifiers. Applied after skinOverrides, moveVertices and newSkins, so edges and anchors refer to the final shape; their skinIds come from GetProfiles, so a Profile built from newSkins gets its modifiers in a second CreateProfiles call with overwriteExisting. A modifier's value is the distance its dimension measures on the shape: draw the shape so it measures the default value you want. Archicad has no function to delete one modifier: to remove modifiers, rebuild the Profile with replaceSkins (which drops them all) and add the ones to keep again.",
                             "items": {
-                                "type": "object",
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "description": "The modifier's name, unique in the Profile."
-                                    },
-                                    "edges": {
-                                        "type": "array",
-                                        "description": "The edges the modifier moves, at least one.",
-                                        "items": {
-                                            "$ref": "#/ProfileModifierEdge"
-                                        }
-                                    },
-                                    "begin": {
-                                        "$ref": "#/ProfileModifierAnchor",
-                                        "description": "The anchor the modifier's dimension starts at, usually a Fixed point or a Vertex that does not move."
-                                    },
-                                    "end": {
-                                        "$ref": "#/ProfileModifierAnchor",
-                                        "description": "The anchor the modifier's dimension ends at, usually an Edge anchor on one of the moved edges."
-                                    },
-                                    "projectionAngle": {
-                                        "type": "number",
-                                        "description": "The direction, in radians from the x axis, to measure the dimension along, e.g. 0 for a horizontal offset. Omit to measure it along its nominal direction."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": ["name", "edges", "begin", "end"]
+                                "$ref": "#/ProfileModifierCreationData"
                             }
                         },
                         "renameProfileModifiers": {
                             "type": "array",
                             "description": "Renames offset modifiers of the Profile. Applied before newProfileModifiers.",
                             "items": {
-                                "type": "object",
-                                "properties": {
-                                    "modifierId": {
-                                        "type": "string",
-                                        "description": "The modifier, from GetProfiles' profileModifiers[].modifierId."
-                                    },
-                                    "name": {
-                                        "type": "string",
-                                        "description": "The new name, unique in the Profile."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": ["modifierId", "name"]
+                                "$ref": "#/ProfileModifierRename"
                             }
                         },
                         "stretchZones": {
-                            "type": "object",
-                            "description": "Sets or removes the stretch zones of the Profile (Profile Manager > Modifiers: Horizontal Stretch and Vertical Stretch), so a wall, beam or column using it can change its width or height. A Profile with a horizontal zone is widthStretchable, one with a vertical zone heightStretchable. Applied last, so the coordinates are those of the final geometry, as GetProfiles reports them in skins[].outlineCoords and stretchZones. A zone that is neither given nor removed is kept as it is (copied from sourceAttributeId, or preserved when overwriting).",
-                            "properties": {
-                                "horizontal": {
-                                    "$ref": "#/ProfileStretchZone",
-                                    "description": "The horizontal stretch zone (width): the x range of the profile that stretches when the element's width differs from the profile's."
-                                },
-                                "vertical": {
-                                    "$ref": "#/ProfileStretchZone",
-                                    "description": "The vertical stretch zone (height): the y range of the profile that stretches when the element's height differs from the profile's."
-                                },
-                                "removeHorizontal": {
-                                    "type": "boolean",
-                                    "description": "Removes the horizontal stretch zone, so the width is fixed. Cannot be given together with horizontal."
-                                },
-                                "removeVertical": {
-                                    "type": "boolean",
-                                    "description": "Removes the vertical stretch zone, so the height is fixed. Cannot be given together with vertical."
-                                }
-                            },
-                            "additionalProperties": false
+                            "$ref": "#/ProfileStretchZonesData"
                         },
                         "nominalSize": {
                             "$ref": "#/ProfileNominalSize",
@@ -8660,7 +8684,7 @@ GS::Optional<GS::UniString> CreateProfilesCommand::GetInputParametersSchema () c
                         }
                     },
                     "additionalProperties": false,
-                    "required" : [
+                    "required": [
                         "name"
                     ]
                 }
@@ -9052,7 +9076,8 @@ GS::Optional<GS::UniString> CreateCompositesCommand::GetInputParametersSchema ()
                         },
                         "name": {
                             "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Composite with the given name will be overwritten."
+                            "description": "Name. If overwriteExisting is true, then the existing Composite with the given name will be overwritten. It must not be empty.",
+                            "minLength": 1
                         },
                         "useWith": {
                             "type": "array",
@@ -10746,6 +10771,12 @@ bool RewriteElementFields (API_Element& element, API_Element& mask, const Reinde
             REINDEX_FIELD (API_MaterialID,         API_WallType, wall, refMat);
             REINDEX_FIELD (API_MaterialID,         API_WallType, wall, oppMat);
             REINDEX_FIELD (API_MaterialID,         API_WallType, wall, sidMat);
+            // The profile counts only when the structure uses it, as in GetUnusedAttributes; otherwise profileAttr may
+            // still hold an old index, and the element would be changed for nothing. Only DeleteAndReplaceAttributes
+            // rewrites profiles.
+            if (element.wall.modelElemStructureType == API_ProfileStructure) {
+                REINDEX_FIELD (API_ProfileID,      API_WallType, wall, profileAttr);
+            }
             break;
         case API_CurtainWallID:
             REINDEX_FIELD (API_LinetypeID,         API_CurtainWallType, curtainWall, overheadLineType);
@@ -10784,6 +10815,9 @@ bool RewriteElementFields (API_Element& element, API_Element& mask, const Reinde
             REINDEX_FIELD (API_MaterialID,         API_ColumnSegmentType, columnSegment, endsMaterial);
             REINDEX_FIELD (API_BuildingMaterialID, API_ColumnSegmentType, columnSegment, venBuildingMaterial);
             REINDEX_FIELD (API_BuildingMaterialID, API_ColumnSegmentType, columnSegment, assemblySegmentData.buildingMaterial);
+            if (element.columnSegment.assemblySegmentData.modelElemStructureType == API_ProfileStructure) {
+                REINDEX_FIELD (API_ProfileID,      API_ColumnSegmentType, columnSegment, assemblySegmentData.profileAttr);
+            }
             break;
         case API_BeamID:
             REINDEX_FIELD (API_LinetypeID,         API_BeamType, beam, aboveViewLineType);
@@ -10803,6 +10837,9 @@ bool RewriteElementFields (API_Element& element, API_Element& mask, const Reinde
             REINDEX_FIELD (API_MaterialID,         API_BeamSegmentType, beamSegment, extrusionMaterial);
 #endif
             REINDEX_FIELD (API_BuildingMaterialID, API_BeamSegmentType, beamSegment, assemblySegmentData.buildingMaterial);
+            if (element.beamSegment.assemblySegmentData.modelElemStructureType == API_ProfileStructure) {
+                REINDEX_FIELD (API_ProfileID,      API_BeamSegmentType, beamSegment, assemblySegmentData.profileAttr);
+            }
             break;
         case API_WindowID:
         case API_DoorID:
@@ -11028,8 +11065,8 @@ Int32 GetMemoArrayCount (const T* array)
     return array == nullptr ? 0 : static_cast<Int32> (BMGetPtrSize (reinterpret_cast<GSConstPtr> (array)) / sizeof (T));
 }
 
-// The library part parameters whose type is the job's attribute type (a fill, surface, line type or building
-// material parameter), as single values and as arrays.
+// The library part parameters whose type is the job's attribute type (a fill, surface, line type, building
+// material or profile parameter), as single values and as arrays.
 bool RewriteAddPars (API_AddParType** params, const ReindexJob& job)
 {
     if (params == nullptr) {
@@ -11041,6 +11078,7 @@ bool RewriteAddPars (API_AddParType** params, const ReindexJob& job)
         case API_LinetypeID:         wantedType = APIParT_LineTyp; break;
         case API_MaterialID:         wantedType = APIParT_Mater; break;
         case API_BuildingMaterialID: wantedType = APIParT_BuildingMaterial; break;
+        case API_ProfileID:          wantedType = APIParT_Profile; break;
         default: return false;
     }
     const double from = GetAttributeIndex (job.from);
@@ -11856,6 +11894,7 @@ GS::UniString GetReindexableAttributeTypeName (API_AttrTypeID typeID)
         case API_MaterialID:         return "surface";
         case API_BuildingMaterialID: return "building material";
         case API_ZoneCatID:          return "zone category";
+        case API_ProfileID:          return "profile";
         default:                     return "attribute";
     }
 }
@@ -12045,31 +12084,13 @@ GS::Optional<GS::UniString> ReindexAttributesCommand::GetInputParametersSchema (
         "type": "object",
         "properties": {
             "attributeType": {
-                "type": "string",
-                "enum": ["Fill", "Line", "Surface", "BuildingMaterial", "ZoneCategory"],
-                "description": "The type of the attributes to move. Layers are moved by ReindexLayers; pens and the other attribute types cannot be moved."
+                "$ref": "#/ReindexableAttributeType"
             },
             "attributes": {
                 "type": "array",
                 "description": "The attributes to move to a new index, handled in the given order.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "attributeId": {
-                            "$ref": "#/AttributeId",
-                            "description": "The attribute to move."
-                        },
-                        "newIndex": {
-                            "type": "integer",
-                            "description": "The index the attribute gets. It must not be used by another attribute of the type.",
-                            "minimum": 1
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "attributeId",
-                        "newIndex"
-                    ]
+                    "$ref": "#/AttributeReindexData"
                 }
             },
             "dryRun": {
@@ -12101,103 +12122,7 @@ GS::Optional<GS::UniString> ReindexAttributesCommand::GetRawResponseSchema () co
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "attributeId": {
-                                    "$ref": "#/AttributeId",
-                                    "description": "The attribute at its new index. Archicad cannot renumber an attribute in place, so this is a new attribute with a new id; with dryRun it is the attribute's current id."
-                                },
-                                "oldIndex": {
-                                    "type": "integer"
-                                },
-                                "newIndex": {
-                                    "type": "integer"
-                                },
-                                "placeholders": {
-                                    "type": "integer",
-                                    "description": "The number of temporary attributes needed for the free indices below newIndex."
-                                },
-                                "elements": {
-                                    "$ref": "#/Elements",
-                                    "description": "The elements that refer to the attribute, in the floor plan and in every section, elevation, interior elevation, detail, worksheet, 3D document, layout and master layout: in their own fields, their library part parameters or their memo data (side surfaces, roof levels, morph faces, cutting planes). Rewritten to the new index unless dryRun is true."
-                                },
-                                "hotlinkElements": {
-                                    "$ref": "#/Elements",
-                                    "description": "Elements from hotlinked modules that refer to the attribute. They cannot be changed and keep the old index until their module file is reindexed."
-                                },
-                                "toolDefaults": {
-                                    "type": "array",
-                                    "description": "The element types whose tool default refers to the attribute. Rewritten unless dryRun is true.",
-                                    "items": {
-                                        "$ref": "#/ElementType"
-                                    }
-                                },
-                                "favorites": {
-                                    "type": "array",
-                                    "description": "The names of the Favorites that refer to the attribute. Rewritten unless dryRun is true.",
-                                    "items": {
-                                        "type": "string"
-                                    }
-                                },
-                                "attributes": {
-                                    "type": "array",
-                                    "description": "The other attributes that refer to the attribute: composites (skins and separators), building materials (cut fill, cut surface), surfaces (hatching fill), MEP systems (fill) and profiles (skins and edges). Rewritten unless dryRun is true.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "attributeType": {
-                                                "type": "string"
-                                            },
-                                            "attributeId": {
-                                                "$ref": "#/AttributeId"
-                                            },
-                                            "name": {
-                                                "type": "string"
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "attributeType",
-                                            "attributeId",
-                                            "name"
-                                        ]
-                                    }
-                                },
-                                "overrideRules": {
-                                    "type": "array",
-                                    "description": "The names of the graphic override rules that refer to the attribute. Rewritten unless dryRun is true.",
-                                    "items": {
-                                        "type": "string"
-                                    }
-                                },
-                                "layersShown": {
-                                    "type": "array",
-                                    "description": "The hidden or locked layers of the elements that were shown and unlocked for the move and put back afterwards. Not present with dryRun.",
-                                    "items": {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    }
-                                },
-                                "warnings": {
-                                    "type": "array",
-                                    "description": "What keeps the old index or did not work after the attribute was moved: elements from hotlinked modules, a tool default, Favorite, attribute or rule that could not be written, the name or the attribute folder.",
-                                    "items": {
-                                        "type": "string"
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "attributeId",
-                                "oldIndex",
-                                "newIndex",
-                                "placeholders",
-                                "elements",
-                                "hotlinkElements",
-                                "toolDefaults",
-                                "favorites",
-                                "attributes",
-                                "overrideRules"
-                            ]
+                            "$ref": "#/AttributeReindexResult"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -12266,6 +12191,286 @@ GS::ObjectState ReindexAttributesCommand::Execute (const GS::ObjectState& parame
 #ifdef ServerMainVers_2700
 
 namespace {
+
+// The types DeleteAndReplaceAttributes takes: those of ReindexAttributes, profiles, whose references the scanner
+// rewrites only for this command (ReindexAttributes does not take them), and layers, which DeleteAndReplaceLayer
+// handles on its own.
+API_AttrTypeID GetReplaceableAttributeType (const GS::UniString& typeStr)
+{
+    if (typeStr == "Profile") {
+        return API_ProfileID;
+    }
+    if (typeStr == "Layer") {
+        return API_LayerID;
+    }
+    return GetReindexableAttributeType (typeStr);
+}
+
+// Reads a Favorite with its memo and sub-elements, as ScanFavorites reads it. The caller disposes the memos with
+// DisposeFavoriteMemosOfScan.
+GSErrCode GetFavoriteWithSubElements (API_Favorite& favorite)
+{
+    favorite.memo.New ();
+    favorite.subElements.New ();   // a curtain wall's frame and panel classes, a stair's structures and markers
+    return ACAPI_Favorite_Get (&favorite);
+}
+
+void DisposeFavoriteMemosOfScan (API_Favorite& favorite)
+{
+    if (favorite.memo.HasValue ()) {
+        ACAPI_DisposeElemMemoHdls (favorite.memo.GetPtr ());
+    }
+    if (favorite.subElements.HasValue ()) {
+        for (API_SubElement& subElement : *favorite.subElements) {
+            ACAPI_DisposeElemMemoHdls (&subElement.memo);
+        }
+    }
+}
+
+bool IsFavoriteOnLayer (const API_Favorite& favorite, const API_AttributeIndex& layer)
+{
+    if (favorite.element.header.layer == layer) {
+        return true;
+    }
+    if (favorite.subElements.HasValue ()) {
+        for (const API_SubElement& subElement : *favorite.subElements) {
+            if (subElement.subElem.header.layer == layer) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// The names of the Favorites whose element or one of its sub-elements is on the layer. With a new layer, those are
+// set to it; only is then the list of Favorites to change (all when null). A Favorite that Archicad does not change
+// is named in warnings instead, and so is not in the list. The Favorite is read again after the change, since
+// ACAPI_Favorite_Change can answer NoError and keep some settings (see ScanFavorites).
+GS::Array<GS::UniString> UpdateFavoritesOnLayer (const API_AttributeIndex& layer, const GS::Optional<API_AttributeIndex>& newLayer, const GS::Array<GS::UniString>* only, GS::Array<GS::UniString>& warnings)
+{
+    GS::Array<GS::UniString> favorites;
+    for (Int32 type = API_FirstElemType; type <= API_LastElemType; ++type) {
+        const API_ElemTypeID typeID = static_cast<API_ElemTypeID> (type);
+        GS::Array<GS::UniString> names;
+        if (ACAPI_Favorite_GetNum (typeID, nullptr, nullptr, &names) != NoError) {
+            continue;
+        }
+        for (const GS::UniString& name : names) {
+            if (only != nullptr && !only->Contains (name)) {
+                continue;
+            }
+            API_Favorite favorite (name);
+            const GS::OnExit cleanup ([&favorite] () { DisposeFavoriteMemosOfScan (favorite); });
+            if (GetFavoriteWithSubElements (favorite) != NoError || !IsFavoriteOnLayer (favorite, layer)) {
+                continue;
+            }
+            if (!newLayer.HasValue ()) {
+                favorites.Push (name);
+                continue;
+            }
+            API_Element mask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (mask);
+            if (favorite.element.header.layer == layer) {
+                favorite.element.header.layer = newLayer.Get ();
+                ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, layer);
+            }
+            if (favorite.subElements.HasValue ()) {
+                for (API_SubElement& subElement : *favorite.subElements) {
+                    if (subElement.subElem.header.layer == layer) {
+                        subElement.subElem.header.layer = newLayer.Get ();
+                        API_Element subMask = {};
+                        ACAPI_ELEMENT_MASK_CLEAR (subMask);
+                        ACAPI_ELEMENT_MASK_SET (subMask, API_Elem_Head, layer);
+                        subElement.mask = subMask;
+                    }
+                }
+            }
+            bool written = (ACAPI_Favorite_Change (favorite, &mask, 0) == NoError);
+            if (written) {
+                API_Favorite check (name);
+                const GS::OnExit checkCleanup ([&check] () { DisposeFavoriteMemosOfScan (check); });
+                if (GetFavoriteWithSubElements (check) == NoError && IsFavoriteOnLayer (check, layer)) {
+                    written = false;
+                }
+            }
+            if (written) {
+                favorites.Push (name);
+            } else {
+                warnings.Push (GS::UniString::Printf ("The Favorite '%T' is still on the deleted layer: Archicad did not take the change from ACAPI_Favorite_Change.", name.ToPrintf ()));
+            }
+        }
+    }
+    return favorites;
+}
+
+// Sets the layer of the given tool defaults, to undo UpdateToolDefaultsOnLayer.
+void SetLayerOfToolDefaults (const GS::Array<API_ElemTypeID>& types, const API_AttributeIndex& layer)
+{
+    for (API_ElemTypeID typeID : types) {
+        API_Element defaults = {};
+        defaults.header.type = typeID;
+        if (ACAPI_Element_GetDefaults (&defaults, nullptr) != NoError) {
+            continue;
+        }
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, layer);
+        defaults.header.layer = layer;
+        ACAPI_Element_ChangeDefaults (&defaults, nullptr, &mask);
+    }
+}
+
+// Deletes a layer and puts its elements on another one, as described in the command's registration. Deleting a layer
+// deletes the elements on it, so the elements are not rewritten to a temporary copy as for the other types: they are
+// moved to the replacement first, the way ReindexLayer moves them, and the layer is deleted only once it is empty in
+// every view and layout. On any failure the moved elements, tool defaults and Favorites go back, and nothing is deleted.
+GS::ObjectState DeleteAndReplaceLayer (const GS::Array<API_DatabaseInfo>& databases, const API_Guid& layerGuid, const API_Guid& replacementGuid, bool dryRun)
+{
+    GS::UniString name;
+    API_Attribute oldLayer = {};
+    oldLayer.header.guid = layerGuid;
+    if (GetLayer (oldLayer, name) != NoError) {
+        return CreateErrorResponse (APIERR_BADID, "The layer to delete was not found.");
+    }
+    GS::UniString replacementName;
+    API_Attribute replacement = {};
+    replacement.header.guid = replacementGuid;
+    if (GetLayer (replacement, replacementName) != NoError) {
+        return CreateErrorResponse (APIERR_BADID, "The replacement layer was not found.");
+    }
+    const API_AttributeIndex oldIndex = oldLayer.header.index;
+    const API_AttributeIndex replacementIndex = replacement.header.index;
+    if (replacementIndex == oldIndex) {
+        return CreateErrorResponse (APIERR_BADPARS, "The replacement must be another layer than the one to delete.");
+    }
+    if (GetAttributeIndex (oldIndex) == 1) {
+        return CreateErrorResponse (APIERR_BADPARS, "The Archicad Layer (index 1) cannot be deleted.");
+    }
+
+    GS::Array<ElementInDatabase> elements;
+    GS::Array<API_DatabaseInfo> sectionElementViews;
+    GSErrCode err = CollectElementsOnLayer (databases, oldIndex, elements, &sectionElementViews);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to read the elements of every view and layout, so the layer was not deleted.");
+    }
+    GS::Array<ElementInDatabase> hotlinked;
+    for (const ElementInDatabase& element : elements) {
+        API_DatabaseInfo database = element.database;
+        ACAPI_Database_ChangeCurrentDatabase (&database);
+        API_Elem_Head head = {};
+        head.guid = element.guid;
+        if (ACAPI_Element_GetHeader (&head) == NoError && head.hotlinkGuid != APINULLGuid) {
+            hotlinked.Push (element);
+        }
+    }
+    if (!hotlinked.IsEmpty ()) {
+        // Their layer cannot be changed, and deleting the layer would delete them.
+        return CreateErrorResponse (APIERR_GENERAL, GS::UniString::Printf ("The layer was not deleted: %u of its elements come from a hotlinked module, whose elements cannot be moved to another layer (%T). Deleting the layer would delete them; move them in the module file first.", hotlinked.GetSize (), ListElementGuids (hotlinked).ToPrintf ()));
+    }
+
+    GS::ObjectState result;
+    result.Add ("attributeId", CreateGuidObjectState (layerGuid));
+    result.Add ("replacementAttributeId", CreateGuidObjectState (replacementGuid));
+    GS::Array<GS::UniString> warnings;
+    const auto addLists = [&] (const GS::Array<ElementInDatabase>& listedElements, const GS::Array<API_ElemTypeID>& toolDefaults, const GS::Array<GS::UniString>& favorites) {
+        result.Add ("elements", GetElementIds (listedElements));
+        result.Add ("hotlinkElements", GS::Array<GS::ObjectState> ());
+        const auto& toolDefaultNames = result.AddList<GS::UniString> ("toolDefaults");
+        for (API_ElemTypeID typeID : toolDefaults) {
+            toolDefaultNames (GetElementTypeNonLocalizedName (typeID));
+        }
+        result.Add ("favorites", favorites);
+        result.Add ("attributes", GS::Array<GS::ObjectState> ());
+        result.Add ("overrideRules", GS::Array<GS::UniString> ());
+        result.Add ("viewsToRebuild", GetDatabaseIds (sectionElementViews));
+        if (!warnings.IsEmpty ()) {
+            result.Add ("warnings", warnings);
+        }
+    };
+    if (dryRun) {
+        result.Add ("wouldDelete", true);
+        const GS::Array<GS::UniString> favorites = UpdateFavoritesOnLayer (oldIndex, GS::NoValue, nullptr, warnings);
+        addLists (elements, UpdateToolDefaultsOnLayer (oldIndex, GS::NoValue), favorites);
+        return result;
+    }
+
+    // Elements on a hidden or locked layer cannot be changed, so both layers are shown and unlocked while the
+    // elements are moved, and their own flags are put back afterwards. Archicad keeps these flags per open window:
+    // they are read and written in the current one, from the floor plan (as in DeleteAndReplaceAttribute).
+    API_DatabaseInfo floorPlan = databases[0];
+    ACAPI_Database_ChangeCurrentDatabase (&floorPlan);
+    const LayerFlags oldFlags = oldLayer.header.flags;
+    const LayerFlags replacementFlags = replacement.header.flags;
+    err = SetLayerFlags (oldIndex, WithoutHiddenAndLocked (oldFlags));
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to show and unlock the layer for the move, so it was not deleted.");
+    }
+    const bool replacementFlagsChanged = (WithoutHiddenAndLocked (replacementFlags) != replacementFlags);
+    if (replacementFlagsChanged) {
+        err = SetLayerFlags (replacementIndex, WithoutHiddenAndLocked (replacementFlags));
+        if (err != NoError) {
+            SetLayerFlags (oldIndex, oldFlags);
+            return CreateErrorResponse (err, "Failed to show and unlock the replacement layer for the move, so the layer was not deleted.");
+        }
+    }
+    const auto restoreReplacementFlags = [&] () {
+        ACAPI_Database_ChangeCurrentDatabase (&floorPlan);
+        if (replacementFlagsChanged) {
+            SetLayerFlags (replacementIndex, replacementFlags);
+        }
+    };
+
+    GS::Array<ElementInDatabase> moved;
+    GS::Array<ElementInDatabase> notMoved;
+    const auto fail = [&] (GSErrCode failErr, const GS::UniString& message) {
+        for (const ElementInDatabase& element : moved) {
+            SetLayerOfElementInDatabase (element, oldIndex);
+        }
+        restoreReplacementFlags ();
+        SetLayerFlags (oldIndex, oldFlags);
+        return CreateErrorResponse (failErr, message);
+    };
+
+    for (const ElementInDatabase& element : elements) {
+        if (SetLayerOfElementInDatabase (element, replacementIndex) == NoError) {
+            moved.Push (element);
+        } else {
+            notMoved.Push (element);
+        }
+    }
+    if (!notMoved.IsEmpty ()) {
+        return fail (APIERR_GENERAL, GS::UniString::Printf ("The layer was not deleted: %u of its elements could not be moved to the replacement layer (they may be locked, or not reserved in Teamwork): %T.", notMoved.GetSize (), ListElementGuids (notMoved).ToPrintf ()));
+    }
+    GS::Array<ElementInDatabase> left;
+    err = CollectElementsOnLayer (databases, oldIndex, left);
+    if (err != NoError) {
+        return fail (err, "The layer was not deleted: the views and layouts could not be read again to check that it is empty.");
+    }
+    if (!left.IsEmpty ()) {
+        return fail (APIERR_GENERAL, GS::UniString::Printf ("The layer was not deleted: %u elements were still on it after the move: %T.", left.GetSize (), ListElementGuids (left).ToPrintf ()));
+    }
+
+    // The tool defaults and Favorites are moved before the layer is deleted, while they can still be told by its
+    // index, and moved back if it cannot be deleted.
+    const GS::Array<API_ElemTypeID> toolDefaults = UpdateToolDefaultsOnLayer (oldIndex, replacementIndex);
+    const GS::Array<GS::UniString> favorites = UpdateFavoritesOnLayer (oldIndex, replacementIndex, nullptr, warnings);
+    for (API_ElemTypeID typeID : UpdateToolDefaultsOnLayer (oldIndex, GS::NoValue)) {
+        warnings.Push (GS::UniString::Printf ("The tool default of %T is still on the deleted layer: Archicad did not take the change.", GetElementTypeNonLocalizedName (typeID).ToPrintf ()));
+    }
+
+    // Only now, with the layer empty in every view and layout, is it deleted.
+    ACAPI_Database_ChangeCurrentDatabase (&floorPlan);
+    err = DeleteLayer (oldIndex);
+    if (err != NoError) {
+        GS::Array<GS::UniString> ignored;
+        SetLayerOfToolDefaults (toolDefaults, oldIndex);
+        UpdateFavoritesOnLayer (replacementIndex, oldIndex, &favorites, ignored);
+        return fail (err, "Archicad did not delete the layer (in Teamwork it has to be reserved), so its elements were put back on it.");
+    }
+    restoreReplacementFlags ();
+    addLists (moved, toolDefaults, favorites);
+    return result;
+}
 
 // The references found by DeleteAndReplaceAttribute, in the shape of ReindexAttributes' result.
 void AddReplacementScanToResult (GS::ObjectState& result, const ReferenceScan& scan, bool dryRun, const GS::UniString& typeName)
@@ -12449,30 +12654,13 @@ GS::Optional<GS::UniString> DeleteAndReplaceAttributesCommand::GetInputParameter
         "type": "object",
         "properties": {
             "attributeType": {
-                "type": "string",
-                "enum": ["Fill", "Line", "Surface", "BuildingMaterial"],
-                "description": "The type of the attributes to delete and of their replacements."
+                "$ref": "#/ReplaceableAttributeType"
             },
             "attributes": {
                 "type": "array",
                 "description": "The attributes to delete, each with the attribute that takes its place, handled in the given order.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "attributeId": {
-                            "$ref": "#/AttributeId",
-                            "description": "The attribute to delete."
-                        },
-                        "replacementAttributeId": {
-                            "$ref": "#/AttributeId",
-                            "description": "The attribute of the same type that replaces it wherever it is used. It must be another attribute than the one to delete."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "attributeId",
-                        "replacementAttributeId"
-                    ]
+                    "$ref": "#/DeleteAndReplaceAttributeData"
                 }
             },
             "dryRun": {
@@ -12501,100 +12689,7 @@ GS::Optional<GS::UniString> DeleteAndReplaceAttributesCommand::GetRawResponseSch
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "attributeId": {
-                                    "$ref": "#/AttributeId",
-                                    "description": "The deleted attribute (with dryRun, the attribute that would be deleted)."
-                                },
-                                "replacementAttributeId": {
-                                    "$ref": "#/AttributeId",
-                                    "description": "The attribute that took its place."
-                                },
-                                "wouldDelete": {
-                                    "type": "boolean",
-                                    "enum": [ true ],
-                                    "description": "Only on a dry run: the attribute and its replacement passed the checks, and a real run would delete the attribute and rewrite the references listed here to the replacement."
-                                },
-                                "elements": {
-                                    "$ref": "#/Elements",
-                                    "description": "The elements that referred to the deleted attribute, in the floor plan and in every section, elevation, interior elevation, detail, worksheet, 3D document, layout and master layout: in their own fields, their library part parameters or their memo data (side surfaces, roof levels, morph faces, cutting planes). They refer to the replacement now, unless dryRun is true."
-                                },
-                                "hotlinkElements": {
-                                    "$ref": "#/Elements",
-                                    "description": "Elements from hotlinked modules that refer to the deleted attribute. They cannot be changed; replace the attribute in their module file."
-                                },
-                                "toolDefaults": {
-                                    "type": "array",
-                                    "description": "The element types whose tool default referred to the deleted attribute. Rewritten unless dryRun is true.",
-                                    "items": {
-                                        "$ref": "#/ElementType"
-                                    }
-                                },
-                                "favorites": {
-                                    "type": "array",
-                                    "description": "The names of the Favorites that referred to the deleted attribute. Rewritten unless dryRun is true.",
-                                    "items": {
-                                        "type": "string"
-                                    }
-                                },
-                                "attributes": {
-                                    "type": "array",
-                                    "description": "The other attributes that referred to the deleted attribute: composites (skins and separators), building materials (cut fill, cut surface), surfaces (hatching fill), MEP systems (fill) and profiles (skins and edges). Rewritten unless dryRun is true.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "attributeType": {
-                                                "type": "string"
-                                            },
-                                            "attributeId": {
-                                                "$ref": "#/AttributeId"
-                                            },
-                                            "name": {
-                                                "type": "string"
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "attributeType",
-                                            "attributeId",
-                                            "name"
-                                        ]
-                                    }
-                                },
-                                "overrideRules": {
-                                    "type": "array",
-                                    "description": "The names of the graphic override rules that referred to the deleted attribute. Rewritten unless dryRun is true.",
-                                    "items": {
-                                        "type": "string"
-                                    }
-                                },
-                                "layersShown": {
-                                    "type": "array",
-                                    "description": "The hidden or locked layers of the elements that were shown and unlocked for the change and put back afterwards. Not present with dryRun.",
-                                    "items": {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    }
-                                },
-                                "warnings": {
-                                    "type": "array",
-                                    "description": "What still refers to the deleted attribute: elements from hotlinked modules, a tool default, Favorite, attribute or rule that could not be written. What could not be rewritten to the replacement keeps a copy of the deleted attribute, whose attribute id the last warning names.",
-                                    "items": {
-                                        "type": "string"
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "attributeId",
-                                "replacementAttributeId",
-                                "elements",
-                                "hotlinkElements",
-                                "toolDefaults",
-                                "favorites",
-                                "attributes",
-                                "overrideRules"
-                            ]
+                            "$ref": "#/AttributeReplacementResult"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -12615,9 +12710,9 @@ GS::ObjectState DeleteAndReplaceAttributesCommand::Execute (const GS::ObjectStat
 #ifdef ServerMainVers_2700
     GS::UniString typeStr;
     parameters.Get ("attributeType", typeStr);
-    const API_AttrTypeID typeID = GetReindexableAttributeType (typeStr);
+    const API_AttrTypeID typeID = GetReplaceableAttributeType (typeStr);
     if (typeID == API_ZombieAttrID) {
-        return CreateErrorResponse (APIERR_BADPARS, "attributeType must be Fill, Line, Surface or BuildingMaterial.");
+        return CreateErrorResponse (APIERR_BADPARS, "attributeType must be Fill, Line, Surface, BuildingMaterial, Profile, ZoneCategory or Layer.");
     }
     GS::Array<GS::ObjectState> attributes;
     parameters.Get ("attributes", attributes);
@@ -12639,7 +12734,13 @@ GS::ObjectState DeleteAndReplaceAttributesCommand::Execute (const GS::ObjectStat
     const auto& results = response.AddList<GS::ObjectState> ("attributes");
     const auto replaceAll = [&] () -> GSErrCode {
         for (const GS::ObjectState& attribute : attributes) {
-            results (DeleteAndReplaceAttribute (databases, typeID, GetGuidFromAttributesArrayItem (attribute), GetGuidFromArrayItem ("replacementAttributeId", attribute), dryRun));
+            const API_Guid attributeGuid = GetGuidFromAttributesArrayItem (attribute);
+            const API_Guid replacementGuid = GetGuidFromArrayItem ("replacementAttributeId", attribute);
+            if (typeID == API_LayerID) {
+                results (DeleteAndReplaceLayer (databases, attributeGuid, replacementGuid, dryRun));
+            } else {
+                results (DeleteAndReplaceAttribute (databases, typeID, attributeGuid, replacementGuid, dryRun));
+            }
         }
         return NoError;
     };
@@ -12898,8 +12999,7 @@ GS::Optional<GS::UniString> GetUnusedAttributesCommand::GetInputParametersSchema
                 "type": "array",
                 "description": "The attribute types to check. All of them when omitted.",
                 "items": {
-                    "type": "string",
-                    "enum": ["layer", "fill", "surface", "buildingMaterial", "composite", "profile", "lineType", "penTable", "zoneCategory"]
+                    "$ref": "#/AttributeUsageType"
                 },
                 "minItems": 1
             }
@@ -12917,47 +13017,7 @@ GS::Optional<GS::UniString> GetUnusedAttributesCommand::GetRawResponseSchema () 
                 "type": "array",
                 "description": "One item per checked attribute type, in the order layer, fill, surface, buildingMaterial, composite, profile, lineType, penTable, zoneCategory.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "type": {
-                            "type": "string",
-                            "enum": ["layer", "fill", "surface", "buildingMaterial", "composite", "profile", "lineType", "penTable", "zoneCategory"]
-                        },
-                        "unusedAttributes": {
-                            "type": "array",
-                            "description": "The attributes of this type that no reference found by the command points at.",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "attributeId": {
-                                        "$ref": "#/AttributeId"
-                                    },
-                                    "index": {
-                                        "type": "integer"
-                                    },
-                                    "name": {
-                                        "type": "string"
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": ["attributeId", "index", "name"]
-                            }
-                        },
-                        "attributeCount": {
-                            "type": "integer",
-                            "description": "The number of attributes of this type in the project."
-                        },
-                        "usedCount": {
-                            "type": "integer",
-                            "description": "attributeCount minus the unused ones."
-                        },
-                        "archicadUsedCount": {
-                            "type": "integer",
-                            "description": "The number of attributes of this type in use as Archicad itself counts them, from the usedAttributes JSON query (see GetUsedAttributes). When it differs from usedCount, Archicad counts references this command does not see, or the other way round, so check the list before deleting. Missing when Archicad's report does not name the type."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["type", "unusedAttributes", "attributeCount", "usedCount"]
+                    "$ref": "#/UnusedAttributeTypeSummary"
                 }
             },
             "archicadReport": {
@@ -13591,8 +13651,7 @@ GS::Optional<GS::UniString> GetMissingAttributesCommand::GetInputParametersSchem
                 "type": "array",
                 "description": "The attribute types to check. All of them when omitted.",
                 "items": {
-                    "type": "string",
-                    "enum": ["layer", "fill", "surface", "buildingMaterial", "composite", "profile", "lineType", "penTable", "zoneCategory"]
+                    "$ref": "#/AttributeUsageType"
                 },
                 "minItems": 1
             },
@@ -13600,8 +13659,7 @@ GS::Optional<GS::UniString> GetMissingAttributesCommand::GetInputParametersSchem
                 "type": "array",
                 "description": "What to check: the placed elements (element), the tool default settings (toolDefault), the Favorites (favorite), the graphic override rules (overrideRule), the Model View Options combinations (modelViewOption) and the attributes that refer to other attributes (attribute: composites, building materials, surfaces, MEP systems and profiles). All of them when omitted.",
                 "items": {
-                    "type": "string",
-                    "enum": ["element", "toolDefault", "favorite", "overrideRule", "modelViewOption", "attribute"]
+                    "$ref": "#/MissingAttributeSource"
                 },
                 "minItems": 1
             }
@@ -13619,130 +13677,7 @@ GS::Optional<GS::UniString> GetMissingAttributesCommand::GetRawResponseSchema ()
                 "type": "array",
                 "description": "One item per reference to an attribute index that has no attribute in the project: first the placed elements in the order they were found (the floor plan first, then the views and layouts), then the tool defaults, then the Favorites, then the graphic override rules, then the Model View Options combinations, then the attributes that refer to other attributes.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "source": {
-                            "type": "string",
-                            "enum": ["element", "toolDefault", "favorite", "overrideRule", "modelViewOption", "attribute"],
-                            "description": "What refers to the missing attribute: a placed element, the default settings of a tool, a Favorite, a graphic override rule, a Model View Options combination, or another attribute."
-                        },
-                        "elementId": {
-                            "$ref": "#/ElementId",
-                            "description": "The placed element. Only for source element."
-                        },
-                        "elementType": {
-                            "type": "string",
-                            "description": "The element's type, as GetElementsByType names it: for a tool default or a Favorite the type of its tool. Missing for a graphic override rule, a Model View Options combination and an attribute."
-                        },
-                        "overrideRuleId": {
-                            "type": "object",
-                            "description": "The graphic override rule. Only for source overrideRule.",
-                            "properties": {
-                                "guid": {
-                                    "$ref": "#/Guid"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": ["guid"]
-                        },
-                        "overrideRuleName": {
-                            "type": "string",
-                            "description": "The name of the graphic override rule. Only for source overrideRule."
-                        },
-                        "modelViewOptionId": {
-                            "type": "object",
-                            "description": "The Model View Options combination, the id GetModelViewOptionDetails returns. Only for source modelViewOption.",
-                            "properties": {
-                                "guid": {
-                                    "$ref": "#/Guid"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": ["guid"]
-                        },
-                        "modelViewOptionName": {
-                            "type": "string",
-                            "description": "The name of the Model View Options combination. Only for source modelViewOption."
-                        },
-                        "gdlOptionsName": {
-                            "type": "string",
-                            "description": "When the reference is a GDL parameter of the library part settings of a Model View Options combination, the name of that option set (the gdlOptions name GetModelViewOptionDetails returns). Missing otherwise."
-                        },
-                        "ownerAttributeType": {
-                            "type": "string",
-                            "enum": ["composite", "buildingMaterial", "surface", "mepSystem", "profile"],
-                            "description": "The type of the attribute that refers to the missing one. Only for source attribute."
-                        },
-                        "ownerAttributeId": {
-                            "$ref": "#/AttributeId",
-                            "description": "The attribute that refers to the missing one. Only for source attribute."
-                        },
-                        "ownerAttributeName": {
-                            "type": "string",
-                            "description": "The name of that attribute. Only for source attribute."
-                        },
-                        "favoriteName": {
-                            "type": "string",
-                            "description": "The name of the Favorite. Only for source favorite."
-                        },
-                        "subElementType": {
-                            "type": "string",
-                            "description": "When the reference is in a sub-element the Favorite keeps apart (e.g. a stair's structure), the type of that sub-element. Missing otherwise."
-                        },
-                        "parentElementId": {
-                            "$ref": "#/ElementId",
-                            "description": "The element this one is part of (the curtain wall of a frame, the column of a segment, ...). Missing for an element that is not part of another one."
-                        },
-                        "parentElementType": {
-                            "type": "string"
-                        },
-                        "databaseId": {
-                            "$ref": "#/DatabaseId",
-                            "description": "The database the element is in, the same id GetDatabases returns. Only for source element."
-                        },
-                        "databaseType": {
-                            "type": "string",
-                            "description": "The type of that database, e.g. FloorPlan, Worksheet, Details, Section, Layout. Only for source element."
-                        },
-                        "storyIndex": {
-                            "type": "integer",
-                            "description": "The element's home story. Only for elements of the floor plan."
-                        },
-                        "storyName": {
-                            "type": "string",
-                            "description": "The name of that story. Only for elements of the floor plan."
-                        },
-                        "databaseName": {
-                            "type": "string",
-                            "description": "The name of the view or layout (e.g. the worksheet) the element is in. Missing for the floor plan."
-                        },
-                        "databaseReference": {
-                            "type": "string",
-                            "description": "The reference id of that view or layout. Missing when it has none."
-                        },
-                        "inHotlinkedModule": {
-                            "type": "boolean",
-                            "description": "True when the element comes from a hotlinked module: it has to be fixed in the module's file. Missing otherwise."
-                        },
-                        "attributeType": {
-                            "type": "string",
-                            "enum": ["layer", "fill", "surface", "buildingMaterial", "composite", "profile", "lineType", "penTable", "zoneCategory"]
-                        },
-                        "index": {
-                            "type": "integer",
-                            "description": "The attribute index the element, tool default, Favorite, graphic override rule, Model View Options combination or attribute refers to, which no attribute of attributeType has."
-                        },
-                        "field": {
-                            "type": "string",
-                            "description": "The element's setting that holds the index, named as in the Archicad API (e.g. layer, contLtype, cWallFrameDefaults.material); for a graphic override rule lineType, fillOverride or surfaceOverride; for a Model View Options combination the field as GetModelViewOptionDetails names it (e.g. stair.stairSchemeSurfaceIndex); for an attribute the field as GetComposites, GetBuildingMaterials, GetSurfaces, GetMEPSystems or GetProfiles names it (e.g. skins[0].buildingMaterialId, cutFillIndex). Missing when gdlParameter is given."
-                        },
-                        "gdlParameter": {
-                            "type": "string",
-                            "description": "The library part parameter that holds the index, with the cell for an array parameter (e.g. gs_frame_mat, matArray[2][1]). Missing when field is given."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["source", "attributeType", "index"]
+                    "$ref": "#/MissingAttribute"
                 }
             },
             "checkedElementCount": {
@@ -14277,21 +14212,7 @@ GS::Optional<GS::UniString> RenameAttributesCommand::GetInputParametersSchema ()
                 "type": "array",
                 "description": "The attributes to rename, of any type.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "attributeId": {
-                            "$ref": "#/AttributeId"
-                        },
-                        "newName": {
-                            "type": "string",
-                            "description": "The new name of the attribute. It must not be empty or the name of another attribute of the same type."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "attributeId",
-                        "newName"
-                    ]
+                    "$ref": "#/AttributeRename"
                 }
             }
         },
@@ -14395,11 +14316,346 @@ GS::ObjectState RenameAttributesCommand::Execute (const GS::ObjectState& paramet
     return response;
 }
 
+DuplicateAttributesCommand::DuplicateAttributesCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String DuplicateAttributesCommand::GetName () const
+{
+    return "DuplicateAttributes";
+}
+
+GS::Optional<GS::UniString> DuplicateAttributesCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "attributes": {
+                "type": "array",
+                "description": "The attributes to duplicate, of any type that can be created (pens and fonts cannot).",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "attributeId": {
+                            "$ref": "#/AttributeId",
+                            "description": "The attribute to duplicate. Either attributeId, or attributeType together with attributeIndex, must be given."
+                        },
+                        "attributeType": {
+                            "$ref": "#/AttributeType",
+                            "description": "The type of the attribute to duplicate, used with attributeIndex when attributeId is not given."
+                        },
+                        "attributeIndex": {
+                            "type": "integer",
+                            "description": "The index of the attribute to duplicate, used with attributeType when attributeId is not given."
+                        },
+                        "newName": {
+                            "type": "string",
+                            "description": "The name of the copy. It must not be empty or the name of another attribute of the same type."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "newName"
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributes"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> DuplicateAttributesCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "attributeIds": {
+                "type": "array",
+                "description": "One item per input attribute, in the input order: the copy, or an error when no copy was made.",
+                "items": {
+                    "type": "object",
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "attributeId": {
+                                    "$ref": "#/AttributeId",
+                                    "description": "The identifier of the copy."
+                                },
+                                "warnings": {
+                                    "type": "array",
+                                    "description": "What of the source could not be copied: a classification item, a property value or the attribute folder. Only present when something could not be copied; the copy itself exists.",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "attributeId"
+                            ]
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeIds"
+        ]
+    })";
+}
+
+// The attribute types ACAPI_Attribute_CreateExt can create. Pens and fonts (attribute types before Archicad 27)
+// cannot be created ("You cannot create pen and font attributes").
+static bool IsDuplicableAttributeType (API_AttrTypeID typeID)
+{
+    switch (typeID) {
+        case API_LayerID:
+        case API_LinetypeID:
+        case API_FilltypeID:
+        case API_CompWallID:
+        case API_MaterialID:
+        case API_LayerCombID:
+        case API_ZoneCatID:
+        case API_ProfileID:
+        case API_PenTableID:
+        case API_MEPSystemID:
+        case API_OperationProfileID:
+        case API_BuildingMaterialID:
+            return true;
+        default:
+            return false;
+    }
+}
+
+#ifdef ServerMainVers_2600
+
+// The attribute folder below folder that holds the attribute, or no value when it is directly in the root folder
+// (where a new attribute is created) or not found.
+static GS::Optional<API_AttributeFolder> FindFolderOfAttribute (const API_AttributeFolder& folder, const GS::Guid& attributeGuid, bool isRoot)
+{
+    API_AttributeFolderContent content;
+    if (ACAPI_Attribute_GetFolderContent (folder, content) != NoError) {
+        return GS::NoValue;
+    }
+    if (content.attributeIds.Contains (attributeGuid)) {
+        return isRoot ? GS::Optional<API_AttributeFolder> () : GS::Optional<API_AttributeFolder> (folder);
+    }
+    for (const API_AttributeFolder& subFolder : content.subFolders) {
+        API_AttributeFolder typedSubFolder = subFolder;
+        typedSubFolder.typeID = folder.typeID;
+        GS::Optional<API_AttributeFolder> found = FindFolderOfAttribute (typedSubFolder, attributeGuid, false);
+        if (found.HasValue ()) {
+            return found;
+        }
+    }
+    return GS::NoValue;
+}
+
+#endif
+
+// Gives the copy the classification items of the source: the items the source has are added, and any other item
+// the copy got is removed, so the copy ends up with the same item in each classification system.
+static void CopyAttributeClassifications (const API_Attr_Head& sourceHead, const API_Attr_Head& copyHead, GS::Array<GS::UniString>& warnings)
+{
+    GS::Array<GS::Pair<API_Guid, API_Guid>> sourceItems;
+    if (ACAPI_Attribute_GetClassificationItems (sourceHead, sourceItems) != NoError) {
+        return;   // the type has no classifications
+    }
+    GS::Array<API_Guid> sourceItemGuids;
+    for (const GS::Pair<API_Guid, API_Guid>& systemItemPair : sourceItems) {
+        sourceItemGuids.Push (systemItemPair.second);
+    }
+    GS::Array<GS::Pair<API_Guid, API_Guid>> copyItems;
+    if (ACAPI_Attribute_GetClassificationItems (copyHead, copyItems) == NoError) {
+        for (const GS::Pair<API_Guid, API_Guid>& systemItemPair : copyItems) {
+            if (!sourceItemGuids.Contains (systemItemPair.second)) {
+                ACAPI_Attribute_RemoveClassificationItem (copyHead, systemItemPair.second);
+            }
+        }
+    }
+    for (const API_Guid& itemGuid : sourceItemGuids) {
+        if (ACAPI_Attribute_AddClassificationItem (copyHead, itemGuid) != NoError) {
+            warnings.Push (GS::UniString ("The classification item ") + APIGuidToString (itemGuid) + " could not be added to the copy.");
+        }
+    }
+}
+
+// Writes the custom property values the source has (those that are not the default value) to the copy. Built-in
+// properties are not written: they are read from the attribute's own settings, which the copy already has.
+static void CopyAttributePropertyValues (const API_Attr_Head& sourceHead, const API_Attr_Head& copyHead, GS::Array<GS::UniString>& warnings)
+{
+    GS::Array<API_PropertyDefinition> definitions;
+    if (ACAPI_Attribute_GetPropertyDefinitions (sourceHead, API_PropertyDefinitionFilter_UserDefined, definitions) != NoError || definitions.IsEmpty ()) {
+        return;   // the type has no properties, or the source none
+    }
+    GS::Array<API_Property> properties;
+    if (ACAPI_Attribute_GetPropertyValues (sourceHead, definitions, properties) != NoError) {
+        warnings.Push ("The property values of the source could not be read, so the copy has the default values.");
+        return;
+    }
+    for (const API_Property& property : properties) {
+        if (property.status != API_Property_HasValue || property.isDefault) {
+            continue;
+        }
+        if (ACAPI_Attribute_SetProperty (copyHead, property) != NoError) {
+            warnings.Push (GS::UniString ("The value of the property '") + property.definition.name + "' could not be set on the copy.");
+        }
+    }
+}
+
+// Makes one copy, as described in the command's registration.
+static GS::ObjectState DuplicateAttribute (const GS::ObjectState& item)
+{
+    GS::UniString newName;
+    if (!item.Get ("newName", newName) || newName.IsEmpty ()) {
+        return CreateErrorResponse (APIERR_BADPARS, "newName is missing or empty.");
+    }
+
+    API_Attr_Head sourceHead = {};
+    const GS::ObjectState* attributeId = item.Get ("attributeId");
+    if (attributeId != nullptr) {
+        sourceHead = GetAttributeHeadFromGuid (GetGuidFromObjectState (*attributeId));
+        if (sourceHead.typeID == API_ZombieAttrID) {
+            return CreateErrorResponse (APIERR_BADID, "Attribute not found.");
+        }
+    } else {
+        GS::UniString typeStr;
+        Int32 index = 0;
+        if (!item.Get ("attributeType", typeStr) || !item.Get ("attributeIndex", index)) {
+            return CreateErrorResponse (APIERR_BADPARS, "Either attributeId, or attributeType together with attributeIndex, must be given.");
+        }
+        sourceHead.typeID = ConvertAttributeTypeStringToID (typeStr);
+        if (sourceHead.typeID == API_ZombieAttrID) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("Invalid attributeType '%T'.", typeStr.ToPrintf ()));
+        }
+        sourceHead.index = ACAPI_CreateAttributeIndex (index);
+    }
+
+    if (!IsDuplicableAttributeType (sourceHead.typeID)) {
+        return CreateErrorResponse (APIERR_BADID, "Attributes of this type cannot be created, so they cannot be duplicated (pens and fonts).");
+    }
+
+    GS::UniString sourceName;
+    API_Attribute source = {};
+    source.header.typeID = sourceHead.typeID;
+    source.header.index = sourceHead.index;
+    source.header.guid = sourceHead.guid;
+    source.header.uniStringNamePtr = &sourceName;
+    GSErrCode err = ACAPI_Attribute_Get (&source);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Attribute not found.");
+    }
+    sourceHead.index = source.header.index;
+    sourceHead.guid = source.header.guid;
+
+    // ACAPI_Attribute_CreateExt does not fail for a name that is already used: it returns the existing attribute's
+    // index. So the name is looked up first, by type and Unicode name (ACAPI_Attribute_Search tries the guid first,
+    // so it is left null).
+    GS::UniString searchedName = newName;
+    API_Attr_Head sameName = {};
+    sameName.typeID = sourceHead.typeID;
+    sameName.uniStringNamePtr = &searchedName;
+    if (ACAPI_Attribute_Search (&sameName) == NoError) {
+        DisposeAttribute (source);
+        return CreateErrorResponse (APIERR_ATTREXIST, GS::UniString ("Another attribute of the same type is already called '") + newName + "'.");
+    }
+
+    // The attribute and its extended definition (composite skins, profile geometry, fill pattern, layer combination
+    // and pen table items, ...) are written back as they were read, only the name changed.
+    API_AttributeDefExt defs = {};
+    const bool hasDefs = (ACAPI_Attribute_GetDefExt (source.header.typeID, source.header.index, &defs) == NoError);
+
+    API_Attribute copy = source;
+    copy.header.index = APIInvalidAttributeIndex;
+    copy.header.guid = APINULLGuid;
+    GS::UniString copyName = newName;
+    copy.header.uniStringNamePtr = &copyName;
+    err = hasDefs ? ACAPI_Attribute_CreateExt (&copy, &defs) : ACAPI_Attribute_Create (&copy, nullptr);
+    copy.header.uniStringNamePtr = nullptr;
+
+    if (hasDefs) {
+        ACAPI_DisposeAttrDefsHdlsExt (&defs);
+    }
+    DisposeAttribute (source);
+
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to create the copy.");
+    }
+    if (copy.header.guid == sourceHead.guid || GetAttributeIndex (copy.header.index) == GetAttributeIndex (sourceHead.index)) {
+        return CreateErrorResponse (APIERR_GENERAL, "Archicad returned the source attribute instead of a new copy.");
+    }
+
+    API_Attr_Head copyHead = {};
+    copyHead.typeID = copy.header.typeID;
+    copyHead.index = copy.header.index;
+    copyHead.guid = copy.header.guid;
+
+    GS::Array<GS::UniString> warnings;
+    // The classification decides which properties are available, so it is copied before the property values.
+    CopyAttributeClassifications (sourceHead, copyHead, warnings);
+    CopyAttributePropertyValues (sourceHead, copyHead, warnings);
+
+#ifdef ServerMainVers_2600
+    API_AttributeFolder root = {};
+    root.typeID = sourceHead.typeID;
+    if (ACAPI_Attribute_GetFolder (root) == NoError) {
+        const GS::Optional<API_AttributeFolder> folder = FindFolderOfAttribute (root, APIGuid2GSGuid (sourceHead.guid), true);
+        if (folder.HasValue () && ACAPI_Attribute_Move ({}, { APIGuid2GSGuid (copyHead.guid) }, folder.Get ()) != NoError) {
+            warnings.Push ("The copy could not be moved into the attribute folder of the source, so it is in the root folder.");
+        }
+    }
+#endif
+
+    GS::ObjectState result = CreateAttributeIdObjectState (copyHead.guid);
+    if (!warnings.IsEmpty ()) {
+        result.Add ("warnings", warnings);
+    }
+    return result;
+}
+
+GS::ObjectState DuplicateAttributesCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> attributes;
+    parameters.Get ("attributes", attributes);
+
+    GS::ObjectState response;
+    const auto& attributeIds = response.AddList<GS::ObjectState> ("attributeIds");
+
+    GS::Array<GS::ObjectState> results;
+    ACAPI_CallUndoableCommand ("DuplicateAttributesCommand", [&]() -> GSErrCode {
+        for (const GS::ObjectState& item : attributes) {
+            results.Push (DuplicateAttribute (item));
+        }
+        return NoError;
+    });
+
+    for (const GS::ObjectState& result : results) {
+        attributeIds (result);
+    }
+
+    return response;
+}
+
 // One item of GetProfileValuesOfElements (#2587): a profile as an element uses it, measured on
 // the element's stretched profile. The modifier names come from the profile attribute profileAttr;
-// segmentIndex is the beam or column segment, or -1 for a wall.
-static GS::ObjectState GetElementProfileValue (const ProfileVectorImage& stretchedProfile, const API_AttributeIndex& profileAttr, Int32 segmentIndex)
+// segmentIndex is the beam or column segment, or -1 for a wall. Either profile may be null, not
+// both. The size is measured on the stretched profile, else on the original one. Archicad may
+// return a stretched profile without the offset modifiers of the original (#3085); the modifiers
+// are then measured on the element's original (unstretched) profile, and modifiersIncludeStretch
+// says which one they come from.
+static GS::ObjectState GetElementProfileValue (const ProfileVectorImage* stretchedProfile, const ProfileVectorImage* originalProfile, const API_AttributeIndex& profileAttr, Int32 segmentIndex)
 {
+    const ProfileVectorImage& sizeProfile = stretchedProfile != nullptr ? *stretchedProfile : *originalProfile;
+
     GS::ObjectState profile;
     if (segmentIndex >= 0) {
         profile.Add ("segmentIndex", segmentIndex);
@@ -14408,15 +14664,25 @@ static GS::ObjectState GetElementProfileValue (const ProfileVectorImage& stretch
     if (profileId.HasValue ()) {
         profile.Add ("profileId", *profileId);
     }
-    const Box2DData bounds = stretchedProfile.GetBuildingBounds ();
+    const Box2DData bounds = sizeProfile.GetBuildingBounds ();
     profile.Add ("width", bounds.xMax - bounds.xMin);
     profile.Add ("height", bounds.yMax - bounds.yMin);
+
+    const ProfileVectorImage* modifiersProfile = nullptr;
+    if (stretchedProfile != nullptr && !stretchedProfile->GetParameterTable ().IsEmpty ()) {
+        modifiersProfile = stretchedProfile;
+    } else if (originalProfile != nullptr && !originalProfile->GetParameterTable ().IsEmpty ()) {
+        modifiersProfile = originalProfile;
+    }
 
     API_AttributeDefExt profileDefs = {};
     const bool hasDefs = IsPositiveAttributeIndex (profileAttr) && ACAPI_Attribute_GetDefExt (API_ProfileID, profileAttr, &profileDefs) == NoError;
     const auto& modifiersList = profile.AddList<GS::ObjectState> ("profileModifiers");
-    for (const GS::ObjectState& modifier : GetProfileModifiers (stretchedProfile, hasDefs ? profileDefs.profile_vectorImageParameterNames : nullptr)) {
-        modifiersList (modifier);
+    if (modifiersProfile != nullptr) {
+        profile.Add ("modifiersIncludeStretch", modifiersProfile == stretchedProfile);
+        for (const GS::ObjectState& modifier : GetProfileModifiers (*modifiersProfile, hasDefs ? profileDefs.profile_vectorImageParameterNames : nullptr)) {
+            modifiersList (modifier);
+        }
     }
     if (hasDefs) {
         ACAPI_DisposeAttrDefsHdlsExt (&profileDefs);
@@ -14508,19 +14774,20 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
         const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
         if (typeId == API_WallID) {
             if (element.wall.modelElemStructureType == API_ProfileStructure) {
-                err = ACAPI_Element_GetMemo (elementGuid, &memo, APIMemoMask_StretchedProfile);
+                err = ACAPI_Element_GetMemo (elementGuid, &memo, APIMemoMask_StretchedProfile | APIMemoMask_CustomOrigProfile);
                 if (err != NoError) {
                     profileValuesOfElements (CreateErrorResponse (err, "Failed to get the stretched profile of the wall."));
                     continue;
                 }
-                if (memo.stretchedProfile != nullptr) {
-                    profiles.Push (GetElementProfileValue (*memo.stretchedProfile, element.wall.profileAttr, -1));
+                if (memo.stretchedProfile != nullptr || memo.customOrigProfile != nullptr) {
+                    profiles.Push (GetElementProfileValue (memo.stretchedProfile, memo.customOrigProfile, element.wall.profileAttr, -1));
                 }
             }
         } else {
             // A beam or column keeps a profile per Profile segment, each naming its segment.
             const bool isBeam = typeId == API_BeamID;
-            err = ACAPI_Element_GetMemo (elementGuid, &memo, APIMemoMask_AssemblySegmentProfile | (isBeam ? APIMemoMask_BeamSegment : APIMemoMask_ColumnSegment));
+            err = ACAPI_Element_GetMemo (elementGuid, &memo, APIMemoMask_AssemblySegmentProfile | APIMemoMask_StretchedProfile | APIMemoMask_CustomOrigProfile |
+                (isBeam ? APIMemoMask_BeamSegment : APIMemoMask_ColumnSegment));
             if (err != NoError) {
                 profileValuesOfElements (CreateErrorResponse (err, "Failed to get the segment profiles of the element."));
                 continue;
@@ -14531,7 +14798,7 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
             const GSSize nProfiles = memo.assemblySegmentProfiles == nullptr ? 0 : BMGetPtrSize (reinterpret_cast<GSPtr> (memo.assemblySegmentProfiles)) / sizeof (API_AssemblySegmentProfileData);
             for (GSSize i = 0; i < nProfiles; ++i) {
                 const API_AssemblySegmentProfileData& segmentProfile = memo.assemblySegmentProfiles[i];
-                if (segmentProfile.stretchedProfile == nullptr) {
+                if (segmentProfile.stretchedProfile == nullptr && segmentProfile.customOrigProfile == nullptr) {
                     continue;
                 }
                 const GSSize segmentIndex = static_cast<GSSize> (segmentProfile.segmentIndex);
@@ -14541,7 +14808,27 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
                         ? memo.beamSegments[segmentIndex].assemblySegmentData.profileAttr
                         : memo.columnSegments[segmentIndex].assemblySegmentData.profileAttr;
                 }
-                profiles.Push (GetElementProfileValue (*segmentProfile.stretchedProfile, profileAttr, static_cast<Int32> (segmentProfile.segmentIndex)));
+                profiles.Push (GetElementProfileValue (segmentProfile.stretchedProfile, segmentProfile.customOrigProfile, profileAttr, static_cast<Int32> (segmentProfile.segmentIndex)));
+            }
+            // No segment profile came back, as for a single-segment Profile beam (#3085): Archicad may
+            // keep that profile in the element's own customOrigProfile and stretchedProfile memos. They
+            // are given to the element's only Profile segment; with more than one they cannot be told apart.
+            if (profiles.IsEmpty () && (memo.stretchedProfile != nullptr || memo.customOrigProfile != nullptr)) {
+                GSSize profileSegment = -1;
+                GSSize nProfileSegments = 0;
+                for (GSSize i = 0; i < nSegments; ++i) {
+                    const API_AssemblySegmentData& segmentData = isBeam ? memo.beamSegments[i].assemblySegmentData : memo.columnSegments[i].assemblySegmentData;
+                    if (segmentData.modelElemStructureType == API_ProfileStructure) {
+                        profileSegment = i;
+                        ++nProfileSegments;
+                    }
+                }
+                if (nProfileSegments == 1) {
+                    const API_AttributeIndex profileAttr = isBeam
+                        ? memo.beamSegments[profileSegment].assemblySegmentData.profileAttr
+                        : memo.columnSegments[profileSegment].assemblySegmentData.profileAttr;
+                    profiles.Push (GetElementProfileValue (memo.stretchedProfile, memo.customOrigProfile, profileAttr, static_cast<Int32> (profileSegment)));
+                }
             }
         }
 
