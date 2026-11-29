@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29 01:09 UTC",
+ "generatedAt": "2026-11-29 02:22 UTC",
  "counts": {
   "done": 789,
   "open": 44,
@@ -14011,7 +14011,7 @@
    "id": "GetLibraryPartPictures",
    "group": "Library Commands",
    "version": "1.8.0",
-   "brief": "Gets the preview picture and the GDL pictures of a loaded library part as base64 encoded PNGs, and from Archicad 29 also their dark user interface variants. Available from Archicad 28.",
+   "brief": "Gets the preview picture and the GDL pictures of a loaded library part, given by its fileName or documentName as returned by GetAvailableLibraryParts, as base64 encoded PNGs, and from Archicad 29 also their dark user interface variants. A GDL picture section that cannot be read is left out and its error is returned next to the other pictures. Available from Archicad 28.",
    "status": "done",
    "reason": "",
    "components": [

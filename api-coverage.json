@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29 01:09 UTC",
+ "generatedAt": "2026-11-29 02:22 UTC",
  "versions": [
   25,
   26,
@@ -4039,12 +4039,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
     {
      "number": 2313,
@@ -6751,10 +6746,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
-    {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
     },
@@ -7001,14 +6992,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3153,
-     "title": "Expose per-turn stair winder settings and explain refused stairs"
-    },
-    {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
     {
      "number": 2880,
      "title": "Add LabelElements: label elements with the Label tool's current settings"
@@ -11865,10 +11848,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3149,
-     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
-    },
-    {
      "number": 2781,
      "title": "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"
     }
@@ -12146,12 +12125,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3149,
-     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25225,10 +25199,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3153,
-     "title": "Expose per-turn stair winder settings and explain refused stairs"
-    },
-    {
      "number": 3140,
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
     },
@@ -28017,12 +27987,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3149,
-     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -28093,12 +28058,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3149,
-     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -29984,12 +29944,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3149,
-     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30007,12 +29962,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3149,
-     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30867,14 +30817,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3153,
-     "title": "Expose per-turn stair winder settings and explain refused stairs"
-    },
-    {
-     "number": 3149,
-     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
-    },
     {
      "number": 3140,
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
@@ -37334,10 +37276,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3153,
-     "title": "Expose per-turn stair winder settings and explain refused stairs"
-    },
     {
      "number": 3140,
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
@@ -43999,14 +43937,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3153,
-     "title": "Expose per-turn stair winder settings and explain refused stairs"
-    },
-    {
-     "number": 3149,
-     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
-    },
-    {
      "number": 3140,
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
     },
@@ -47134,14 +47064,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3153,
-     "title": "Expose per-turn stair winder settings and explain refused stairs"
-    },
-    {
-     "number": 3149,
-     "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
-    },
     {
      "number": 3140,
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
@@ -53665,10 +53587,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
     {
      "number": 2550,
      "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
