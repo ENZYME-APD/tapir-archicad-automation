@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29 00:05 UTC",
+ "generatedAt": "2026-11-29 01:09 UTC",
  "versions": [
   25,
   26,
@@ -3622,12 +3622,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3148,
-     "title": "CopyElementsToDatabase: keep the autotext keys of copied texts"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -3696,12 +3691,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3148,
-     "title": "CopyElementsToDatabase: keep the autotext keys of copied texts"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -4053,10 +4043,6 @@
     {
      "number": 3140,
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
-    {
-     "number": 3138,
-     "title": "[3/5] Radial dimensions: prefix, text box and ModifyRadialDimensions"
     }
    ],
    "issues": [
@@ -6769,10 +6755,6 @@
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
     },
     {
-     "number": 3138,
-     "title": "[3/5] Radial dimensions: prefix, text box and ModifyRadialDimensions"
-    },
-    {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
     },
@@ -7020,12 +7002,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
+     "number": 3153,
+     "title": "Expose per-turn stair winder settings and explain refused stairs"
     },
     {
-     "number": 3138,
-     "title": "[3/5] Radial dimensions: prefix, text box and ModifyRadialDimensions"
+     "number": 3140,
+     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
     },
     {
      "number": 2880,
@@ -7316,10 +7298,6 @@
     {
      "number": 3140,
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
-    {
-     "number": 3138,
-     "title": "[3/5] Radial dimensions: prefix, text box and ModifyRadialDimensions"
     },
     {
      "number": 2797,
@@ -25247,12 +25225,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
+     "number": 3153,
+     "title": "Expose per-turn stair winder settings and explain refused stairs"
     },
     {
-     "number": 3138,
-     "title": "[3/5] Radial dimensions: prefix, text box and ModifyRadialDimensions"
+     "number": 3140,
+     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
     },
     {
      "number": 3129,
@@ -30890,16 +30868,16 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3153,
+     "title": "Expose per-turn stair winder settings and explain refused stairs"
+    },
+    {
      "number": 3149,
      "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
     },
     {
      "number": 3140,
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
-    {
-     "number": 3138,
-     "title": "[3/5] Radial dimensions: prefix, text box and ModifyRadialDimensions"
     },
     {
      "number": 3129,
@@ -37357,12 +37335,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
+     "number": 3153,
+     "title": "Expose per-turn stair winder settings and explain refused stairs"
     },
     {
-     "number": 3138,
-     "title": "[3/5] Radial dimensions: prefix, text box and ModifyRadialDimensions"
+     "number": 3140,
+     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
     },
     {
      "number": 3129,
@@ -44021,16 +43999,16 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3153,
+     "title": "Expose per-turn stair winder settings and explain refused stairs"
+    },
+    {
      "number": 3149,
      "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
     },
     {
      "number": 3140,
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
-    {
-     "number": 3138,
-     "title": "[3/5] Radial dimensions: prefix, text box and ModifyRadialDimensions"
     },
     {
      "number": 3129,
@@ -47157,16 +47135,16 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3153,
+     "title": "Expose per-turn stair winder settings and explain refused stairs"
+    },
+    {
      "number": 3149,
      "title": "GetLibraryPartPictures: find parts by listed fileName, keep previews on GDL picture errors"
     },
     {
      "number": 3140,
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
-    {
-     "number": 3138,
-     "title": "[3/5] Radial dimensions: prefix, text box and ModifyRadialDimensions"
     },
     {
      "number": 3129,
@@ -53690,10 +53668,6 @@
     {
      "number": 3140,
      "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
-    {
-     "number": 3138,
-     "title": "[3/5] Radial dimensions: prefix, text box and ModifyRadialDimensions"
     },
     {
      "number": 2550,

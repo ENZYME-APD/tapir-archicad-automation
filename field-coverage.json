@@ -1,10 +1,10 @@
 {
- "generatedAt": "2026-11-29 00:12 UTC",
+ "generatedAt": "2026-11-29 01:20 UTC",
  "devkit": 30,
  "counts": {
-  "key, written": 1824,
-  "generic only": 939,
-  "key, read": 983,
+  "key, written": 1831,
+  "generic only": 937,
+  "key, read": 978,
   "read only": 112,
   "not needed": 48
  },
@@ -12733,42 +12733,42 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "textWay",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "showOrigo",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "onlyDimensionText",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "prefix",
      "kind": "CString",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "prefixUStr",
      "kind": "UniStringPointer",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "markerData.markerType",
@@ -12845,7 +12845,7 @@
      "kind": "CString",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.contentUStr",
@@ -13178,9 +13178,9 @@
     }
    ],
    "counts": {
-    "key, written": 37,
-    "key, read": 18,
-    "generic only": 10
+    "key, written": 44,
+    "generic only": 8,
+    "key, read": 13
    }
   },
   {

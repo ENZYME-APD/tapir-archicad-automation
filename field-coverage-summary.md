@@ -1,4 +1,4 @@
-**2807 of 3746** fields of the Archicad element types that a command can write or read have a command key of their own (75 %; 3906 fields in all): ✏️ 1824 key, written, 👁️ 983 key, read, 🔧 939 generic only, ➖ 48 not needed, 🔒 112 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
+**2809 of 3746** fields of the Archicad element types that a command can write or read have a command key of their own (75 %; 3906 fields in all): ✏️ 1831 key, written, 👁️ 978 key, read, 🔧 937 generic only, ➖ 48 not needed, 🔒 112 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
 
 | Element type | With a key | Fields | ✏️ | 👁️ | 🔧 | ➖ | 🔒 |
 |---|---|---|---|---|---|---|---|
@@ -18,7 +18,7 @@
 | [`API_RailingSegmentType`](#api_railingsegmenttype) | 18 % | 81 | 9 | 3 | 54 |  | 15 |
 | [`API_MorphType`](#api_morphtype) | 99 % | 72 | 55 | 16 | 1 |  |  |
 | [`API_HatchType`](#api_hatchtype) | 83 % | 70 | 40 | 18 | 12 |  |  |
-| [`API_RadialDimensionType`](#api_radialdimensiontype) | 85 % | 65 | 37 | 18 | 10 |  |  |
+| [`API_RadialDimensionType`](#api_radialdimensiontype) | 88 % | 65 | 44 | 13 | 8 |  |  |
 | [`API_WallType`](#api_walltype) | 90 % | 65 | 51 | 5 | 6 |  | 3 |
 | [`API_BeamType`](#api_beamtype) | 87 % | 63 | 50 | 4 | 8 |  | 1 |
 | [`API_ColumnType`](#api_columntype) | 94 % | 57 | 47 | 4 | 3 |  | 3 |
@@ -70,4 +70,4 @@
 | [`API_RailingFinishType`](#api_railingfinishtype) | 100 % | 2 |  | 2 |  |  |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 1 |  |  | 1 |  |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-11-29 00:12 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-11-29 01:20 UTC.
