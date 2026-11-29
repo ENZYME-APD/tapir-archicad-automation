@@ -26638,7 +26638,7 @@
             },
             "crossSectionWidth": {
                 "type": "number",
-                "description": "Optional cross section width applied to all segments."
+                "description": "Optional cross section width applied to all segments. For a circular segment (Piping, or Ventilation with a circular shape) it must be a diameter of the segment preference table (preferenceTableId if given, otherwise the table of the routing tool default), within 0.5 mm: the row with that diameter gives the segment its crossSectionReferenceId. A width that no row has, or a crossSectionReferenceId of another row, fails the item and nothing is placed; the error lists the table's diameters."
             },
             "crossSectionHeight": {
                 "type": "number",
@@ -26650,7 +26650,7 @@
             },
             "crossSectionReferenceId": {
                 "type": "integer",
-                "description": "Optional cross section reference id of the segment preference table (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table of the current routing tool default."
+                "description": "Optional cross section reference id of the segment preference table (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table of the current routing tool default. For a circular segment, a reference id that no valid row of a circular table has fails the item and nothing is placed; the error lists the table's diameters and reference ids."
             },
             "preferenceTableId": {
                 "$ref": "#/Guid",
@@ -26780,7 +26780,7 @@
             },
             "crossSectionWidth": {
                 "type": "number",
-                "description": "New cross section width applied to all segments."
+                "description": "New cross section width applied to all segments. For a circular segment (Piping, or Ventilation with a circular shape) it must be a diameter of the segment preference table (preferenceTableId if given, otherwise the table the segment uses), within 0.5 mm: the row with that diameter gives the segment its crossSectionReferenceId. A width that no row has, or a crossSectionReferenceId of another row, fails the item and nothing is changed; the error lists the table's diameters."
             },
             "crossSectionHeight": {
                 "type": "number",
@@ -26792,7 +26792,7 @@
             },
             "crossSectionReferenceId": {
                 "type": "integer",
-                "description": "New cross section reference id of the segment preference table applied to all segments (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table the segments already use."
+                "description": "New cross section reference id of the segment preference table applied to all segments (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table the segments already use. For a circular segment, a reference id that no valid row of a circular table has fails the item and nothing is changed; the error lists the table's diameters and reference ids."
             },
             "preferenceTableId": {
                 "$ref": "#/Guid",
