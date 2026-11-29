@@ -107,8 +107,8 @@
    "example": {
     "path": "archicad-addon/Examples/MEP/GetMEPRoutingElements.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/GetMEPRoutingElements.py",
-    "description": "Prints the polyline, segments and nodes of the first MEP routes of the project with GetMEPRoutingElements. Needs at least one MEP route (duct, pipe or cable carrier). Requires Archicad 28 or later.",
-    "code": "\"\"\"Prints the polyline, segments and nodes of the first MEP routes of the project with GetMEPRoutingElements.\n\nNeeds at least one MEP route (duct, pipe or cable carrier). Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\nroutes = aclib.RunTapirCommand ('GetMEPElements', {'elementTypes': ['RoutingElement']})['elements']\nif not routes:\n    raise SystemExit ('No MEP route in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetMEPRoutingElements', {\n    'elements': [{'elementId': route['elementId']} for route in routes[:3]]\n}))\n"
+    "description": "Prints the polyline, segments and nodes of the first MEP routes of the project with GetMEPRoutingElements, with the drawn ends (beginPosition, endPosition) of each rigid segment, elbow and transition. Needs at least one MEP route (duct, pipe or cable carrier). Requires Archicad 28 or later.",
+    "code": "\"\"\"Prints the polyline, segments and nodes of the first MEP routes of the project with GetMEPRoutingElements,\nwith the drawn ends (beginPosition, endPosition) of each rigid segment, elbow and transition.\n\nNeeds at least one MEP route (duct, pipe or cable carrier). Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\nroutes = aclib.RunTapirCommand ('GetMEPElements', {'elementTypes': ['RoutingElement']})['elements']\nif not routes:\n    raise SystemExit ('No MEP route in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetMEPRoutingElements', {\n    'elements': [{'elementId': route['elementId']} for route in routes[:3]]\n}))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetMEPRoutingElements"
   },

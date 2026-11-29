@@ -1551,7 +1551,7 @@ Returns:
 
 Grasshopper: `CreateSectionsComponent`
 
-Example: [archicad-addon/Examples/Navigator/CreateSections.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateSections.py): Creates a 10 m long Section on the floor plan with CreateSections, then deletes it again. The section looks to the left of its start to end direction, here to the north.
+Example: [archicad-addon/Examples/Navigator/CreateSections.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateSections.py): Creates a 10 m long Section and a staggered one on the floor plan with CreateSections, then deletes them again. A section looks to the left of its first segment, here to the north. The staggered section gives mainCoordinates instead of startCoordinate and endCoordinate: its line breaks 2 m to the north halfway, at right angles.
 
 ### ModifySections
 
