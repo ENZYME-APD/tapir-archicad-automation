@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29 07:55 UTC",
+ "generatedAt": "2026-11-29 08:14 UTC",
  "versions": [
   25,
   26,
@@ -19869,7 +19869,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3160,
+     "title": "CopyElementsToDatabase: open a never-opened section's window before switching to it"
+    }
+   ],
    "issues": []
   },
   {
@@ -19985,6 +19990,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3160,
+     "title": "CopyElementsToDatabase: open a never-opened section's window before switching to it"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"

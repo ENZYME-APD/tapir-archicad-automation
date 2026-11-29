@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 66 | 66 |  |  |  |  | 9 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 100 % | 1447 | 1441 | 6 |  |  |  | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-11-29 07:55 UTC.
+Archicad 25–30 DevKits; updated 2026-11-29 08:14 UTC.
 
 | | Status |
 |---|---|
@@ -866,12 +866,12 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 
 - ➖ `ACAPI_Window_AddTextWindowContent` – Adds new lines to the content of a text window. <sub>(was `APIDb_AddTextWindowContentID`)</sub> *(the add-on's own windows (user interface))*
 - ✅ `ACAPI_Window_ChangeGridSettings` – Changes the grid setting parameters of the current database. <sub>(was `APIDb_ChangeGridSettingsID`)</sub>
-- ✅ `ACAPI_Window_ChangeWindow` – Changes the current (active) window. <sub>(was `APIDo_ChangeWindowID`)</sub>
+- ✅ `ACAPI_Window_ChangeWindow` – Changes the current (active) window. <sub>(was `APIDo_ChangeWindowID`)</sub> — [#3160](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3160 "CopyElementsToDatabase: open a never-opened section's window before switching to it")
 - ✅ `ACAPI_Window_Check` – Runs the selected checks of the Action Center. <sub>(was `ACAPI_ActionCenter_Check`)</sub>
 - ✅ `ACAPI_Window_CloseWindow` – Closes a window. <sub>(was `APIDb_CloseWindowID`)</sub>
 - ➖ `ACAPI_Window_DestroyWindowValidator` – Destroys an already registered validator for the given guid. <sub>(was `APIDb_DestroyWindowValidatorID`)</sub> *(validators of the add-on's own windows (add-on infrastructure))*
 - ✅ `ACAPI_Window_GetCurrentWindow` – Returns the identifier of the current (active) window. <sub>(was `APIDb_GetCurrentWindowID`)</sub>
-- ✅ `ACAPI_Window_GetDatabaseInfo` – Retrieves information of the given database. <sub>(was `APIDb_GetDatabaseInfoID`)</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI_Window_GetDatabaseInfo` – Retrieves information of the given database. <sub>(was `APIDb_GetDatabaseInfoID`)</sub> — [#3160](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3160 "CopyElementsToDatabase: open a never-opened section's window before switching to it"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI_Window_GetGridSettings` – Returns the grid setting parameters of the current database. <sub>(was `APIDb_GetGridSettingsID`)</sub>
 - ➖ `ACAPI_Window_GetOwnWindows` – Returns the ids of the opened windows in an array. <sub>(was `APIDb_GetOwnWindowsID`)</sub> *(the add-on's own windows (user interface))*
 - ➖ `ACAPI_Window_NewWindow` – Opens a new window. <sub>(was `APIDb_NewWindowID`)</sub> *(the add-on's own windows (user interface))*

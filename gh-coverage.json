@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29 07:55 UTC",
+ "generatedAt": "2026-11-29 08:14 UTC",
  "counts": {
   "done": 789,
   "open": 44,
@@ -5022,16 +5022,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 8,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementsWithLibraryPart",
-    "elementsWithLibraryPart.elementId",
-    "elementsWithLibraryPart.keepParameters",
-    "elementsWithLibraryPart.keepSize",
-    "elementsWithLibraryPart.libraryPart",
-    "elementsWithLibraryPart.libraryPart.guid",
-    "elementsWithLibraryPart.libraryPart.index",
-    "elementsWithLibraryPart.libraryPart.name"
+    "elementsWithLibraryPart"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -6978,7 +6971,7 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 32,
+   "parameterCount": 30,
    "coveredParameters": [
     "databaseId",
     "objectsData",
@@ -6996,8 +6989,6 @@
     "objectsData.linkToSettings",
     "objectsData.offset",
     "objectsData.parameters",
-    "objectsData.parameters.name",
-    "objectsData.parameters.value",
     "objectsData.pen",
     "objectsData.reflected",
     "objectsData.sectionContourPen",
@@ -7035,7 +7026,7 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 34,
+   "parameterCount": 32,
    "coveredParameters": [
     "databaseId",
     "lampsData",
@@ -7055,8 +7046,6 @@
     "lampsData.linkToSettings",
     "lampsData.offset",
     "lampsData.parameters",
-    "lampsData.parameters.name",
-    "lampsData.parameters.value",
     "lampsData.pen",
     "lampsData.reflected",
     "lampsData.sectionContourPen",
@@ -13704,10 +13693,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 2,
+   "parameterCount": 1,
    "coveredParameters": [
-    "libraryParts",
-    "libraryParts.libraryPartName"
+    "libraryParts"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -13929,15 +13917,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 7,
+   "parameterCount": 1,
    "coveredParameters": [
-    "date",
-    "date.day",
-    "date.hour",
-    "date.minute",
-    "date.month",
-    "date.second",
-    "date.year"
+    "date"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -14165,10 +14147,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 2,
+   "parameterCount": 1,
    "coveredParameters": [
-    "libraryParts",
-    "libraryParts.name"
+    "libraryParts"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -14188,13 +14169,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 2,
    "coveredParameters": [
     "name",
-    "sections",
-    "sections.subIdent",
-    "sections.text",
-    "sections.type"
+    "sections"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -14293,11 +14271,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 3,
    "coveredParameters": [
     "libraryParts",
-    "libraryParts.elementId",
-    "libraryParts.libraryPartName",
     "password",
     "scripts"
    ],

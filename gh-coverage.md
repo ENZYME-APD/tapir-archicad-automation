@@ -34,7 +34,7 @@ Parameters of the 789 used commands: 🟢 718 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 1 |  |  |  |
 
-Updated 2026-11-29 07:55 UTC.
+Updated 2026-11-29 08:14 UTC.
 
 | | Status |
 |---|---|
@@ -273,7 +273,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `SetMarkerParametersOfElements` 🟢 6/6 parameters – `SetMarkerParametersComponent`
 - ✅ `GetURLReferencesOfElements` 🟢 1/1 parameters – `GetURLReferencesOfElementsComponent`
 - ✅ `SetURLReferencesOfElements` 🟢 1/1 parameters – `SetURLReferencesOfElementsComponent`
-- ✅ `ChangeLibraryPartOfElements` 🟢 8/8 parameters – `ChangeLibraryPartOfElementsComponent`
+- ✅ `ChangeLibraryPartOfElements` 🟢 1/1 parameters – `ChangeLibraryPartOfElementsComponent`
 - ✅ `GetCalculatedParametersOfCurtainWallSubElements` 🟢 1/1 parameters – `GetCalculatedParametersOfCurtainWallSubElementsComponent`
 - ✅ `GetHotspotsOfElements` 🟢 1/1 parameters – `GetHotspotsOfElementsComponent`
 - ✅ `SetMarkerLibraryPartOfElements` 🟢 3/3 parameters – `SetMarkerLibraryPartOfElementsComponent`
@@ -321,8 +321,8 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateHatches` 🟡 17/21 parameters – `CreateHatchesComponent`, `FillsComponent`<br><sub>no input: `databaseId`, `hatchesData.contourLineTypeId`, `hatchesData.fillCategory`, `hatchesData.fillOrientation`</sub>
 - ⬜ `ModifyHatches`
 - ✅ `CreateSplines` 🟡 10/14 parameters – `CreateSplinesComponent`, `SplinesComponent`<br><sub>no input: `databaseId`, `splinesData.endArrow`, `splinesData.linkedArrowAttributes`, `splinesData.startArrow`</sub>
-- ✅ `CreateObjects` 🟢 32/32 parameters – `CreateObjectsComponent`, `ObjectsComponent`
-- ✅ `CreateLamps` 🟢 34/34 parameters – `CreateLampsComponent`, `LampsComponent`
+- ✅ `CreateObjects` 🟢 30/30 parameters – `CreateObjectsComponent`, `ObjectsComponent`
+- ✅ `CreateLamps` 🟢 32/32 parameters – `CreateLampsComponent`, `LampsComponent`
 - ✅ `GetGridElementDefaults` 🟢 0/0 parameters – `GetGridElementDefaultsComponent`
 - ✅ `GetGridElements` 🟢 1/1 parameters – `GetGridElementsComponent`
 - ✅ `CreateGridElements` 🟡 8/9 parameters – `CreateGridElementsComponent`<br><sub>no input: `gridElements.lengthMode`</sub>
@@ -591,7 +591,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetLibrariesOfLibParts` 🟢 1/1 parameters – `GetLibrariesOfLibPartsComponent`
 - ✅ `GetLibraryPartTypeDetails` 🟢 1/1 parameters – `GetLibraryPartTypeDetailsComponent`
 - ✅ `IsLibraryPartSubtypeOf` 🟢 3/3 parameters – `IsLibraryPartSubtypeOfComponent`
-- ✅ `GetGDLParametersOfLibraryParts` 🟢 2/2 parameters – `GetGDLParametersOfLibraryPartsComponent`
+- ✅ `GetGDLParametersOfLibraryParts` 🟢 1/1 parameters – `GetGDLParametersOfLibraryPartsComponent`
 - ✅ `GetMissingLibPartNames` 🟢 1/1 parameters – `GetMissingLibPartNamesComponent`
 - ✅ `GetUnusedLibraryParts` 🟢 2/2 parameters – `GetUnusedLibraryPartsComponent`
 - ✅ `FindLibraryParts` 🟢 3/3 parameters – `FindLibraryPartsComponent`
@@ -601,7 +601,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetLibraryPartOriginalLocations` 🟢 1/1 parameters – `GetLibraryPartOriginalLocationsComponent`
 - ✅ `IsUsableGDLString` 🟢 1/1 parameters – `IsUsableGDLStringComponent`
 - ✅ `GetGDLDate` 🟢 0/0 parameters – `GetGDLDateComponent`
-- ✅ `SetGDLDate` 🟢 7/7 parameters – `SetGDLDateComponent`
+- ✅ `SetGDLDate` 🟢 1/1 parameters – `SetGDLDateComponent`
 - ✅ `CheckLibraries` 🟢 0/0 parameters – `CheckLibrariesComponent`
 - ✅ `ResetLibraries` 🟢 0/0 parameters – `ResetLibrariesComponent`
 - ✅ `SetLibraryPartScripts` 🟢 1/1 parameters – `SetLibraryPartScriptsComponent`
@@ -611,12 +611,12 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetLibraryPartCustomSection` 🟢 3/3 parameters – `GetLibraryPartCustomSectionComponent`
 - ✅ `SetLibraryPartCustomSection` 🟢 6/6 parameters – `SetLibraryPartCustomSectionComponent`
 - ✅ `CreateLibraryPart` 🟢 2/2 parameters – `CreateLibraryPartComponent`
-- ✅ `GetLibraryPartParameterValues` 🟢 2/2 parameters – `GetLibraryPartParameterValuesComponent`
-- ✅ `UpdateLibraryPartSections` 🟢 5/5 parameters – `UpdateLibraryPartSectionsComponent`
+- ✅ `GetLibraryPartParameterValues` 🟢 1/1 parameters – `GetLibraryPartParameterValuesComponent`
+- ✅ `UpdateLibraryPartSections` 🟢 2/2 parameters – `UpdateLibraryPartSectionsComponent`
 - ✅ `GetLibraryPart2DPrimitives` 🟢 3/3 parameters – `GetLibraryPart2DPrimitivesComponent`
 - ✅ `SetLibraryPartPictureImages` 🟢 5/5 parameters – `SetLibraryPartPictureImagesComponent`
 - ✅ `SetLibraryPartParameters` 🟢 8/8 parameters – `SetLibraryPartParametersComponent`
-- ✅ `GetLibraryPartScripts` 🟢 5/5 parameters – `GetLibraryPartScriptsComponent`
+- ✅ `GetLibraryPartScripts` 🟢 3/3 parameters – `GetLibraryPartScriptsComponent`
 - ✅ `GetLibraryPartFileInfo` 🟠 3/4 parameters – `GetLibraryPartFileInfoComponent`<br><sub>no input: `includeParameters`</sub>
 - ✅ `CopyLibraryParts` 🟢 1/1 parameters – `CopyLibraryPartsComponent`
 - ✅ `GetLibraryPartIdentities` 🟢 1/1 parameters – `GetLibraryPartIdentitiesComponent`
