@@ -262,7 +262,8 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
             const API_Element requestedElement = element;
             err = ACAPI_Element_Create (&element, &memo);
             if (err != NoError) {
-                elements (CreateErrorResponse (err, "Failed to create new " + elemTypeName));
+                const GS::UniString context = GetCreateFailureContext (requestedElement, data);
+                elements (CreateErrorResponse (err, "Failed to create new " + elemTypeName + (context.IsEmpty () ? GS::UniString () : GS::UniString (".") + context)));
                 continue;
             }
 

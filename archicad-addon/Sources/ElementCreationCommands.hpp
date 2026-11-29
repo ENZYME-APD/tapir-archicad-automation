@@ -56,6 +56,9 @@ protected:
     // AfterCreate for a command that also says why the new element could not be finished: the
     // item's answer gives failureReason. The default calls AfterCreate and gives no reason.
     virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& /*failureReason*/) const { return AfterCreate (requestedElement, newElementGuid, parameters); }
+    // Called when ACAPI_Element_Create refused the item: the input it was refused with, for the
+    // error message, since Archicad names no reason. Each part starts with a space; empty by default.
+    virtual GS::UniString GetCreateFailureContext (const API_Element& /*requestedElement*/, const GS::ObjectState& /*parameters*/) const { return {}; }
 protected:
     GS::String     commandName;
     API_ElemTypeID elemTypeID;
