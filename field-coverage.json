@@ -1,10 +1,10 @@
 {
- "generatedAt": "2026-11-29 03:24 UTC",
+ "generatedAt": "2026-11-29 03:43 UTC",
  "devkit": 30,
  "counts": {
-  "key, written": 1831,
-  "generic only": 937,
-  "key, read": 978,
+  "key, written": 1912,
+  "generic only": 927,
+  "key, read": 907,
   "read only": 112,
   "not needed": 48
  },
@@ -118,7 +118,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.pos.x",
@@ -174,28 +174,28 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.frame",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.backgroundPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.framePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.useLeaderLine",
@@ -209,7 +209,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.begC.x",
@@ -258,14 +258,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.leaderLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.leaderShape",
@@ -279,7 +279,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.arrowData.arrowVisibility",
@@ -293,7 +293,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.arrowData.arrowSize",
@@ -307,14 +307,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.just",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.widthFactor",
@@ -808,9 +808,9 @@
     }
    ],
    "counts": {
-    "key, written": 47,
+    "key, written": 59,
     "generic only": 49,
-    "key, read": 13,
+    "key, read": 1,
     "read only": 4
    }
   },
@@ -5910,35 +5910,35 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "defWitnessExtensionLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "defWitnessExtensionGap",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "defWitnessExtensionGapSize",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "defWitnessOverrideExtension",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "defNote.notePen",
@@ -5973,7 +5973,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "defNote.pos.x",
@@ -6029,7 +6029,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "defNote.frame",
@@ -6043,14 +6043,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "defNote.framePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "defNote.useLeaderLine",
@@ -6064,7 +6064,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "defNote.begC.x",
@@ -6113,14 +6113,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "defNote.leaderLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "defNote.leaderShape",
@@ -6134,7 +6134,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "defNote.arrowData.arrowVisibility",
@@ -6148,7 +6148,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "defNote.arrowData.arrowSize",
@@ -6162,14 +6162,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "defNote.just",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "defNote.widthFactor",
@@ -6288,7 +6288,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "refC.x",
@@ -6519,34 +6519,34 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "clipDimensionLine",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "clipWitnessLine",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "textFillOrder",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     }
    ],
    "counts": {
-    "key, written": 47,
-    "generic only": 41,
-    "key, read": 12,
+    "key, written": 68,
+    "generic only": 31,
+    "key, read": 1,
     "read only": 1
    }
   },
@@ -8158,7 +8158,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.pos.x",
@@ -8214,28 +8214,28 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.frame",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.backgroundPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.framePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.useLeaderLine",
@@ -8249,7 +8249,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.begC.x",
@@ -8298,14 +8298,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.leaderLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.leaderShape",
@@ -8319,7 +8319,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.arrowData.arrowVisibility",
@@ -8333,7 +8333,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.arrowData.arrowSize",
@@ -8347,14 +8347,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.just",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.widthFactor",
@@ -8519,9 +8519,9 @@
     }
    ],
    "counts": {
-    "key, written": 40,
+    "key, written": 52,
     "generic only": 12,
-    "key, read": 18
+    "key, read": 6
    }
   },
   {
@@ -10593,7 +10593,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note1.pos.x",
@@ -10649,28 +10649,28 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note1.frame",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note1.backgroundPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note1.framePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note1.useLeaderLine",
@@ -10684,7 +10684,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note1.begC.x",
@@ -10733,14 +10733,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note1.leaderLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note1.leaderShape",
@@ -10754,7 +10754,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note1.arrowData.arrowVisibility",
@@ -10768,7 +10768,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note1.arrowData.arrowSize",
@@ -10782,14 +10782,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note1.just",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note1.widthFactor",
@@ -10852,7 +10852,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note2.pos.x",
@@ -10908,28 +10908,28 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note2.frame",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note2.backgroundPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note2.framePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note2.useLeaderLine",
@@ -10943,7 +10943,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note2.begC.x",
@@ -10992,14 +10992,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note2.leaderLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note2.leaderShape",
@@ -11013,7 +11013,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note2.arrowData.arrowVisibility",
@@ -11027,7 +11027,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note2.arrowData.arrowSize",
@@ -11041,14 +11041,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note2.just",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note2.widthFactor",
@@ -11143,9 +11143,8 @@
     }
    ],
    "counts": {
-    "key, written": 49,
-    "generic only": 16,
-    "key, read": 24
+    "key, written": 73,
+    "generic only": 16
    }
   },
   {
@@ -12824,7 +12823,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.pos.x",
@@ -12880,28 +12879,28 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.frame",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.backgroundPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.framePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.useLeaderLine",
@@ -12915,7 +12914,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.begC.x",
@@ -12964,14 +12963,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.leaderLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.leaderShape",
@@ -12985,7 +12984,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.arrowData.arrowVisibility",
@@ -12999,7 +12998,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.arrowData.arrowSize",
@@ -13013,14 +13012,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.just",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "note.widthFactor",
@@ -13178,9 +13177,9 @@
     }
    ],
    "counts": {
-    "key, written": 44,
+    "key, written": 56,
     "generic only": 8,
-    "key, read": 13
+    "key, read": 1
    }
   },
   {

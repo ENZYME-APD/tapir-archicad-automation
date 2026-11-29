@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29 03:15 UTC",
+ "generatedAt": "2026-11-29 03:37 UTC",
  "counts": {
   "done": 789,
   "open": 44,
@@ -6332,7 +6332,7 @@
    "id": "CreateAssociativeDimensions",
    "group": "Element Commands",
    "version": "1.4.0",
-   "brief": "Creates associative dimensions from explicit witness point references: linear by default, or cumulative, baseline or elevation dimensions (appearance). A witness point can also be static, given by its coordinate instead of an element.",
+   "brief": "Creates associative dimensions from explicit witness point references: linear by default, or cumulative, baseline or elevation dimensions (appearance). A witness point can also be static, given by its coordinate instead of an element. The settings are those ModifyAssociativeDimensions takes; a new dimension that did not keep its textBox, textFillOrder, textPlacement.advanced, elevationMarker.circleFill, clipDimensionLine, clipWitnessLine or witnessExtensionLine fails with the settings named and is deleted again.",
    "status": "done",
    "reason": "",
    "components": [
@@ -6342,7 +6342,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 24,
+   "parameterCount": 29,
    "coveredParameters": [
     "dimensionsData",
     "dimensionsData.direction",
@@ -6351,6 +6351,8 @@
    ],
    "missingParameters": [
     "dimensionsData.appearance",
+    "dimensionsData.clipDimensionLine",
+    "dimensionsData.clipWitnessLine",
     "dimensionsData.defaultWitnessForm",
     "dimensionsData.defaultWitnessVal",
     "dimensionsData.elevationMarker",
@@ -6365,11 +6367,14 @@
     "dimensionsData.openingHeightsInChain",
     "dimensionsData.openingHeightsNominal",
     "dimensionsData.staticDimension",
+    "dimensionsData.textBox",
+    "dimensionsData.textFillOrder",
     "dimensionsData.textFrame",
     "dimensionsData.textHeight",
     "dimensionsData.textPen",
     "dimensionsData.textPlacement",
-    "dimensionsData.textStyle"
+    "dimensionsData.textStyle",
+    "dimensionsData.witnessExtensionLine"
    ],
    "pullRequests": [],
    "issues": []
@@ -6388,7 +6393,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 29,
+   "parameterCount": 34,
    "coveredParameters": [
     "dimensionsData",
     "dimensionsData.direction",
@@ -6399,6 +6404,8 @@
    "missingParameters": [
     "dimensionsData.appearance",
     "dimensionsData.beginPlane",
+    "dimensionsData.clipDimensionLine",
+    "dimensionsData.clipWitnessLine",
     "dimensionsData.defaultWitnessForm",
     "dimensionsData.defaultWitnessVal",
     "dimensionsData.elevationMarker",
@@ -6415,12 +6422,15 @@
     "dimensionsData.sectionElementIds",
     "dimensionsData.skinBorderIndices",
     "dimensionsData.staticDimension",
+    "dimensionsData.textBox",
+    "dimensionsData.textFillOrder",
     "dimensionsData.textFrame",
     "dimensionsData.textHeight",
     "dimensionsData.textPen",
     "dimensionsData.textPlacement",
     "dimensionsData.textStyle",
-    "dimensionsData.totalSizePlane"
+    "dimensionsData.totalSizePlane",
+    "dimensionsData.witnessExtensionLine"
    ],
    "pullRequests": [],
    "issues": []
@@ -6439,7 +6449,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 23,
+   "parameterCount": 28,
    "coveredParameters": [
     "dimensionsData",
     "dimensionsData.direction",
@@ -6448,6 +6458,8 @@
    ],
    "missingParameters": [
     "dimensionsData.appearance",
+    "dimensionsData.clipDimensionLine",
+    "dimensionsData.clipWitnessLine",
     "dimensionsData.defaultWitnessForm",
     "dimensionsData.defaultWitnessVal",
     "dimensionsData.elevationMarker",
@@ -6461,11 +6473,14 @@
     "dimensionsData.openingHeightsInChain",
     "dimensionsData.openingHeightsNominal",
     "dimensionsData.staticDimension",
+    "dimensionsData.textBox",
+    "dimensionsData.textFillOrder",
     "dimensionsData.textFrame",
     "dimensionsData.textHeight",
     "dimensionsData.textPen",
     "dimensionsData.textPlacement",
-    "dimensionsData.textStyle"
+    "dimensionsData.textStyle",
+    "dimensionsData.witnessExtensionLine"
    ],
    "pullRequests": [],
    "issues": []
@@ -6474,7 +6489,7 @@
    "id": "ModifyAssociativeDimensions",
    "group": "Element Commands",
    "version": "2.0.0",
-   "brief": "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline) and the witness line form and value, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. Not written: the witness points, the dimension line position and direction (use MoveElements), the witness extension line and the hole and composite wall dimensioning settings.",
+   "brief": "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. The dimension is read back, and a setting Archicad did not keep fails the item. Not written: the witness points, the dimension line position and direction (use MoveElements).",
    "status": "done",
    "reason": "",
    "components": [
@@ -6484,7 +6499,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 20,
+   "parameterCount": 25,
    "coveredParameters": [
     "dimensionsWithDetails",
     "dimensionsWithDetails.appearance",
@@ -6498,6 +6513,8 @@
     "dimensionsWithDetails.textPen"
    ],
    "missingParameters": [
+    "dimensionsWithDetails.clipDimensionLine",
+    "dimensionsWithDetails.clipWitnessLine",
     "dimensionsWithDetails.elevationMarker",
     "dimensionsWithDetails.elevationOrigin",
     "dimensionsWithDetails.layeredElementDimensions",
@@ -6505,8 +6522,11 @@
     "dimensionsWithDetails.openingHeightsInChain",
     "dimensionsWithDetails.openingHeightsNominal",
     "dimensionsWithDetails.staticDimension",
+    "dimensionsWithDetails.textBox",
+    "dimensionsWithDetails.textFillOrder",
     "dimensionsWithDetails.textPlacement",
     "dimensionsWithDetails.textStyle",
+    "dimensionsWithDetails.witnessExtensionLine",
     "dimensionsWithDetails.witnessPointTexts"
    ],
    "pullRequests": [],

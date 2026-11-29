@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29 03:15 UTC",
+ "generatedAt": "2026-11-29 03:37 UTC",
  "versions": [
   25,
   26,
@@ -5779,10 +5779,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
-    {
      "number": 2781,
      "title": "Add GetZoneStampOfDefaults and SetZoneStampOfDefaults (missing default zone stamp breaks CreateZones)"
     },
@@ -7074,10 +7070,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
-    {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
     }
@@ -7278,10 +7270,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
     {
      "number": 2797,
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
@@ -7839,10 +7827,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
     {
      "number": 2712,
      "title": "ModifyAssociativeDimensions: move dimension texts and set text placement"
@@ -25199,10 +25183,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     },
@@ -30817,10 +30797,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -37276,10 +37252,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -43937,10 +43909,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     },
@@ -47064,10 +47032,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3140,
-     "title": "[4/5] Linear dimensions: text box, text fill order, clipping and witness extension line keys"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"

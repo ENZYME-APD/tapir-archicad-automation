@@ -1,4 +1,4 @@
-**2809 of 3746** fields of the Archicad element types that a command can write or read have a command key of their own (75 %; 3906 fields in all): ✏️ 1831 key, written, 👁️ 978 key, read, 🔧 937 generic only, ➖ 48 not needed, 🔒 112 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
+**2819 of 3746** fields of the Archicad element types that a command can write or read have a command key of their own (75 %; 3906 fields in all): ✏️ 1912 key, written, 👁️ 907 key, read, 🔧 927 generic only, ➖ 48 not needed, 🔒 112 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
 
 | Element type | With a key | Fields | ✏️ | 👁️ | 🔧 | ➖ | 🔒 |
 |---|---|---|---|---|---|---|---|
@@ -7,18 +7,18 @@
 | [`API_ShellType`](#api_shelltype) | 94 % | 189 | 107 | 71 | 11 |  |  |
 | [`API_CurtainWallType`](#api_curtainwalltype) | 37 % | 187 | 42 | 6 | 81 | 48 | 10 |
 | [`API_RailingNodeType`](#api_railingnodetype) | 8 % | 133 | 8 | 1 | 108 |  | 16 |
-| [`API_AngleDimensionType`](#api_angledimensiontype) | 55 % | 113 | 47 | 13 | 49 |  | 4 |
+| [`API_AngleDimensionType`](#api_angledimensiontype) | 55 % | 113 | 59 | 1 | 49 |  | 4 |
 | [`API_RoofType`](#api_rooftype) | 94 % | 108 | 78 | 24 | 6 |  |  |
 | [`API_LabelType`](#api_labeltype) | 45 % | 107 | 47 |  | 58 |  | 2 |
 | [`API_InteriorElevationType`](#api_interiorelevationtype) | 88 % | 102 | 20 | 65 | 12 |  | 5 |
-| [`API_DimensionType`](#api_dimensiontype) | 59 % | 101 | 47 | 12 | 41 |  | 1 |
+| [`API_DimensionType`](#api_dimensiontype) | 69 % | 101 | 68 | 1 | 31 |  | 1 |
 | [`API_CutPlaneType`](#api_cutplanetype) | 81 % | 99 | 67 | 12 | 19 |  | 1 |
 | [`API_ElevationType`](#api_elevationtype) | 81 % | 99 | 67 | 12 | 19 |  | 1 |
-| [`API_LevelDimensionType`](#api_leveldimensiontype) | 82 % | 89 | 49 | 24 | 16 |  |  |
+| [`API_LevelDimensionType`](#api_leveldimensiontype) | 82 % | 89 | 73 |  | 16 |  |  |
 | [`API_RailingSegmentType`](#api_railingsegmenttype) | 18 % | 81 | 9 | 3 | 54 |  | 15 |
 | [`API_MorphType`](#api_morphtype) | 99 % | 72 | 55 | 16 | 1 |  |  |
-| [`API_HatchType`](#api_hatchtype) | 83 % | 70 | 40 | 18 | 12 |  |  |
-| [`API_RadialDimensionType`](#api_radialdimensiontype) | 88 % | 65 | 44 | 13 | 8 |  |  |
+| [`API_HatchType`](#api_hatchtype) | 83 % | 70 | 52 | 6 | 12 |  |  |
+| [`API_RadialDimensionType`](#api_radialdimensiontype) | 88 % | 65 | 56 | 1 | 8 |  |  |
 | [`API_WallType`](#api_walltype) | 90 % | 65 | 51 | 5 | 6 |  | 3 |
 | [`API_BeamType`](#api_beamtype) | 87 % | 63 | 50 | 4 | 8 |  | 1 |
 | [`API_ColumnType`](#api_columntype) | 94 % | 57 | 47 | 4 | 3 |  | 3 |
@@ -70,4 +70,4 @@
 | [`API_RailingFinishType`](#api_railingfinishtype) | 100 % | 2 |  | 2 |  |  |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 1 |  |  | 1 |  |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-11-29 03:24 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-11-29 03:43 UTC.
