@@ -7249,11 +7249,11 @@ GS::Optional<GS::UniString> CreateLabelsCommand::GetInputParametersSchema () con
                     },
                     "text": {
                         "type": "string",
-                        "description": "The text content if the label is a text label. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF. Ignored if 'runs' is also given. A text label needs 'text' or 'runs', unless favoriteName is given: then the label keeps the text content of the favorite, autotext included, with the fields of 'style' applied to it."
+                        "description": "The text content if the label is a text label. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF. Ignored if 'runs' is also given. Without 'text' and 'runs' the label keeps the text content of the favorite given in favoriteName, or else of the Label tool's current settings, autotext included, with the fields of 'style' applied to it, as Document > Label Selected Items does; the item fails when that content is empty."
                     },
                     "runs": {
                         "type": "array",
-                        "description": "Multi-style text content for a text label: an array of styled runs, concatenated in order. Takes precedence over 'text' if both are given. Like 'text', it replaces the content of the favorite given in favoriteName.",
+                        "description": "Multi-style text content for a text label: an array of styled runs, concatenated in order. Takes precedence over 'text' if both are given. Like 'text', it replaces the content of the favorite given in favoriteName or of the Label tool's current settings.",
                         "items": { "$ref": "#/TextRunDetails" },
                         "minItems": 1
                     },
@@ -8798,14 +8798,18 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
             }
         }
 
-        // A favorite carries the content of its label, autotext included, in the memo of the
-        // defaults it was applied to (the DevKit's Element_Test example creates its labels from
-        // that memo too). Without 'text' and 'runs' that content is kept as it is (#2946).
+        // The Label tool defaults, or a favorite applied to them, carry the content of their label,
+        // autotext included, in the memo read with the autotext flag off (CreateElementsCommandBase;
+        // the DevKit's Element_Test example creates its labels from that memo too, and PlaceLabelOn
+        // of its MEP_Test example labels elements from the defaults the same way, as Document >
+        // Label Selected Items does). Without 'text' and 'runs' that content is kept as it is
+        // (#2946, #2877).
         GS::UniString favoriteName;
         const bool fromFavorite = parameters.Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
-        if (fromFavorite && !parameters.Contains ("text") && !parameters.Contains ("runs")) {
+        if (!parameters.Contains ("text") && !parameters.Contains ("runs")) {
             if (!HasTextContent (memo)) {
-                return CreateErrorResponse (APIERR_BADPARS, "Missing 'text' (or 'runs') parameter: the favorite '" + favoriteName + "' has no text content to keep.");
+                return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("Missing 'text' (or 'runs') parameter: ") +
+                    (fromFavorite ? "the favorite '" + favoriteName + "'" : GS::UniString ("the Label tool default")) + " has no text content to keep.");
             }
             KeepTextContentWithStyle (memo, textBeforeStyle, element.label.u.text);
             return {};

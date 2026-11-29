@@ -68,21 +68,6 @@
         { "path": "detailsOfElements[2].details.text", "eq": "Tapir favorite content", "name": "label 3 kept the favorite's content" },
         { "path": "detailsOfElements[2].details.style.height", "approx": 4.5, "tol": 0.001, "name": "label 3 got the given height" }
       ]
-    },
-    {
-      "id": "[no favorite and no text]",
-      "command": "CreateLabels",
-      "creates": false,
-      "params": {
-        "labelsData": [
-          { "labelClass": "Text",
-            "begCoordinate": { "x": 1540, "y": 1500 }, "midCoordinate": { "x": 1541, "y": 1501 }, "endCoordinate": { "x": 1543, "y": 1501 } }
-        ]
-      },
-      "expect": [
-        { "path": "elements", "len": 1, "name": "one result per label" },
-        { "path": "elements[0].error", "exists": true, "name": "refused: a text label without a favorite needs text or runs" }
-      ]
     }
   ],
   "teardown": [
