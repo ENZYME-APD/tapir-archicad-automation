@@ -29391,19 +29391,8 @@
                 "$ref": "#/ElementId"
             },
             "libraryPart": {
-                "type": "object",
-                "description": "The new library part, given by one of name, index or guid. It has to be a placeable library part of the element's type in the loaded libraries; a wall end (a Window whose library part is a Wall End part) only takes another Wall End part.",
-                "oneOf": [
-                    {
-                        "$ref": "#/LibraryPartByName"
-                    },
-                    {
-                        "$ref": "#/LibraryPartByIndex"
-                    },
-                    {
-                        "$ref": "#/LibraryPartByGuid"
-                    }
-                ]
+                "$ref": "#/LibraryPartNameIndexOrGuid",
+                "description": "The new library part, given by one of name, index or guid. It has to be a placeable library part of the element's type in the loaded libraries; a wall end (a Window whose library part is a Wall End part) only takes another Wall End part."
             },
             "keepParameters": {
                 "type": "boolean",
