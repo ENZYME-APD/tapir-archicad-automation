@@ -7,15 +7,13 @@
 #include "Base64Converter.hpp"
 #include "File.hpp"
 #include "Location.hpp"
-#include "FileSystem.hpp"
 #ifdef ServerMainVers_2900
 #include "ACAPI/Favorite.hpp"
+#include "FileSystem.hpp"
+#include "Folder.hpp"
 #endif
 
 #include <algorithm>
-#include <iterator>
-#include <fstream>
-#include <filesystem>
 #include <cctype>
 #include <cmath>
 #include <cstring>
@@ -137,21 +135,31 @@ static bool GetRailingFavoriteRailCounts (const GS::UniString& favoriteName, int
     }
     folder.AppendToLocal (IO::Name ("Tapir"));
     folder.AppendToLocal (IO::Name ("RailingFavorite"));
-    GS::UniString folderPath;
-    folder.ToPath (&folderPath);
-    const std::filesystem::path dir (folderPath.ToCStr (CC_UTF8).Get ());
-    std::error_code ec;
-    std::filesystem::remove_all (dir, ec);
+    // IO::Location, IO::Folder and IO::File throughout, so a temporary folder with non-ASCII characters works on
+    // every platform (a UTF-8 std::filesystem::path is read in the ANSI code page on Windows).
+    IO::fileSystem.Delete (folder);
     if (IO::fileSystem.CreateFolderTree (folder) != NoError) {
         return false;
     }
     if (!manager.ExportFavorites ({ favorite.Unwrap () }, folder).IsErr ()) {
-        for (const auto& entry : std::filesystem::directory_iterator (dir, ec)) {
-            if (entry.path ().extension () != ".xml") {
-                continue;
+        const IO::Folder exportFolder (folder);
+        exportFolder.Enumerate ([&] (const IO::Name& name, bool isFolder) {
+            if (isFolder || !name.GetExtension ().IsEqual ("xml", CaseInsensitive)) {
+                return;
             }
-            std::ifstream in (entry.path ());
-            const std::string text ((std::istreambuf_iterator<char> (in)), std::istreambuf_iterator<char> ());
+            IO::File file (IO::Location (folder, name), IO::File::OnNotFound::Fail);
+            USize length = 0;
+            if (file.GetStatus () != NoError || file.Open (IO::File::OpenMode::ReadMode) != NoError) {
+                return;
+            }
+            std::string text;
+            if (file.GetDataLength (&length) == NoError && length > 0) {
+                text.resize (length);
+                if (file.ReadBin (&text[0], length) != NoError) {
+                    text.clear ();
+                }
+            }
+            file.Close ();
             const auto readCount = [&text] (const char* tag) {
                 const std::string open = std::string ("<") + tag + ">";
                 const size_t pos = text.find (open);
@@ -159,9 +167,9 @@ static bool GetRailingFavoriteRailCounts (const GS::UniString& favoriteName, int
             };
             nRails = readCount ("XMLTag_NRails");
             nHandrails = readCount ("XMLTag_NHandrails");
-        }
+        });
     }
-    std::filesystem::remove_all (dir, ec);
+    IO::fileSystem.Delete (folder);
     return nRails >= 0 && nHandrails >= 0;
 }
 
