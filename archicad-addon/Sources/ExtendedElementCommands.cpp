@@ -9498,7 +9498,7 @@ GS::Optional<GS::UniString> CreateStairsCommand::GetInputParametersSchema () con
                         },
                         "baseLineVertices": {
                             "type": "array",
-                            "description": "Optional. The turn at each baseline point, one item per point (baseLinePoints.length items). When neither baseLineEdges nor baseLineVertices is given, Archicad decides the segments and turns itself; when only baseLineEdges is given, the first and last points get no turn and every other point a landing turn. Winders use Archicad's default winder settings.",
+                            "description": "Optional. The turn at each baseline point, one item per point (baseLinePoints.length items). When neither baseLineEdges nor baseLineVertices is given, Archicad decides the segments and turns itself; when only baseLineEdges is given, the first and last points get no turn and every other point a landing turn. Each turn takes its own winder settings (winder step numbers, number of winders, winder type, riser offsets, divided landing division); the ones left out get the values Archicad derives itself, and GetDetailsOfElements reads back what the stair uses.",
                             "items": { "$ref": "#/StairBaseLineVertex" }
                         },
                         "baseLineArcs": {
@@ -9525,6 +9525,41 @@ GS::UniString CreateStairsCommand::GetSettingsNotKept (const API_Element& reques
         parameters.Contains ("inputDirection"), parameters.Contains ("walkingLinePosition"), parameters.Contains ("walkingLineOffset"));
 }
 
+// Archicad answers a stair it cannot lay out with a bare APIERR_GENERAL and names no limit, and
+// the API has no function that gives the allowed walking line offsets or winder counts of a
+// baseline (#3152). So the item's error names the input it was refused with: the flight width,
+// the walking line and how far it is from both sides of the flight, the baseline position and the
+// turns, which are what an offset that does not fit a winder or a landing depends on.
+GS::UniString CreateStairsCommand::GetCreateFailureContext (const API_Element& requestedElement, const GS::ObjectState& parameters) const
+{
+    const API_StairType& stair = requestedElement.stair;
+    GS::UniString context = GS::UniString::Printf (" Archicad could not lay out the stair and names no reason. It was given flightWidth %g, totalHeight %g", stair.flightWidth, stair.totalHeight);
+    context += GS::UniString (", walkingLinePosition ") + StairLinePositionToString (stair.walkingLinePosition);
+    if (stair.walkingLinePosition == APILP_Left || stair.walkingLinePosition == APILP_Right) {
+        context += GS::UniString::Printf (", walkingLineOffset %g (%g from the other side of the flight)", stair.walkingLineOffset, stair.flightWidth - stair.walkingLineOffset);
+    }
+    context += GS::UniString (", baselinePosition ") + StairLinePositionToString (stair.baselinePosition);
+    GS::Array<GS::ObjectState> baseLineVertices;
+    if (parameters.Get ("baseLineVertices", baseLineVertices)) {
+        GS::UniString turns;
+        for (const GS::ObjectState& vertex : baseLineVertices) {
+            GS::UniString turnType;
+            vertex.Get ("turnType", turnType);
+            if (!turns.IsEmpty ()) {
+                turns += ", ";
+            }
+            turns += turnType;
+        }
+        context += GS::UniString (", turns [") + turns + "]";
+    }
+    context += ".";
+    if (parameters.Contains ("walkingLineOffset") && (stair.walkingLinePosition == APILP_Left || stair.walkingLinePosition == APILP_Right)) {
+        context += " A walking line close to a side of the flight can leave no room for the winders or the landing of a turn: try a walkingLineOffset nearer the middle of the flight, or leave it out.";
+    }
+    context += " SolveStairBaseline checks a baseline without creating the stair.";
+    return context;
+}
+
 static bool StairSegmentTypeFromString (const GS::UniString& str, API_StairSegmentTypeID& type)
 {
     if (str == "Flight")         { type = APIST_StepsSegment;          return true; }
@@ -9548,6 +9583,60 @@ static bool StairTurnTypeFromString (const GS::UniString& str, API_StairTurnType
     if (str == "Winder")         { type = APIST_WinderTurn;         return true; }
     if (str == "DividedLanding") { type = APIST_DividedLandingTurn; return true; }
     return false;
+}
+
+// The per-turn winder settings of a StairBaseLineVertex item (#3152). Every vertex starts from the
+// values Archicad derives when it fills vertexData itself; only the keys given replace them.
+struct StairVertexWinderSettings {
+    Int32                           winderStepNumBackward = 1;
+    Int32                           winderStepNumForward = 1;
+    API_StairWinderNumTypeID        numOfWindersType = APIWN_Min;
+    API_StairWinderID               winderType = APIWT_SIPTurn;
+    API_StairInnerWidthOffsetTypeID innerWidthOffsetType = APIIWO_Min;
+    API_StairDLWinderNumTypeID      dividedLandingNumOfWindersType = APIDWN_Optimal;
+    Int32                           dividedLandingFixedNumOfSteps = 2;
+};
+
+static GS::Optional<GS::UniString> GetStairVertexWinderSettings (const GS::ObjectState& vertex, StairVertexWinderSettings& settings)
+{
+    const char* countKeys[] = { "winderStepNumBackward", "winderStepNumForward", "dividedLandingFixedNumOfSteps" };
+    Int32* countValues[] = { &settings.winderStepNumBackward, &settings.winderStepNumForward, &settings.dividedLandingFixedNumOfSteps };
+    for (int k = 0; k < 3; ++k) {
+        if (vertex.Contains (countKeys[k])) {
+            Int32 value = 0;
+            if (!vertex.Get (countKeys[k], value) || value < 0) {
+                return GS::UniString::Printf ("Invalid %s in baseLineVertices: it must be a non-negative integer.", countKeys[k]);
+            }
+            *countValues[k] = value;
+        }
+    }
+
+    GS::UniString str;
+    if (vertex.Get ("numOfWindersType", str)) {
+        if      (str == "Minimum") { settings.numOfWindersType = APIWN_Min; }
+        else if (str == "Fixed")   { settings.numOfWindersType = APIWN_Fix; }
+        else { return GS::UniString ("Invalid numOfWindersType in baseLineVertices: it must be Minimum or Fixed."); }
+    }
+    if (vertex.Get ("winderType", str)) {
+        if      (str == "AuxiliaryWalkingLine") { settings.winderType = APIWT_DINTurn; }
+        else if (str == "TwoPoints")            { settings.winderType = APIWT_NZETurn; }
+        else if (str == "SinglePoint")          { settings.winderType = APIWT_SIPTurn; }
+        else if (str == "PrincipalLines")       { settings.winderType = APIWT_AGNTurn; }
+        else { return GS::UniString ("Invalid winderType in baseLineVertices: it must be AuxiliaryWalkingLine, TwoPoints, SinglePoint or PrincipalLines."); }
+    }
+    if (vertex.Get ("innerWidthOffsetType", str)) {
+        if      (str == "Minimum") { settings.innerWidthOffsetType = APIIWO_Min; }
+        else if (str == "Fixed")   { settings.innerWidthOffsetType = APIIWO_Fix; }
+        else { return GS::UniString ("Invalid innerWidthOffsetType in baseLineVertices: it must be Minimum or Fixed."); }
+    }
+    if (vertex.Get ("dividedLandingNumOfWindersType", str)) {
+        if      (str == "Maximum") { settings.dividedLandingNumOfWindersType = APIDWN_Max; }
+        else if (str == "Optimal") { settings.dividedLandingNumOfWindersType = APIDWN_Optimal; }
+        else if (str == "Fixed")   { settings.dividedLandingNumOfWindersType = APIDWN_Fix; }
+        else if (str == "Uniform") { settings.dividedLandingNumOfWindersType = APIDWN_Uniform; }
+        else { return GS::UniString ("Invalid dividedLandingNumOfWindersType in baseLineVertices: it must be Maximum, Optimal, Fixed or Uniform."); }
+    }
+    return {};
 }
 
 GS::Optional<GS::ObjectState> CreateStairsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const
@@ -9578,6 +9667,7 @@ GS::Optional<GS::ObjectState> CreateStairsCommand::SetTypeSpecificParameters (AP
         segmentTypes.Push (type);
     }
     GS::Array<API_StairTurnTypeID> turnTypes;
+    GS::Array<StairVertexWinderSettings> winderSettings;
     for (const GS::ObjectState& vertex : baseLineVertices) {
         GS::UniString turnType;
         API_StairTurnTypeID type = APIST_NoTurn;
@@ -9585,6 +9675,12 @@ GS::Optional<GS::ObjectState> CreateStairsCommand::SetTypeSpecificParameters (AP
             return CreateErrorResponse (APIERR_BADPARS, "Invalid turnType in baseLineVertices.");
         }
         turnTypes.Push (type);
+        StairVertexWinderSettings settings;
+        const GS::Optional<GS::UniString> winderError = GetStairVertexWinderSettings (vertex, settings);
+        if (winderError.HasValue ()) {
+            return CreateErrorResponse (APIERR_BADPARS, *winderError);
+        }
+        winderSettings.Push (settings);
     }
     if (hasEdges && baseLineEdges.GetSize () != baseLinePoints.GetSize () - 1) {
         return CreateErrorResponse (APIERR_BADPARS, "baseLineEdges must have one item per baseline edge (baseLinePoints.length - 1).");
@@ -9752,13 +9848,16 @@ GS::Optional<GS::ObjectState> CreateStairsCommand::SetTypeSpecificParameters (AP
             API_StairPolylineVertexData& vertex = memo.stairBaseLine.vertexData[i];
             vertex.type = APISP_BaseLine;
             vertex.geometryType = APISG_Vertex;
-            vertex.winderStepNumBackward = 1;
-            vertex.winderStepNumForward = 1;
-            vertex.innerWidthOffsetType = APIIWO_Min;
-            vertex.numOfWindersType = APIWN_Min;
-            vertex.dividedLandingNumOfWindersType = APIDWN_Optimal;
-            vertex.dividedLandingFixedNumOfSteps = 2;
-            vertex.winderType = APIWT_SIPTurn;
+            // The defaults of StairVertexWinderSettings, or the winder settings the item gives for
+            // this point (#3152).
+            const StairVertexWinderSettings winder = (i >= 1 && hasVertices) ? winderSettings[i - 1] : StairVertexWinderSettings ();
+            vertex.winderStepNumBackward = winder.winderStepNumBackward;
+            vertex.winderStepNumForward = winder.winderStepNumForward;
+            vertex.innerWidthOffsetType = winder.innerWidthOffsetType;
+            vertex.numOfWindersType = winder.numOfWindersType;
+            vertex.dividedLandingNumOfWindersType = winder.dividedLandingNumOfWindersType;
+            vertex.dividedLandingFixedNumOfSteps = winder.dividedLandingFixedNumOfSteps;
+            vertex.winderType = winder.winderType;
             if (i >= 1 && hasVertices) {
                 vertex.turnType = turnTypes[i - 1];
                 auto startOffset = GetOptionalDouble (baseLineVertices[i - 1], "minLandingStartEdgeOffset");

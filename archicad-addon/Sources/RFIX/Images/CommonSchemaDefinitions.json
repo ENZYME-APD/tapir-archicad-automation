@@ -37207,11 +37207,78 @@
             "minLandingEndEdgeOffset": {
                 "type": "number",
                 "description": "Optional, 0 by default. The minimal trail edge offset of a landing turn: makes the landing longer after the turn. Archicad calculates the actual offset, at least this much (GetDetailsOfElements returns it as landingEndEdgeOffset)."
+            },
+            "winderStepNumBackward": {
+                "type": "integer",
+                "description": "Optional, 1 by default. The number of winder steps before a Winder turn (Number of Winder Steps backward).",
+                "minimum": 0
+            },
+            "winderStepNumForward": {
+                "type": "integer",
+                "description": "Optional, 1 by default. The number of winder steps after a Winder turn (Number of Winder Steps forward).",
+                "minimum": 0
+            },
+            "numOfWindersType": {
+                "$ref": "#/StairWinderNumType",
+                "description": "Optional, Minimum by default. Whether the number of winders of a Winder turn is the minimum Archicad needs or fixed at winderStepNumBackward and winderStepNumForward."
+            },
+            "winderType": {
+                "$ref": "#/StairWinderType",
+                "description": "Optional, SinglePoint by default. How the winders of a Winder turn are laid out."
+            },
+            "innerWidthOffsetType": {
+                "$ref": "#/StairInnerWidthOffsetType",
+                "description": "Optional, Minimum by default. The type of the riser offsets from the inner corner of a Winder turn: minimum or fixed."
+            },
+            "dividedLandingNumOfWindersType": {
+                "$ref": "#/StairDividedLandingWinderNumType",
+                "description": "Optional, Optimal by default. The winder division method of a DividedLanding turn. Fixed takes dividedLandingFixedNumOfSteps."
+            },
+            "dividedLandingFixedNumOfSteps": {
+                "type": "integer",
+                "description": "Optional, 2 by default. The number of steps on a DividedLanding turn when dividedLandingNumOfWindersType is Fixed (Fixed Number of Goings).",
+                "minimum": 0
             }
         },
         "additionalProperties": false,
         "required": [
             "turnType"
+        ]
+    },
+    "StairWinderNumType": {
+        "type": "string",
+        "description": "The Number of Winders of a winder turn: Minimum (APIWN_Min) or Fixed (APIWN_Fix).",
+        "enum": [
+            "Minimum",
+            "Fixed"
+        ]
+    },
+    "StairWinderType": {
+        "type": "string",
+        "description": "The type of the winders of a winder turn: AuxiliaryWalkingLine (APIWT_DINTurn), TwoPoints (APIWT_NZETurn), SinglePoint (APIWT_SIPTurn) or PrincipalLines (APIWT_AGNTurn).",
+        "enum": [
+            "AuxiliaryWalkingLine",
+            "TwoPoints",
+            "SinglePoint",
+            "PrincipalLines"
+        ]
+    },
+    "StairInnerWidthOffsetType": {
+        "type": "string",
+        "description": "The Riser Offsets from Corner of a winder turn: Minimum (APIIWO_Min) or Fixed (APIIWO_Fix).",
+        "enum": [
+            "Minimum",
+            "Fixed"
+        ]
+    },
+    "StairDividedLandingWinderNumType": {
+        "type": "string",
+        "description": "The winder division method of a divided landing turn: Maximum (APIDWN_Max), Optimal (APIDWN_Optimal), Fixed number of goings (APIDWN_Fix) or Uniform (APIDWN_Uniform).",
+        "enum": [
+            "Maximum",
+            "Optimal",
+            "Fixed",
+            "Uniform"
         ]
     },
     "RecreateNotCarriedOver": {
@@ -37314,6 +37381,30 @@
             "minLandingEndEdgeOffset": {
                 "type": "number",
                 "description": "The minimal trail edge offset."
+            },
+            "winderStepNumBackward": {
+                "type": "integer",
+                "description": "The number of winder steps before the turn. Used by a Winder turn."
+            },
+            "winderStepNumForward": {
+                "type": "integer",
+                "description": "The number of winder steps after the turn. Used by a Winder turn."
+            },
+            "numOfWindersType": {
+                "$ref": "#/StairWinderNumType"
+            },
+            "winderType": {
+                "$ref": "#/StairWinderType"
+            },
+            "innerWidthOffsetType": {
+                "$ref": "#/StairInnerWidthOffsetType"
+            },
+            "dividedLandingNumOfWindersType": {
+                "$ref": "#/StairDividedLandingWinderNumType"
+            },
+            "dividedLandingFixedNumOfSteps": {
+                "type": "integer",
+                "description": "The number of steps on a DividedLanding turn whose division method is Fixed."
             }
         },
         "additionalProperties": false,

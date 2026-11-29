@@ -1148,6 +1148,36 @@ static void AddStairStructures (const API_StairType& stair, GS::ObjectState& os)
     }
 }
 
+// The enum winder settings of a baseline vertex, in the names of the StairWinderNumType,
+// StairWinderType, StairInnerWidthOffsetType and StairDividedLandingWinderNumType definitions.
+static void AddStairVertexWinderEnums (const API_StairPolylineVertexData& vertex, GS::ObjectState& os)
+{
+    switch (vertex.numOfWindersType) {
+        case APIWN_Min: os.Add ("numOfWindersType", "Minimum"); break;
+        case APIWN_Fix: os.Add ("numOfWindersType", "Fixed");   break;
+        default: break;
+    }
+    switch (vertex.winderType) {
+        case APIWT_DINTurn: os.Add ("winderType", "AuxiliaryWalkingLine"); break;
+        case APIWT_NZETurn: os.Add ("winderType", "TwoPoints");            break;
+        case APIWT_SIPTurn: os.Add ("winderType", "SinglePoint");          break;
+        case APIWT_AGNTurn: os.Add ("winderType", "PrincipalLines");       break;
+        default: break;
+    }
+    switch (vertex.innerWidthOffsetType) {
+        case APIIWO_Min: os.Add ("innerWidthOffsetType", "Minimum"); break;
+        case APIIWO_Fix: os.Add ("innerWidthOffsetType", "Fixed");   break;
+        default: break;
+    }
+    switch (vertex.dividedLandingNumOfWindersType) {
+        case APIDWN_Max:     os.Add ("dividedLandingNumOfWindersType", "Maximum"); break;
+        case APIDWN_Optimal: os.Add ("dividedLandingNumOfWindersType", "Optimal"); break;
+        case APIDWN_Fix:     os.Add ("dividedLandingNumOfWindersType", "Fixed");   break;
+        case APIDWN_Uniform: os.Add ("dividedLandingNumOfWindersType", "Uniform"); break;
+        default: break;
+    }
+}
+
 // The segment type of each baseline edge and the turn of each baseline vertex (memo
 // stairBaseLine.edgeData and vertexData, plain pointers). The DevKit does not state their size;
 // on Archicad 29 both hold nPoints + 1 entries with slot 0 unused, like the coords (#1628): entry i
@@ -1167,12 +1197,19 @@ static void AddStairBaseLineSegmentsFromMemo (const API_StairPolylineData& baseL
         const auto& vertices = os.AddList<GS::ObjectState> ("baseLineVertices");
         for (GSIndex i = 1; i <= nPoints && i < nVertexData; ++i) {
             const API_StairPolylineVertexData& vertex = baseLine.vertexData[i];
-            vertices (GS::ObjectState (
+            GS::ObjectState vertexOs (
                 "turnType", StairTurnTypeToString (vertex.turnType),
                 "landingStartEdgeOffset", vertex.currLandingStartEdgeOffset,
                 "landingEndEdgeOffset", vertex.currLandingEndEdgeOffset,
                 "minLandingStartEdgeOffset", vertex.minLandingStartEdgeOffset,
-                "minLandingEndEdgeOffset", vertex.minLandingEndEdgeOffset));
+                "minLandingEndEdgeOffset", vertex.minLandingEndEdgeOffset);
+            // The per-turn winder settings (#3152), which CreateStairs takes in the same names. An
+            // enum value this add-on does not know is left out.
+            vertexOs.Add ("winderStepNumBackward", static_cast<Int32> (vertex.winderStepNumBackward));
+            vertexOs.Add ("winderStepNumForward", static_cast<Int32> (vertex.winderStepNumForward));
+            AddStairVertexWinderEnums (vertex, vertexOs);
+            vertexOs.Add ("dividedLandingFixedNumOfSteps", static_cast<Int32> (vertex.dividedLandingFixedNumOfSteps));
+            vertices (vertexOs);
         }
     }
 }
