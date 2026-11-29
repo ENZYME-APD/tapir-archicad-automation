@@ -1,0 +1,101 @@
+{
+  "title": "CreateRailings, CreateRailingsFromPolyline and CreateCurtainWalls give the new element the renovation status of its templateElementId (#3146)",
+  "minTapir": "2.0.1",
+  "steps": [
+    {
+      "id": "template railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 760.0, "y": 760.0 }, { "x": 764.0, "y": 760.0 } ], "floorIndex": 0 }
+        ]
+      },
+      "save": { "t": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "template railing created" } ]
+    },
+    {
+      "id": "template curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          { "coordinates": [ { "x": 760.0, "y": 780.0 }, { "x": 766.0, "y": 780.0 } ], "zCoordinate": 0.0, "floorIndex": 0, "height": 3.0 }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "template curtain wall created" } ]
+    },
+    {
+      "id": "make both templates To Be Demolished",
+      "command": "SetCategoryValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementCategoryValues": [
+          { "elementId": { "guid": "${t}" }, "type": "RenovationStatus", "categoryValueId": { "guid": "57E66097-9C38-8012-D9C7-0CA01AA5EB1E" } },
+          { "elementId": { "guid": "${cw}" }, "type": "RenovationStatus", "categoryValueId": { "guid": "57E66097-9C38-8012-D9C7-0CA01AA5EB1E" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "railing template To Be Demolished" },
+        { "path": "executionResults[1].success", "eq": true, "name": "curtain wall template To Be Demolished" }
+      ]
+    },
+    {
+      "id": "a railing from the template",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 760.0, "y": 765.0 }, { "x": 764.0, "y": 765.0 } ], "templateElementId": { "guid": "${t}" } }
+        ]
+      },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created from the template" } ]
+    },
+    {
+      "id": "a railing from the template along a 3D polyline",
+      "command": "CreateRailingsFromPolyline",
+      "params": {
+        "railingsData": [
+          {
+            "polylineCoordinates": [ { "x": 760.0, "y": 770.0, "z": 0.0 }, { "x": 764.0, "y": 770.0, "z": 0.5 } ],
+            "templateElementId": { "guid": "${t}" }
+          }
+        ]
+      },
+      "save": { "p": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "polyline railing created from the template" } ]
+    },
+    {
+      "id": "a curtain wall from the template",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          { "coordinates": [ { "x": 760.0, "y": 790.0 }, { "x": 766.0, "y": 790.0 } ], "templateElementId": { "guid": "${cw}" } }
+        ]
+      },
+      "save": { "c": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created from the template" } ]
+    },
+    {
+      "id": "read the renovation status of the templates and the new elements",
+      "command": "GetCategoryValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${t}" } },
+          { "elementId": { "guid": "${r}" } },
+          { "elementId": { "guid": "${p}" } },
+          { "elementId": { "guid": "${cw}" } },
+          { "elementId": { "guid": "${c}" } }
+        ],
+        "categories": [ "RenovationStatus" ]
+      },
+      "expect": [
+        { "path": "categoryValuesOfElements[0].categoryValues[0].categoryValueId.guid", "eq": "57E66097-9C38-8012-D9C7-0CA01AA5EB1E", "name": "the railing template is To Be Demolished" },
+        { "path": "categoryValuesOfElements[1].categoryValues[0].categoryValueId.guid", "eq": "57E66097-9C38-8012-D9C7-0CA01AA5EB1E", "name": "CreateRailings takes the template's renovation status" },
+        { "path": "categoryValuesOfElements[2].categoryValues[0].categoryValueId.guid", "eq": "57E66097-9C38-8012-D9C7-0CA01AA5EB1E", "name": "CreateRailingsFromPolyline takes the template's renovation status" },
+        { "path": "categoryValuesOfElements[3].categoryValues[0].categoryValueId.guid", "eq": "57E66097-9C38-8012-D9C7-0CA01AA5EB1E", "name": "the curtain wall template is To Be Demolished" },
+        { "path": "categoryValuesOfElements[4].categoryValues[0].categoryValueId.guid", "eq": "57E66097-9C38-8012-D9C7-0CA01AA5EB1E", "name": "CreateCurtainWalls takes the template's renovation status" }
+      ]
+    }
+  ]
+}
