@@ -25187,6 +25187,21 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
         return CreateErrorResponse (APIERR_BADPARS, error.Get ());
     }
 
+    // A section line is a floor plan element: from any other window ACAPI_Element_CreateExt failed
+    // with APIERR_BADDATABASE. So the floor plan is made the current database (not the visible
+    // window) for the create, as for CreateWindows; the previous one is restored on every exit path.
+    API_DatabaseInfo previousDatabase = {};
+    bool databaseSwitched = false;
+    const GSErrCode databaseErr = SwitchCurrentDatabaseToFloorPlan (previousDatabase, databaseSwitched);
+    const GS::OnExit restoreDatabase ([&]() {
+        if (databaseSwitched) {
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        }
+    });
+    if (databaseErr != NoError) {
+        return CreateErrorResponse (databaseErr, "Failed to activate the floor plan database, which is needed to create a section. Activate the floor plan in Archicad and run the command again.");
+    }
+
     return ExecuteCreateWithElements ("Create Sections", [&](GS::Array<GS::ObjectState>& elements) {
         for (const auto& data : sectionsData) {
             API_Element element = {};
