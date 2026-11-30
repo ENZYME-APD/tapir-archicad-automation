@@ -162,8 +162,6 @@ GSErrCode GetNavigatorItemOfGuid (const API_Guid& guid, API_NavigatorItem& item)
     return ACAPI_Navigator_GetNavigatorItem (&itemGuid, &item);
 }
 
-// Frees what ACAPI_Navigator_GetNavigatorView allocates for a view with
-// custom settings (as the DevKit's Navigator_Test example does).
 void FreeNavigatorView (API_NavigatorView& navigatorView)
 {
     if (navigatorView.modelViewOpt != nullptr) {
@@ -367,11 +365,6 @@ bool   IsSame2DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2)
     return IsSame2DCoordinate (Get2DCoordinateFromObjectState (o1), Get2DCoordinateFromObjectState (o2));
 }
 
-bool   IsSame3DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2)
-{
-    return IsSame3DCoordinate (Get3DCoordinateFromObjectState (o1), Get3DCoordinateFromObjectState (o2));
-}
-
 API_Coord Get2DCoordinateFromObjectState (const GS::ObjectState& objectState)
 {
     API_Coord coordinate = {};
@@ -452,7 +445,10 @@ std::vector<PolygonData> GetPolygonsFromMemoCoords (const API_ElementMemo& memo,
                 break;
             }
         }
-        polygons[iPoly].arcs.push_back (arc);
+        // An arc that lies in no single contour would be written past the last polygon.
+        if (iPoly < nPolys) {
+            polygons[iPoly].arcs.push_back (arc);
+        }
     }
 
     return polygons;
@@ -1034,14 +1030,16 @@ bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& outlineCoordinates
 
     // Each contour: N unique coords -> N+1 stored coords (with closing duplicate).
     Int32 totalCoords = (Int32) coordinates.GetSize () + 1;
-    Int32 totalArcs = (Int32) arcs.GetSize ();
+    // Counted as GetPolyArcs reads them, which skips an arc without begIndex, endIndex or arcAngle,
+    // so nArcs matches the arcs written below.
+    Int32 totalArcs = (Int32) GetPolyArcs (arcs, 0).GetSize ();
     GS::Array<GS::Array<GS::ObjectState>> holeCoordsList;
     GS::Array<GS::Array<GS::ObjectState>> holeArcsList;
     for (const GS::ObjectState& hole : holes) {
         GS::Array<GS::ObjectState> holeCoords, holeArcs;
         if (GetHoleGeometry (hole, holeCoords, holeArcs) && holeCoords.GetSize () >= 3) {
             totalCoords += (Int32) holeCoords.GetSize () + 1;
-            totalArcs += (Int32) holeArcs.GetSize ();
+            totalArcs += (Int32) GetPolyArcs (holeArcs, 0).GetSize ();
             holeCoordsList.Push (holeCoords);
             holeArcsList.Push (holeArcs);
         }
@@ -1052,7 +1050,7 @@ bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& outlineCoordinates
     memo.pends     = reinterpret_cast<Int32**>       (BMAllocateHandle ((nSubPolys + 1) * sizeof (Int32), ALLOCATE_CLEAR, 0));
     memo.parcs     = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (totalArcs * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
     memo.vertexIDs = reinterpret_cast<UInt32**>      (BMAllocateHandle ((totalCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
-    if (memo.coords == nullptr || memo.pends == nullptr || memo.vertexIDs == nullptr) {
+    if (memo.coords == nullptr || memo.pends == nullptr || memo.vertexIDs == nullptr || (totalArcs > 0 && memo.parcs == nullptr)) {
         return false;
     }
 
@@ -2064,11 +2062,7 @@ GSErrCode ExecuteActionForEachDatabase (
         }
     }
 
-    err = ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
-    if (err != NoError) {
-        return err;
-    }
-    return NoError;
+    return ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
 }
 
 GS::ObjectState ExecuteForEachIdInList (
@@ -2086,7 +2080,9 @@ GS::ObjectState ExecuteForEachIdInList (
     AddDryRunField (response, dryRun);
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
+    bool itemsVisited = false;
     const auto forEachItem = [&] () -> GSErrCode {
+        itemsVisited = true;
         for (const GS::ObjectState& item : items) {
             const GS::ObjectState* id = item.Get (idFieldName);
             if (id == nullptr) {
@@ -2105,7 +2101,12 @@ GS::ObjectState ExecuteForEachIdInList (
     if (dryRun) {
         forEachItem ();
     } else {
-        ACAPI_CallUndoableCommand (undoName, forEachItem);
+        const GSErrCode err = ACAPI_CallUndoableCommand (undoName, forEachItem);
+        if (err != NoError && !itemsVisited) {
+            // Archicad did not start the undoable command, so no item was handled: an empty
+            // executionResults list would read as if nothing had been asked.
+            return CreateErrorResponse (err, "Archicad did not start the undoable command, so nothing was changed.");
+        }
     }
 
     return response;
