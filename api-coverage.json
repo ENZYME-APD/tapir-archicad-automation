@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-30 12:24 UTC",
+ "generatedAt": "2026-11-30 14:32 UTC",
  "versions": [
   25,
   26,
@@ -4043,7 +4043,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3208,
+     "title": "CreateRailings and RecreateRailings: answer an error for a railing Archicad did not keep"
+    }
+   ],
    "issues": [
     {
      "number": 3187,
@@ -5794,6 +5799,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3207,
+     "title": "ModifyColumns: fail when Archicad does not keep the segment lengths written"
+    },
+    {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
     },
@@ -6785,6 +6794,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3207,
+     "title": "ModifyColumns: fail when Archicad does not keep the segment lengths written"
+    },
+    {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
     },
@@ -7031,6 +7044,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3208,
+     "title": "CreateRailings and RecreateRailings: answer an error for a railing Archicad did not keep"
+    },
+    {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
     },
@@ -7116,6 +7133,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3208,
+     "title": "CreateRailings and RecreateRailings: answer an error for a railing Archicad did not keep"
+    },
     {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
@@ -7317,6 +7338,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3208,
+     "title": "CreateRailings and RecreateRailings: answer an error for a railing Archicad did not keep"
+    },
+    {
+     "number": 3207,
+     "title": "ModifyColumns: fail when Archicad does not keep the segment lengths written"
+    },
     {
      "number": 3201,
      "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp, ApplyCoordinateSystem3D to RecreateZones"
@@ -7882,6 +7911,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3207,
+     "title": "ModifyColumns: fail when Archicad does not keep the segment lengths written"
+    },
     {
      "number": 3200,
      "title": "Audit of #2313, slice 8/12: ExtendedElementCommands.cpp ModifyCurtainWallPanel to SetInteriorElevationsDetails"
@@ -37349,6 +37382,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3208,
+     "title": "CreateRailings and RecreateRailings: answer an error for a railing Archicad did not keep"
+    },
     {
      "number": 3201,
      "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp, ApplyCoordinateSystem3D to RecreateZones"
