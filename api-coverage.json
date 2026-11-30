@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-30 07:16 UTC",
+ "generatedAt": "2026-11-30 09:13 UTC",
  "versions": [
   25,
   26,
@@ -3617,7 +3617,16 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3197,
+     "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
+    },
+    {
+     "number": 3195,
+     "title": "Audit of #2313, slice 11/12: ElementCreationCommands.cpp from ModifyLabels to the end"
+    }
+   ],
    "issues": []
   },
   {
@@ -3686,7 +3695,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3197,
+     "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
+    }
+   ],
    "issues": []
   },
   {
@@ -4034,7 +4048,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3198,
+     "title": "Audit slice 12/12: CommandBase and SchemaDefinitions"
+    }
+   ],
    "issues": [
     {
      "number": 3189,
@@ -4812,6 +4831,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3198,
+     "title": "Audit slice 12/12: CommandBase and SchemaDefinitions"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -5706,7 +5729,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3192,
+     "title": "Audit of #2313, slice 4/12: ExtendedElementCommands.cpp lines 1–5336"
+    }
+   ],
    "issues": []
   },
   {
@@ -5812,6 +5840,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3194,
+     "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
+    },
     {
      "number": 3172,
      "title": "CreateAssociativeDimensions: vertexIndex witness points for slab/zone/polyline vertices, error on unattached polyline edges"
@@ -7357,6 +7389,18 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3201,
+     "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp, ApplyCoordinateSystem3D to RecreateZones"
+    },
+    {
+     "number": 3194,
+     "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
+    },
+    {
+     "number": 3191,
+     "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
+    },
+    {
      "number": 2797,
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
     },
@@ -7859,6 +7903,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3191,
+     "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -7905,6 +7953,22 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3200,
+     "title": "Audit of #2313, slice 8/12: ExtendedElementCommands.cpp ModifyCurtainWallPanel to SetInteriorElevationsDetails"
+    },
+    {
+     "number": 3197,
+     "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
+    },
+    {
+     "number": 3194,
+     "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
+    },
+    {
+     "number": 3191,
+     "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
+    },
     {
      "number": 3172,
      "title": "CreateAssociativeDimensions: vertexIndex witness points for slab/zone/polyline vertices, error on unattached polyline edges"
@@ -25246,6 +25310,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3201,
+     "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp, ApplyCoordinateSystem3D to RecreateZones"
+    },
+    {
+     "number": 3196,
+     "title": "Audit slice 9 of #2313: ModifyRailings part lookups, ModifyDetailMarkers elementId guard"
+    },
+    {
      "number": 3172,
      "title": "CreateAssociativeDimensions: vertexIndex witness points for slab/zone/polyline vertices, error on unattached polyline edges"
     },
@@ -25379,7 +25451,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3191,
+     "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
+    }
+   ],
    "issues": []
   },
   {
@@ -30884,6 +30961,26 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3201,
+     "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp, ApplyCoordinateSystem3D to RecreateZones"
+    },
+    {
+     "number": 3199,
+     "title": "Audit of #2313, slice 3/12: ElementCommands.cpp ScaleElements to the end"
+    },
+    {
+     "number": 3196,
+     "title": "Audit slice 9 of #2313: ModifyRailings part lookups, ModifyDetailMarkers elementId guard"
+    },
+    {
+     "number": 3194,
+     "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
+    },
+    {
+     "number": 3192,
+     "title": "Audit of #2313, slice 4/12: ExtendedElementCommands.cpp lines 1–5336"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -37339,6 +37436,18 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3201,
+     "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp, ApplyCoordinateSystem3D to RecreateZones"
+    },
+    {
+     "number": 3197,
+     "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
+    },
+    {
+     "number": 3196,
+     "title": "Audit slice 9 of #2313: ModifyRailings part lookups, ModifyDetailMarkers elementId guard"
+    },
     {
      "number": 3172,
      "title": "CreateAssociativeDimensions: vertexIndex witness points for slab/zone/polyline vertices, error on unattached polyline edges"
@@ -43996,6 +44105,26 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3201,
+     "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp, ApplyCoordinateSystem3D to RecreateZones"
+    },
+    {
+     "number": 3199,
+     "title": "Audit of #2313, slice 3/12: ElementCommands.cpp ScaleElements to the end"
+    },
+    {
+     "number": 3196,
+     "title": "Audit slice 9 of #2313: ModifyRailings part lookups, ModifyDetailMarkers elementId guard"
+    },
+    {
+     "number": 3194,
+     "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
+    },
+    {
+     "number": 3192,
+     "title": "Audit of #2313, slice 4/12: ExtendedElementCommands.cpp lines 1–5336"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     },
@@ -47120,6 +47249,26 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3201,
+     "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp, ApplyCoordinateSystem3D to RecreateZones"
+    },
+    {
+     "number": 3199,
+     "title": "Audit of #2313, slice 3/12: ElementCommands.cpp ScaleElements to the end"
+    },
+    {
+     "number": 3196,
+     "title": "Audit slice 9 of #2313: ModifyRailings part lookups, ModifyDetailMarkers elementId guard"
+    },
+    {
+     "number": 3194,
+     "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
+    },
+    {
+     "number": 3192,
+     "title": "Audit of #2313, slice 4/12: ExtendedElementCommands.cpp lines 1–5336"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     },
@@ -48519,7 +48668,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3191,
+     "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
+    }
+   ],
    "issues": []
   },
   {
@@ -53242,7 +53396,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3191,
+     "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
+    }
+   ],
    "issues": []
   },
   {
@@ -53277,7 +53436,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3191,
+     "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
+    }
+   ],
    "issues": []
   },
   {
