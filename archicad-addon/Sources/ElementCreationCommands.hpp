@@ -235,6 +235,9 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+    // Gives a railing made from templateElementId the template's renovation status and renovation filter,
+    // which ACAPI_Element_Create does not take from the header of a railing (#3146).
+    virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
 };
 
 // Railings along a 3D reference polyline with arc segments. Derived from CreateRailingsCommand for its
