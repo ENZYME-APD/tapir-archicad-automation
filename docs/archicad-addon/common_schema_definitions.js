@@ -277,8 +277,8 @@ var gSchemaDefinitions = {
                 "$ref": "#/MEPConnectionStyle"
             },
             "rigidSegments": {
-                "$ref": "#/Elements",
-                "description": "The rigid segments (the straight duct, pipe or cable carrier pieces) of the routing segment."
+                "$ref": "#/MEPRouteParts",
+                "description": "The rigid segments (the straight duct, pipe or cable carrier pieces) of the routing segment, with where their drawn ends are."
             }
         },
         "additionalProperties": false,
@@ -288,6 +288,34 @@ var gSchemaDefinitions = {
             "crossSectionHeight",
             "crossSectionShape"
         ]
+    },
+    "MEPRoutePart": {
+        "type": "object",
+        "description": "A rigid segment, elbow or transition of an MEP route, with the centres of its two drawn ends: the positions of its two ports (as GetMEPPorts gives them), ordered along the route. They show where the part is drawn, which can differ from the route's polyline.",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "beginPosition": {
+                "$ref": "#/Coordinate3D",
+                "description": "The centre of the end towards the start of the route. Not present when the part does not have two ports."
+            },
+            "endPosition": {
+                "$ref": "#/Coordinate3D",
+                "description": "The centre of the end towards the end of the route. Not present when the part does not have two ports."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
+    },
+    "MEPRouteParts": {
+        "type": "array",
+        "description": "Rigid segments, elbows or transitions of an MEP route, each with where its drawn ends are.",
+        "items": {
+            "$ref": "#/MEPRoutePart"
+        }
     },
     "MEPRoutingNodeDetails": {
         "type": "object",
@@ -315,12 +343,12 @@ var gSchemaDefinitions = {
                 "$ref": "#/MEPPreferredTransitionPlacement"
             },
             "elbows": {
-                "$ref": "#/Elements",
-                "description": "The elbows (bends in Archicad 28) at this node."
+                "$ref": "#/MEPRouteParts",
+                "description": "The elbows (bends in Archicad 28) at this node, with where their drawn ends are."
             },
             "transitions": {
-                "$ref": "#/Elements",
-                "description": "The transitions at this node."
+                "$ref": "#/MEPRouteParts",
+                "description": "The transitions at this node, with where their drawn ends are."
             }
         },
         "additionalProperties": false,
@@ -551,36 +579,7 @@ var gSchemaDefinitions = {
         "type": "array",
         "description": "The geometry of a polyline MEP flexible segment: its line and spline parts in order, which alternate and connect at their ends. Available from Archicad 28.",
         "items": {
-            "type": "object",
-            "properties": {
-                "type": {
-                    "type": "string",
-                    "description": "A straight line from 'begin' to 'end', or a spline through 'controlPoints'.",
-                    "enum": [
-                        "Line",
-                        "Spline"
-                    ]
-                },
-                "begin": {
-                    "$ref": "#/Coordinate3D",
-                    "description": "The beginning of a line part."
-                },
-                "end": {
-                    "$ref": "#/Coordinate3D",
-                    "description": "The end of a line part."
-                },
-                "controlPoints": {
-                    "type": "array",
-                    "description": "The control points of a spline part.",
-                    "items": {
-                        "$ref": "#/Coordinate3D"
-                    }
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "type"
-            ]
+            "$ref": "#/MEPFlexibleSegmentPolylinePart"
         },
         "minItems": 1
     },
@@ -767,6 +766,795 @@ var gSchemaDefinitions = {
         "items": {
             "$ref": "#/AttributeIdOrError"
         }
+    },
+    "FavoriteProperty": {
+        "type": "object",
+        "properties": {
+            "propertyId": {
+                "$ref": "#/PropertyId"
+            },
+            "propertyName": {
+                "type": "string"
+            },
+            "status": {
+                "$ref": "#/FavoritePropertyStatus"
+            },
+            "isDefault": {
+                "type": "boolean",
+                "description": "True if the value is the default value of the property."
+            },
+            "propertyValue": {
+                "$ref": "#/PropertyValue"
+            },
+            "error": {
+                "$ref": "#/Error"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "propertyId",
+            "propertyName",
+            "status",
+            "isDefault"
+        ]
+    },
+    "FavoritePropertyStatus": {
+        "type": "string",
+        "enum": [
+            "HasValue",
+            "NotEvaluated",
+            "NotAvailable"
+        ],
+        "description": "The evaluation status of the value. propertyValue is only present for HasValue."
+    },
+    "FavoriteCategoryValue": {
+        "type": "object",
+        "properties": {
+            "categoryId": {
+                "$ref": "#/GuidId"
+            },
+            "categoryName": {
+                "type": "string"
+            },
+            "categoryValueId": {
+                "$ref": "#/GuidId"
+            },
+            "categoryValueName": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "categoryId",
+            "categoryName",
+            "categoryValueId",
+            "categoryValueName"
+        ]
+    },
+    "PenTarget": {
+        "type": "string",
+        "description": "Which active Pen Table to change: the one in effect for the model views (the default) or the one in effect for the layouts. The two can be the same Pen Table.",
+        "enum": [
+            "model",
+            "layout"
+        ]
+    },
+    "PickableAttributeType": {
+        "type": "string",
+        "description": "The type of the attributes whose folders the picker lists. Fill and Line need Archicad 27 or newer.",
+        "enum": [
+            "Layer",
+            "BuildingMaterial",
+            "Composite",
+            "Profile",
+            "Surface",
+            "Fill",
+            "Line"
+        ]
+    },
+    "AttributeUsageType": {
+        "type": "string",
+        "enum": [
+            "layer",
+            "fill",
+            "surface",
+            "buildingMaterial",
+            "composite",
+            "profile",
+            "lineType",
+            "penTable",
+            "zoneCategory"
+        ]
+    },
+    "AttributeReplacementResult": {
+        "type": "object",
+        "properties": {
+            "attributeId": {
+                "$ref": "#/AttributeId",
+                "description": "The deleted attribute (with dryRun, the attribute that would be deleted)."
+            },
+            "replacementAttributeId": {
+                "$ref": "#/AttributeId",
+                "description": "The attribute that took its place."
+            },
+            "wouldDelete": {
+                "type": "boolean",
+                "enum": [
+                    true
+                ],
+                "description": "Only on a dry run: the attribute and its replacement passed the checks, and a real run would delete the attribute and rewrite the references listed here to the replacement."
+            },
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "The elements that referred to the deleted attribute, in the floor plan and in every section, elevation, interior elevation, detail, worksheet, 3D document, layout and master layout: in their own fields, their library part parameters or their memo data (column and beam segments, side surfaces, roof levels, morph faces, cutting planes). They refer to the replacement now, unless dryRun is true."
+            },
+            "hotlinkElements": {
+                "$ref": "#/Elements",
+                "description": "Elements from hotlinked modules that refer to the deleted attribute. They cannot be changed; replace the attribute in their module file."
+            },
+            "toolDefaults": {
+                "type": "array",
+                "description": "The element types whose tool default referred to the deleted attribute. Rewritten unless dryRun is true.",
+                "items": {
+                    "$ref": "#/ElementType"
+                }
+            },
+            "favorites": {
+                "type": "array",
+                "description": "The names of the Favorites that referred to the deleted attribute. Rewritten unless dryRun is true.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "attributes": {
+                "type": "array",
+                "description": "The other attributes that referred to the deleted attribute: composites (skins and separators), building materials (cut fill, cut surface), surfaces (hatching fill), MEP systems (fill) and profiles (skins and edges). Rewritten unless dryRun is true.",
+                "items": {
+                    "$ref": "#/AffectedAttribute"
+                }
+            },
+            "overrideRules": {
+                "type": "array",
+                "description": "The names of the graphic override rules that referred to the deleted attribute. Rewritten unless dryRun is true.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "layersShown": {
+                "type": "array",
+                "description": "The hidden or locked layers of the elements that were shown and unlocked for the change and put back afterwards. Not present with dryRun, nor for Layer.",
+                "items": {
+                    "$ref": "#/AttributeIdArrayItem"
+                }
+            },
+            "viewsToRebuild": {
+                "$ref": "#/Databases",
+                "description": "Only for Layer: the sections, elevations, interior elevations and 3D documents that show elements of the deleted layer. The model elements they show are deleted with the layer and come back on the replacement layer when the view is rebuilt: Archicad does that when the view is opened, unless it is set to be rebuilt manually. To rebuild one at once, call ChangeWindow with its databaseId and then RebuildCurrentDatabase."
+            },
+            "warnings": {
+                "type": "array",
+                "description": "What still refers to the deleted attribute: elements from hotlinked modules, a tool default, Favorite, attribute or rule that could not be written. What could not be rewritten to the replacement keeps a copy of the deleted attribute, whose attribute id the last warning names. For Layer: a tool default or Favorite that is still on the deleted layer.",
+                "items": {
+                    "type": "string"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeId",
+            "replacementAttributeId",
+            "elements",
+            "hotlinkElements",
+            "toolDefaults",
+            "favorites",
+            "attributes",
+            "overrideRules"
+        ],
+        "description": "The result of replacing one attribute and its references."
+    },
+    "AffectedAttribute": {
+        "type": "object",
+        "properties": {
+            "attributeType": {
+                "type": "string"
+            },
+            "attributeId": {
+                "$ref": "#/AttributeId"
+            },
+            "name": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeType",
+            "attributeId",
+            "name"
+        ],
+        "description": "An attribute affected by an attribute replacement."
+    },
+    "AttributeReindexResult": {
+        "type": "object",
+        "properties": {
+            "attributeId": {
+                "$ref": "#/AttributeId",
+                "description": "The attribute at its new index. Archicad cannot renumber an attribute in place, so this is a new attribute with a new id; with dryRun it is the attribute's current id."
+            },
+            "oldIndex": {
+                "type": "integer"
+            },
+            "newIndex": {
+                "type": "integer"
+            },
+            "placeholders": {
+                "type": "integer",
+                "description": "The number of temporary attributes needed for the free indices below newIndex."
+            },
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "The elements that refer to the attribute, in the floor plan and in every section, elevation, interior elevation, detail, worksheet, 3D document, layout and master layout: in their own fields, their library part parameters or their memo data (side surfaces, roof levels, morph faces, cutting planes). Rewritten to the new index unless dryRun is true."
+            },
+            "hotlinkElements": {
+                "$ref": "#/Elements",
+                "description": "Elements from hotlinked modules that refer to the attribute. They cannot be changed and keep the old index until their module file is reindexed."
+            },
+            "toolDefaults": {
+                "type": "array",
+                "description": "The element types whose tool default refers to the attribute. Rewritten unless dryRun is true.",
+                "items": {
+                    "$ref": "#/ElementType"
+                }
+            },
+            "favorites": {
+                "type": "array",
+                "description": "The names of the Favorites that refer to the attribute. Rewritten unless dryRun is true.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "attributes": {
+                "type": "array",
+                "description": "The other attributes that refer to the attribute: composites (skins and separators), building materials (cut fill, cut surface), surfaces (hatching fill), MEP systems (fill) and profiles (skins and edges). Rewritten unless dryRun is true.",
+                "items": {
+                    "$ref": "#/AffectedAttribute"
+                }
+            },
+            "overrideRules": {
+                "type": "array",
+                "description": "The names of the graphic override rules that refer to the attribute. Rewritten unless dryRun is true.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "layersShown": {
+                "type": "array",
+                "description": "The hidden or locked layers of the elements that were shown and unlocked for the move and put back afterwards. Not present with dryRun.",
+                "items": {
+                    "$ref": "#/AttributeIdArrayItem"
+                }
+            },
+            "warnings": {
+                "type": "array",
+                "description": "What keeps the old index or did not work after the attribute was moved: elements from hotlinked modules, a tool default, Favorite, attribute or rule that could not be written, the name or the attribute folder.",
+                "items": {
+                    "type": "string"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeId",
+            "oldIndex",
+            "newIndex",
+            "placeholders",
+            "elements",
+            "hotlinkElements",
+            "toolDefaults",
+            "favorites",
+            "attributes",
+            "overrideRules"
+        ],
+        "description": "The result of moving one attribute to another index."
+    },
+    "DeleteAndReplaceAttributeData": {
+        "type": "object",
+        "properties": {
+            "attributeId": {
+                "$ref": "#/AttributeId",
+                "description": "The attribute to delete."
+            },
+            "replacementAttributeId": {
+                "$ref": "#/AttributeId",
+                "description": "The attribute of the same type that replaces it wherever it is used. It must be another attribute than the one to delete."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeId",
+            "replacementAttributeId"
+        ],
+        "description": "An attribute to delete and its replacement."
+    },
+    "ReplaceableAttributeType": {
+        "type": "string",
+        "enum": [
+            "Fill",
+            "Line",
+            "Surface",
+            "BuildingMaterial",
+            "Profile",
+            "ZoneCategory",
+            "Layer"
+        ],
+        "description": "The type of the attributes to delete and of their replacements."
+    },
+    "AttributeIndexSummary": {
+        "type": "object",
+        "properties": {
+            "attributeIndexes": {
+                "type": "array",
+                "description": "One item per requested attribute type, in the order of attributeTypes.",
+                "items": {
+                    "type": "object",
+                    "oneOf": [
+                        {
+                            "$ref": "#/AttributeTypeIndexes"
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeIndexes"
+        ]
+    },
+    "AttributeTypeIndexes": {
+        "type": "object",
+        "properties": {
+            "attributeType": {
+                "$ref": "#/AttributeType"
+            },
+            "count": {
+                "type": "integer",
+                "description": "The number of attributes of the type."
+            },
+            "firstIndex": {
+                "type": "integer",
+                "description": "The index of the first valid attribute of the type, as Archicad reports it. Left out when the type has no attribute."
+            },
+            "lastIndex": {
+                "type": "integer",
+                "description": "The highest index in use. Left out when the type has no attribute."
+            },
+            "freeIndexes": {
+                "type": "array",
+                "description": "The indexes between firstIndex and lastIndex that no attribute uses, for example those of deleted attributes, in ascending order. Archicad 29 gives a new Layer the lowest free index.",
+                "items": {
+                    "type": "integer"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeType",
+            "count",
+            "freeIndexes"
+        ]
+    },
+    "MissingAttribute": {
+        "type": "object",
+        "properties": {
+            "source": {
+                "$ref": "#/MissingAttributeSource",
+                "description": "What refers to the missing attribute: a placed element, the default settings of a tool, a Favorite, a graphic override rule, a Model View Options combination, or another attribute."
+            },
+            "elementId": {
+                "$ref": "#/ElementId",
+                "description": "The placed element. Only for source element."
+            },
+            "elementType": {
+                "type": "string",
+                "description": "The element's type, as GetElementsByType names it: for a tool default or a Favorite the type of its tool. Missing for a graphic override rule, a Model View Options combination and an attribute."
+            },
+            "overrideRuleId": {
+                "type": "object",
+                "description": "The graphic override rule. Only for source overrideRule.",
+                "properties": {
+                    "guid": {
+                        "$ref": "#/Guid"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "guid"
+                ]
+            },
+            "overrideRuleName": {
+                "type": "string",
+                "description": "The name of the graphic override rule. Only for source overrideRule."
+            },
+            "modelViewOptionId": {
+                "$ref": "#/ModelViewOptionId",
+                "description": "The Model View Options combination, the id GetModelViewOptionDetails returns. Only for source modelViewOption."
+            },
+            "modelViewOptionName": {
+                "type": "string",
+                "description": "The name of the Model View Options combination. Only for source modelViewOption."
+            },
+            "gdlOptionsName": {
+                "type": "string",
+                "description": "When the reference is a GDL parameter of the library part settings of a Model View Options combination, the name of that option set (the gdlOptions name GetModelViewOptionDetails returns). Missing otherwise."
+            },
+            "ownerAttributeType": {
+                "type": "string",
+                "enum": [
+                    "composite",
+                    "buildingMaterial",
+                    "surface",
+                    "mepSystem",
+                    "profile"
+                ],
+                "description": "The type of the attribute that refers to the missing one. Only for source attribute."
+            },
+            "ownerAttributeId": {
+                "$ref": "#/AttributeId",
+                "description": "The attribute that refers to the missing one. Only for source attribute."
+            },
+            "ownerAttributeName": {
+                "type": "string",
+                "description": "The name of that attribute. Only for source attribute."
+            },
+            "favoriteName": {
+                "type": "string",
+                "description": "The name of the Favorite. Only for source favorite."
+            },
+            "subElementType": {
+                "type": "string",
+                "description": "When the reference is in a sub-element the Favorite keeps apart (e.g. a stair's structure), the type of that sub-element. Missing otherwise."
+            },
+            "parentElementId": {
+                "$ref": "#/ElementId",
+                "description": "The element this one is part of (the curtain wall of a frame, the column of a segment, ...). Missing for an element that is not part of another one."
+            },
+            "parentElementType": {
+                "type": "string"
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "The database the element is in, the same id GetDatabases returns. Only for source element."
+            },
+            "databaseType": {
+                "type": "string",
+                "description": "The type of that database, e.g. FloorPlan, Worksheet, Details, Section, Layout. Only for source element."
+            },
+            "storyIndex": {
+                "type": "integer",
+                "description": "The element's home story. Only for elements of the floor plan."
+            },
+            "storyName": {
+                "type": "string",
+                "description": "The name of that story. Only for elements of the floor plan."
+            },
+            "databaseName": {
+                "type": "string",
+                "description": "The name of the view or layout (e.g. the worksheet) the element is in. Missing for the floor plan."
+            },
+            "databaseReference": {
+                "type": "string",
+                "description": "The reference id of that view or layout. Missing when it has none."
+            },
+            "inHotlinkedModule": {
+                "type": "boolean",
+                "description": "True when the element comes from a hotlinked module: it has to be fixed in the module's file. Missing otherwise."
+            },
+            "attributeType": {
+                "$ref": "#/AttributeUsageType"
+            },
+            "index": {
+                "type": "integer",
+                "description": "The attribute index the element, tool default, Favorite, graphic override rule, Model View Options combination or attribute refers to, which no attribute of attributeType has."
+            },
+            "field": {
+                "type": "string",
+                "description": "The element's setting that holds the index, named as in the Archicad API (e.g. layer, contLtype, cWallFrameDefaults.material); for a graphic override rule lineType, fillOverride or surfaceOverride; for a Model View Options combination the field as GetModelViewOptionDetails names it (e.g. stair.stairSchemeSurfaceIndex); for an attribute the field as GetComposites, GetBuildingMaterials, GetSurfaces, GetMEPSystems or GetProfiles names it (e.g. skins[0].buildingMaterialId, cutFillIndex). Missing when gdlParameter is given."
+            },
+            "gdlParameter": {
+                "type": "string",
+                "description": "The library part parameter that holds the index, with the cell for an array parameter (e.g. gs_frame_mat, matArray[2][1]). Missing when field is given."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "source",
+            "attributeType",
+            "index"
+        ]
+    },
+    "MissingAttributeSource": {
+        "type": "string",
+        "enum": [
+            "element",
+            "toolDefault",
+            "favorite",
+            "overrideRule",
+            "modelViewOption",
+            "attribute"
+        ]
+    },
+    "UnusedAttributeTypeSummary": {
+        "type": "object",
+        "properties": {
+            "type": {
+                "type": "string",
+                "enum": [
+                    "layer",
+                    "fill",
+                    "surface",
+                    "buildingMaterial",
+                    "composite",
+                    "profile",
+                    "lineType",
+                    "penTable",
+                    "zoneCategory"
+                ]
+            },
+            "unusedAttributes": {
+                "type": "array",
+                "description": "The attributes of this type that no reference found by the command points at.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "attributeId": {
+                            "$ref": "#/AttributeId"
+                        },
+                        "index": {
+                            "type": "integer"
+                        },
+                        "name": {
+                            "type": "string"
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "attributeId",
+                        "index",
+                        "name"
+                    ]
+                }
+            },
+            "attributeCount": {
+                "type": "integer",
+                "description": "The number of attributes of this type in the project."
+            },
+            "usedCount": {
+                "type": "integer",
+                "description": "attributeCount minus the unused ones."
+            },
+            "archicadUsedCount": {
+                "type": "integer",
+                "description": "The number of attributes of this type in use as Archicad itself counts them, from the usedAttributes JSON query (see GetUsedAttributes). When it differs from usedCount, Archicad counts references this command does not see, or the other way round, so check the list before deleting. Missing when Archicad's report does not name the type."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "type",
+            "unusedAttributes",
+            "attributeCount",
+            "usedCount"
+        ]
+    },
+    "ImportedAttributesByType": {
+        "type": "object",
+        "properties": {
+            "attributesByType": {
+                "type": "array",
+                "description": "One item per requested attribute type, in the order of attributeTypes.",
+                "items": {
+                    "type": "object",
+                    "oneOf": [
+                        {
+                            "$ref": "#/AttributeImportTypeResult"
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributesByType"
+        ]
+    },
+    "AttributeImportTypeResult": {
+        "type": "object",
+        "properties": {
+            "attributeType": {
+                "$ref": "#/AttributeType"
+            },
+            "attributes": {
+                "type": "array",
+                "description": "One item per imported (or, with dryRun, importable) attribute of the source file.",
+                "items": {
+                    "$ref": "#/ImportedAttribute"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeType",
+            "attributes"
+        ]
+    },
+    "ImportedAttribute": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the attribute in the source file."
+            },
+            "sourceIndex": {
+                "type": "integer",
+                "description": "The index of the attribute in the source file. Archicad hands out a new guid for the attributes of another file on every read, so they are identified by name and index."
+            },
+            "result": {
+                "type": "string",
+                "enum": [
+                    "created",
+                    "overwritten",
+                    "skipped",
+                    "failed"
+                ],
+                "description": "created: new in the open project. overwritten: an attribute of the same name was overwritten. skipped: an attribute of the same name exists and overwriteExisting is false. failed: see error, for example a reference that cannot be mapped. With dryRun the result is what an import would do."
+            },
+            "attributeId": {
+                "$ref": "#/AttributeId",
+                "description": "The attribute in the open project. Missing when it was not created (failed, or created with dryRun)."
+            },
+            "references": {
+                "type": "array",
+                "description": "For a Composite, Profile or LayerCombination that is created or overwritten (or would be, with dryRun): the attributes it refers to, each once, and how they were mapped to the open project.",
+                "items": {
+                    "$ref": "#/ImportedAttributeReference"
+                }
+            },
+            "error": {
+                "$ref": "#/Error"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "sourceIndex",
+            "result"
+        ],
+        "description": "An attribute imported from another project."
+    },
+    "ImportedAttributeReferenceType": {
+        "type": "string",
+        "enum": [
+            "Line",
+            "Fill",
+            "BuildingMaterial",
+            "Surface",
+            "Layer"
+        ],
+        "description": "The type of the attribute referred to."
+    },
+    "ReindexableAttributeType": {
+        "type": "string",
+        "enum": [
+            "Fill",
+            "Line",
+            "Surface",
+            "BuildingMaterial",
+            "ZoneCategory"
+        ],
+        "description": "The type of the attributes to move. Layers are moved by ReindexLayers; pens and the other attribute types cannot be moved."
+    },
+    "AttributeReindexData": {
+        "type": "object",
+        "properties": {
+            "attributeId": {
+                "$ref": "#/AttributeId",
+                "description": "The attribute to move."
+            },
+            "newIndex": {
+                "type": "integer",
+                "description": "The index the attribute gets. It must not be used by another attribute of the type.",
+                "minimum": 1
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeId",
+            "newIndex"
+        ],
+        "description": "An attribute and the index to move it to."
+    },
+    "AttributeRename": {
+        "type": "object",
+        "properties": {
+            "attributeId": {
+                "$ref": "#/AttributeId"
+            },
+            "newName": {
+                "type": "string",
+                "description": "The new name of the attribute. It must not be empty or the name of another attribute of the same type."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeId",
+            "newName"
+        ],
+        "description": "An attribute and its new name."
+    },
+    "FavoritePropertyValue": {
+        "type": "object",
+        "properties": {
+            "propertyId": {
+                "$ref": "#/PropertyId"
+            },
+            "propertyValue": {
+                "$ref": "#/PropertyValue"
+            },
+            "error": {
+                "$ref": "#/Error"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "propertyId"
+        ]
+    },
+    "ImportedAttributeReference": {
+        "type": "object",
+        "properties": {
+            "attributeType": {
+                "$ref": "#/ImportedAttributeReferenceType"
+            },
+            "sourceIndex": {
+                "type": "integer",
+                "description": "Its index in the source file."
+            },
+            "sourceName": {
+                "type": "string",
+                "description": "Its name in the source file. Only for Line and Fill: Archicad does not read the other types from a closed file."
+            },
+            "mappedBy": {
+                "type": "string",
+                "enum": [
+                    "name",
+                    "index",
+                    "none"
+                ],
+                "description": "name: an attribute of the open project with the same name. index: the attribute of the open project with the same index (referencesByIndex). none: not mapped, so the attribute was not imported."
+            },
+            "attributeId": {
+                "$ref": "#/AttributeId",
+                "description": "The attribute of the open project referred to after the import. Missing when not mapped, or when it is created by the same dry run."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeType",
+            "sourceIndex",
+            "mappedBy"
+        ],
+        "description": "A reference from an imported attribute to another attribute."
+    },
+    "FavoriteSettingGroup": {
+        "type": "string",
+        "enum": [
+            "FloorPlanAndSection",
+            "ClassificationAndProperties"
+        ]
     },
     "AttributeId": {
         "type": "object",
@@ -1353,27 +2141,15 @@ var gSchemaDefinitions = {
         "type": "object",
         "properties": {
             "viewpointId": {
-                "type": "object",
-                "description": "The identifier of the add-on viewpoint item.",
-                "properties": {
-                    "guid": { "$ref": "#/Guid" }
-                },
-                "additionalProperties": false,
-                "required": ["guid"]
+                "$ref": "#/AddOnViewpointId",
+                "description": "The identifier of the add-on viewpoint item."
             },
             "parentViewpointId": {
-                "type": "object",
-                "description": "The identifier of the root or group the item is in. Missing when Archicad reports no parent, as for a root.",
-                "properties": {
-                    "guid": { "$ref": "#/Guid" }
-                },
-                "additionalProperties": false,
-                "required": ["guid"]
+                "$ref": "#/AddOnViewpointId",
+                "description": "The identifier of the root or group the item is in. Missing when Archicad reports no parent, as for a root."
             },
             "itemType": {
-                "type": "string",
-                "description": "Whether the item is a root, a group or a leaf node.",
-                "enum": ["Root", "Group", "Leaf", "Undefined"]
+                "$ref": "#/AddOnViewpointTypeOrUndefined"
             },
             "displayId": {
                 "type": "string",
@@ -1404,13 +2180,7 @@ var gSchemaDefinitions = {
         "type": "object",
         "properties": {
             "viewpointId": {
-                "type": "object",
-                "description": "The identifier of the add-on viewpoint item to change.",
-                "properties": {
-                    "guid": { "$ref": "#/Guid" }
-                },
-                "additionalProperties": false,
-                "required": ["guid"]
+                "$ref": "#/AddOnViewpointId"
             },
             "displayId": {
                 "type": "string",
@@ -1509,6 +2279,948 @@ var gSchemaDefinitions = {
             "projectInfoGroupId"
         ]
     },
+    "HotlinkNodeChange": {
+        "type": "object",
+        "properties": {
+            "hotlinkNodeId": {
+                "$ref": "#/HotlinkNodeId"
+            },
+            "sourceLocation": {
+                "type": "string",
+                "description": "Absolute path of the new module source file (.mod or .pln)."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "hotlinkNodeId",
+            "sourceLocation"
+        ],
+        "description": "Changes to one hotlink node."
+    },
+    "HotlinkNodeReference": {
+        "type": "object",
+        "properties": {
+            "hotlinkNodeId": {
+                "$ref": "#/HotlinkNodeId"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "hotlinkNodeId"
+        ],
+        "description": "A reference to one hotlink node."
+    },
+    "LockableObjectSetStatus": {
+        "type": "string",
+        "description": "Free: nobody has reserved it. Editable: the current user has reserved it. Locked: another user has reserved it (see conflicts). NotAvailable: the Teamwork server is offline or not available. NotExist: there is no Teamwork connection, for example the project is not a Teamwork project. An unknown object set name is reported as an error, not as a status.",
+        "enum": [
+            "Free",
+            "Editable",
+            "Locked",
+            "NotAvailable",
+            "NotExist"
+        ]
+    },
+    "DesignOptionCombinationRename": {
+        "type": "object",
+        "properties": {
+            "designOptionCombinationId": {
+                "$ref": "#/DesignOptionCombinationId"
+            },
+            "name": {
+                "type": "string",
+                "description": "The new name of the design option combination."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "designOptionCombinationId",
+            "name"
+        ]
+    },
+    "DesignOptionSetRename": {
+        "type": "object",
+        "properties": {
+            "designOptionSetId": {
+                "$ref": "#/DesignOptionSetId"
+            },
+            "name": {
+                "type": "string",
+                "description": "The new name of the design option set."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "designOptionSetId",
+            "name"
+        ]
+    },
+    "DesignOptionRename": {
+        "type": "object",
+        "properties": {
+            "designOptionId": {
+                "$ref": "#/DesignOptionId"
+            },
+            "name": {
+                "type": "string",
+                "description": "The new name of the design option. The name is kept when it is not given."
+            },
+            "id": {
+                "type": "string",
+                "description": "The new string id of the design option. The id is kept when it is not given."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "designOptionId"
+        ]
+    },
+    "DesignOptionActivation": {
+        "type": "object",
+        "properties": {
+            "designOptionCombinationId": {
+                "$ref": "#/DesignOptionCombinationId"
+            },
+            "designOptionId": {
+                "$ref": "#/DesignOptionId"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "designOptionCombinationId",
+            "designOptionId"
+        ]
+    },
+    "DesignOptionMoveCapability": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "canMove": {
+                "type": "boolean",
+                "description": "Whether the element can be moved to another design option or to the main model."
+            },
+            "error": {
+                "$ref": "#/Error",
+                "description": "The reason why the element cannot be moved. Only present when canMove is false."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "canMove"
+        ]
+    },
+    "ElementStateType": {
+        "type": "string",
+        "description": "How GetElementChangesSince finds the changed elements between this state and another one. ModificationStamp (the default) compares the modification stamps of the elements, so any change to a tracked element counts. 3DModel compares the 3D model of the elements, so only a change that alters the 3D model counts, and capturing it generates the 3D model of the project. Two states can only be compared when they were captured with the same type. With either type the changes come from Archicad's element difference generator, which tracks the model elements: 2D elements such as texts, labels and hatches can be missing from the result even when they were created, modified or deleted.",
+        "enum": [
+            "ModificationStamp",
+            "3DModel"
+        ]
+    },
+    "ElementStateId": {
+        "type": "object",
+        "description": "The identifier of the captured state, accepted by GetElementChangesSince and ReleaseElementState. It is only valid in the Archicad session and project it was captured in.",
+        "properties": {
+            "guid": {
+                "$ref": "#/Guid"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "guid"
+        ]
+    },
+    "AddOnViewpointId": {
+        "type": "object",
+        "description": "The identifier of an add-on viewpoint item.",
+        "properties": {
+            "guid": {
+                "$ref": "#/Guid"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "guid"
+        ]
+    },
+    "AddOnViewpointIdArrayItem": {
+        "type": "object",
+        "properties": {
+            "viewpointId": {
+                "$ref": "#/AddOnViewpointId",
+                "description": "The identifier of an add-on viewpoint item."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "viewpointId"
+        ],
+        "description": "A wrapper containing an add-on viewpoint identifier."
+    },
+    "ElementSetIdArrayItem": {
+        "type": "object",
+        "properties": {
+            "elementSetId": {
+                "$ref": "#/ElementSetId"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementSetId"
+        ],
+        "description": "A wrapper containing an element set identifier."
+    },
+    "ElementSetId": {
+        "type": "object",
+        "description": "The identifier of an element set.",
+        "properties": {
+            "guid": {
+                "$ref": "#/Guid"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "guid"
+        ]
+    },
+    "AddOnViewpointTypeOrUndefined": {
+        "type": "string",
+        "description": "Whether the item is a root, a group or a leaf node.",
+        "enum": [
+            "Root",
+            "Group",
+            "Leaf",
+            "Undefined"
+        ]
+    },
+    "ElementSetDetails": {
+        "type": "object",
+        "properties": {
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "The elements of the element set."
+            },
+            "userData": {
+                "$ref": "#/ElementSetUserData"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elements",
+            "userData"
+        ]
+    },
+    "ElementSetUserData": {
+        "type": "object",
+        "description": "The custom data stored with the element set by the add-on that created it.",
+        "properties": {
+            "dataVersion": {
+                "type": "integer",
+                "description": "The version of the data, as set by the add-on that created the element set."
+            },
+            "platformSign": {
+                "type": "integer",
+                "description": "The platform sign of the data, telling the byte order it was written with."
+            },
+            "data": {
+                "type": "string",
+                "description": "The raw bytes of the data, Base64 encoded. Empty when the element set has no data."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "dataVersion",
+            "platformSign",
+            "data"
+        ]
+    },
+    "HotlinkDesignOptionTableDetails": {
+        "type": "object",
+        "properties": {
+            "nodeGuid": {
+                "$ref": "#/GuidId",
+                "description": "The node guid the design option table belongs to."
+            },
+            "filterMode": {
+                "$ref": "#/HotlinkDesignOptionFilterMode"
+            },
+            "sets": {
+                "type": "array",
+                "description": "The design option sets of the source file.",
+                "items": {
+                    "$ref": "#/HotlinkDesignOptionSetDetails"
+                }
+            },
+            "combinations": {
+                "type": "array",
+                "description": "The names of the design option combinations of the source file.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "activeCombination": {
+                "type": "string",
+                "description": "The name of the combination the node shows. Left out when none is active."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "nodeGuid",
+            "filterMode",
+            "sets",
+            "combinations"
+        ]
+    },
+    "HotlinkDesignOptionFilterMode": {
+        "type": "string",
+        "enum": [
+            "MainModelOnly",
+            "FilterByOptions",
+            "FilterByCombination"
+        ],
+        "description": "What the node shows: only the main model of the source, the active option of each set, or the active combination."
+    },
+    "HotlinkDesignOptionSetDetails": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the set."
+            },
+            "options": {
+                "type": "array",
+                "description": "The names of the design options in the set.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "activeOption": {
+                "type": "string",
+                "description": "The name of the option the node shows from this set. Left out when none is active."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "options"
+        ]
+    },
+    "HotlinkSourceStatus": {
+        "type": "string",
+        "enum": [
+            "AuthCanceld",
+            "SourceMissing",
+            "SourceAvailable",
+            "SourceNotAccessible",
+            "SourceIncompatible",
+            "SourceOffline"
+        ],
+        "description": "The API_HotlinkSourceStatus value without its prefix (AuthCanceld is spelled as in the API)."
+    },
+    "RevisionIssueCustomSchemeItem": {
+        "type": "object",
+        "properties": {
+            "customSchemeKey": {
+                "$ref": "#/Guid"
+            },
+            "customSchemeName": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "customSchemeKey",
+            "customSchemeName"
+        ]
+    },
+    "RevisionIssueCustomSchemeValue": {
+        "type": "object",
+        "properties": {
+            "customSchemeKey": {
+                "$ref": "#/Guid"
+            },
+            "customSchemeName": {
+                "type": "string"
+            },
+            "customSchemeValue": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "customSchemeValue"
+        ]
+    },
+    "DesignOptionSetMove": {
+        "type": "object",
+        "properties": {
+            "designOptionSetId": {
+                "$ref": "#/DesignOptionSetId",
+                "description": "The design option set to move."
+            },
+            "beforeDesignOptionSetId": {
+                "$ref": "#/DesignOptionSetId",
+                "description": "The design option set to move it before. When it is not given, the set is moved to the end."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "designOptionSetId"
+        ]
+    },
+    "DesignOptionMove": {
+        "type": "object",
+        "properties": {
+            "designOptionId": {
+                "$ref": "#/DesignOptionId",
+                "description": "The design option to move within its set."
+            },
+            "beforeDesignOptionId": {
+                "$ref": "#/DesignOptionId",
+                "description": "The design option of the same set to move it before. When it is not given, the design option is moved to the end of its set."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "designOptionId"
+        ]
+    },
+    "ProjectInfoFieldMove": {
+        "type": "object",
+        "properties": {
+            "projectInfoFieldId": {
+                "$ref": "#/ProjectInfoFieldId"
+            },
+            "projectInfoGroupId": {
+                "$ref": "#/ProjectInfoGroupId",
+                "description": "The group to move the field to. To reorder a field within its group, give its current group."
+            },
+            "beforeProjectInfoFieldId": {
+                "$ref": "#/ProjectInfoFieldId",
+                "description": "The field of the target group to move the field before. When omitted, the field is moved to the end of the group."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "projectInfoFieldId",
+            "projectInfoGroupId"
+        ]
+    },
+    "ProjectInfoFieldRename": {
+        "type": "object",
+        "properties": {
+            "projectInfoFieldId": {
+                "$ref": "#/ProjectInfoFieldId"
+            },
+            "name": {
+                "type": "string",
+                "description": "The new name of the field. It must not be used by another field.",
+                "minLength": 1
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "projectInfoFieldId",
+            "name"
+        ]
+    },
+    "CreatedLayoutWithPlacementError": {
+        "type": "object",
+        "description": "The layout was created, but it could not be moved to the place asked for by previousNavigatorItemId or position: it stays where Archicad put it.",
+        "properties": {
+            "databaseId": {
+                "$ref": "#/DatabaseId"
+            },
+            "error": {
+                "$ref": "#/Error"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "databaseId",
+            "error"
+        ]
+    },
+    "NotificationBubbleIconInput": {
+        "type": "string",
+        "enum": [
+            "none",
+            "information",
+            "warning",
+            "error"
+        ],
+        "description": "The icon shown in the bubble. Default: information."
+    },
+    "NotificationBubbleLargeIconInput": {
+        "type": "string",
+        "enum": [
+            "information",
+            "warning",
+            "error"
+        ],
+        "description": "The icon shown instead of icon when the \"Use large alert cues\" option is on in Work Environment. Not set by default."
+    },
+    "NotificationBubbleOffsetInput": {
+        "type": "object",
+        "description": "Moves the bubble from its position by this many pixels.",
+        "properties": {
+            "h": {
+                "type": "integer",
+                "description": "Horizontal offset in pixels, positive to the right.",
+                "minimum": -32768,
+                "maximum": 32767
+            },
+            "v": {
+                "type": "integer",
+                "description": "Vertical offset in pixels, positive downwards.",
+                "minimum": -32768,
+                "maximum": 32767
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "h",
+            "v"
+        ]
+    },
+    "NotificationBubbleIcon": {
+        "type": "string",
+        "enum": [
+            "none",
+            "information",
+            "warning",
+            "error",
+            "other"
+        ],
+        "description": "The icon of the bubble."
+    },
+    "NotificationBubbleOffset": {
+        "type": "object",
+        "description": "The offset of the bubble from its position, in pixels.",
+        "properties": {
+            "h": {
+                "type": "integer"
+            },
+            "v": {
+                "type": "integer"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "h",
+            "v"
+        ]
+    },
+    "NotificationBubbleScreenPoint": {
+        "type": "object",
+        "description": "The pixel position local to the current Archicad view window (not global desktop coordinates) where the bubble is shown, e.g. a point returned by ModelToScreen. Do not give it together with coordinate.",
+        "properties": {
+            "h": {
+                "type": "integer",
+                "description": "Horizontal pixel position from the left edge of the view window.",
+                "minimum": -32768,
+                "maximum": 32767
+            },
+            "v": {
+                "type": "integer",
+                "description": "Vertical pixel position from the top edge of the view window.",
+                "minimum": -32768,
+                "maximum": 32767
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "h",
+            "v"
+        ]
+    },
+    "HotlinkDesignOptionTableUpdate": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "filterMode": {
+                "$ref": "#/HotlinkDesignOptionFilterMode",
+                "description": "Which elements of the hotlinked module are shown: only its main model, the main model and the active option of each set, or the main model and the options of the active combination."
+            },
+            "activeDesignOptionCombination": {
+                "type": "string",
+                "description": "The name of the combination to activate, one of designOptionCombinations from GetHotlinkDesignOptionTables. An empty string deactivates the active combination."
+            },
+            "activeDesignOptions": {
+                "type": "array",
+                "description": "The option to activate in each given set; the previously active option of the set is deactivated. Sets that are not listed keep their active option.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "setName": {
+                            "type": "string"
+                        },
+                        "designOptionName": {
+                            "type": "string",
+                            "description": "The name of the option to activate in the set. An empty string deactivates every option of the set."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "setName",
+                        "designOptionName"
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
+    },
+    "HotlinkDesignOptionTable": {
+        "type": "object",
+        "properties": {
+            "hotlinkNodeId": {
+                "$ref": "#/HotlinkNodeId",
+                "description": "The hotlink node the table belongs to; for an instance, the node it is placed from."
+            },
+            "filterMode": {
+                "$ref": "#/HotlinkDesignOptionFilterModeOrUnknown"
+            },
+            "designOptionCombinations": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                },
+                "description": "The names of the design option combinations of the hotlinked module."
+            },
+            "activeDesignOptionCombination": {
+                "type": "string",
+                "description": "The name of the active combination. Missing when no combination is active."
+            },
+            "designOptionSets": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/HotlinkDesignOptionSet"
+                },
+                "description": "The design option sets of the hotlinked module."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "hotlinkNodeId",
+            "filterMode",
+            "designOptionCombinations",
+            "designOptionSets"
+        ]
+    },
+    "HotlinkDesignOptionFilterModeOrUnknown": {
+        "type": "string",
+        "enum": [
+            "MainModelOnly",
+            "FilterByOptions",
+            "FilterByCombination",
+            "Unknown"
+        ],
+        "description": "Which elements of the hotlinked module are shown: only its main model, the main model and the active option of each set, or the main model and the options of the active combination."
+    },
+    "HotlinkDesignOptionSet": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string"
+            },
+            "designOptions": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                },
+                "description": "The names of the design options in the set."
+            },
+            "activeDesignOption": {
+                "type": "string",
+                "description": "The name of the active design option of the set. Missing when no option of the set is active."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "designOptions"
+        ]
+    },
+    "ViewDesignOptionCombination": {
+        "type": "object",
+        "properties": {
+            "navigatorItemId": {
+                "$ref": "#/NavigatorItemId"
+            },
+            "status": {
+                "$ref": "#/ViewDesignOptionCombinationStatus"
+            },
+            "name": {
+                "type": "string",
+                "description": "The name of the design option combination settings of the view, as Archicad reports it."
+            },
+            "designOptionCombinationId": {
+                "$ref": "#/DesignOptionCombinationId",
+                "description": "The design option combination the view shows. Given for the Standard status and, on Archicad 27 and 28, also for the Custom status (the combination the custom set was made from). On Archicad 29 and newer it is given only when exactly one combination has the name of the view's settings."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "navigatorItemId",
+            "status",
+            "name"
+        ]
+    },
+    "ViewDesignOptionCombinationStatus": {
+        "type": "string",
+        "enum": [
+            "MainModelOnly",
+            "Standard",
+            "Custom",
+            "Missing"
+        ],
+        "description": "MainModelOnly: the view shows only the main model, no design option. Standard: the view shows a design option combination. Custom: the view shows a set of design options modified by the user, without a name. Missing: the combination of the view was deleted."
+    },
+    "HotlinkDesignOptionsByNode": {
+        "properties": {
+            "hotlinkNodeId": {
+                "$ref": "#/HotlinkNodeId"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "hotlinkNodeId"
+        ]
+    },
+    "HotlinkDesignOptionsByElement": {
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
+    },
+    "InputConstraintType": {
+        "type": "string",
+        "description": "What is fixed: X = the X coordinate, Y = the Y coordinate, Z = the Z coordinate (3D window), Angle = the direction from the reference point (the cursor moves along a line), Distance = the distance from the reference point (the cursor moves along a circle).",
+        "enum": [
+            "X",
+            "Y",
+            "Z",
+            "Angle",
+            "Distance"
+        ]
+    },
+    "ResolvedName": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The given word or phrase."
+            },
+            "status": {
+                "$ref": "#/NameResolutionStatus"
+            },
+            "found": {
+                "type": "array",
+                "description": "The items named exactly so (the same characters), with match 'exact'. More than one when items of different kinds, or several stories, have the name.",
+                "items": {
+                    "$ref": "#/NameMatch"
+                }
+            },
+            "closeMatches": {
+                "type": "array",
+                "description": "When nothing is named exactly so: the nearest items, best first. Empty when the status is found or notFound.",
+                "items": {
+                    "$ref": "#/NameMatch"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "status",
+            "found",
+            "closeMatches"
+        ],
+        "description": "The lookup result for one requested name."
+    },
+    "NameResolutionStatus": {
+        "type": "string",
+        "description": "found: an item of the project has exactly this name (see found). closeMatches: no item has exactly this name, but some are close (see closeMatches). notFound: nothing in the project is close to it; the project has no such item, so it must not be guessed.",
+        "enum": [
+            "found",
+            "closeMatches",
+            "notFound"
+        ]
+    },
+    "ScriptUIShown": {
+        "type": "object",
+        "properties": {
+            "success": {
+                "type": "boolean",
+                "enum": [
+                    true
+                ]
+            },
+            "uiId": {
+                "type": "integer",
+                "description": "The window the page is shown in (1 to 8). Pass it to GetScriptUIResult, or to a later ShowScriptUI to replace the page."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "success",
+            "uiId"
+        ]
+    },
+    "TapirCommandDescription": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the command.",
+                "minLength": 1
+            },
+            "group": {
+                "type": "string",
+                "description": "The name of the command group, e.g. \"Application Commands\".",
+                "minLength": 1
+            },
+            "version": {
+                "type": "string",
+                "description": "The Tapir version the command was introduced in, in the form of \"1.1.1\".",
+                "minLength": 1
+            },
+            "description": {
+                "type": "string",
+                "description": "The description of the command, as in the command reference."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "group",
+            "version",
+            "description"
+        ],
+        "description": "The description and schemas of a Tapir command."
+    },
+    "ScheduleSummary": {
+        "type": "object",
+        "properties": {
+            "navigatorItemId": {
+                "$ref": "#/NavigatorItemId"
+            },
+            "name": {
+                "type": "string",
+                "description": "The name of the schedule."
+            },
+            "uiId": {
+                "type": "string",
+                "description": "The ID of the schedule, shown before its name in the navigator."
+            },
+            "folderPath": {
+                "type": "array",
+                "description": "The names of the Project Map items the schedule is in, from the top down, without the project itself (e.g. Schedules, Element). Archicad's API does not say whether a schedule lists elements, components or surfaces; the default Project Map shows it by these folders.",
+                "items": {
+                    "type": "string"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "navigatorItemId",
+            "name",
+            "uiId",
+            "folderPath"
+        ],
+        "description": "The identifier and summary of a schedule."
+    },
+    "NameToResolve": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The word or phrase.",
+                "minLength": 1
+            },
+            "kind": {
+                "$ref": "#/NameKind",
+                "description": "The kind of item the word names. When it is left out, every kind is searched."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
+        ],
+        "description": "A name and the kind of project item to look it up among."
+    },
+    "LayoutSubsetSettingsChange": {
+        "type": "object",
+        "properties": {
+            "navigatorItemId": {
+                "$ref": "#/NavigatorItemId",
+                "description": "The subset to change, from GetNavigatorItemTree or CreateLayoutSubset."
+            },
+            "settings": {
+                "$ref": "#/LayoutSubsetSettingsData",
+                "description": "The settings to change. The ones not given keep the value the subset has."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "navigatorItemId",
+            "settings"
+        ],
+        "description": "Partial setting changes for one layout subset."
+    },
+    "ChangedLayoutSubset": {
+        "type": "object",
+        "properties": {
+            "navigatorItemId": {
+                "$ref": "#/NavigatorItemId",
+                "description": "The new subset, with the new settings, holding the layouts and subsets of the old one in their order, right after the old one in the Layout Book."
+            },
+            "oldNavigatorItemId": {
+                "$ref": "#/NavigatorItemId",
+                "description": "The old subset, now empty. The Archicad API cannot delete a subset: delete it in Archicad."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "navigatorItemId",
+            "oldNavigatorItemId"
+        ],
+        "description": "A layout subset whose settings were changed."
+    },
+    "NumberingStyle": {
+        "type": "string",
+        "enum": [
+            "Undefined",
+            "abc",
+            "ABC",
+            "1",
+            "01",
+            "001",
+            "0001",
+            "noID"
+        ]
+    },
+    "StoryInsertionPosition": {
+        "type": "string",
+        "description": "Whether the new story is inserted directly above or directly below the story of storyIndex.",
+        "enum": [
+            "Above",
+            "Below"
+        ]
+    },
     "HotlinkSourceReference": {
         "type": "object",
         "properties": {
@@ -1526,16 +3238,7 @@ var gSchemaDefinitions = {
         "type": "object",
         "properties": {
             "status": {
-                "type": "string",
-                "enum": [
-                    "AuthCanceld",
-                    "SourceMissing",
-                    "SourceAvailable",
-                    "SourceNotAccessible",
-                    "SourceIncompatible",
-                    "SourceOffline"
-                ],
-                "description": "The API_HotlinkSourceStatus value without its prefix (AuthCanceld is spelled as in the API)."
+                "$ref": "#/HotlinkSourceStatus"
             }
         },
         "additionalProperties": false,
@@ -1551,25 +3254,7 @@ var gSchemaDefinitions = {
                 "description": "The value to convert, in meters, square meters, cubic meters or radians, matching the kind of the preference."
             },
             "preference": {
-                "type": "string",
-                "description": "The Project Preference whose unit and rounding are applied: WorkModel, WorkLayout and WorkAngle are the Working Units; the Dim ones are the Dimensions (DimDoorWindow the door, window and skylight dimensions, DimParapet the sill height, DimArea the area calculations); the Calc ones are the Calculation Units & Rules.",
-                "enum": [
-                    "WorkModel",
-                    "WorkLayout",
-                    "WorkAngle",
-                    "DimLinear",
-                    "DimAngle",
-                    "DimRadial",
-                    "DimLevel",
-                    "DimElevation",
-                    "DimDoorWindow",
-                    "DimParapet",
-                    "DimArea",
-                    "CalcLength",
-                    "CalcArea",
-                    "CalcVolume",
-                    "CalcAngle"
-                ]
+                "$ref": "#/UnitValuePreference"
             }
         },
         "additionalProperties": false,
@@ -2442,12 +4127,7 @@ var gSchemaDefinitions = {
         "description": "The component area method of a profile skin (Profile Manager): the line or circle the skin's area is projected onto. None: no projection shape. Line: the line from lineBegin to lineEnd. Circle: the circle with center and radius. Coordinates are those of GetProfiles' skins[].outlineCoords.",
         "properties": {
             "type": {
-                "type": "string",
-                "enum": [
-                    "None",
-                    "Line",
-                    "Circle"
-                ]
+                "$ref": "#/ProfileAreaMethodType"
             },
             "lineBegin": {
                 "$ref": "#/Coordinate2D",
@@ -2522,12 +4202,7 @@ var gSchemaDefinitions = {
                 "description": "The edge of the skin, the same position as in GetProfiles' skins[].edges."
             },
             "direction": {
-                "type": "string",
-                "enum": [
-                    "Left",
-                    "Right"
-                ],
-                "description": "Which way Archicad moves the edge for a growing value, as it stores it. CreateProfiles works it out from the shape when it is omitted."
+                "$ref": "#/ProfileModifierEdgeDirection"
             }
         },
         "additionalProperties": false,
@@ -2541,21 +4216,7 @@ var gSchemaDefinitions = {
         "description": "One end of an offset modifier's dimension. Fixed: a point (position). Vertex: a vertex of a skin (skinId, vertexIndex: a position in GetProfiles' skins[].outlineCoords, 1 or more). Edge: an edge of a skin (skinId, edgeIndex, as in ProfileModifierEdge), measured perpendicular to it. The other types follow the profile's bounding box corners or stretch zone limits and need nothing else.",
         "properties": {
             "type": {
-                "type": "string",
-                "enum": [
-                    "Fixed",
-                    "Vertex",
-                    "Edge",
-                    "BoundingBoxUpperLeft",
-                    "BoundingBoxUpperRight",
-                    "BoundingBoxLowerLeft",
-                    "BoundingBoxLowerRight",
-                    "StretchZoneLeft",
-                    "StretchZoneRight",
-                    "StretchZoneBottom",
-                    "StretchZoneTop",
-                    "Undefined"
-                ]
+                "$ref": "#/ProfileModifierAnchorType"
             },
             "position": {
                 "$ref": "#/Coordinate2D",
@@ -2626,10 +4287,14 @@ var gSchemaDefinitions = {
             },
             "profileModifiers": {
                 "type": "array",
-                "description": "The offset modifiers of the profile with the values this element has, measured on its stretched profile the way GetProfiles measures them on the profile attribute. Empty when the stretched profile Archicad returns carries no modifiers. A modifier whose dimension crosses a stretch zone includes the stretch.",
+                "description": "The offset modifiers of the profile with the values this element has, measured the way GetProfiles measures them on the profile attribute: on the element's stretched profile, or, when the stretched profile Archicad returns carries no modifiers, on the element's original (unstretched) profile (see modifiersIncludeStretch). Empty when neither carries modifiers.",
                 "items": {
                     "$ref": "#/ProfileModifier"
                 }
+            },
+            "modifiersIncludeStretch": {
+                "type": "boolean",
+                "description": "True when profileModifiers were measured on the stretched profile, so a modifier whose dimension crosses a stretch zone includes the stretch; false when they were measured on the element's original (unstretched) profile, without the stretch. Absent when neither profile carries modifiers."
             }
         },
         "additionalProperties": false,
@@ -3534,8 +5199,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The sizes (widths of the columns or heights of the rows) of the pattern unit in meters, in order from the start of the segment or from the bottom. The unit is repeated to fill the segment.",
                 "items": {
-                    "type": "number",
-                    "exclusiveMinimum": 0.0
+                    "$ref": "#/CurtainWallPatternSize"
                 },
                 "minItems": 1
             },
@@ -3549,8 +5213,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "Zero-based indices of the columns/rows of the pattern unit that 'BestDivision' may stretch. When omitted, all of them are flexible. Ignored by 'FixedSizes'.",
                 "items": {
-                    "type": "integer",
-                    "minimum": 0
+                    "$ref": "#/CurtainWallFlexibleIndex"
                 }
             }
         },
@@ -3659,11 +5322,11 @@ var gSchemaDefinitions = {
             },
             "width": {
                 "type": "number",
-                "exclusiveMinimum": 0.0
+                "minimum": 0.0, "exclusiveMinimum": true
             },
             "height": {
                 "type": "number",
-                "exclusiveMinimum": 0.0,
+                "minimum": 0.0, "exclusiveMinimum": true,
                 "description": "Only used for the Rectangular type."
             }
         },
@@ -4028,15 +5691,7 @@ var gSchemaDefinitions = {
         "description": "Archicad's drawing constraint for the clicks of a Get...FromUser command: the cursor can only move along it, as when a coordinate is locked in the Tracker. It is dissolved when the command returns, also on Escape and on errors.",
         "properties": {
             "type": {
-                "type": "string",
-                "description": "What is fixed: X = the X coordinate, Y = the Y coordinate, Z = the Z coordinate (3D window), Angle = the direction from the reference point (the cursor moves along a line), Distance = the distance from the reference point (the cursor moves along a circle).",
-                "enum": [
-                    "X",
-                    "Y",
-                    "Z",
-                    "Angle",
-                    "Distance"
-                ]
+                "$ref": "#/InputConstraintType"
             },
             "value": {
                 "type": "number",
@@ -4125,8 +5780,7 @@ var gSchemaDefinitions = {
         "description": "How a shell edge is cut.",
         "properties": {
             "trimType": {
-                "type": "string",
-                "enum": ["Vertical", "Perpendicular", "Horizontal", "CustomAngle"],
+                "$ref": "#/EdgeTrimTypeUpdate",
                 "description": "Vertical, Perpendicular or Horizontal to the shell, or at 'angle' (CustomAngle)."
             },
             "angle": {
@@ -4144,9 +5798,7 @@ var gSchemaDefinitions = {
         "description": "How an edge of a roof's polygon (a single-plane roof's outline or a multi-plane roof's contour) is cut (the edge's cut in the roof's Custom Edge Settings).",
         "properties": {
             "trimType": {
-                "type": "string",
-                "enum": ["Vertical", "Perpendicular", "Horizontal", "CustomAngle", "AlignWithCut"],
-                "description": "Vertical, Perpendicular to the roof plane, Horizontal, or at 'angle' (CustomAngle). AlignWithCut is only reported, for shell edges; it cannot be written to a roof."
+                "$ref": "#/RoofEdgeTrimType"
             },
             "angle": {
                 "type": "number",
@@ -4160,9 +5812,7 @@ var gSchemaDefinitions = {
         "description": "The Edge Angle of a slab edge (Geometry and Positioning panel of Slab Settings): vertical, or at a custom angle.",
         "properties": {
             "trimType": {
-                "type": "string",
-                "enum": ["Vertical", "Perpendicular", "Horizontal", "CustomAngle", "AlignWithCut"],
-                "description": "Vertical (the default, perpendicular to the slab), or at 'angle' (CustomAngle). ModifySlabs writes only these two; the others are only reported, should Archicad store one on a slab."
+                "$ref": "#/SlabEdgeTrimType"
             },
             "angle": {
                 "type": "number",
@@ -4524,14 +6174,7 @@ var gSchemaDefinitions = {
                 "type": "integer"
             },
             "color": {
-                "type": "object",
-                "properties": {
-                    "red": { "type": "number" },
-                    "green": { "type": "number" },
-                    "blue": { "type": "number" }
-                },
-                "additionalProperties": false,
-                "required": [ "red", "green", "blue" ]
+                "$ref": "#/ColorRGB"
             }
         },
         "additionalProperties": false,
@@ -4586,6 +6229,46 @@ var gSchemaDefinitions = {
         "description": "A list of execution results.",
         "items": {
             "$ref": "#/ExecutionResult"
+        }
+    },
+    "SuccessfulExecutionResultWithWarnings": {
+        "type": "object",
+        "description": "The result of a successful execution, with the given values Archicad did not apply.",
+        "properties": {
+            "success": {
+                "type": "boolean",
+                "enum": [ true ]
+            },
+            "warnings": {
+                "type": "array",
+                "description": "Present only when a given value was read back unchanged or changed after the write: each item names the field, the value sent, the value read back and, where known, the condition the value needs. The other given values were applied.",
+                "items": {
+                    "type": "string"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "success"
+        ]
+    },
+    "ExecutionResultWithWarnings": {
+        "type": "object",
+        "description": "The result of the execution. A success may carry warnings about given values Archicad did not apply.",
+        "oneOf": [
+            {
+                "$ref": "#/SuccessfulExecutionResultWithWarnings"
+            },
+            {
+                "$ref": "#/FailedExecutionResult"
+            }
+        ]
+    },
+    "ExecutionResultsWithWarnings": {
+        "type": "array",
+        "description": "A list of execution results, one per given item. A success may carry warnings about given values Archicad did not apply.",
+        "items": {
+            "$ref": "#/ExecutionResultWithWarnings"
         }
     },
     "DryRun": {
@@ -5977,19 +7660,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "Rows to add to a rectangular duct or cable carrier segment table, after the other changes. Adding rows to the other tables is not supported yet.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "value": {
-                            "type": "number"
-                        },
-                        "description": {
-                            "type": "string"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "value"
-                    ]
+                    "$ref": "#/MEPNewValuePreferenceRow"
                 }
             }
         },
@@ -6238,10 +7909,12 @@ var gSchemaDefinitions = {
                 "description": "Without elementId: the position of a static (non-associative) witness point; the other fields are ignored for a static point. With elementId: the location of the associative point on the referenced element (written to its base location), e.g. where the dimension line crosses a long or oblique wall face; without it Archicad chooses the point, e.g. the middle of a wall edge. Archicad does not keep it on wall faces (line true): it moves the point to the middle of the face (reported in Archicad 30, #2505). Whether it is kept on other kinds of base is not verified."
             },
             "line": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "True for a point on an edge of the element rather than on a node (API_Base line), e.g. on a wall face or on an edge of a slab. On a polygon edge (a Slab, Zone, Roof, Mesh or Fill) give coordinate too, a point on that edge: without it Archicad places the point at (0, 0), and the command reports an error instead of creating the dimension (#3004)."
             },
             "inIndex": {
-                "type": "integer"
+                "type": "integer",
+                "description": "Subindex of the element's node (API_Base inIndex). On a polygon element (a Slab, for example) the 1-based index of the vertex among all the coordinates of the element's polygon, as GetPolygonVertexIdsOfElements returns it; with line true it is the edge from that vertex to the next. Always give it together with nodeId there: the vertexId of that vertex, or with line true the edgeId of that edge."
             },
             "special": {
                 "type": "integer"
@@ -6254,7 +7927,8 @@ var gSchemaDefinitions = {
             },
             "nodeId": {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0.0,
+                "description": "Polygon vertex or edge ID (API_Base node_id), for elements with a polygon: the vertexId of the vertex at inIndex, or with line true the edgeId of the edge that starts at inIndex, as GetPolygonVertexIdsOfElements returns them. It is the ID Archicad keeps for the vertex or edge, not its position in the polygon: on an edited slab it can be any number, and an edge's ID differs from the ID of its start vertex (#3034). With a nodeId that is not the ID of the vertex or edge at inIndex, or without inIndex, Archicad does not attach the point to the element, and the command reports an error instead of creating the dimension (#3004)."
             }
         },
         "additionalProperties": false
@@ -6601,7 +8275,7 @@ var gSchemaDefinitions = {
             "depth": {
                 "type": "number",
                 "description": "How far each segment looks. Applied to every segment. Defaults to 1.0.",
-                "exclusiveMinimum": 0.0
+                "minimum": 0.0, "exclusiveMinimum": true
             },
             "name": {
                 "type": "string",
@@ -6796,27 +8470,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The packages this package depends on.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the package."
-                        },
-                        "packageId": {
-                            "type": "string",
-                            "description": "The GUID of the package."
-                        },
-                        "version": {
-                            "type": "integer",
-                            "description": "The version of the package that is needed."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "packageId",
-                        "version"
-                    ]
+                    "$ref": "#/LibraryPackageDependency"
                 }
             }
         },
@@ -7155,6 +8809,752 @@ var gSchemaDefinitions = {
             "$ref": "#/PropertyIdArrayItem"
         }
     },
+    "GroupUserDataResult": {
+        "type": "object",
+        "properties": {
+            "userData": {
+                "$ref": "#/GroupUserData"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "userData"
+        ]
+    },
+    "GroupUserData": {
+        "type": "object",
+        "description": "The user data an add-on attached to the group.",
+        "properties": {
+            "dataVersion": {
+                "type": "integer",
+                "description": "The version of the user data, as set by the add-on that attached it."
+            },
+            "platformSign": {
+                "type": "integer",
+                "description": "The platform sign of the user data, which tells the byte order the data was written in."
+            },
+            "flags": {
+                "type": "integer",
+                "description": "The flags of the user data (APIUserDataFlag_FillWith and APIUserDataFlag_Pickup bits), as set by the add-on that attached it."
+            },
+            "data": {
+                "type": "string",
+                "description": "The bytes of the user data, base64 encoded. Empty when the user data has no bytes."
+            },
+            "pairs": {
+                "$ref": "#/UserDataPairs",
+                "description": "The key-value pairs of the user data, decoded from data. Only present when dataVersion is 1, the layout SetUserDataOfGroups writes."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "dataVersion",
+            "platformSign",
+            "flags",
+            "data"
+        ]
+    },
+    "IFCClassificationSource": {
+        "type": "object",
+        "description": "The classification (IfcClassification) the reference belongs to.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the classification."
+            },
+            "source": {
+                "type": "string",
+                "description": "The source of the classification. Missing when it has no value."
+            },
+            "edition": {
+                "type": "string",
+                "description": "The edition of the classification. Missing when it has no value."
+            },
+            "editionDate": {
+                "type": "string",
+                "description": "The edition date of the classification. Missing when it has no value."
+            },
+            "description": {
+                "type": "string",
+                "description": "The description of the classification. Missing when it has no value."
+            },
+            "location": {
+                "type": "string",
+                "description": "The location of the classification, for example a URL. Missing when it has no value."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
+        ]
+    },
+    "IFCClassificationReferenceSource": {
+        "type": "string",
+        "description": "Where the reference comes from: preview (mapped by the preview IFC export translator) or local (stored on the element). Missing in Archicad 25, 26 and 27, where the storedOnly input chooses between the stored references and all of them.",
+        "enum": [
+            "preview",
+            "local"
+        ]
+    },
+    "DefaultCategoryValues": {
+        "type": "object",
+        "properties": {
+            "categoryValues": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/DefaultCategoryValue"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "categoryValues"
+        ]
+    },
+    "DefaultCategoryValue": {
+        "type": "object",
+        "properties": {
+            "type": {
+                "$ref": "#/ElementCategoryType"
+            },
+            "categoryId": {
+                "$ref": "#/ElementCategoryId"
+            },
+            "categoryValueId": {
+                "$ref": "#/ElementCategoryValueId",
+                "description": "Left out when the default has no value in this category."
+            },
+            "name": {
+                "type": "string",
+                "description": "The localized name of the value, for display only. Left out when the default has no value in this category."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "type",
+            "categoryId"
+        ]
+    },
+    "ClassificationVisibilityToolDefault": {
+        "type": "object",
+        "properties": {
+            "elementType": {
+                "$ref": "#/ElementType",
+                "description": "The tool default of this element type is checked."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementType"
+        ]
+    },
+    "ElementUserData": {
+        "type": "object",
+        "properties": {
+            "userData": {
+                "type": "array",
+                "description": "The key-value pairs stored on the element.",
+                "items": {
+                    "$ref": "#/ElementUserDataPair"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "userData"
+        ]
+    },
+    "ElementUserDataPair": {
+        "type": "object",
+        "properties": {
+            "key": {
+                "type": "string",
+                "description": "The key of the value."
+            },
+            "value": {
+                "type": "string",
+                "description": "The stored value."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "key",
+            "value"
+        ]
+    },
+    "PropertyObjectToolDefault": {
+        "type": "object",
+        "properties": {
+            "elementType": {
+                "$ref": "#/ElementType",
+                "description": "Read the links of the element defaults of this type instead of an element."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementType"
+        ]
+    },
+    "IFCClassificationSourceReference": {
+        "type": "object",
+        "description": "The classification (IfcClassification) the reference belongs to.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the classification."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
+        ]
+    },
+    "ElementUserDataUpdate": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "userData": {
+                "type": "array",
+                "description": "The key-value pairs to store on the element. A key that already exists on the element gets the new value; other keys are left as they are.",
+                "items": {
+                    "$ref": "#/UserDataPair"
+                }
+            },
+            "keysToDelete": {
+                "type": "array",
+                "description": "The keys to remove from the element. A key the element does not hold is ignored.",
+                "items": {
+                    "$ref": "#/UserDataKey"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
+    },
+    "IFCClassificationSourceData": {
+        "type": "object",
+        "description": "The classification (IfcClassification) the reference belongs to.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the classification."
+            },
+            "edition": {
+                "type": "string",
+                "description": "The edition of the classification. Default: empty."
+            },
+            "editionDate": {
+                "type": "string",
+                "description": "The edition date of the classification. Default: empty."
+            },
+            "description": {
+                "type": "string",
+                "description": "The description of the classification. Default: empty."
+            },
+            "location": {
+                "type": "string",
+                "description": "The location of the classification, for example a URL. Default: empty."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
+        ]
+    },
+    "LinkedPropertyObjectsByElement": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "linkByCriteria": {
+                "type": "boolean",
+                "description": "Link the property objects matching their criteria to the element."
+            },
+            "individualLibraryPartIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The index of the library part of the property object to assign to the element individually, the same as the index returned by GetAvailableLibraryParts. 0 removes the individually assigned property object."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
+    },
+    "LinkedPropertyObjectsByToolDefault": {
+        "type": "object",
+        "properties": {
+            "elementType": {
+                "$ref": "#/ElementType",
+                "description": "Set the links of the element defaults of this type instead of an element."
+            },
+            "linkByCriteria": {
+                "type": "boolean",
+                "description": "Link the property objects matching their criteria to the element defaults."
+            },
+            "individualLibraryPartIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The index of the library part of the property object to assign to the element defaults individually, the same as the index returned by GetAvailableLibraryParts. 0 removes the individually assigned property object."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementType"
+        ]
+    },
+    "UserDataKey": {
+        "type": "string",
+        "description": "The key of the value. Scripts should prefix their keys (for example 'myscript.databaseId') so that different scripts do not overwrite each other's data.",
+        "minLength": 1
+    },
+    "ComponentPropertyDefinitions": {
+        "type": "object",
+        "properties": {
+            "propertyDefinitions": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/ComponentPropertyDefinition"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "propertyDefinitions"
+        ]
+    },
+    "ComponentPropertyDefinition": {
+        "type": "object",
+        "properties": {
+            "propertyId": {
+                "$ref": "#/PropertyId"
+            },
+            "propertyName": {
+                "type": "string"
+            },
+            "propertyType": {
+                "$ref": "#/PropertyDefinitionType"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "propertyId",
+            "propertyName",
+            "propertyType"
+        ]
+    },
+    "ElementPropertyEditabilityResult": {
+        "type": "object",
+        "properties": {
+            "propertyEditabilities": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "oneOf": [
+                        {
+                            "$ref": "#/ElementPropertyEditabilityStatus"
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "propertyEditabilities"
+        ]
+    },
+    "ElementPropertyEditabilityStatus": {
+        "type": "object",
+        "properties": {
+            "editable": {
+                "type": "boolean",
+                "description": "Whether the value of the property can be modified for the element. False for example for read-only properties or expressions with cyclic references."
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the property is visible for the element."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "editable",
+            "visible"
+        ]
+    },
+    "ToolDefaultPropertyEditabilityResult": {
+        "type": "object",
+        "properties": {
+            "propertyEditabilities": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "oneOf": [
+                        {
+                            "$ref": "#/ToolDefaultPropertyEditability"
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "propertyEditabilities"
+        ]
+    },
+    "ToolDefaultPropertyEditability": {
+        "type": "object",
+        "properties": {
+            "editable": {
+                "type": "boolean",
+                "description": "Whether the value of the property can be modified in the tool default of the element type."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "editable"
+        ]
+    },
+    "PropertyType": {
+        "type": "string",
+        "enum": [
+            "StaticBuiltIn",
+            "DynamicBuiltIn",
+            "Custom"
+        ]
+    },
+    "PropertyCollectionType": {
+        "type": "string",
+        "enum": [
+            "Undefined",
+            "Single",
+            "List",
+            "SingleChoiceEnumeration",
+            "MultipleChoiceEnumeration"
+        ]
+    },
+    "PropertyValueType": {
+        "type": "string",
+        "enum": [
+            "Undefined",
+            "Integer",
+            "Real",
+            "String",
+            "Boolean",
+            "Guid"
+        ]
+    },
+    "PropertyMeasureType": {
+        "type": "string",
+        "enum": [
+            "Undefined",
+            "Default",
+            "Length",
+            "Area",
+            "Volume",
+            "Angle"
+        ]
+    },
+    "PropertyValueCheckInput": {
+        "type": "object",
+        "properties": {
+            "propertyId": {
+                "$ref": "#/PropertyId"
+            },
+            "propertyValue": {
+                "$ref": "#/PropertyValue"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "propertyId",
+            "propertyValue"
+        ],
+        "description": "A property value to check against its definition."
+    },
+    "ModuleDataEntry": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the module data; the empty name is the default section."
+            },
+            "content": {
+                "type": "string",
+                "description": "The content of the module data, for example a JSON string."
+            },
+            "dataVersion": {
+                "type": "integer",
+                "description": "A version number stored with the data, returned by GetModulData, for example to tell the formats of your content apart. The default is 1."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "content"
+        ]
+    },
+    "PropertyValueCheck": {
+        "type": "object",
+        "properties": {
+            "isValid": {
+                "type": "boolean",
+                "description": "True if the value can be converted to the type of the property and Archicad accepts it for the property definition."
+            },
+            "error": {
+                "$ref": "#/Error"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "isValid"
+        ],
+        "description": "The result of checking one property value."
+    },
+    "ElementFieldDefinition": {
+        "type": "object",
+        "properties": {
+            "path": {
+                "type": "string",
+                "description": "The field's path in the struct, as in C++: e.g. note.noteFont, u.planeRoof.angle or defHandrailEnd[0].x."
+            },
+            "type": {
+                "$ref": "#/ElementFieldJsonType"
+            },
+            "kind": {
+                "$ref": "#/ElementFieldKind"
+            },
+            "size": {
+                "type": "integer",
+                "description": "The size of the field in bytes (for a string, the room in bytes including the closing zero; for a UniStringPointer, the size of the pointer)."
+            },
+            "readOnly": {
+                "type": "boolean",
+                "description": "True for the owners and counts that Archicad computes, and for the fields that choose the shape of an element (a roof's roofClass, a shell's shellClass, a label's labelClass, a stair structure's structType, also in the default structures of a stair such as structure[0][0].structType, a wall's type: changing one without the data of the other shape made Archicad 29 quit), and for the fields of placed elements Archicad refuses whatever their value: the library part (libInd) of Objects, Lamps, Windows, Doors, Skylights, Zones and symbol Labels, which ChangeLibraryPartOfElements changes, and the leader line fields of the notes of a Level Dimension (note1/note2 useLeaderLine, anchorAtTextEnd, begC, midC, endC). SetElementFields refuses them, giving readOnlyReason; SetFieldsOfElementDefaults refuses only the first group (owners, counts and shape selectors)."
+            },
+            "readOnlyReason": {
+                "type": "string",
+                "description": "Why the field is read-only; only given for a read-only field."
+            },
+            "variant": {
+                "type": "string",
+                "description": "For a field in a union, the member it is in, e.g. u.revolvedShell, u.planeRoof or structure[0][1].data.monolith. Only the member the element uses holds values (a roof's roofClass, a shell's shellClass, a label's labelClass, a stair structure's structType, the structType of that default structure of a stair): GetElementFields leaves the others out and SetElementFields refuses them."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "path",
+            "type",
+            "kind",
+            "size",
+            "readOnly"
+        ],
+        "description": "The definition and metadata of an element field."
+    },
+    "ToolDefaultFieldValues": {
+        "type": "object",
+        "properties": {
+            "elementType": {
+                "$ref": "#/ElementType"
+            },
+            "structName": {
+                "type": "string",
+                "description": "The C++ struct of the element type in the Archicad API."
+            },
+            "fields": {
+                "type": "object",
+                "description": "The value of each field of the tool defaults, by its path.",
+                "additionalProperties": {
+                    "$ref": "#/ElementFieldValue"
+                }
+            },
+            "missingFields": {
+                "type": "array",
+                "description": "The asked paths this element type does not have.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "inactiveFields": {
+                "type": "array",
+                "description": "The asked paths in a member of a union the defaults do not use (see variant in GetElementFieldDefinitions). Without the fields input, these are simply left out.",
+                "items": {
+                    "type": "string"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementType",
+            "structName",
+            "fields"
+        ],
+        "description": "The field values returned for one element tool default."
+    },
+    "ElementFieldValues": {
+        "type": "object",
+        "properties": {
+            "elementType": {
+                "$ref": "#/ElementType"
+            },
+            "structName": {
+                "type": "string",
+                "description": "The C++ struct of the element in the Archicad API."
+            },
+            "fields": {
+                "type": "object",
+                "description": "The value of each field, by its path.",
+                "additionalProperties": {
+                    "$ref": "#/ElementFieldValue"
+                }
+            },
+            "missingFields": {
+                "type": "array",
+                "description": "The asked paths this element type does not have.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "inactiveFields": {
+                "type": "array",
+                "description": "The asked paths in a member of a union this element does not use (see variant in GetElementFieldDefinitions), e.g. u.revolvedShell fields of an extruded shell: their bytes hold another member's values, so they are not read. Without the fields input, these are simply left out.",
+                "items": {
+                    "type": "string"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementType",
+            "structName",
+            "fields"
+        ],
+        "description": "The field values returned for one element."
+    },
+    "ToolDefaultFieldsUpdate": {
+        "type": "object",
+        "properties": {
+            "elementType": {
+                "$ref": "#/ElementType"
+            },
+            "fields": {
+                "type": "object",
+                "description": "The new value of each field, by its path (see GetElementFieldDefinitions), e.g. {\"thickness\": 0.25, \"height\": 2.7, \"cutFillPen\": {\"hasValue\": true, \"value\": 5}}. Only these fields change: they are written with ACAPI_Element_ChangeDefaults and a mask of exactly their bytes, then read back.",
+                "additionalProperties": {
+                    "$ref": "#/ElementFieldValue"
+                },
+                "minProperties": 1
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementType",
+            "fields"
+        ],
+        "description": "Field changes for one element tool default."
+    },
+    "ElementFieldsUpdate": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "fields": {
+                "type": "object",
+                "description": "The new value of each field, by its path (see GetElementFieldDefinitions), e.g. {\"note.noteFont\": 3, \"note.frame\": true, \"note.contentUStr\": \"A\"}, or {\"refMat\": {\"hasValue\": true, \"value\": 12}} for a wall. Only these fields change: they are written with ACAPI_Element_Change and a mask of exactly their bytes, then read back.",
+                "additionalProperties": {
+                    "$ref": "#/ElementFieldValue"
+                },
+                "minProperties": 1
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "fields"
+        ],
+        "description": "Field changes for one element."
+    },
+    "DefaultCategoryValueData": {
+        "type": "object",
+        "properties": {
+            "type": {
+                "$ref": "#/ElementCategoryType"
+            },
+            "categoryValueId": {
+                "$ref": "#/ElementCategoryValueId",
+                "description": "A value of the category given by type, as GetElementCategories lists them."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "type",
+            "categoryValueId"
+        ]
+    },
+    "TypedPropertyValuesForElement": {
+        "type": "object",
+        "properties": {
+            "propertyValues": {
+                "type": "array",
+                "description": "One item per given property, in their order: the typed value, or an error for a property that was not found, could not be evaluated for the element or has no typed form.",
+                "items": {
+                    "type": "object",
+                    "oneOf": [
+                        {
+                            "$ref": "#/TypedPropertyValue"
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "propertyValues"
+        ],
+        "description": "Typed property values returned for one element."
+    },
+    "ElementFieldKind": {
+        "type": "string",
+        "enum": [
+            "Real",
+            "Bool",
+            "SignedInt",
+            "UnsignedInt",
+            "CString",
+            "UString",
+            "AttributeIndex",
+            "Guid",
+            "OverriddenPen",
+            "OverriddenAttribute",
+            "UniStringPointer"
+        ],
+        "description": "The C++ kind of the field: an enum is a SignedInt, an AttributeIndex is the index of an attribute (pen tables excepted, pens are plain integers). OverriddenPen and OverriddenAttribute are the optional pens and attributes of the API (API_OverriddenPen, API_OverriddenAttribute, e.g. cutFillPen and refMat of a wall), read and written as an object with hasValue and value. A UniStringPointer is a GS::UniString* through which Archicad passes a text (e.g. note.contentUStr, the text of a dimension note): it is read and written as a string, the commands pointing it to a string of their own."
+    },
+    "ElementFieldJsonType": {
+        "type": "string",
+        "enum": [
+            "number",
+            "boolean",
+            "integer",
+            "string",
+            "object"
+        ],
+        "description": "The JSON type of the field's value: object for an OverriddenPen or OverriddenAttribute (see ElementFieldOptionalValue)."
+    },
     "PropertyDetails": {
         "type": "object",
         "description": "The details of the property.",
@@ -7166,12 +9566,7 @@ var gSchemaDefinitions = {
                 "$ref": "#/PropertyId"
             },
             "propertyType": {
-                "type": "string",
-                "enum": [
-                    "StaticBuiltIn",
-                    "DynamicBuiltIn",
-                    "Custom"
-                ]
+                "$ref": "#/PropertyType"
             },
             "propertyGroupName": {
                 "type": "string"
@@ -7180,36 +9575,13 @@ var gSchemaDefinitions = {
                 "type": "string"
             },
             "propertyCollectionType": {
-                "type": "string",
-                "enum": [
-                    "Undefined",
-                    "Single",
-                    "List",
-                    "SingleChoiceEnumeration",
-                    "MultipleChoiceEnumeration"
-                ]
+                "$ref": "#/PropertyCollectionType"
             },
             "propertyValueType": {
-                "type": "string",
-                "enum": [
-                    "Undefined",
-                    "Integer",
-                    "Real",
-                    "String",
-                    "Boolean",
-                    "Guid"
-                ]
+                "$ref": "#/PropertyValueType"
             },
             "propertyMeasureType": {
-                "type": "string",
-                "enum": [
-                    "Undefined",
-                    "Default",
-                    "Length",
-                    "Area",
-                    "Volume",
-                    "Angle"
-                ]
+                "$ref": "#/PropertyMeasureType"
             },
             "propertyIsEditable": {
                 "type": "boolean"
@@ -9233,46 +11605,10 @@ var gSchemaDefinitions = {
                 "description": "The name of the IfcRelAssociatesClassification relationship that links the reference to the element. Given from Archicad 28, missing when it is empty."
             },
             "referencedSource": {
-                "type": "object",
-                "description": "The classification (IfcClassification) the reference belongs to.",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "description": "The name of the classification."
-                    },
-                    "source": {
-                        "type": "string",
-                        "description": "The source of the classification. Missing when it has no value."
-                    },
-                    "edition": {
-                        "type": "string",
-                        "description": "The edition of the classification. Missing when it has no value."
-                    },
-                    "editionDate": {
-                        "type": "string",
-                        "description": "The edition date of the classification. Missing when it has no value."
-                    },
-                    "description": {
-                        "type": "string",
-                        "description": "The description of the classification. Missing when it has no value."
-                    },
-                    "location": {
-                        "type": "string",
-                        "description": "The location of the classification, for example a URL. Missing when it has no value."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "name"
-                ]
+                "$ref": "#/IFCClassificationSource"
             },
             "source": {
-                "type": "string",
-                "description": "Where the reference comes from: preview (mapped by the preview IFC export translator) or local (stored on the element). Missing in Archicad 25, 26 and 27, where the storedOnly input chooses between the stored references and all of them.",
-                "enum": [
-                    "preview",
-                    "local"
-                ]
+                "$ref": "#/IFCClassificationReferenceSource"
             }
         },
         "additionalProperties": false,
@@ -9470,6 +11806,859 @@ var gSchemaDefinitions = {
             "$ref": "#/BoundingBox2DOrError"
         }
     },
+    "Body3DPolygon": {
+        "type": "object",
+        "properties": {
+            "vertexIds": {
+                "type": "array",
+                "description": "The outer contour of the face: 0-based indices into vertices.",
+                "items": {
+                    "type": "integer"
+                },
+                "minItems": 3
+            },
+            "holes": {
+                "type": "array",
+                "description": "The holes in the face, each a closed loop of 0-based indices into vertices.",
+                "items": {
+                    "$ref": "#/Body3DPolygonHole"
+                }
+            },
+            "surfaceId": {
+                "$ref": "#/AttributeId",
+                "description": "The surface attribute of the face. Left out when the face's material is not a project attribute (for example one defined by a GDL script)."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "vertexIds"
+        ],
+        "description": "A polygon of a three-dimensional body."
+    },
+    "Body3DPolygonHole": {
+        "type": "object",
+        "properties": {
+            "vertexIds": {
+                "type": "array",
+                "items": {
+                    "type": "integer"
+                },
+                "minItems": 3
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "vertexIds"
+        ],
+        "description": "A hole contour within a body polygon."
+    },
+    "ElementComponentQuantities": {
+        "type": "object",
+        "properties": {
+            "buildingMaterialId": {
+                "$ref": "#/AttributeIdArrayItem"
+            },
+            "volume": {
+                "type": "number",
+                "description": "Net volume of the skin."
+            },
+            "projectedArea": {
+                "type": "number",
+                "description": "Projected area of the skin. Archicad reports 0 when the legacy intersection and surface calculation is turned on in the Project Preferences."
+            },
+            "isCore": {
+                "type": "boolean",
+                "description": "The skin is marked as core."
+            },
+            "isFinish": {
+                "type": "boolean",
+                "description": "The skin is marked as finish."
+            },
+            "subElementId": {
+                "$ref": "#/ElementId",
+                "description": "The sub-element (for example a column or beam segment) the skin belongs to. Present only when Archicad attaches the skin to a sub-element."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "buildingMaterialId",
+            "volume",
+            "projectedArea",
+            "isCore",
+            "isFinish"
+        ],
+        "description": "The quantities of an element component."
+    },
+    "ConvertedAnalyticalLink": {
+        "type": "object",
+        "properties": {
+            "link": {
+                "$ref": "#/AnalyticalLink"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "link"
+        ]
+    },
+    "UnitValuePreference": {
+        "type": "string",
+        "description": "The Project Preference whose unit and rounding are applied: WorkModel, WorkLayout and WorkAngle are the Working Units; the Dim ones are the Dimensions (DimDoorWindow the door, window and skylight dimensions, DimParapet the sill height, DimArea the area calculations); the Calc ones are the Calculation Units & Rules.",
+        "enum": [
+            "WorkModel",
+            "WorkLayout",
+            "WorkAngle",
+            "DimLinear",
+            "DimAngle",
+            "DimRadial",
+            "DimLevel",
+            "DimElevation",
+            "DimDoorWindow",
+            "DimParapet",
+            "DimArea",
+            "CalcLength",
+            "CalcArea",
+            "CalcVolume",
+            "CalcAngle"
+        ]
+    },
+    "AnalyticalPointLoadData": {
+        "type": "object",
+        "properties": {
+            "pointLoad": {
+                "$ref": "#/AnalyticalPointLoad"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "pointLoad"
+        ]
+    },
+    "AnalyticalEdgeLoadData": {
+        "type": "object",
+        "properties": {
+            "edgeLoad": {
+                "$ref": "#/AnalyticalEdgeLoad"
+            },
+            "customData": {
+                "$ref": "#/AnalyticalEdgeLoadCustomData"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "edgeLoad",
+            "customData"
+        ]
+    },
+    "AnalyticalSurfaceLoadData": {
+        "type": "object",
+        "properties": {
+            "surfaceLoad": {
+                "$ref": "#/AnalyticalSurfaceLoad"
+            },
+            "customData": {
+                "$ref": "#/AnalyticalSurfaceLoadCustomData"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "surfaceLoad",
+            "customData"
+        ]
+    },
+    "SolidOperationResult": {
+        "type": "object",
+        "properties": {
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "The morphs created by the operation."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elements"
+        ]
+    },
+    "Model3DComponentType": {
+        "type": "string",
+        "description": "The component type: the API_3DTypeID enumerator name without its API_ prefix and ID suffix.",
+        "enum": [
+            "Body",
+            "Pgon",
+            "Pedg",
+            "Edge",
+            "Vert",
+            "Vect",
+            "Umat",
+            "Lght"
+        ]
+    },
+    "AnalyticalMemberPartNode": {
+        "type": "object",
+        "properties": {
+            "node": {
+                "$ref": "#/AnalyticalNode"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "node"
+        ]
+    },
+    "AnalyticalMemberPartCurve": {
+        "type": "object",
+        "properties": {
+            "curve": {
+                "$ref": "#/AnalyticalCurve"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "curve"
+        ]
+    },
+    "AnalyticalMemberTypeResult": {
+        "type": "object",
+        "properties": {
+            "memberType": {
+                "$ref": "#/AnalyticalMemberType"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "memberType"
+        ]
+    },
+    "AnalyticalReleaseResult": {
+        "type": "object",
+        "properties": {
+            "release": {
+                "$ref": "#/AnalyticalRelease"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "release"
+        ]
+    },
+    "ElementBodyMaterials": {
+        "type": "object",
+        "properties": {
+            "bodies": {
+                "type": "array",
+                "description": "The bodies of the element's 3D model generated with separate components: a composite structure has one body per skin. Empty when the element has no 3D model.",
+                "items": {
+                    "$ref": "#/BodyMaterialDetails"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "bodies"
+        ],
+        "description": "The body materials returned for one element."
+    },
+    "BodyMaterialDetails": {
+        "type": "object",
+        "properties": {
+            "bodyIndex": {
+                "type": "integer",
+                "description": "The index of the body in the element, starting from 0."
+            },
+            "buildingMaterialId": {
+                "$ref": "#/AttributeId",
+                "description": "The building material of the body. Left out when it cannot be found among the attributes of the project."
+            },
+            "buildingMaterialName": {
+                "type": "string",
+                "description": "The name of the building material. Left out together with buildingMaterialId."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "bodyIndex"
+        ],
+        "description": "The materials of one body of an element."
+    },
+    "ElementCutPlane": {
+        "type": "object",
+        "description": "The cutting plane. axisX, axisY and axisZ should be unit vectors perpendicular to each other; axisZ is the normal of the plane.",
+        "properties": {
+            "basePoint": {
+                "$ref": "#/Coordinate3D",
+                "description": "A point of the plane, the origin of the returned 2D coordinates."
+            },
+            "axisX": {
+                "$ref": "#/Coordinate3D",
+                "description": "The direction of the x axis of the returned 2D coordinates."
+            },
+            "axisY": {
+                "$ref": "#/Coordinate3D",
+                "description": "The direction of the y axis of the returned 2D coordinates."
+            },
+            "axisZ": {
+                "$ref": "#/Coordinate3D",
+                "description": "The normal of the plane."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "basePoint",
+            "axisX",
+            "axisY",
+            "axisZ"
+        ]
+    },
+    "ElementCutPolygons": {
+        "type": "object",
+        "properties": {
+            "bodies": {
+                "type": "array",
+                "description": "The bodies of the element's 3D model generated with separate components: a composite structure has one body per skin. Empty when the element has no 3D model.",
+                "items": {
+                    "$ref": "#/BodyCutPolygons"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "bodies"
+        ],
+        "description": "The cutting-plane intersections returned for one element."
+    },
+    "BodyCutPolygons": {
+        "type": "object",
+        "properties": {
+            "bodyIndex": {
+                "type": "integer",
+                "description": "The index of the body in the element, starting from 0."
+            },
+            "buildingMaterialId": {
+                "$ref": "#/AttributeId",
+                "description": "The building material of the body. Left out when it cannot be found among the attributes of the project."
+            },
+            "buildingMaterialName": {
+                "type": "string",
+                "description": "The name of the building material. Left out together with buildingMaterialId."
+            },
+            "area": {
+                "type": "number",
+                "description": "The area of the cut surface of the body. 0 when the plane does not cut the body."
+            },
+            "polygons": {
+                "type": "array",
+                "description": "The polygons of the cut surface of the body, in 2D coordinates of the plane (basePoint, axisX, axisY). Curved edges are given by their end points. Empty when the plane does not cut the body.",
+                "items": {
+                    "$ref": "#/CutPolygon"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "bodyIndex",
+            "area",
+            "polygons"
+        ],
+        "description": "The cutting-plane intersection polygons of one body."
+    },
+    "CutPolygon": {
+        "type": "object",
+        "properties": {
+            "polygonOutline": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                }
+            },
+            "holes": {
+                "$ref": "#/Holes2D"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "polygonOutline",
+            "holes"
+        ],
+        "description": "A polygon produced by intersecting a body with a cutting plane."
+    },
+    "DrawingPrimitiveType": {
+        "type": "string",
+        "description": "The API_PrimTypeID name without its API_Prim prefix and ID suffix.",
+        "enum": [
+            "Point",
+            "Line",
+            "Arc",
+            "Text",
+            "PLine",
+            "Tri",
+            "Poly",
+            "Pict",
+            "Ctrl_Beg",
+            "Ctrl_HatchBorderBeg",
+            "Ctrl_HatchBorderEnd",
+            "Ctrl_HatchLinesBeg",
+            "Ctrl_HatchLinesEnd",
+            "Ctrl_HoledimLinesBeg",
+            "Ctrl_HoledimLinesEnd",
+            "Ctrl_ArrowBeg",
+            "Ctrl_ArrowEnd",
+            "Ctrl_ElementRef",
+            "Ctrl_End",
+            "Ctrl_PlacedBorderBeg",
+            "Ctrl_PlacedBorderEnd",
+            "Ctrl_TextBeg",
+            "Ctrl_TextEnd",
+            "Ctrl_CWallPanelBeg",
+            "Ctrl_CWallPanelEnd",
+            "Ctrl_BackgroundFillBeg",
+            "Ctrl_BackgroundFillEnd",
+            "Ctrl_FrameBeg",
+            "Ctrl_FrameEnd",
+            "Unknown"
+        ]
+    },
+    "DrawingPrimitiveRenovationStatus": {
+        "type": "string",
+        "enum": [
+            "Undefined",
+            "Existing",
+            "New",
+            "Demolished"
+        ]
+    },
+    "DrawingPrimitivePolygon": {
+        "type": "object",
+        "properties": {
+            "coordinates": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "coordinates"
+        ]
+    },
+    "DrawingPrimitiveHatchBorder": {
+        "type": "object",
+        "description": "Ctrl_HatchBorderBeg: the fill that follows.",
+        "properties": {
+            "doFrame": {
+                "type": "boolean"
+            },
+            "fill": {
+                "$ref": "#/AttributeIdArrayItem"
+            },
+            "fillPen": {
+                "type": "integer"
+            },
+            "fillbkgPen": {
+                "type": "integer"
+            },
+            "determination": {
+                "type": "integer"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "doFrame",
+            "fillPen",
+            "fillbkgPen",
+            "determination"
+        ]
+    },
+    "ElementConnection": {
+        "type": "object",
+        "properties": {
+            "elementId1": {
+                "$ref": "#/ElementId"
+            },
+            "elementId2": {
+                "$ref": "#/ElementId"
+            },
+            "polygons": {
+                "type": "array",
+                "description": "The polygons of the surface where the two elements touch, in world coordinates. The last point of a polygon repeats its first.",
+                "items": {
+                    "$ref": "#/ElementConnectionPolygon"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId1",
+            "elementId2",
+            "polygons"
+        ],
+        "description": "The connection between a pair of elements."
+    },
+    "ElementConnectionPolygon": {
+        "type": "object",
+        "properties": {
+            "coordinates": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/Coordinate3D"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "coordinates"
+        ],
+        "description": "A polygon of an element connection."
+    },
+    "ElementHotspots": {
+        "type": "object",
+        "properties": {
+            "hotspots": {
+                "type": "array",
+                "description": "The 2D hotspots of the placed library part instance, as Archicad returns them: in the library part's own coordinate system (scaled when the instance is resized), not in project coordinates, so they do not change when the element or its wall is moved. GetSnapPointsOfElements returns the points of an element in project coordinates.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "hotspots"
+        ]
+    },
+    "AnalyticalMemberCoordinateSystem": {
+        "type": "object",
+        "properties": {
+            "localCoordinateSystem": {
+                "$ref": "#/AnalyticalCoordinateSystem"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "localCoordinateSystem"
+        ]
+    },
+    "ElementSurfaceTypes": {
+        "type": "object",
+        "properties": {
+            "polygons": {
+                "type": "array",
+                "description": "Every polygon of every body of the element's 3D model, generated with separate components. Empty when the element has no 3D model.",
+                "items": {
+                    "$ref": "#/ElementSurfaceType"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "polygons"
+        ],
+        "description": "The surface assignments returned for one element."
+    },
+    "ElementSurfaceType": {
+        "type": "object",
+        "properties": {
+            "bodyIndex": {
+                "type": "integer",
+                "description": "The index of the body in the element, starting from 0."
+            },
+            "polygonIndex": {
+                "type": "integer",
+                "description": "The index of the polygon in the body, starting from 0."
+            },
+            "polygonId": {
+                "type": "integer",
+                "description": "The identifier of the polygon in the 3D model (ModelerAPI::Polygon::GetPolygonId)."
+            },
+            "surfaceType": {
+                "type": "integer",
+                "description": "The surface type of the polygon: the numeric value of API_SurfaceTypeID as ACAPI_Polygon_PolygonId2SurfaceType returns it."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "bodyIndex",
+            "polygonIndex",
+            "polygonId",
+            "surfaceType"
+        ],
+        "description": "A surface assignment on an element polygon."
+    },
+    "BodyTextureCoordinates": {
+        "type": "object",
+        "properties": {
+            "polygons": {
+                "type": "array",
+                "description": "One item per face of the body, in Archicad's order: the texture coordinates at the first vertex of the face, or an error.",
+                "items": {
+                    "oneOf": [
+                        {
+                            "$ref": "#/TextureCoordinate"
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "polygons"
+        ]
+    },
+    "TextureCoordinate": {
+        "type": "object",
+        "properties": {
+            "point": {
+                "$ref": "#/Coordinate3D",
+                "description": "The first vertex of the face, in world coordinates."
+            },
+            "u": {
+                "type": "number",
+                "description": "The u texture coordinate at the point."
+            },
+            "v": {
+                "type": "number",
+                "description": "The v texture coordinate at the point."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "point",
+            "u",
+            "v"
+        ]
+    },
+    "ElementURLReference": {
+        "type": "object",
+        "title": "URLReference",
+        "description": "The web link of an element.",
+        "properties": {
+            "url": {
+                "type": "string",
+                "description": "The URL of the link, e.g. https://www.graphisoft.com."
+            },
+            "description": {
+                "type": "string",
+                "description": "The description of the link, e.g. GRAPHISOFT Home Page."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "url",
+            "description"
+        ]
+    },
+    "ElementURLReferenceUpdate": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "url": {
+                "type": "string",
+                "description": "The URL of the link, e.g. https://www.graphisoft.com. At most 511 bytes in UTF-8."
+            },
+            "description": {
+                "type": "string",
+                "description": "The description of the link, e.g. GRAPHISOFT Home Page. At most 255 bytes in UTF-8. When omitted or empty, the URL is used as the description (then the URL must fit in 255 bytes), because Archicad does not take a link with an empty description."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "url"
+        ]
+    },
+    "ElementUnmergePair": {
+        "type": "object",
+        "properties": {
+            "elementId1": {
+                "$ref": "#/ElementId"
+            },
+            "elementId2": {
+                "$ref": "#/ElementId"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId1",
+            "elementId2"
+        ]
+    },
+    "ConvexPolygon": {
+        "type": "object",
+        "properties": {
+            "vertices": {
+                "type": "array",
+                "description": "The 3D world coordinates of the vertices of the convex polygon, in order.",
+                "items": {
+                    "$ref": "#/Coordinate3D"
+                },
+                "minItems": 3
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "vertices"
+        ]
+    },
+    "CollisionCheckSettings": {
+        "type": "object",
+        "properties": {
+            "volumeTolerance": {
+                "type": "number",
+                "description": "Intersection body volume greater then this value will be considered as a collision. Default value is 0.001."
+            },
+            "performSurfaceCheck": {
+                "type": "boolean",
+                "description": "Enables surface collision check. If disabled the surfaceTolerance value will be ignored. By default it's false."
+            },
+            "surfaceTolerance": {
+                "type": "number",
+                "description": "Intersection body surface area greater then this value will be considered as a collision. Default value is 0.001."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "volumeTolerance",
+            "performSurfaceCheck",
+            "surfaceTolerance"
+        ]
+    },
+    "MarqueeType": {
+        "type": "string",
+        "description": "The shape of the marquee in the current window, or 'none' when there is no marquee.",
+        "enum": [
+            "none",
+            "rectangle",
+            "rotatedRectangle",
+            "polygon"
+        ]
+    },
+    "SplineMaxDistance": {
+        "type": "object",
+        "properties": {
+            "maxDistance": {
+                "type": "number",
+                "description": "The largest distance of the given coordinates from the spline segment."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "maxDistance"
+        ],
+        "description": "The maximum-distance result for a spline input."
+    },
+    "SectionOrElevationDetailsUpdate": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "details": {
+                "$ref": "#/SectionElevationSettableDetails"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "details"
+        ]
+    },
+    "SplitElementParts": {
+        "type": "object",
+        "description": "The element was split.",
+        "properties": {
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "The parts, first the original element, then the new ones (copies of it). A wall, beam or line gives two parts: the original keeps the part from its begin point to the split line. A slab, mesh or fill gives one part per piece of its polygon on each side of the line (more than two when the line crosses a concave polygon more than twice); the original keeps the largest. A polyline is cut at every crossing; the original keeps the part with its begin point."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elements"
+        ]
+    },
+    "ElementNotSplit": {
+        "type": "object",
+        "description": "The split line does not cross the element (or only touches one of its ends), so the element was left as it was.",
+        "properties": {
+            "notCut": {
+                "type": "boolean"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "notCut"
+        ]
+    },
+    "SplineDistanceInput": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId",
+                "description": "A Spline element."
+            },
+            "segmentIndex": {
+                "type": "integer",
+                "description": "The segment of the spline between its fit points segmentIndex and segmentIndex + 1, from 0 to the number of fit points - 2 (the fit points are the coordinates GetDetailsOfElements returns for the spline).",
+                "minimum": 0
+            },
+            "coordinates": {
+                "type": "array",
+                "description": "The 2D coordinates to measure from the segment.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                },
+                "minItems": 1
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "segmentIndex",
+            "coordinates"
+        ],
+        "description": "A spline input for a maximum-distance calculation."
+    },
+    "InteriorElevationWithDetails": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "details": {
+                "$ref": "#/InteriorElevationSettableDetails"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "details"
+        ]
+    },
+    "RecreatedElementLostRelation": {
+        "type": "string",
+        "enum": [
+            "Label",
+            "Dimension",
+            "LevelDimension",
+            "Group"
+        ],
+        "description": "Label: an associative label of the old element; it is deleted with it. Dimension, LevelDimension: a dimension of the current database (the active window) that measured the old element; it loses those witness points or is deleted. Group: the old element was in a group; the new one is not."
+    },
+    "InteriorElevationStoryVisibility": {
+        "type": "string",
+        "enum": [
+            "All",
+            "OneStory",
+            "InRange",
+            "PartRange"
+        ],
+        "description": "Which stories the interior elevation is shown on."
+    },
     "Body3D": {
         "type": "object",
         "description": "One solid body of an element's 3D model: a flat vertex list in world coordinates and the planar faces referencing it. The faces are not triangulated: a face is a closed loop of vertex indices (counterclockwise seen from outside the body) plus the loops of its holes.",
@@ -9485,45 +12674,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The faces of the body.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "vertexIds": {
-                            "type": "array",
-                            "description": "The outer contour of the face: 0-based indices into vertices.",
-                            "items": {
-                                "type": "integer"
-                            },
-                            "minItems": 3
-                        },
-                        "holes": {
-                            "type": "array",
-                            "description": "The holes in the face, each a closed loop of 0-based indices into vertices.",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "vertexIds": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "integer"
-                                        },
-                                        "minItems": 3
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "vertexIds"
-                                ]
-                            }
-                        },
-                        "surfaceId": {
-                            "$ref": "#/AttributeId",
-                            "description": "The surface attribute of the face. Left out when the face's material is not a project attribute (for example one defined by a GDL script)."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "vertexIds"
-                    ]
+                    "$ref": "#/Body3DPolygon"
                 }
             }
         },
@@ -9823,23 +12974,7 @@ var gSchemaDefinitions = {
             "rows": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "$ref": "#/MEPPreferenceRowIndex"
-                        },
-                        "value": {
-                            "type": "number",
-                            "description": "The size of the row."
-                        },
-                        "description": {
-                            "type": "string"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "value"
-                    ]
+                    "$ref": "#/MEPValuePreferenceRow"
                 }
             }
         },
@@ -9850,14 +12985,34 @@ var gSchemaDefinitions = {
         "additionalProperties": false
     },
     "DatabaseIdAndWindowType": {
+        "type": "object",
+        "properties": {
+            "windowType": {
+                "$ref": "#/WindowType"
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "The database to activate. When windowType is omitted, the window type is taken from the database; when both are given, they must match."
+            },
+            "storyIndex": {
+                "type": "integer",
+                "description": "Story index to activate. Only valid when windowType is 'FloorPlan'. As returned by GetStories."
+            }
+        },
+        "additionalProperties": false,
         "anyOf": [
             {
-                "$ref": "#/DatabaseByWindowType"
+                "required": [
+                    "windowType"
+                ]
             },
             {
-                "$ref": "#/DatabaseById"
+                "required": [
+                    "databaseId"
+                ]
             }
-        ]
+        ],
+        "description": "Selects a database by window type or ID. Both may be supplied."
     },
     "WallRelations": {
         "type": "object",
@@ -10119,7 +13274,14 @@ var gSchemaDefinitions = {
             },
             "layerCombination": {
                 "type": "string",
-                "description": "The name of the layer combination. If empty, the view has custom layer combination."
+                "description": "The name of the layer combination. If empty, the view has custom layer combination. SetViewSettings reads the view back and fails the item when Archicad did not apply the name given: it keeps the old one when no layer combination of the project has the name, and its API can't switch a view from a layer combination to custom layers (an empty name)."
+            },
+            "customLayers": {
+                "type": "array",
+                "description": "The view's own layer settings (Archicad 27 and later): the layer states the view stores when it stores its layers (saveFlags.layers) under no layer combination name, as the View Settings dialog's \"Get Current Window's Settings\" stores them. GetViewSettings returns every layer of the set, ordered by layer index, and omits the field when the view stores no custom layers. Archicad's API can't change them (nor switch a view from a layer combination to custom layers), so SetViewSettings accepts customLayers only when each field given is the state the view already stores (so GetViewSettings' answer can be given back), and otherwise fails the item and writes nothing. To change the layers a view shows, give it a layerCombination.",
+                "items": {
+                    "$ref": "#/ViewLayerState"
+                }
             },
             "dimensionStyle": {
                 "type": "string",
@@ -10236,6 +13398,36 @@ var gSchemaDefinitions = {
         },
         "additionalProperties": false,
         "required": []
+    },
+    "ViewLayerState": {
+        "type": "object",
+        "description": "The state of one layer in a view's own (custom) layer settings. GetViewSettings returns every field; SetViewSettings checks only the fields given.",
+        "properties": {
+            "attributeId": {
+                "description": "The identifier of the Layer attribute.",
+                "$ref": "#/AttributeId"
+            },
+            "isHidden": {
+                "type": "boolean",
+                "description": "Whether the layer is hidden in the view."
+            },
+            "isLocked": {
+                "type": "boolean",
+                "description": "Whether the layer is locked in the view."
+            },
+            "isWireframe": {
+                "type": "boolean",
+                "description": "Whether the layer's elements are forced to wireframe in the view's 3D."
+            },
+            "intersectionGroupNr": {
+                "type": "integer",
+                "description": "Intersection group of the layer in the view. Elements on layers having the same group will be intersected."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeId"
+        ]
     },
     "ViewSettingsOrError": {
         "type": "object",
@@ -10788,6 +13980,453 @@ var gSchemaDefinitions = {
             "verticalCurveHeight"
         ]
     },
+    "CurtainWallPatternSize": {
+        "type": "number",
+        "minimum": 0.0,
+        "exclusiveMinimum": true
+    },
+    "CurtainWallFlexibleIndex": {
+        "type": "integer",
+        "minimum": 0
+    },
+    "ShellClass": {
+        "type": "string",
+        "enum": [
+            "Extruded",
+            "Revolved",
+            "Ruled"
+        ]
+    },
+    "RoofPivotEdge": {
+        "type": "object",
+        "properties": {
+            "levels": {
+                "type": "array",
+                "description": "The roof plane of the edge on each level, from the pivot polygon upwards.",
+                "items": {
+                    "$ref": "#/RoofPivotEdgeLevel"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "levels"
+        ]
+    },
+    "RoofPivotEdgeLevel": {
+        "type": "object",
+        "properties": {
+            "angle": {
+                "type": "number",
+                "description": "Angle of the plane to the XY plane."
+            },
+            "eavesOverhang": {
+                "type": "number",
+                "description": "Extension of the eaves outside the pivot polygon."
+            },
+            "angleType": {
+                "$ref": "#/RoofPivotEdgeAngleType"
+            },
+            "topMaterialId": {
+                "$ref": "#/AttributeId",
+                "description": "The plane's own top surface (Custom Plane Settings). Omitted when it names no surface."
+            },
+            "bottomMaterialId": {
+                "$ref": "#/AttributeId",
+                "description": "The plane's own bottom surface (Custom Plane Settings). Omitted when it names no surface."
+            },
+            "coverFillId": {
+                "$ref": "#/AttributeId",
+                "description": "The plane's own cover fill (Custom Plane Settings). Omitted when it names no fill."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "angle",
+            "eavesOverhang",
+            "angleType"
+        ]
+    },
+    "RoofPivotEdgeAngleType": {
+        "type": "string",
+        "enum": [
+            "Sloped",
+            "Gable"
+        ],
+        "description": "Gable for a vertical gable plane, Sloped otherwise."
+    },
+    "ShellBaseCutBodyType": {
+        "type": "string",
+        "enum": [
+            "Editable",
+            "ContoursDown",
+            "PivotLinesDown",
+            "UpwardsExtrusion",
+            "DownwardsExtrusion"
+        ],
+        "description": "How a roof or shell body is extended for connections with other elements (API_ShellBaseType::cutBodyType, the Trimming Body on the Model panel)."
+    },
+    "RoofPivotEdgeLevelUpdate": {
+        "type": "object",
+        "properties": {
+            "angle": {
+                "type": "number",
+                "description": "Angle of the plane to the XY plane."
+            },
+            "eavesOverhang": {
+                "type": "number",
+                "description": "Extension of the eaves outside the pivot polygon."
+            },
+            "angleType": {
+                "$ref": "#/RoofPivotEdgeAngleType"
+            },
+            "topMaterialId": {
+                "$ref": "#/AttributeId",
+                "description": "The plane's own top surface (Custom Plane Settings). The roof is read back after the change, and the item fails if Archicad did not apply it (CreateRoofs then does not create the roof)."
+            },
+            "bottomMaterialId": {
+                "$ref": "#/AttributeId",
+                "description": "The plane's own bottom surface (Custom Plane Settings). Read back like topMaterialId."
+            },
+            "coverFillId": {
+                "$ref": "#/AttributeId",
+                "description": "The plane's own cover fill (Custom Plane Settings). Read back like topMaterialId."
+            }
+        },
+        "additionalProperties": false
+    },
+    "RoofPivotLineUpdate": {
+        "type": "object",
+        "description": "Single-plane roofs only: the line the plane rises from. The ends are named begCoordinate and endCoordinate as in CreateRoofs, or begin and end as GetDetailsOfElements reports them.",
+        "properties": {
+            "begCoordinate": {
+                "$ref": "#/Coordinate2D"
+            },
+            "endCoordinate": {
+                "$ref": "#/Coordinate2D"
+            },
+            "begin": {
+                "$ref": "#/Coordinate2D"
+            },
+            "end": {
+                "$ref": "#/Coordinate2D"
+            }
+        },
+        "additionalProperties": false
+    },
+    "RoofEdgeTrimType": {
+        "type": "string",
+        "enum": [
+            "Vertical",
+            "Perpendicular",
+            "Horizontal",
+            "CustomAngle",
+            "AlignWithCut"
+        ],
+        "description": "Vertical, Perpendicular to the roof plane, Horizontal, or at 'angle' (CustomAngle). AlignWithCut is only reported, for shell edges; it cannot be written to a roof."
+    },
+    "EdgeTrimTypeUpdate": {
+        "type": "string",
+        "enum": [
+            "Vertical",
+            "Perpendicular",
+            "Horizontal",
+            "CustomAngle"
+        ],
+        "description": "The trim direction of a roof or shell edge: Vertical, Perpendicular to its plane, Horizontal, or at angle (CustomAngle)."
+    },
+    "SkylightAnchorPoint": {
+        "type": "string",
+        "enum": [
+            "BottomCenter",
+            "BottomLeft",
+            "BottomRight",
+            "TopCenter",
+            "TopLeft",
+            "TopRight"
+        ],
+        "description": "Which point of the skylight anchorPosition places (API_SkylightType::anchorPoint)."
+    },
+    "SkylightFixMode": {
+        "type": "string",
+        "enum": [
+            "Horizontal",
+            "Vertical"
+        ],
+        "description": "What the skylight keeps when the angle or the height of its owner changes (API_SkylightType::fixMode)."
+    },
+    "CurtainWallFrameContourUpdate": {
+        "type": "object",
+        "description": "The contour of the frame, as GetDetailsOfElements returns it. Only the given keys are changed.",
+        "properties": {
+            "a1": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "Contour width inside."
+            },
+            "a2": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "Contour width outside."
+            },
+            "b1": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "Contour length inside."
+            },
+            "b2": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "Contour length outside."
+            }
+        },
+        "additionalProperties": false
+    },
+    "ColumnVeneerType": {
+        "type": "string",
+        "enum": [
+            "Core",
+            "Finish",
+            "Other"
+        ]
+    },
+    "ProfileModifierRename": {
+        "type": "object",
+        "properties": {
+            "modifierId": {
+                "type": "string",
+                "description": "The modifier, from GetProfiles' profileModifiers[].modifierId."
+            },
+            "name": {
+                "type": "string",
+                "description": "The new name, unique in the Profile."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "modifierId",
+            "name"
+        ]
+    },
+    "ProfileModifierCreationData": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The modifier's name, unique in the Profile."
+            },
+            "edges": {
+                "type": "array",
+                "description": "The edges the modifier moves, at least one.",
+                "items": {
+                    "$ref": "#/ProfileModifierEdge"
+                }
+            },
+            "begin": {
+                "$ref": "#/ProfileModifierAnchor",
+                "description": "The anchor the modifier's dimension starts at, usually a Fixed point or a Vertex that does not move."
+            },
+            "end": {
+                "$ref": "#/ProfileModifierAnchor",
+                "description": "The anchor the modifier's dimension ends at, usually an Edge anchor on one of the moved edges."
+            },
+            "projectionAngle": {
+                "type": "number",
+                "description": "The direction, in radians from the x axis, to measure the dimension along, e.g. 0 for a horizontal offset. Omit to measure it along its nominal direction."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "edges",
+            "begin",
+            "end"
+        ]
+    },
+    "ProfileStretchZonesData": {
+        "type": "object",
+        "description": "Sets or removes the stretch zones of the Profile (Profile Manager > Modifiers: Horizontal Stretch and Vertical Stretch), so a wall, beam or column using it can change its width or height. A Profile with a horizontal zone is widthStretchable, one with a vertical zone heightStretchable. Applied last, so the coordinates are those of the final geometry, as GetProfiles reports them in skins[].outlineCoords and stretchZones. A zone that is neither given nor removed is kept as it is (copied from sourceAttributeId, or preserved when overwriting).",
+        "properties": {
+            "horizontal": {
+                "$ref": "#/ProfileStretchZone",
+                "description": "The horizontal stretch zone (width): the x range of the profile that stretches when the element's width differs from the profile's."
+            },
+            "vertical": {
+                "$ref": "#/ProfileStretchZone",
+                "description": "The vertical stretch zone (height): the y range of the profile that stretches when the element's height differs from the profile's."
+            },
+            "removeHorizontal": {
+                "type": "boolean",
+                "description": "Removes the horizontal stretch zone, so the width is fixed. Cannot be given together with horizontal."
+            },
+            "removeVertical": {
+                "type": "boolean",
+                "description": "Removes the vertical stretch zone, so the height is fixed. Cannot be given together with vertical."
+            }
+        },
+        "additionalProperties": false
+    },
+    "RoofContourPolygonUpdate": {
+        "type": "object",
+        "description": "Multi-plane roofs only: the roof's contour (the finished outline of the eaves, as Edit Roof Contour in Archicad changes it), written without moving the pivot polygon. Switches the roof's overhang to Manual (overhangType of GetDetailsOfElements). Takes the contour as GetDetailsOfElements returns it in polygonOutline, polygonArcs and holes. The edges of the new contour that lie on an edge of the old one keep its side surface and edge type. After writing, the roof is read back, and the item fails when Archicad did not keep the overhang Manual or the contour does not have the given points and holes. Cannot be combined with polygonOutline, holes (the holes of the pivot polygon), pivotEdges, eavesOverhang or edgeTrims (send the trims of the new contour in a second call).",
+        "properties": {
+            "polygonOutline": {
+                "type": "array",
+                "description": "The plan (x, y) coordinates of the contour's outline.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                },
+                "minItems": 3
+            },
+            "polygonArcs": {
+                "type": "array",
+                "description": "The arcs of the contour's outline.",
+                "items": {
+                    "$ref": "#/PolyArc"
+                }
+            },
+            "holes": {
+                "$ref": "#/Holes2D"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "polygonOutline"
+        ]
+    },
+    "AssemblySegmentLengthType": {
+        "type": "string",
+        "enum": [
+            "Fixed",
+            "Proportional",
+            "Unknown"
+        ],
+        "description": "Fixed: the segment is fixedLength long. Proportional: the segment takes lengthProportion of the length the fixed segments leave. Unknown is only returned, for a scheme Archicad reports as neither; the commands that write a length (AssemblySegmentLengthModification) accept only Fixed or Proportional."
+    },
+    "CurtainWallAccessoryCategory": {
+        "type": "string",
+        "enum": [
+            "System",
+            "Custom"
+        ],
+        "description": "Whether the accessory is a system accessory or a custom one (API_CWAccessoryType::category)."
+    },
+    "CurtainWallJunctionCategory": {
+        "type": "string",
+        "enum": [
+            "System",
+            "Custom"
+        ],
+        "description": "Whether the junction is a system junction or a custom one (API_CWJunctionType::category)."
+    },
+    "ProfileAreaMethodType": {
+        "type": "string",
+        "enum": [
+            "None",
+            "Line",
+            "Circle"
+        ]
+    },
+    "ProfileModifierAnchorType": {
+        "type": "string",
+        "enum": [
+            "Fixed",
+            "Vertex",
+            "Edge",
+            "BoundingBoxUpperLeft",
+            "BoundingBoxUpperRight",
+            "BoundingBoxLowerLeft",
+            "BoundingBoxLowerRight",
+            "StretchZoneLeft",
+            "StretchZoneRight",
+            "StretchZoneBottom",
+            "StretchZoneTop",
+            "Undefined"
+        ]
+    },
+    "ProfileModifierEdgeDirection": {
+        "type": "string",
+        "enum": [
+            "Left",
+            "Right"
+        ],
+        "description": "Which way Archicad moves the edge for a growing value, as it stores it. CreateProfiles works it out from the shape when it is omitted."
+    },
+    "RoofOverhangType": {
+        "type": "string",
+        "enum": [
+            "Offset",
+            "Manual"
+        ],
+        "description": "Multi-plane: how the roof's contour is made (API_PolyRoofData::overHangType, the Overhang of Roof Settings). Offset: from the pivot polygon and the eaves overhangs, which ModifyRoofs' eavesOverhang sets. Manual: the contour was edited on its own (Edit Roof Contour in Archicad, or ModifyRoofs' contourPolygon), and polygonOutline is that contour."
+    },
+    "RoofSegmentType": {
+        "type": "string",
+        "enum": [
+            "SegmentsByCircle",
+            "SegmentsByArc"
+        ],
+        "description": "Multi-plane roofs only: how the curved edges of the pivot polygon (polygonArcs) are resolved into planes, as GetDetailsOfElements reports it. SegmentsByCircle cuts a whole circle into segmentsByCircle segments and uses as many as the arc covers; SegmentsByArc cuts each arc into segmentsByArc segments. Written to the roof and to every edge of its pivot polygon; the roof is read back and the item fails when Archicad did not apply it. Cannot be combined with contourPolygon, as none of segmentsByArc and segmentsByCircle can."
+    },
+    "RoofCutBodyTypeUpdate": {
+        "type": "string",
+        "enum": [
+            "ContoursDown",
+            "PivotLinesDown"
+        ],
+        "description": "The Trimming Body of the roof (Model panel of Roof Settings): Contours Down or Pivot Lines Down. GetDetailsOfElements reports it as cutBodyType."
+    },
+    "ShellSegmentType": {
+        "type": "string",
+        "enum": [
+            "ByCircle",
+            "ByArc"
+        ],
+        "description": "Revolved only: how the curve is resolved into segments, by the segments of a full circle (segmentsByCircle) or of the revolution arc (segmentsByArc)."
+    },
+    "SlabEdgeTrimType": {
+        "type": "string",
+        "enum": [
+            "Vertical",
+            "Perpendicular",
+            "Horizontal",
+            "CustomAngle",
+            "AlignWithCut"
+        ],
+        "description": "Vertical (the default, perpendicular to the slab), or at 'angle' (CustomAngle). ModifySlabs writes only these two; the others are only reported, should Archicad store one on a slab."
+    },
+    "ZoneBoundaryMethod": {
+        "type": "string",
+        "description": "How an automatic zone found its boundary: ReferenceLine when it is surrounded by the reference lines of the walls, InnerEdge when by their inner edges (side lines). A ReferenceLine zone's polygon is expected to differ from the inner faces of its walls, and only such a zone uses polygonDisplay. Read only; only present when isManual is false.",
+        "enum": [
+            "ReferenceLine",
+            "InnerEdge"
+        ]
+    },
+    "ShellMorphingRule": {
+        "type": "string",
+        "enum": [
+            "Paired",
+            "Smooth"
+        ],
+        "description": "Ruled only: how the two profiles are joined, segment by segment (Paired) or smoothly."
+    },
+    "ShellCutBodyTypeUpdate": {
+        "type": "string",
+        "enum": [
+            "UpwardsExtrusion",
+            "DownwardsExtrusion"
+        ],
+        "description": "The Trimming Body of the shell (Model panel of Shell Settings): Upward Extrusion or Downward Extrusion. GetDetailsOfElements reports it as cutBodyType. An Editable trimming body cannot be set yet."
+    },
+    "AssemblySegmentLengthTypeInput": {
+        "type": "string",
+        "enum": [
+            "Fixed",
+            "Proportional"
+        ],
+        "description": "Fixed: the segment is fixedLength long. Proportional: the segment takes lengthProportion of the length the fixed segments leave."
+    },
     "RoofDetails": {
         "type": "object",
         "properties": {
@@ -10803,11 +14442,11 @@ var gSchemaDefinitions = {
             },
             "level": {
                 "type": "number",
-                "description": "Height of the pivot line (single-plane) or the pivot polygon (multi-plane) above the level of the roof's home story (story-relative). ModifyRoofs and CreateRoofs take the absolute zCoordinate as their 'level' instead."
+                "description": "Height of the pivot line (single-plane) or the pivot polygon (multi-plane) above the level of the roof's home story (story-relative). The pivot line lies on the roof's underside: a single-plane roof's top surface is thickness / cos(angle) higher at the pivot line. ModifyRoofs and CreateRoofs take the absolute zCoordinate as their 'level' instead."
             },
             "zCoordinate": {
                 "type": "number",
-                "description": "Absolute elevation (from the project zero) of the pivot line (single-plane) or the pivot polygon (multi-plane): level plus the elevation of the home story. This is the value ModifyRoofs and CreateRoofs take as 'level'."
+                "description": "Absolute elevation (from the project zero) of the pivot line (single-plane) or the pivot polygon (multi-plane): level plus the elevation of the home story. For a single-plane roof it is the elevation of the roof's underside at the pivot line, not of its top. This is the value ModifyRoofs and CreateRoofs take as 'level'."
             },
             "buildingMaterialId": {
                 "$ref": "#/AttributeId"
@@ -10847,9 +14486,8 @@ var gSchemaDefinitions = {
                 "description": "The stories the roof's cover fill is shown on (API_ShellBaseType::visibilityFill)."
             },
             "cutBodyType": {
-                "type": "string",
-                "enum": [ "Editable", "ContoursDown", "PivotLinesDown", "UpwardsExtrusion", "DownwardsExtrusion" ],
-                "description": "How the roof's body is extended for connections with other elements (API_ShellBaseType::cutBodyType, the Trimming Body on the Model panel of Roof Settings). A roof uses ContoursDown or PivotLinesDown, which ModifyRoofs sets."
+                "$ref": "#/ShellBaseCutBodyType",
+                "description": "A roof uses ContoursDown or PivotLinesDown; ModifyRoofs sets these values."
             },
             "cutFillPen": {
                 "$ref": "#/OverriddenPen"
@@ -10897,9 +14535,7 @@ var gSchemaDefinitions = {
                 "description": "Multi-plane: the eaves overhang beyond the pivot polygon."
             },
             "overhangType": {
-                "type": "string",
-                "enum": [ "Offset", "Manual" ],
-                "description": "Multi-plane: how the roof's contour is made (API_PolyRoofData::overHangType, the Overhang of Roof Settings). Offset: from the pivot polygon and the eaves overhangs, which ModifyRoofs' eavesOverhang sets. Manual: the contour was edited on its own (Edit Roof Contour in Archicad, or ModifyRoofs' contourPolygon), and polygonOutline is that contour."
+                "$ref": "#/RoofOverhangType"
             },
             "levels": {
                 "type": "array",
@@ -10923,8 +14559,7 @@ var gSchemaDefinitions = {
                 }
             },
             "segmentType": {
-                "type": "string",
-                "enum": [ "SegmentsByCircle", "SegmentsByArc" ],
+                "$ref": "#/RoofSegmentType",
                 "description": "Multi-plane: how the curved edges of the pivot polygon are resolved into planes. SegmentsByCircle cuts a whole circle into segmentsByCircle segments and uses as many as the arc covers; SegmentsByArc cuts each arc into segmentsByArc segments."
             },
             "segmentsByArc": {
@@ -10980,28 +14615,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "Multi-plane roofs only: the roof planes of each edge of the pivot polygon. Item i belongs to the edge from vertex i to vertex i + 1 of pivotPolygonOutline; for a pivot polygon with holes, the edges of each hole follow, contour by contour.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "levels": {
-                            "type": "array",
-                            "description": "The roof plane of the edge on each level, from the pivot polygon upwards.",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "angle": { "type": "number", "description": "Angle of the plane to the XY plane." },
-                                    "eavesOverhang": { "type": "number", "description": "Extension of the eaves outside the pivot polygon." },
-                                    "angleType": { "type": "string", "enum": [ "Sloped", "Gable" ], "description": "Gable for a vertical gable plane, Sloped otherwise." },
-                                    "topMaterialId": { "$ref": "#/AttributeId", "description": "The plane's own top surface (Custom Plane Settings). Omitted when it names no surface." },
-                                    "bottomMaterialId": { "$ref": "#/AttributeId", "description": "The plane's own bottom surface (Custom Plane Settings). Omitted when it names no surface." },
-                                    "coverFillId": { "$ref": "#/AttributeId", "description": "The plane's own cover fill (Custom Plane Settings). Omitted when it names no fill." }
-                                },
-                                "additionalProperties": false,
-                                "required": [ "angle", "eavesOverhang", "angleType" ]
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [ "levels" ]
+                    "$ref": "#/RoofPivotEdge"
                 }
             }
         },
@@ -11042,8 +14656,7 @@ var gSchemaDefinitions = {
         "type": "object",
         "properties": {
             "shellClass": {
-                "type": "string",
-                "enum": [ "Extruded", "Revolved", "Ruled" ]
+                "$ref": "#/ShellClass"
             },
             "structureType": {
                 "$ref": "#/ShellStructureType"
@@ -11100,9 +14713,8 @@ var gSchemaDefinitions = {
                 "description": "The stories the shell's cover fill is shown on (API_ShellBaseType::visibilityFill)."
             },
             "cutBodyType": {
-                "type": "string",
-                "enum": [ "Editable", "ContoursDown", "PivotLinesDown", "UpwardsExtrusion", "DownwardsExtrusion" ],
-                "description": "How the body is extended for connections (Model panel). A shell uses Editable, UpwardsExtrusion or DownwardsExtrusion; ModifyShells sets UpwardsExtrusion or DownwardsExtrusion."
+                "$ref": "#/ShellBaseCutBodyType",
+                "description": "A shell uses Editable, UpwardsExtrusion or DownwardsExtrusion; ModifyShells sets UpwardsExtrusion or DownwardsExtrusion."
             },
             "cutFillPen": {
                 "$ref": "#/OverriddenPen"
@@ -11173,9 +14785,7 @@ var gSchemaDefinitions = {
                 "description": "Revolved only: shear of the revolution, in radians; pi/2 is no shear."
             },
             "segmentType": {
-                "type": "string",
-                "enum": [ "ByCircle", "ByArc" ],
-                "description": "Revolved only: how the curve is resolved into segments, by the segments of a full circle (segmentsByCircle) or of the revolution arc (segmentsByArc)."
+                "$ref": "#/ShellSegmentType"
             },
             "segmentsByCircle": {
                 "type": "integer",
@@ -11202,9 +14812,7 @@ var gSchemaDefinitions = {
                 "description": "Ruled only: the plane of secondProfile, in base plane coordinates (API_RuledShellData::plane2), as CreateShells takes it."
             },
             "morphingRule": {
-                "type": "string",
-                "enum": [ "Paired", "Smooth" ],
-                "description": "Ruled only: how the two profiles are joined, segment by segment (Paired) or smoothly."
+                "$ref": "#/ShellMorphingRule"
             },
             "extrusionStart": {
                 "$ref": "#/Coordinate3D",
@@ -11590,8 +15198,7 @@ var gSchemaDefinitions = {
         "description": "The veneer of a column segment. A thickness of 0 means no veneer. When writing, only the given fields change.",
         "properties": {
             "type": {
-                "type": "string",
-                "enum": [ "Core", "Finish", "Other" ]
+                "$ref": "#/ColumnVeneerType"
             },
             "thickness": {
                 "type": "number",
@@ -11610,9 +15217,7 @@ var gSchemaDefinitions = {
         "description": "How the length of a segment of a beam or column is set (its segment scheme): a fixed length, or a proportion of the length the fixed segments leave. Both values are returned; Archicad uses the one of the lengthType.",
         "properties": {
             "lengthType": {
-                "type": "string",
-                "enum": [ "Fixed", "Proportional", "Unknown" ],
-                "description": "Fixed: the segment is fixedLength long. Proportional: the segment takes lengthProportion of the length the fixed segments leave. Unknown is only returned, for a scheme Archicad reports as neither; the commands that write a length (AssemblySegmentLengthModification) accept only Fixed or Proportional."
+                "$ref": "#/AssemblySegmentLengthType"
             },
             "fixedLength": {
                 "type": "number",
@@ -11747,9 +15352,7 @@ var gSchemaDefinitions = {
         "description": "The length scheme to write to a segment of a beam or column, in the shape of AssemblySegmentLength. Only the given fields change; Archicad uses the value of the lengthType.",
         "properties": {
             "lengthType": {
-                "type": "string",
-                "enum": [ "Fixed", "Proportional" ],
-                "description": "Fixed: the segment is fixedLength long. Proportional: the segment takes lengthProportion of the length the fixed segments leave."
+                "$ref": "#/AssemblySegmentLengthTypeInput"
             },
             "fixedLength": {
                 "type": "number",
@@ -11795,12 +15398,12 @@ var gSchemaDefinitions = {
             },
             "width": {
                 "type": "number",
-                "exclusiveMinimum": 0.0,
+                "minimum": 0.0, "exclusiveMinimum": true,
                 "description": "Cross section width of this segment (at its start when it is tapered)."
             },
             "depth": {
                 "type": "number",
-                "exclusiveMinimum": 0.0,
+                "minimum": 0.0, "exclusiveMinimum": true,
                 "description": "Cross section depth (height) of this segment (at its start when it is tapered)."
             },
             "isWidthAndHeightLinked": {
@@ -12025,12 +15628,12 @@ var gSchemaDefinitions = {
             },
             "width": {
                 "type": "number",
-                "exclusiveMinimum": 0.0,
+                "minimum": 0.0, "exclusiveMinimum": true,
                 "description": "Cross section width of the segment (at its start, for a tapered segment)."
             },
             "height": {
                 "type": "number",
-                "exclusiveMinimum": 0.0,
+                "minimum": 0.0, "exclusiveMinimum": true,
                 "description": "Cross section height of the segment (at its start, for a tapered segment)."
             },
             "isWidthAndHeightLinked": {
@@ -12055,12 +15658,12 @@ var gSchemaDefinitions = {
             },
             "endWidth": {
                 "type": "number",
-                "exclusiveMinimum": 0.0,
+                "minimum": 0.0, "exclusiveMinimum": true,
                 "description": "Cross section width at the end of a tapered segment. Archicad uses it only when isHomogeneous is false."
             },
             "endHeight": {
                 "type": "number",
-                "exclusiveMinimum": 0.0,
+                "minimum": 0.0, "exclusiveMinimum": true,
                 "description": "Cross section height at the end of a tapered segment. Archicad uses it only when isHomogeneous is false."
             },
             "isEndWidthAndHeightLinked": {
@@ -12075,7 +15678,7 @@ var gSchemaDefinitions = {
     },
     "BeamSegmentModification": {
         "type": "object",
-        "description": "Changes one existing segment of a beam.",
+        "description": "Changes one existing segment of a beam: its geometry and its surfaces, which take the shape of BeamSegmentSurfaces, so the segments GetDetailsOfElements returns can be sent back. Only the given fields change. Send overridden false to make a side take its surface from the cross section again.",
         "properties": {
             "segmentIndex": {
                 "type": "integer",
@@ -12084,6 +15687,34 @@ var gSchemaDefinitions = {
             },
             "geometry": {
                 "$ref": "#/BeamSegmentGeometryModification"
+            },
+            "leftMaterial": {
+                "$ref": "#/OverriddenMaterial",
+                "description": "Overrides the surface of the left side of the segment."
+            },
+            "topMaterial": {
+                "$ref": "#/OverriddenMaterial",
+                "description": "Overrides the surface of the top of the segment."
+            },
+            "rightMaterial": {
+                "$ref": "#/OverriddenMaterial",
+                "description": "Overrides the surface of the right side of the segment."
+            },
+            "bottomMaterial": {
+                "$ref": "#/OverriddenMaterial",
+                "description": "Overrides the surface of the bottom of the segment."
+            },
+            "endsMaterial": {
+                "$ref": "#/OverriddenMaterial",
+                "description": "Overrides the surface of the beginning and end of the segment."
+            },
+            "extrusionMaterial": {
+                "$ref": "#/OverriddenMaterial",
+                "description": "Overrides the surface of the extrusion of a profiled segment. Written from Archicad 28; before that it gets a failed execution result."
+            },
+            "materialsChained": {
+                "type": "boolean",
+                "description": "Whether the surface materials are chained. Send false with surfaces that should differ from each other."
             }
         },
         "additionalProperties": false
@@ -12524,13 +16155,11 @@ var gSchemaDefinitions = {
                 "description": "Global XY coordinates of the skylight's anchor point."
             },
             "anchorPoint": {
-                "type": "string",
-                "enum": ["BottomCenter", "BottomLeft", "BottomRight", "TopCenter", "TopLeft", "TopRight"],
+                "$ref": "#/SkylightAnchorPoint",
                 "description": "Which point of the skylight anchorPosition places."
             },
             "fixMode": {
-                "type": "string",
-                "enum": ["Horizontal", "Vertical"],
+                "$ref": "#/SkylightFixMode",
                 "description": "What the skylight keeps when the angle or the height of its owner changes."
             },
             "anchorLevel": {
@@ -12736,7 +16365,7 @@ var gSchemaDefinitions = {
             },
             "size": {
                 "type": "number",
-                "exclusiveMinimum": 0,
+                "minimum": 0, "exclusiveMinimum": true,
                 "description": "The arrowhead size in mm."
             },
             "pen": {
@@ -13034,12 +16663,7 @@ var gSchemaDefinitions = {
                 "description": "The reference point an automatic zone was placed from (the referencePosition of CreateZones); the zone is found around it when zones are updated. Only present when isManual is false."
             },
             "boundaryMethod": {
-                "type": "string",
-                "description": "How an automatic zone found its boundary: ReferenceLine when it is surrounded by the reference lines of the walls, InnerEdge when by their inner edges (side lines). A ReferenceLine zone's polygon is expected to differ from the inner faces of its walls, and only such a zone uses polygonDisplay. Read only; only present when isManual is false.",
-                "enum": [
-                    "ReferenceLine",
-                    "InnerEdge"
-                ]
+                "$ref": "#/ZoneBoundaryMethod"
             },
             "polygonOutline": {
                 "type": "array",
@@ -13553,7 +17177,7 @@ var gSchemaDefinitions = {
             },
             "length": {
                 "type": "number",
-                "exclusiveMinimum": 0.0,
+                "minimum": 0.0, "exclusiveMinimum": true,
                 "description": "The length of one repetition (API_RailingDistributionData::length)."
             },
             "patternAmount": {
@@ -14249,9 +17873,7 @@ var gSchemaDefinitions = {
         "description": "A junction of a curtain wall: a GDL object Archicad places where frames and panels meet (API_CWJunctionType). Its parameters are read by GetGDLParametersOfElements and its library part by the libraryPartUnId field.",
         "properties": {
             "category": {
-                "type": "string",
-                "enum": [ "System", "Custom" ],
-                "description": "Whether the junction is a system junction or a custom one (API_CWJunctionType::category)."
+                "$ref": "#/CurtainWallJunctionCategory"
             },
             "flipped": {
                 "type": "boolean",
@@ -14284,9 +17906,7 @@ var gSchemaDefinitions = {
         "description": "An accessory of a curtain wall: a GDL object Archicad joins to a frame (API_CWAccessoryType). Its parameters are read by GetGDLParametersOfElements and its library part by the libraryPartUnId field.",
         "properties": {
             "category": {
-                "type": "string",
-                "enum": [ "System", "Custom" ],
-                "description": "Whether the accessory is a system accessory or a custom one (API_CWAccessoryType::category)."
+                "$ref": "#/CurtainWallAccessoryCategory"
             },
             "flipped": {
                 "type": "boolean",
@@ -15097,7 +18717,7 @@ var gSchemaDefinitions = {
             },
             "manualUpdate": {
                 "type": "boolean",
-                "description": "The Drawing Manager's Update Type: true for Manual, false for Automatic. Read-only."
+                "description": "The Drawing Manager's Update Type: true for Manual, false for Automatic. SetDetailsOfElements writes it, and ChangeDrawingLink gives the new Drawing the old one's."
             },
             "storedInProject": {
                 "type": "boolean",
@@ -15360,6 +18980,14 @@ var gSchemaDefinitions = {
             "secondCustomText": {
                 "type": "string",
                 "description": "The custom content of the second text, as customText. Present when secondTextContent is 'Custom'."
+            },
+            "textBox": {
+                "$ref": "#/DimensionNote",
+                "description": "The text box of the dimension text, with the fields a level dimension text has: textAngle, opaque, frame, backgroundPen and framePen. CreateLevelDimensions and ModifyLevelDimensions take it back with the same key."
+            },
+            "secondTextBox": {
+                "$ref": "#/DimensionNote",
+                "description": "The text box of the second text, with the same fields as textBox."
             }
         },
         "additionalProperties": false,
@@ -15380,7 +19008,9 @@ var gSchemaDefinitions = {
             "italic",
             "underline",
             "textContent",
-            "secondTextContent"
+            "secondTextContent",
+            "textBox",
+            "secondTextBox"
         ]
     },
     "AngleDimensionLine": {
@@ -15442,6 +19072,35 @@ var gSchemaDefinitions = {
             "textPen": {
                 "type": "integer",
                 "description": "Pen index of the dimension text."
+            },
+            "onlyDimensionText": {
+                "type": "boolean",
+                "description": "Whether only the dimension text is shown, without the dimension arc and the witness lines (API onlyDimensionText)."
+            },
+            "textPosition": {
+                "$ref": "#/AngleDimensionTextPosition"
+            },
+            "textDirection": {
+                "type": "string",
+                "enum": ["Parallel", "Horizontal", "Perpendicular", "Unknown"],
+                "description": "The direction of the dimension text (API textWay). Unknown is only returned, for a value the angle dimension commands do not take."
+            },
+            "witnessForm": {
+                "type": "string",
+                "enum": ["None", "Small", "Large", "Fix", "Unknown"],
+                "description": "The witness line form (API witnessForm). Unknown is only returned, for a value the angle dimension commands do not take."
+            },
+            "witnessValue": {
+                "type": "number",
+                "description": "The gap (witnessForm Fix) or the length (witnessForm Large) of the witness lines, as Archicad stores it (API witnessVal)."
+            },
+            "marker": {
+                "$ref": "#/DimensionMarker",
+                "description": "The marker at the ends of the dimension arc, always with its type, pen and size."
+            },
+            "textBox": {
+                "$ref": "#/DimensionNote",
+                "description": "The text box of the dimension text, always with all of its fields."
             }
         },
         "additionalProperties": false,
@@ -15455,8 +19114,20 @@ var gSchemaDefinitions = {
             "smallArc",
             "pen",
             "textHeight",
-            "textPen"
+            "textPen",
+            "onlyDimensionText",
+            "textPosition",
+            "textDirection",
+            "witnessForm",
+            "witnessValue",
+            "marker",
+            "textBox"
         ]
+    },
+    "AngleDimensionTextPosition": {
+        "type": "string",
+        "enum": ["Above", "In", "Below"],
+        "description": "Where the dimension text of an angle dimension is: above, in or below the dimension arc (API textPos)."
     },
     "DimensionDetails": {
         "type": "object",
@@ -15543,6 +19214,27 @@ var gSchemaDefinitions = {
             "layeredElementDimensions": {
                 "$ref": "#/LayeredElementDimensions"
             },
+            "textBox": {
+                "$ref": "#/DimensionNote",
+                "description": "The text box of the dimension's settings (API defNote), always with all of its fields. Each witness point keeps its own (GetDimensionData)."
+            },
+            "textFillOrder": {
+                "type": "string",
+                "enum": ["UnderDimensionLine", "AboveDimensionLine", "Unknown"],
+                "description": "The drawing order of the texts' fill and contour relative to the dimension line (API textFillOrder). Only returned from Archicad 27. Unknown is only returned, for a value this version of Tapir does not know."
+            },
+            "clipDimensionLine": {
+                "type": "boolean",
+                "description": "Whether the dimension line has no part on the other side, opposite to the base point (API clipDimensionLine). Only returned from Archicad 30."
+            },
+            "clipWitnessLine": {
+                "type": "boolean",
+                "description": "Whether the witness lines have no part on the other side (API clipWitnessLine). Only returned from Archicad 30."
+            },
+            "witnessExtensionLine": {
+                "$ref": "#/DimensionWitnessExtensionLine",
+                "description": "The witness extension line of the dimension's settings, always with all of its fields. Each witness point keeps its own. Only returned from Archicad 30."
+            },
             "witnessPointTexts": {
                 "type": "array",
                 "description": "The text of every witness point, in the order GetDimensionData returns them, with the keys ModifyAssociativeDimensions' witnessPointTexts takes, so the list read can be sent back as it is. Missing when the witness points cannot be read.",
@@ -15572,7 +19264,8 @@ var gSchemaDefinitions = {
             "onlyDimensionText",
             "openingHeightsInChain",
             "openingHeightsNominal",
-            "layeredElementDimensions"
+            "layeredElementDimensions",
+            "textBox"
         ]
     },
     "DimensionWitnessPointText": {
@@ -15703,12 +19396,12 @@ var gSchemaDefinitions = {
             },
             "widthFactor": {
                 "type": "number",
-                "exclusiveMinimum": 0,
+                "minimum": 0, "exclusiveMinimum": true,
                 "description": "Width scale of the characters (1 is 100 %)."
             },
             "spacingFactor": {
                 "type": "number",
-                "exclusiveMinimum": 0,
+                "minimum": 0, "exclusiveMinimum": true,
                 "description": "Spacing scale between the characters (1 is 100 %)."
             }
         },
@@ -15716,7 +19409,7 @@ var gSchemaDefinitions = {
     },
     "DimensionMarker": {
         "type": "object",
-        "description": "The marker at the witness points of a linear dimension (API_MarkerData). CreateAssociativeDimensions and the other dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all three.",
+        "description": "The marker at the witness points of a linear dimension, or at the ends of the arc of an angle dimension, or at the end of the line of a radial dimension (API_MarkerData). CreateAssociativeDimensions, CreateAngleDimensions, ModifyAngleDimensions, CreateRadialDimensions, ModifyRadialDimensions and the other dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all three.",
         "properties": {
             "type": {
                 "type": "string",
@@ -15731,7 +19424,7 @@ var gSchemaDefinitions = {
             },
             "size": {
                 "type": "number",
-                "exclusiveMinimum": 0,
+                "minimum": 0, "exclusiveMinimum": true,
                 "description": "The marker size, the API's markerData.markerSize, which the DevKit calls the size in millimeters at the drawing scale. Compare it with the marker size of the Dimension Settings before relying on it: on Archicad 29 a linear dimension whose dialog showed 1.0 read 2.5 here."
             }
         },
@@ -15739,7 +19432,7 @@ var gSchemaDefinitions = {
     },
     "DimensionTextPlacement": {
         "type": "object",
-        "description": "The text placement method of a linear dimension's texts, as in the Dimension Settings (API dimLayout, placeUnderEnabled, pushNeighborEnabled). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all three.",
+        "description": "The text placement method of a linear dimension's texts, as in the Dimension Settings (API dimLayout, placeUnderEnabled, pushNeighborEnabled, advanced). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all four.",
         "properties": {
             "method": {
                 "type": "string",
@@ -15753,13 +19446,98 @@ var gSchemaDefinitions = {
             "pushNeighbors": {
                 "type": "boolean",
                 "description": "Flexible method: a text may push its neighbouring texts aside (API pushNeighborEnabled)."
+            },
+            "advanced": {
+                "type": "boolean",
+                "description": "Centered method: use the advanced logic (API advanced)."
+            }
+        },
+        "additionalProperties": false
+    },
+    "DimensionNote": {
+        "type": "object",
+        "description": "The text box of a dimension text (API_NoteType): its angle, background and frame, the alignment of a multiline text, and the style of the leader line a dimension text can have. The angle dimension, radial dimension and linear dimension commands (CreateAssociativeDimensions, CreateAssociativeDimensionsOnSection, CreateWallThicknessDimensions, ModifyAssociativeDimensions) take any of its fields as textBox, where only the fields given change, and GetDetailsOfElements always returns all of them. The texts of a level dimension (textBox and secondTextBox of the level dimension commands) have only textAngle, opaque, frame, backgroundPen and framePen: the level dimension commands refuse the other fields, and GetDetailsOfElements returns only these five for them. The leader line itself (whether the text has one, and its points) is not part of it: the DevKit gives leader lines only to angle dimensions, floor plan dimensions and hatches, and Archicad refuses them on level dimensions (#3059).",        "properties": {
+            "textAngle": {
+                "type": "number",
+                "description": "The rotation angle of the text in radians (API noteAngle)."
+            },
+            "opaque": {
+                "type": "boolean",
+                "description": "Whether the text has a background fill (API opaque)."
+            },
+            "frame": {
+                "type": "boolean",
+                "description": "Whether the text has a frame (API frame)."
+            },
+            "backgroundPen": {
+                "type": "integer",
+                "minimum": -1,
+                "maximum": 255,
+                "description": "The pen of the background fill, used while opaque is true (API backgroundPen)."
+            },
+            "framePen": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "The pen of the frame, used while frame is true (API framePen)."
+            },
+            "justification": {
+                "$ref": "#/Justification",
+                "description": "The alignment of a multiline text (API just)."
+            },
+            "anchorRow": {
+                "type": "string",
+                "enum": ["First", "Last"],
+                "description": "Whether a multiline text is anchored at its first or its last row (API rowAnchor 0 or 1)."
+            },
+            "anchorPoint": {
+                "$ref": "#/LabelLeaderLineAnchorPoint",
+                "description": "Where the leader line is attached to the text (API anchorPoint)."
+            },
+            "anchorAtTextEnd": {
+                "type": "boolean",
+                "description": "Whether the leader line is attached to the end of the text rather than its beginning (API anchorAtTextEnd)."
+            },
+            "leaderPen": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "The pen of the leader line (API leaderPen)."
+            },
+            "leaderLineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "The line type of the leader line (API leaderLineType). On input it must be an existing line type."
+            },
+            "leaderShape": {
+                "type": "string",
+                "enum": ["Segmented", "Splinear"],
+                "description": "The shape of the leader line: straight segments or a spline (API leaderShape; the square root shape is for labels only)."
+            },
+            "arrowType": {
+                "$ref": "#/LabelArrowType",
+                "description": "The arrowhead at the beginning of the leader line (API arrowData.arrowType)."
+            },
+            "arrowVisible": {
+                "type": "boolean",
+                "description": "Whether the leader line has the arrowhead (API arrowData.arrowVisibility from Archicad 29 on, arrowData.begArrow before, as for a label's leader line)."
+            },
+            "arrowPen": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "The pen of the arrowhead (API arrowData.arrowPen)."
+            },
+            "arrowSize": {
+                "type": "number",
+                "minimum": 0, "exclusiveMinimum": true,
+                "description": "The size of the arrowhead in millimeters (API arrowData.arrowSize)."
             }
         },
         "additionalProperties": false
     },
     "DimensionElevationMarker": {
         "type": "object",
-        "description": "The marker an Elevation dimension (appearance Elevation, e.g. a height chain in a section) draws at its witness points, set under Elevation dimension in the Dimension Settings (API ed_dimForm, ed_arrowAng, ed_arrowFill, ed_arrowUp, ed_needPlus). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all five, for the other dimension types too.",
+        "description": "The marker an Elevation dimension (appearance Elevation, e.g. a height chain in a section) draws at its witness points, set under Elevation dimension in the Dimension Settings (API ed_dimForm, ed_arrowAng, ed_arrowFill, ed_arrowUp, ed_needPlus, ed_circleLevelDimensionFill). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all six, for the other dimension types too.",
         "properties": {
             "form": {
                 "type": "integer",
@@ -15782,6 +19560,41 @@ var gSchemaDefinitions = {
             "plusSign": {
                 "type": "boolean",
                 "description": "Whether positive values get a \"+\" sign (API ed_needPlus)."
+            },
+            "circleFill": {
+                "type": "string",
+                "enum": ["Empty", "NorthwestBlack", "NortheastBlack", "Unknown"],
+                "description": "The fill of a circle style marker: empty, or the northwest or northeast quarter black (API ed_circleLevelDimensionFill). Unknown is only returned, for a value this version of Tapir does not know."
+            }
+        },
+        "additionalProperties": false
+    },
+    "DimensionWitnessExtensionLine": {
+        "type": "object",
+        "description": "The witness extension line of a linear dimension, from Archicad 30 (API_DimensionType defWitnessOverrideExtension, defWitnessExtensionLinePen, defWitnessExtensionLineType, defWitnessExtensionGap, defWitnessExtensionGapSize; every witness point keeps its own copy). The linear dimension commands take any of its fields as witnessExtensionLine and write it to every witness point; GetDetailsOfElements always returns all five.",
+        "properties": {
+            "overridePenAndLineType": {
+                "type": "boolean",
+                "description": "Whether the witness extension line is drawn with the pen and line type below instead of those of the witness line (API defWitnessOverrideExtension)."
+            },
+            "pen": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "The pen of the witness extension line (API defWitnessExtensionLinePen)."
+            },
+            "lineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "The line type of the witness extension line (API defWitnessExtensionLineType). On input it must be an existing line type."
+            },
+            "gap": {
+                "type": "boolean",
+                "description": "Whether there is a gap between the marker line and the witness extension line (API defWitnessExtensionGap)."
+            },
+            "gapSize": {
+                "type": "number",
+                "minimum": 0,
+                "description": "The size of that gap, as Archicad stores it (API defWitnessExtensionGapSize; the DevKit names no unit): read it back with GetDetailsOfElements from a dimension that has the wanted gap."
             }
         },
         "additionalProperties": false
@@ -15831,25 +19644,8 @@ var gSchemaDefinitions = {
                 "description": "The pen of the dimension line."
             },
             "marker": {
-                "type": "object",
-                "description": "The marker at the end of the dimension line.",
-                "properties": {
-                    "type": {
-                        "type": "string",
-                        "description": "The marker type, named after API_MarkerID.",
-                        "enum": ["CrossLine", "EmptyCircle", "SlashLine60", "OpenArrow30", "ClosedArrow30", "FullArrow30", "SlashLine45", "CrossCircle", "OpenArrow90", "ClosedArrow90", "FullArrow90", "FullCircle", "PepitaCircle", "BandArrow", "OpenArrow60", "ClosedArrow60", "FullArrow60", "SlashLine75"]
-                    },
-                    "pen": {
-                        "type": "integer",
-                        "description": "The pen of the marker."
-                    },
-                    "size": {
-                        "type": "number",
-                        "description": "The size of the marker as Archicad stores it, in millimeters."
-                    }
-                },
-                "additionalProperties": false,
-                "required": ["type", "pen", "size"]
+                "$ref": "#/DimensionMarker",
+                "description": "The marker at the end of the dimension line, always with its type, pen and size."
             },
             "textHeight": {
                 "type": "number",
@@ -15881,6 +19677,14 @@ var gSchemaDefinitions = {
             "onlyDimensionText": {
                 "type": "boolean",
                 "description": "Whether only the dimension text is shown, without the dimension line."
+            },
+            "prefix": {
+                "type": "string",
+                "description": "The text shown before the measured radius, e.g. R in R 7.55 (API prefix, prefixUStr). Empty when the dimension has none."
+            },
+            "textBox": {
+                "$ref": "#/DimensionNote",
+                "description": "The text box of the dimension text, always with all of its fields."
             }
         },
         "additionalProperties": false,
@@ -15896,7 +19700,9 @@ var gSchemaDefinitions = {
             "textDirection",
             "textContent",
             "showOrigin",
-            "onlyDimensionText"
+            "onlyDimensionText",
+            "prefix",
+            "textBox"
         ]
     },
     "TextDetails": {
@@ -16050,9 +19856,7 @@ var gSchemaDefinitions = {
                 "description": "Whether the riser is shown."
             },
             "riserPosition": {
-                "type": "string",
-                "enum": [ "OnTread", "BehindTread" ],
-                "description": "Whether the riser stands on the tread below or behind it."
+                "$ref": "#/StairRiserPosition"
             },
             "crossSection": {
                 "type": "string",
@@ -16146,9 +19950,7 @@ var gSchemaDefinitions = {
                 "description": "The offset of the walking line from the side walkingLinePosition names, as CreateStairs and ModifyStairs take it."
             },
             "walkingLineSymbolPosition": {
-                "type": "string",
-                "enum": [ "Auto", "Center", "Custom" ],
-                "description": "Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos), as CreateStairs and ModifyStairs take it."
+                "$ref": "#/StairWalkingLineSymbolPosition"
             },
             "numberingType": {
                 "type": "string",
@@ -16215,46 +20017,14 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The segment type of each baseline edge, one item per edge (edge i runs from baseLinePoints[i] to baseLinePoints[i + 1]), as CreateStairs takes them.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "segmentType": {
-                            "type": "string",
-                            "enum": ["Flight", "Landing", "DividedLanding", "Unknown"]
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["segmentType"]
+                    "$ref": "#/StairBaselineEdgeDetails"
                 }
             },
             "baseLineVertices": {
                 "type": "array",
                 "description": "The turn at each baseline point, one item per point, as CreateStairs takes them. A stair whose turns Archicad decided itself reports Landing at every point, also at the first and last.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "turnType": {
-                            "type": "string",
-                            "enum": ["None", "Landing", "Winder", "DividedLanding", "Unknown"]
-                        },
-                        "landingStartEdgeOffset": {
-                            "type": "number",
-                            "description": "The lead edge offset of the landing as Archicad calculated it."
-                        },
-                        "landingEndEdgeOffset": {
-                            "type": "number",
-                            "description": "The trail edge offset of the landing as Archicad calculated it."
-                        },
-                        "minLandingStartEdgeOffset": {
-                            "type": "number",
-                            "description": "The minimal lead edge offset."
-                        },
-                        "minLandingEndEdgeOffset": {
-                            "type": "number",
-                            "description": "The minimal trail edge offset."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["turnType", "landingStartEdgeOffset", "landingEndEdgeOffset", "minLandingStartEdgeOffset", "minLandingEndEdgeOffset"]
+                    "$ref": "#/StairBaselineVertexDetails"
                 }
             },
             "basePlane": {
@@ -16266,9 +20036,7 @@ var gSchemaDefinitions = {
                 "description": "Whether the stair was mirrored, as its basePlane tells (xAxis and yAxis of the other handedness). Its left boundary is then on the right seen along the baseline, and its arcs bend the other way in its own coordinate system; the arcs reported are already turned back to model coordinates."
             },
             "baselinePosition": {
-                "type": "string",
-                "enum": ["Left", "Right", "Center", "Auto", "Unknown"],
-                "description": "The edge of the flight the baseline runs on, as CreateStairs takes it (API_StairType::baselinePosition)."
+                "$ref": "#/StairBaselinePositionOrUnknown"
             },
             "baselineOffset": {
                 "type": "number",
@@ -16303,23 +20071,10 @@ var gSchemaDefinitions = {
                 "$ref": "#/LinkToSettings"
             },
             "uniformLeftRightSideSupports": {
-                "type": "object",
-                "description": "Whether the left and right side supports of the flights (run) and of the landings (landing) share their settings (API_StairType::uniformLeftRightSideSupports).",
-                "properties": {
-                    "run": {
-                        "type": "boolean"
-                    },
-                    "landing": {
-                        "type": "boolean"
-                    }
-                },
-                "additionalProperties": false,
-                "required": ["run", "landing"]
+                "$ref": "#/StairUniformSideSupports"
             },
             "stairDisplayType": {
-                "type": "string",
-                "description": "Whether the floor plan display of the stair is set in the stair itself (Custom) or comes from the Model View Options (ByModelViewOptions) (API_StairType::stairDisplayType).",
-                "enum": ["Custom", "ByModelViewOptions", "Unknown"]
+                "$ref": "#/StairDisplayType"
             },
             "floorPlanLayout": {
                 "$ref": "#/StairLayout",
@@ -16340,8 +20095,7 @@ var gSchemaDefinitions = {
                     "type": "object",
                     "properties": {
                         "structureType": {
-                            "type": "string",
-                            "enum": ["UnderStructure", "Stringer", "Unknown"]
+                            "$ref": "#/StairStructureSymbolType"
                         },
                         "view": {
                             "$ref": "#/StairSymbolView"
@@ -16467,21 +20221,7 @@ var gSchemaDefinitions = {
                                         "type": "array",
                                         "description": "Whether the lines of each structure are shown, per visible or hidden part.",
                                         "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "part": {
-                                                    "$ref": "#/StairSymbolPart"
-                                                },
-                                                "structure": {
-                                                    "type": "string",
-                                                    "enum": ["Beam", "Cantilevered", "Stringer", "Monolith", "Unknown"]
-                                                },
-                                                "visible": {
-                                                    "type": "boolean"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": ["part", "structure", "visible"]
+                                            "$ref": "#/StairStoryStructureVisibility"
                                         }
                                     },
                                     "fills": {
@@ -16614,15 +20354,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "One item per segment: edge i runs from points[i] to points[i + 1].",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "visible": {
-                            "type": "boolean",
-                            "description": "Whether the part of the stair this segment describes is visible."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["visible"]
+                    "$ref": "#/StairBoundaryEdge"
                 }
             }
         },
@@ -16638,28 +20370,20 @@ var gSchemaDefinitions = {
         "description": "The settings of one structure of a stair: of one part (Run or Landing) and side in the stair's structures, or of a StairStructure subelement, whose values are the ones Archicad solved for that part (API_StairStructureType). monolith is given for a Monolith structure and sideStair for a Side structure; beam supported and cantilevered structures have no extra data.",
         "properties": {
             "role": {
-                "type": "string",
-                "description": "Whether the structure belongs to the flights (Run) or to the landings (Landing).",
-                "enum": ["Run", "Landing", "Unknown"]
+                "$ref": "#/StairStructureRoleOrUnknown"
             },
             "side": {
-                "type": "string",
-                "description": "Where the structure supports the steps: from the left, from the right or from under.",
-                "enum": ["LeftSide", "RightSide", "UnderSide", "Unknown"]
+                "$ref": "#/StairStructureSideOrUnknown"
             },
             "visible": {
                 "type": "boolean",
                 "description": "Whether the structure is modeled."
             },
             "structureType": {
-                "type": "string",
-                "description": "The type of the structure: side stringers, monolithic, beam supported or cantilevered.",
-                "enum": ["Side", "Monolith", "BeamSupport", "CantileveredSupport", "Unknown"]
+                "$ref": "#/StairStructureTypeOrUnknown"
             },
             "bottomType": {
-                "type": "string",
-                "description": "The bottom of the structure: stepped along with the steps, flat under the steps, or smooth.",
-                "enum": ["Stepped", "Flat", "Smooth", "Unknown"]
+                "$ref": "#/StairStructureBottomTypeOrUnknown"
             },
             "thickness": {
                 "type": "number",
@@ -16771,8 +20495,7 @@ var gSchemaDefinitions = {
         "description": "The draining of one side of a monolithic stair structure (API_StairStructureDrainingData).",
         "properties": {
             "side": {
-                "type": "string",
-                "enum": ["Left", "Right"]
+                "$ref": "#/StairDrainingSide"
             },
             "enabled": {
                 "type": "boolean",
@@ -16799,9 +20522,7 @@ var gSchemaDefinitions = {
                 "description": "The surface of the draining."
             },
             "surfaceType": {
-                "type": "string",
-                "description": "Whether the draining is stepped or smooth.",
-                "enum": ["Stepped", "Smooth"]
+                "$ref": "#/StairDrainingSurfaceType"
             }
         },
         "additionalProperties": false,
@@ -16820,9 +20541,7 @@ var gSchemaDefinitions = {
                 "description": "The height of the stringer above its tread."
             },
             "heightMeasure": {
-                "type": "string",
-                "description": "How the height above the tread is measured: perpendicular to the stair or vertically.",
-                "enum": ["Perpendicular", "Vertical"]
+                "$ref": "#/StairSideStructureHeightMeasure"
             }
         },
         "additionalProperties": false,
@@ -16924,9 +20643,8 @@ var gSchemaDefinitions = {
         "description": "The draining of one side of a monolithic stair structure that CreateStairs and ModifyStairs write (API_StairStructureDrainingData). Only the given fields are changed.",
         "properties": {
             "side": {
-                "type": "string",
-                "description": "The side of the draining.",
-                "enum": ["Left", "Right"]
+                "$ref": "#/StairDrainingSide",
+                "description": "The side of the draining."
             },
             "enabled": {
                 "type": "boolean",
@@ -16956,9 +20674,7 @@ var gSchemaDefinitions = {
                 "description": "The surface of the draining."
             },
             "surfaceType": {
-                "type": "string",
-                "description": "Whether the draining is stepped or smooth.",
-                "enum": ["Stepped", "Smooth"]
+                "$ref": "#/StairDrainingSurfaceType"
             }
         },
         "additionalProperties": false,
@@ -16978,9 +20694,7 @@ var gSchemaDefinitions = {
                 "description": "The height of the stringer above its tread."
             },
             "heightMeasure": {
-                "type": "string",
-                "description": "How the height above the tread is measured: perpendicular to the stair or vertically.",
-                "enum": ["Perpendicular", "Vertical"]
+                "$ref": "#/StairSideStructureHeightMeasure"
             }
         },
         "additionalProperties": false
@@ -17066,8 +20780,10 @@ var gSchemaDefinitions = {
         "type": "object",
         "description": "The headroom of a Stair (API_StairHeadroomData, Stair Settings > Headroom): the clear space above the flights that Archicad checks against the elements above the stair. GetDetailsOfElements returns every field; CreateStairs and ModifyStairs write only the given ones.",
         "properties": {
-            "method": { "type": "string", "enum": ["RightAngleToSlope", "VerticallyToSlope", "Unknown"], "description": "How the headroom is generated: at right angle to the slope of the stair (APIHM_RightAngleToSlope) or vertically to it (APIHM_VerticallyToSlope). GetDetailsOfElements returns Unknown for a value it does not know; CreateStairs and ModifyStairs refuse Unknown." },
-            "height": { "type": "number", "exclusiveMinimum": 0.0, "description": "The height of the headroom." },
+            "method": {
+                "$ref": "#/StairHeadroomMethod"
+            },
+            "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The height of the headroom." },
             "leftOffset": { "type": "number", "description": "The offset of the headroom from the left side of the stair." },
             "rightOffset": { "type": "number", "description": "The offset of the headroom from the right side of the stair." }
         },
@@ -17078,9 +20794,7 @@ var gSchemaDefinitions = {
         "description": "The floor plan or reflected ceiling plan display settings of a Stair that CreateStairs and ModifyStairs write (API_StairLayoutData without its visibility and isAutoOnStoryVisibility, which storyVisibility sets): the shown stories and components, the symbol on each story, the break line and the line type, pen and fill overrides. Only the given fields are changed; GetDetailsOfElements reads them back in floorPlanLayout and reflectedCeilingPlanLayout, with the same keys.",
         "properties": {
             "storyVisibility": {
-                "type": "string",
-                "description": "The stories the stair is shown on. The AllRelevant... values let Archicad work out the relevant stories from the stair's height (isAutoOnStoryVisibility true); the others set the shown stories (visibility) to match and isAutoOnStoryVisibility false.",
-                "enum": ["HomeStoryOnly", "HomeAndOneStoryUp", "HomeAndOneStoryDown", "HomeAndOneStoryUpAndDown", "OneStoryUp", "OneStoryDown", "AllStories", "AllRelevantStories", "AllRelevantAndOneStoryUp", "AllRelevantAndOneStoryDown"]
+                "$ref": "#/StairStoryVisibilityInput"
             },
             "showWalkingLine": {
                 "type": "boolean",
@@ -17123,9 +20837,7 @@ var gSchemaDefinitions = {
                 "description": "The symbol shown on the stories below the stair's relevant stories (Unknown is refused)."
             },
             "breakLineAngleType": {
-                "type": "string",
-                "description": "How the angle of the break line is given: by breakLineAngle to the vertical or to the horizontal, or worked out from breakLineAngleNumberOfGoings.",
-                "enum": ["AngleToVertical", "AngleToHorizontal", "NumberOfGoings"]
+                "$ref": "#/StairBreakLineAngleTypeInput"
             },
             "breakLineAngle": {
                 "type": "number",
@@ -17141,9 +20853,7 @@ var gSchemaDefinitions = {
                 "description": "The gap of the break line."
             },
             "breakLinePositionType": {
-                "type": "string",
-                "description": "Where the break line is: at the floor plan cut plane height, at a custom height or at a given riser.",
-                "enum": ["FloorPlanCutPlaneHeight", "CustomHeight", "AtNthRiser"]
+                "$ref": "#/StairBreakLinePositionTypeInput"
             },
             "upperBreakLineCustomPosition": {
                 "type": "number",
@@ -17209,9 +20919,7 @@ var gSchemaDefinitions = {
         "description": "The line types, pens and fills of one structure symbol of a Stair that CreateStairs and ModifyStairs write (API_StairStructureSymbolData of API_StairType::structSymbData), for one structure type and view. Only the given fields are changed; GetDetailsOfElements reads them back in structureSymbols, with the same keys.",
         "properties": {
             "structureType": {
-                "type": "string",
-                "description": "The structure the symbol is for: the structure under the stair or the stringers.",
-                "enum": ["UnderStructure", "Stringer"]
+                "$ref": "#/StairSymbolStructureType"
             },
             "view": {
                 "$ref": "#/StairSymbolView",
@@ -17371,99 +21079,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The visibility per story range relative to the stair's relevant stories (API_StairStructSymbRelevantStoriesID). Only the given story ranges are changed.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "relevantStories": {
-                            "type": "string",
-                            "description": "The story range: every story, the stories below the relevant stories, the bottom, middle and top relevant story, or the stories above them.",
-                            "enum": ["AllStories", "BelowRelevant", "BottomRelevant", "MiddleRelevant", "TopRelevant", "AboveRelevant"]
-                        },
-                        "structures": {
-                            "type": "array",
-                            "description": "Whether the lines of each structure are shown, per visible or hidden part. Only the given items are changed.",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "part": {
-                                        "$ref": "#/StairSymbolPart",
-                                        "description": "The visible or the hidden part of the structure (Unknown is refused)."
-                                    },
-                                    "structure": {
-                                        "type": "string",
-                                        "description": "The structure: beam, cantilevered, stringer or monolithic.",
-                                        "enum": ["Beam", "Cantilevered", "Stringer", "Monolith"]
-                                    },
-                                    "visible": {
-                                        "type": "boolean",
-                                        "description": "Whether its lines are shown."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": ["part", "structure", "visible"]
-                            }
-                        },
-                        "fills": {
-                            "type": "array",
-                            "description": "Whether the fills of each structure type are shown, per visible or hidden part. Only the given items are changed.",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "part": {
-                                        "$ref": "#/StairSymbolPart",
-                                        "description": "The visible or the hidden part of the structure (Unknown is refused)."
-                                    },
-                                    "structureType": {
-                                        "type": "string",
-                                        "description": "The structure under the stair or the stringers.",
-                                        "enum": ["UnderStructure", "Stringer"]
-                                    },
-                                    "visible": {
-                                        "type": "boolean",
-                                        "description": "Whether its fill is shown."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": ["part", "structureType", "visible"]
-                            }
-                        },
-                        "monolithParts": {
-                            "type": "array",
-                            "description": "Which parts of a monolithic structure are shown, per visible or hidden part. Only the given fields are changed.",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "part": {
-                                        "$ref": "#/StairSymbolPart",
-                                        "description": "The visible or the hidden part of the structure (Unknown is refused)."
-                                    },
-                                    "connectionVisible": {
-                                        "type": "boolean",
-                                        "description": "Whether the connection lines are shown."
-                                    },
-                                    "drainingVisible": {
-                                        "type": "boolean",
-                                        "description": "Whether the draining is shown."
-                                    },
-                                    "landingLineVisible": {
-                                        "type": "boolean",
-                                        "description": "Whether the landing lines are shown."
-                                    },
-                                    "structureGoingVisible": {
-                                        "type": "boolean",
-                                        "description": "Whether the going lines of the structure are shown."
-                                    },
-                                    "structureGoingNosingVisible": {
-                                        "type": "boolean",
-                                        "description": "Whether the nosing lines of the structure are shown."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": ["part"]
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["relevantStories"]
+                    "$ref": "#/StairStoryVisibilitySettings"
                 }
             }
         },
@@ -17481,9 +21097,7 @@ var gSchemaDefinitions = {
                 "type": "boolean"
             },
             "storyVisibility": {
-                "type": "string",
-                "description": "The stories the stair is shown on.",
-                "enum": ["HomeStoryOnly", "HomeAndOneStoryUp", "HomeAndOneStoryDown", "HomeAndOneStoryUpAndDown", "OneStoryUp", "OneStoryDown", "AllStories", "AllRelevantStories", "AllRelevantAndOneStoryUp", "AllRelevantAndOneStoryDown", "Unknown"]
+                "$ref": "#/StairStoryVisibility"
             },
             "gridTypeAbove": {
                 "$ref": "#/StairGridType",
@@ -17521,8 +21135,7 @@ var gSchemaDefinitions = {
                 "type": "boolean"
             },
             "breakLineAngleType": {
-                "type": "string",
-                "enum": ["AngleToVertical", "AngleToHorizontal", "NumberOfGoings", "Unknown"]
+                "$ref": "#/StairBreakLineAngleType"
             },
             "breakLineAngle": {
                 "type": "number",
@@ -17537,8 +21150,7 @@ var gSchemaDefinitions = {
                 "description": "The gap of the break line."
             },
             "breakLinePositionType": {
-                "type": "string",
-                "enum": ["FloorPlanCutPlaneHeight", "CustomHeight", "AtNthRiser", "Unknown"]
+                "$ref": "#/StairBreakLinePositionType"
             },
             "upperBreakLineCustomPosition": {
                 "type": "number",
@@ -17637,7 +21249,7 @@ var gSchemaDefinitions = {
             },
             "mainCoordinates": {
                 "type": "array",
-                "description": "The points of the section or elevation line, from start to end. More than two for a broken section line. Empty when the line cannot be read.",
+                "description": "The points of the section or elevation line, from start to end (mainCoordinates of CreateSections). More than two for a staggered section line. Empty when the line cannot be read.",
                 "items": {
                     "$ref": "#/Coordinate2D"
                 }
@@ -17679,9 +21291,7 @@ var gSchemaDefinitions = {
         "description": "The settings of an Interior Elevation element and its segments. Each segment is one viewpoint of the Project Map, with its own name, reference ID, lines and settings.",
         "properties": {
             "showOnStories": {
-                "type": "string",
-                "enum": ["All", "OneStory", "InRange", "PartRange"],
-                "description": "Which stories the interior elevation is shown on."
+                "$ref": "#/InteriorElevationStoryVisibility"
             },
             "storyToShowOn": {
                 "type": "integer",
@@ -17813,9 +21423,7 @@ var gSchemaDefinitions = {
         "description": "The settings of an Interior Elevation element and of its segments that SetInteriorElevationsDetails changes, with the keys of InteriorElevationDetails. Only the fields given are changed.",
         "properties": {
             "showOnStories": {
-                "type": "string",
-                "enum": ["All", "OneStory", "InRange", "PartRange"],
-                "description": "Which stories the interior elevation is shown on."
+                "$ref": "#/InteriorElevationStoryVisibility"
             },
             "storyToShowOn": {
                 "type": "integer",
@@ -18100,6 +21708,18 @@ var gSchemaDefinitions = {
                 "$ref": "#/PictureDetails"
             },
             {
+                "$ref": "#/MEPRoutingElementDetails"
+            },
+            {
+                "$ref": "#/MEPRoutingSegmentDetails"
+            },
+            {
+                "$ref": "#/MEPRoutingNodeDetails"
+            },
+            {
+                "$ref": "#/MEPElementDetails"
+            },
+            {
                 "$ref": "#/NotYetSupportedElementTypeDetails"
             }
         ]
@@ -18331,7 +21951,8 @@ var gSchemaDefinitions = {
             },
             "levelAngle": {
                 "type": "number",
-                "exclusiveMinimum": 0.0
+                "minimum": 0.0,
+                "exclusiveMinimum": true
             },
             "height": {
                 "type": "number",
@@ -18339,7 +21960,8 @@ var gSchemaDefinitions = {
             },
             "angle": {
                 "type": "number",
-                "exclusiveMinimum": 0.0,
+                "minimum": 0.0,
+                "exclusiveMinimum": true,
                 "description": "The same as levelAngle, as GetDetailsOfElements reads it."
             }
         },
@@ -18383,16 +22005,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The roof plane of the edge on each level, from the pivot polygon upwards; at most as many as the roof has levels.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "angle": { "type": "number", "description": "Angle of the plane to the XY plane." },
-                        "eavesOverhang": { "type": "number", "description": "Extension of the eaves outside the pivot polygon." },
-                        "angleType": { "type": "string", "enum": [ "Sloped", "Gable" ], "description": "Gable for a vertical gable plane, Sloped otherwise." },
-                        "topMaterialId": { "$ref": "#/AttributeId", "description": "The plane's own top surface (Custom Plane Settings). The roof is read back after the change, and the item fails if Archicad did not apply it (CreateRoofs then does not create the roof)." },
-                        "bottomMaterialId": { "$ref": "#/AttributeId", "description": "The plane's own bottom surface (Custom Plane Settings). Read back like topMaterialId." },
-                        "coverFillId": { "$ref": "#/AttributeId", "description": "The plane's own cover fill (Custom Plane Settings). Read back like topMaterialId." }
-                    },
-                    "additionalProperties": false
+                    "$ref": "#/RoofPivotEdgeLevelUpdate"
                 }
             }
         },
@@ -19258,7 +22871,7 @@ var gSchemaDefinitions = {
             },
             "roomLSize": {
                 "type": "number",
-                "exclusiveMinimum": 0.0,
+                "minimum": 0.0, "exclusiveMinimum": true,
                 "description": "Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks."
             },
             "referencePosition": {
@@ -19743,7 +23356,7 @@ var gSchemaDefinitions = {
             },
             "rasterizeDPI": {
                 "type": "number",
-                "exclusiveMinimum": 0,
+                "minimum": 0, "exclusiveMinimum": true,
                 "description": "The resolution, in dots per inch, a PDF drawing is rasterized at (API_DrawingType::rasterizeDPI)."
             },
             "anchorPoint": {
@@ -19752,6 +23365,10 @@ var gSchemaDefinitions = {
             "useOwnOriginAsAnchor": {
                 "type": "boolean",
                 "description": "Whether the drawing is placed by its own origin instead of anchorPoint (API_DrawingType::useOwnOrigoAsAnchor)."
+            },
+            "manualUpdate": {
+                "type": "boolean",
+                "description": "The Drawing Manager's Update Type: true for Manual, false for Automatic (API_DrawingType::manualUpdate). The item fails when Archicad keeps the old value."
             }
         },
         "additionalProperties": false
@@ -20270,9 +23887,63 @@ var gSchemaDefinitions = {
         },
         "additionalProperties": false,
         "oneOf": [
-            { "required": [ "index" ] },
-            { "required": [ "name" ] },
-            { "required": [ "unId" ] }
+            {
+                "required": [
+                    "index"
+                ]
+            },
+            {
+                "required": [
+                    "name"
+                ]
+            },
+            {
+                "required": [
+                    "unId"
+                ]
+            }
+        ]
+    },
+    "LibraryPartNameIndexOrGuid": {
+        "type": "object",
+        "description": "A loaded library part, given by one of name, index or guid.",
+        "oneOf": [
+            {
+                "$ref": "#/LibraryPartByName"
+            },
+            {
+                "$ref": "#/LibraryPartByIndex"
+            },
+            {
+                "$ref": "#/LibraryPartByGuid"
+            }
+        ]
+    },
+    "ZoneStampOfDefaults": {
+        "type": "object",
+        "description": "The zone stamp (library part) of the Zone tool defaults, which every new Zone starts from.",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "description": "The library part index of the zone stamp."
+            },
+            "isMissing": {
+                "type": "boolean",
+                "description": "True when the zone stamp is not in the loaded libraries (it cannot be read, or its definition is missing). Archicad then refuses to create Zones, so CreateZones fails until SetZoneStampOfDefaults gives the defaults a loaded zone stamp."
+            },
+            "name": {
+                "type": "string",
+                "description": "The name of the zone stamp. Absent when the library part cannot be read."
+            },
+            "guid": {
+                "type": "string",
+                "description": "The main guid of the zone stamp. Absent when the library part cannot be read."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index",
+            "isMissing"
         ]
     },
     "ElementsWithExecutionResults": {
@@ -20524,9 +24195,7 @@ var gSchemaDefinitions = {
         "description": "A string value stored under a key in user data.",
         "properties": {
             "key": {
-                "type": "string",
-                "description": "The key of the value. Scripts should prefix their keys (for example 'myscript.databaseId') so that different scripts do not overwrite each other's data.",
-                "minLength": 1
+                "$ref": "#/UserDataKey"
             },
             "value": {
                 "type": "string",
@@ -20550,8 +24219,7 @@ var gSchemaDefinitions = {
         "type": "array",
         "description": "The keys to remove from the user data. A key that is not stored is ignored. Applied after pairs.",
         "items": {
-            "type": "string",
-            "minLength": 1
+            "$ref": "#/UserDataKey"
         }
     },
     "ElementsWrapper": {
@@ -22681,20 +26349,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The reference ids of the set in the same order as referenceIds, each with whether it is defined.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "referenceId": {
-                            "type": "integer"
-                        },
-                        "isDefined": {
-                            "type": "boolean",
-                            "description": "Whether the reference id is defined in the set."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "referenceId"
-                    ]
+                    "$ref": "#/MEPReferenceIdDetails"
                 }
             }
         },
@@ -22725,20 +26380,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The angles of the set in the same order as angles, each with whether it is defined.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "angle": {
-                            "type": "number"
-                        },
-                        "isDefined": {
-                            "type": "boolean",
-                            "description": "Whether the angle is defined in the set."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "angle"
-                    ]
+                    "$ref": "#/MEPAngleDetails"
                 }
             }
         },
@@ -22764,38 +26406,7 @@ var gSchemaDefinitions = {
             "rows": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "$ref": "#/MEPPreferenceRowIndex"
-                        },
-                        "referenceId": {
-                            "type": "integer"
-                        },
-                        "angle": {
-                            "type": "number",
-                            "description": "In degrees. Available from Archicad 29."
-                        },
-                        "diameter": {
-                            "type": "number"
-                        },
-                        "radius": {
-                            "type": "number"
-                        },
-                        "description": {
-                            "type": "string"
-                        },
-                        "isValid": {
-                            "type": "boolean",
-                            "description": "Whether the row is valid."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "referenceId",
-                        "diameter",
-                        "radius"
-                    ]
+                    "$ref": "#/MEPElbowPreferenceTableRow"
                 }
             }
         },
@@ -22822,54 +26433,7 @@ var gSchemaDefinitions = {
             "rows": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "$ref": "#/MEPPreferenceRowIndex"
-                        },
-                        "mainAxisReferenceId": {
-                            "type": "integer"
-                        },
-                        "branchAxisReferenceId": {
-                            "type": "integer"
-                        },
-                        "branchAxisAngle": {
-                            "type": "number",
-                            "description": "In degrees. Available from Archicad 29."
-                        },
-                        "mainAxisDiameter": {
-                            "type": "number"
-                        },
-                        "branchAxisDiameter": {
-                            "type": "number"
-                        },
-                        "length": {
-                            "type": "number"
-                        },
-                        "branchOffset": {
-                            "type": "number"
-                        },
-                        "connectionLength": {
-                            "type": "number"
-                        },
-                        "description": {
-                            "type": "string"
-                        },
-                        "isValid": {
-                            "type": "boolean",
-                            "description": "Whether the row is valid."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "mainAxisReferenceId",
-                        "branchAxisReferenceId",
-                        "mainAxisDiameter",
-                        "branchAxisDiameter",
-                        "length",
-                        "branchOffset",
-                        "connectionLength"
-                    ]
+                    "$ref": "#/MEPBranchPreferenceTableRow"
                 }
             }
         },
@@ -22896,46 +26460,7 @@ var gSchemaDefinitions = {
             "rows": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "$ref": "#/MEPPreferenceRowIndex"
-                        },
-                        "beginReferenceId": {
-                            "type": "integer"
-                        },
-                        "endReferenceId": {
-                            "type": "integer"
-                        },
-                        "beginDiameter": {
-                            "type": "number"
-                        },
-                        "endDiameter": {
-                            "type": "number"
-                        },
-                        "length": {
-                            "type": "number",
-                            "description": "Piping only."
-                        },
-                        "angle": {
-                            "type": "number",
-                            "description": "In degrees. Ventilation only."
-                        },
-                        "description": {
-                            "type": "string"
-                        },
-                        "isValid": {
-                            "type": "boolean",
-                            "description": "Whether the row is valid."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "beginReferenceId",
-                        "endReferenceId",
-                        "beginDiameter",
-                        "endDiameter"
-                    ]
+                    "$ref": "#/MEPTransitionPreferenceTableRow"
                 }
             }
         },
@@ -23053,16 +26578,7 @@ var gSchemaDefinitions = {
         "type": "object",
         "oneOf": [
             {
-                "type": "object",
-                "properties": {
-                    "systemGroupId": {
-                        "$ref": "#/MEPSystemGroupId"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "systemGroupId"
-                ]
+                "$ref": "#/MEPSystemGroupIdArrayItem"
             },
             {
                 "$ref": "#/ErrorItem"
@@ -23073,16 +26589,7 @@ var gSchemaDefinitions = {
         "type": "object",
         "oneOf": [
             {
-                "type": "object",
-                "properties": {
-                    "physicalSystemId": {
-                        "$ref": "#/MEPPhysicalSystemId"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "physicalSystemId"
-                ]
+                "$ref": "#/MEPPhysicalSystemIdArrayItem"
             },
             {
                 "$ref": "#/ErrorItem"
@@ -23213,7 +26720,7 @@ var gSchemaDefinitions = {
             },
             "crossSectionWidth": {
                 "type": "number",
-                "description": "Optional cross section width applied to all segments."
+                "description": "Optional cross section width applied to all segments. For a circular segment (Piping, or Ventilation with a circular shape) it must be a diameter of the segment preference table (preferenceTableId if given, otherwise the table of the routing tool default), within 0.5 mm: the row with that diameter gives the segment its crossSectionReferenceId. A width that no row has, or a crossSectionReferenceId of another row, fails the item and nothing is placed; the error lists the table's diameters."
             },
             "crossSectionHeight": {
                 "type": "number",
@@ -23225,7 +26732,7 @@ var gSchemaDefinitions = {
             },
             "crossSectionReferenceId": {
                 "type": "integer",
-                "description": "Optional cross section reference id of the segment preference table (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table of the current routing tool default."
+                "description": "Optional cross section reference id of the segment preference table (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table of the current routing tool default. For a circular segment, a reference id that no valid row of a circular table has fails the item and nothing is placed; the error lists the table's diameters and reference ids."
             },
             "preferenceTableId": {
                 "$ref": "#/Guid",
@@ -23244,42 +26751,7 @@ var gSchemaDefinitions = {
                 "description": "Optional home story index (as returned by GetStories) of the routing element and all its parts. The node coordinates stay absolute: the route is placed at them, then moved to this home story. Without it, Archicad picks the home story, which follows the active story. A story that does not exist gives an error for the item, and nothing is placed."
             },
             "defaults": {
-                "type": "object",
-                "description": "Optional changes to the routing tool default of the domain before the route is placed. Only what is placed changes, not the routing tool's settings. A value that cannot be set gives an error for the item, and nothing is placed.",
-                "properties": {
-                    "routingNode": {
-                        "type": "object",
-                        "description": "The routing node default: the elbows and transitions placed at the nodes of the route. Available from Archicad 29.",
-                        "properties": {
-                            "elbow": {
-                                "type": "object",
-                                "properties": {
-                                    "preferenceTableId": {
-                                        "$ref": "#/Guid",
-                                        "description": "The guid of an elbow preference table of the domain (see GetMEPPreferenceTables with includeFittingTables)."
-                                    },
-                                    "factorRadius": {
-                                        "type": "number",
-                                        "description": "The radius factor of the elbows placed at the nodes."
-                                    }
-                                },
-                                "additionalProperties": false
-                            },
-                            "transition": {
-                                "type": "object",
-                                "properties": {
-                                    "preferenceTableId": {
-                                        "$ref": "#/Guid",
-                                        "description": "The guid of a transition preference table of the domain (see GetMEPPreferenceTables with includeFittingTables)."
-                                    }
-                                },
-                                "additionalProperties": false
-                            }
-                        },
-                        "additionalProperties": false
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/MEPRoutingElementDefaults"
             }
         },
         "additionalProperties": false,
@@ -23370,19 +26842,7 @@ var gSchemaDefinitions = {
                 "description": "Optional home story index (as returned by GetStories). The position stays absolute: the element is placed at it, then moved to this home story. Without it, Archicad picks the home story, which follows the active story. A story that does not exist gives an error for the item, and nothing is placed."
             },
             "defaults": {
-                "type": "object",
-                "description": "Optional changes to the tool default before the element is placed. Only what is placed changes, not the tool's settings. A value that cannot be set gives an error for the item, and nothing is placed.",
-                "properties": {
-                    "insulationThickness": {
-                        "type": "number",
-                        "description": "The insulation thickness in meters."
-                    },
-                    "removeInsulation": {
-                        "type": "boolean",
-                        "description": "If true, the element is placed without insulation. Cannot be combined with insulationThickness."
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/MEPElementDefaults"
             }
         },
         "additionalProperties": false,
@@ -23402,7 +26862,7 @@ var gSchemaDefinitions = {
             },
             "crossSectionWidth": {
                 "type": "number",
-                "description": "New cross section width applied to all segments."
+                "description": "New cross section width applied to all segments. For a circular segment (Piping, or Ventilation with a circular shape) it must be a diameter of the segment preference table (preferenceTableId if given, otherwise the table the segment uses), within 0.5 mm: the row with that diameter gives the segment its crossSectionReferenceId. A width that no row has, or a crossSectionReferenceId of another row, fails the item and nothing is changed; the error lists the table's diameters."
             },
             "crossSectionHeight": {
                 "type": "number",
@@ -23414,7 +26874,7 @@ var gSchemaDefinitions = {
             },
             "crossSectionReferenceId": {
                 "type": "integer",
-                "description": "New cross section reference id of the segment preference table applied to all segments (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table the segments already use."
+                "description": "New cross section reference id of the segment preference table applied to all segments (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table the segments already use. For a circular segment, a reference id that no valid row of a circular table has fails the item and nothing is changed; the error lists the table's diameters and reference ids."
             },
             "preferenceTableId": {
                 "$ref": "#/Guid",
@@ -23479,6 +26939,10 @@ var gSchemaDefinitions = {
                 "items": {
                     "$ref": "#/Coordinate3D"
                 }
+            },
+            "floorIndex": {
+                "type": "integer",
+                "description": "New home story index (as returned by GetStories) of the routing element and all its parts. The nodes stay where they are (after nodePositions, when both are given): only the story the route belongs to and its offset from it change. A story that does not exist fails the item, and nothing is changed."
             }
         },
         "additionalProperties": false,
@@ -23532,7 +26996,7 @@ var gSchemaDefinitions = {
         "properties": {
             "routingElementId": {
                 "$ref": "#/ElementId",
-                "description": "The routing element to connect to. When connecting two routes, the first or last node of the 'connectToId' route must lie exactly on this route (on its centerline, not within a tolerance). For a tee, this is the main route, which is split and gets the branch element."
+                "description": "The routing element to connect to. When connecting two routes, the first or last node of the 'connectToId' route must lie exactly on this route (on its centerline, not within a tolerance). To merge two routes end to end, an end node of the 'connectToId' route that lies within 1e-6 m of an end node of this route is first moved exactly onto it, since read-back coordinates are rounded to 9 decimals and so cannot be copied exactly; without it Archicad split this route into a zero-length piece and added a tee. For a tee, this is the main route, which is split and gets the branch element."
             },
             "connectToId": {
                 "$ref": "#/ElementId",
@@ -24100,7 +27564,7 @@ var gSchemaDefinitions = {
             "length": {
                 "type": "number",
                 "description": "Optional length of the take-off in meters, set after placing it; must be positive. The length of the Take-Off tool when not given.",
-                "exclusiveMinimum": 0
+                "minimum": 0, "exclusiveMinimum": true
             },
             "defaults": {
                 "type": "object",
@@ -24207,12 +27671,7 @@ var gSchemaDefinitions = {
                 "type": "number"
             },
             "connectionStyle": {
-                "type": "string",
-                "enum": [
-                    "SimpleBody",
-                    "Flanged",
-                    "Welded"
-                ]
+                "$ref": "#/MEPConnectionStyle"
             }
         },
         "additionalProperties": false,
@@ -24258,11 +27717,7 @@ var gSchemaDefinitions = {
         "description": "The routing node default parameters of a routing element (RoutingElement::GetRoutingNodeDefaultParameters). The elbow is given from Archicad 29.",
         "properties": {
             "preferredTransitionPlacement": {
-                "type": "string",
-                "enum": [
-                    "SmallToLarge",
-                    "LargeToSmall"
-                ]
+                "$ref": "#/MEPPreferredTransitionPlacement"
             },
             "elbow": {
                 "$ref": "#/MEPElbowParameters"
@@ -24298,12 +27753,7 @@ var gSchemaDefinitions = {
                 "$ref": "#/ElementId"
             },
             "type": {
-                "type": "string",
-                "enum": [
-                    "RoutingElement",
-                    "RoutingNode",
-                    "RoutingSegment"
-                ]
+                "$ref": "#/MEPRoutingParameterElementType"
             },
             "routingNodeParameters": {
                 "$ref": "#/MEPRoutingNodeParameters"
@@ -24333,7 +27783,7 @@ var gSchemaDefinitions = {
         "properties": {
             "preferenceTableId": {
                 "$ref": "#/Guid",
-                "description": "A transition preference table, as returned by GetMEPPreferenceTables."
+                "description": "A transition preference table of the routing domain, as returned by GetMEPPreferenceTables with includeFittingTables."
             }
         },
         "additionalProperties": false,
@@ -24369,29 +27819,10 @@ var gSchemaDefinitions = {
         "description": "The routing node default parameters of a routing element (RoutingElement::Modifier::SetRoutingNodeDefaultParameters). Archicad 29 or newer.",
         "properties": {
             "elbow": {
-                "type": "object",
-                "properties": {
-                    "factorRadius": {
-                        "type": "number"
-                    },
-                    "preferenceTableId": {
-                        "$ref": "#/Guid",
-                        "description": "An elbow preference table, as returned by GetMEPPreferenceTables."
-                    }
-                },
-                "additionalProperties": false,
-                "required": []
+                "$ref": "#/MEPElbowParameters"
             },
             "transition": {
-                "type": "object",
-                "properties": {
-                    "preferenceTableId": {
-                        "$ref": "#/Guid",
-                        "description": "A transition preference table, as returned by GetMEPPreferenceTables."
-                    }
-                },
-                "additionalProperties": false,
-                "required": []
+                "$ref": "#/MEPTransitionDefaults"
             }
         },
         "additionalProperties": false,
@@ -24422,17 +27853,469 @@ var gSchemaDefinitions = {
             "elementId"
         ]
     },
+    "MEPBranchPreferenceTableRow": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "$ref": "#/MEPPreferenceRowIndex"
+            },
+            "mainAxisReferenceId": {
+                "type": "integer"
+            },
+            "branchAxisReferenceId": {
+                "type": "integer"
+            },
+            "branchAxisAngle": {
+                "type": "number",
+                "description": "In degrees. Available from Archicad 29."
+            },
+            "mainAxisDiameter": {
+                "type": "number"
+            },
+            "branchAxisDiameter": {
+                "type": "number"
+            },
+            "length": {
+                "type": "number"
+            },
+            "branchOffset": {
+                "type": "number"
+            },
+            "connectionLength": {
+                "type": "number"
+            },
+            "description": {
+                "type": "string"
+            },
+            "isValid": {
+                "type": "boolean",
+                "description": "Whether the row is valid."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "mainAxisReferenceId",
+            "branchAxisReferenceId",
+            "mainAxisDiameter",
+            "branchAxisDiameter",
+            "length",
+            "branchOffset",
+            "connectionLength"
+        ],
+        "description": "A row of an MEP branch preference table."
+    },
+    "MEPElbowPreferenceTableRow": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "$ref": "#/MEPPreferenceRowIndex"
+            },
+            "referenceId": {
+                "type": "integer"
+            },
+            "angle": {
+                "type": "number",
+                "description": "In degrees. Available from Archicad 29."
+            },
+            "diameter": {
+                "type": "number"
+            },
+            "radius": {
+                "type": "number"
+            },
+            "description": {
+                "type": "string"
+            },
+            "isValid": {
+                "type": "boolean",
+                "description": "Whether the row is valid."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "referenceId",
+            "diameter",
+            "radius"
+        ],
+        "description": "A row of an MEP elbow preference table."
+    },
+    "MEPTransitionPreferenceTableRow": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "$ref": "#/MEPPreferenceRowIndex"
+            },
+            "beginReferenceId": {
+                "type": "integer"
+            },
+            "endReferenceId": {
+                "type": "integer"
+            },
+            "beginDiameter": {
+                "type": "number"
+            },
+            "endDiameter": {
+                "type": "number"
+            },
+            "length": {
+                "type": "number",
+                "description": "Piping only."
+            },
+            "angle": {
+                "type": "number",
+                "description": "In degrees. Ventilation only."
+            },
+            "description": {
+                "type": "string"
+            },
+            "isValid": {
+                "type": "boolean",
+                "description": "Whether the row is valid."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "beginReferenceId",
+            "endReferenceId",
+            "beginDiameter",
+            "endDiameter"
+        ],
+        "description": "A row of an MEP transition preference table."
+    },
+    "MEPSystemGroupIdArrayItem": {
+        "type": "object",
+        "properties": {
+            "systemGroupId": {
+                "$ref": "#/MEPSystemGroupId"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "systemGroupId"
+        ]
+    },
+    "MEPPreferenceRowShape": {
+        "type": "string",
+        "description": "Archicad 27 only: the shape whose list of values the row is in.",
+        "enum": [
+            "Circular",
+            "Rectangular"
+        ]
+    },
+    "MEPPreferenceTableContainerDetails": {
+        "type": "object",
+        "properties": {
+            "tableId": {
+                "$ref": "#/MEPPreferenceTableId",
+                "description": "The id of a preference table, for the tableId of the preference table row commands."
+            },
+            "name": {
+                "type": "string"
+            },
+            "exists": {
+                "type": "boolean"
+            },
+            "sizes": {
+                "$ref": "#/MEPPreferenceTableSizes"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "tableId",
+            "name",
+            "exists",
+            "sizes"
+        ]
+    },
+    "MEPPreferenceTableSizes": {
+        "type": "object",
+        "description": "The number of rows of each shape.",
+        "properties": {
+            "Circular": {
+                "type": "integer"
+            },
+            "Rectangular": {
+                "type": "integer"
+            }
+        },
+        "additionalProperties": false
+    },
+    "MEPRoutingParameterElementType": {
+        "type": "string",
+        "enum": [
+            "RoutingElement",
+            "RoutingNode",
+            "RoutingSegment"
+        ]
+    },
+    "MEPAngleDetails": {
+        "type": "object",
+        "properties": {
+            "angle": {
+                "type": "number"
+            },
+            "isDefined": {
+                "type": "boolean",
+                "description": "Whether the angle is defined in the set."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "angle"
+        ]
+    },
+    "MEPElementDefaults": {
+        "type": "object",
+        "description": "Optional changes to the tool default before the element is placed. Only what is placed changes, not the tool's settings. A value that cannot be set gives an error for the item, and nothing is placed.",
+        "properties": {
+            "insulationThickness": {
+                "type": "number",
+                "description": "The insulation thickness in meters."
+            },
+            "removeInsulation": {
+                "type": "boolean",
+                "description": "If true, the element is placed without insulation. Cannot be combined with insulationThickness."
+            }
+        },
+        "additionalProperties": false
+    },
+    "MEPNewValuePreferenceRow": {
+        "type": "object",
+        "properties": {
+            "value": {
+                "type": "number"
+            },
+            "description": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "value"
+        ],
+        "description": "A value row to add to an MEP preference table."
+    },
+    "MEPReferenceIdDetails": {
+        "type": "object",
+        "properties": {
+            "referenceId": {
+                "type": "integer"
+            },
+            "isDefined": {
+                "type": "boolean",
+                "description": "Whether the reference id is defined in the set."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "referenceId"
+        ]
+    },
+    "MEPRoutingElementDefaults": {
+        "type": "object",
+        "description": "Optional changes to the routing tool default of the domain before the route is placed. Only what is placed changes, not the routing tool's settings. A value that cannot be set gives an error for the item, and nothing is placed.",
+        "properties": {
+            "routingNode": {
+                "$ref": "#/MEPRoutingNodeDefaults"
+            }
+        },
+        "additionalProperties": false
+    },
+    "MEPRoutingNodeDefaults": {
+        "type": "object",
+        "description": "The routing node default: the elbows and transitions placed at the nodes of the route. Available from Archicad 29.",
+        "properties": {
+            "elbow": {
+                "$ref": "#/MEPElbowDefaults"
+            },
+            "transition": {
+                "$ref": "#/MEPTransitionDefaults"
+            }
+        },
+        "additionalProperties": false
+    },
+    "MEPElbowDefaults": {
+        "type": "object",
+        "properties": {
+            "preferenceTableId": {
+                "$ref": "#/Guid",
+                "description": "The guid of an elbow preference table of the domain (see GetMEPPreferenceTables with includeFittingTables)."
+            },
+            "factorRadius": {
+                "type": "number",
+                "description": "The radius factor of the elbows placed at the nodes."
+            }
+        },
+        "additionalProperties": false
+    },
+    "MEPValuePreferenceRow": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "$ref": "#/MEPPreferenceRowIndex"
+            },
+            "value": {
+                "type": "number",
+                "description": "The size of the row."
+            },
+            "description": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "value"
+        ],
+        "description": "A value row of an MEP preference table."
+    },
+    "MEPAddedPreferenceTableId": {
+        "type": "object",
+        "properties": {
+            "guid": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "guid"
+        ]
+    },
+    "MEPReferenceId": {
+        "type": "integer",
+        "minimum": 0
+    },
+    "MEPFlexibleSegmentPolylinePart": {
+        "type": "object",
+        "properties": {
+            "type": {
+                "$ref": "#/MEPFlexibleSegmentPolylinePartType"
+            },
+            "begin": {
+                "$ref": "#/Coordinate3D",
+                "description": "The beginning of a line part."
+            },
+            "end": {
+                "$ref": "#/Coordinate3D",
+                "description": "The end of a line part."
+            },
+            "controlPoints": {
+                "type": "array",
+                "description": "The control points of a spline part.",
+                "items": {
+                    "$ref": "#/Coordinate3D"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "type"
+        ]
+    },
+    "MEPFlexibleSegmentPolylinePartType": {
+        "type": "string",
+        "description": "A straight line from 'begin' to 'end', or a spline through 'controlPoints'.",
+        "enum": [
+            "Line",
+            "Spline"
+        ]
+    },
+    "MEPRoutingElementRebuildData": {
+        "type": "object",
+        "properties": {
+            "routingElementId": {
+                "$ref": "#/ElementId",
+                "description": "The routing element (duct, pipe or cable carrier route) to rebuild."
+            },
+            "nodeCoordinates": {
+                "type": "array",
+                "description": "The new corner points of the route, at least 2, absolute like the polyline GetMEPRoutingElements returns. Fewer or more points than the route has nodes remove or add nodes. Omitted: the route's current polyline.",
+                "items": {
+                    "$ref": "#/Coordinate3D"
+                },
+                "minItems": 2
+            },
+            "removeCollinearNodes": {
+                "type": "boolean",
+                "description": "Leaves out every inner node that lies on the straight line between its neighbours (within 1 mm), as Purge Unused MEP Nodes does, and every node on top of the previous one. Default false."
+            },
+            "resetCustomSegments": {
+                "type": "boolean",
+                "description": "True gives every segment and node the route's uncustomized settings, as Reset Custom Segments does. False (default) gives each new segment the size and settings of the old segment it lies along most (within 1 mm), and each new node those of the old node at its position; a segment along no old segment takes the settings of its nearest neighbour along the route (the one before it first), and nodes without an old counterpart take the route's uncustomized settings."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "routingElementId"
+        ],
+        "description": "Rebuild settings for one MEP routing element."
+    },
+    "RebuiltMEPRoutingElement": {
+        "type": "object",
+        "description": "The rebuilt routing element.",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId",
+                "description": "The rebuilt route: its old guid when Archicad let it keep it, else a new one."
+            },
+            "guidMap": {
+                "type": "array",
+                "description": "The parts of the old route paired with those of the rebuilt one, which all have new guids: a segment with the old segment it lies along most (its rigid segments by order when both segments have the same ends), a node with the old node at its position (its elbows and transitions by order). Every old and every new part is listed once or more; an old segment that two new segments lie along is listed with each.",
+                "items": {
+                    "$ref": "#/MEPRoutingRebuildGuidMapItem"
+                }
+            },
+            "warnings": {
+                "type": "array",
+                "description": "What was not carried over: a setting of a segment or node, the layer, home story, renovation status, element ID, a classification, the property values or a connection of the route, and the new segments that lie along old segments of different sizes. Left out when everything was carried over.",
+                "items": {
+                    "type": "string"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "guidMap"
+        ]
+    },
+    "MEPRoutingRebuildGuidMapItem": {
+        "type": "object",
+        "properties": {
+            "kind": {
+                "$ref": "#/MEPRoutingRebuildGuidKind"
+            },
+            "oldGuid": {
+                "$ref": "#/Guid",
+                "description": "The guid of the part of the old route. Left out for a new part without an old counterpart."
+            },
+            "newGuid": {
+                "$ref": "#/Guid",
+                "description": "The guid of the part of the rebuilt route. Left out for an old part without a new counterpart."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "kind"
+        ],
+        "description": "An old-to-new identifier mapping for a rebuilt routing part."
+    },
+    "MEPRoutingRebuildGuidKind": {
+        "type": "string",
+        "enum": [
+            "Segment",
+            "RigidSegment",
+            "Node",
+            "Elbow",
+            "Transition"
+        ],
+        "description": "The kind of part. Elbows are called bends in Archicad 28."
+    },
     "MEPPreferenceRowKey": {
         "type": "object",
         "description": "The key of a row. Segment tables: referenceId. Elbow tables: referenceId and angle. Branch tables: mainAxisReferenceId, branchAxisReferenceId and branchAxisAngle. Transition tables: beginReferenceId and endReferenceId. The angles are as GetMEPPreferenceTables returns them; Archicad 28 finds the rows by their reference ids only and rejects a key with an angle. Archicad 27: shape and index (AddMEPPreferenceTableRows: shape only).",
         "properties": {
             "shape": {
-                "type": "string",
-                "description": "Archicad 27 only: the shape whose list of values the row is in.",
-                "enum": [
-                    "Circular",
-                    "Rectangular"
-                ]
+                "$ref": "#/MEPPreferenceRowShape"
             },
             "index": {
                 "type": "integer",
@@ -24632,39 +28515,7 @@ var gSchemaDefinitions = {
             "tables": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "tableId": {
-                            "$ref": "#/MEPPreferenceTableId",
-                            "description": "The id of a preference table, for the tableId of the preference table row commands."
-                        },
-                        "name": {
-                            "type": "string"
-                        },
-                        "exists": {
-                            "type": "boolean"
-                        },
-                        "sizes": {
-                            "type": "object",
-                            "description": "The number of rows of each shape.",
-                            "properties": {
-                                "Circular": {
-                                    "type": "integer"
-                                },
-                                "Rectangular": {
-                                    "type": "integer"
-                                }
-                            },
-                            "additionalProperties": false
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "tableId",
-                        "name",
-                        "exists",
-                        "sizes"
-                    ]
+                    "$ref": "#/MEPPreferenceTableContainerDetails"
                 }
             }
         },
@@ -25029,16 +28880,7 @@ var gSchemaDefinitions = {
                 "$ref": "#/AnalyticalPointLoad"
             },
             "geometry": {
-                "type": "object",
-                "properties": {
-                    "coordinate": {
-                        "$ref": "#/Coordinate3D"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "coordinate"
-                ]
+                "$ref": "#/AnalyticalPointLoadGeometry"
             }
         },
         "additionalProperties": false,
@@ -25155,34 +28997,7 @@ var gSchemaDefinitions = {
                 "description": "The location of the classification reference, for example a URL. Default: empty."
             },
             "referencedSource": {
-                "type": "object",
-                "description": "The classification (IfcClassification) the reference belongs to.",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "description": "The name of the classification."
-                    },
-                    "edition": {
-                        "type": "string",
-                        "description": "The edition of the classification. Default: empty."
-                    },
-                    "editionDate": {
-                        "type": "string",
-                        "description": "The edition date of the classification. Default: empty."
-                    },
-                    "description": {
-                        "type": "string",
-                        "description": "The description of the classification. Default: empty."
-                    },
-                    "location": {
-                        "type": "string",
-                        "description": "The location of the classification, for example a URL. Default: empty."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "name"
-                ]
+                "$ref": "#/IFCClassificationSourceData"
             }
         },
         "additionalProperties": false,
@@ -25198,18 +29013,7 @@ var gSchemaDefinitions = {
                 "$ref": "#/ElementId"
             },
             "referencedSource": {
-                "type": "object",
-                "description": "The classification (IfcClassification) the reference belongs to.",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "description": "The name of the classification."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "name"
-                ]
+                "$ref": "#/IFCClassificationSourceReference"
             },
             "identification": {
                 "type": "string",
@@ -25349,63 +29153,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "Optional. The parameters of the library part besides A and B, in the order they appear in the settings dialog. Only simple (non-array) parameters can be defined.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The GDL variable name of the parameter (at most 31 characters)."
-                        },
-                        "type": {
-                            "type": "string",
-                            "description": "The type of the parameter, named as GetGDLParametersOfElements reports it.",
-                            "enum": [
-                                "Integer",
-                                "Length",
-                                "Angle",
-                                "RealNumber",
-                                "LightSwitch",
-                                "RGBColor",
-                                "Intensity",
-                                "LineType",
-                                "Material",
-                                "FillPattern",
-                                "PenColor",
-                                "String",
-                                "Boolean",
-                                "Separator",
-                                "Title",
-                                "BuildingMaterial",
-                                "Profile"
-                            ]
-                        },
-                        "value": {
-                            "description": "Optional. The default value: a number for the numeric and attribute index types, a string for String and Title, true or false for Boolean, 'On' or 'Off' for LightSwitch.",
-                            "oneOf": [
-                                {
-                                    "type": "number"
-                                },
-                                {
-                                    "type": "string"
-                                },
-                                {
-                                    "type": "boolean"
-                                }
-                            ]
-                        },
-                        "description": {
-                            "type": "string",
-                            "description": "Optional. The display name of the parameter in the settings dialog."
-                        },
-                        "isHidden": {
-                            "type": "boolean",
-                            "description": "Optional. When true, the parameter is hidden from the settings dialog. False by default."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "type"
-                    ]
+                    "$ref": "#/LibraryPartParameterData"
                 }
             }
         },
@@ -25467,15 +29215,7 @@ var gSchemaDefinitions = {
                 "description": "The type of the library part. For GDL objects it is the type of the tool that places it: 'Window', 'Door', 'Skylight', 'Lamp', 'Room', 'Label' or 'Object' (wall ends are placed by the Window or Door tool, so they are 'Window' or 'Door')."
             },
             "type": {
-                "type": "string",
-                "enum": [
-                    "Object",
-                    "Image",
-                    "Text",
-                    "BinaryListCrit",
-                    "Other"
-                ],
-                "description": "The kind of the library part file, not its type (see typeId): a GDL object, an image, a text file, a binary list criteria file or other. Available from Archicad 28; missing when Archicad cannot find the file by its fileName."
+                "$ref": "#/AvailableLibraryPartType"
             }
         }
     },
@@ -25508,30 +29248,7 @@ var gSchemaDefinitions = {
         "type": "object",
         "properties": {
             "library": {
-                "type": "object",
-                "properties": {
-                    "displayName": {
-                        "type": "string"
-                    },
-                    "path": {
-                        "type": "string"
-                    },
-                    "isEmbedded": {
-                        "type": "boolean"
-                    },
-                    "isBuiltIn": {
-                        "type": "boolean"
-                    },
-                    "isPackage": {
-                        "type": "boolean"
-                    },
-                    "isLocal": {
-                        "type": "boolean"
-                    },
-                    "isMissing": {
-                        "type": "boolean"
-                    }
-                }
+                "$ref": "#/LibraryPartLocation"
             },
             "libraryTreePath": {
                 "type": "array",
@@ -25541,15 +29258,7 @@ var gSchemaDefinitions = {
                 }
             },
             "error": {
-                "type": "object",
-                "properties": {
-                    "code": {
-                        "type": "integer"
-                    },
-                    "message": {
-                        "type": "string"
-                    }
-                }
+                "$ref": "#/LibraryLookupError"
             }
         }
     },
@@ -25719,6 +29428,793 @@ var gSchemaDefinitions = {
             }
         ]
     },
+    "ElementLibraryPartChange": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "libraryPart": {
+                "$ref": "#/LibraryPartNameIndexOrGuid",
+                "description": "The new library part, given by one of name, index or guid. It has to be a placeable library part of the element's type in the loaded libraries; a wall end (a Window whose library part is a Wall End part) only takes another Wall End part."
+            },
+            "keepParameters": {
+                "type": "boolean",
+                "description": "Copies the values of the element's GDL parameters to the parameters of the new library part that have the same name, type and array dimensions; the other parameters get the new part's defaults. Default: true."
+            },
+            "keepSize": {
+                "type": "boolean",
+                "description": "Keeps the size (A and B) of the element; when false, the element gets the new part's default size. Default: true."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "libraryPart"
+        ],
+        "description": "A library part replacement for one element."
+    },
+    "LibraryPartByName": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the library part, as GetAvailableLibraryParts returns it in documentName."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
+        ],
+        "description": "A library part selected by its name."
+    },
+    "LibraryPartByGuid": {
+        "type": "object",
+        "properties": {
+            "guid": {
+                "type": "string",
+                "description": "The main guid of the library part, as GetAvailableLibraryParts returns it in guid."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "guid"
+        ],
+        "description": "A library part selected by its unique identifier."
+    },
+    "CreatedLibraryPart": {
+        "type": "object",
+        "description": "The new library part, in the same form as in GetAvailableLibraryParts.",
+        "properties": {
+            "guid": {
+                "type": "string"
+            },
+            "index": {
+                "type": "integer"
+            },
+            "documentName": {
+                "type": "string"
+            },
+            "fileName": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "guid",
+            "index",
+            "documentName",
+            "fileName"
+        ]
+    },
+    "LibraryPartParameterData": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The GDL variable name of the parameter (at most 31 characters)."
+            },
+            "type": {
+                "$ref": "#/LibraryPartParameterType"
+            },
+            "value": {
+                "description": "Optional. The default value: a number for the numeric and attribute index types, a string for String and Title, true or false for Boolean, 'On' or 'Off' for LightSwitch.",
+                "oneOf": [
+                    {
+                        "type": "number"
+                    },
+                    {
+                        "type": "string"
+                    },
+                    {
+                        "type": "boolean"
+                    }
+                ]
+            },
+            "description": {
+                "type": "string",
+                "description": "Optional. The display name of the parameter in the settings dialog."
+            },
+            "isHidden": {
+                "type": "boolean",
+                "description": "Optional. When true, the parameter is hidden from the settings dialog. False by default."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "type"
+        ],
+        "description": "A parameter of a new library part."
+    },
+    "LibraryPartParameterType": {
+        "type": "string",
+        "description": "The type of the parameter, named as GetGDLParametersOfElements reports it.",
+        "enum": [
+            "Integer",
+            "Length",
+            "Angle",
+            "RealNumber",
+            "LightSwitch",
+            "RGBColor",
+            "Intensity",
+            "LineType",
+            "Material",
+            "FillPattern",
+            "PenColor",
+            "String",
+            "Boolean",
+            "Separator",
+            "Title",
+            "BuildingMaterial",
+            "Profile"
+        ]
+    },
+    "AvailableLibraryPartType": {
+        "type": "string",
+        "enum": [
+            "Object",
+            "Image",
+            "Text",
+            "BinaryListCrit",
+            "Other"
+        ],
+        "description": "The kind of the library part file, not its type (see typeId): a GDL object, an image, a text file, a binary list criteria file or other. Available from Archicad 28; missing when Archicad cannot find the file by its fileName."
+    },
+    "LibraryPartTransformation": {
+        "type": "object",
+        "description": "The transformation chain of the library part instance: placement at location, rotation by angle, then scaling by xRatio and yRatio in the rotated coordinate system.",
+        "properties": {
+            "location": {
+                "$ref": "#/Coordinate2D",
+                "description": "The location of the referenced library part on the floor plan."
+            },
+            "angle": {
+                "type": "number",
+                "description": "The rotation angle in radians."
+            },
+            "xRatio": {
+                "type": "number",
+                "description": "The scaling along the rotated x axis."
+            },
+            "yRatio": {
+                "type": "number",
+                "description": "The scaling along the rotated y axis."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "location",
+            "angle",
+            "xRatio",
+            "yRatio"
+        ]
+    },
+    "LibraryPackageDependency": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the package."
+            },
+            "packageId": {
+                "type": "string",
+                "description": "The GUID of the package."
+            },
+            "version": {
+                "type": "integer",
+                "description": "The version of the package that is needed."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "packageId",
+            "version"
+        ],
+        "description": "A library package required by another package."
+    },
+    "LibraryPartGDLParameterQuery": {
+        "type": "object",
+        "properties": {
+            "libraryPartName": {
+                "type": "string",
+                "description": "The name of the library part, the same name CreateObjects, CreateLamps, CreateWindows and CreateDoors take as libraryPartName. The file name with its .gsm extension, as GetAvailableLibraryParts returns it and SetLibraryPartParameters takes it, is accepted too."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "libraryPartName"
+        ],
+        "description": "A library part whose default GDL parameters are requested."
+    },
+    "GDLDate": {
+        "type": "object",
+        "description": "The date GDL scripts see.",
+        "properties": {
+            "year": {
+                "type": "integer"
+            },
+            "month": {
+                "type": "integer",
+                "description": "1 to 12. Archicad can also report 0, which SetGDLDate accepts back.",
+                "minimum": 0,
+                "maximum": 12
+            },
+            "day": {
+                "type": "integer",
+                "description": "1 to 31. Archicad can also report 0, which SetGDLDate accepts back.",
+                "minimum": 0,
+                "maximum": 31
+            },
+            "hour": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23
+            },
+            "minute": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 59
+            },
+            "second": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 59
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "year",
+            "month",
+            "day",
+            "hour",
+            "minute",
+            "second"
+        ]
+    },
+    "ElementGDLParameterData": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string"
+            },
+            "value": {
+                "description": "A number or a boolean for a numeric parameter, a string for a String or Title parameter."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "value"
+        ],
+        "description": "A GDL parameter value used when placing a library part instance."
+    },
+    "LibraryPartGDLParameters": {
+        "type": "object",
+        "properties": {
+            "libPart": {
+                "$ref": "#/LibPartDetails",
+                "description": "The library part found by the name. Absent when it could not be read."
+            },
+            "parameters": {
+                "type": "array",
+                "description": "The GDL parameters of the library part with their default values as stored in the library part (its Parameter Script is not run). The description of each parameter is the displayName of the same entry.",
+                "items": {
+                    "$ref": "#/LibraryPartStoredGDLParameter"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "parameters"
+        ],
+        "description": "The default GDL parameters returned for one library part."
+    },
+    "LibraryPartStoredGDLParameter": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the parameter."
+            },
+            "displayName": {
+                "type": "string",
+                "description": "The display name (description) of the parameter."
+            },
+            "index": {
+                "type": "integer",
+                "description": "The index of the parameter."
+            },
+            "type": {
+                "type": "string",
+                "description": "The type of the parameter."
+            },
+            "dimension1": {
+                "type": "integer",
+                "description": "The 1st dimension of array (in case of array value)."
+            },
+            "dimension2": {
+                "type": "integer",
+                "description": "The 2nd dimension of array (in case of array value)."
+            },
+            "value": {
+                "description": "The default value of the parameter. An array value is a flat list of dimension1 x dimension2 items, as GetGDLParametersOfElements returns it. Absent for a Dictionary parameter."
+            },
+            "valueDescription": {
+                "type": "string",
+                "description": "The value description for numeric parameter."
+            },
+            "itemDescriptions": {
+                "type": "array",
+                "description": "Per-item text labels for an array-type parameter, one per array element in dim1xdim2 order. Only present when the library part defines them.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "flags": {
+                "type": "array",
+                "description": "The flags of the parameter.",
+                "items": {
+                    "type": "string",
+                    "enum": [
+                        "Hidden",
+                        "HiddenFromScript",
+                        "Disabled",
+                        "Child",
+                        "Unique",
+                        "Fixed",
+                        "BoldName",
+                        "Open"
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "displayName",
+            "index",
+            "type",
+            "flags"
+        ],
+        "description": "A stored default GDL parameter of a library part."
+    },
+    "LibraryPart2DPrimitive": {
+        "type": "object",
+        "properties": {
+            "type": {
+                "$ref": "#/LibraryPart2DPrimitiveType"
+            },
+            "begCoordinate": {
+                "$ref": "#/Coordinate2D",
+                "description": "The start point of a Line."
+            },
+            "endCoordinate": {
+                "$ref": "#/Coordinate2D",
+                "description": "The end point of a Line."
+            },
+            "origin": {
+                "$ref": "#/Coordinate2D",
+                "description": "The center of an Arc."
+            },
+            "radius": {
+                "type": "number",
+                "description": "The radius of an Arc."
+            },
+            "begAngle": {
+                "type": "number",
+                "description": "The start angle of an Arc, in radians."
+            },
+            "endAngle": {
+                "type": "number",
+                "description": "The end angle of an Arc, in radians."
+            },
+            "isWhole": {
+                "type": "boolean",
+                "description": "Whether an Arc is a full circle."
+            },
+            "isFill": {
+                "type": "boolean",
+                "description": "Whether a Polygon is the outline of a fill."
+            },
+            "coordinates": {
+                "type": "array",
+                "description": "The outline of a Polygon.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                }
+            },
+            "holes": {
+                "type": "array",
+                "description": "The holes of a Polygon.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "coordinates": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/Coordinate2D"
+                            }
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "coordinates"
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "type"
+        ]
+    },
+    "LibraryPart2DPrimitiveType": {
+        "type": "string",
+        "enum": [
+            "Line",
+            "Arc",
+            "Polygon"
+        ]
+    },
+    "LibraryPartParameterValuesByName": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
+        ]
+    },
+    "LibraryPartScriptQueryByName": {
+        "type": "object",
+        "properties": {
+            "libraryPartName": {
+                "type": "string",
+                "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "libraryPartName"
+        ]
+    },
+    "LibraryPartScriptQueryByElement": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId",
+                "description": "An object, lamp, window, door, skylight, zone or curtain wall frame, panel, junction or accessory; the library part it is placed from is read."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
+    },
+    "LibraryPartTypeDetails": {
+        "properties": {
+            "index": {
+                "type": "integer",
+                "description": "The current index of the library part. It may change when the libraries are reloaded."
+            },
+            "name": {
+                "type": "string",
+                "description": "The name of the library part."
+            },
+            "fileName": {
+                "type": "string",
+                "description": "The file name of the library part."
+            },
+            "unId": {
+                "type": "string",
+                "description": "The full unique ID (main and revision GUID) of the library part."
+            },
+            "parentUnId": {
+                "type": "string",
+                "description": "The full unique ID of the direct parent subtype of the library part."
+            },
+            "typeId": {
+                "$ref": "#/LibraryPartType"
+            },
+            "isPlaceable": {
+                "type": "boolean"
+            },
+            "isTemplate": {
+                "type": "boolean"
+            },
+            "objectDetails": {
+                "$ref": "#/LibraryPartObjectDetails"
+            },
+            "doorWindowDetails": {
+                "$ref": "#/LibraryPartDoorWindowDetails"
+            },
+            "creatorElementType": {
+                "$ref": "#/ElementType",
+                "description": "The type of the element the library part is placed as (its creator tool). Missing when Archicad does not report one."
+            },
+            "creatorVariation": {
+                "type": "string",
+                "description": "The four character variation ID of the creator tool, when it is not the generic variation."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index",
+            "name",
+            "fileName",
+            "unId",
+            "parentUnId",
+            "typeId",
+            "isPlaceable",
+            "isTemplate"
+        ]
+    },
+    "LibraryPartSubtypeCheck": {
+        "properties": {
+            "unId": {
+                "type": "string",
+                "description": "The full unique ID of the checked library part."
+            },
+            "isSubtypeOf": {
+                "type": "boolean",
+                "description": "True if the ancestor is anywhere up the subtype hierarchy of the library part. False for the ancestor itself: a library part is not a subtype of itself."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "unId",
+            "isSubtypeOf"
+        ],
+        "description": "The result of checking a library part against a subtype."
+    },
+    "LibraryLookupError": {
+        "type": "object",
+        "properties": {
+            "code": {
+                "type": "integer"
+            },
+            "message": {
+                "type": "string"
+            }
+        }
+    },
+    "LibraryPartLocation": {
+        "type": "object",
+        "properties": {
+            "displayName": {
+                "type": "string"
+            },
+            "path": {
+                "type": "string"
+            },
+            "isEmbedded": {
+                "type": "boolean"
+            },
+            "isBuiltIn": {
+                "type": "boolean"
+            },
+            "isPackage": {
+                "type": "boolean"
+            },
+            "isLocal": {
+                "type": "boolean"
+            },
+            "isMissing": {
+                "type": "boolean"
+            }
+        }
+    },
+    "LibraryPartLibraryDetails": {
+        "type": "object",
+        "description": "The library containing the library part.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the library."
+            },
+            "localizedName": {
+                "type": "string",
+                "description": "The localized name of the library, when it has one. Archicad 29 or newer."
+            },
+            "path": {
+                "type": "string",
+                "description": "The location of the library."
+            },
+            "isServer": {
+                "type": "boolean",
+                "description": "True if it is a Teamwork server library."
+            },
+            "twServerPath": {
+                "type": "string",
+                "description": "The path of the library on the Teamwork server. Only for server libraries."
+            },
+            "twServerUrl": {
+                "type": "string",
+                "description": "The URL of the Teamwork server. Only for server libraries."
+            }
+        },
+        "additionalProperties": false
+    },
+    "LibraryPartObjectScriptAvailability": {
+        "type": "object",
+        "description": "The availability of the scripts of a library part.",
+        "properties": {
+            "interface": {
+                "type": "string"
+            },
+            "forwardMigration": {
+                "type": "string"
+            },
+            "backwardMigration": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false
+    },
+    "LibraryPartParameterValue": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the parameter."
+            },
+            "type": {
+                "$ref": "#/LibraryPartParameterValueType"
+            },
+            "dimension1": {
+                "type": "integer",
+                "description": "The 1st dimension of an array parameter."
+            },
+            "dimension2": {
+                "type": "integer",
+                "description": "The 2nd dimension of an array parameter, 1 for a one-dimensional array."
+            },
+            "value": {
+                "description": "The default value of the parameter: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. Angles are in radians. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer."
+            },
+            "description": {
+                "type": "string",
+                "description": "The description of the parameter, the text shown for it in the settings dialog. Missing when Archicad gives no description for it."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "type",
+            "value"
+        ]
+    },
+    "LibraryPartParameterValueType": {
+        "type": "string",
+        "enum": [
+            "Integer",
+            "Length",
+            "Angle",
+            "RealNumber",
+            "LightSwitch",
+            "RGBColor",
+            "Intensity",
+            "LineType",
+            "Material",
+            "FillPattern",
+            "PenColor",
+            "String",
+            "Boolean",
+            "BuildingMaterial",
+            "Profile"
+        ],
+        "description": "The type of the parameter."
+    },
+    "LibraryPartPickerElementType": {
+        "type": "string",
+        "enum": [
+            "Object",
+            "Lamp",
+            "Window",
+            "Door"
+        ],
+        "description": "Whose settings dialog to open: the Object, Lamp, Window or Door tool's."
+    },
+    "LibraryPartSaveLocationType": {
+        "type": "string",
+        "enum": [
+            "Object",
+            "Door",
+            "Window"
+        ],
+        "description": "Which Save Library Part dialog to open."
+    },
+    "LibraryPartSectionUpdate": {
+        "type": "object",
+        "properties": {
+            "type": {
+                "$ref": "#/LibraryPartSectionUpdateType"
+            },
+            "subIdent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 65535,
+                "description": "The secondary identifier of the section, for a library part with more sections of the same type. Default value is 0."
+            },
+            "text": {
+                "type": "string",
+                "description": "The new content of the section."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "type",
+            "text"
+        ],
+        "description": "A library part section to write or remove."
+    },
+    "LibraryPartSectionUpdateType": {
+        "type": "string",
+        "enum": [
+            "MasterScript",
+            "2DScript",
+            "3DScript",
+            "ParameterScript",
+            "UIScript",
+            "Comment",
+            "Keywords",
+            "Copyright"
+        ],
+        "description": "The type of the text section."
+    },
+    "LibraryPartSection": {
+        "type": "object",
+        "properties": {
+            "sectionType": {
+                "type": "string",
+                "description": "The four-character code of the section type, as GetLibraryPartSection takes it."
+            },
+            "subIdent": {
+                "type": "integer",
+                "description": "The sub-identifier that tells apart sections of the same type."
+            },
+            "size": {
+                "type": "integer",
+                "description": "The size of the section content in bytes. Missing when Archicad could not read the section, for example a protected one without its password."
+            },
+            "isText": {
+                "type": "boolean",
+                "description": "True when Archicad returns the section as text (scripts, comments), which GetLibraryPartSection reads. Binary sections, such as previews, are only listed. Missing when Archicad could not read the section."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "sectionType",
+            "subIdent"
+        ],
+        "description": "A section read from a library part."
+    },
     "LibraryPartDetails": {
         "type": "object",
         "properties": {
@@ -25773,35 +30269,7 @@ var gSchemaDefinitions = {
                 ]
             },
             "library": {
-                "type": "object",
-                "description": "The library containing the library part.",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "description": "The name of the library."
-                    },
-                    "localizedName": {
-                        "type": "string",
-                        "description": "The localized name of the library, when it has one. Archicad 29 or newer."
-                    },
-                    "path": {
-                        "type": "string",
-                        "description": "The location of the library."
-                    },
-                    "isServer": {
-                        "type": "boolean",
-                        "description": "True if it is a Teamwork server library."
-                    },
-                    "twServerPath": {
-                        "type": "string",
-                        "description": "The path of the library on the Teamwork server. Only for server libraries."
-                    },
-                    "twServerUrl": {
-                        "type": "string",
-                        "description": "The URL of the Teamwork server. Only for server libraries."
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/LibraryPartLibraryDetails"
             },
             "gsmObject": {
                 "type": "object",
@@ -25877,20 +30345,8 @@ var gSchemaDefinitions = {
                         ]
                     },
                     "scripts": {
-                        "type": "object",
-                        "description": "The scripts of the library part. Only when includeScripts is true. A script is omitted when the library part has none or it cannot be read, e.g. without the right password.",
-                        "properties": {
-                            "interface": {
-                                "type": "string"
-                            },
-                            "forwardMigration": {
-                                "type": "string"
-                            },
-                            "backwardMigration": {
-                                "type": "string"
-                            }
-                        },
-                        "additionalProperties": false
+                        "$ref": "#/LibraryPartObjectScriptAvailability",
+                        "description": "Only when includeScripts is true. A script is omitted when the library part has none or it cannot be read, e.g. without the right password."
                     }
                 },
                 "additionalProperties": false,
@@ -26032,30 +30488,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The sections of the library part, in the order Archicad lists them.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "sectionType": {
-                            "type": "string",
-                            "description": "The four-character code of the section type, as GetLibraryPartSection takes it."
-                        },
-                        "subIdent": {
-                            "type": "integer",
-                            "description": "The sub-identifier that tells apart sections of the same type."
-                        },
-                        "size": {
-                            "type": "integer",
-                            "description": "The size of the section content in bytes. Missing when Archicad could not read the section, for example a protected one without its password."
-                        },
-                        "isText": {
-                            "type": "boolean",
-                            "description": "True when Archicad returns the section as text (scripts, comments), which GetLibraryPartSection reads. Binary sections, such as previews, are only listed. Missing when Archicad could not read the section."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "sectionType",
-                        "subIdent"
-                    ]
+                    "$ref": "#/LibraryPartSection"
                 }
             }
         },
@@ -26428,55 +30861,7 @@ var gSchemaDefinitions = {
         "type": "array",
         "description": "The parameters of the library part with their default values, in the format of GetGDLParametersOfElements. Separators, titles and dictionary parameters have no value here and are left out.",
         "items": {
-            "type": "object",
-            "properties": {
-                "name": {
-                    "type": "string",
-                    "description": "The name of the parameter."
-                },
-                "type": {
-                    "type": "string",
-                    "enum": [
-                        "Integer",
-                        "Length",
-                        "Angle",
-                        "RealNumber",
-                        "LightSwitch",
-                        "RGBColor",
-                        "Intensity",
-                        "LineType",
-                        "Material",
-                        "FillPattern",
-                        "PenColor",
-                        "String",
-                        "Boolean",
-                        "BuildingMaterial",
-                        "Profile"
-                    ],
-                    "description": "The type of the parameter."
-                },
-                "dimension1": {
-                    "type": "integer",
-                    "description": "The 1st dimension of an array parameter."
-                },
-                "dimension2": {
-                    "type": "integer",
-                    "description": "The 2nd dimension of an array parameter, 1 for a one-dimensional array."
-                },
-                "value": {
-                    "description": "The default value of the parameter: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. Angles are in radians. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer."
-                },
-                "description": {
-                    "type": "string",
-                    "description": "The description of the parameter, the text shown for it in the settings dialog. Missing when Archicad gives no description for it."
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "name",
-                "type",
-                "value"
-            ]
+            "$ref": "#/LibraryPartParameterValue"
         }
     },
     "LibraryPartParameterValues": {
@@ -26552,69 +30937,14 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The property values stored in the favorite.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "propertyId": {
-                            "$ref": "#/PropertyId"
-                        },
-                        "propertyName": {
-                            "type": "string"
-                        },
-                        "status": {
-                            "type": "string",
-                            "enum": [
-                                "HasValue",
-                                "NotEvaluated",
-                                "NotAvailable"
-                            ],
-                            "description": "The evaluation status of the value. propertyValue is only present for HasValue."
-                        },
-                        "isDefault": {
-                            "type": "boolean",
-                            "description": "True if the value is the default value of the property."
-                        },
-                        "propertyValue": {
-                            "$ref": "#/PropertyValue"
-                        },
-                        "error": {
-                            "$ref": "#/Error"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "propertyId",
-                        "propertyName",
-                        "status",
-                        "isDefault"
-                    ]
+                    "$ref": "#/FavoriteProperty"
                 }
             },
             "categoryValues": {
                 "type": "array",
                 "description": "The element category values (e.g. Structural Function, Position, Renovation Status) stored in the favorite.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "categoryId": {
-                            "$ref": "#/GuidId"
-                        },
-                        "categoryName": {
-                            "type": "string"
-                        },
-                        "categoryValueId": {
-                            "$ref": "#/GuidId"
-                        },
-                        "categoryValueName": {
-                            "type": "string"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "categoryId",
-                        "categoryName",
-                        "categoryValueId",
-                        "categoryValueName"
-                    ]
+                    "$ref": "#/FavoriteCategoryValue"
                 }
             }
         },
@@ -26740,22 +31070,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The property values stored with the Favorite. Each has propertyValue, in the format of GetPropertyValuesOfElements, or an error when its value cannot be read.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "propertyId": {
-                            "$ref": "#/PropertyId"
-                        },
-                        "propertyValue": {
-                            "$ref": "#/PropertyValue"
-                        },
-                        "error": {
-                            "$ref": "#/Error"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "propertyId"
-                    ]
+                    "$ref": "#/FavoritePropertyValue"
                 }
             }
         },
@@ -27263,8 +31578,7 @@ var gSchemaDefinitions = {
                 "description": "Matches roofs whose 'connected to other roof(s)' status equals this value."
             },
             "structureType": {
-                "type": "string",
-                "enum": [ "Basic", "Composite", "ComplexProfile" ],
+                "$ref": "#/GraphicOverrideStructureType",
                 "description": "Matches elements whose structure type (Wall/Beam/Column basic vs. composite vs. complex profile) equals this value."
             },
             "seaLevelAltitude": { "type": "number", "description": "Matches elements whose sea level altitude equals this value." },
@@ -27396,8 +31710,14 @@ var gSchemaDefinitions = {
             "mepMaterialNameNotContains": { "type": "string" },
             "mepMaterialNameStartsWith": { "type": "string" },
             "mepMaterialNameEndsWith": { "type": "string" },
-            "wallComplexity": { "type": "string", "enum": ["Straight", "Slanted", "DoubleSlanted"], "description": "Matches walls whose complexity equals this." },
-            "wallComplexityNot": { "type": "string", "enum": ["Straight", "Slanted", "DoubleSlanted"], "description": "Matches walls whose complexity is NOT this." },
+            "wallComplexity": {
+                "$ref": "#/GraphicOverrideWallComplexity",
+                "description": "Matches walls whose complexity equals this."
+            },
+            "wallComplexityNot": {
+                "$ref": "#/GraphicOverrideWallComplexity",
+                "description": "Matches walls whose complexity is NOT this."
+            },
             "wallLevelOffset": { "type": "number", "description": "Matches walls whose home story level offset equals this value." },
             "wallLevelOffsetNot": { "type": "number" },
             "wallLevelOffsetLessThan": { "type": "number" },
@@ -27410,8 +31730,13 @@ var gSchemaDefinitions = {
             "wallTopOffsetGreaterThan": { "type": "number" },
             "wallTopOffsetLessOrEqual": { "type": "number" },
             "wallTopOffsetGreaterOrEqual": { "type": "number" },
-            "wallReferenceLinePosition": { "type": "string", "enum": ["Outside", "Center", "Inside", "CoreOutside", "CoreCenter", "CoreInside"], "description": "Matches walls whose reference line position equals this." },
-            "wallReferenceLinePositionNot": { "type": "string", "enum": ["Outside", "Center", "Inside", "CoreOutside", "CoreCenter", "CoreInside"] },
+            "wallReferenceLinePosition": {
+                "$ref": "#/WallReferenceLineLocation",
+                "description": "Matches walls whose reference line position equals this."
+            },
+            "wallReferenceLinePositionNot": {
+                "$ref": "#/WallReferenceLineLocation"
+            },
             "wallOutsideAngle": { "type": "number", "description": "Matches walls whose outside slant angle equals this value (degrees)." },
             "wallOutsideAngleNot": { "type": "number" },
             "wallOutsideAngleLessThan": { "type": "number" },
@@ -27574,13 +31899,21 @@ var gSchemaDefinitions = {
             "dimensionPointerPenContains": {"type": "integer", "description": "Matches dimensions whose pointer pens contain this pen index."},
             "dimensionPointerLineTypeContains": {"type": "string", "description": "Matches dimensions whose pointer line types contain this Line Type attribute (by name)."},
             "stairRisersPerFlight": {"type": "integer", "description": "Matches stairs whose number of risers per flight equals this value."},
-            "renovationStatus": {"type": "string", "enum": ["Existing", "ToBeDemolished", "New"], "description": "Matches elements whose renovation status equals this."},
+            "renovationStatus": {
+                "$ref": "#/GraphicOverrideRenovationStatus",
+                "description": "Matches elements whose renovation status equals this."
+            },
             "variantSetNameContains": {"type": "string", "description": "Matches elements whose design option set name contains this text."},
             "variantNameContains": {"type": "string", "description": "Matches elements whose design option name contains this text."},
             "mepOpenConnection": {"type": "boolean", "description": "Matches MEP elements whose 'open connection' status equals this value. Archicad 29 (Archicad 27 drops it)."},
             "profileParameterList": {"type": "object", "description": "Matches elements by a Complex Profile parameter that holds one value per profile component, identified by its plain name (e.g. 'Epaisseur'). The criteria editor only offers equality for it. Archicad 29 (Archicad 27 drops it).", "properties": {"name": {"type": "string"}, "equals": {"type": "number"}}, "additionalProperties": false, "required": ["name", "equals"]},
-            "wallGeometryType": { "type": "string", "enum": ["Uniform", "Trapezoid", "Polygonal"], "description": "Matches walls whose geometry type equals this." },
-            "wallGeometryTypeNot": { "type": "string", "enum": ["Uniform", "Trapezoid", "Polygonal"] },
+            "wallGeometryType": {
+                "$ref": "#/GraphicOverrideWallGeometryType",
+                "description": "Matches walls whose geometry type equals this."
+            },
+            "wallGeometryTypeNot": {
+                "$ref": "#/GraphicOverrideWallGeometryType"
+            },
             "wallReferenceLineOffset": { "type": "number", "description": "Matches walls whose reference line offset equals this value. Uses a different underlying mechanism than every other numeric field in this schema, reverse-engineered separately - support all 6 comparison operators like the rest." },
             "wallReferenceLineOffsetNot": { "type": "number" },
             "wallReferenceLineOffsetLessThan": { "type": "number" },
@@ -27635,15 +31968,23 @@ var gSchemaDefinitions = {
             "subTypeNameNotContains": { "type": "string" },
             "subTypeNameStartsWith": { "type": "string" },
             "subTypeNameEndsWith": { "type": "string" },
-            "columnCoatingType": { "type": "string", "enum": ["Core", "Finish", "Other"], "description": "Matches columns whose coating type equals this." },
-            "columnCoatingTypeNot": { "type": "string", "enum": ["Core", "Finish", "Other"] },
+            "columnCoatingType": {
+                "$ref": "#/GraphicOverrideColumnCoatingType",
+                "description": "Matches columns whose coating type equals this."
+            },
+            "columnCoatingTypeNot": {
+                "$ref": "#/GraphicOverrideColumnCoatingType"
+            },
             "columnInclinationAngle": { "type": "number", "description": "Matches columns whose inclination angle equals this value (degrees)." },
             "columnInclinationAngleNot": { "type": "number" },
             "columnInclinationAngleLessThan": { "type": "number" },
             "columnInclinationAngleGreaterThan": { "type": "number" },
             "columnInclinationAngleLessOrEqual": { "type": "number" },
             "columnInclinationAngleGreaterOrEqual": { "type": "number" },
-            "columnCrossSectionType": { "type": "string", "enum": ["Rectangular", "Circular", "Profiled"], "description": "Matches columns whose cross section type equals this." },
+            "columnCrossSectionType": {
+                "$ref": "#/GraphicOverrideColumnCrossSectionType",
+                "description": "Matches columns whose cross section type equals this."
+            },
             "columnCoreDiameter": { "type": "number", "description": "Matches columns whose core diameter equals this value." },
             "columnCoreDiameterNot": { "type": "number" },
             "columnCoreDiameterLessThan": { "type": "number" },
@@ -27768,10 +32109,20 @@ var gSchemaDefinitions = {
             "beamBottomSurfaceNot": { "type": "string" },
             "beamTopSurface": { "type": "string", "description": "Matches beams whose top surface is this Surface attribute (by name)." },
             "beamTopSurfaceNot": { "type": "string" },
-            "slabReferencePlaneLocation": { "type": "string", "enum": ["Top", "CoreTop", "CoreBottom", "Bottom"], "description": "Matches slabs whose reference plane location equals this." },
-            "slabReferencePlaneLocationNot": { "type": "string", "enum": ["Top", "CoreTop", "CoreBottom", "Bottom"] },
-            "slabEdgeAngle": { "type": "string", "enum": ["Vertical", "Custom"], "description": "Matches slabs whose edge angle mode equals this." },
-            "slabEdgeAngleNot": { "type": "string", "enum": ["Vertical", "Custom"] },
+            "slabReferencePlaneLocation": {
+                "$ref": "#/SlabReferencePlaneLocation",
+                "description": "Matches slabs whose reference plane location equals this."
+            },
+            "slabReferencePlaneLocationNot": {
+                "$ref": "#/SlabReferencePlaneLocation"
+            },
+            "slabEdgeAngle": {
+                "$ref": "#/GraphicOverrideSlabEdgeAngle",
+                "description": "Matches slabs whose edge angle mode equals this."
+            },
+            "slabEdgeAngleNot": {
+                "$ref": "#/GraphicOverrideSlabEdgeAngle"
+            },
             "slabDefaultEdgeAngle": { "type": "number", "description": "Matches slabs whose default edge angle equals this value (degrees)." },
             "slabDefaultEdgeAngleNot": { "type": "number" },
             "slabDefaultEdgeAngleLessThan": { "type": "number" },
@@ -27782,39 +32133,63 @@ var gSchemaDefinitions = {
             "slabCutLinePenNot": { "type": "integer" },
             "slabConstructionMaterialFill": { "type": "string", "description": "Matches slabs whose construction material fill is this Fill attribute (by name). Despite the field's label in the criteria editor, Archicad stores a Fill here, not a Building Material (checked on rules made in the editor)." },
             "slabConstructionMaterialFillNot": { "type": "string" },
-            "roofCutBodyType": { "type": "string", "enum": ["ContoursDown", "ReferenceLineDown"], "description": "Matches roofs whose cut body type equals this." },
-            "roofCutBodyTypeNot": { "type": "string", "enum": ["ContoursDown", "ReferenceLineDown"] },
+            "roofCutBodyType": {
+                "$ref": "#/GraphicOverrideRoofCutBodyType",
+                "description": "Matches roofs whose cut body type equals this."
+            },
+            "roofCutBodyTypeNot": {
+                "$ref": "#/GraphicOverrideRoofCutBodyType"
+            },
             "roofLevelNumber": { "type": "integer", "description": "Matches roofs whose level number equals this value." },
             "roofLevelNumberNot": { "type": "integer" },
             "roofLevelNumberLessThan": { "type": "integer" },
             "roofLevelNumberGreaterThan": { "type": "integer" },
             "roofLevelNumberLessOrEqual": { "type": "integer" },
             "roofLevelNumberGreaterOrEqual": { "type": "integer" },
-            "roofEaveOverhangType": { "type": "string", "enum": ["Offset", "Manual"], "description": "Matches roofs whose eave overhang type equals this." },
-            "roofEdgeAngle": { "type": "string", "enum": ["Vertical", "Perpendicular", "Custom"], "description": "Matches roofs whose edge angle mode equals this." },
-            "roofEdgeAngleNot": { "type": "string", "enum": ["Vertical", "Perpendicular", "Custom"] },
+            "roofEaveOverhangType": {
+                "$ref": "#/GraphicOverrideRoofEaveOverhangType",
+                "description": "Matches roofs whose eave overhang type equals this."
+            },
+            "roofEdgeAngle": {
+                "$ref": "#/GraphicOverrideRoofEdgeAngle",
+                "description": "Matches roofs whose edge angle mode equals this."
+            },
+            "roofEdgeAngleNot": {
+                "$ref": "#/GraphicOverrideRoofEdgeAngle"
+            },
             "roofEaveOverhang": { "type": "number", "description": "Matches roofs whose eave overhang equals this value." },
             "roofEaveOverhangNot": { "type": "number" },
             "roofEaveOverhangLessThan": { "type": "number" },
             "roofEaveOverhangGreaterThan": { "type": "number" },
             "roofEaveOverhangLessOrEqual": { "type": "number" },
             "roofEaveOverhangGreaterOrEqual": { "type": "number" },
-            "roofGeometryType": { "type": "string", "enum": ["SinglePanel", "MultiplePanels"], "description": "Matches roofs whose geometry type equals this." },
-            "roofGeometryTypeNot": { "type": "string", "enum": ["SinglePanel", "MultiplePanels"] },
+            "roofGeometryType": {
+                "$ref": "#/GraphicOverrideRoofGeometryType",
+                "description": "Matches roofs whose geometry type equals this."
+            },
+            "roofGeometryTypeNot": {
+                "$ref": "#/GraphicOverrideRoofGeometryType"
+            },
             "roofPitch": { "type": "number", "description": "Matches roofs that have a pitch equal to this value (degrees) among their panels." },
             "roofPitchNot": { "type": "number" },
             "roofPitchLessThan": { "type": "number" },
             "roofPitchGreaterThan": { "type": "number" },
             "roofPitchLessOrEqual": { "type": "number" },
             "roofPitchGreaterOrEqual": { "type": "number" },
-            "shellCutBodyType": { "type": "string", "enum": ["Editable", "ExtrudeUp", "ExtrudeDown"], "description": "Matches shells whose cut body type equals this." },
+            "shellCutBodyType": {
+                "$ref": "#/GraphicOverrideShellCutBodyType",
+                "description": "Matches shells whose cut body type equals this."
+            },
             "shellTiltAngle": { "type": "number", "description": "Matches shells whose tilt angle equals this value (degrees)." },
             "shellTiltAngleNot": { "type": "number" },
             "shellTiltAngleLessThan": { "type": "number" },
             "shellTiltAngleGreaterThan": { "type": "number" },
             "shellTiltAngleLessOrEqual": { "type": "number" },
             "shellTiltAngleGreaterOrEqual": { "type": "number" },
-            "shellGeometryType": { "type": "string", "enum": ["Extrude", "Revolved", "Ruled"], "description": "Matches shells whose geometry type equals this." },
+            "shellGeometryType": {
+                "$ref": "#/GraphicOverrideShellGeometryType",
+                "description": "Matches shells whose geometry type equals this."
+            },
             "hatchFill": { "type": "string", "description": "Matches elements whose hatch is this Fill attribute (by name). ArchiCAD only offers 'contains'/'does not contain' for this field, no strict equality." },
             "hatchFillNot": { "type": "string", "description": "Matches elements whose hatch is NOT this Fill attribute (by name)." },
             "lineAttribute": { "type": "string", "description": "Matches elements whose contour/line is this Line Type attribute (by name). ArchiCAD only offers 'contains'/'does not contain' for this field, no strict equality." },
@@ -27822,8 +32197,14 @@ var gSchemaDefinitions = {
             "fontIs": { "type": "string", "description": "Matches elements whose font equals this font name (as GetDetailsOfElements reports it in fontName, with its script, e.g. 'Arial Western') exactly. Applies to 2D annotation (Text/Label) elements - unlike every other field in this schema, this one and 'textPen*' are NOT combined with a 3D-model-element anchor when used alone or together, since they don't apply to 3D model elements." },
             "fontContains": { "type": "string", "description": "Matches elements whose font is one of a list containing this font name (as GetDetailsOfElements reports it in fontName, with its script, e.g. 'Arial Western') (ArchiCAD's 'contains' operator for a font field)." },
             "fontNotContains": { "type": "string", "description": "Matches elements whose font is not one of a list containing this font name (as GetDetailsOfElements reports it in fontName, with its script, e.g. 'Arial Western')." },
-            "penReplacement": { "type": "string", "enum": [ "None", "ForegroundOnly", "BackgroundOnly", "Both" ], "description": "Matches elements whose pen replacement rule equals this value." },
-            "penReplacementNot": { "type": "string", "enum": [ "None", "ForegroundOnly", "BackgroundOnly", "Both" ], "description": "Matches elements whose pen replacement rule does not equal this value." },
+            "penReplacement": {
+                "$ref": "#/GraphicOverridePenReplacement",
+                "description": "Matches elements whose pen replacement rule equals this value."
+            },
+            "penReplacementNot": {
+                "$ref": "#/GraphicOverridePenReplacement",
+                "description": "Matches elements whose pen replacement rule does not equal this value."
+            },
             "linePenContains": { "type": "integer", "description": "Matches elements whose line pen number is this value (by plain pen number 1-255, not an attribute name). ArchiCAD only offers 'contains'/'does not contain' for this field, no strict equality." },
             "linePenNotContains": { "type": "integer", "description": "Matches elements whose line pen number is NOT this value (by plain pen number 1-255)." },
             "textPenIs": { "type": "integer", "description": "Matches elements whose text pen number equals this value (by plain pen number 1-255). Applies to 2D annotation elements - see 'fontIs' for the anchor-exemption note." },
@@ -27867,10 +32248,22 @@ var gSchemaDefinitions = {
             "surfaceNameEndsWith": { "type": "string", "description": "Matches elements whose Surface (Material) attribute name ends with this substring." },
             "renovationFilterIs": { "type": "string", "description": "Matches elements whose Renovation Filter display status equals this filter name exactly." },
             "renovationFilterIsNot": { "type": "string", "description": "Matches elements whose Renovation Filter display status does not equal this filter name." },
-            "structuralFunction": { "type": "string", "enum": [ "LoadBearing", "NonLoadBearing", "Undefined" ], "description": "Matches elements whose structural function equals this value." },
-            "structuralFunctionNot": { "type": "string", "enum": [ "LoadBearing", "NonLoadBearing", "Undefined" ], "description": "Matches elements whose structural function does not equal this value." },
-            "position": { "type": "string", "enum": [ "Exterior", "Interior", "Undefined" ], "description": "Matches elements whose position equals this value." },
-            "positionNot": { "type": "string", "enum": [ "Exterior", "Interior", "Undefined" ], "description": "Matches elements whose position does not equal this value." },
+            "structuralFunction": {
+                "$ref": "#/GraphicOverrideStructuralFunction",
+                "description": "Matches elements whose structural function equals this value."
+            },
+            "structuralFunctionNot": {
+                "$ref": "#/GraphicOverrideStructuralFunction",
+                "description": "Matches elements whose structural function does not equal this value."
+            },
+            "position": {
+                "$ref": "#/GraphicOverridePosition",
+                "description": "Matches elements whose position equals this value."
+            },
+            "positionNot": {
+                "$ref": "#/GraphicOverridePosition",
+                "description": "Matches elements whose position does not equal this value."
+            },
             "variantStateIs": { "type": "string", "description": "Matches elements whose Variant State equals this string exactly (e.g. 'Main Model'). Variants are an Archicad 27+ feature - this criterion is meaningless on earlier versions." },
             "variantStateIsNot": { "type": "string", "description": "Matches elements whose Variant State does not equal this string. Variants are an Archicad 27+ feature - this criterion is meaningless on earlier versions." },
             "variantSetIs": { "type": "string", "description": "Matches elements whose Variant Set equals this string exactly (e.g. 'Main Model'). Variants are an Archicad 27+ feature - this criterion is meaningless on earlier versions." },
@@ -27957,114 +32350,19 @@ var gSchemaDefinitions = {
             "profileNominalWidthLessOrEqual": { "type": "number", "description": "Matches elements whose Complex Profile nominal width is less than or equal to this value." },
             "profileNominalWidthGreaterOrEqual": { "type": "number", "description": "Matches elements whose Complex Profile nominal width is greater than or equal to this value." },
             "profileParameter": {
-                "type": "object",
-                "description": "Matches elements by a custom Complex Profile modifier parameter, identified by its plain name as defined on that Complex Profile attribute (e.g. 'Debord tole') rather than a fixed field - use this for any profile modifier not covered by the profileStretchHeight/profileNominalWidth/... fields above. Provide 'name' and exactly one comparison operator.",
-                "properties": {
-                    "name": { "type": "string", "description": "The profile modifier parameter's name, exactly as defined on the Complex Profile attribute." },
-                    "equals": { "type": "number" },
-                    "notEquals": { "type": "number" },
-                    "lessThan": { "type": "number" },
-                    "greaterThan": { "type": "number" },
-                    "lessOrEqual": { "type": "number" },
-                    "greaterOrEqual": { "type": "number" }
-                },
-                "additionalProperties": false,
-                "required": [ "name" ]
+                "$ref": "#/GraphicOverrideProfileParameter"
             },
             "customPropertyBool": {
-                "type": "object",
-                "description": "Matches elements by a custom (user-defined) boolean property, identified by its plain name and the name of the property group it appears under (both exactly as shown in the Property Manager). Provide 'name', 'group', and exactly one of the operators below. The 6 'has.../is...' operators are available on every custom property type, not just boolean ones.",
-                "properties": {
-                    "name": { "type": "string", "description": "The custom property's name, exactly as defined." },
-                    "group": { "type": "string", "description": "The custom property group's name, exactly as defined (e.g. 'Generalites')." },
-                    "equals": { "type": "boolean", "description": "Matches if the property's value equals this." },
-                    "hasDefaultValue": { "type": "boolean", "description": "If true, matches elements where this property currently has its default value." },
-                    "hasCustomValue": { "type": "boolean", "description": "If true, matches elements where this property has a custom (overridden, non-default) value." },
-                    "isAvailable": { "type": "boolean", "description": "If true, matches elements where this property is available." },
-                    "isNotAvailable": { "type": "boolean", "description": "If true, matches elements where this property is not available." },
-                    "isUndefined": { "type": "boolean", "description": "If true, matches elements where this property is undefined." },
-                    "isNotUndefined": { "type": "boolean", "description": "If true, matches elements where this property is not undefined." }
-                },
-                "additionalProperties": false,
-                "required": [ "name", "group" ]
+                "$ref": "#/GraphicOverrideCustomPropertyBool"
             },
             "customPropertyString": {
-                "type": "object",
-                "description": "Matches elements by a custom (user-defined) text or option-set property, identified by its plain name and the name of the property group it appears under. Provide 'name', 'group', and exactly one operator. The value is written in the form the criteria editor uses for the property: wrapped for a free text property, bare for a single choice option set, as a list of one option for a multiple choice option set, which takes equals only. contains, notContains, startsWith and endsWith are available for a free text property only.",
-                "properties": {
-                    "name": { "type": "string", "description": "The custom property's name, exactly as defined." },
-                    "group": { "type": "string", "description": "The custom property group's name, exactly as defined." },
-                    "equals": { "type": "string", "description": "Matches if the property's value equals this string exactly." },
-                    "notEquals": { "type": "string", "description": "Matches if the property's value does not equal this string." },
-                    "contains": {
-                        "type": "string",
-                        "description": "Matches if the property's value contains this text (free text properties only)."
-                    },
-                    "notContains": {
-                        "type": "string",
-                        "description": "Matches if the property's value does not contain this text (free text properties only)."
-                    },
-                    "startsWith": {
-                        "type": "string",
-                        "description": "Matches if the property's value starts with this text (free text properties only)."
-                    },
-                    "endsWith": {
-                        "type": "string",
-                        "description": "Matches if the property's value ends with this text (free text properties only)."
-                    },
-                    "hasDefaultValue": { "type": "boolean" },
-                    "hasCustomValue": { "type": "boolean" },
-                    "isAvailable": { "type": "boolean" },
-                    "isNotAvailable": { "type": "boolean" },
-                    "isUndefined": { "type": "boolean" },
-                    "isNotUndefined": { "type": "boolean" }
-                },
-                "additionalProperties": false,
-                "required": [ "name", "group" ]
+                "$ref": "#/GraphicOverrideCustomPropertyString"
             },
             "customPropertyNumber": {
-                "type": "object",
-                "description": "Matches elements by a custom (user-defined) numeric property, identified by its plain name and the name of the property group it appears under. Provide 'name', 'group', and exactly one operator.",
-                "properties": {
-                    "name": { "type": "string", "description": "The custom property's name, exactly as defined." },
-                    "group": { "type": "string", "description": "The custom property group's name, exactly as defined." },
-                    "equals": { "type": "number" },
-                    "notEquals": { "type": "number" },
-                    "lessThan": { "type": "number" },
-                    "greaterThan": { "type": "number" },
-                    "lessOrEqual": { "type": "number" },
-                    "greaterOrEqual": { "type": "number" },
-                    "hasDefaultValue": { "type": "boolean" },
-                    "hasCustomValue": { "type": "boolean" },
-                    "isAvailable": { "type": "boolean" },
-                    "isNotAvailable": { "type": "boolean" },
-                    "isUndefined": { "type": "boolean" },
-                    "isNotUndefined": { "type": "boolean" }
-                },
-                "additionalProperties": false,
-                "required": [ "name", "group" ]
+                "$ref": "#/GraphicOverrideCustomPropertyNumber"
             },
             "customPropertyInteger": {
-                "type": "object",
-                "description": "Matches elements by a custom (user-defined) integer property, identified by its plain name and the name of the property group it appears under. Provide 'name', 'group', and exactly one operator.",
-                "properties": {
-                    "name": { "type": "string", "description": "The custom property's name, exactly as defined." },
-                    "group": { "type": "string", "description": "The custom property group's name, exactly as defined." },
-                    "equals": { "type": "integer" },
-                    "notEquals": { "type": "integer" },
-                    "lessThan": { "type": "integer" },
-                    "greaterThan": { "type": "integer" },
-                    "lessOrEqual": { "type": "integer" },
-                    "greaterOrEqual": { "type": "integer" },
-                    "hasDefaultValue": { "type": "boolean" },
-                    "hasCustomValue": { "type": "boolean" },
-                    "isAvailable": { "type": "boolean" },
-                    "isNotAvailable": { "type": "boolean" },
-                    "isUndefined": { "type": "boolean" },
-                    "isNotUndefined": { "type": "boolean" }
-                },
-                "additionalProperties": false,
-                "required": [ "name", "group" ]
+                "$ref": "#/GraphicOverrideCustomPropertyInteger"
             }
         },
         "additionalProperties": false
@@ -28262,22 +32560,7 @@ var gSchemaDefinitions = {
                             "type": "integer"
                         },
                         {
-                            "type": "object",
-                            "properties": {
-                                "layerIndex": {
-                                    "type": "integer",
-                                    "description": "The attribute index of the layer."
-                                },
-                                "connectionClassId": {
-                                    "type": "integer",
-                                    "description": "The connection class of the layer."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "layerIndex",
-                                "connectionClassId"
-                            ]
+                            "$ref": "#/AnalyticalLayerConnectionClass"
                         }
                     ]
                 }
@@ -28302,12 +32585,7 @@ var gSchemaDefinitions = {
         "description": "The visibility settings of the Structural Analytical Model. Archicad 26 and newer.",
         "properties": {
             "visibilityMode": {
-                "type": "string",
-                "description": "Whether only the analytical model is shown or the analytical model within the entire model.",
-                "enum": [
-                    "AnalyticalModelOnly",
-                    "AnalyticalModelWithinEntireModel"
-                ]
+                "$ref": "#/AnalyticalVisibilityMode"
             },
             "isAnalyticalModelVisible": {
                 "type": "boolean"
@@ -28334,13 +32612,7 @@ var gSchemaDefinitions = {
                 "type": "boolean"
             },
             "loadVisibilityMode": {
-                "type": "string",
-                "description": "Which loads are shown: filtered by the active settings, none or all.",
-                "enum": [
-                    "FilterByActive",
-                    "HideAll",
-                    "ShowAll"
-                ]
+                "$ref": "#/AnalyticalLoadVisibilityMode"
             }
         },
         "additionalProperties": false
@@ -28591,15 +32863,7 @@ var gSchemaDefinitions = {
         "description": "A curve of the Structural Analytical Model.",
         "properties": {
             "type": {
-                "type": "string",
-                "description": "The type of the curve. Bezier exists from Archicad 26.",
-                "enum": [
-                    "Line",
-                    "Arc",
-                    "Spline",
-                    "Bezier",
-                    "Ellipse"
-                ]
+                "$ref": "#/AnalyticalCurveType"
             },
             "begNode": {
                 "$ref": "#/AnalyticalNode"
@@ -28622,18 +32886,715 @@ var gSchemaDefinitions = {
             "midCoords"
         ]
     },
+    "AnalyticalCrossSectionType": {
+        "type": "string",
+        "enum": [
+            "Rectangle",
+            "Circle",
+            "Attribute",
+            "Custom"
+        ]
+    },
+    "AnalyticalProfileParameter": {
+        "type": "object",
+        "properties": {
+            "parameterId": {
+                "$ref": "#/GuidId"
+            },
+            "value": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "parameterId",
+            "value"
+        ]
+    },
+    "AnalyticalCrossSectionAlignment": {
+        "type": "string",
+        "description": "The alignment of the cross section. Archicad 26 and newer.",
+        "enum": [
+            "TopLeft",
+            "Top",
+            "TopRight",
+            "Left",
+            "Center",
+            "Right",
+            "BottomLeft",
+            "Bottom",
+            "BottomRight",
+            "None"
+        ]
+    },
+    "AnalyticalCurveType": {
+        "type": "string",
+        "description": "The type of the curve. Bezier exists from Archicad 26.",
+        "enum": [
+            "Line",
+            "Arc",
+            "Spline",
+            "Bezier",
+            "Ellipse"
+        ]
+    },
+    "AnalyticalCurveMemberFEMType": {
+        "type": "string",
+        "enum": [
+            "Standard",
+            "AxialForceOnly",
+            "CompressionOnly",
+            "TensionOnly"
+        ]
+    },
+    "AnalyticalVaryingSegment": {
+        "type": "object",
+        "properties": {
+            "begProfile": {
+                "$ref": "#/AnalyticalCrossSection"
+            },
+            "endProfile": {
+                "$ref": "#/AnalyticalCrossSection",
+                "description": "Only for a tapered segment."
+            },
+            "span": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "begProfile",
+            "span"
+        ]
+    },
+    "AnalyticalEdgeLoadSettings": {
+        "type": "object",
+        "properties": {
+            "loadCaseId": {
+                "$ref": "#/GuidId",
+                "description": "The load case the load belongs to."
+            },
+            "loadForceType": {
+                "$ref": "#/AnalyticalLoadForceType"
+            },
+            "loadDistributionType": {
+                "$ref": "#/AnalyticalLoadDistributionType"
+            },
+            "coordinateSystemType": {
+                "$ref": "#/AnalyticalCoordSysDirection"
+            },
+            "startValue": {
+                "$ref": "#/Coordinate3D"
+            },
+            "endValue": {
+                "$ref": "#/Coordinate3D"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "loadCaseId",
+            "loadForceType",
+            "loadDistributionType",
+            "coordinateSystemType",
+            "startValue",
+            "endValue"
+        ]
+    },
+    "AnalyticalLoadDistributionType": {
+        "type": "string",
+        "description": "Whether the load is the same along the edge or changes from the start value to the end value.",
+        "enum": [
+            "Uniform",
+            "Trapezoid"
+        ]
+    },
+    "AnalyticalExportMappingItem": {
+        "type": "object",
+        "properties": {
+            "partId": {
+                "$ref": "#/AnalyticalInternalMemberPartId"
+            },
+            "elemPartIds": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/AnalyticalElementPartId"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "partId",
+            "elemPartIds"
+        ]
+    },
+    "AnalyticalElementPartId": {
+        "type": "object",
+        "properties": {
+            "memberGuid": {
+                "$ref": "#/GuidId"
+            },
+            "contourIndex": {
+                "type": "integer"
+            },
+            "edgeOrVertexIndex": {
+                "type": "integer"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "memberGuid",
+            "contourIndex",
+            "edgeOrVertexIndex"
+        ]
+    },
+    "AnalyticalLinkSettings": {
+        "type": "object",
+        "properties": {
+            "geometry": {
+                "$ref": "#/AnalyticalLinkGeometryType"
+            },
+            "type": {
+                "$ref": "#/AnalyticalLinkType"
+            },
+            "rigidSettings": {
+                "$ref": "#/AnalyticalRigidLinkSettings"
+            },
+            "springSettings": {
+                "$ref": "#/AnalyticalSpringLinkSettings"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "geometry",
+            "type",
+            "rigidSettings",
+            "springSettings"
+        ]
+    },
+    "AnalyticalLinkGeometryType": {
+        "type": "string",
+        "enum": [
+            "Link1D",
+            "Link2D"
+        ]
+    },
+    "AnalyticalLinkType": {
+        "type": "string",
+        "enum": [
+            "Rigid",
+            "Spring"
+        ]
+    },
+    "AnalyticalRigidLinkSettings": {
+        "type": "object",
+        "properties": {
+            "startConnectionType": {
+                "$ref": "#/AnalyticalLinkConnectionType"
+            },
+            "endConnectionType": {
+                "$ref": "#/AnalyticalLinkConnectionType"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "startConnectionType",
+            "endConnectionType"
+        ]
+    },
+    "AnalyticalLinkConnectionType": {
+        "type": "string",
+        "enum": [
+            "RigidConnection",
+            "HingeConnection"
+        ],
+        "description": "The connection type at an end of an analytical rigid link."
+    },
+    "AnalyticalSpringLinkSettings": {
+        "type": "object",
+        "properties": {
+            "direction": {
+                "$ref": "#/AnalyticalCoordSysDirection"
+            },
+            "translation": {
+                "$ref": "#/AnalyticalSpringTranslation"
+            },
+            "rotation": {
+                "$ref": "#/AnalyticalSpringRotation"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "direction",
+            "translation",
+            "rotation"
+        ]
+    },
+    "AnalyticalSpringTranslation": {
+        "type": "object",
+        "properties": {
+            "kxType": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "kxValue": {
+                "type": "number"
+            },
+            "kyType": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "kyValue": {
+                "type": "number"
+            },
+            "kzType": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "kzValue": {
+                "type": "number"
+            },
+            "resistanceFx": {
+                "type": "boolean"
+            },
+            "fxValue": {
+                "type": "number"
+            },
+            "resistanceFy": {
+                "type": "boolean"
+            },
+            "fyValue": {
+                "type": "number"
+            },
+            "resistanceFz": {
+                "type": "boolean"
+            },
+            "fzValue": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "kxType",
+            "kyType",
+            "kzType"
+        ]
+    },
+    "AnalyticalSpringRotation": {
+        "type": "object",
+        "properties": {
+            "kxxType": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "kxxValue": {
+                "type": "number"
+            },
+            "kyyType": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "kyyValue": {
+                "type": "number"
+            },
+            "kzzType": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "kzzValue": {
+                "type": "number"
+            },
+            "resistanceMx": {
+                "type": "boolean"
+            },
+            "mxValue": {
+                "type": "number"
+            },
+            "resistanceMy": {
+                "type": "boolean"
+            },
+            "myValue": {
+                "type": "number"
+            },
+            "resistanceMz": {
+                "type": "boolean"
+            },
+            "mzValue": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "kxxType",
+            "kyyType",
+            "kzzType"
+        ]
+    },
+    "AnalyticalMemberPartRefType": {
+        "type": "string",
+        "enum": [
+            "BegVertex",
+            "EndVertex",
+            "CustomVertex",
+            "Edge",
+            "RatioEdge",
+            "Surface",
+            "CustomSurface",
+            "CustomEdge"
+        ]
+    },
+    "AnalyticalCustomVertexData": {
+        "type": "object",
+        "description": "The point of a CustomVertex.",
+        "properties": {
+            "customVertexCoord": {
+                "$ref": "#/Coordinate3D"
+            }
+        },
+        "additionalProperties": false
+    },
+    "AnalyticalRatioEdgeData": {
+        "type": "object",
+        "description": "The part of the edge of a RatioEdge.",
+        "properties": {
+            "ratioStart": {
+                "type": "number"
+            },
+            "ratioEnd": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false
+    },
+    "AnalyticalLayerConnectionClass": {
+        "type": "object",
+        "properties": {
+            "layerIndex": {
+                "type": "integer",
+                "description": "The attribute index of the layer."
+            },
+            "connectionClassId": {
+                "type": "integer",
+                "description": "The connection class of the layer."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "layerIndex",
+            "connectionClassId"
+        ]
+    },
+    "AnalyticalPointLoadSettings": {
+        "type": "object",
+        "properties": {
+            "loadCaseId": {
+                "$ref": "#/GuidId",
+                "description": "The load case the load belongs to."
+            },
+            "loadForceType": {
+                "$ref": "#/AnalyticalLoadForceType"
+            },
+            "coordinateSystemType": {
+                "$ref": "#/AnalyticalCoordSysDirection"
+            },
+            "xValue": {
+                "type": "number"
+            },
+            "yValue": {
+                "type": "number"
+            },
+            "zValue": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "loadCaseId",
+            "loadForceType",
+            "coordinateSystemType",
+            "xValue",
+            "yValue",
+            "zValue"
+        ]
+    },
+    "AnalyticalReleaseDescription": {
+        "type": "object",
+        "properties": {
+            "ux": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "stiffnessX": {
+                "type": "number"
+            },
+            "uy": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "stiffnessY": {
+                "type": "number"
+            },
+            "uz": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "stiffnessZ": {
+                "type": "number"
+            },
+            "fix": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "stiffnessFix": {
+                "type": "number"
+            },
+            "fiy": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "stiffnessFiy": {
+                "type": "number"
+            },
+            "fiz": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "stiffnessFiz": {
+                "type": "number"
+            },
+            "amPartRef": {
+                "$ref": "#/AnalyticalMemberPartRef"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "ux",
+            "uy",
+            "uz",
+            "fix",
+            "fiy",
+            "fiz",
+            "amPartRef"
+        ]
+    },
+    "AnalyticalSupportSettings": {
+        "type": "object",
+        "properties": {
+            "supportType": {
+                "$ref": "#/AnalyticalSupportType"
+            },
+            "supportValues": {
+                "$ref": "#/AnalyticalSupportValues"
+            },
+            "coordinateSystem": {
+                "$ref": "#/AnalyticalCoordSysDirection"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "supportType",
+            "supportValues",
+            "coordinateSystem"
+        ]
+    },
+    "AnalyticalSupportType": {
+        "type": "string",
+        "enum": [
+            "SimplePoint",
+            "SingleLine",
+            "Surface"
+        ]
+    },
+    "AnalyticalSupportValues": {
+        "type": "object",
+        "description": "The rigidity and the value of the three translations and the three rotations.",
+        "properties": {
+            "xType": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "xValue": {
+                "type": "number"
+            },
+            "yType": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "yValue": {
+                "type": "number"
+            },
+            "zType": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "zValue": {
+                "type": "number"
+            },
+            "rxType": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "rxValue": {
+                "type": "number"
+            },
+            "ryType": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "ryValue": {
+                "type": "number"
+            },
+            "rzType": {
+                "$ref": "#/AnalyticalRigidityType"
+            },
+            "rzValue": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "xType",
+            "yType",
+            "zType",
+            "rxType",
+            "ryType",
+            "rzType"
+        ]
+    },
+    "AnalyticalSurfaceLoadSettings": {
+        "type": "object",
+        "properties": {
+            "loadCaseId": {
+                "$ref": "#/GuidId",
+                "description": "The load case the load belongs to."
+            },
+            "coordinateSystemType": {
+                "$ref": "#/AnalyticalCoordSysDirection"
+            },
+            "xValue": {
+                "type": "number"
+            },
+            "yValue": {
+                "type": "number"
+            },
+            "zValue": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "loadCaseId",
+            "coordinateSystemType",
+            "xValue",
+            "yValue",
+            "zValue"
+        ]
+    },
+    "AnalyticalSurface": {
+        "type": "object",
+        "properties": {
+            "surfaceType": {
+                "$ref": "#/AnalyticalSurfaceType"
+            },
+            "planeSurface": {
+                "$ref": "#/AnalyticalPlaneSurface"
+            },
+            "cylinderSurface": {
+                "$ref": "#/AnalyticalCylinderSurface"
+            }
+        },
+        "additionalProperties": false
+    },
+    "AnalyticalSurfaceType": {
+        "type": "string",
+        "enum": [
+            "Plane",
+            "Cylinder"
+        ]
+    },
+    "AnalyticalPlaneSurface": {
+        "type": "object",
+        "properties": {
+            "basePoint": {
+                "$ref": "#/Coordinate3D"
+            },
+            "normalVector": {
+                "$ref": "#/Coordinate3D"
+            }
+        },
+        "additionalProperties": false
+    },
+    "AnalyticalCylinderSurface": {
+        "type": "object",
+        "properties": {
+            "basePoint": {
+                "$ref": "#/Coordinate3D"
+            },
+            "axisDirection": {
+                "$ref": "#/Coordinate3D"
+            },
+            "referenceRay": {
+                "$ref": "#/Coordinate3D"
+            }
+        },
+        "additionalProperties": false
+    },
+    "AnalyticalHoleContour": {
+        "type": "object",
+        "properties": {
+            "contour": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/AnalyticalCurve"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "contour"
+        ]
+    },
+    "AnalyticalSurfaceMemberFEMType": {
+        "type": "string",
+        "enum": [
+            "Plate",
+            "Wall",
+            "Shell"
+        ]
+    },
+    "AnalyticalVisibilityMode": {
+        "type": "string",
+        "description": "Whether only the analytical model is shown or the analytical model within the entire model.",
+        "enum": [
+            "AnalyticalModelOnly",
+            "AnalyticalModelWithinEntireModel"
+        ]
+    },
+    "AnalyticalLoadVisibilityMode": {
+        "type": "string",
+        "description": "Which loads are shown: filtered by the active settings, none or all.",
+        "enum": [
+            "FilterByActive",
+            "HideAll",
+            "ShowAll"
+        ]
+    },
+    "AnalyticalPointLoadGeometry": {
+        "type": "object",
+        "properties": {
+            "coordinate": {
+                "$ref": "#/Coordinate3D"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "coordinate"
+        ]
+    },
+    "AnalyticalImportMapping": {
+        "type": "object",
+        "properties": {
+            "elemPartId": {
+                "$ref": "#/AnalyticalElementPartId"
+            },
+            "memberPartRef": {
+                "$ref": "#/AnalyticalMemberPartRef"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elemPartId",
+            "memberPartRef"
+        ]
+    },
     "AnalyticalCrossSection": {
         "type": "object",
         "description": "The cross section of a curve member. The profile image of Archicad 26 and newer is not returned.",
         "properties": {
             "crossSectionType": {
-                "type": "string",
-                "enum": [
-                    "Rectangle",
-                    "Circle",
-                    "Attribute",
-                    "Custom"
-                ]
+                "$ref": "#/AnalyticalCrossSectionType"
             },
             "width": {
                 "type": "number"
@@ -28659,37 +33620,11 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The parameters of the profile.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "parameterId": {
-                            "$ref": "#/GuidId"
-                        },
-                        "value": {
-                            "type": "number"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "parameterId",
-                        "value"
-                    ]
+                    "$ref": "#/AnalyticalProfileParameter"
                 }
             },
             "alignment": {
-                "type": "string",
-                "description": "The alignment of the cross section. Archicad 26 and newer.",
-                "enum": [
-                    "TopLeft",
-                    "Top",
-                    "TopRight",
-                    "Left",
-                    "Center",
-                    "Right",
-                    "BottomLeft",
-                    "Bottom",
-                    "BottomRight",
-                    "None"
-                ]
+                "$ref": "#/AnalyticalCrossSectionAlignment"
             }
         },
         "additionalProperties": false
@@ -28736,36 +33671,13 @@ var gSchemaDefinitions = {
                 "description": "The attribute index of the layer."
             },
             "FEMType": {
-                "type": "string",
-                "enum": [
-                    "Standard",
-                    "AxialForceOnly",
-                    "CompressionOnly",
-                    "TensionOnly"
-                ]
+                "$ref": "#/AnalyticalCurveMemberFEMType"
             },
             "varyingSegmentList": {
                 "type": "array",
                 "description": "The segments of a member with varying cross section. Archicad 26 and newer.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "begProfile": {
-                            "$ref": "#/AnalyticalCrossSection"
-                        },
-                        "endProfile": {
-                            "$ref": "#/AnalyticalCrossSection",
-                            "description": "Only for a tapered segment."
-                        },
-                        "span": {
-                            "type": "number"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "begProfile",
-                        "span"
-                    ]
+                    "$ref": "#/AnalyticalVaryingSegment"
                 }
             }
         },
@@ -28782,44 +33694,7 @@ var gSchemaDefinitions = {
                 "$ref": "#/GuidId"
             },
             "surface": {
-                "type": "object",
-                "properties": {
-                    "surfaceType": {
-                        "type": "string",
-                        "enum": [
-                            "Plane",
-                            "Cylinder"
-                        ]
-                    },
-                    "planeSurface": {
-                        "type": "object",
-                        "properties": {
-                            "basePoint": {
-                                "$ref": "#/Coordinate3D"
-                            },
-                            "normalVector": {
-                                "$ref": "#/Coordinate3D"
-                            }
-                        },
-                        "additionalProperties": false
-                    },
-                    "cylinderSurface": {
-                        "type": "object",
-                        "properties": {
-                            "basePoint": {
-                                "$ref": "#/Coordinate3D"
-                            },
-                            "axisDirection": {
-                                "$ref": "#/Coordinate3D"
-                            },
-                            "referenceRay": {
-                                "$ref": "#/Coordinate3D"
-                            }
-                        },
-                        "additionalProperties": false
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/AnalyticalSurface"
             },
             "contour": {
                 "type": "array",
@@ -28832,19 +33707,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The contours of the holes.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "contour": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/AnalyticalCurve"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "contour"
-                    ]
+                    "$ref": "#/AnalyticalHoleContour"
                 }
             },
             "internalNodes": {
@@ -28875,12 +33738,7 @@ var gSchemaDefinitions = {
                 "description": "The attribute index of the layer."
             },
             "FEMType": {
-                "type": "string",
-                "enum": [
-                    "Plate",
-                    "Wall",
-                    "Shell"
-                ]
+                "$ref": "#/AnalyticalSurfaceMemberFEMType"
             },
             "groupId": {
                 "$ref": "#/GuidId"
@@ -28917,40 +33775,7 @@ var gSchemaDefinitions = {
             "items": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "partId": {
-                            "$ref": "#/AnalyticalInternalMemberPartId"
-                        },
-                        "elemPartIds": {
-                            "type": "array",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "memberGuid": {
-                                        "$ref": "#/GuidId"
-                                    },
-                                    "contourIndex": {
-                                        "type": "integer"
-                                    },
-                                    "edgeOrVertexIndex": {
-                                        "type": "integer"
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "memberGuid",
-                                    "contourIndex",
-                                    "edgeOrVertexIndex"
-                                ]
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "partId",
-                        "elemPartIds"
-                    ]
+                    "$ref": "#/AnalyticalExportMappingItem"
                 }
             }
         },
@@ -28985,43 +33810,16 @@ var gSchemaDefinitions = {
                 "description": "The element of the analytical member."
             },
             "partRefType": {
-                "type": "string",
-                "enum": [
-                    "BegVertex",
-                    "EndVertex",
-                    "CustomVertex",
-                    "Edge",
-                    "RatioEdge",
-                    "Surface",
-                    "CustomSurface",
-                    "CustomEdge"
-                ]
+                "$ref": "#/AnalyticalMemberPartRefType"
             },
             "partId": {
                 "$ref": "#/AnalyticalInternalMemberPartId"
             },
             "customVertexData": {
-                "type": "object",
-                "description": "The point of a CustomVertex.",
-                "properties": {
-                    "customVertexCoord": {
-                        "$ref": "#/Coordinate3D"
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/AnalyticalCustomVertexData"
             },
             "ratioEdgeData": {
-                "type": "object",
-                "description": "The part of the edge of a RatioEdge.",
-                "properties": {
-                    "ratioStart": {
-                        "type": "number"
-                    },
-                    "ratioEnd": {
-                        "type": "number"
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/AnalyticalRatioEdgeData"
             }
         },
         "additionalProperties": false,
@@ -29055,58 +33853,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The releases of the member parts. Each needs all six rigidities; a stiffness left out is 0.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "ux": {
-                            "$ref": "#/AnalyticalRigidityType"
-                        },
-                        "stiffnessX": {
-                            "type": "number"
-                        },
-                        "uy": {
-                            "$ref": "#/AnalyticalRigidityType"
-                        },
-                        "stiffnessY": {
-                            "type": "number"
-                        },
-                        "uz": {
-                            "$ref": "#/AnalyticalRigidityType"
-                        },
-                        "stiffnessZ": {
-                            "type": "number"
-                        },
-                        "fix": {
-                            "$ref": "#/AnalyticalRigidityType"
-                        },
-                        "stiffnessFix": {
-                            "type": "number"
-                        },
-                        "fiy": {
-                            "$ref": "#/AnalyticalRigidityType"
-                        },
-                        "stiffnessFiy": {
-                            "type": "number"
-                        },
-                        "fiz": {
-                            "$ref": "#/AnalyticalRigidityType"
-                        },
-                        "stiffnessFiz": {
-                            "type": "number"
-                        },
-                        "amPartRef": {
-                            "$ref": "#/AnalyticalMemberPartRef"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "ux",
-                        "uy",
-                        "uz",
-                        "fix",
-                        "fiy",
-                        "fiz",
-                        "amPartRef"
-                    ]
+                    "$ref": "#/AnalyticalReleaseDescription"
                 }
             }
         },
@@ -29146,53 +33893,7 @@ var gSchemaDefinitions = {
         "description": "An analytical support: its settings and the member part it supports. Every rigidity type is required; a value left out is 0.",
         "properties": {
             "supportSettings": {
-                "type": "object",
-                "properties": {
-                    "supportType": {
-                        "type": "string",
-                        "enum": [
-                            "SimplePoint",
-                            "SingleLine",
-                            "Surface"
-                        ]
-                    },
-                    "supportValues": {
-                        "type": "object",
-                        "description": "The rigidity and the value of the three translations and the three rotations.",
-                        "properties": {
-                            "xType": { "$ref": "#/AnalyticalRigidityType" },
-                            "xValue": { "type": "number" },
-                            "yType": { "$ref": "#/AnalyticalRigidityType" },
-                            "yValue": { "type": "number" },
-                            "zType": { "$ref": "#/AnalyticalRigidityType" },
-                            "zValue": { "type": "number" },
-                            "rxType": { "$ref": "#/AnalyticalRigidityType" },
-                            "rxValue": { "type": "number" },
-                            "ryType": { "$ref": "#/AnalyticalRigidityType" },
-                            "ryValue": { "type": "number" },
-                            "rzType": { "$ref": "#/AnalyticalRigidityType" },
-                            "rzValue": { "type": "number" }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "xType",
-                            "yType",
-                            "zType",
-                            "rxType",
-                            "ryType",
-                            "rzType"
-                        ]
-                    },
-                    "coordinateSystem": {
-                        "$ref": "#/AnalyticalCoordSysDirection"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "supportType",
-                    "supportValues",
-                    "coordinateSystem"
-                ]
+                "$ref": "#/AnalyticalSupportSettings"
             },
             "supportedMemberPartRef": {
                 "$ref": "#/AnalyticalMemberPartRef"
@@ -29233,114 +33934,7 @@ var gSchemaDefinitions = {
         "description": "An analytical link: its settings and the member parts it connects. The rigid and the spring settings are both required, whichever type the link has. Every rigidity type is required; a value left out is 0 and a resistance left out is false.",
         "properties": {
             "linkSettings": {
-                "type": "object",
-                "properties": {
-                    "geometry": {
-                        "type": "string",
-                        "enum": [
-                            "Link1D",
-                            "Link2D"
-                        ]
-                    },
-                    "type": {
-                        "type": "string",
-                        "enum": [
-                            "Rigid",
-                            "Spring"
-                        ]
-                    },
-                    "rigidSettings": {
-                        "type": "object",
-                        "properties": {
-                            "startConnectionType": {
-                                "type": "string",
-                                "enum": [
-                                    "RigidConnection",
-                                    "HingeConnection"
-                                ]
-                            },
-                            "endConnectionType": {
-                                "type": "string",
-                                "enum": [
-                                    "RigidConnection",
-                                    "HingeConnection"
-                                ]
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "startConnectionType",
-                            "endConnectionType"
-                        ]
-                    },
-                    "springSettings": {
-                        "type": "object",
-                        "properties": {
-                            "direction": {
-                                "$ref": "#/AnalyticalCoordSysDirection"
-                            },
-                            "translation": {
-                                "type": "object",
-                                "properties": {
-                                    "kxType": { "$ref": "#/AnalyticalRigidityType" },
-                                    "kxValue": { "type": "number" },
-                                    "kyType": { "$ref": "#/AnalyticalRigidityType" },
-                                    "kyValue": { "type": "number" },
-                                    "kzType": { "$ref": "#/AnalyticalRigidityType" },
-                                    "kzValue": { "type": "number" },
-                                    "resistanceFx": { "type": "boolean" },
-                                    "fxValue": { "type": "number" },
-                                    "resistanceFy": { "type": "boolean" },
-                                    "fyValue": { "type": "number" },
-                                    "resistanceFz": { "type": "boolean" },
-                                    "fzValue": { "type": "number" }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "kxType",
-                                    "kyType",
-                                    "kzType"
-                                ]
-                            },
-                            "rotation": {
-                                "type": "object",
-                                "properties": {
-                                    "kxxType": { "$ref": "#/AnalyticalRigidityType" },
-                                    "kxxValue": { "type": "number" },
-                                    "kyyType": { "$ref": "#/AnalyticalRigidityType" },
-                                    "kyyValue": { "type": "number" },
-                                    "kzzType": { "$ref": "#/AnalyticalRigidityType" },
-                                    "kzzValue": { "type": "number" },
-                                    "resistanceMx": { "type": "boolean" },
-                                    "mxValue": { "type": "number" },
-                                    "resistanceMy": { "type": "boolean" },
-                                    "myValue": { "type": "number" },
-                                    "resistanceMz": { "type": "boolean" },
-                                    "mzValue": { "type": "number" }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "kxxType",
-                                    "kyyType",
-                                    "kzzType"
-                                ]
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "direction",
-                            "translation",
-                            "rotation"
-                        ]
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "geometry",
-                    "type",
-                    "rigidSettings",
-                    "springSettings"
-                ]
+                "$ref": "#/AnalyticalLinkSettings"
             },
             "startElementPartRef": {
                 "$ref": "#/AnalyticalMemberPartRef"
@@ -29400,31 +33994,7 @@ var gSchemaDefinitions = {
         "description": "An analytical point load: its settings and the member part it loads.",
         "properties": {
             "loadSettings": {
-                "type": "object",
-                "properties": {
-                    "loadCaseId": {
-                        "$ref": "#/GuidId",
-                        "description": "The load case the load belongs to."
-                    },
-                    "loadForceType": {
-                        "$ref": "#/AnalyticalLoadForceType"
-                    },
-                    "coordinateSystemType": {
-                        "$ref": "#/AnalyticalCoordSysDirection"
-                    },
-                    "xValue": { "type": "number" },
-                    "yValue": { "type": "number" },
-                    "zValue": { "type": "number" }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "loadCaseId",
-                    "loadForceType",
-                    "coordinateSystemType",
-                    "xValue",
-                    "yValue",
-                    "zValue"
-                ]
+                "$ref": "#/AnalyticalPointLoadSettings"
             },
             "loadedMemberPartRef": {
                 "$ref": "#/AnalyticalMemberPartRef"
@@ -29441,42 +34011,7 @@ var gSchemaDefinitions = {
         "description": "An analytical edge load: its settings and the member part it loads.",
         "properties": {
             "loadSettings": {
-                "type": "object",
-                "properties": {
-                    "loadCaseId": {
-                        "$ref": "#/GuidId",
-                        "description": "The load case the load belongs to."
-                    },
-                    "loadForceType": {
-                        "$ref": "#/AnalyticalLoadForceType"
-                    },
-                    "loadDistributionType": {
-                        "type": "string",
-                        "description": "Whether the load is the same along the edge or changes from the start value to the end value.",
-                        "enum": [
-                            "Uniform",
-                            "Trapezoid"
-                        ]
-                    },
-                    "coordinateSystemType": {
-                        "$ref": "#/AnalyticalCoordSysDirection"
-                    },
-                    "startValue": {
-                        "$ref": "#/Coordinate3D"
-                    },
-                    "endValue": {
-                        "$ref": "#/Coordinate3D"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "loadCaseId",
-                    "loadForceType",
-                    "loadDistributionType",
-                    "coordinateSystemType",
-                    "startValue",
-                    "endValue"
-                ]
+                "$ref": "#/AnalyticalEdgeLoadSettings"
             },
             "loadedMemberPartRef": {
                 "$ref": "#/AnalyticalMemberPartRef"
@@ -29493,27 +34028,7 @@ var gSchemaDefinitions = {
         "description": "An analytical surface load: its settings and the member part it loads.",
         "properties": {
             "loadSettings": {
-                "type": "object",
-                "properties": {
-                    "loadCaseId": {
-                        "$ref": "#/GuidId",
-                        "description": "The load case the load belongs to."
-                    },
-                    "coordinateSystemType": {
-                        "$ref": "#/AnalyticalCoordSysDirection"
-                    },
-                    "xValue": { "type": "number" },
-                    "yValue": { "type": "number" },
-                    "zValue": { "type": "number" }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "loadCaseId",
-                    "coordinateSystemType",
-                    "xValue",
-                    "yValue",
-                    "zValue"
-                ]
+                "$ref": "#/AnalyticalSurfaceLoadSettings"
             },
             "loadedMemberPartRef": {
                 "$ref": "#/AnalyticalMemberPartRef"
@@ -29564,37 +34079,7 @@ var gSchemaDefinitions = {
             "items": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elemPartId": {
-                            "type": "object",
-                            "properties": {
-                                "memberGuid": {
-                                    "$ref": "#/GuidId"
-                                },
-                                "contourIndex": {
-                                    "type": "integer"
-                                },
-                                "edgeOrVertexIndex": {
-                                    "type": "integer"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "memberGuid",
-                                "contourIndex",
-                                "edgeOrVertexIndex"
-                            ]
-                        },
-                        "memberPartRef": {
-                            "$ref": "#/AnalyticalMemberPartRef"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elemPartId",
-                        "memberPartRef"
-                    ]
+                    "$ref": "#/AnalyticalImportMapping"
                 }
             }
         },
@@ -29775,48 +34260,6 @@ var gSchemaDefinitions = {
             "WithoutFinishes",
             "StructureOnly"
         ]
-    },
-    "DatabaseByWindowType": {
-        "type": "object",
-        "properties": {
-            "windowType": {
-                "$ref": "#/WindowType"
-            },
-            "databaseId": {
-                "$ref": "#/DatabaseId",
-                "description": "The database to activate. When windowType is omitted, the window type is taken from the database; when both are given, they must match."
-            },
-            "storyIndex": {
-                "type": "integer",
-                "description": "Story index to activate. Only valid when windowType is 'FloorPlan'. As returned by GetStories."
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "windowType"
-        ],
-        "description": "Selects a database by window type; a database ID may also be supplied."
-    },
-    "DatabaseById": {
-        "type": "object",
-        "properties": {
-            "windowType": {
-                "$ref": "#/WindowType"
-            },
-            "databaseId": {
-                "$ref": "#/DatabaseId",
-                "description": "The database to activate. When windowType is omitted, the window type is taken from the database; when both are given, they must match."
-            },
-            "storyIndex": {
-                "type": "integer",
-                "description": "Story index to activate. Only valid when windowType is 'FloorPlan'. As returned by GetStories."
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "databaseId"
-        ],
-        "description": "Selects a database by ID; a window type may also be supplied."
     },
     "DetailsOfElement": {
         "type": "object",
@@ -30402,12 +34845,12 @@ var gSchemaDefinitions = {
             "totalHeight": {
                 "type": "number",
                 "description": "Total height of the stair.",
-                "exclusiveMinimum": 0.0
+                "minimum": 0.0, "exclusiveMinimum": true
             },
             "flightWidth": {
                 "type": "number",
                 "description": "Width of the stair flight.",
-                "exclusiveMinimum": 0.0
+                "minimum": 0.0, "exclusiveMinimum": true
             },
             "stepNum": {
                 "type": "integer",
@@ -30417,12 +34860,12 @@ var gSchemaDefinitions = {
             "riserHeight": {
                 "type": "number",
                 "description": "Height of each riser.",
-                "exclusiveMinimum": 0.0
+                "minimum": 0.0, "exclusiveMinimum": true
             },
             "treadDepth": {
                 "type": "number",
                 "description": "Depth (going) of each tread.",
-                "exclusiveMinimum": 0.0
+                "minimum": 0.0, "exclusiveMinimum": true
             },
             "finishVisible": {
                 "type": "boolean",
@@ -30826,17 +35269,7 @@ var gSchemaDefinitions = {
                 "type": "string"
             },
             "numberingStyle": {
-                "type": "string",
-                "enum": [
-                    "Undefined",
-                    "abc",
-                    "ABC",
-                    "1",
-                    "01",
-                    "001",
-                    "0001",
-                    "noID"
-                ]
+                "$ref": "#/NumberingStyle"
             },
             "startAt": {
                 "type": "integer"
@@ -30889,18 +35322,8 @@ var gSchemaDefinitions = {
                 "description": "The subset's custom number (its custom ID). Giving it also switches customNumbering on, unless customNumbering is given."
             },
             "numberingStyle": {
-                "type": "string",
-                "description": "The ID appearance style of the subset.",
-                "enum": [
-                    "Undefined",
-                    "abc",
-                    "ABC",
-                    "1",
-                    "01",
-                    "001",
-                    "0001",
-                    "noID"
-                ]
+                "$ref": "#/NumberingStyle",
+                "description": "The ID appearance style of the subset."
             },
             "startAt": {
                 "type": "integer",
@@ -31058,40 +35481,7 @@ var gSchemaDefinitions = {
         "type": "object",
         "properties": {
             "type": {
-                "type": "string",
-                "description": "The API_PrimTypeID name without its API_Prim prefix and ID suffix.",
-                "enum": [
-                    "Point",
-                    "Line",
-                    "Arc",
-                    "Text",
-                    "PLine",
-                    "Tri",
-                    "Poly",
-                    "Pict",
-                    "Ctrl_Beg",
-                    "Ctrl_HatchBorderBeg",
-                    "Ctrl_HatchBorderEnd",
-                    "Ctrl_HatchLinesBeg",
-                    "Ctrl_HatchLinesEnd",
-                    "Ctrl_HoledimLinesBeg",
-                    "Ctrl_HoledimLinesEnd",
-                    "Ctrl_ArrowBeg",
-                    "Ctrl_ArrowEnd",
-                    "Ctrl_ElementRef",
-                    "Ctrl_End",
-                    "Ctrl_PlacedBorderBeg",
-                    "Ctrl_PlacedBorderEnd",
-                    "Ctrl_TextBeg",
-                    "Ctrl_TextEnd",
-                    "Ctrl_CWallPanelBeg",
-                    "Ctrl_CWallPanelEnd",
-                    "Ctrl_BackgroundFillBeg",
-                    "Ctrl_BackgroundFillEnd",
-                    "Ctrl_FrameBeg",
-                    "Ctrl_FrameEnd",
-                    "Unknown"
-                ]
+                "$ref": "#/DrawingPrimitiveType"
             },
             "layer": {
                 "$ref": "#/AttributeIdArrayItem",
@@ -31105,13 +35495,7 @@ var gSchemaDefinitions = {
                 "type": "integer"
             },
             "renovationStatus": {
-                "type": "string",
-                "enum": [
-                    "Undefined",
-                    "Existing",
-                    "New",
-                    "Demolished"
-                ]
+                "$ref": "#/DrawingPrimitiveRenovationStatus"
             },
             "lineType": {
                 "$ref": "#/AttributeIdArrayItem",
@@ -31213,24 +35597,7 @@ var gSchemaDefinitions = {
                 "type": "integer"
             },
             "rgbColor": {
-                "type": "object",
-                "properties": {
-                    "red": {
-                        "type": "number"
-                    },
-                    "green": {
-                        "type": "number"
-                    },
-                    "blue": {
-                        "type": "number"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "red",
-                    "green",
-                    "blue"
-                ]
+                "$ref": "#/ColorRGB"
             },
             "coordinates": {
                 "type": "array",
@@ -31243,76 +35610,18 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "Poly: the sub polygons, the first one is the outline, the others are holes.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "coordinates": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/Coordinate2D"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "coordinates"
-                    ]
+                    "$ref": "#/DrawingPrimitivePolygon"
                 }
             },
             "rotAngle": {
                 "type": "number"
             },
             "destBox": {
-                "type": "object",
-                "description": "Pict: the bounding box of the picture.",
-                "properties": {
-                    "xMin": {
-                        "type": "number"
-                    },
-                    "yMin": {
-                        "type": "number"
-                    },
-                    "xMax": {
-                        "type": "number"
-                    },
-                    "yMax": {
-                        "type": "number"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "xMin",
-                    "yMin",
-                    "xMax",
-                    "yMax"
-                ]
+                "$ref": "#/BoundingBox2D",
+                "description": "Pict: the bounding box of the picture."
             },
             "hatchBorder": {
-                "type": "object",
-                "description": "Ctrl_HatchBorderBeg: the fill that follows.",
-                "properties": {
-                    "doFrame": {
-                        "type": "boolean"
-                    },
-                    "fill": {
-                        "$ref": "#/AttributeIdArrayItem"
-                    },
-                    "fillPen": {
-                        "type": "integer"
-                    },
-                    "fillbkgPen": {
-                        "type": "integer"
-                    },
-                    "determination": {
-                        "type": "integer"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "doFrame",
-                    "fillPen",
-                    "fillbkgPen",
-                    "determination"
-                ]
+                "$ref": "#/DrawingPrimitiveHatchBorder"
             },
             "referencedElement": {
                 "type": "object",
@@ -32092,6 +36401,959 @@ var gSchemaDefinitions = {
         "type": "string",
         "minLength": 1
     },
+    "ProjectPreferenceType": {
+        "type": "string",
+        "enum": [
+            "WorkingUnits",
+            "Dimensions",
+            "CalculationUnits",
+            "Zones",
+            "ReferenceLevels",
+            "FloorPlanCutPlane",
+            "Legacy",
+            "ImagingAndCalculation",
+            "Layouts",
+            "DataSafety",
+            "CalculationRules"
+        ]
+    },
+    "WorkingUnitPreferences": {
+        "type": "object",
+        "description": "The Working Units page: the units and the number of decimals the model's lengths, areas, volumes and angles are shown with.",
+        "properties": {
+            "length": {
+                "$ref": "#/WorkingUnitLengthFormat"
+            },
+            "area": {
+                "$ref": "#/WorkingUnitAreaFormat"
+            },
+            "volume": {
+                "$ref": "#/WorkingUnitVolumeFormat"
+            },
+            "angle": {
+                "$ref": "#/AngleUnitFormat"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "length",
+            "area",
+            "volume",
+            "angle"
+        ]
+    },
+    "WorkingUnitLengthFormat": {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "$ref": "#/LengthType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display for length values."
+            },
+            "roundInch": {
+                "type": "integer",
+                "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "unit",
+            "decimals",
+            "roundInch"
+        ]
+    },
+    "WorkingUnitAreaFormat": {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "$ref": "#/AreaType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display for area values."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "unit",
+            "decimals"
+        ]
+    },
+    "WorkingUnitVolumeFormat": {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "$ref": "#/VolumeType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display for volume values."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "unit",
+            "decimals"
+        ]
+    },
+    "CalculationUnitPreferences": {
+        "type": "object",
+        "description": "The Calculation Units page: the units, the number of decimals and the extra accuracy of the values in element lists and schedules. GetCalculationUnits answers the same page.",
+        "properties": {
+            "length": {
+                "$ref": "#/CalculationUnitLengthFormat"
+            },
+            "area": {
+                "$ref": "#/CalculationUnitAreaFormat"
+            },
+            "volume": {
+                "$ref": "#/CalculationUnitVolumeFormat"
+            },
+            "angle": {
+                "$ref": "#/AngleUnitFormat"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "length",
+            "area",
+            "volume",
+            "angle"
+        ]
+    },
+    "CalculationUnitLengthFormat": {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "$ref": "#/LengthType"
+            },
+            "accuracy": {
+                "$ref": "#/AccuracyType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display for length values."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "unit",
+            "accuracy",
+            "decimals"
+        ]
+    },
+    "DimensionPreferences": {
+        "type": "object",
+        "description": "The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.",
+        "properties": {
+            "dimensionStandardIndex": {
+                "type": "integer",
+                "description": "The index of the dimension standard the page follows."
+            },
+            "linear": {
+                "$ref": "#/LengthDimensionFormat",
+                "description": "The format of the linear dimensions."
+            },
+            "angle": {
+                "$ref": "#/AngleDimensionFormat"
+            },
+            "radial": {
+                "$ref": "#/LengthDimensionFormat",
+                "description": "The format of the radial dimensions."
+            },
+            "level": {
+                "$ref": "#/LengthDimensionFormat",
+                "description": "The format of the level dimensions."
+            },
+            "elevation": {
+                "$ref": "#/LengthDimensionFormat",
+                "description": "The format of the elevation dimensions."
+            },
+            "doorWindow": {
+                "$ref": "#/LengthDimensionFormat",
+                "description": "The format of the door, window and skylight dimensions."
+            },
+            "parapet": {
+                "$ref": "#/LengthDimensionFormat",
+                "description": "The format of the sill height (parapet) dimensions."
+            },
+            "area": {
+                "$ref": "#/AreaDimensionFormat"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "dimensionStandardIndex",
+            "linear",
+            "angle",
+            "radial",
+            "level",
+            "elevation",
+            "doorWindow",
+            "parapet",
+            "area"
+        ]
+    },
+    "LengthDimensionFormat": {
+        "type": "object",
+        "description": "The display format of a length dimension.",
+        "properties": {
+            "unit": {
+                "$ref": "#/LengthType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display."
+            },
+            "roundInch": {
+                "type": "integer",
+                "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
+            },
+            "accuracy": {
+                "$ref": "#/AccuracyType"
+            },
+            "showZeroWhole": {
+                "type": "boolean",
+                "description": "Show the zero before the decimal point of values below one."
+            },
+            "showZeroInch": {
+                "type": "boolean",
+                "description": "Show zero inches in feet and inches values."
+            },
+            "hideZeroDecimals": {
+                "type": "boolean",
+                "description": "Hide the zero decimals at the end of the values."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "unit",
+            "decimals",
+            "roundInch",
+            "accuracy",
+            "showZeroWhole",
+            "showZeroInch",
+            "hideZeroDecimals"
+        ]
+    },
+    "AngleDimensionFormat": {
+        "type": "object",
+        "description": "The format of the angle dimensions.",
+        "properties": {
+            "unit": {
+                "$ref": "#/AngleType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display."
+            },
+            "hideZeroDecimals": {
+                "type": "boolean",
+                "description": "Hide the zero decimals at the end of the values."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "unit",
+            "decimals",
+            "hideZeroDecimals"
+        ]
+    },
+    "AreaDimensionFormat": {
+        "type": "object",
+        "description": "The format of the area values the dimensions show (area calculations).",
+        "properties": {
+            "unit": {
+                "$ref": "#/AreaType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display."
+            },
+            "hideZeroDecimals": {
+                "type": "boolean",
+                "description": "Hide the zero decimals at the end of the values."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "unit",
+            "decimals",
+            "hideZeroDecimals"
+        ]
+    },
+    "WorkingUnitPreferencesUpdate": {
+        "type": "object",
+        "description": "The Working Units page: the units and the number of decimals the model's lengths, areas, volumes and angles are shown with.",
+        "properties": {
+            "length": {
+                "$ref": "#/WorkingUnitLengthFormatUpdate"
+            },
+            "area": {
+                "$ref": "#/WorkingUnitAreaFormatUpdate"
+            },
+            "volume": {
+                "$ref": "#/WorkingUnitVolumeFormatUpdate"
+            },
+            "angle": {
+                "$ref": "#/AngleUnitFormatUpdate"
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "WorkingUnitLengthFormatUpdate": {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "$ref": "#/LengthType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display for length values."
+            },
+            "roundInch": {
+                "type": "integer",
+                "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "WorkingUnitAreaFormatUpdate": {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "$ref": "#/AreaType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display for area values."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "WorkingUnitVolumeFormatUpdate": {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "$ref": "#/VolumeType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display for volume values."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "AngleUnitFormatUpdate": {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "$ref": "#/AngleType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display for angle values."
+            },
+            "accuracy": {
+                "type": "integer",
+                "description": "Accuracy for angle values."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "CalculationUnitPreferencesUpdate": {
+        "type": "object",
+        "description": "The Calculation Units page: the units, the number of decimals and the extra accuracy of the values in element lists and schedules. GetCalculationUnits answers the same page.",
+        "properties": {
+            "length": {
+                "$ref": "#/CalculationUnitLengthFormatUpdate"
+            },
+            "area": {
+                "$ref": "#/CalculationUnitAreaFormatUpdate"
+            },
+            "volume": {
+                "$ref": "#/CalculationUnitVolumeFormatUpdate"
+            },
+            "angle": {
+                "$ref": "#/AngleUnitFormatUpdate"
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "CalculationUnitLengthFormatUpdate": {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "$ref": "#/LengthType"
+            },
+            "accuracy": {
+                "$ref": "#/AccuracyType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display for length values."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "CalculationUnitAreaFormatUpdate": {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "$ref": "#/AreaType"
+            },
+            "accuracy": {
+                "$ref": "#/AccuracyType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display for area values."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "CalculationUnitVolumeFormatUpdate": {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "$ref": "#/VolumeType"
+            },
+            "accuracy": {
+                "$ref": "#/AccuracyType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display for volume values."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "DimensionPreferencesUpdate": {
+        "type": "object",
+        "description": "The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.",
+        "properties": {
+            "dimensionStandardIndex": {
+                "type": "integer",
+                "description": "The index of the dimension standard the page follows."
+            },
+            "linear": {
+                "$ref": "#/LengthDimensionFormatUpdate",
+                "description": "The format of the linear dimensions."
+            },
+            "angle": {
+                "$ref": "#/AngleDimensionFormatUpdate"
+            },
+            "radial": {
+                "$ref": "#/LengthDimensionFormatUpdate",
+                "description": "The format of the radial dimensions."
+            },
+            "level": {
+                "$ref": "#/LengthDimensionFormatUpdate",
+                "description": "The format of the level dimensions."
+            },
+            "elevation": {
+                "$ref": "#/LengthDimensionFormatUpdate",
+                "description": "The format of the elevation dimensions."
+            },
+            "doorWindow": {
+                "$ref": "#/LengthDimensionFormatUpdate",
+                "description": "The format of the door, window and skylight dimensions."
+            },
+            "parapet": {
+                "$ref": "#/LengthDimensionFormatUpdate",
+                "description": "The format of the sill height (parapet) dimensions."
+            },
+            "area": {
+                "$ref": "#/AreaDimensionFormatUpdate"
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "LengthDimensionFormatUpdate": {
+        "type": "object",
+        "description": "Partial changes to the display format of a length dimension.",
+        "properties": {
+            "unit": {
+                "$ref": "#/LengthType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display."
+            },
+            "roundInch": {
+                "type": "integer",
+                "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
+            },
+            "accuracy": {
+                "$ref": "#/AccuracyType"
+            },
+            "showZeroWhole": {
+                "type": "boolean",
+                "description": "Show the zero before the decimal point of values below one."
+            },
+            "showZeroInch": {
+                "type": "boolean",
+                "description": "Show zero inches in feet and inches values."
+            },
+            "hideZeroDecimals": {
+                "type": "boolean",
+                "description": "Hide the zero decimals at the end of the values."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "AngleDimensionFormatUpdate": {
+        "type": "object",
+        "description": "The format of the angle dimensions.",
+        "properties": {
+            "unit": {
+                "$ref": "#/AngleType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display."
+            },
+            "hideZeroDecimals": {
+                "type": "boolean",
+                "description": "Hide the zero decimals at the end of the values."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "AreaDimensionFormatUpdate": {
+        "type": "object",
+        "description": "The format of the area values the dimensions show (area calculations).",
+        "properties": {
+            "unit": {
+                "$ref": "#/AreaType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display."
+            },
+            "hideZeroDecimals": {
+                "type": "boolean",
+                "description": "Hide the zero decimals at the end of the values."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "DimensionStandard": {
+        "type": "object",
+        "description": "A dimension standard of the project, as listed in Options > Project Preferences > Dimensions.",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "description": "The 1-based index of the dimension standard."
+            },
+            "name": {
+                "type": "string",
+                "description": "The name of the dimension standard, as the dimensionStyle of GetViewSettings and SetViewSettings."
+            },
+            "settings": {
+                "$ref": "#/DimensionStandardSettings"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index",
+            "name",
+            "settings"
+        ]
+    },
+    "DimensionStandardSettings": {
+        "type": "object",
+        "properties": {
+            "linear": {
+                "$ref": "#/StandardLengthDimensionFormat"
+            },
+            "angle": {
+                "$ref": "#/StandardAngleDimensionFormat"
+            },
+            "radial": {
+                "$ref": "#/StandardLengthDimensionFormat"
+            },
+            "level": {
+                "$ref": "#/StandardLengthDimensionFormat"
+            },
+            "elevation": {
+                "$ref": "#/StandardLengthDimensionFormat"
+            },
+            "doorWindow": {
+                "$ref": "#/StandardLengthDimensionFormat"
+            },
+            "parapet": {
+                "$ref": "#/StandardLengthDimensionFormat"
+            },
+            "area": {
+                "$ref": "#/AreaDimensionFormat"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "linear",
+            "angle",
+            "radial",
+            "level",
+            "elevation",
+            "doorWindow",
+            "parapet",
+            "area"
+        ]
+    },
+    "StandardLengthDimensionFormat": {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "$ref": "#/LengthType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals displayed."
+            },
+            "showSmall5": {
+                "type": "integer",
+                "description": "The extra accuracy (small 5) setting of the displayed values, 0 when off, as Archicad stores it."
+            },
+            "roundInch": {
+                "type": "integer",
+                "description": "Rounding of fractional inches."
+            },
+            "showZeroWhole": {
+                "type": "boolean",
+                "description": "Whether a zero whole part is displayed."
+            },
+            "showZeroInch": {
+                "type": "integer",
+                "description": "Whether zero inches are displayed, as Archicad stores it."
+            },
+            "hideZeroDecimals": {
+                "type": "boolean",
+                "description": "Whether trailing zero decimals are hidden."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "unit",
+            "decimals",
+            "showSmall5",
+            "roundInch",
+            "showZeroWhole",
+            "showZeroInch",
+            "hideZeroDecimals"
+        ]
+    },
+    "StandardAngleDimensionFormat": {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "$ref": "#/AngleType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals displayed."
+            },
+            "accuracy": {
+                "type": "integer",
+                "description": "Accuracy of the angle values."
+            },
+            "hideZeroDecimals": {
+                "type": "boolean",
+                "description": "Whether trailing zero decimals are hidden."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "unit",
+            "decimals",
+            "accuracy",
+            "hideZeroDecimals"
+        ]
+    },
+    "ZonePreferences": {
+        "type": "object",
+        "description": "The Zones page: the reduction of the calculated zone area under a low ceiling. The wall inset (niche) sizes of the page are not available through the API.",
+        "properties": {
+            "lowCeilingAreaReduction": {
+                "$ref": "#/LowCeilingAreaReduction"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "lowCeilingAreaReduction"
+        ]
+    },
+    "LowCeilingAreaReduction": {
+        "type": "object",
+        "description": "Up to three ceiling height limits split a zone into height ranges; the area of each range is reduced by its own percent in the calculated area of the zone.",
+        "properties": {
+            "activeHeightLimits": {
+                "type": "integer",
+                "description": "How many of the three height limits are in use: 0 (no reduction) to 3."
+            },
+            "heightLimits": {
+                "type": "array",
+                "description": "The three height limits, each with the reduction of the area under it (and above the previous limit); the first activeHeightLimits of them are in use. In SetProjectPreferences the given items change the limits of the same index.",
+                "items": {
+                    "$ref": "#/ZoneHeightLimit"
+                },
+                "minItems": 3,
+                "maxItems": 3
+            },
+            "reductionPercentAboveHeightLimits": {
+                "type": "number",
+                "description": "The reduction of the area above the highest height limit, in percent."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "activeHeightLimits",
+            "heightLimits",
+            "reductionPercentAboveHeightLimits"
+        ]
+    },
+    "ZoneHeightLimit": {
+        "type": "object",
+        "properties": {
+            "height": {
+                "type": "number",
+                "description": "The ceiling height limit in meters."
+            },
+            "reductionPercent": {
+                "type": "number",
+                "description": "The reduction of the area under this limit, in percent."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "height",
+            "reductionPercent"
+        ]
+    },
+    "ZonePreferencesUpdate": {
+        "type": "object",
+        "description": "The Zones page: the reduction of the calculated zone area under a low ceiling. The wall inset (niche) sizes of the page are not available through the API.",
+        "properties": {
+            "lowCeilingAreaReduction": {
+                "$ref": "#/LowCeilingAreaReductionUpdate"
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "LowCeilingAreaReductionUpdate": {
+        "type": "object",
+        "description": "Up to three ceiling height limits split a zone into height ranges; the area of each range is reduced by its own percent in the calculated area of the zone.",
+        "properties": {
+            "activeHeightLimits": {
+                "type": "integer",
+                "description": "How many of the three height limits are in use: 0 (no reduction) to 3."
+            },
+            "heightLimits": {
+                "type": "array",
+                "description": "The three height limits, each with the reduction of the area under it (and above the previous limit); the first activeHeightLimits of them are in use. In SetProjectPreferences the given items change the limits of the same index.",
+                "items": {
+                    "$ref": "#/ZoneHeightLimitUpdate"
+                },
+                "minItems": 1,
+                "maxItems": 3
+            },
+            "reductionPercentAboveHeightLimits": {
+                "type": "number",
+                "description": "The reduction of the area above the highest height limit, in percent."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "ZoneHeightLimitUpdate": {
+        "type": "object",
+        "properties": {
+            "height": {
+                "type": "number",
+                "description": "The ceiling height limit in meters."
+            },
+            "reductionPercent": {
+                "type": "number",
+                "description": "The reduction of the area under this limit, in percent."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "FloorPlanCutPlanePreferences": {
+        "type": "object",
+        "description": "The Floor Plan Cut Plane Settings (Document > Floor Plan Cut Plane): where the floor plan cuts the model and which range of it the floor plan shows.",
+        "properties": {
+            "cutPlaneHeight": {
+                "type": "number",
+                "description": "The height of the cut plane from the current story in meters."
+            },
+            "topLevel": {
+                "$ref": "#/FloorPlanCutPlaneLevel",
+                "description": "The top of the floor plan range: elements are shown up to this level."
+            },
+            "bottomLevel": {
+                "$ref": "#/FloorPlanCutPlaneLevel",
+                "description": "The bottom of the floor plan range: elements are shown down to this level."
+            },
+            "absoluteDisplayLimit": {
+                "type": "number",
+                "description": "The absolute display limit from Project Zero in meters: elements set to show on the floor plan down to the absolute display limit are shown down to this level."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "cutPlaneHeight",
+            "topLevel",
+            "bottomLevel",
+            "absoluteDisplayLimit"
+        ]
+    },
+    "FloorPlanCutPlaneLevel": {
+        "type": "object",
+        "description": "A floor plan display limit measured from a relative story.",
+        "properties": {
+            "relativeStory": {
+                "type": "integer",
+                "description": "The story the level is measured from, relative to the current story: 0 is the current story, 1 the story above it, -1 the story below it."
+            },
+            "offset": {
+                "type": "number",
+                "description": "The offset of the level from that story in meters."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "relativeStory",
+            "offset"
+        ]
+    },
+    "FloorPlanCutPlanePreferencesUpdate": {
+        "type": "object",
+        "description": "The Floor Plan Cut Plane Settings (Document > Floor Plan Cut Plane): where the floor plan cuts the model and which range of it the floor plan shows.",
+        "properties": {
+            "cutPlaneHeight": {
+                "type": "number",
+                "description": "The height of the cut plane from the current story in meters."
+            },
+            "topLevel": {
+                "$ref": "#/FloorPlanCutPlaneLevelUpdate",
+                "description": "The top of the floor plan range: elements are shown up to this level."
+            },
+            "bottomLevel": {
+                "$ref": "#/FloorPlanCutPlaneLevelUpdate",
+                "description": "The bottom of the floor plan range: elements are shown down to this level."
+            },
+            "absoluteDisplayLimit": {
+                "type": "number",
+                "description": "The absolute display limit from Project Zero in meters: elements set to show on the floor plan down to the absolute display limit are shown down to this level."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "FloorPlanCutPlaneLevelUpdate": {
+        "type": "object",
+        "description": "Partial changes to a floor plan display limit measured from a relative story.",
+        "properties": {
+            "relativeStory": {
+                "type": "integer",
+                "description": "The story the level is measured from, relative to the current story: 0 is the current story, 1 the story above it, -1 the story below it."
+            },
+            "offset": {
+                "type": "number",
+                "description": "The offset of the level from that story in meters."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "ProjectReferenceLevels": {
+        "type": "object",
+        "description": "The Reference Levels page: two named levels that elevations can be measured from, besides Project Zero and the stories.",
+        "properties": {
+            "level1": {
+                "$ref": "#/ProjectReferenceLevel",
+                "description": "The first reference level."
+            },
+            "level2": {
+                "$ref": "#/ProjectReferenceLevel",
+                "description": "The second reference level."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "level1",
+            "level2"
+        ]
+    },
+    "ProjectReferenceLevel": {
+        "type": "object",
+        "description": "A named reference level measured from Project Zero.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the reference level, e.g. Sea Level."
+            },
+            "elevation": {
+                "type": "number",
+                "description": "The elevation of the reference level from Project Zero in meters."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "elevation"
+        ]
+    },
+    "ProjectReferenceLevelsUpdate": {
+        "type": "object",
+        "description": "The Reference Levels page: two named levels that elevations can be measured from, besides Project Zero and the stories.",
+        "properties": {
+            "level1": {
+                "$ref": "#/ProjectReferenceLevelUpdate",
+                "description": "The first reference level."
+            },
+            "level2": {
+                "$ref": "#/ProjectReferenceLevelUpdate",
+                "description": "The second reference level."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "ProjectReferenceLevelUpdate": {
+        "type": "object",
+        "description": "Partial changes to a named reference level measured from Project Zero.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the reference level, e.g. Sea Level."
+            },
+            "elevation": {
+                "type": "number",
+                "description": "The elevation of the reference level from Project Zero in meters."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
     "AngleUnitFormat": {
         "type": "object",
         "properties": {
@@ -32232,48 +37494,20 @@ var gSchemaDefinitions = {
                 "description": "The name of the group of the property. Only for a property."
             },
             "propertyType": {
-                "type": "string",
-                "description": "Whether the property is built in or custom. Only for a property.",
-                "enum": [
-                    "StaticBuiltIn",
-                    "DynamicBuiltIn",
-                    "Custom"
-                ]
+                "$ref": "#/PropertyType",
+                "description": "Whether the property is built in or custom. Only for a property."
             },
             "propertyCollectionType": {
-                "type": "string",
-                "description": "Whether the property holds one value, a list, or one or more choices of a list of options. Only for a property.",
-                "enum": [
-                    "Undefined",
-                    "Single",
-                    "List",
-                    "SingleChoiceEnumeration",
-                    "MultipleChoiceEnumeration"
-                ]
+                "$ref": "#/PropertyCollectionType",
+                "description": "Whether the property holds one value, a list, or one or more choices of a list of options. Only for a property."
             },
             "propertyValueType": {
-                "type": "string",
-                "description": "The type of the values of the property. Only for a property.",
-                "enum": [
-                    "Undefined",
-                    "Integer",
-                    "Real",
-                    "String",
-                    "Boolean",
-                    "Guid"
-                ]
+                "$ref": "#/PropertyValueType",
+                "description": "The type of the values of the property. Only for a property."
             },
             "propertyMeasureType": {
-                "type": "string",
-                "description": "What a number value of the property measures. Only for a property; left out for the attribute index types of some built-in properties.",
-                "enum": [
-                    "Undefined",
-                    "Default",
-                    "Length",
-                    "Area",
-                    "Volume",
-                    "Angle"
-                ]
+                "$ref": "#/PropertyMeasureType",
+                "description": "What a number value of the property measures. Only for a property; left out for the attribute index types of some built-in properties."
             },
             "propertyIsEditable": {
                 "type": "boolean",
@@ -32310,7 +37544,7 @@ var gSchemaDefinitions = {
     },
     "ElementHeaderFromOtherDatabase": {
         "type": "object",
-        "description": "An element that is not in the current database but in another one (a layout, a section, a worksheet ...). Only the fields of its element header are returned: no id, details or floorPlanPolygons. Use GetContainingDatabases and ChangeWindow to open its database and read its full details.",
+        "description": "An element that is not in the current database but in another one (a layout, a section, a worksheet ...). Only the fields of its element header are returned: no id, details or floorPlanPolygons. Give GetDetailsOfElements readFromOtherDatabases: true to read its full details without opening a window, or use GetContainingDatabases and ChangeWindow to open its database first.",
         "properties": {
             "elementId": {
                 "$ref": "#/ElementId"
@@ -32362,33 +37596,7 @@ var gSchemaDefinitions = {
         "type": "object",
         "properties": {
             "transformation": {
-                "type": "object",
-                "description": "The transformation chain of the library part instance: placement at location, rotation by angle, then scaling by xRatio and yRatio in the rotated coordinate system.",
-                "properties": {
-                    "location": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "The location of the referenced library part on the floor plan."
-                    },
-                    "angle": {
-                        "type": "number",
-                        "description": "The rotation angle in radians."
-                    },
-                    "xRatio": {
-                        "type": "number",
-                        "description": "The scaling along the rotated x axis."
-                    },
-                    "yRatio": {
-                        "type": "number",
-                        "description": "The scaling along the rotated y axis."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "location",
-                    "angle",
-                    "xRatio",
-                    "yRatio"
-                ]
+                "$ref": "#/LibraryPartTransformation"
             }
         },
         "additionalProperties": false,
@@ -32452,21 +37660,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "With convex: true, the convex polygons the faces of the element's 3D model are decomposed into, body by body and face by face. Empty (or an error item instead) when the element has no solid 3D model of its own (the bodies of a Stair, Railing or Curtain Wall, and of the segments of a Column or Beam, belong to their subelements, which can be given instead).",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "vertices": {
-                            "type": "array",
-                            "description": "The 3D world coordinates of the vertices of the convex polygon, in order.",
-                            "items": {
-                                "$ref": "#/Coordinate3D"
-                            },
-                            "minItems": 3
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "vertices"
-                    ]
+                    "$ref": "#/ConvexPolygon"
                 }
             }
         },
@@ -32479,18 +37673,7 @@ var gSchemaDefinitions = {
         "type": "object",
         "properties": {
             "componentType": {
-                "type": "string",
-                "description": "The component type: the API_3DTypeID enumerator name without its API_ prefix and ID suffix.",
-                "enum": [
-                    "Body",
-                    "Pgon",
-                    "Pedg",
-                    "Edge",
-                    "Vert",
-                    "Vect",
-                    "Umat",
-                    "Lght"
-                ]
+                "$ref": "#/Model3DComponentType"
             },
             "count": {
                 "type": "integer",
@@ -32512,47 +37695,7 @@ var gSchemaDefinitions = {
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "polygons": {
-                                    "type": "array",
-                                    "description": "One item per face of the body, in Archicad's order: the texture coordinates at the first vertex of the face, or an error.",
-                                    "items": {
-                                        "oneOf": [
-                                            {
-                                                "type": "object",
-                                                "properties": {
-                                                    "point": {
-                                                        "$ref": "#/Coordinate3D",
-                                                        "description": "The first vertex of the face, in world coordinates."
-                                                    },
-                                                    "u": {
-                                                        "type": "number",
-                                                        "description": "The u texture coordinate at the point."
-                                                    },
-                                                    "v": {
-                                                        "type": "number",
-                                                        "description": "The v texture coordinate at the point."
-                                                    }
-                                                },
-                                                "additionalProperties": false,
-                                                "required": [
-                                                    "point",
-                                                    "u",
-                                                    "v"
-                                                ]
-                                            },
-                                            {
-                                                "$ref": "#/ErrorItem"
-                                            }
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "polygons"
-                            ]
+                            "$ref": "#/BodyTextureCoordinates"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -32579,40 +37722,7 @@ var gSchemaDefinitions = {
                 "type": "array",
                 "description": "The quantities per building material, in the order Archicad reports them: one item for each skin of a composite or complex profile element, and a single item for a basic element. Empty for Zones and Morphs, for which Archicad reports no skins.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "buildingMaterialId": {
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "volume": {
-                            "type": "number",
-                            "description": "Net volume of the skin."
-                        },
-                        "projectedArea": {
-                            "type": "number",
-                            "description": "Projected area of the skin. Archicad reports 0 when the legacy intersection and surface calculation is turned on in the Project Preferences."
-                        },
-                        "isCore": {
-                            "type": "boolean",
-                            "description": "The skin is marked as core."
-                        },
-                        "isFinish": {
-                            "type": "boolean",
-                            "description": "The skin is marked as finish."
-                        },
-                        "subElementId": {
-                            "$ref": "#/ElementId",
-                            "description": "The sub-element (for example a column or beam segment) the skin belongs to. Present only when Archicad attaches the skin to a sub-element."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "buildingMaterialId",
-                        "volume",
-                        "projectedArea",
-                        "isCore",
-                        "isFinish"
-                    ]
+                    "$ref": "#/ElementComponentQuantities"
                 }
             }
         },
@@ -33117,13 +38227,7 @@ var gSchemaDefinitions = {
         "type": "object",
         "properties": {
             "segmentType": {
-                "type": "string",
-                "enum": [
-                    "Flight",
-                    "Landing",
-                    "DividedLanding"
-                ],
-                "description": "Flight: steps. Landing: a landing segment, the edge between two landing turns of a U-shaped stair. DividedLanding: a divided landing segment."
+                "$ref": "#/StairBaselineSegmentType"
             }
         },
         "additionalProperties": false,
@@ -33151,6 +38255,37 @@ var gSchemaDefinitions = {
             "minLandingEndEdgeOffset": {
                 "type": "number",
                 "description": "Optional, 0 by default. The minimal trail edge offset of a landing turn: makes the landing longer after the turn. Archicad calculates the actual offset, at least this much (GetDetailsOfElements returns it as landingEndEdgeOffset)."
+            },
+            "winderStepNumBackward": {
+                "type": "integer",
+                "description": "Optional, 1 by default. The number of winder steps before a Winder turn (Number of Winder Steps backward).",
+                "minimum": 0
+            },
+            "winderStepNumForward": {
+                "type": "integer",
+                "description": "Optional, 1 by default. The number of winder steps after a Winder turn (Number of Winder Steps forward).",
+                "minimum": 0
+            },
+            "numOfWindersType": {
+                "$ref": "#/StairWinderNumType",
+                "description": "Optional, Minimum by default. Whether the number of winders of a Winder turn is the minimum Archicad needs or fixed at winderStepNumBackward and winderStepNumForward."
+            },
+            "winderType": {
+                "$ref": "#/StairWinderType",
+                "description": "Optional, SinglePoint by default. How the winders of a Winder turn are laid out."
+            },
+            "innerWidthOffsetType": {
+                "$ref": "#/StairInnerWidthOffsetType",
+                "description": "Optional, Minimum by default. The type of the riser offsets from the inner corner of a Winder turn: minimum or fixed."
+            },
+            "dividedLandingNumOfWindersType": {
+                "$ref": "#/StairDividedLandingWinderNumType",
+                "description": "Optional, Optimal by default. The winder division method of a DividedLanding turn. Fixed takes dividedLandingFixedNumOfSteps."
+            },
+            "dividedLandingFixedNumOfSteps": {
+                "type": "integer",
+                "description": "Optional, 2 by default. The number of steps on a DividedLanding turn when dividedLandingNumOfWindersType is Fixed (Fixed Number of Goings).",
+                "minimum": 0
             }
         },
         "additionalProperties": false,
@@ -33158,19 +38293,48 @@ var gSchemaDefinitions = {
             "turnType"
         ]
     },
+    "StairWinderNumType": {
+        "type": "string",
+        "description": "The Number of Winders of a winder turn: Minimum (APIWN_Min) or Fixed (APIWN_Fix).",
+        "enum": [
+            "Minimum",
+            "Fixed"
+        ]
+    },
+    "StairWinderType": {
+        "type": "string",
+        "description": "The type of the winders of a winder turn: AuxiliaryWalkingLine (APIWT_DINTurn), TwoPoints (APIWT_NZETurn), SinglePoint (APIWT_SIPTurn) or PrincipalLines (APIWT_AGNTurn).",
+        "enum": [
+            "AuxiliaryWalkingLine",
+            "TwoPoints",
+            "SinglePoint",
+            "PrincipalLines"
+        ]
+    },
+    "StairInnerWidthOffsetType": {
+        "type": "string",
+        "description": "The Riser Offsets from Corner of a winder turn: Minimum (APIIWO_Min) or Fixed (APIIWO_Fix).",
+        "enum": [
+            "Minimum",
+            "Fixed"
+        ]
+    },
+    "StairDividedLandingWinderNumType": {
+        "type": "string",
+        "description": "The winder division method of a divided landing turn: Maximum (APIDWN_Max), Optimal (APIDWN_Optimal), Fixed number of goings (APIDWN_Fix) or Uniform (APIDWN_Uniform).",
+        "enum": [
+            "Maximum",
+            "Optimal",
+            "Fixed",
+            "Uniform"
+        ]
+    },
     "RecreateNotCarriedOver": {
         "type": "object",
         "description": "Something that was linked to the old element of a Recreate command and could not be moved to the new one.",
         "properties": {
             "relation": {
-                "type": "string",
-                "enum": [
-                    "Label",
-                    "Dimension",
-                    "LevelDimension",
-                    "Group"
-                ],
-                "description": "Label: an associative label of the old element; it is deleted with it. Dimension, LevelDimension: a dimension of the current database (the active window) that measured the old element; it loses those witness points or is deleted. Group: the old element was in a group; the new one is not."
+                "$ref": "#/RecreatedElementLostRelation"
             },
             "elementId": {
                 "$ref": "#/ElementId",
@@ -33222,6 +38386,879 @@ var gSchemaDefinitions = {
                 }
             ]
         }
+    },
+    "StairBaselineEdgeDetails": {
+        "type": "object",
+        "properties": {
+            "segmentType": {
+                "$ref": "#/StairBaselineSegmentTypeOrUnknown"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "segmentType"
+        ]
+    },
+    "StairBaselineSegmentTypeOrUnknown": {
+        "type": "string",
+        "enum": [
+            "Flight",
+            "Landing",
+            "DividedLanding",
+            "Unknown"
+        ]
+    },
+    "StairBaselineVertexDetails": {
+        "type": "object",
+        "properties": {
+            "turnType": {
+                "$ref": "#/StairBaselineTurnTypeOrUnknown"
+            },
+            "landingStartEdgeOffset": {
+                "type": "number",
+                "description": "The lead edge offset of the landing as Archicad calculated it."
+            },
+            "landingEndEdgeOffset": {
+                "type": "number",
+                "description": "The trail edge offset of the landing as Archicad calculated it."
+            },
+            "minLandingStartEdgeOffset": {
+                "type": "number",
+                "description": "The minimal lead edge offset."
+            },
+            "minLandingEndEdgeOffset": {
+                "type": "number",
+                "description": "The minimal trail edge offset."
+            },
+            "winderStepNumBackward": {
+                "type": "integer",
+                "description": "The number of winder steps before the turn. Used by a Winder turn."
+            },
+            "winderStepNumForward": {
+                "type": "integer",
+                "description": "The number of winder steps after the turn. Used by a Winder turn."
+            },
+            "numOfWindersType": {
+                "$ref": "#/StairWinderNumType"
+            },
+            "winderType": {
+                "$ref": "#/StairWinderType"
+            },
+            "innerWidthOffsetType": {
+                "$ref": "#/StairInnerWidthOffsetType"
+            },
+            "dividedLandingNumOfWindersType": {
+                "$ref": "#/StairDividedLandingWinderNumType"
+            },
+            "dividedLandingFixedNumOfSteps": {
+                "type": "integer",
+                "description": "The number of steps on a DividedLanding turn whose division method is Fixed."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "turnType",
+            "landingStartEdgeOffset",
+            "landingEndEdgeOffset",
+            "minLandingStartEdgeOffset",
+            "minLandingEndEdgeOffset"
+        ]
+    },
+    "StairBaselineTurnTypeOrUnknown": {
+        "type": "string",
+        "enum": [
+            "None",
+            "Landing",
+            "Winder",
+            "DividedLanding",
+            "Unknown"
+        ]
+    },
+    "StairStructureSymbolType": {
+        "type": "string",
+        "enum": [
+            "UnderStructure",
+            "Stringer",
+            "Unknown"
+        ]
+    },
+    "StairStoryStructureVisibility": {
+        "type": "object",
+        "properties": {
+            "part": {
+                "$ref": "#/StairSymbolPart"
+            },
+            "structure": {
+                "$ref": "#/StairStoryStructureType"
+            },
+            "visible": {
+                "type": "boolean"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "part",
+            "structure",
+            "visible"
+        ]
+    },
+    "StairStoryStructureType": {
+        "type": "string",
+        "enum": [
+            "Beam",
+            "Cantilevered",
+            "Stringer",
+            "Monolith",
+            "Unknown"
+        ]
+    },
+    "StairStoryVisibility": {
+        "type": "string",
+        "description": "The stories the stair is shown on.",
+        "enum": [
+            "HomeStoryOnly",
+            "HomeAndOneStoryUp",
+            "HomeAndOneStoryDown",
+            "HomeAndOneStoryUpAndDown",
+            "OneStoryUp",
+            "OneStoryDown",
+            "AllStories",
+            "AllRelevantStories",
+            "AllRelevantAndOneStoryUp",
+            "AllRelevantAndOneStoryDown",
+            "Unknown"
+        ]
+    },
+    "StairBoundaryEdge": {
+        "type": "object",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the part of the stair this segment describes is visible."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "visible"
+        ]
+    },
+    "StairStoryVisibilitySettings": {
+        "type": "object",
+        "properties": {
+            "relevantStories": {
+                "$ref": "#/StairVisibilityStoryRange"
+            },
+            "structures": {
+                "type": "array",
+                "description": "Whether the lines of each structure are shown, per visible or hidden part. Only the given items are changed.",
+                "items": {
+                    "$ref": "#/StairStructureLineVisibility"
+                }
+            },
+            "fills": {
+                "type": "array",
+                "description": "Whether the fills of each structure type are shown, per visible or hidden part. Only the given items are changed.",
+                "items": {
+                    "$ref": "#/StairStructureFillVisibility"
+                }
+            },
+            "monolithParts": {
+                "type": "array",
+                "description": "Which parts of a monolithic structure are shown, per visible or hidden part. Only the given fields are changed.",
+                "items": {
+                    "$ref": "#/StairMonolithPartVisibility"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "relevantStories"
+        ]
+    },
+    "StairStructureLineVisibility": {
+        "type": "object",
+        "properties": {
+            "part": {
+                "$ref": "#/StairSymbolPart",
+                "description": "The visible or the hidden part of the structure (Unknown is refused)."
+            },
+            "structure": {
+                "$ref": "#/StairLineStructureType"
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether its lines are shown."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "part",
+            "structure",
+            "visible"
+        ]
+    },
+    "StairStructureFillVisibility": {
+        "type": "object",
+        "properties": {
+            "part": {
+                "$ref": "#/StairSymbolPart",
+                "description": "The visible or the hidden part of the structure (Unknown is refused)."
+            },
+            "structureType": {
+                "$ref": "#/StairSymbolStructureType"
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether its fill is shown."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "part",
+            "structureType",
+            "visible"
+        ]
+    },
+    "StairMonolithPartVisibility": {
+        "type": "object",
+        "properties": {
+            "part": {
+                "$ref": "#/StairSymbolPart",
+                "description": "The visible or the hidden part of the structure (Unknown is refused)."
+            },
+            "connectionVisible": {
+                "type": "boolean",
+                "description": "Whether the connection lines are shown."
+            },
+            "drainingVisible": {
+                "type": "boolean",
+                "description": "Whether the draining is shown."
+            },
+            "landingLineVisible": {
+                "type": "boolean",
+                "description": "Whether the landing lines are shown."
+            },
+            "structureGoingVisible": {
+                "type": "boolean",
+                "description": "Whether the going lines of the structure are shown."
+            },
+            "structureGoingNosingVisible": {
+                "type": "boolean",
+                "description": "Whether the nosing lines of the structure are shown."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "part"
+        ]
+    },
+    "StairBaselineSegmentType": {
+        "type": "string",
+        "enum": [
+            "Flight",
+            "Landing",
+            "DividedLanding"
+        ],
+        "description": "Flight: steps. Landing: a landing segment, the edge between two landing turns of a U-shaped stair. DividedLanding: a divided landing segment."
+    },
+    "StairBaselinePositionOrUnknown": {
+        "type": "string",
+        "enum": [
+            "Left",
+            "Right",
+            "Center",
+            "Auto",
+            "Unknown"
+        ],
+        "description": "The edge of the flight the baseline runs on, as CreateStairs takes it (API_StairType::baselinePosition)."
+    },
+    "StairDisplayType": {
+        "type": "string",
+        "description": "Whether the floor plan display of the stair is set in the stair itself (Custom) or comes from the Model View Options (ByModelViewOptions) (API_StairType::stairDisplayType).",
+        "enum": [
+            "Custom",
+            "ByModelViewOptions",
+            "Unknown"
+        ]
+    },
+    "StairHeadroomMethod": {
+        "type": "string",
+        "enum": [
+            "RightAngleToSlope",
+            "VerticallyToSlope",
+            "Unknown"
+        ],
+        "description": "How the headroom is generated: at right angle to the slope of the stair (APIHM_RightAngleToSlope) or vertically to it (APIHM_VerticallyToSlope). GetDetailsOfElements returns Unknown for a value it does not know; CreateStairs and ModifyStairs refuse Unknown."
+    },
+    "StairRiserPosition": {
+        "type": "string",
+        "enum": [
+            "OnTread",
+            "BehindTread"
+        ],
+        "description": "Whether the riser stands on the tread below or behind it."
+    },
+    "StairStructureRoleOrUnknown": {
+        "type": "string",
+        "description": "Whether the structure belongs to the flights (Run) or to the landings (Landing).",
+        "enum": [
+            "Run",
+            "Landing",
+            "Unknown"
+        ]
+    },
+    "StairStructureSideOrUnknown": {
+        "type": "string",
+        "description": "Where the structure supports the steps: from the left, from the right or from under.",
+        "enum": [
+            "LeftSide",
+            "RightSide",
+            "UnderSide",
+            "Unknown"
+        ]
+    },
+    "StairStructureTypeOrUnknown": {
+        "type": "string",
+        "description": "The type of the structure: side stringers, monolithic, beam supported or cantilevered.",
+        "enum": [
+            "Side",
+            "Monolith",
+            "BeamSupport",
+            "CantileveredSupport",
+            "Unknown"
+        ]
+    },
+    "StairStructureBottomTypeOrUnknown": {
+        "type": "string",
+        "description": "The bottom of the structure: stepped along with the steps, flat under the steps, or smooth.",
+        "enum": [
+            "Stepped",
+            "Flat",
+            "Smooth",
+            "Unknown"
+        ]
+    },
+    "StairDrainingSide": {
+        "type": "string",
+        "enum": [
+            "Left",
+            "Right"
+        ]
+    },
+    "StairSymbolStructureType": {
+        "type": "string",
+        "description": "The structure the symbol is for: the structure under the stair or the stringers.",
+        "enum": [
+            "UnderStructure",
+            "Stringer"
+        ]
+    },
+    "StairWalkingLineSymbolPosition": {
+        "type": "string",
+        "enum": [
+            "Auto",
+            "Center",
+            "Custom"
+        ],
+        "description": "Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos), as CreateStairs and ModifyStairs take it."
+    },
+    "StairUniformSideSupports": {
+        "type": "object",
+        "description": "Whether the left and right side supports of the flights (run) and of the landings (landing) share their settings (API_StairType::uniformLeftRightSideSupports).",
+        "properties": {
+            "run": {
+                "type": "boolean"
+            },
+            "landing": {
+                "type": "boolean"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "run",
+            "landing"
+        ]
+    },
+    "StairSideStructureHeightMeasure": {
+        "type": "string",
+        "description": "How the height above the tread is measured: perpendicular to the stair or vertically.",
+        "enum": [
+            "Perpendicular",
+            "Vertical"
+        ]
+    },
+    "StairVisibilityStoryRange": {
+        "type": "string",
+        "description": "The story range: every story, the stories below the relevant stories, the bottom, middle and top relevant story, or the stories above them.",
+        "enum": [
+            "AllStories",
+            "BelowRelevant",
+            "BottomRelevant",
+            "MiddleRelevant",
+            "TopRelevant",
+            "AboveRelevant"
+        ]
+    },
+    "StairLineStructureType": {
+        "type": "string",
+        "description": "The structure: beam, cantilevered, stringer or monolithic.",
+        "enum": [
+            "Beam",
+            "Cantilevered",
+            "Stringer",
+            "Monolith"
+        ]
+    },
+    "StairBreakLineAngleType": {
+        "type": "string",
+        "enum": [
+            "AngleToVertical",
+            "AngleToHorizontal",
+            "NumberOfGoings",
+            "Unknown"
+        ]
+    },
+    "StairBreakLinePositionType": {
+        "type": "string",
+        "enum": [
+            "FloorPlanCutPlaneHeight",
+            "CustomHeight",
+            "AtNthRiser",
+            "Unknown"
+        ]
+    },
+    "StairStoryVisibilityInput": {
+        "type": "string",
+        "description": "The stories the stair is shown on. The AllRelevant... values let Archicad work out the relevant stories from the stair's height (isAutoOnStoryVisibility true); the others set the shown stories (visibility) to match and isAutoOnStoryVisibility false.",
+        "enum": [
+            "HomeStoryOnly",
+            "HomeAndOneStoryUp",
+            "HomeAndOneStoryDown",
+            "HomeAndOneStoryUpAndDown",
+            "OneStoryUp",
+            "OneStoryDown",
+            "AllStories",
+            "AllRelevantStories",
+            "AllRelevantAndOneStoryUp",
+            "AllRelevantAndOneStoryDown"
+        ]
+    },
+    "StairBreakLineAngleTypeInput": {
+        "type": "string",
+        "description": "How the angle of the break line is given: by breakLineAngle to the vertical or to the horizontal, or worked out from breakLineAngleNumberOfGoings.",
+        "enum": [
+            "AngleToVertical",
+            "AngleToHorizontal",
+            "NumberOfGoings"
+        ]
+    },
+    "StairBreakLinePositionTypeInput": {
+        "type": "string",
+        "description": "Where the break line is: at the floor plan cut plane height, at a custom height or at a given riser.",
+        "enum": [
+            "FloorPlanCutPlaneHeight",
+            "CustomHeight",
+            "AtNthRiser"
+        ]
+    },
+    "StairDrainingSurfaceType": {
+        "type": "string",
+        "description": "Whether the draining is stepped or smooth.",
+        "enum": [
+            "Stepped",
+            "Smooth"
+        ]
+    },
+    "GraphicOverrideStructureType": {
+        "type": "string",
+        "enum": [
+            "Basic",
+            "Composite",
+            "ComplexProfile"
+        ],
+        "description": "The structure type compared by a graphic override criterion."
+    },
+    "GraphicOverrideWallComplexity": {
+        "type": "string",
+        "enum": [
+            "Straight",
+            "Slanted",
+            "DoubleSlanted"
+        ],
+        "description": "The wall complexity compared by a graphic override criterion."
+    },
+    "GraphicOverrideWallGeometryType": {
+        "type": "string",
+        "enum": [
+            "Uniform",
+            "Trapezoid",
+            "Polygonal"
+        ],
+        "description": "The wall geometry type compared by a graphic override criterion."
+    },
+    "GraphicOverrideColumnCoatingType": {
+        "type": "string",
+        "enum": [
+            "Core",
+            "Finish",
+            "Other"
+        ],
+        "description": "The column coating type compared by a graphic override criterion."
+    },
+    "GraphicOverrideColumnCrossSectionType": {
+        "type": "string",
+        "enum": [
+            "Rectangular",
+            "Circular",
+            "Profiled"
+        ],
+        "description": "The column cross section type compared by a graphic override criterion."
+    },
+    "GraphicOverrideSlabEdgeAngle": {
+        "type": "string",
+        "enum": [
+            "Vertical",
+            "Custom"
+        ],
+        "description": "The slab edge angle mode compared by a graphic override criterion."
+    },
+    "GraphicOverrideRoofCutBodyType": {
+        "type": "string",
+        "enum": [
+            "ContoursDown",
+            "ReferenceLineDown"
+        ],
+        "description": "The roof cut body type compared by a graphic override criterion."
+    },
+    "GraphicOverrideRoofEaveOverhangType": {
+        "type": "string",
+        "enum": [
+            "Offset",
+            "Manual"
+        ],
+        "description": "The roof eave overhang type compared by a graphic override criterion."
+    },
+    "GraphicOverrideRoofEdgeAngle": {
+        "type": "string",
+        "enum": [
+            "Vertical",
+            "Perpendicular",
+            "Custom"
+        ],
+        "description": "The roof edge angle mode compared by a graphic override criterion."
+    },
+    "GraphicOverrideRoofGeometryType": {
+        "type": "string",
+        "enum": [
+            "SinglePanel",
+            "MultiplePanels"
+        ],
+        "description": "The roof geometry type compared by a graphic override criterion."
+    },
+    "GraphicOverrideShellCutBodyType": {
+        "type": "string",
+        "enum": [
+            "Editable",
+            "ExtrudeUp",
+            "ExtrudeDown"
+        ],
+        "description": "The shell cut body type compared by a graphic override criterion."
+    },
+    "GraphicOverrideShellGeometryType": {
+        "type": "string",
+        "enum": [
+            "Extrude",
+            "Revolved",
+            "Ruled"
+        ],
+        "description": "The shell geometry type compared by a graphic override criterion."
+    },
+    "GraphicOverridePenReplacement": {
+        "type": "string",
+        "enum": [
+            "None",
+            "ForegroundOnly",
+            "BackgroundOnly",
+            "Both"
+        ],
+        "description": "The pen replacement rule compared by a graphic override criterion."
+    },
+    "GraphicOverrideStructuralFunction": {
+        "type": "string",
+        "enum": [
+            "LoadBearing",
+            "NonLoadBearing",
+            "Undefined"
+        ],
+        "description": "The structural function compared by a graphic override criterion."
+    },
+    "GraphicOverridePosition": {
+        "type": "string",
+        "enum": [
+            "Exterior",
+            "Interior",
+            "Undefined"
+        ],
+        "description": "The position compared by a graphic override criterion."
+    },
+    "GraphicOverrideProfileParameter": {
+        "type": "object",
+        "description": "Matches elements by a custom Complex Profile modifier parameter, identified by its plain name as defined on that Complex Profile attribute (e.g. 'Debord tole') rather than a fixed field - use this for any profile modifier not covered by the profileStretchHeight/profileNominalWidth/... fields above. Provide 'name' and exactly one comparison operator.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The profile modifier parameter's name, exactly as defined on the Complex Profile attribute."
+            },
+            "equals": {
+                "type": "number"
+            },
+            "notEquals": {
+                "type": "number"
+            },
+            "lessThan": {
+                "type": "number"
+            },
+            "greaterThan": {
+                "type": "number"
+            },
+            "lessOrEqual": {
+                "type": "number"
+            },
+            "greaterOrEqual": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
+        ]
+    },
+    "GraphicOverrideCustomPropertyBool": {
+        "type": "object",
+        "description": "Matches elements by a custom (user-defined) boolean property, identified by its plain name and the name of the property group it appears under (both exactly as shown in the Property Manager). Provide 'name', 'group', and exactly one of the operators below. The 6 'has.../is...' operators are available on every custom property type, not just boolean ones.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The custom property's name, exactly as defined."
+            },
+            "group": {
+                "type": "string",
+                "description": "The custom property group's name, exactly as defined (e.g. 'Generalites')."
+            },
+            "equals": {
+                "type": "boolean",
+                "description": "Matches if the property's value equals this."
+            },
+            "hasDefaultValue": {
+                "type": "boolean",
+                "description": "If true, matches elements where this property currently has its default value."
+            },
+            "hasCustomValue": {
+                "type": "boolean",
+                "description": "If true, matches elements where this property has a custom (overridden, non-default) value."
+            },
+            "isAvailable": {
+                "type": "boolean",
+                "description": "If true, matches elements where this property is available."
+            },
+            "isNotAvailable": {
+                "type": "boolean",
+                "description": "If true, matches elements where this property is not available."
+            },
+            "isUndefined": {
+                "type": "boolean",
+                "description": "If true, matches elements where this property is undefined."
+            },
+            "isNotUndefined": {
+                "type": "boolean",
+                "description": "If true, matches elements where this property is not undefined."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "group"
+        ]
+    },
+    "GraphicOverrideCustomPropertyString": {
+        "type": "object",
+        "description": "Matches elements by a custom (user-defined) text or option-set property, identified by its plain name and the name of the property group it appears under. Provide 'name', 'group', and exactly one operator. The value is written in the form the criteria editor uses for the property: wrapped for a free text property, bare for a single choice option set, as a list of one option for a multiple choice option set, which takes equals only. contains, notContains, startsWith and endsWith are available for a free text property only.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The custom property's name, exactly as defined."
+            },
+            "group": {
+                "type": "string",
+                "description": "The custom property group's name, exactly as defined."
+            },
+            "equals": {
+                "type": "string",
+                "description": "Matches if the property's value equals this string exactly."
+            },
+            "notEquals": {
+                "type": "string",
+                "description": "Matches if the property's value does not equal this string."
+            },
+            "contains": {
+                "type": "string",
+                "description": "Matches if the property's value contains this text (free text properties only)."
+            },
+            "notContains": {
+                "type": "string",
+                "description": "Matches if the property's value does not contain this text (free text properties only)."
+            },
+            "startsWith": {
+                "type": "string",
+                "description": "Matches if the property's value starts with this text (free text properties only)."
+            },
+            "endsWith": {
+                "type": "string",
+                "description": "Matches if the property's value ends with this text (free text properties only)."
+            },
+            "hasDefaultValue": {
+                "type": "boolean"
+            },
+            "hasCustomValue": {
+                "type": "boolean"
+            },
+            "isAvailable": {
+                "type": "boolean"
+            },
+            "isNotAvailable": {
+                "type": "boolean"
+            },
+            "isUndefined": {
+                "type": "boolean"
+            },
+            "isNotUndefined": {
+                "type": "boolean"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "group"
+        ]
+    },
+    "GraphicOverrideCustomPropertyNumber": {
+        "type": "object",
+        "description": "Matches elements by a custom (user-defined) numeric property, identified by its plain name and the name of the property group it appears under. Provide 'name', 'group', and exactly one operator.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The custom property's name, exactly as defined."
+            },
+            "group": {
+                "type": "string",
+                "description": "The custom property group's name, exactly as defined."
+            },
+            "equals": {
+                "type": "number"
+            },
+            "notEquals": {
+                "type": "number"
+            },
+            "lessThan": {
+                "type": "number"
+            },
+            "greaterThan": {
+                "type": "number"
+            },
+            "lessOrEqual": {
+                "type": "number"
+            },
+            "greaterOrEqual": {
+                "type": "number"
+            },
+            "hasDefaultValue": {
+                "type": "boolean"
+            },
+            "hasCustomValue": {
+                "type": "boolean"
+            },
+            "isAvailable": {
+                "type": "boolean"
+            },
+            "isNotAvailable": {
+                "type": "boolean"
+            },
+            "isUndefined": {
+                "type": "boolean"
+            },
+            "isNotUndefined": {
+                "type": "boolean"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "group"
+        ]
+    },
+    "GraphicOverrideCustomPropertyInteger": {
+        "type": "object",
+        "description": "Matches elements by a custom (user-defined) integer property, identified by its plain name and the name of the property group it appears under. Provide 'name', 'group', and exactly one operator.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The custom property's name, exactly as defined."
+            },
+            "group": {
+                "type": "string",
+                "description": "The custom property group's name, exactly as defined."
+            },
+            "equals": {
+                "type": "integer"
+            },
+            "notEquals": {
+                "type": "integer"
+            },
+            "lessThan": {
+                "type": "integer"
+            },
+            "greaterThan": {
+                "type": "integer"
+            },
+            "lessOrEqual": {
+                "type": "integer"
+            },
+            "greaterOrEqual": {
+                "type": "integer"
+            },
+            "hasDefaultValue": {
+                "type": "boolean"
+            },
+            "hasCustomValue": {
+                "type": "boolean"
+            },
+            "isAvailable": {
+                "type": "boolean"
+            },
+            "isNotAvailable": {
+                "type": "boolean"
+            },
+            "isUndefined": {
+                "type": "boolean"
+            },
+            "isNotUndefined": {
+                "type": "boolean"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "group"
+        ]
+    },
+    "GraphicOverrideRenovationStatus": {
+        "type": "string",
+        "enum": [
+            "Existing",
+            "ToBeDemolished",
+            "New"
+        ],
+        "description": "The renovation status compared by a graphic override criterion."
     }
 }
 ;

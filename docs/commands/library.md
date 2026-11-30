@@ -242,7 +242,7 @@ Parameters:
 
 Returns:
 
-- `libraryParts` (array of object or ErrorItem, required): The details of the library parts, in the order of the input, or an error for a library part that was not found.
+- `libraryParts` (array of LibraryPartTypeDetails or ErrorItem, required): The details of the library parts, in the order of the input, or an error for a library part that was not found.
 
 Grasshopper: `GetLibraryPartTypeDetailsComponent`
 
@@ -263,7 +263,7 @@ Parameters:
 Returns:
 
 - `ancestorUnId` (string, required): The full unique ID of the ancestor the library parts were checked against.
-- `results` (array of object or ErrorItem, required): One result for each library part, in the order of the input.
+- `results` (array of LibraryPartSubtypeCheck or ErrorItem, required): One result for each library part, in the order of the input.
 
 Grasshopper: `IsLibraryPartSubtypeOfComponent`
 
@@ -277,12 +277,11 @@ Group: Library Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `libraryParts` (array of object, required): The library parts to read the default GDL parameters of.
-  - `libraryPartName` (string, required): The name of the library part, the same name CreateObjects, CreateLamps, CreateWindows and CreateDoors take as libraryPartName. The file name with its .gsm extension, as GetAvailableLibraryParts returns it and SetLibraryPartParameters takes it, is accepted too.
+- `libraryParts` (array of LibraryPartGDLParameterQuery, required): The library parts to read the default GDL parameters of.
 
 Returns:
 
-- `gdlParametersOfLibraryParts` (array of object or ErrorItem, required): The default GDL parameters of each given library part, in the order of the input, or an error for a name that no loaded library part has.
+- `gdlParametersOfLibraryParts` (array of LibraryPartGDLParameters or ErrorItem, required): The default GDL parameters of each given library part, in the order of the input, or an error for a name that no loaded library part has.
 
 Grasshopper: `GetGDLParametersOfLibraryPartsComponent`
 
@@ -453,13 +452,7 @@ Parameters: none.
 
 Returns:
 
-- `date` (object, required): The date GDL scripts see.
-  - `year` (integer, required)
-  - `month` (integer, required): 1 to 12. Archicad can also report 0, which SetGDLDate accepts back.
-  - `day` (integer, required): 1 to 31. Archicad can also report 0, which SetGDLDate accepts back.
-  - `hour` (integer, required)
-  - `minute` (integer, required)
-  - `second` (integer, required)
+- `date` (GDLDate, required)
 
 Grasshopper: `GetGDLDateComponent`
 
@@ -473,13 +466,7 @@ Group: Library Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `date` (object, required): The date GDL scripts should see, in the format GetGDLDate returns.
-  - `year` (integer, required)
-  - `month` (integer, required): 1 to 12. Archicad can also report 0, which SetGDLDate accepts back.
-  - `day` (integer, required): 1 to 31. Archicad can also report 0, which SetGDLDate accepts back.
-  - `hour` (integer, required)
-  - `minute` (integer, required)
-  - `second` (integer, required)
+- `date` (GDLDate, required): The date GDL scripts should see, in the format GetGDLDate returns.
 
 
 Grasshopper: `SetGDLDateComponent`
@@ -550,7 +537,7 @@ Example: [archicad-addon/Examples/Library/SetLibraryPartMetadata.py](https://git
 
 ### GetLibraryPartPictures
 
-Gets the preview picture and the GDL pictures of a loaded library part as base64 encoded PNGs, and from Archicad 29 also their dark user interface variants. Available from Archicad 28.
+Gets the preview picture and the GDL pictures of a loaded library part, given by its fileName or documentName as returned by GetAvailableLibraryParts, as base64 encoded PNGs, and from Archicad 29 also their dark user interface variants. A GDL picture section that cannot be read is left out and its error is returned next to the other pictures. Available from Archicad 28.
 
 Group: Library Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#GetLibraryPartPictures
 
@@ -562,8 +549,10 @@ Returns:
 
 - `previewPicture` (string): The preview picture as a base64 encoded PNG. Left out when the library part has none.
 - `darkPreviewPicture` (string): The preview picture for the dark user interface as a base64 encoded PNG. Left out when the library part has none, and before Archicad 29.
-- `gdlPictures` (array of string, required): The pictures stored in the library part for its GDL scripts, as base64 encoded PNGs, in their stored order.
-- `darkGdlPictures` (array of string): The GDL pictures for the dark user interface, as base64 encoded PNGs. Left out before Archicad 29.
+- `gdlPictures` (array of string): The pictures stored in the library part for its GDL scripts, as base64 encoded PNGs, in their stored order. Left out when they cannot be read; gdlPicturesError then says why.
+- `gdlPicturesError` (string): Why the GDL pictures could not be read or encoded. Only present when gdlPictures is left out; the other pictures are still returned.
+- `darkGdlPictures` (array of string): The GDL pictures for the dark user interface, as base64 encoded PNGs. Left out before Archicad 29, and when they cannot be read; darkGdlPicturesError then says why.
+- `darkGdlPicturesError` (string): Why the dark GDL pictures could not be read or encoded. Only present when darkGdlPictures is left out; the other pictures are still returned.
 
 Grasshopper: `GetLibraryPartPicturesComponent`
 
@@ -646,11 +635,7 @@ Parameters:
 Returns:
 
 - `isLoaded` (boolean, required): Whether the new library part is loaded in the project. It is only loaded when its folder is in a loaded library; otherwise only the file was created.
-- `libraryPart` (object): The new library part, in the same form as in GetAvailableLibraryParts. Left out when it is not loaded.
-  - `guid` (string, required)
-  - `index` (integer, required)
-  - `documentName` (string, required)
-  - `fileName` (string, required)
+- `libraryPart` (CreatedLibraryPart): Left out when it is not loaded.
 
 Grasshopper: `CreateLibraryPartComponent`
 
@@ -664,8 +649,7 @@ Group: Library Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `libraryParts` (array of object, required): The library parts to read.
-  - `name` (string, required): The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm').
+- `libraryParts` (array of LibraryPartParameterValuesByName, required): The library parts to read.
 
 Returns:
 
@@ -684,10 +668,7 @@ Group: Library Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/ar
 Parameters:
 
 - `name` (string, required): The name of the loaded library part, without the file extension (a trailing '.gsm' is accepted too).
-- `sections` (array of object, required): The sections to replace. Each section must already exist in the library part; this command does not add new sections.
-  - `type` (string ("MasterScript", "2DScript", "3DScript", "ParameterScript", "UIScript", "Comment", "Keywords", "Copyright"), required): The type of the text section.
-  - `subIdent` (integer): The secondary identifier of the section, for a library part with more sections of the same type. Default value is 0.
-  - `text` (string, required): The new content of the section.
+- `sections` (array of LibraryPartSectionUpdate, required): The sections to replace. Each section must already exist in the library part; this command does not add new sections.
 
 Returns:
 
@@ -711,18 +692,7 @@ Parameters:
 
 Returns:
 
-- `primitives` (array of object, required): The lines, arcs and polygons of the 2D symbol, in the order Archicad draws them, in the coordinate system of the library part. Other primitives (texts, hotspots, ...) are not returned.
-  - `type` (string ("Line", "Arc", "Polygon"), required)
-  - `begCoordinate` (Coordinate2D): The start point of a Line.
-  - `endCoordinate` (Coordinate2D): The end point of a Line.
-  - `origin` (Coordinate2D): The center of an Arc.
-  - `radius` (number): The radius of an Arc.
-  - `begAngle` (number): The start angle of an Arc, in radians.
-  - `endAngle` (number): The end angle of an Arc, in radians.
-  - `isWhole` (boolean): Whether an Arc is a full circle.
-  - `isFill` (boolean): Whether a Polygon is the outline of a fill.
-  - `coordinates` (array of Coordinate2D): The outline of a Polygon.
-  - `holes` (array of object): The holes of a Polygon.
+- `primitives` (array of LibraryPart2DPrimitive, required): The lines, arcs and polygons of the 2D symbol, in the order Archicad draws them, in the coordinate system of the library part. Other primitives (texts, hotspots, ...) are not returned.
 
 Grasshopper: `GetLibraryPart2DPrimitivesComponent`
 
@@ -777,7 +747,7 @@ Group: Library Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `libraryParts` (array of object or object, required): The library parts to read, each given by its name or by an element placed from it.
+- `libraryParts` (array of LibraryPartScriptQueryByName or LibraryPartScriptQueryByElement, required): The library parts to read, each given by its name or by an element placed from it.
 - `scripts` (array of LibraryPartReadableScriptType): The scripts to read. All five by default.
 - `password` (string): The password of password protected library parts. Reading a script of a protected part without the right password is an error for that part.
 
@@ -1082,10 +1052,7 @@ object: Package information of a library that is a library package. Only given f
 - `subVersion` (integer): The sub version of the package.
 - `minArchicadVersion` (integer): The minimum Archicad version the package needs.
 - `minArchicadBuildNumber` (integer): The minimum Archicad build number the package needs.
-- `dependencies` (array of object): The packages this package depends on.
-  - `name` (string, required): The name of the package.
-  - `packageId` (string, required): The GUID of the package.
-  - `version` (integer, required): The version of the package that is needed.
+- `dependencies` (array of LibraryPackageDependency): The packages this package depends on.
 
 ### LibraryLocation
 
@@ -1157,12 +1124,7 @@ object
 - `parameterScript` (string): Optional. The GDL parameter script (value lists, locks, hiding).
 - `uiScript` (string): Optional. The GDL user interface script.
 - `propertiesScript` (string): Optional. The GDL properties (component listing) script.
-- `parameters` (array of object): Optional. The parameters of the library part besides A and B, in the order they appear in the settings dialog. Only simple (non-array) parameters can be defined.
-  - `name` (string, required): The GDL variable name of the parameter (at most 31 characters).
-  - `type` (string ("Integer", "Length", "Angle", "RealNumber", "LightSwitch", "RGBColor", "Intensity", "LineType", "Material", "FillPattern", "PenColor", "String", ...), required): The type of the parameter, named as GetGDLParametersOfElements reports it.
-  - `value` (number or string or boolean): Optional. The default value: a number for the numeric and attribute index types, a string for String and Title, true or false for Boolean, 'On' or 'Off' for LightSwitch.
-  - `description` (string): Optional. The display name of the parameter in the settings dialog.
-  - `isHidden` (boolean): Optional. When true, the parameter is hidden from the settings dialog. False by default.
+- `parameters` (array of LibraryPartParameterData): Optional. The parameters of the library part besides A and B, in the order they appear in the settings dialog. Only simple (non-array) parameters can be defined.
 
 ### LibraryPartCreationDetails
 
@@ -1181,7 +1143,7 @@ object
 - `documentName` (string)
 - `fileName` (string)
 - `typeId` (LibraryPartType): The type of the library part. For GDL objects it is the type of the tool that places it: 'Window', 'Door', 'Skylight', 'Lamp', 'Room', 'Label' or 'Object' (wall ends are placed by the Window or Door tool, so they are 'Window' or 'Door').
-- `type` (string ("Object", "Image", "Text", "BinaryListCrit", "Other")): The kind of the library part file, not its type (see typeId): a GDL object, an image, a text file, a binary list criteria file or other. Available from Archicad 28; missing when Archicad cannot find the file by its fileName.
+- `type` (AvailableLibraryPartType)
 
 ### SkippedLibraryPart
 
@@ -1198,18 +1160,9 @@ object
 ### LibraryOfLibraryPart
 
 object
-- `library` (object)
-  - `displayName` (string)
-  - `path` (string)
-  - `isEmbedded` (boolean)
-  - `isBuiltIn` (boolean)
-  - `isPackage` (boolean)
-  - `isLocal` (boolean)
-  - `isMissing` (boolean)
+- `library` (LibraryPartLocation)
 - `libraryTreePath` (array of string): The path in the Library Manager tree, not a physical location.
-- `error` (object)
-  - `code` (integer)
-  - `message` (string)
+- `error` (LibraryLookupError)
 
 ### LibraryPartObjectDetails
 
@@ -1263,6 +1216,197 @@ any or any
 - `index` (integer): The index of the library part, as returned by FindLibraryParts.
 - `password` (string): Optional. The password of a password protected library part, used to read its scripts.
 
+### CreatedLibraryPart
+
+object: The new library part, in the same form as in GetAvailableLibraryParts.
+- `guid` (string, required)
+- `index` (integer, required)
+- `documentName` (string, required)
+- `fileName` (string, required)
+
+### LibraryPartParameterData
+
+object: A parameter of a new library part.
+- `name` (string, required): The GDL variable name of the parameter (at most 31 characters).
+- `type` (LibraryPartParameterType, required)
+- `value` (number or string or boolean): Optional. The default value: a number for the numeric and attribute index types, a string for String and Title, true or false for Boolean, 'On' or 'Off' for LightSwitch.
+- `description` (string): Optional. The display name of the parameter in the settings dialog.
+- `isHidden` (boolean): Optional. When true, the parameter is hidden from the settings dialog. False by default.
+
+### LibraryPartParameterType
+
+string ("Integer", "Length", "Angle", "RealNumber", "LightSwitch", "RGBColor", "Intensity", "LineType", "Material", "FillPattern", "PenColor", "String", ...): The type of the parameter, named as GetGDLParametersOfElements reports it.
+
+### AvailableLibraryPartType
+
+string ("Object", "Image", "Text", "BinaryListCrit", "Other"): The kind of the library part file, not its type (see typeId): a GDL object, an image, a text file, a binary list criteria file or other. Available from Archicad 28; missing when Archicad cannot find the file by its fileName.
+
+### LibraryPackageDependency
+
+object: A library package required by another package.
+- `name` (string, required): The name of the package.
+- `packageId` (string, required): The GUID of the package.
+- `version` (integer, required): The version of the package that is needed.
+
+### LibraryPartGDLParameterQuery
+
+object: A library part whose default GDL parameters are requested.
+- `libraryPartName` (string, required): The name of the library part, the same name CreateObjects, CreateLamps, CreateWindows and CreateDoors take as libraryPartName. The file name with its .gsm extension, as GetAvailableLibraryParts returns it and SetLibraryPartParameters takes it, is accepted too.
+
+### GDLDate
+
+object: The date GDL scripts see.
+- `year` (integer, required)
+- `month` (integer, required): 1 to 12. Archicad can also report 0, which SetGDLDate accepts back.
+- `day` (integer, required): 1 to 31. Archicad can also report 0, which SetGDLDate accepts back.
+- `hour` (integer, required)
+- `minute` (integer, required)
+- `second` (integer, required)
+
+### LibraryPartGDLParameters
+
+object: The default GDL parameters returned for one library part.
+- `libPart` (LibPartDetails): The library part found by the name. Absent when it could not be read.
+- `parameters` (array of LibraryPartStoredGDLParameter, required): The GDL parameters of the library part with their default values as stored in the library part (its Parameter Script is not run). The description of each parameter is the displayName of the same entry.
+
+### LibraryPartStoredGDLParameter
+
+object: A stored default GDL parameter of a library part.
+- `name` (string, required): The name of the parameter.
+- `displayName` (string, required): The display name (description) of the parameter.
+- `index` (integer, required): The index of the parameter.
+- `type` (string, required): The type of the parameter.
+- `dimension1` (integer): The 1st dimension of array (in case of array value).
+- `dimension2` (integer): The 2nd dimension of array (in case of array value).
+- `value` (any): The default value of the parameter. An array value is a flat list of dimension1 x dimension2 items, as GetGDLParametersOfElements returns it. Absent for a Dictionary parameter.
+- `valueDescription` (string): The value description for numeric parameter.
+- `itemDescriptions` (array of string): Per-item text labels for an array-type parameter, one per array element in dim1xdim2 order. Only present when the library part defines them.
+- `flags` (array of string ("Hidden", "HiddenFromScript", "Disabled", "Child", "Unique", "Fixed", "BoldName", "Open"), required): The flags of the parameter.
+
+### LibraryPart2DPrimitive
+
+object
+- `type` (LibraryPart2DPrimitiveType, required)
+- `begCoordinate` (Coordinate2D): The start point of a Line.
+- `endCoordinate` (Coordinate2D): The end point of a Line.
+- `origin` (Coordinate2D): The center of an Arc.
+- `radius` (number): The radius of an Arc.
+- `begAngle` (number): The start angle of an Arc, in radians.
+- `endAngle` (number): The end angle of an Arc, in radians.
+- `isWhole` (boolean): Whether an Arc is a full circle.
+- `isFill` (boolean): Whether a Polygon is the outline of a fill.
+- `coordinates` (array of Coordinate2D): The outline of a Polygon.
+- `holes` (array of object): The holes of a Polygon.
+  - `coordinates` (array of Coordinate2D, required)
+
+### LibraryPart2DPrimitiveType
+
+string ("Line", "Arc", "Polygon")
+
+### LibraryPartParameterValuesByName
+
+object
+- `name` (string, required): The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm').
+
+### LibraryPartScriptQueryByName
+
+object
+- `libraryPartName` (string, required): The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm').
+
+### LibraryPartScriptQueryByElement
+
+object
+- `elementId` (ElementId, required): An object, lamp, window, door, skylight, zone or curtain wall frame, panel, junction or accessory; the library part it is placed from is read.
+
+### LibraryPartTypeDetails
+
+object
+- `index` (integer, required): The current index of the library part. It may change when the libraries are reloaded.
+- `name` (string, required): The name of the library part.
+- `fileName` (string, required): The file name of the library part.
+- `unId` (string, required): The full unique ID (main and revision GUID) of the library part.
+- `parentUnId` (string, required): The full unique ID of the direct parent subtype of the library part.
+- `typeId` (LibraryPartType, required)
+- `isPlaceable` (boolean, required)
+- `isTemplate` (boolean, required)
+- `objectDetails` (LibraryPartObjectDetails)
+- `doorWindowDetails` (LibraryPartDoorWindowDetails)
+- `creatorElementType` (ElementType): The type of the element the library part is placed as (its creator tool). Missing when Archicad does not report one.
+- `creatorVariation` (string): The four character variation ID of the creator tool, when it is not the generic variation.
+
+### LibraryPartSubtypeCheck
+
+object: The result of checking a library part against a subtype.
+- `unId` (string, required): The full unique ID of the checked library part.
+- `isSubtypeOf` (boolean, required): True if the ancestor is anywhere up the subtype hierarchy of the library part. False for the ancestor itself: a library part is not a subtype of itself.
+
+### LibraryLookupError
+
+object
+- `code` (integer)
+- `message` (string)
+
+### LibraryPartLocation
+
+object
+- `displayName` (string)
+- `path` (string)
+- `isEmbedded` (boolean)
+- `isBuiltIn` (boolean)
+- `isPackage` (boolean)
+- `isLocal` (boolean)
+- `isMissing` (boolean)
+
+### LibraryPartLibraryDetails
+
+object: The library containing the library part.
+- `name` (string): The name of the library.
+- `localizedName` (string): The localized name of the library, when it has one. Archicad 29 or newer.
+- `path` (string): The location of the library.
+- `isServer` (boolean): True if it is a Teamwork server library.
+- `twServerPath` (string): The path of the library on the Teamwork server. Only for server libraries.
+- `twServerUrl` (string): The URL of the Teamwork server. Only for server libraries.
+
+### LibraryPartObjectScriptAvailability
+
+object: The availability of the scripts of a library part.
+- `interface` (string)
+- `forwardMigration` (string)
+- `backwardMigration` (string)
+
+### LibraryPartParameterValue
+
+object
+- `name` (string, required): The name of the parameter.
+- `type` (LibraryPartParameterValueType, required)
+- `dimension1` (integer): The 1st dimension of an array parameter.
+- `dimension2` (integer): The 2nd dimension of an array parameter, 1 for a one-dimensional array.
+- `value` (any, required): The default value of the parameter: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. Angles are in radians. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer.
+- `description` (string): The description of the parameter, the text shown for it in the settings dialog. Missing when Archicad gives no description for it.
+
+### LibraryPartParameterValueType
+
+string ("Integer", "Length", "Angle", "RealNumber", "LightSwitch", "RGBColor", "Intensity", "LineType", "Material", "FillPattern", "PenColor", "String", ...): The type of the parameter.
+
+### LibraryPartSectionUpdate
+
+object: A library part section to write or remove.
+- `type` (LibraryPartSectionUpdateType, required)
+- `subIdent` (integer): The secondary identifier of the section, for a library part with more sections of the same type. Default value is 0.
+- `text` (string, required): The new content of the section.
+
+### LibraryPartSectionUpdateType
+
+string ("MasterScript", "2DScript", "3DScript", "ParameterScript", "UIScript", "Comment", "Keywords", "Copyright"): The type of the text section.
+
+### LibraryPartSection
+
+object: A section read from a library part.
+- `sectionType` (string, required): The four-character code of the section type, as GetLibraryPartSection takes it.
+- `subIdent` (integer, required): The sub-identifier that tells apart sections of the same type.
+- `size` (integer): The size of the section content in bytes. Missing when Archicad could not read the section, for example a protected one without its password.
+- `isText` (boolean): True when Archicad returns the section as text (scripts, comments), which GetLibraryPartSection reads. Binary sections, such as previews, are only listed. Missing when Archicad could not read the section.
+
 ### LibraryPartDetails
 
 object
@@ -1275,13 +1419,7 @@ object
   - `isRoot` (boolean, required): True if the path is the root of the library tree.
   - `parentParts` (array of string): The names along the path of the parent, from the root. Omitted for the root.
   - `teamworkId` (string): The Teamwork identifier of the path. Omitted when Archicad has none for it, e.g. outside Teamwork.
-- `library` (object): The library containing the library part.
-  - `name` (string): The name of the library.
-  - `localizedName` (string): The localized name of the library, when it has one. Archicad 29 or newer.
-  - `path` (string): The location of the library.
-  - `isServer` (boolean): True if it is a Teamwork server library.
-  - `twServerPath` (string): The path of the library on the Teamwork server. Only for server libraries.
-  - `twServerUrl` (string): The URL of the Teamwork server. Only for server libraries.
+- `library` (LibraryPartLibraryDetails)
 - `gsmObject` (object): The GDL object data. Omitted for a library part that is not a GDL object, e.g. an image.
   - `guid` (string): The main GUID of the library part, the guid field of GetAvailableLibraryParts.
   - `isSubType` (boolean): True if the library part is a subtype other library parts can be derived from.
@@ -1291,7 +1429,7 @@ object
   - `license` (string): The license of the library part.
   - `licenseVersion` (string): The version of the license of the library part.
   - `contents` (object, required): Which sections the library part has.
-  - `scripts` (object): The scripts of the library part. Only when includeScripts is true. A script is omitted when the library part has none or it cannot be read, e.g. without the right password.
+  - `scripts` (LibraryPartObjectScriptAvailability): Only when includeScripts is true. A script is omitted when the library part has none or it cannot be read, e.g. without the right password.
 
 ### LibraryToRemove
 
@@ -1334,11 +1472,7 @@ object
 
 object
 - `index` (integer, required): The index of the library part.
-- `sections` (array of object, required): The sections of the library part, in the order Archicad lists them.
-  - `sectionType` (string, required): The four-character code of the section type, as GetLibraryPartSection takes it.
-  - `subIdent` (integer, required): The sub-identifier that tells apart sections of the same type.
-  - `size` (integer): The size of the section content in bytes. Missing when Archicad could not read the section, for example a protected one without its password.
-  - `isText` (boolean): True when Archicad returns the section as text (scripts, comments), which GetLibraryPartSection reads. Binary sections, such as previews, are only listed. Missing when Archicad could not read the section.
+- `sections` (array of LibraryPartSection, required): The sections of the library part, in the order Archicad lists them.
 
 ### LibraryPartScripts
 
@@ -1443,7 +1577,7 @@ object
 
 ### LibraryPartParameterValueList
 
-array of object: The parameters of the library part with their default values, in the format of GetGDLParametersOfElements. Separators, titles and dictionary parameters have no value here and are left out.
+array of LibraryPartParameterValue: The parameters of the library part with their default values, in the format of GetGDLParametersOfElements. Separators, titles and dictionary parameters have no value here and are left out.
 
 ### LibraryPartParameterValues
 

@@ -2,7 +2,7 @@
 
 # Tapir commands: Element Commands
 
-The 198 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+The 202 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Element Commands
 
@@ -63,13 +63,12 @@ Group: Element Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `type` (string ("ModificationStamp", "3DModel")): How GetElementChangesSince finds the changed elements between this state and another one. ModificationStamp (the default) compares the modification stamps of the elements, so any change to a tracked element counts. 3DModel compares the 3D model of the elements, so only a change that alters the 3D model counts, and capturing it generates the 3D model of the project. Two states can only be compared when they were captured with the same type. With either type the changes come from Archicad's element difference generator, which tracks the model elements: 2D elements such as texts, labels and hatches can be missing from the result even when they were created, modified or deleted.
+- `type` (ElementStateType)
 
 Returns:
 
-- `stateId` (object, required): The identifier of the captured state, accepted by GetElementChangesSince and ReleaseElementState. It is only valid in the Archicad session and project it was captured in.
-  - `guid` (Guid, required)
-- `type` (string ("ModificationStamp", "3DModel"), required): The type the state was captured with.
+- `stateId` (ElementStateId, required)
+- `type` (ElementStateType, required): The type the state was captured with.
 
 Grasshopper: `CaptureElementStateComponent`
 
@@ -83,10 +82,8 @@ Group: Element Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `stateId` (object, required): The state to compare from, as returned by CaptureElementState.
-  - `guid` (Guid, required)
-- `toStateId` (object): The state to compare to, as returned by CaptureElementState with the same type as stateId. If omitted, the current state of the project is used, so the response lists what changed since stateId was captured.
-  - `guid` (Guid, required)
+- `stateId` (ElementStateId, required): The state to compare from, as returned by CaptureElementState.
+- `toStateId` (ElementStateId): The state to compare to, as returned by CaptureElementState with the same type as stateId. If omitted, the current state of the project is used, so the response lists what changed since stateId was captured.
 
 Returns:
 
@@ -106,8 +103,7 @@ Group: Element Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `stateId` (object, required): The state to free, as returned by CaptureElementState.
-  - `guid` (Guid, required)
+- `stateId` (ElementStateId, required): The state to free, as returned by CaptureElementState.
 
 
 Grasshopper: `ReleaseElementStateComponent`
@@ -190,7 +186,7 @@ Parameters: none.
 
 Returns:
 
-- `type` (string ("none", "rectangle", "rotatedRectangle", "polygon"), required): The shape of the marquee in the current window, or 'none' when there is no marquee.
+- `type` (MarqueeType, required)
 - `multiStory` (boolean): True for a multi-story (thick) marquee, false for a single-story (thin) one. Absent when there is no marquee.
 - `box` (BoundingBox2D): The rectangle of a 'rectangle' or 'rotatedRectangle' marquee. For a rotated rectangle it is given as Archicad stores it: in the coordinate system rotated by rotationAngle around the project origin, not around the box itself. Use polygon for the corners on the plan.
 - `rotationAngle` (number): The rotation angle (radians) of a 'rotatedRectangle' marquee.
@@ -276,7 +272,7 @@ Example: [archicad-addon/Examples/Element/GetElementsByCriteria.py](https://gith
 
 ### GetDetailsOfElements
 
-Gets the details of elements (geometry parameters etc). When elements is omitted, all elements matching the optional server-side filter (types, floorIndices, layerIndices) are queried; an empty elements list returns no details. Use the optional fields parameter to return only the fields you need (e.g. elementId, type, id, floorIndex) and skip the computation of the others (for example floorPlanPolygons). Use the optional additionalFields parameter to also get the info string, the compound info string, the library part unique ID and the creator tool unique ID. The components of a Railing (posts, inner posts, rails, top rails, handrails, balusters, baluster sets, panels, patterns, rail ends, rail connections and end finishes, as GetSubelementsOfHierarchicalElements lists them) return their owner, library part and settings. A Stair returns the structure settings of each part and side (structures, with the monolith or side stringer data of its type), and a StairStructure subelement returns the same keys. A Stair also returns its plan outline (its left and right boundary lines) and its walking lines. An element of another database (a layout, a section, a worksheet ...) returns only its header fields (type, floor index, layer, draw index) with fromOtherDatabase set to true.
+Gets the details of elements (geometry parameters etc). When elements is omitted, all elements matching the optional server-side filter (types, floorIndices, layerIndices) are queried; an empty elements list returns no details. Use the optional fields parameter to return only the fields you need (e.g. elementId, type, id, floorIndex) and skip the computation of the others (for example floorPlanPolygons). Use the optional additionalFields parameter to also get the info string, the compound info string, the library part unique ID and the creator tool unique ID. The components of a Railing (posts, inner posts, rails, top rails, handrails, balusters, baluster sets, panels, patterns, rail ends, rail connections and end finishes, as GetSubelementsOfHierarchicalElements lists them) return their owner, library part and settings. A Stair returns the structure settings of each part and side (structures, with the monolith or side stringer data of its type), and a StairStructure subelement returns the same keys. A Stair also returns its plan outline (its left and right boundary lines) and its walking lines. An element of another database (a layout, a section, a worksheet ...) returns only its header fields (type, floor index, layer, draw index) with fromOtherDatabase set to true, unless readFromOtherDatabases is true: then it is read in full in its own database, without opening a window. Archicad 29 already reads such elements in full without it. From Archicad 28 an MEP element returns the details the MEP commands give: a route (routing element), routing segment or routing node as GetMEPRoutingElements, any other MEP element (rigid segment, elbow, transition, terminal, ...) as GetMEPElementDetails; its type stays Unknown, and the MEP type is in GetMEPElements (and in the details of the elements GetMEPElementDetails reads).
 
 Group: Element Commands. Added in Tapir 1.5.7. Docs: https://archicad-api.com/archicad-addon/#GetDetailsOfElements
 
@@ -286,6 +282,7 @@ Parameters:
 - `fields` (array of ElementDetailsField): Optional filter for the fields to return for each element. When omitted, every field is returned. Fields not listed are not computed at all, so listing only what you need skips in particular the floorPlanPolygons extraction, which regenerates each element's 2D drawing primitives and can dominate the execution time of batch reads.
 - `filter` (ElementTypeFloorLayerFilter): Optional server-side filter. Without elements, only the elements matching it are returned. A listed element that does not match it gets an error entry in its place.
 - `additionalFields` (array of ElementDetailsAdditionalField): Optional extra fields to return for each element, on top of the ones selected by fields. None of them is returned unless listed here, so callers that do not give this parameter get the same response as before.
+- `readFromOtherDatabases` (boolean): Optional, default false. When true, a listed element of another database (a drawing on a layout that is not open, an element of a worksheet, a section, a master layout ...) is read in full: the add-on makes the element's own database the current one while it reads it, without opening a window, and puts the starting database back afterwards. Without it, such an element returns only its header fields with fromOtherDatabase set to true. An element whose database cannot be made current (for example a worksheet whose window was never opened) still returns only its header. Archicad 29 already reads such elements in full without this key (seen on macOS), so it changes nothing there.
 
 Returns:
 
@@ -297,7 +294,7 @@ Example: [archicad-addon/Examples/Element/GetDetailsOfElements.py](https://githu
 
 ### SetDetailsOfElements
 
-Sets the details of the given elements. Every element type: Element ID (id), story (floorIndex), layer (layerIndex) and display order (drawIndex). In typeSpecificDetails: Wall - start and end point, height, base offset, and the start and end thickness of a trapezoid wall; Zone - the ZoneSettings fields (the same as ModifyZones); Line - start and end point, pen, line type, room separator; Arc and Circle - origin, radius, angle, ratio, start and end angle (arcs only), reflected, pen, line type, room separator; Polyline - points and arcs, pen, line type, room separator; Spline - pen, line type, room separator; Hatch - outline, holes, contour pen, fill pen and background pen or colors, fill or building material, area display, room special, fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library part, pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI and the anchor (anchorPoint, useOwnOriginAsAnchor). Not written, because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's update type and stored in project, and often a placed Drawing's drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting Archicad kept unchanged is named in a failed execution result too.
+Sets the details of the given elements. Every element type: Element ID (id), story (floorIndex), layer (layerIndex) and display order (drawIndex). In typeSpecificDetails: Wall - start and end point, height, base offset, and the start and end thickness of a trapezoid wall; Zone - the ZoneSettings fields (the same as ModifyZones); Line - start and end point, pen, line type, room separator; Arc and Circle - origin, radius, angle, ratio, start and end angle (arcs only), reflected, pen, line type, room separator; Polyline - points and arcs, pen, line type, room separator; Spline - pen, line type, room separator; Hatch - outline, holes, contour pen, fill pen and background pen or colors, fill or building material, area display, room special, fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library part, pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting Archicad kept unchanged is named in a failed execution result too.
 
 Group: Element Commands. Added in Tapir 1.0.7. Docs: https://archicad-api.com/archicad-addon/#SetDetailsOfElements
 
@@ -381,7 +378,7 @@ Parameters:
 
 Returns:
 
-- `categoryValuesOfDefaults` (array of object or ErrorItem, required): The category values of the tool defaults of each element type, in the order of the input. A category Archicad cannot read for the type is left out of its list; an invalid element type, or one with none of the requested categories, is represented by an error object.
+- `categoryValuesOfDefaults` (array of DefaultCategoryValues or ErrorItem, required): The category values of the tool defaults of each element type, in the order of the input. A category Archicad cannot read for the type is left out of its list; an invalid element type, or one with none of the requested categories, is represented by an error object.
 
 Grasshopper: `GetCategoryValuesOfDefaultsComponent`
 
@@ -396,9 +393,7 @@ Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/ar
 Parameters:
 
 - `elementTypes` (array of ElementType, required): The element types whose tool defaults (the settings new elements get) are set.
-- `categoryValues` (array of object, required): The category values to set for every element type: one category per item.
-  - `type` (ElementCategoryType, required)
-  - `categoryValueId` (ElementCategoryValueId, required): A value of the category given by type, as GetElementCategories lists them.
+- `categoryValues` (array of DefaultCategoryValueData, required): The category values to set for every element type: one category per item.
 - `dryRun` (DryRun)
 
 Returns:
@@ -500,6 +495,22 @@ Grasshopper: `GetSnapPointsOfElementsComponent`
 
 Example: [archicad-addon/Examples/Element/GetSnapPointsOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetSnapPointsOfElements.py): Reads the snap points (hotspots) of a wall with GetSnapPointsOfElements. Needs at least one Wall.
 
+### GetPolygonVertexIdsOfElements
+
+Gets the polygon vertices of the given elements that have a polygon with vertex IDs (Slabs, Zones, Roofs, Meshes, Fills and others): for each point of the outline and of each hole, in the order GetDetailsOfElements returns them, its coordinate, its index in the element's polygon (inIndex), the vertex ID Archicad stores for it and the edge ID of the edge that starts at it. These are the inIndex and nodeId a witness point of CreateAssociativeDimensions needs to attach to a vertex (vertexId) or an edge (edgeId) of the polygon; the IDs are kept when vertices are inserted or deleted, so they cannot be worked out from the order of the points. The output is aligned with the input array of elements.
+
+Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#GetPolygonVertexIdsOfElements
+
+Parameters:
+
+- `elements` (Elements, required)
+
+Returns:
+
+- `polygonVertexIdsOfElements` (array of object or ErrorItem, required): The polygon vertices of each element, aligned with the input array of elements, or an error for an element without a polygon that has vertex IDs.
+
+Example: [archicad-addon/Examples/Element/GetPolygonVertexIdsOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetPolygonVertexIdsOfElements.py): Reads the polygon vertex IDs of a slab with GetPolygonVertexIdsOfElements and dimensions its first edge. The inIndex and vertexId of each point are what a witness point of CreateAssociativeDimensions needs (as inIndex and nodeId) to attach to a vertex of the slab; for a point on the edge that starts at the point (line true) give its edgeId as nodeId instead. Needs at least one Slab.
+
 ### ConvertRevealOffsets
 
 Converts the reveal depth offset of windows and doors placed in walls between the two references Archicad uses: measured from the core skin of a composite wall, or from the wall side. Give exactly one of coreOffset or sideOffset per opening; both values are returned. For walls with a basic structure the two values are equal. The output is aligned with the input array of openings. Available from Archicad 27.
@@ -548,10 +559,7 @@ Parameters:
 
 Returns:
 
-- `connections` (array of object, required): The connected pairs of the given elements. Each pair appears once.
-  - `elementId1` (ElementId, required)
-  - `elementId2` (ElementId, required)
-  - `polygons` (array of object, required): The polygons of the surface where the two elements touch, in world coordinates. The last point of a polygon repeats its first.
+- `connections` (array of ElementConnection, required): The connected pairs of the given elements. Each pair appears once.
 - `executionResults` (ExecutionResults, required): Aligned with the input array of elements: whether the element was found and taken into the search.
 
 Grasshopper: `GetElementConnectionsComponent`
@@ -570,7 +578,7 @@ Parameters:
 
 Returns:
 
-- `bodyMaterials` (array of object or ErrorItem, required): The bodies of each element, aligned with the input, or an error.
+- `bodyMaterials` (array of ElementBodyMaterials or ErrorItem, required): The bodies of each element, aligned with the input, or an error.
 
 Grasshopper: `GetBodyMaterialsOfElementsComponent`
 
@@ -585,15 +593,11 @@ Group: Element Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/ar
 Parameters:
 
 - `elements` (Elements, required)
-- `cutPlane` (object, required): The cutting plane. axisX, axisY and axisZ should be unit vectors perpendicular to each other; axisZ is the normal of the plane.
-  - `basePoint` (Coordinate3D, required): A point of the plane, the origin of the returned 2D coordinates.
-  - `axisX` (Coordinate3D, required): The direction of the x axis of the returned 2D coordinates.
-  - `axisY` (Coordinate3D, required): The direction of the y axis of the returned 2D coordinates.
-  - `axisZ` (Coordinate3D, required): The normal of the plane.
+- `cutPlane` (ElementCutPlane, required)
 
 Returns:
 
-- `cutPolygons` (array of object or ErrorItem, required): The cut of each body of each element, aligned with the input, or an error.
+- `cutPolygons` (array of ElementCutPolygons or ErrorItem, required): The cut of each body of each element, aligned with the input, or an error.
 
 Grasshopper: `GetCutPolygonsOfElementsComponent`
 
@@ -648,7 +652,7 @@ Group: Element Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/ar
 Parameters:
 
 - `elements` (Elements, required)
-- `structureDisplay` (string ("EntireStructure", "CoreOnly", "WithoutFinishes", "StructureOnly"), required): The Partial Structure Display mode to check the elements in. The current window is not changed.
+- `structureDisplay` (PartialStructureDisplay, required): The Partial Structure Display mode to check the elements in. The current window is not changed.
 
 Returns:
 
@@ -763,7 +767,7 @@ Parameters:
 
 Returns:
 
-- `surfaceTypes` (array of object or ErrorItem, required): The polygons of the 3D model of each element with their surface types, aligned with the input, or an error.
+- `surfaceTypes` (array of ElementSurfaceTypes or ErrorItem, required): The polygons of the 3D model of each element with their surface types, aligned with the input, or an error.
 
 Grasshopper: `GetSurfaceTypesOfElementsComponent`
 
@@ -907,7 +911,7 @@ Example: [archicad-addon/Examples/Element/GetHierarchicalElementOwners.py](https
 
 ### GetElementFieldDefinitions
 
-Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.
+Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.
 
 Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#GetElementFieldDefinitions
 
@@ -918,13 +922,7 @@ Parameters:
 Returns:
 
 - `structName` (string, required): The C++ struct of the element type in the Archicad API, e.g. API_AngleDimensionType.
-- `fields` (array of object, required): Every field GetElementFields reads and SetElementFields writes for this element type.
-  - `path` (string, required): The field's path in the struct, as in C++: e.g. note.noteFont, u.planeRoof.angle or defHandrailEnd[0].x.
-  - `type` (string ("number", "boolean", "integer", "string", "object"), required): The JSON type of the field's value: object for an OverriddenPen or OverriddenAttribute (see ElementFieldOptionalValue).
-  - `kind` (string ("Real", "Bool", "SignedInt", "UnsignedInt", "CString", "UString", "AttributeIndex", "Guid", "OverriddenPen", "OverriddenAttribute", "UniStringPointer"), required): The C++ kind of the field: an enum is a SignedInt, an AttributeIndex is the index of an attribute (pen tables excepted, pens are plain integers). OverriddenPen and OverriddenAttribute are the optional pens and attributes of the API (API_OverriddenPen, API_OverriddenAttribute, e.g. cutFillPen and refMat of a wall), read and written as an object with hasValue and value. A UniStringPointer is a GS::UniString* through which Archicad passes a text (e.g. note.contentUStr, the text of a dimension note): it is read and written as a string, the commands pointing it to a string of their own.
-  - `size` (integer, required): The size of the field in bytes (for a string, the room in bytes including the closing zero; for a UniStringPointer, the size of the pointer).
-  - `readOnly` (boolean, required): True for the owners and counts that Archicad computes, and for the fields that choose the shape of an element (a roof's roofClass, a shell's shellClass, a label's labelClass, a stair structure's structType, also in the default structures of a stair such as structure[0][0].structType, a wall's type: changing one without the data of the other shape made Archicad 29 quit): SetElementFields refuses them.
-  - `variant` (string): For a field in a union, the member it is in, e.g. u.revolvedShell, u.planeRoof or structure[0][1].data.monolith. Only the member the element uses holds values (a roof's roofClass, a shell's shellClass, a label's labelClass, a stair structure's structType, the structType of that default structure of a stair): GetElementFields leaves the others out and SetElementFields refuses them.
+- `fields` (array of ElementFieldDefinition, required): Every field GetElementFields reads and SetElementFields writes for this element type.
 
 Example: [archicad-addon/Examples/Element/GetElementFieldDefinitions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementFieldDefinitions.py): Lists the fields GetElementFields and SetElementFields know for angle dimensions, with their types. Needs nothing in the project.
 
@@ -941,21 +939,19 @@ Parameters:
 
 Returns:
 
-- `elementFields` (array of object or ErrorItem, required): The fields of each element, aligned with the input.
+- `elementFields` (array of ElementFieldValues or ErrorItem, required): The fields of each element, aligned with the input.
 
 Example: [archicad-addon/Examples/Element/GetElementFields.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementFields.py): Reads the text settings of the first angle dimension with GetElementFields. Needs at least one Angle Dimension.
 
 ### SetElementFields
 
-Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept.
+Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment.
 
 Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#SetElementFields
 
 Parameters:
 
-- `elementsWithFields` (array of object, required): The elements to change and the fields to write to each.
-  - `elementId` (ElementId, required)
-  - `fields` (object, required): The new value of each field, by its path (see GetElementFieldDefinitions), e.g. {"note.noteFont": 3, "note.frame": true, "note.contentUStr": "A"}, or {"refMat": {"hasValue": true, "value": 12}} for a wall. Only these fields change: they are written with ACAPI_Element_Change and a mask of exactly their bytes, then read back.
+- `elementsWithFields` (array of ElementFieldsUpdate, required): The elements to change and the fields to write to each.
 - `dryRun` (DryRun)
 
 Returns:
@@ -978,7 +974,7 @@ Parameters:
 
 Returns:
 
-- `fieldsOfElementDefaults` (array of object or ErrorItem, required): The fields of the tool defaults of each element type, in the input order, or an error when the type has no fields in the table or no tool defaults.
+- `fieldsOfElementDefaults` (array of ToolDefaultFieldValues or ErrorItem, required): The fields of the tool defaults of each element type, in the input order, or an error when the type has no fields in the table or no tool defaults.
 
 Example: [archicad-addon/Examples/Element/GetFieldsOfElementDefaults.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetFieldsOfElementDefaults.py): Reads the thickness, height and pen of the Wall and Slab tool defaults with GetFieldsOfElementDefaults.
 
@@ -990,9 +986,7 @@ Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `fieldsOfElementDefaults` (array of object, required): The element types whose tool defaults change and the fields to write to each.
-  - `elementType` (ElementType, required)
-  - `fields` (object, required): The new value of each field, by its path (see GetElementFieldDefinitions), e.g. {"thickness": 0.25, "height": 2.7, "cutFillPen": {"hasValue": true, "value": 5}}. Only these fields change: they are written with ACAPI_Element_ChangeDefaults and a mask of exactly their bytes, then read back.
+- `fieldsOfElementDefaults` (array of ToolDefaultFieldsUpdate, required): The element types whose tool defaults change and the fields to write to each.
 - `dryRun` (DryRun)
 
 Returns:
@@ -1293,7 +1287,7 @@ Group: Element Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `elements` (array of object or object, required): A list of elements, or of element types to read the links of the element defaults of that type.
+- `elements` (array of ElementIdArrayItem or PropertyObjectToolDefault, required): A list of elements, or of element types to read the links of the element defaults of that type.
 
 Returns:
 
@@ -1311,7 +1305,7 @@ Group: Element Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `elementsWithLinkedPropertyObjects` (array of object or object, required): The property object links to set, each for an element or for the element defaults of an element type. A link that is not given stays unchanged.
+- `elementsWithLinkedPropertyObjects` (array of LinkedPropertyObjectsByElement or LinkedPropertyObjectsByToolDefault, required): The property object links to set, each for an element or for the element defaults of an element type. A link that is not given stays unchanged.
 
 Returns:
 
@@ -1382,10 +1376,7 @@ Parameters:
 
 - `elementsGroup1` (Elements, required)
 - `elementsGroup2` (Elements, required)
-- `settings` (object)
-  - `volumeTolerance` (number, required): Intersection body volume greater then this value will be considered as a collision. Default value is 0.001.
-  - `performSurfaceCheck` (boolean, required): Enables surface collision check. If disabled the surfaceTolerance value will be ignored. By default it's false.
-  - `surfaceTolerance` (number, required): Intersection body surface area greater then this value will be considered as a collision. Default value is 0.001.
+- `settings` (CollisionCheckSettings)
 
 Returns:
 
@@ -1493,7 +1484,7 @@ Parameters:
 
 Returns:
 
-- `results` (array of object or object or ErrorItem, required): One item per given element, in the same order.
+- `results` (array of SplitElementParts or ElementNotSplit or ErrorItem, required): One item per given element, in the same order.
 
 Grasshopper: `SplitElementsComponent`
 
@@ -1829,7 +1820,7 @@ Parameters:
 
 Returns:
 
-- `urlReferences` (array of object or ErrorItem, required): The web link of each given element, or an error. An element without a link gets the error APIERR_NOUSERDATA.
+- `urlReferences` (array of ElementURLReference or ErrorItem, required): The web link of each given element, or an error. An element without a link gets the error APIERR_NOUSERDATA.
 
 Grasshopper: `GetURLReferencesOfElementsComponent`
 
@@ -1837,16 +1828,13 @@ Example: [archicad-addon/Examples/Element/GetURLReferencesOfElements.py](https:/
 
 ### SetURLReferencesOfElements
 
-Sets the web link (URL reference) of the given elements: a URL with a description, shown in Archicad in the element's settings under Element Information > Link. Fails with APIERR_MOREUSER for an element that already holds a link.
+Sets the web link (URL reference) of the given elements: a URL with a description, shown in Archicad in the element's settings under Element Information > Link. Without a description the URL is used as the description. Fails with APIERR_MOREUSER for an element that already holds a link.
 
 Group: Element Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#SetURLReferencesOfElements
 
 Parameters:
 
-- `elementsWithURLReferences` (array of object, required): The elements and the web link to set on each.
-  - `elementId` (ElementId, required)
-  - `url` (string, required): The URL of the link, e.g. https://www.graphisoft.com. At most 511 bytes in UTF-8.
-  - `description` (string): The description of the link, e.g. GRAPHISOFT Home Page. At most 255 bytes in UTF-8. Empty when omitted.
+- `elementsWithURLReferences` (array of ElementURLReferenceUpdate, required): The elements and the web link to set on each.
 
 Returns:
 
@@ -1864,11 +1852,7 @@ Group: Element Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `elementsWithLibraryPart` (array of object, required): The elements with the library part to change them to. Components of stairs and railings are not supported, even when they are reported as Objects.
-  - `elementId` (ElementId, required)
-  - `libraryPart` (object or object or object, required): The new library part, given by one of name, index or guid. It has to be a placeable library part of the element's type in the loaded libraries; a wall end (a Window whose library part is a Wall End part) only takes another Wall End part.
-  - `keepParameters` (boolean): Copies the values of the element's GDL parameters to the parameters of the new library part that have the same name, type and array dimensions; the other parameters get the new part's defaults. Default: true.
-  - `keepSize` (boolean): Keeps the size (A and B) of the element; when false, the element gets the new part's default size. Default: true.
+- `elementsWithLibraryPart` (array of ElementLibraryPartChange, required): The elements with the library part to change them to. Components of stairs and railings are not supported, even when they are reported as Objects.
 
 Returns:
 
@@ -1877,6 +1861,46 @@ Returns:
 Grasshopper: `ChangeLibraryPartOfElementsComponent`
 
 Example: [archicad-addon/Examples/Element/ChangeLibraryPartOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ChangeLibraryPartOfElements.py): Sets the first object to the library part it already uses with ChangeLibraryPartOfElements. Needs at least one Object. Giving the part it already has leaves the project unchanged; give the name of another library part (see GetAvailableLibraryParts) to replace it.
+
+### GetZoneStampOfDefaults
+
+Returns the zone stamp of the Zone tool defaults, which every new Zone starts from: its library part index, name and main guid, and whether it is missing from the loaded libraries, together with the Zone Category of the defaults and that category's own zone stamp. A project from a template of an older Archicad can carry a default zone stamp that is not loaded; Archicad then refuses every CreateZones call, which SetZoneStampOfDefaults fixes.
+
+Group: Element Commands. Added in Tapir 2.0.2. Docs: https://archicad-api.com/archicad-addon/#GetZoneStampOfDefaults
+
+Parameters: none.
+
+Returns:
+
+- `stamp` (ZoneStampOfDefaults, required): The zone stamp of the Zone tool defaults.
+- `category` (object): The Zone Category of the Zone tool defaults. Absent when the defaults refer to no existing Zone Category.
+  - `categoryAttributeId` (AttributeId, required)
+  - `name` (string, required): The name of the Zone Category.
+  - `categoryCode` (string, required): The code of the Zone Category.
+  - `stampName` (string, required): The name of the zone stamp of the Zone Category.
+  - `stampMainGuid` (string, required): The main guid of the zone stamp of the Zone Category.
+  - `stampIndex` (integer): The index of the Zone Category's zone stamp in the loaded libraries. Absent when it is not loaded; then useStampOfCategory of SetZoneStampOfDefaults cannot be used with this category.
+
+Example: [archicad-addon/Examples/Element/GetZoneStampOfDefaults.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetZoneStampOfDefaults.py): Prints the zone stamp of the Zone tool defaults with GetZoneStampOfDefaults. Shows whether the default zone stamp is missing from the loaded libraries (then CreateZones fails), and the Zone Category of the defaults with its own zone stamp.
+
+### SetZoneStampOfDefaults
+
+Changes the zone stamp and/or the Zone Category of the Zone tool defaults. The zone stamp is given by name, index or guid (libraryPart), or taken from the Zone Category (useStampOfCategory); the defaults get the new stamp's own parameters. Returns the zone stamp read back. Use it when CreateZones fails because the default zone stamp is missing (see GetZoneStampOfDefaults); like a change in the Zone Settings dialog, it is saved with the project.
+
+Group: Element Commands. Added in Tapir 2.0.2. Docs: https://archicad-api.com/archicad-addon/#SetZoneStampOfDefaults
+
+Parameters:
+
+- `libraryPart` (LibraryPartNameIndexOrGuid): The new zone stamp of the Zone tool defaults, given by one of name, index or guid. It has to be a zone stamp library part in the loaded libraries. Do not combine with useStampOfCategory.
+- `useStampOfCategory` (boolean): When true, the Zone tool defaults get the zone stamp of their Zone Category (the one given in categoryAttributeId, else the current one), as Archicad does when a category is picked in the Zone Settings. Fails when that stamp is not in the loaded libraries. Do not combine with libraryPart.
+- `categoryAttributeId` (AttributeId): The new Zone Category of the Zone tool defaults. Without libraryPart or useStampOfCategory the zone stamp is kept.
+
+Returns:
+
+- `executionResult` (ExecutionResult, required)
+- `stamp` (ZoneStampOfDefaults): The zone stamp of the Zone tool defaults, read back after the change. Present when the change succeeded.
+
+Example: [archicad-addon/Examples/Element/SetZoneStampOfDefaults.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetZoneStampOfDefaults.py): Gives the Zone tool defaults the zone stamp of their Zone Category with SetZoneStampOfDefaults. Use it when GetZoneStampOfDefaults reports the default zone stamp as missing and CreateZones fails. Give libraryPart (name, index or guid) instead of useStampOfCategory to choose another loaded stamp.
 
 ### GetCalculatedParametersOfCurtainWallSubElements
 
@@ -1908,7 +1932,7 @@ Parameters:
 
 Returns:
 
-- `hotspotsOfElements` (array of object or ErrorItem, required): The hotspots of the given library part instances, in the order of the input.
+- `hotspotsOfElements` (array of ElementHotspots or ErrorItem, required): The hotspots of the given library part instances, in the order of the input.
 
 Grasshopper: `GetHotspotsOfElementsComponent`
 
@@ -2024,7 +2048,7 @@ Parameters:
   - `topOffset` (number): Only has an effect when relativeTopStory is non-zero.
   - `relativeTopStory` (number): Non-zero links the wall's top to another story instead of an explicit height - do not set together with 'height' for the same wall: whichever is applied last wins, and Archicad recomputes the actual height from the story elevations once relativeTopStory is non-zero.
   - `zoneRel` (WallZoneRelation)
-  - `visibility` (StoryVisibility): Confirmed live on Archicad 29 (#852): a wall there knows only 'Home story only' and 'All relevant stories' (Wall Settings offers no Custom option), and Archicad silently drops every other combination written here although the command reports success - showAllAbove, showAllBelow, showRelAbove and showRelBelow (any value, 0 included) and showOnHome true -> false all read back unchanged. 'All relevant stories' is isAutoOnStoryVisibility true. 'Home story only' takes two calls: first isAutoOnStoryVisibility true (Archicad resets the custom fields to 0), then isAutoOnStoryVisibility false with visibility { showOnHome: true }. Archicad 30 adds a Custom option for walls; whether the other fields become writable there is untested.
+  - `visibility` (StoryVisibility): The stories the wall is shown on. Archicad 29 keeps any combination written here (showRelAbove and showRelBelow 1 read back), although its Wall Settings offer only 'Home story only' and 'All relevant stories', with no Custom option to show the others (#852). 'All relevant stories' is isAutoOnStoryVisibility true.
   - `isAutoOnStoryVisibility` (boolean): When true (the default on a new wall), Archicad recomputes 'visibility' automatically from the wall's vertical extent and ignores any value set for it. Setting 'visibility' without also setting this field turns it off automatically. See the note on 'visibility' for which combinations a wall accepts.
   - `referenceMaterial` (OverriddenMaterial)
   - `oppositeMaterial` (OverriddenMaterial)
@@ -2062,7 +2086,7 @@ Example: [archicad-addon/Examples/Element/CreateWalls.py](https://github.com/ENZ
 
 ### CreateBeams
 
-Creates Beam elements based on the given parameters. Takes the same cut fill pens, cover fill and holes as ModifyBeams, besides the position, shape, slant and cross section; settings not given come from the Beam tool defaults or the favorite. Both commands take the same segments array, which sets the cross section, taper and length of single segments. Not written by either command: the surfaces of the beam segments, and the cut fill pens before Archicad 27.
+Creates Beam elements based on the given parameters. Takes the same cut fill pens, cover fill and holes as ModifyBeams, besides the position, shape, slant and cross section; settings not given come from the Beam tool defaults or the favorite. Both commands take the same segments array, which sets the cross section, taper, length and surfaces of single segments. Not written by either command: the cut fill pens before Archicad 27.
 
 Group: Element Commands. Added in Tapir 1.4.0. Docs: https://archicad-api.com/archicad-addon/#CreateBeams
 
@@ -2090,7 +2114,7 @@ Parameters:
   - `buildingMaterialId` (AttributeId): Cross section building material (round or rectangular, per circleBased). Applied to all segments.
   - `profileId` (AttributeId): Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments.
   - `segmentCount` (integer): Optional number of segments of the new beam, e.g. one per beam when beams with different cross sections are merged into one (segments then gives each its cross section and length). Added segments copy the last segment of the Beam tool defaults or the favorite, with a Basic structure; the joints between segments are vertical cuts. When the number changes, every segment gets the same proportional length unless segments sets its length. The beam is read back, and when Archicad did not keep the number it is deleted again and the item fails. Not taken by ModifyBeams: an existing beam keeps its number of segments.
-  - `segments` (array of BeamSegmentModification): Optional changes to single segments of the new beam, which has the segments of the Beam tool defaults or the favorite, or segmentCount segments: their cross section, taper and length. Applied after segmentCount and the cross section given for all segments, so a segment given here keeps its own values. A segmentIndex the beam does not have is an error and the beam is not created.
+  - `segments` (array of BeamSegmentModification): Optional changes to single segments of the new beam, which has the segments of the Beam tool defaults or the favorite, or segmentCount segments: their cross section, taper, length and surfaces. Applied after segmentCount and the cross section given for all segments, so a segment given here keeps its own values. A segmentIndex the beam does not have is an error and the beam is not created.
   - `holes` (array of BeamHoleModification): Optional holes of the new beam, in the shape ModifyBeams takes and GetDetailsOfElements returns them (centerX along the beam from begCoordinate). They are written right after the beam is created; a hole Archicad refuses fails the item and the beam is not created. When omitted, no holes are written.
   - `cutFillPen` (OverriddenPen): Overrides the pen of the cut fill. Written from Archicad 27.
   - `cutFillBackgroundPen` (OverriddenPen): Overrides the background pen of the cut fill. Written from Archicad 27.
@@ -2106,7 +2130,7 @@ Example: [archicad-addon/Examples/Element/CreateBeams.py](https://github.com/ENZ
 
 ### CreateStairs
 
-Creates Stair elements based on the given baseline and parameters, optionally with the segment type of each baseline edge and the turn at each baseline point (landings and winders), and with curved baseline edges (baseLineArcs) for curved and spiral stairs. Accepts the same settings as ModifyStairs: the step values with their locks, the top link (relativeTopStory, topOffset), the Rules and Standards, the headroom, the finish and structure visibility, the extra treads, the walking line, the numbering, the walking direction, and the tread, riser and structure settings of the flights and the landings (with the monolith data of a Monolith structure and the stringer data of a Side one), and the floor plan and reflected ceiling plan display (shown stories and components, the symbol on each story, the break line and the line type, pen and fill overrides), and the line types, pens and fills of the structure symbols (structureSymbols, monolithStructureSymbols) with their visibility on the stories (structureVisibilityOnStories); settings not given come from the Stair tool defaults or the favorite. Archicad lays out the boundaries and the walking lines from the baseline and the flight width, and the API cannot write them: an item that gives one is refused with an error that says so.
+Creates Stair elements based on the given baseline and parameters, optionally with the segment type of each baseline edge and the turn at each baseline point (landings and winders), and with curved baseline edges (baseLineArcs) for curved and spiral stairs. Accepts the same settings as ModifyStairs: the step values with their locks, the top link (relativeTopStory, topOffset), the Rules and Standards, the headroom, the finish and structure visibility, the extra treads, the walking line, the numbering, the walking direction, and the tread, riser and structure settings of the flights and the landings (with the monolith data of a Monolith structure and the stringer data of a Side one), and the floor plan and reflected ceiling plan display (shown stories and components, the symbol on each story, the break line and the line type, pen and fill overrides), and the line types, pens and fills of the structure symbols (structureSymbols, monolithStructureSymbols) with their visibility on the stories (structureVisibilityOnStories); settings not given come from the Stair tool defaults or the favorite. A given walking direction or walking line is read back: a stair Archicad did not keep it on is deleted again and its item fails with what Archicad made of it. Archicad lays out the boundaries and the walking lines from the baseline and the flight width, and the API cannot write them: an item that gives one is refused with an error that says so.
 
 Group: Element Commands. Added in Tapir 1.5.0. Docs: https://archicad-api.com/archicad-addon/#CreateStairs
 
@@ -2115,6 +2139,7 @@ Parameters:
 - `stairsData` (array of object, required): Array of data to create Stair elements.
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
+  - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
   - `baseLinePoints` (array of Coordinate2D, required): 2D coordinates of the stair baseline polyline. Whether the baseline runs along the left edge, the right edge or the center of the flight is the Stair tool's baseline position, taken from baselinePosition, or else from the tool defaults or favoriteName: with the baseline on the left edge, the flight lies to the right of it, looking from the first point to the last. The first point is kept; the length of the flight comes from the riser count and going, so the flight does not necessarily end at the last point given. Minimum 2 points for a straight stair, 3+ for L-shaped or U-shaped stairs.
   - `baselinePosition` (string ("Left", "Right", "Center")): Optional. Where the baseline runs on the flight, looking from the first point to the last. Left: along the left edge, the flight lies to the right of the baseline. Right: along the right edge, the flight lies to the left of it. Center: along the middle of the flight. Without it the baseline position of the Stair tool defaults (or of favoriteName) is used.
   - `baselineOffset` (number): Optional. The offset of the baseline from the flight edge that baselinePosition names (Left or Right); not used with Center. Without it the offset of the Stair tool defaults (or of favoriteName) is kept.
@@ -2126,7 +2151,7 @@ Parameters:
   - `riserHeight` (number): Height of each riser. Advisory: Archicad computes the step layout from totalHeight and the stair rules, so the created stair may not use this riser height.
   - `treadDepth` (number): Depth (going) of each tread. Pinned as a fixed going in the stair rules, so the run length follows from the number of treads; the standard's combined riser/going rules (2R+G, R+G, R/G) are not applied to this stair.
   - `baseLineEdges` (array of StairBaseLineEdge): Optional. The segment type of each baseline edge, one item per edge (baseLinePoints.length - 1 items; edge i runs from point i to point i + 1). A U-shaped stair with a half landing is Flight, Landing, Flight with landing turns at both inner points. When neither baseLineEdges nor baseLineVertices is given, Archicad decides the segments and turns itself; when only baseLineVertices is given, every edge is a flight. Combinations Archicad cannot build fail like any other invalid stair.
-  - `baseLineVertices` (array of StairBaseLineVertex): Optional. The turn at each baseline point, one item per point (baseLinePoints.length items). When neither baseLineEdges nor baseLineVertices is given, Archicad decides the segments and turns itself; when only baseLineEdges is given, the first and last points get no turn and every other point a landing turn. Winders use Archicad's default winder settings.
+  - `baseLineVertices` (array of StairBaseLineVertex): Optional. The turn at each baseline point, one item per point (baseLinePoints.length items). When neither baseLineEdges nor baseLineVertices is given, Archicad decides the segments and turns itself; when only baseLineEdges is given, the first and last points get no turn and every other point a landing turn. Each turn takes its own winder settings (winder step numbers, number of winders, winder type, riser offsets, divided landing division); the ones left out get the values Archicad derives itself, and GetDetailsOfElements reads back what the stair uses.
   - `baseLineArcs` (array of PolyArc): Optional. The curved edges of the baseline, for a curved or spiral stair, in the format GetDetailsOfElements returns them: begIndex and endIndex are 0-based indices of baseLinePoints, and an arc bends one edge, so endIndex = begIndex + 1. arcAngle is the angle of the arc in radians, not 0 and less than a full turn; it is positive if the arc is on the right-hand side of the straight edge. At most one arc per edge; the edges without an arc are straight.
   - `relativeTopStory` (integer): Links the top of the stair to a story, relative to its home story (1 is the story above); 0 unlinks it. With a top link Archicad computes totalHeight from the story levels and topOffset, so a totalHeight given in the same call is not kept. Archicad does not return the link when the stair is read, so GetDetailsOfElements does not report it; read the resulting totalHeight back instead.
   - `topOffset` (number): The offset of the top of the stair from the level of the linked top story (for example -0.15 for 15 cm below it). Only used when the stair's top is linked (relativeTopStory not 0).
@@ -2137,11 +2162,11 @@ Parameters:
   - `finishVisible` (boolean): Whether the tread and riser finishes of the stair are shown; false models only the structure (e.g. a monolith). The treads and risers of each part can also be switched on and off with treads and risers.
   - `extraTopTread` (boolean): Whether the stair has an extra tread at its top.
   - `extraBottomTread` (boolean): Whether the stair has an extra tread at its bottom.
-  - `walkingLinePosition` (string ("Left", "Right", "Center", "Auto")): Where the walking line runs on the flight: offset from the left or the right side (walkingLineOffset), centered, or placed by Archicad (Auto).
-  - `walkingLineOffset` (number): The offset of the walking line from the side walkingLinePosition names (Left or Right); not used with Center and Auto.
+  - `walkingLinePosition` (string ("Left", "Right", "Center", "Auto")): Where the walking line runs on the flight: offset from the left or the right side (walkingLineOffset), centered, or placed by Archicad (Auto). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair).
+  - `walkingLineOffset` (number): The offset of the walking line from the side walkingLinePosition names (Left or Right); not used with Center and Auto. While the stair's walking line is Left or Right, CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair).
   - `walkingLineSymbolPosition` (string ("Auto", "Center", "Custom")): Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos): by Archicad (Auto), centered, or where it was placed by hand (Custom).
   - `numberingType` (string ("Treads", "Risers")): Whether the steps are numbered on their treads or on their risers.
-  - `inputDirection` (string ("Upward", "Inverse")): The walking direction along the baseline: upward from its first point, or inverse (downward).
+  - `inputDirection` (string ("Upward", "Inverse")): The walking direction along the baseline: upward from its first point, or inverse (downward). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair).
   - `uniformFinish` (boolean): Whether the flights and the landings share one finish setting.
   - `uniformMonolithAttributes` (boolean): Whether the monolithic structures of the flights and the landings share one set of attributes.
   - `uniformDrainings` (boolean): Whether the flights and the landings share one draining setting.
@@ -2261,8 +2286,8 @@ Parameters:
   - `lineTypeId` (AttributeId): Line type of the opening's floor plan symbol; used unless useObjectLineTypes is true.
   - `cutLineTypeId` (AttributeId): Line type of the cut lines of the opening.
   - `sectionFillId` (AttributeId): Fill of the section of the opening; used unless useObjectSectionAttributes is true.
-  - `sectionFillPen` (integer)
-  - `sectionFillBackgroundPen` (integer)
+  - `sectionFillPen` (integer): Foreground pen of the fill of the section of the opening.
+  - `sectionFillBackgroundPen` (integer): Background pen of the fill of the section of the opening; 0 makes the background transparent and -1 gives it the window background color.
   - `sectionContourPen` (integer)
   - `aboveViewLinePen` (integer): Pen of the overhead lines ("Overhead Line Pens").
   - `aboveViewLineTypeId` (AttributeId): Line type of the overhead lines ("Overhead Lines").
@@ -2316,8 +2341,8 @@ Parameters:
   - `lineTypeId` (AttributeId): Line type of the opening's floor plan symbol; used unless useObjectLineTypes is true.
   - `cutLineTypeId` (AttributeId): Line type of the cut lines of the opening.
   - `sectionFillId` (AttributeId): Fill of the section of the opening; used unless useObjectSectionAttributes is true.
-  - `sectionFillPen` (integer)
-  - `sectionFillBackgroundPen` (integer)
+  - `sectionFillPen` (integer): Foreground pen of the fill of the section of the opening.
+  - `sectionFillBackgroundPen` (integer): Background pen of the fill of the section of the opening; 0 makes the background transparent and -1 gives it the window background color.
   - `sectionContourPen` (integer)
   - `aboveViewLinePen` (integer): Pen of the overhead lines ("Overhead Line Pens").
   - `aboveViewLineTypeId` (AttributeId): Line type of the overhead lines ("Overhead Lines").
@@ -2412,8 +2437,8 @@ Returns:
   - `useCoverFills` (boolean)
   - `coverFillsUseFillsOfCutElements` (boolean): Whether the cover fills are the fills of the cut elements instead of coverFillId.
   - `coverFillId` (AttributeId): The fill of the cover fills.
-  - `coverFillPen` (integer)
-  - `coverFillBackgroundPen` (integer)
+  - `coverFillPen` (integer): Foreground pen of the cover fills.
+  - `coverFillBackgroundPen` (integer): Background pen of the cover fills; 0 makes the background transparent and -1 gives it the window background color.
   - `coverFillOrientation` (HatchOrientationType)
   - `coverFillTransformation` (CoverFillTransformation): The orientation and distortion of the cover fill. Left out when Archicad gives none.
   - `cutSymbolLibPartId` (Guid): The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol.
@@ -2466,8 +2491,8 @@ Parameters:
   - `useCoverFills` (boolean)
   - `coverFillsUseFillsOfCutElements` (boolean): Whether the cover fills are the fills of the cut elements instead of coverFillId.
   - `coverFillId` (AttributeId): The fill of the cover fills.
-  - `coverFillPen` (integer)
-  - `coverFillBackgroundPen` (integer)
+  - `coverFillPen` (integer): Foreground pen of the cover fills.
+  - `coverFillBackgroundPen` (integer): Background pen of the cover fills; 0 makes the background transparent and -1 gives it the window background color.
   - `coverFillOrientation` (HatchOrientationType)
   - `coverFillTransformation` (CoverFillTransformation): The orientation and distortion of the cover fill. Left out when Archicad gives none.
   - `cutSymbolLibPartId` (Guid): The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol.
@@ -2665,7 +2690,7 @@ Parameters:
   - `useCoverFillType` (boolean)
   - `outlineContourDisplay` (boolean)
   - `coverFillType` (AttributeId)
-  - `coverFillPen` (integer)
+  - `coverFillPen` (integer): Foreground pen of the cover fill.
   - `coverFillBGPen` (integer)
   - `use3DHatching` (boolean)
   - `coverFillOrientation` (CoverFillOrientation)
@@ -2694,8 +2719,8 @@ Parameters:
 - `roofsData` (array of object, required)
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the tool defaults.
-  - `level` (number, required)
-  - `floorIndex` (integer): Optional floor index. If omitted, derived from level.
+  - `level` (number, required): Absolute elevation (from the project zero) of the roof's pivot line (single-plane, see pivotLine) or pivot polygon (multi-plane), the same as ModifyRoofs' level: the value GetDetailsOfElements returns as zCoordinate, not its story-relative level (GetDetailsOfElements returns level = this value minus the elevation of the home story). For a single-plane roof the pivot line lies on the roof's underside: its bottom surface passes through the pivot line at this elevation and rises from it at angle, and its top surface is thickness / cos(angle) higher, measured vertically at the pivot line (for example level 1, thickness 0.3 and angle 15 degrees put the top at 1.3106 there). Unlike a slab, a roof has no reference plane setting (no Top, Core Top, Core Bottom or Bottom choice), so level means the same for a Composite roof: the pivot line on its underside, the composite's skins above it and its top surface the composite's total thickness / cos(angle) higher (measured on a Basic roof; not yet checked on a Composite one).
+  - `floorIndex` (integer): Optional home story of the roof. If omitted, it is derived from level: the highest story whose elevation is at or below it (the lowest story when it is below every story). Either way level stays an absolute elevation; the offset from the home story is worked out from it.
   - `thickness` (number): Only takes effect on a Basic (homogeneous) roof - a Composite roof takes its thickness from the composite attribute. Without structureType the new roof keeps the structure of the roof tool default (or the favorite), which may be a composite; send structureType 'Basic' for the thickness to apply.
   - `polygonCoordinates` (array of Coordinate2D, required)
   - `polygonArcs` (array of PolyArc)
@@ -2729,7 +2754,7 @@ Parameters:
 - `shellsData` (array of object, required): Array of data to create Shells.
   - `favoriteName` (string): Optional name of a Shell favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element. When omitted the element gets the next automatic ID of its tool.
-  - `shellClass` (string ("Extruded", "Revolved", "Ruled"), required): Extruded: 'profile' swept along 'extrusionVector'. Revolved: 'profile' turned around 'axis'. Ruled: a surface ruled between 'profile' and 'secondProfile'.
+  - `shellClass` (ShellClass, required): Extruded: 'profile' swept along 'extrusionVector'. Revolved: 'profile' turned around 'axis'. Ruled: a surface ruled between 'profile' and 'secondProfile'.
   - `floorIndex` (integer): Optional story index of the shell. Without it the shell is placed on the story of the Shell tool defaults.
   - `basePlane` (CoordinateSystem3D): Base plane of the shell, in project coordinates; the profiles, the extrusion, the axis and the contour and hole polygons are given in it. The project axes by default, except for a Revolved shell, whose default base plane stands upright (its Y axis is the project Z axis), so the profile's x is the radius and its y the height.
   - `profile` (ShellProfile, required): The profile polyline. Extruded: in the plane across the extrusion, x horizontal and y up. Revolved: in the base plane's XY plane. Ruled: in the XY plane of 'profilePlane'.
@@ -2752,7 +2777,7 @@ Parameters:
   - `secondProfile` (ShellProfile): Ruled only, required: the second profile polyline, in the XY plane of 'secondProfilePlane'.
   - `profilePlane` (CoordinateSystem3D): Ruled only, required: the plane of 'profile', in base plane coordinates.
   - `secondProfilePlane` (CoordinateSystem3D): Ruled only, required: the plane of 'secondProfile', in base plane coordinates.
-  - `morphingRule` (string ("Paired", "Smooth")): Ruled only: how the two profiles are joined, segment by segment (Paired) or smoothly.
+  - `morphingRule` (ShellMorphingRule)
   - `contour` (ShellCutPolygon): Optional clipping contour: only the part of the shell inside this polygon, seen along the Z axis of its plane, is kept. Its 'depth' is ignored.
   - `holes` (array of ShellCutPolygon): Optional holes, each requiring 'depth' to extrude its cutting polygon along the Z axis of its plane.
   - `begShapeEdgeTrim` (ShellEdgeTrim): Optional trim of the profile's edges at the start of the shell (the start plane of an extrusion, the begin angle of a revolution, the first profile of a ruled shell). Perpendicular at pi/2 by default, as the Shell tool draws it, also when favoriteName is given.
@@ -2782,8 +2807,8 @@ Parameters:
   - `ownerId` (ElementId, required): The roof (single- or multi-plane) or shell the skylight is placed in.
   - `libraryPartName` (string): Optional localized name of a skylight library part to place instead of the tool default's.
   - `anchorPosition` (Coordinate2D, required): Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point; moving it onto another plane of a multi-plane roof has not been verified.
-  - `anchorPoint` (string ("BottomCenter", "BottomLeft", "BottomRight", "TopCenter", "TopLeft", "TopRight")): Which point of the skylight anchorPosition places (API_SkylightType::anchorPoint).
-  - `fixMode` (string ("Horizontal", "Vertical")): What the skylight keeps when the angle or the height of its owner changes (API_SkylightType::fixMode).
+  - `anchorPoint` (SkylightAnchorPoint)
+  - `fixMode` (SkylightFixMode)
   - `width` (number)
   - `height` (number)
   - `azimuthAngle` (number): Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle).
@@ -2794,8 +2819,8 @@ Parameters:
   - `lineTypeId` (AttributeId): Line type of the skylight's floor plan symbol; used unless useObjectLineTypes is true.
   - `cutLineTypeId` (AttributeId): Line type of the cut lines of the skylight.
   - `sectionFillId` (AttributeId): Fill of the section of the skylight; used unless useObjectSectionAttributes is true.
-  - `sectionFillPen` (integer)
-  - `sectionFillBackgroundPen` (integer)
+  - `sectionFillPen` (integer): Foreground pen of the fill of the section of the skylight.
+  - `sectionFillBackgroundPen` (integer): Background pen of the fill of the section of the skylight; 0 makes the background transparent and -1 gives it the window background color.
   - `sectionContourPen` (integer)
   - `aboveViewLinePen` (integer): Pen of the overhead lines.
   - `aboveViewLineTypeId` (AttributeId): Line type of the overhead lines.
@@ -2826,8 +2851,8 @@ Parameters:
 - `skylightsWithDetails` (array of object, required): The skylights to modify, each with the settings to change. The settings not given stay as they are.
   - `elementId` (ElementId, required)
   - `anchorPosition` (Coordinate2D): Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point; moving it onto another plane of a multi-plane roof has not been verified.
-  - `anchorPoint` (string ("BottomCenter", "BottomLeft", "BottomRight", "TopCenter", "TopLeft", "TopRight")): Which point of the skylight anchorPosition places (API_SkylightType::anchorPoint).
-  - `fixMode` (string ("Horizontal", "Vertical")): What the skylight keeps when the angle or the height of its owner changes (API_SkylightType::fixMode).
+  - `anchorPoint` (SkylightAnchorPoint)
+  - `fixMode` (SkylightFixMode)
   - `width` (number)
   - `height` (number)
   - `azimuthAngle` (number): Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle).
@@ -2838,8 +2863,8 @@ Parameters:
   - `lineTypeId` (AttributeId): Line type of the skylight's floor plan symbol; used unless useObjectLineTypes is true.
   - `cutLineTypeId` (AttributeId): Line type of the cut lines of the skylight.
   - `sectionFillId` (AttributeId): Fill of the section of the skylight; used unless useObjectSectionAttributes is true.
-  - `sectionFillPen` (integer)
-  - `sectionFillBackgroundPen` (integer)
+  - `sectionFillPen` (integer): Foreground pen of the fill of the section of the skylight.
+  - `sectionFillBackgroundPen` (integer): Background pen of the fill of the section of the skylight; 0 makes the background transparent and -1 gives it the window background color.
   - `sectionContourPen` (integer)
   - `aboveViewLinePen` (integer): Pen of the overhead lines.
   - `aboveViewLineTypeId` (AttributeId): Line type of the overhead lines.
@@ -2870,7 +2895,7 @@ Parameters:
 - `railingsData` (array of object, required): Array of data to create Railings.
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
-  - `templateElementId` (ElementId): Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite): its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, bottom offset, layer and home story. floorIndex, bottomOffset and height given here override them. The reference line of a railing cannot be changed through the Archicad API, so a railing is given a new reference line by creating it again with itself as templateElementId and deleting the old one.
+  - `templateElementId` (ElementId): Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite): its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, bottom offset, layer, home story and renovation status. floorIndex, bottomOffset and height given here override them. The reference line of a railing cannot be changed through the Archicad API, so a railing is given a new reference line by creating it again with itself as templateElementId and deleting the old one.
   - `coordinates` (array of Coordinate2D, required): The 2D coordinates of the reference line of the railing on the floor plan. Each pair of consecutive coordinates becomes one straight segment.
   - `floorIndex` (integer): Optional floor index (home story) of the railing. The story is made active in the floor plan while the railing is created and the previously active story is restored afterwards. When omitted, the current story.
   - `bottomOffset` (number): Optional base height of the railing relative to the floor level. When omitted, the value of the favorite (or of the Railing tool defaults) is kept.
@@ -2899,7 +2924,7 @@ Parameters:
   - `polylineCoordinates` (array of Coordinate3D, required): The nodes of the reference line of the railing. z is the elevation of the node relative to the floor level of the home story, so the railing can climb or descend along its segments.
   - `polylineArcs` (array of PolyArc): Optional arc segments of the reference line. begIndex and endIndex are indices into polylineCoordinates and must be consecutive (endIndex = begIndex + 1).
   - `height` (number): Optional height of the railing segments. When omitted, the segment height of the favorite (or of the Railing tool defaults) is kept.
-  - `templateElementId` (ElementId): Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite), as in CreateRailings: its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, layer and home story. floorIndex and height given here override them. With itself as template, a railing is given a new 3D reference line by creating it again and deleting the old one.
+  - `templateElementId` (ElementId): Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite), as in CreateRailings: its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, layer, home story and renovation status. floorIndex and height given here override them. With itself as template, a railing is given a new 3D reference line by creating it again and deleting the old one.
 
 Returns:
 
@@ -2919,7 +2944,7 @@ Parameters:
 
 - `curtainWallsData` (array of object, required): Array of data to create Curtain Walls.
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
-  - `templateElementId` (ElementId): Optional existing Curtain Wall whose settings the new curtain wall takes instead of the tool defaults (or the favorite): its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer and slant angle. The fields given here override them. With itself as template, a curtain wall is given a reference line with more or fewer segments by creating it again and deleting the old one (see RecreateCurtainWalls).
+  - `templateElementId` (ElementId): Optional existing Curtain Wall whose settings the new curtain wall takes instead of the tool defaults (or the favorite): its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer, renovation status and slant angle. The fields given here override them. With itself as template, a curtain wall is given a reference line with more or fewer segments by creating it again and deleting the old one (see RecreateCurtainWalls).
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
   - `coordinates` (array of Coordinate2D, required): The 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates becomes one straight segment, so two coordinates give a single-segment curtain wall.
   - `zCoordinate` (number): Optional Z coordinate (absolute elevation) of the bottom of the curtain wall. When omitted, the base level of the favorite (or of the Curtain Wall tool defaults) relative to the floor is kept.
@@ -2940,7 +2965,7 @@ Example: [archicad-addon/Examples/Element/CreateCurtainWalls.py](https://github.
 
 ### CreateAssociativeDimensions
 
-Creates associative dimensions from explicit witness point references: linear by default, or cumulative, baseline or elevation dimensions (appearance). A witness point can also be static, given by its coordinate instead of an element.
+Creates associative dimensions from explicit witness point references: linear by default, or cumulative, baseline or elevation dimensions (appearance). A witness point can also be static, given by its coordinate instead of an element. The settings are those ModifyAssociativeDimensions takes; a new dimension that did not keep its textBox, textFillOrder, textPlacement.advanced, elevationMarker.circleFill, clipDimensionLine, clipWitnessLine or witnessExtensionLine fails with the settings named and is deleted again.
 
 Group: Element Commands. Added in Tapir 1.4.0. Docs: https://archicad-api.com/archicad-addon/#CreateAssociativeDimensions
 
@@ -2966,6 +2991,11 @@ Parameters:
   - `openingHeightsInChain` (boolean): Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `openingHeightsNominal` (boolean): Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `layeredElementDimensions` (LayeredElementDimensions): Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
+  - `textBox` (DimensionNote): Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item.
+  - `textFillOrder` (string ("UnderDimensionLine", "AboveDimensionLine")): Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it.
+  - `clipDimensionLine` (boolean): Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it.
+  - `clipWitnessLine` (boolean): Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it.
+  - `witnessExtensionLine` (DimensionWitnessExtensionLine): Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it.
   - `referencePoint` (Coordinate2D, required)
   - `direction` (Coordinate2D, required)
   - `floorIndex` (number)
@@ -3007,6 +3037,11 @@ Parameters:
   - `openingHeightsInChain` (boolean): Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `openingHeightsNominal` (boolean): Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `layeredElementDimensions` (LayeredElementDimensions): Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
+  - `textBox` (DimensionNote): Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item.
+  - `textFillOrder` (string ("UnderDimensionLine", "AboveDimensionLine")): Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it.
+  - `clipDimensionLine` (boolean): Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it.
+  - `clipWitnessLine` (boolean): Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it.
+  - `witnessExtensionLine` (DimensionWitnessExtensionLine): Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it.
   - `sectionElementId` (ElementId): The identifier of a single section element. Only one of sectionElementId and sectionElementIds can be given.
   - `sectionElementIds` (array of ElementId): A list of section elements whose preset points are merged into one continuous dimension chain. Only one of sectionElementId and sectionElementIds can be given.
   - `referencePoint` (Coordinate2D, required)
@@ -3053,6 +3088,11 @@ Parameters:
   - `openingHeightsInChain` (boolean): Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `openingHeightsNominal` (boolean): Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `layeredElementDimensions` (LayeredElementDimensions): Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
+  - `textBox` (DimensionNote): Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item.
+  - `textFillOrder` (string ("UnderDimensionLine", "AboveDimensionLine")): Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it.
+  - `clipDimensionLine` (boolean): Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it.
+  - `clipWitnessLine` (boolean): Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it.
+  - `witnessExtensionLine` (DimensionWitnessExtensionLine): Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it.
   - `wallId` (ElementId, required)
   - `referencePoint` (Coordinate2D, required)
   - `direction` (Coordinate2D, required)
@@ -3067,7 +3107,7 @@ Example: [archicad-addon/Examples/Element/CreateWallThicknessDimensions.py](http
 
 ### ModifyAssociativeDimensions
 
-Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline) and the witness line form and value, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. Not written: the witness points, the dimension line position and direction (use MoveElements), the witness extension line and the hole and composite wall dimensioning settings.
+Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. The dimension is read back, and a setting Archicad did not keep fails the item. Not written: the witness points, the dimension line position and direction (use MoveElements).
 
 Group: Element Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#ModifyAssociativeDimensions
 
@@ -3093,6 +3133,11 @@ Parameters:
   - `openingHeightsInChain` (boolean): Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `openingHeightsNominal` (boolean): Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `layeredElementDimensions` (LayeredElementDimensions): Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
+  - `textBox` (DimensionNote): Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item.
+  - `textFillOrder` (string ("UnderDimensionLine", "AboveDimensionLine")): Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it.
+  - `clipDimensionLine` (boolean): Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it.
+  - `clipWitnessLine` (boolean): Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it.
+  - `witnessExtensionLine` (DimensionWitnessExtensionLine): Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it.
 
 Returns:
 
@@ -3511,7 +3556,7 @@ Parameters:
   - `lineTypeId` (AttributeId)
   - `surfaceId` (AttributeId): Material/Surface override (API_ObjectType.mat).
   - `sectionFillId` (AttributeId)
-  - `sectionFillPen` (integer)
+  - `sectionFillPen` (integer): Foreground pen of the section fill.
   - `sectionFillBackgroundPen` (integer)
   - `sectionContourPen` (integer)
   - `useObjectPens` (boolean)
@@ -3529,7 +3574,7 @@ Parameters:
   - `floorIndex` (integer): Optional floor index. If omitted, derived from the coordinate's z value.
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
-  - `parameters` (array of object): Optional GDL parameters to set by name, after dimensions. The value is a number, a boolean or a string; array parameters are not supported. A or B also set the size. An unknown name or a value of the wrong type fails the item, and nothing is created for it.
+  - `parameters` (array of ElementGDLParameterData): Optional GDL parameters to set by name, after dimensions. The value is a number, a boolean or a string; array parameters are not supported. A or B also set the size. An unknown name or a value of the wrong type fails the item, and nothing is created for it.
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
 - `databaseId` (DatabaseId): Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
 
@@ -3558,7 +3603,7 @@ Parameters:
   - `lineTypeId` (AttributeId)
   - `surfaceId` (AttributeId): Material/Surface override (API_ObjectType.mat).
   - `sectionFillId` (AttributeId)
-  - `sectionFillPen` (integer)
+  - `sectionFillPen` (integer): Foreground pen of the section fill.
   - `sectionFillBackgroundPen` (integer)
   - `sectionContourPen` (integer)
   - `useObjectPens` (boolean)
@@ -3578,7 +3623,7 @@ Parameters:
   - `floorIndex` (integer): Optional floor index. If omitted, derived from the coordinate's z value.
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
-  - `parameters` (array of object): Optional GDL parameters to set by name, after dimensions. The value is a number, a boolean or a string; array parameters are not supported. A or B also set the size. An unknown name or a value of the wrong type fails the item, and nothing is created for it.
+  - `parameters` (array of ElementGDLParameterData): Optional GDL parameters to set by name, after dimensions. The value is a number, a boolean or a string; array parameters are not supported. A or B also set the size. An unknown name or a value of the wrong type fails the item, and nothing is created for it.
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
 - `databaseId` (DatabaseId): Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
 
@@ -3729,7 +3774,7 @@ Example: [archicad-addon/Examples/Element/CreateMeshes.py](https://github.com/EN
 
 ### CreateLabels
 
-Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the favorite in favoriteName.
+Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the favorite in favoriteName. A text label given neither text nor runs keeps the content of the favorite or of the Label tool's current settings, autotext included; with parentElementId and no coordinates this is Document > Label Selected Items: an associative label at its default position.
 
 Group: Element Commands. Added in Tapir 1.2.5. Docs: https://archicad-api.com/archicad-addon/#CreateLabels
 
@@ -3742,8 +3787,8 @@ Parameters:
   - `parentElementId` (ElementId): The parent element if the label is an associative label. In a section, elevation, interior elevation or 3D document (the current window, or databaseId) give the model element: the label is attached to the section element that shows it there, which GetDetailsOfElements reports as the model element in ownerElementId. A section element of GetSectionElements is taken as it is. There, the label is placed at its default position unless begCoordinate, midCoordinate and endCoordinate are all given.
   - `labelClass` (LabelClass): Optional; if omitted, inherits the current Label tool default (which may silently resolve to either class - explicitly setting this avoids ambiguity), or is 'Symbol' when libraryPartName is given. 'Symbol' starts from the Symbol label settings of the Label tool default or of the favorite given in favoriteName: when those are a Text label, the item fails instead of placing a label without content.
   - `libraryPartName` (string): Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol', and the Label tool default or the favorite must be a Symbol label (its other settings are kept). To switch the part of an existing label, use ChangeLibraryPartOfElements.
-  - `text` (string): The text content if the label is a text label. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF. Ignored if 'runs' is also given. A text label needs 'text' or 'runs', unless favoriteName is given: then the label keeps the text content of the favorite, autotext included, with the fields of 'style' applied to it.
-  - `runs` (array of TextRunDetails): Multi-style text content for a text label: an array of styled runs, concatenated in order. Takes precedence over 'text' if both are given. Like 'text', it replaces the content of the favorite given in favoriteName.
+  - `text` (string): The text content if the label is a text label. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF. Ignored if 'runs' is also given. Without 'text' and 'runs' the label keeps the text content of the favorite given in favoriteName, or else of the Label tool's current settings, autotext included, with the fields of 'style' applied to it, as Document > Label Selected Items does; the item fails when that content is empty.
+  - `runs` (array of TextRunDetails): Multi-style text content for a text label: an array of styled runs, concatenated in order. Takes precedence over 'text' if both are given. Like 'text', it replaces the content of the favorite given in favoriteName or of the Label tool's current settings.
   - `style` (TextStyleSettableDetails): Ignored for symbol labels.
   - `symbolStyle` (LabelSymbolStyleSettableDetails): Ignored for text labels.
   - `leaderLine` (LabelLeaderLineSettableDetails)
@@ -3796,7 +3841,7 @@ Example: [archicad-addon/Examples/Element/CreateTexts.py](https://github.com/ENZ
 
 ### CreateLevelDimensions
 
-Creates Level Dimension elements (the Level Dimension tool) based on the given parameters. With a parentElementId the dimension is associative: it shows the height of the parent element (Mesh, Slab, Roof ...) at its position and follows the element when it changes.
+Creates Level Dimension elements (the Level Dimension tool) based on the given parameters. With a parentElementId the dimension is associative: it shows the height of the parent element (Mesh, Slab, Roof ...) at its position and follows the element when it changes. The text box of each text (textBox and secondTextBox, DimensionNote: angle, background and frame with their pens) is read back, and a new dimension that did not keep one fails with the settings named and is deleted again.
 
 Group: Element Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#CreateLevelDimensions
 
@@ -3828,6 +3873,8 @@ Parameters:
   - `customText` (string): The custom content of the dimension text, own text and Autotext keys, e.g. 'FBOK <MEASUREDVALUE>'. Write the Autotext keys as GetDetailsOfElements returns them in customText for a level dimension set up in Archicad with the wanted Autotext (they are read with the autotext flag off). Sets textContent to 'Custom'; fails together with textContent 'Measured'. Optional parameter.
   - `secondTextContent` (string ("Measured", "Custom")): Content of the second text, shown by the marker types with two texts: 'Measured' or 'Custom' (secondCustomText). Optional parameter; giving secondCustomText alone also switches to 'Custom'.
   - `secondCustomText` (string): The custom content of the second text, own text and Autotext keys as for customText. Sets secondTextContent to 'Custom'; fails together with secondTextContent 'Measured'. Optional parameter.
+  - `textBox` (DimensionNote): The text box of the dimension text: its angle, background and frame (textAngle, opaque, frame, backgroundPen, framePen). Only the fields given change. A level dimension text has no leader line and no multiline alignment, so any other DimensionNote field is refused (#3059). The level dimension is read back, and an item fails, naming the field, when Archicad did not keep one. Optional parameter.
+  - `secondTextBox` (DimensionNote): The text box of the second text, shown by the marker types with two texts, with the fields textBox takes. Optional parameter.
 
 Returns:
 
@@ -3839,7 +3886,7 @@ Example: [archicad-addon/Examples/Element/CreateLevelDimensions.py](https://gith
 
 ### CreateAngleDimensions
 
-Creates Angle Dimension elements (the Angle Dimension tool) measuring the angle between two lines, each given by two points, with the dimension arc through the given arcPosition, optionally based on an Angle Dimension favorite. The dimensions are static (not associated with elements) and are created in the current database - the floor plan, or the section, elevation, interior elevation, worksheet or detail whose window is active - or in the one given by databaseId. GetDetailsOfElements returns their lines, arc and measured angle.
+Creates Angle Dimension elements (the Angle Dimension tool) measuring the angle between two lines, each given by two points, with the dimension arc through the given arcPosition, optionally based on an Angle Dimension favorite. The dimensions are static (not associated with elements) and are created in the current database - the floor plan, or the section, elevation, interior elevation, worksheet or detail whose window is active - or in the one given by databaseId. The settings are those ModifyAngleDimensions takes (pens, text height, text position and direction, witness lines, marker and the text box with its leader line style); each new dimension is read back, and one that did not keep a given setting fails with the settings named and is deleted again. GetDetailsOfElements returns their lines, arc, measured angle and settings.
 
 Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#CreateAngleDimensions
 
@@ -3857,6 +3904,13 @@ Parameters:
   - `pen` (integer): Pen index of the dimension and witness lines. Optional parameter.
   - `textHeight` (number): Height of the dimension text in millimeters (paper size). Optional parameter.
   - `textPen` (integer): Pen index of the dimension text. Optional parameter.
+  - `onlyDimensionText` (boolean): Show only the dimension text, without the dimension arc and the witness lines (API onlyDimensionText). Optional parameter.
+  - `textPosition` (AngleDimensionTextPosition): Where the dimension text is: above, in or below the dimension arc (API textPos). Optional parameter.
+  - `textDirection` (string ("Parallel", "Horizontal", "Perpendicular")): The direction of the dimension text: parallel or perpendicular to the dimension arc, or horizontal (API textWay). Optional parameter.
+  - `witnessForm` (string ("None", "Small", "Large", "Fix")): The witness line form: none, small, large (witnessValue is their length) or fixed gap (witnessValue is the gap) (API witnessForm). Optional parameter.
+  - `witnessValue` (number): The gap (witnessForm Fix) or the length (witnessForm Large) of the witness lines, as GetDetailsOfElements returns it (API witnessVal). Optional parameter.
+  - `marker` (DimensionMarker): The marker at the ends of the dimension arc. Only the fields given change. Optional parameter.
+  - `textBox` (DimensionNote): The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. Optional parameter.
 - `databaseId` (DatabaseId): Optional database to create the elements in, e.g. a section, an elevation, a worksheet or a detail (see GetDatabases). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
 
 Returns:
@@ -3867,7 +3921,7 @@ Example: [archicad-addon/Examples/Element/CreateAngleDimensions.py](https://gith
 
 ### CreateRadialDimensions
 
-Creates Radial Dimension elements (the Radial Dimension tool) measuring the radius of an arc, a circle or a curved wall, linked to that element, with the dimension line ending at dimensionLineEnd, optionally based on a Radial Dimension favorite, with the line pen, marker, text height, pen, position and direction, a custom text and the centre mark. The Archicad API does not document how a radial dimension stores the measured element, so the link is written as GetDetailsOfElements reads it from dimensions placed by hand (ownerElementInIndex and ownerElementLine can be given), and each new dimension is read back: one Archicad did not link to the element, whose radius is not the element's, whose dimension line Archicad moved off the given direction (it may lengthen the line so that the text fits) or that did not keep a given setting fails with the values Archicad stored and is deleted again. Archicad stores the link to a circle with the type Arc, and to a curved wall with ownerElementInIndex -1, as for a dimension placed by hand. Tested on Archicad 29 with circles, arcs and curved walls. The dimensions are created in the current database or in the one given by databaseId; GetDetailsOfElements returns their radius, base point and owner element.
+Creates Radial Dimension elements (the Radial Dimension tool) measuring the radius of an arc, a circle or a curved wall, linked to that element, with the dimension line ending at dimensionLineEnd, optionally based on a Radial Dimension favorite, with the settings ModifyRadialDimensions takes: the line pen, marker, text height, pen, position and direction, measured or custom text, the centre mark, onlyDimensionText, the prefix and the text box of the dimension text (DimensionNote). The Archicad API does not document how a radial dimension stores the measured element, so the link is written as GetDetailsOfElements reads it from dimensions placed by hand (ownerElementInIndex and ownerElementLine can be given), and each new dimension is read back: one Archicad did not link to the element, whose radius is not the element's, whose dimension line Archicad moved off the given direction (it may lengthen the line so that the text fits) or that did not keep a given setting fails with the values Archicad stored and is deleted again. Archicad stores the link to a circle with the type Arc, and to a curved wall with ownerElementInIndex -1, as for a dimension placed by hand. Tested on Archicad 29 with circles, arcs and curved walls. The dimensions are created in the current database or in the one given by databaseId; GetDetailsOfElements returns their radius, base point, owner element and settings.
 
 Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#CreateRadialDimensions
 
@@ -3888,8 +3942,12 @@ Parameters:
   - `textPen` (integer): Optional. The pen of the dimension text.
   - `textPosition` (string ("Above", "In", "Below")): Optional. Where the text is, relative to the dimension line (textPos).
   - `textDirection` (string ("Horizontal", "Vertical", "Radial")): Optional. The direction of the text (textWay).
+  - `textContent` (string ("Measured", "Custom")): Optional. Whether the text shows the measured radius or a custom text (note.contentType), as GetDetailsOfElements returns it. Custom without customText keeps the custom text the dimension has; Measured cannot be given with customText.
   - `customText` (string): Optional. A custom text shown instead of the measured radius (textContent Custom in GetDetailsOfElements).
   - `showOrigin` (boolean): Optional. Whether the centre of the arc is marked (showOrigo).
+  - `onlyDimensionText` (boolean): Optional. Whether only the dimension text is shown, without the dimension line (onlyDimensionText).
+  - `prefix` (string): Optional. The text shown before the measured radius, e.g. R in R 7.55 (prefix, prefixUStr); an empty string removes it. GetDetailsOfElements returns it as prefix.
+  - `textBox` (DimensionNote): Optional. The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. The dimension is read back, and the item fails, naming the field, when Archicad did not keep one.
 - `databaseId` (DatabaseId): Optional database to create the elements in, e.g. a worksheet or a detail (see GetDatabases), which must hold the measured elements. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
 
 Returns:
@@ -3898,9 +3956,38 @@ Returns:
 
 Example: [archicad-addon/Examples/Element/CreateRadialDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateRadialDimensions.py): Draws a circle with a 2 m radius and dimensions its radius with CreateRadialDimensions, then reads the dimension back. The dimension is linked to the circle (elementId) and its dimension line ends at dimensionLineEnd; it can also measure an arc or a curved wall. GetDetailsOfElements returns the radius Archicad measured, the owner element and how the link is stored. The example deletes what it created.
 
+### ModifyRadialDimensions
+
+Changes the settings of existing Radial Dimension elements with the keys CreateRadialDimensions takes and GetDetailsOfElements returns, written by the same code: the line pen, the marker (DimensionMarker), the text height, pen, position and direction, measured or custom text, the centre mark, onlyDimensionText, the prefix (the R of R 7.55) and the text box of the dimension text (DimensionNote). Only the given settings are changed, also inside marker and textBox. The measured element and the dimension line are not changed: delete the dimension and create it again with CreateRadialDimensions. The element is read back, so a value Archicad did not take is reported as a failure.
+
+Group: Element Commands. Added in Tapir 2.0.2. Docs: https://archicad-api.com/archicad-addon/#ModifyRadialDimensions
+
+Parameters:
+
+- `radialDimensionsWithDetails` (array of object, required): The Radial Dimensions to change, each with the settings to change. Only the given settings are changed, also inside marker and textBox; the keys are those CreateRadialDimensions takes and GetDetailsOfElements returns. The measured element and the dimension line cannot be changed here: delete the dimension and create it again with CreateRadialDimensions.
+  - `elementId` (ElementId, required): The Radial Dimension to change.
+  - `linePen` (integer): Optional. The pen of the dimension line.
+  - `marker` (DimensionMarker): Optional. The marker at the end of the dimension line: any of its type, pen and size.
+  - `textHeight` (number): Optional. The height of the dimension text in millimeters (paper size).
+  - `textPen` (integer): Optional. The pen of the dimension text.
+  - `textPosition` (string ("Above", "In", "Below")): Optional. Where the text is, relative to the dimension line (textPos).
+  - `textDirection` (string ("Horizontal", "Vertical", "Radial")): Optional. The direction of the text (textWay).
+  - `textContent` (string ("Measured", "Custom")): Optional. Whether the text shows the measured radius or a custom text (note.contentType), as GetDetailsOfElements returns it. Custom without customText keeps the custom text the dimension has; Measured cannot be given with customText.
+  - `customText` (string): Optional. A custom text shown instead of the measured radius (textContent Custom in GetDetailsOfElements).
+  - `showOrigin` (boolean): Optional. Whether the centre of the arc is marked (showOrigo).
+  - `onlyDimensionText` (boolean): Optional. Whether only the dimension text is shown, without the dimension line (onlyDimensionText).
+  - `prefix` (string): Optional. The text shown before the measured radius, e.g. R in R 7.55 (prefix, prefixUStr); an empty string removes it. GetDetailsOfElements returns it as prefix.
+  - `textBox` (DimensionNote): Optional. The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. The dimension is read back, and the item fails, naming the field, when Archicad did not keep one.
+
+Returns:
+
+- `executionResults` (ExecutionResults, required)
+
+Example: [archicad-addon/Examples/Element/ModifyRadialDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyRadialDimensions.py): Dimensions the radius of a circle, then changes its pens, prefix, text and text box with ModifyRadialDimensions. The settings have the keys CreateRadialDimensions takes and GetDetailsOfElements returns; only the given ones are changed (also inside marker and textBox). The measured element and the dimension line are not changed: delete the dimension and create it again with CreateRadialDimensions for a new geometry. The example deletes what it created.
+
 ### ModifyAngleDimensions
 
-Changes the settings of existing Angle Dimension elements with the keys CreateAngleDimensions takes and GetDetailsOfElements returns: smallArc, the pen, and the text height and pen. Only the given settings are changed. The lines and the arc position cannot be changed, as Archicad keeps them: delete the dimension and create it again with CreateAngleDimensions. The element is read back, so a value Archicad did not take is reported as a failure.
+Changes the settings of existing Angle Dimension elements with the keys CreateAngleDimensions takes and GetDetailsOfElements returns: smallArc, the pen, the text height and pen, onlyDimensionText, the text position and direction, the witness line form and value, the marker (DimensionMarker) and the text box of the dimension text with the style of its leader line (DimensionNote). Only the given settings are changed, also inside marker and textBox. The lines and the arc position cannot be changed, as Archicad keeps them: delete the dimension and create it again with CreateAngleDimensions. The element is read back, so a value Archicad did not take is reported as a failure.
 
 Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#ModifyAngleDimensions
 
@@ -3912,6 +3999,13 @@ Parameters:
   - `pen` (integer): Pen index of the dimension and witness lines. Optional parameter.
   - `textHeight` (number): Height of the dimension text in millimeters (paper size). Optional parameter.
   - `textPen` (integer): Pen index of the dimension text. Optional parameter.
+  - `onlyDimensionText` (boolean): Show only the dimension text, without the dimension arc and the witness lines (API onlyDimensionText). Optional parameter.
+  - `textPosition` (AngleDimensionTextPosition): Where the dimension text is: above, in or below the dimension arc (API textPos). Optional parameter.
+  - `textDirection` (string ("Parallel", "Horizontal", "Perpendicular")): The direction of the dimension text: parallel or perpendicular to the dimension arc, or horizontal (API textWay). Optional parameter.
+  - `witnessForm` (string ("None", "Small", "Large", "Fix")): The witness line form: none, small, large (witnessValue is their length) or fixed gap (witnessValue is the gap) (API witnessForm). Optional parameter.
+  - `witnessValue` (number): The gap (witnessForm Fix) or the length (witnessForm Large) of the witness lines, as GetDetailsOfElements returns it (API witnessVal). Optional parameter.
+  - `marker` (DimensionMarker): The marker at the ends of the dimension arc. Only the fields given change. Optional parameter.
+  - `textBox` (DimensionNote): The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. Optional parameter.
 
 Returns:
 
@@ -3921,7 +4015,7 @@ Example: [archicad-addon/Examples/Element/ModifyAngleDimensions.py](https://gith
 
 ### ModifyLevelDimensions
 
-Changes existing Level Dimension elements: the position of the marker and the settings CreateLevelDimensions takes (pen, text height, pen, font and style, marker type and size, plus sign, angle, origin, text content (measured or custom text with Autotext keys) of both texts, and from Archicad 29 hide with associated element), with the same keys, and the static level, the Static checkbox (staticLevel) and the owner element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not change the Static checkbox).
+Changes existing Level Dimension elements: the position of the marker and the settings CreateLevelDimensions takes (pen, text height, pen, font and style, marker type and size, plus sign, angle, origin, text content (measured or custom text with Autotext keys) and text box (textBox, secondTextBox) of both texts, and from Archicad 29 hide with associated element), with the same keys, and the static level, the Static checkbox (staticLevel) and the owner element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not change the Static checkbox).
 
 Group: Element Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#ModifyLevelDimensions
 
@@ -3952,6 +4046,8 @@ Parameters:
   - `customText` (string): The custom content of the dimension text, own text and Autotext keys, e.g. 'FBOK <MEASUREDVALUE>'. Write the Autotext keys as GetDetailsOfElements returns them in customText for a level dimension set up in Archicad with the wanted Autotext (they are read with the autotext flag off). Sets textContent to 'Custom'; fails together with textContent 'Measured'. Optional parameter.
   - `secondTextContent` (string ("Measured", "Custom")): Content of the second text, shown by the marker types with two texts: 'Measured' or 'Custom' (secondCustomText). Optional parameter; giving secondCustomText alone also switches to 'Custom'.
   - `secondCustomText` (string): The custom content of the second text, own text and Autotext keys as for customText. Sets secondTextContent to 'Custom'; fails together with secondTextContent 'Measured'. Optional parameter.
+  - `textBox` (DimensionNote): The text box of the dimension text: its angle, background and frame (textAngle, opaque, frame, backgroundPen, framePen). Only the fields given change. A level dimension text has no leader line and no multiline alignment, so any other DimensionNote field is refused (#3059). The level dimension is read back, and an item fails, naming the field, when Archicad did not keep one. Optional parameter.
+  - `secondTextBox` (DimensionNote): The text box of the second text, shown by the marker types with two texts, with the fields textBox takes. Optional parameter.
 
 Returns:
 
@@ -3976,7 +4072,7 @@ Parameters:
   - `arcAngle` (number): Arc angle in radians; non-zero makes the wall curved (begCoordinate/endCoordinate are the chord endpoints).
   - `height` (number): Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - whichever is applied last wins, and Archicad recomputes the actual height from the story elevations once relativeTopStory is non-zero.
   - `thickness` (number): Only takes effect on a Basic (homogeneous) wall - a Composite or Profile wall takes its thickness from the composite or profile attribute. Send structureType 'Basic' in the same call to switch such a wall first.
-  - `bottomOffset` (number)
+  - `bottomOffset` (number): Base level of the wall relative to its home story level. Archicad keeps the wall's height when only the base moves, so on a wall whose top is linked to a story (relativeTopStory non-zero) the top moves with the base: the link stays, and topOffset changes by the same amount (bottomOffset -0.02 turns topOffset 0.78 into 0.76). To move only the base and keep the top where it is, send the wall's relativeTopStory and topOffset (as GetDetailsOfElements returns them) in the same item.
   - `offset` (number): Reference line offset. Unavailable when the wall's referenceLineLocation is Center or CoreCenter after this item is applied (Archicad keeps 0 there): a non-zero value on such a wall fails the item instead of being dropped. 0 is accepted.
   - `structureType` (WallStructureType)
   - `buildingMaterialId` (AttributeId)
@@ -3993,7 +4089,7 @@ Parameters:
   - `topOffset` (number): Only has an effect when relativeTopStory is non-zero.
   - `relativeTopStory` (number): Non-zero links the wall's top to another story instead of an explicit height - do not set together with 'height' for the same wall: whichever is applied last wins, and Archicad recomputes the actual height from the story elevations once relativeTopStory is non-zero.
   - `zoneRel` (WallZoneRelation)
-  - `visibility` (StoryVisibility): Confirmed live on Archicad 29 (#852): a wall there knows only 'Home story only' and 'All relevant stories' (Wall Settings offers no Custom option), and Archicad silently drops every other combination written here although the command reports success - showAllAbove, showAllBelow, showRelAbove and showRelBelow (any value, 0 included) and showOnHome true -> false all read back unchanged. 'All relevant stories' is isAutoOnStoryVisibility true. 'Home story only' takes two calls: first isAutoOnStoryVisibility true (Archicad resets the custom fields to 0), then isAutoOnStoryVisibility false with visibility { showOnHome: true }. Archicad 30 adds a Custom option for walls; whether the other fields become writable there is untested.
+  - `visibility` (StoryVisibility): The stories the wall is shown on. Archicad 29 keeps any combination written here (showRelAbove and showRelBelow 1 read back), although its Wall Settings offer only 'Home story only' and 'All relevant stories', with no Custom option to show the others (#852). 'All relevant stories' is isAutoOnStoryVisibility true.
   - `isAutoOnStoryVisibility` (boolean): When true (the default on a new wall), Archicad recomputes 'visibility' automatically from the wall's vertical extent and ignores any value set for it. Setting 'visibility' without also setting this field turns it off automatically. See the note on 'visibility' for which combinations a wall accepts.
   - `referenceMaterial` (OverriddenMaterial)
   - `oppositeMaterial` (OverriddenMaterial)
@@ -4027,7 +4123,7 @@ Example: [archicad-addon/Examples/Element/ModifyWalls.py](https://github.com/ENZ
 
 ### ModifyBeams
 
-Modifies Beam elements based on the given parameters. CreateBeams takes the same cut fill pens, cover fill and holes, and the same absolute zCoordinate of the reference line (with an optional floorIndex), and the same segments array, which changes the cross section, taper and length of single segments and leaves the others as they are. Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, display option, view depth, uncut and overhead projection modes, whether the contour lines and the reference axis are shown, and the pens and line types of the cut contour, uncut, overhead, hidden and reference lines; each is read back after the change, and one Archicad did not take fails the item. Not written: the surfaces of the beam segments, and the cut fill pens before Archicad 27.
+Modifies Beam elements based on the given parameters. CreateBeams takes the same cut fill pens, cover fill and holes, and the same absolute zCoordinate of the reference line (with an optional floorIndex), and the same segments array, which changes the cross section, taper, length and the left, top, right, bottom, ends and extrusion surfaces of single segments (the surfaces in the shape GetDetailsOfElements returns them) and leaves the others as they are. Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, display option, view depth, uncut and overhead projection modes, whether the contour lines and the reference axis are shown, and the pens and line types of the cut contour, uncut, overhead, hidden and reference lines; each is read back after the change, and one Archicad did not take fails the item. verticalCurveHeight, beamShape, isWidthAndHeightLinked and circleBased are read back too: one Archicad did not apply (a curve height on a beam that is not VerticallyCurved, HorizontallyCurved without a non-zero arcAngle, the two cross section flags on a beam with a custom profile) leaves the item a success with a warning naming the field, the value sent and read back and the condition. Not written: the cut fill pens before Archicad 27.
 
 Group: Element Commands. Added in Tapir 1.4.0. Docs: https://archicad-api.com/archicad-addon/#ModifyBeams
 
@@ -4042,21 +4138,21 @@ Parameters:
   - `level` (number): Elevation of the reference line relative to the home story.
   - `offset` (number)
   - `slantAngle` (number)
-  - `arcAngle` (number)
-  - `verticalCurveHeight` (number)
-  - `beamShape` (string ("Straight", "HorizontallyCurved", "VerticallyCurved"))
+  - `arcAngle` (number): Arc angle of a horizontally curved beam, in radians.
+  - `verticalCurveHeight` (number): Curve height of a vertically curved beam. Applied only when beamShape is VerticallyCurved, stored already or given in the same call; otherwise the item's result carries a warning.
+  - `beamShape` (string ("Straight", "HorizontallyCurved", "VerticallyCurved")): HorizontallyCurved needs a non-zero arcAngle, stored already or given in the same call; otherwise the beam stays as it was and the item's result carries a warning.
   - `isSlanted` (boolean)
   - `isFlipped` (boolean)
   - `profileAngle` (number)
   - `anchorPoint` (BeamAnchorPoint)
   - `width` (number): Cross section width of the beam. Applied to all segments. A custom profile (profileId, or the profile the beam already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first.
   - `height` (number): Cross section height of the beam. Applied to all segments. A custom profile (profileId, or the profile the beam already has) sets the size itself and Archicad ignores the height: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first.
-  - `isWidthAndHeightLinked` (boolean): When true, width and height are kept equal (a round cross section too): a width, or else a height, given alone sets both. A width and a height given together with different values make them independent, unless this is given too. When omitted, the current setting is kept. Applied to all segments.
-  - `circleBased` (boolean): True for a round beam cross section, false for rectangular. Ignored once profileId switches the beam to a custom profile shape. Applied to all segments.
+  - `isWidthAndHeightLinked` (boolean): When true, width and height are kept equal (a round cross section too): a width, or else a height, given alone sets both. A width and a height given together with different values make them independent, unless this is given too. When omitted, the current setting is kept. Applied to all segments. Not applied on a beam with a custom profile: the item's result then carries a warning.
+  - `circleBased` (boolean): True for a round beam cross section, false for rectangular. Ignored once profileId switches the beam to a custom profile shape, and not applied on a beam that has one: the item's result then carries a warning. Applied to all segments.
   - `buildingMaterialId` (AttributeId): Cross section building material (round or rectangular, per circleBased). Applied to all segments.
   - `profileId` (AttributeId): Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments.
   - `holes` (array of BeamHoleModification): Replaces all holes currently placed on the beam.
-  - `segments` (array of BeamSegmentModification): Optional changes to single segments of the beam: their cross section, taper and length. Only the segments and keys given change, so the neighbouring segments stay as they are. Applied after the cross section given for all segments. Segments are not added or removed; a segmentIndex the beam does not have fails the item before anything of it is written.
+  - `segments` (array of BeamSegmentModification): Optional changes to single segments of the beam: their cross section, taper, length and surfaces. Only the segments and keys given change, so the neighbouring segments stay as they are. Applied after the cross section given for all segments. Segments are not added or removed; a segmentIndex the beam does not have, or a wrong surface, fails the item before anything of it is written.
   - `visibility` (StoryVisibility): The stories the beam is shown on (Show On Stories), for example { "showOnHome": true } for the home story only. Setting it without isAutoOnStoryVisibility turns the automatic story visibility off, which Archicad would otherwise recompute it from. The item fails when Archicad does not take the given combination.
   - `isAutoOnStoryVisibility` (boolean): When true, Archicad recomputes visibility automatically from the actual elevation of the beam and ignores a visibility given together with it.
   - `displayOption` (DisplayOption)
@@ -4081,7 +4177,7 @@ Parameters:
 
 Returns:
 
-- `executionResults` (ExecutionResults, required)
+- `executionResults` (ExecutionResultsWithWarnings, required)
 
 Grasshopper: `BeamsComponent`, `ModifyBeamsComponent`
 
@@ -4138,7 +4234,7 @@ Example: [archicad-addon/Examples/Element/ModifySlabs.py](https://github.com/ENZ
 
 ### ModifyColumns
 
-Modifies Column elements based on the given parameters. CreateColumns takes the same cut fill pens and cover fill. Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, display option, view depth, and the pens and line types of the contour, veneer, uncut, overhead and hidden lines, and the core symbol pen; each is read back after the change, and one Archicad did not take fails the item. The segments list writes a given column segment in the shape GetDetailsOfElements returns it: its extrusion and ends surfaces, veneer, cross section, taper and length. A column Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason. Not written: the cut fill pens before Archicad 27.
+Modifies Column elements based on the given parameters. CreateColumns takes the same cut fill pens and cover fill. Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, display option, view depth, and the pens and line types of the contour, veneer, uncut, overhead and hidden lines, and the core symbol pen; each is read back after the change, and one Archicad did not take fails the item. The segments list writes a given column segment in the shape GetDetailsOfElements returns it: its extrusion and ends surfaces, veneer, cross section, taper and length. A column Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason. isFlipped, which Archicad does not apply to a column, and a slantAngle above pi/2, which Archicad stores as pi/2, leave the item a success with a warning naming the field, the value sent and read back and the reason. Not written: the cut fill pens before Archicad 27.
 
 Group: Element Commands. Added in Tapir 1.4.0. Docs: https://archicad-api.com/archicad-addon/#ModifyColumns
 
@@ -4150,15 +4246,15 @@ Parameters:
   - `zCoordinate` (number): Absolute Z of the column's bottom. The home story is derived from it unless floorIndex is given; a Z below the lowest story stays on the lowest story with a negative bottomOffset.
   - `floorIndex` (integer): Optional home story index (as returned by GetStories). With zCoordinate it pins the story the Z is resolved against; alone it only changes the home story (combine with bottomOffset to set the offset relative to it).
   - `height` (number): Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - see the note on relativeTopStory below.
-  - `bottomOffset` (number)
+  - `bottomOffset` (number): Base level of the column relative to its home story level (zCoordinate sets it too). Archicad keeps the column's height when only the base moves, so on a column whose top is linked to a story (relativeTopStory non-zero) the top moves with the base: the link stays, and topOffset changes by the same amount (bottomOffset -0.02 turns topOffset 0.78 into 0.76). To move only the base and keep the top where it is, send the column's relativeTopStory and topOffset (as GetDetailsOfElements returns them) in the same item.
   - `axisRotationAngle` (number)
   - `coreAnchor` (ColumnCoreAnchor)
   - `isSlanted` (boolean)
-  - `slantAngle` (number)
+  - `slantAngle` (number): Slant angle in radians. Archicad limits it to pi/2 (90 degrees): a larger value is stored as pi/2 and the item's result carries a warning.
   - `slantDirectionAngle` (number)
-  - `isFlipped` (boolean): Has no visible effect on a circular column (circleBased cross section) - Archicad ignores it there.
+  - `isFlipped` (boolean): Archicad does not apply isFlipped to a column (rectangular, circular, slanted or with a custom profile): the value stays as it is, and the item's result carries a warning whenever isFlipped is given.
   - `wrapping` (boolean)
-  - `topOffset` (number)
+  - `topOffset` (number): Offset of the column's top from the level of the linked top story (negative is below it). Only has an effect when relativeTopStory is non-zero. See bottomOffset for how moving the base changes it.
   - `relativeTopStory` (number): Non-zero links the column's top to another story instead of an explicit height - do not set together with 'height' in the same call, see the note on 'height' above.
   - `width` (number): Cross section width of the column, the diameter of a round one. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first.
   - `depth` (number): Cross section depth (height) of the column. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the depth: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first.
@@ -4192,7 +4288,7 @@ Parameters:
 
 Returns:
 
-- `executionResults` (ExecutionResults, required)
+- `executionResults` (ExecutionResultsWithWarnings, required)
 
 Grasshopper: `ColumnsComponent`, `ModifyColumnsComponent`
 
@@ -4222,8 +4318,8 @@ Parameters:
   - `lineTypeId` (AttributeId): Line type of the opening's floor plan symbol; used unless useObjectLineTypes is true.
   - `cutLineTypeId` (AttributeId): Line type of the cut lines of the opening.
   - `sectionFillId` (AttributeId): Fill of the section of the opening; used unless useObjectSectionAttributes is true.
-  - `sectionFillPen` (integer)
-  - `sectionFillBackgroundPen` (integer)
+  - `sectionFillPen` (integer): Foreground pen of the fill of the section of the opening.
+  - `sectionFillBackgroundPen` (integer): Background pen of the fill of the section of the opening; 0 makes the background transparent and -1 gives it the window background color.
   - `sectionContourPen` (integer)
   - `aboveViewLinePen` (integer): Pen of the overhead lines ("Overhead Line Pens").
   - `aboveViewLineTypeId` (AttributeId): Line type of the overhead lines ("Overhead Lines").
@@ -4273,8 +4369,8 @@ Parameters:
   - `lineTypeId` (AttributeId): Line type of the opening's floor plan symbol; used unless useObjectLineTypes is true.
   - `cutLineTypeId` (AttributeId): Line type of the cut lines of the opening.
   - `sectionFillId` (AttributeId): Fill of the section of the opening; used unless useObjectSectionAttributes is true.
-  - `sectionFillPen` (integer)
-  - `sectionFillBackgroundPen` (integer)
+  - `sectionFillPen` (integer): Foreground pen of the fill of the section of the opening.
+  - `sectionFillBackgroundPen` (integer): Background pen of the fill of the section of the opening; 0 makes the background transparent and -1 gives it the window background color.
   - `sectionContourPen` (integer)
   - `aboveViewLinePen` (integer): Pen of the overhead lines ("Overhead Line Pens").
   - `aboveViewLineTypeId` (AttributeId): Line type of the overhead lines ("Overhead Lines").
@@ -4359,7 +4455,7 @@ Parameters:
   - `useCoverFillType` (boolean)
   - `outlineContourDisplay` (boolean)
   - `coverFillType` (AttributeId)
-  - `coverFillPen` (integer)
+  - `coverFillPen` (integer): Foreground pen of the cover fill.
   - `coverFillBGPen` (integer)
   - `use3DHatching` (boolean)
   - `coverFillOrientation` (CoverFillOrientation)
@@ -4386,13 +4482,13 @@ Parameters:
 
 - `roofsWithDetails` (array of object, required)
   - `elementId` (ElementId, required)
-  - `level` (number): Absolute elevation (from the project zero) of the roof's pivot line (single-plane) or pivot polygon (multi-plane): the value GetDetailsOfElements returns as zCoordinate, not its story-relative level. GetDetailsOfElements then returns level = this value minus the elevation of the roof's home story. Without floorIndex the home story is recomputed from this value: the highest story whose elevation is at or below it (the lowest story when it is below every story), so an elevation at or above the next story's moves the roof to that story. To keep the home story, send the roof's current floorIndex (from GetDetailsOfElements) with level.
+  - `level` (number): Absolute elevation (from the project zero) of the roof's pivot line (single-plane) or pivot polygon (multi-plane): the value GetDetailsOfElements returns as zCoordinate, not its story-relative level. For a single-plane roof it is the elevation of the roof's underside at the pivot line, as in CreateRoofs. GetDetailsOfElements then returns level = this value minus the elevation of the roof's home story. Without floorIndex the home story is recomputed from this value: the highest story whose elevation is at or below it (the lowest story when it is below every story), so an elevation at or above the next story's moves the roof to that story. To keep the home story, send the roof's current floorIndex (from GetDetailsOfElements) with level.
   - `floorIndex` (integer): Home story of the roof. With level, the roof gets this home story and level stays an absolute elevation (the offset from the story is worked out from it); without level, it moves to this story and keeps its offset from the story.
   - `thickness` (number): Only takes effect on a Basic (homogeneous) roof - a Composite roof takes its thickness from the composite attribute. Send structureType 'Basic' in the same call to switch a composite roof first.
   - `eavesOverhang` (number): Multi-plane roofs only: one eaves overhang for the whole roof, the distance of the roof's contour outside the pivot polygon. Switches the roof to an overhang offset from the pivot polygon (overhangType Offset), which replaces a manual contour. Per-edge overhangs are set with pivotEdges. Cannot be combined with contourPolygon.
-  - `contourPolygon` (object): Multi-plane roofs only: the roof's contour (the finished outline of the eaves, as Edit Roof Contour in Archicad changes it), written without moving the pivot polygon. Switches the roof's overhang to Manual (overhangType of GetDetailsOfElements). Takes the contour as GetDetailsOfElements returns it in polygonOutline, polygonArcs and holes. The edges of the new contour that lie on an edge of the old one keep its side surface and edge type. After writing, the roof is read back, and the item fails when Archicad did not keep the overhang Manual or the contour does not have the given points and holes. Cannot be combined with polygonOutline, holes (the holes of the pivot polygon), pivotEdges, eavesOverhang or edgeTrims (send the trims of the new contour in a second call).
+  - `contourPolygon` (RoofContourPolygonUpdate)
   - `levels` (array of RoofLevel)
-  - `segmentType` (string ("SegmentsByCircle", "SegmentsByArc")): Multi-plane roofs only: how the curved edges of the pivot polygon (polygonArcs) are resolved into planes, as GetDetailsOfElements reports it. SegmentsByCircle cuts a whole circle into segmentsByCircle segments and uses as many as the arc covers; SegmentsByArc cuts each arc into segmentsByArc segments. Written to the roof and to every edge of its pivot polygon; the roof is read back and the item fails when Archicad did not apply it. Cannot be combined with contourPolygon, as none of segmentsByArc and segmentsByCircle can.
+  - `segmentType` (RoofSegmentType)
   - `segmentsByArc` (integer): Multi-plane roofs only: the number of segments of each arc with segmentType SegmentsByArc. Written as segmentType is.
   - `segmentsByCircle` (integer): Multi-plane roofs only: the number of segments of a whole circle with segmentType SegmentsByCircle. Written as segmentType is.
   - `fitSkylightToCurve` (boolean): Multi-plane roofs only: whether skylights are placed tangentially to the curved surfaces of the roof rather than parallel to its individual segments, as GetDetailsOfElements reports it. Moves neither the pivot polygon nor the contour; the roof is read back and the item fails when Archicad did not apply it.
@@ -4407,17 +4503,17 @@ Parameters:
   - `bottomMaterial` (OverriddenMaterial): Overrides the surface of the bottom of the roof; overridden false clears the override.
   - `materialsChained` (boolean): Whether the surface materials are chained, as GetDetailsOfElements reports it.
   - `edgeSideMaterials` (array of OverriddenMaterial): The custom surface of each edge of the roof's polygon (single-plane roofs) or contour (multi-plane roofs, the polygonOutline and holes of GetDetailsOfElements, not the pivot polygon), one item per edge in the order GetDetailsOfElements reports them in edgeSideMaterials (the outline, then each hole). An overridden item sets the edge's custom surface, overridden false clears it so the edge shows the roof's side surface. Send every edge; the other edges keep their surface when sent as read. The roof is read back after writing, and the item fails when an edge does not have the surface given for it. Cannot be combined with polygonOutline, holes or contourPolygon, nor, on a multi-plane roof, with eavesOverhang, pivotEdges, segmentType, segmentsByArc or segmentsByCircle, which make the contour again.
-  - `cutBodyType` (string ("ContoursDown", "PivotLinesDown")): The Trimming Body of the roof (Model panel of Roof Settings): Contours Down or Pivot Lines Down. GetDetailsOfElements reports it as cutBodyType.
+  - `cutBodyType` (RoofCutBodyTypeUpdate)
   - `angle` (number): Single-plane roofs only: the angle of the plane to the XY plane.
-  - `pivotLine` (object): Single-plane roofs only: the line the plane rises from. The ends are named begCoordinate and endCoordinate as in CreateRoofs, or begin and end as GetDetailsOfElements reports them.
+  - `pivotLine` (RoofPivotLineUpdate)
   - `edgeTrims` (array of object): The cut of each edge of the roof's polygon (polygonOutline: a single-plane roof's outline, a multi-plane roof's contour), one item per edge in the order GetDetailsOfElements reports them in edgeTrims: item i is the edge from vertex i to vertex i + 1 of polygonOutline, then the edges of each hole in the same way, hole by hole. Only the given fields change; an empty item keeps its edge, so one edge is set by sending an empty item for every other edge. On a multi-plane roof this is the cut of the finished contour edge, not its roof plane (pivotEdges). Cannot be combined with polygonOutline, holes or contourPolygon, nor on a multi-plane roof with pivotEdges, eavesOverhang, segmentType, segmentsByArc or segmentsByCircle, which move the contour.
   - `edgeTypes` (array of RoofEdgeType): The Edge Type (Custom Edge Settings) of each edge of the roof's polygon, which schedules use, e.g. to list the length of the Eaves or Gable edges; on a multi-plane roof of its contour (GetDetailsOfElements' polygonOutline, the edges Archicad makes from the pivot polygon and the eaves overhang), not of the pivot polygon. One item per edge in the order GetDetailsOfElements reports them in edgeTypes and edgeTrims (the outline, then each hole); send the list read back with the items to change replaced. Changes neither the polygon nor the edge cuts; on a multi-plane roof the pivot polygon, pivotEdges and the edge surfaces are sent back unchanged and the edge types are read back after writing. Cannot be combined with polygonOutline, holes or contourPolygon, nor on a multi-plane roof with eavesOverhang, pivotEdges or the segmentation, which make the contour again.
   - `pivotEdges` (array of RoofPivotEdgeChange): Multi-plane roofs only: the roof planes of each edge of the pivot polygon, one item per edge in the order GetDetailsOfElements reports them (the outline, then each hole). Only the given fields change; an item without levels keeps its edge. Cannot be combined with polygonOutline or holes.
   - `displayOption` (DisplayOption): Floor Plan Display of the element.
   - `viewDepthLimitation` (ViewDepthLimitation): Show Projection: how far the element is shown on the floor plan.
   - `isAutoOnStoryVisibility` (boolean): When true, Archicad recomputes 'visibility' and 'fillVisibility' from the element's vertical extent and ignores values set for them. Setting 'visibility' or 'fillVisibility' without this field turns it off.
-  - `visibility` (StoryVisibility): The stories the element's contour is shown on. Only the given fields change.
-  - `fillVisibility` (StoryVisibility): The stories the element's cover fill is shown on. Only the given fields change.
+  - `visibility` (StoryVisibility): The stories the element's contour is shown on. Only the given fields change. Archicad always shows the contour on the element's home story, so 'showOnHome' false is not applied; the item's result then fails and names it, the other details given are applied. A field Archicad does not apply is named in the result in the same way.
+  - `fillVisibility` (StoryVisibility): The stories the element's cover fill is shown on. Only the given fields change. A field Archicad does not apply makes the item's result fail and is named in it.
   - `cutFillPen` (OverriddenPen): Overrides the pen of the cut fill.
   - `cutFillBackgroundPen` (OverriddenPen): Overrides the background pen of the cut fill.
   - `sectionContourPen` (integer): Pen of the element's contour where it is cut.
@@ -4465,22 +4561,22 @@ Parameters:
   - `secondProfile` (ShellProfile): Ruled shells only: the new second profile polyline, in the XY plane of secondProfilePlane, as CreateShells takes it and GetDetailsOfElements returns it. The first profile and both planes are kept unless given too.
   - `profilePlane` (CoordinateSystem3D): Ruled shells only: the new plane of the first profile, in base plane coordinates, as GetDetailsOfElements returns it. Only the parts given change: 'origin' alone moves the plane, the three axes (all together) turn it. The profile keeps its coordinates in the plane.
   - `secondProfilePlane` (CoordinateSystem3D): Ruled shells only: the new plane of the second profile, in base plane coordinates, as GetDetailsOfElements returns it. Only the parts given change, as for profilePlane.
-  - `morphingRule` (string ("Paired", "Smooth")): Ruled shells only: how the two profiles are joined, segment by segment (Paired) or smoothly.
+  - `morphingRule` (ShellMorphingRule): Ruled shells only: how the two profiles are joined, segment by segment (Paired) or smoothly.
   - `axis` (CoordinateSystem3D): Revolved shells only: the new coordinate system whose Z axis the profile is turned around, in base plane coordinates, as GetDetailsOfElements returns it. Only the parts given change: 'origin' alone moves the axis, the three axes (all together) turn it. The profile is kept.
   - `revolutionAngle` (number): Revolved shells only: the new angle the profile is turned through, in radians, at most 2*pi (a full turn).
   - `beginAngle` (number): Revolved shells only: the new angle the revolution starts at, in radians.
   - `slantAngle` (number): Revolved shells only: the new slant of the profile, in radians.
   - `distortionAngle` (number): Revolved shells only: the new shear of the revolution, in radians, between 0 and pi; pi/2 is no shear.
-  - `segmentType` (string ("ByCircle", "ByArc")): Revolved shells only: how the curve is resolved into segments, by the segments of a full circle (segmentsByCircle) or of the revolution arc (segmentsByArc).
+  - `segmentType` (ShellSegmentType): Revolved shells only: how the curve is resolved into segments, by the segments of a full circle (segmentsByCircle) or of the revolution arc (segmentsByArc).
   - `segmentsByCircle` (integer): Revolved shells only: the number of segments a full circle is resolved into, used when segmentType is ByCircle.
   - `segmentsByArc` (integer): Revolved shells only: the number of segments the revolution arc is resolved into, used when segmentType is ByArc.
   - `segmentedSurfaces` (boolean): Revolved shells only: whether the revolved surface is broken into planes along the revolution arc.
-  - `cutBodyType` (string ("UpwardsExtrusion", "DownwardsExtrusion")): The Trimming Body of the shell (Model panel of Shell Settings): Upward Extrusion or Downward Extrusion. GetDetailsOfElements reports it as cutBodyType. An Editable trimming body cannot be set yet.
+  - `cutBodyType` (ShellCutBodyTypeUpdate)
   - `displayOption` (DisplayOption): Floor Plan Display of the element.
   - `viewDepthLimitation` (ViewDepthLimitation): Show Projection: how far the element is shown on the floor plan.
   - `isAutoOnStoryVisibility` (boolean): When true, Archicad recomputes 'visibility' and 'fillVisibility' from the element's vertical extent and ignores values set for them. Setting 'visibility' or 'fillVisibility' without this field turns it off.
-  - `visibility` (StoryVisibility): The stories the element's contour is shown on. Only the given fields change.
-  - `fillVisibility` (StoryVisibility): The stories the element's cover fill is shown on. Only the given fields change.
+  - `visibility` (StoryVisibility): The stories the element's contour is shown on. Only the given fields change. Archicad always shows the contour on the element's home story, so 'showOnHome' false is not applied; the item's result then fails and names it, the other details given are applied. A field Archicad does not apply is named in the result in the same way.
+  - `fillVisibility` (StoryVisibility): The stories the element's cover fill is shown on. Only the given fields change. A field Archicad does not apply makes the item's result fail and is named in it.
   - `cutFillPen` (OverriddenPen): Overrides the pen of the cut fill.
   - `cutFillBackgroundPen` (OverriddenPen): Overrides the background pen of the cut fill.
   - `sectionContourPen` (integer): Pen of the element's contour where it is cut.
@@ -4521,7 +4617,7 @@ Example: [archicad-addon/Examples/Element/ModifyMeshes.py](https://github.com/EN
 
 ### ModifyRailings
 
-Modifies Railing elements in place: the height of all their segments, the bottom offset, the home story, the story visibility (visibility, isAutoOnStoryVisibility; Archicad 29 does not let the automatic story visibility be turned off), the pens of the reference line and the contour, and single segments (height, lateral offset) and nodes (post offset, elevation, whether the pattern continues across the node) by their index in the segments and nodes GetDetailsOfElements returns, and the top rail (visible), rails (visible, relative, horizontal offset, height) and handrails (visible, doubleHandrail, horizontal offset, height) of a segment by their index among that segment's rails and handrails, the pattern of a segment (segments[].pattern: the models of its inner posts, panels and baluster sets and its distribution, which the inner posts, panels and baluster sets the railing has then follow) and the post model of a node (nodes[].post: vertical position). Archicad generates posts, inner posts, panels and baluster sets from these models; a change to a single one of them (innerPosts, panels, balusterSets, posts, by index) is tried, and on Archicad 29 it is refused with a message that names the model to change instead. On Archicad 29 every segment of a new railing follows the pattern of segment 0. The reference line, the other segments, nodes and components and the railing's GUID stay as they are. Each railing is read back once the change is done, and a value Archicad did not apply gets a failed execution result.
+Modifies Railing elements in place: the height of all their segments, the bottom offset, the home story, the story visibility (visibility, isAutoOnStoryVisibility; Archicad 29 does not let the automatic story visibility be turned off), the pens of the reference line and the contour, and single segments (height, lateral offset) and nodes (post offset, elevation, whether the pattern continues across the node) by their index in the segments and nodes GetDetailsOfElements returns, and the top rail (visible), rails (visible, relative, horizontal offset, height) and handrails (visible, doubleHandrail, horizontal offset, height) of a segment by their index among that segment's rails and handrails, the pattern of a segment (segments[].pattern: the models of its inner posts, panels and baluster sets, with the panel's library part as a symbolId already used by a railing panel of the project, and its distribution, which the inner posts, panels and baluster sets the railing has then follow) and the post model of a node (nodes[].post: vertical position). Archicad generates posts, inner posts, panels and baluster sets from these models; a change to a single one of them (innerPosts, panels, balusterSets, posts, by index) is tried, and on Archicad 29 it is refused with a message that names the model to change instead. On Archicad 29 every segment of a new railing follows the pattern of segment 0. The reference line, the other segments, nodes and components and the railing's GUID stay as they are. Each railing is read back once the change is done, and a value Archicad did not apply gets a failed execution result.
 
 Group: Element Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#ModifyRailings
 
@@ -4565,7 +4661,7 @@ Parameters:
   - `lineTypeId` (AttributeId)
   - `surfaceId` (AttributeId): Material/Surface override (API_ObjectType.mat).
   - `sectionFillId` (AttributeId)
-  - `sectionFillPen` (integer)
+  - `sectionFillPen` (integer): Foreground pen of the section fill.
   - `sectionFillBackgroundPen` (integer)
   - `sectionContourPen` (integer)
   - `useObjectPens` (boolean)
@@ -4607,7 +4703,7 @@ Parameters:
   - `lineTypeId` (AttributeId)
   - `surfaceId` (AttributeId): Material/Surface override (API_ObjectType.mat).
   - `sectionFillId` (AttributeId)
-  - `sectionFillPen` (integer)
+  - `sectionFillPen` (integer): Foreground pen of the section fill.
   - `sectionFillBackgroundPen` (integer)
   - `sectionContourPen` (integer)
   - `useObjectPens` (boolean)
@@ -4723,10 +4819,10 @@ Parameters:
 
 - `curtainWallsWithDetails` (array of object, required): Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset and nominalWidth, so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.
   - `elementId` (ElementId, required)
-  - `coordinates` (array of Coordinate2D): The new 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates is one straight segment, so the number of coordinates must be the current number of segments plus one: the segments can be moved and resized, but not added or removed (a curved segment becomes straight).
-  - `zCoordinate` (number): The new Z coordinate (absolute elevation) of the bottom of the curtain wall. The home story is derived from it unless floorIndex is given too.
+  - `coordinates` (array of Coordinate2D): The new 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates is one straight segment, so the number of coordinates must be the current number of segments plus one: the segments can be moved and resized, but not added or removed (a curved segment becomes straight). Only for a vertical curtain wall (angle 90): on a slanted or horizontal one the item fails and nothing is changed, because Archicad takes its reference line in the plane of the curtain wall; use RecreateCurtainWalls for a slanted one.
+  - `zCoordinate` (number): The new Z coordinate (absolute elevation) of the bottom of the curtain wall. The home story is derived from it unless floorIndex is given too. Only for a vertical curtain wall (angle 90): on a slanted or horizontal one Archicad moves the plane by the base offset along the plane itself, so the item fails and nothing is changed; give a slanted one a new elevation with CreateCurtainWalls and it as templateElementId.
   - `floorIndex` (integer): The new home story index. On its own it moves the curtain wall to that story, keeping its bottom offset from the story; with zCoordinate it pins the story the bottom elevation is measured from.
-  - `height` (number): The new height of the curtain wall. It is applied before the other fields and read back. When Archicad ignores it (Archicad 29 does), the top edges of the contours of the segments are moved to the new height instead. When neither applies it, the item fails and no other field is changed.
+  - `height` (number): The new height of the curtain wall. It is applied before the other fields and read back. When Archicad ignores it (Archicad 29 does), the top edges of the contours of the segments are moved to the new height instead. When neither applies it, the item fails and no other field is changed. Only for a vertical curtain wall (angle 90): on a slanted or horizontal one the item fails and nothing is changed; use RecreateCurtainWalls for a slanted one.
   - `flipped` (boolean): The new side of the reference line the curtain wall is on (API_CurtainWallType::flipped, the flipped value GetDetailsOfElements returns). Changing it mirrors the curtain wall to the other side of its reference line; the reference line itself stays where it is.
   - `offset` (number): The new offset of the panels from the reference line (API_CurtainWallType::offset, the offset value GetDetailsOfElements returns), e.g. 0.1 for 10 cm.
   - `nominalWidth` (number): The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns).
@@ -4770,7 +4866,7 @@ Parameters:
 
 - `framesWithDetails` (array of object, required): Curtain Wall Frames to modify (the GUIDs from GetSubelementsOfHierarchicalElements), with the fields to change. Only the given fields are changed. EXPERIMENTAL.
   - `frameId` (ElementId, required)
-  - `frameContour` (object): The contour of the frame, as GetDetailsOfElements returns it. Only the given keys are changed.
+  - `frameContour` (CurtainWallFrameContourUpdate)
   - `classIndex` (integer): The frame class (classID) of the frame: 0 to 3 for the built-in classes, 4 and up for the frame classes of the owner curtain wall.
   - `type` (CurtainWallFrameObjectType): The object type of the frame (API_CWFrameObjectTypeID), which GetDetailsOfElements reads as objectType. Not the frame class that GetDetailsOfElements reads as type: that one is classIndex here.
 
@@ -4802,7 +4898,7 @@ Example: [archicad-addon/Examples/Element/ModifyCurtainWallPanels.py](https://gi
 
 ### ModifyStairs
 
-Modifies Stair elements in place, keeping their baseline and position: the flight width, total height, number of steps, riser height and going with their locks, the top link to a story with its offset, the Rules and Standards (each limit and whether it is applied), the headroom (generation method, height and left and right offset; read back, and one Archicad did not apply is reported as an error), the finish and structure visibility, the extra top and bottom treads, the walking line position and offset, the step numbering, the walking direction, the uniform finish, monolith and draining settings, and for the flights and the landings the tread and riser settings (presence, thickness, offset, nosing, riser cross section and position) and the structure of each side (presence, type, underside shape and thickness, the monolith data of a Monolith structure: thinning, thickness, bottom oversize, building material and fill, surfaces, pens, line types and drainings, and the stringer data of a Side structure: width, height above tread and how it is measured; the monolith and stringer data are read back, and one Archicad did not apply is reported as an error), and the floor plan display: whether it is Custom or by the Model View Options, and for the floor plan and the reflected ceiling plan separately the stories the stair is shown on and whether its walking line, numbering, up/down text, description and structure are shown, the symbol on each story (above, top, middle, bottom and below the relevant stories), the break line (angle, gap and position) and the line type, pen and symbol fill overrides, and the line types, pens and fills of the structure symbols per structure type and view (structureSymbols) and of the monolithic structure per view and visible or hidden part (monolithStructureSymbols), and which structures, fills and monolithic parts are shown on each range of the relevant stories, per view (structureVisibilityOnStories); these are read back, and one Archicad did not apply is reported as an error. CreateStairs accepts the same settings. Only the given settings are changed. Archicad solves the stair again within its baseline, so it may adjust the step values; read them back with GetDetailsOfElements. A given going (treadDepth) is pinned in the Rules and Standards as CreateStairs pins it, before the given rules are written. Not written by this command: the baseline with its landings and winders; the subelements (treads, risers, structures) take the per-part settings above and cannot be written one by one through the API; the boundaries and the walking lines GetDetailsOfElements reads, which Archicad lays out itself from the baseline and the flight width and which the API cannot write (here, in CreateStairs and in RecreateStairs an item that gives one is refused with an error that says so).
+Modifies Stair elements in place, keeping their baseline and position: the flight width, total height, number of steps, riser height and going with their locks, the top link to a story with its offset, the Rules and Standards (each limit and whether it is applied), the headroom (generation method, height and left and right offset; read back, and one Archicad did not apply is reported as an error), the finish and structure visibility, the extra top and bottom treads, the walking line position and offset, the step numbering, the walking direction (the walking line and the direction are read back, and one Archicad did not apply is reported as an error), the uniform finish, monolith and draining settings, and for the flights and the landings the tread and riser settings (presence, thickness, offset, nosing, riser cross section and position) and the structure of each side (presence, type, underside shape and thickness, the monolith data of a Monolith structure: thinning, thickness, bottom oversize, building material and fill, surfaces, pens, line types and drainings, and the stringer data of a Side structure: width, height above tread and how it is measured; the monolith and stringer data are read back, and one Archicad did not apply is reported as an error), and the floor plan display: whether it is Custom or by the Model View Options, and for the floor plan and the reflected ceiling plan separately the stories the stair is shown on and whether its walking line, numbering, up/down text, description and structure are shown, the symbol on each story (above, top, middle, bottom and below the relevant stories), the break line (angle, gap and position) and the line type, pen and symbol fill overrides, and the line types, pens and fills of the structure symbols per structure type and view (structureSymbols) and of the monolithic structure per view and visible or hidden part (monolithStructureSymbols), and which structures, fills and monolithic parts are shown on each range of the relevant stories, per view (structureVisibilityOnStories); these are read back, and one Archicad did not apply is reported as an error. CreateStairs accepts the same settings. Only the given settings are changed. Archicad solves the stair again within its baseline, so it may adjust the step values; read them back with GetDetailsOfElements. A given going (treadDepth) is pinned in the Rules and Standards as CreateStairs pins it, before the given rules are written. Not written by this command: the baseline with its landings and winders; the subelements (treads, risers, structures) take the per-part settings above and cannot be written one by one through the API; the boundaries and the walking lines GetDetailsOfElements reads, which Archicad lays out itself from the baseline and the flight width and which the API cannot write (here, in CreateStairs and in RecreateStairs an item that gives one is refused with an error that says so).
 
 Group: Element Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#ModifyStairs
 
@@ -4824,11 +4920,11 @@ Parameters:
   - `finishVisible` (boolean): Whether the tread and riser finishes of the stair are shown; false models only the structure (e.g. a monolith). The treads and risers of each part can also be switched on and off with treads and risers.
   - `extraTopTread` (boolean): Whether the stair has an extra tread at its top.
   - `extraBottomTread` (boolean): Whether the stair has an extra tread at its bottom.
-  - `walkingLinePosition` (string ("Left", "Right", "Center", "Auto")): Where the walking line runs on the flight: offset from the left or the right side (walkingLineOffset), centered, or placed by Archicad (Auto).
-  - `walkingLineOffset` (number): The offset of the walking line from the side walkingLinePosition names (Left or Right); not used with Center and Auto.
+  - `walkingLinePosition` (string ("Left", "Right", "Center", "Auto")): Where the walking line runs on the flight: offset from the left or the right side (walkingLineOffset), centered, or placed by Archicad (Auto). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair).
+  - `walkingLineOffset` (number): The offset of the walking line from the side walkingLinePosition names (Left or Right); not used with Center and Auto. While the stair's walking line is Left or Right, CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair).
   - `walkingLineSymbolPosition` (string ("Auto", "Center", "Custom")): Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos): by Archicad (Auto), centered, or where it was placed by hand (Custom).
   - `numberingType` (string ("Treads", "Risers")): Whether the steps are numbered on their treads or on their risers.
-  - `inputDirection` (string ("Upward", "Inverse")): The walking direction along the baseline: upward from its first point, or inverse (downward).
+  - `inputDirection` (string ("Upward", "Inverse")): The walking direction along the baseline: upward from its first point, or inverse (downward). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair).
   - `uniformFinish` (boolean): Whether the flights and the landings share one finish setting.
   - `uniformMonolithAttributes` (boolean): Whether the monolithic structures of the flights and the landings share one set of attributes.
   - `uniformDrainings` (boolean): Whether the flights and the landings share one draining setting.
@@ -5259,14 +5355,11 @@ Group: Element Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `splines` (array of object, required): The spline segments to measure and the coordinates to measure from them.
-  - `elementId` (ElementId, required): A Spline element.
-  - `segmentIndex` (integer, required): The segment of the spline between its fit points segmentIndex and segmentIndex + 1, from 0 to the number of fit points - 2 (the fit points are the coordinates GetDetailsOfElements returns for the spline).
-  - `coordinates` (array of Coordinate2D, required): The 2D coordinates to measure from the segment.
+- `splines` (array of SplineDistanceInput, required): The spline segments to measure and the coordinates to measure from them.
 
 Returns:
 
-- `results` (array of object or ErrorItem, required): The result of each input item, in the same order, or an error.
+- `results` (array of SplineMaxDistance or ErrorItem, required): The result of each input item, in the same order, or an error.
 
 Grasshopper: `GetSplineMaxDistancesComponent`
 
@@ -5274,7 +5367,7 @@ Example: [archicad-addon/Examples/Element/GetSplineMaxDistances.py](https://gith
 
 ### GetProfileValuesOfElements
 
-Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element (one per Profile wall, one per Profile segment of a beam or column). Read only: the Archicad API has no function that writes an element's modifier values or stretch.
+Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers (one per Profile wall, one per Profile segment of a beam or column). Read only: the Archicad API has no function that writes an element's modifier values or stretch.
 
 Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#GetProfileValuesOfElements
 
@@ -5309,6 +5402,73 @@ ElementIdArrayItem or ErrorItem: An element identifier or an error.
 
 array of ElementIdOrError: A list of element identifiers or errors.
 
+### MEPRoutingSegmentDetails
+
+object: The details of an MEP routing segment.
+- `elementId` (ElementId, required)
+- `routingElementId` (ElementId): The routing element the segment belongs to.
+- `crossSectionWidth` (number, required)
+- `crossSectionHeight` (number, required)
+- `crossSectionShape` (string, required)
+- `crossSectionReferenceId` (integer): The cross section reference id of the segment in its preference table (meaningful for circular cross sections).
+- `preferenceTableId` (Guid): The guid of the segment preference table used by the segment (see GetMEPPreferenceTables).
+- `beginNodeId` (ElementId): The routing node at the beginning of the segment.
+- `endNodeId` (ElementId): The routing node at the end of the segment.
+- `anchor` (MEPRoutingAnchor)
+- `referenceLineOffsetX` (number): The horizontal offset of the reference line from the anchor point.
+- `referenceLineOffsetY` (number): The vertical offset of the reference line from the anchor point.
+- `wallThickness` (number): The wall thickness of the segment.
+- `flangeSize` (number): The flange size of the segment (width for Ventilation, diameter for Piping). It is used only when the connection style is Flanged; Archicad 29 also returns it for other styles.
+- `insulationThickness` (number): The insulation thickness of the rigid segments of the segment. Only present when they are insulated (never for cable carriers).
+- `connectionStyle` (MEPConnectionStyle)
+- `rigidSegments` (MEPRouteParts): The rigid segments (the straight duct, pipe or cable carrier pieces) of the routing segment, with where their drawn ends are.
+
+### MEPRoutePart
+
+object: A rigid segment, elbow or transition of an MEP route, with the centres of its two drawn ends: the positions of its two ports (as GetMEPPorts gives them), ordered along the route. They show where the part is drawn, which can differ from the route's polyline.
+- `elementId` (ElementId, required)
+- `beginPosition` (Coordinate3D): The centre of the end towards the start of the route. Not present when the part does not have two ports.
+- `endPosition` (Coordinate3D): The centre of the end towards the end of the route. Not present when the part does not have two ports.
+
+### MEPRouteParts
+
+array of MEPRoutePart: Rigid segments, elbows or transitions of an MEP route, each with where its drawn ends are.
+
+### MEPRoutingNodeDetails
+
+object: The details of an MEP routing node.
+- `elementId` (ElementId, required)
+- `routingElementId` (ElementId): The routing element the node belongs to.
+- `position` (Coordinate3D, required)
+- `incomingSegmentId` (ElementId): The routing segment ending at this node. Not present at the beginning of the route.
+- `outgoingSegmentId` (ElementId): The routing segment starting at this node. Not present at the end of the route.
+- `preferredTransitionPlacement` (MEPPreferredTransitionPlacement)
+- `elbows` (MEPRouteParts): The elbows (bends in Archicad 28) at this node, with where their drawn ends are.
+- `transitions` (MEPRouteParts): The transitions at this node, with where their drawn ends are.
+
+### MEPRoutingElementDetails
+
+object: The details of an MEP routing element.
+- `domain` (MEPDomainOrUnknown, required)
+- `mepSystemId` (AttributeId, required)
+- `floorIndex` (integer): The index of the home story of the routing element (see GetStories).
+- `offsetFromHomeStory` (number): The offset of the lowest node of the routing element from the level of its home story.
+- `branchPreferenceTableId` (Guid): The guid of the branch preference table used by the routing element (see GetMEPPreferenceTables). Not present when the routing element has none.
+- `logicallyConnectedPortIdAtRouteBegin` (Guid): The port logically connected to the beginning of the route (see GetMEPPorts). Not present when nothing is connected there.
+- `logicallyConnectedPortIdAtRouteEnd` (Guid): The port logically connected to the end of the route (see GetMEPPorts). Not present when nothing is connected there.
+- `cutPlanePosition` (MEPCutPlanePosition)
+- `floorPlanDisplayOption` (MEPFloorPlanDisplayOption)
+- `showProjection` (MEPShowProjection)
+- `onStoryVisibility` (MEPOnStoryVisibility)
+- `polyline` (array of Coordinate3D, required)
+- `segments` (array of MEPRoutingSegmentDetails, required)
+- `nodes` (array of MEPRoutingNodeDetails, required)
+- `nodePositions` (array of Coordinate3D): The position of every node, in the order of nodes: the key ModifyMEPRoutingElements writes the node positions with, so they can be sent back. The other settings ModifyMEPRoutingElements applies to all segments or all nodes are read per segment (segments) and per node (nodes), with the same keys.
+
+### MEPFlexibleSegmentPolyline
+
+array of MEPFlexibleSegmentPolylinePart: The geometry of a polyline MEP flexible segment: its line and spline parts in order, which alternate and connect at their ends. Available from Archicad 28.
+
 ### ElementId
 
 object: The identifier of an element.
@@ -5322,6 +5482,15 @@ object
 ### AttributeId
 
 object: The identifier of an attribute.
+- `guid` (Guid, required)
+
+### ElementStateType
+
+string ("ModificationStamp", "3DModel"): How GetElementChangesSince finds the changed elements between this state and another one. ModificationStamp (the default) compares the modification stamps of the elements, so any change to a tracked element counts. 3DModel compares the 3D model of the elements, so only a change that alters the 3D model counts, and capturing it generates the 3D model of the project. Two states can only be compared when they were captured with the same type. With either type the changes come from Archicad's element difference generator, which tracks the model elements: 2D elements such as texts, labels and hatches can be missing from the result even when they were created, modified or deleted.
+
+### ElementStateId
+
+object: The identifier of the captured state, accepted by GetElementChangesSince and ReleaseElementState. It is only valid in the Archicad session and project it was captured in.
 - `guid` (Guid, required)
 
 ### ProfileModifier
@@ -5340,12 +5509,12 @@ object: An offset modifier of the profile (Profile Manager, Modifiers): it moves
 object: An edge of a profile skin that an offset modifier moves. Edge i of a skin runs from its outlineCoords[i] to outlineCoords[i + 1] (GetProfiles' skins[].outlineCoords, field skinOutlines); 0 and the last index are not edges of the drawn shape.
 - `skinId` (string, required): The skin, from GetProfiles' skins[].skinId.
 - `edgeIndex` (integer, required): The edge of the skin, the same position as in GetProfiles' skins[].edges.
-- `direction` (string ("Left", "Right")): Which way Archicad moves the edge for a growing value, as it stores it. CreateProfiles works it out from the shape when it is omitted.
+- `direction` (ProfileModifierEdgeDirection)
 
 ### ProfileModifierAnchor
 
 object: One end of an offset modifier's dimension. Fixed: a point (position). Vertex: a vertex of a skin (skinId, vertexIndex: a position in GetProfiles' skins[].outlineCoords, 1 or more). Edge: an edge of a skin (skinId, edgeIndex, as in ProfileModifierEdge), measured perpendicular to it. The other types follow the profile's bounding box corners or stretch zone limits and need nothing else.
-- `type` (string ("Fixed", "Vertex", "Edge", "BoundingBoxUpperLeft", "BoundingBoxUpperRight", "BoundingBoxLowerLeft", "BoundingBoxLowerRight", "StretchZoneLeft", "StretchZoneRight", "StretchZoneBottom", "StretchZoneTop", "Undefined"), required)
+- `type` (ProfileModifierAnchorType, required)
 - `position` (Coordinate2D): The point of a Fixed anchor, in the coordinates of skins[].outlineCoords.
 - `skinId` (string): The skin of a Vertex or Edge anchor, from GetProfiles' skins[].skinId.
 - `vertexIndex` (integer): The vertex of a Vertex anchor: its position in the skin's outlineCoords.
@@ -5365,7 +5534,8 @@ object: A custom profile as one element, or one segment of a beam or column, use
 - `profileId` (AttributeIdArrayItem): The profile attribute. Absent when it could not be resolved.
 - `width` (number, required): Width of the stretched profile (its bounding box): the element's own width where the profile stretches horizontally.
 - `height` (number, required): Height of the stretched profile (its bounding box): the element's own height where the profile stretches vertically.
-- `profileModifiers` (array of ProfileModifier, required): The offset modifiers of the profile with the values this element has, measured on its stretched profile the way GetProfiles measures them on the profile attribute. Empty when the stretched profile Archicad returns carries no modifiers. A modifier whose dimension crosses a stretch zone includes the stretch.
+- `profileModifiers` (array of ProfileModifier, required): The offset modifiers of the profile with the values this element has, measured the way GetProfiles measures them on the profile attribute: on the element's stretched profile, or, when the stretched profile Archicad returns carries no modifiers, on the element's original (unstretched) profile (see modifiersIncludeStretch). Empty when neither carries modifiers.
+- `modifiersIncludeStretch` (boolean): True when profileModifiers were measured on the stretched profile, so a modifier whose dimension crosses a stretch zone includes the stretch; false when they were measured on the element's original (unstretched) profile, without the stretch. Absent when neither profile carries modifiers.
 
 ### ElementProfileValuesOrError
 
@@ -5478,10 +5648,10 @@ object
 ### CurtainWallPattern
 
 object: The column (primary) or row (secondary) pattern of a curtain wall segment: the sizes of the columns/rows of one pattern unit and how the unit is repeated along the segment.
-- `sizes` (array of number, required): The sizes (widths of the columns or heights of the rows) of the pattern unit in meters, in order from the start of the segment or from the bottom. The unit is repeated to fill the segment.
+- `sizes` (array of CurtainWallPatternSize, required): The sizes (widths of the columns or heights of the rows) of the pattern unit in meters, in order from the start of the segment or from the bottom. The unit is repeated to fill the segment.
 - `logic` (CurtainWallPatternLogic)
 - `origin` (CurtainWallPatternOrigin)
-- `flexibleIndices` (array of integer): Zero-based indices of the columns/rows of the pattern unit that 'BestDivision' may stretch. When omitted, all of them are flexible. Ignored by 'FixedSizes'.
+- `flexibleIndices` (array of CurtainWallFlexibleIndex): Zero-based indices of the columns/rows of the pattern unit that 'BestDivision' may stretch. When omitted, all of them are flexible. Ignored by 'FixedSizes'.
 
 ### CurtainWallPatternCell
 
@@ -5564,19 +5734,19 @@ object: A coordinate system in 3D: an origin and three axes. What is left out ke
 ### ShellEdgeTrim
 
 object: How a shell edge is cut.
-- `trimType` (string ("Vertical", "Perpendicular", "Horizontal", "CustomAngle"), required): Vertical, Perpendicular or Horizontal to the shell, or at 'angle' (CustomAngle).
+- `trimType` (EdgeTrimTypeUpdate, required): Vertical, Perpendicular or Horizontal to the shell, or at 'angle' (CustomAngle).
 - `angle` (number): The trim angle in radians. Only CustomAngle uses it; pi/2 by default.
 
 ### RoofEdgeTrim
 
 object: How an edge of a roof's polygon (a single-plane roof's outline or a multi-plane roof's contour) is cut (the edge's cut in the roof's Custom Edge Settings).
-- `trimType` (string ("Vertical", "Perpendicular", "Horizontal", "CustomAngle", "AlignWithCut")): Vertical, Perpendicular to the roof plane, Horizontal, or at 'angle' (CustomAngle). AlignWithCut is only reported, for shell edges; it cannot be written to a roof.
+- `trimType` (RoofEdgeTrimType)
 - `angle` (number): The angle of the edge cut in radians, as Archicad stores it. Only CustomAngle uses it.
 
 ### SlabEdgeTrim
 
 object: The Edge Angle of a slab edge (Geometry and Positioning panel of Slab Settings): vertical, or at a custom angle.
-- `trimType` (string ("Vertical", "Perpendicular", "Horizontal", "CustomAngle", "AlignWithCut")): Vertical (the default, perpendicular to the slab), or at 'angle' (CustomAngle). ModifySlabs writes only these two; the others are only reported, should Archicad store one on a slab.
+- `trimType` (SlabEdgeTrimType)
 - `angle` (number): The angle of the edge in radians, as Archicad stores it (the dialog shows it in degrees). Only CustomAngle uses it.
 
 ### RoofEdgeType
@@ -5641,6 +5811,20 @@ SuccessfulExecutionResult or FailedExecutionResult: The result of the execution.
 ### ExecutionResults
 
 array of ExecutionResult: A list of execution results.
+
+### SuccessfulExecutionResultWithWarnings
+
+object: The result of a successful execution, with the given values Archicad did not apply.
+- `success` (boolean (true), required)
+- `warnings` (array of string): Present only when a given value was read back unchanged or changed after the write: each item names the field, the value sent, the value read back and, where known, the condition the value needs. The other given values were applied.
+
+### ExecutionResultWithWarnings
+
+SuccessfulExecutionResultWithWarnings or FailedExecutionResult: The result of the execution. A success may carry warnings about given values Archicad did not apply.
+
+### ExecutionResultsWithWarnings
+
+array of ExecutionResultWithWarnings: A list of execution results, one per given item. A success may carry warnings about given values Archicad did not apply.
 
 ### DryRun
 
@@ -5815,6 +5999,14 @@ string ("Normal", "Slanted", "Trapez", "Poly"): Cross section shape of the wall,
 
 string ("Normal", "Slanted", "Trapez"): Cross section shape of the wall, distinct from geometryType (which is the plan outline).
 
+### MEPDomainOrUnknown
+
+string ("Ventilation", "Piping", "CableCarrier", "Unknown"): The reported MEP domain. Unknown indicates that the domain could not be determined.
+
+### MEPElementType
+
+string ("RoutingElement", "RigidSegment", "Elbow", "Transition", "Branch", "Terminal", "Accessory", "Equipment", "Fitting", "FlexibleSegment", "TakeOff", "ElectricalPanel", ...)
+
 ### DrawingNameType
 
 string ("ViewOrSourceFileName", "ViewIdAndName", "CustomName"): How the drawing's title name is assembled (Identification tabpage of the Drawing Settings dialog).
@@ -5842,6 +6034,30 @@ string ("UpToDate", "Modified", "Unknown"): The Drawing Manager's Status column:
 ### DrawingLinkType
 
 string ("InternalView", "ExternalView", "Drawing", "DXF_DWG", "PDF", "Image", "PlotMaker", "AddOn", "Unknown", "Other"): The kind of source a drawing is linked to (the Drawing Manager's Source column): a view of this project (InternalView), a view of another Archicad project file (ExternalView), a drawing file, a DWG/DXF file, a PDF, an image, a PlotMaker file, an Add-On generated drawing, or an unknown/other source.
+
+### MEPConnectionStyle
+
+string ("SimpleBody", "Flanged", "Welded"): How the pieces of an MEP routing segment, or an MEP port, are connected. For pipes, the settings dialog of Archicad 29 shows SimpleBody as Welded, and Welded is refused on a pipe route.
+
+### MEPPreferredTransitionPlacement
+
+string ("SmallToLarge", "LargeToSmall"): Where an MEP routing node places its transitions.
+
+### MEPCutPlanePosition
+
+string ("AtUpperDisplayLimit", "ByViewSettings"): Where the floor plan cut plane of an MEP routing element is. Available from Archicad 29.
+
+### MEPFloorPlanDisplayOption
+
+string ("Projected", "ProjectedWithOverhead", "Symbolic", "ByMVO"): How an MEP routing element is shown on the floor plan. Available from Archicad 29.
+
+### MEPShowProjection
+
+string ("ToFloorPlanRange", "ToAbsoluteDisplayLimit", "EntireElement"): How much of an MEP routing element's projection is shown on the floor plan. Available from Archicad 29.
+
+### MEPOnStoryVisibility
+
+string ("AllRelevantStories", "HomeStoryOnly"): On which stories an MEP routing element is shown. Available from Archicad 29.
 
 ### HotlinkType
 
@@ -5872,12 +6088,12 @@ string ("Parallel", "Horizontal", "Vertical", "General"): Direction of a label's
 object: A witness point of a dimension. Give elementId (with line, inIndex, special, nodeType, nodeStatus and nodeId as needed) for a point associated with an element, or only coordinate for a static point that is not associated with any element, like a point added by hand on empty space. elementId together with coordinate gives an associative point at that location on the element. Points on wall faces (line true) only work on a dimension whose direction is perpendicular to the faces: Archicad rejects or removes a dimension that is even slightly oblique to them (#2505).
 - `elementId` (ElementId)
 - `coordinate` (Coordinate2D): Without elementId: the position of a static (non-associative) witness point; the other fields are ignored for a static point. With elementId: the location of the associative point on the referenced element (written to its base location), e.g. where the dimension line crosses a long or oblique wall face; without it Archicad chooses the point, e.g. the middle of a wall edge. Archicad does not keep it on wall faces (line true): it moves the point to the middle of the face (reported in Archicad 30, #2505). Whether it is kept on other kinds of base is not verified.
-- `line` (boolean)
-- `inIndex` (integer)
+- `line` (boolean): True for a point on an edge of the element rather than on a node (API_Base line), e.g. on a wall face or on an edge of a slab. On a polygon edge (a Slab, Zone, Roof, Mesh or Fill) give coordinate too, a point on that edge: without it Archicad places the point at (0, 0), and the command reports an error instead of creating the dimension (#3004).
+- `inIndex` (integer): Subindex of the element's node (API_Base inIndex). On a polygon element (a Slab, for example) the 1-based index of the vertex among all the coordinates of the element's polygon, as GetPolygonVertexIdsOfElements returns it; with line true it is the edge from that vertex to the next. Always give it together with nodeId there: the vertexId of that vertex, or with line true the edgeId of that edge.
 - `special` (integer)
 - `nodeType` (integer)
 - `nodeStatus` (integer)
-- `nodeId` (number)
+- `nodeId` (number): Polygon vertex or edge ID (API_Base node_id), for elements with a polygon: the vertexId of the vertex at inIndex, or with line true the edgeId of the edge that starts at inIndex, as GetPolygonVertexIdsOfElements returns them. It is the ID Archicad keeps for the vertex or edge, not its position in the polygon: on an edited slab it can be any number, and an edge's ID differs from the ID of its start vertex (#3034). With a nodeId that is not the ID of the vertex or edge at inIndex, or without inIndex, Archicad does not attach the point to the element, and the command reports an error instead of creating the dimension (#3004).
 
 ### CoordinateWitnessPoint
 
@@ -5926,6 +6142,93 @@ ElementLinks or ErrorItem: The links starting from an element, or an error.
 
 object: The identifier of a property.
 - `guid` (Guid, required)
+
+### DefaultCategoryValues
+
+object
+- `categoryValues` (array of DefaultCategoryValue, required)
+
+### DefaultCategoryValue
+
+object
+- `type` (ElementCategoryType, required)
+- `categoryId` (ElementCategoryId, required)
+- `categoryValueId` (ElementCategoryValueId): Left out when the default has no value in this category.
+- `name` (string): The localized name of the value, for display only. Left out when the default has no value in this category.
+
+### PropertyObjectToolDefault
+
+object
+- `elementType` (ElementType, required): Read the links of the element defaults of this type instead of an element.
+
+### LinkedPropertyObjectsByElement
+
+object
+- `elementId` (ElementId, required)
+- `linkByCriteria` (boolean): Link the property objects matching their criteria to the element.
+- `individualLibraryPartIndex` (integer): The index of the library part of the property object to assign to the element individually, the same as the index returned by GetAvailableLibraryParts. 0 removes the individually assigned property object.
+
+### LinkedPropertyObjectsByToolDefault
+
+object
+- `elementType` (ElementType, required): Set the links of the element defaults of this type instead of an element.
+- `linkByCriteria` (boolean): Link the property objects matching their criteria to the element defaults.
+- `individualLibraryPartIndex` (integer): The index of the library part of the property object to assign to the element defaults individually, the same as the index returned by GetAvailableLibraryParts. 0 removes the individually assigned property object.
+
+### ElementFieldDefinition
+
+object: The definition and metadata of an element field.
+- `path` (string, required): The field's path in the struct, as in C++: e.g. note.noteFont, u.planeRoof.angle or defHandrailEnd[0].x.
+- `type` (ElementFieldJsonType, required)
+- `kind` (ElementFieldKind, required)
+- `size` (integer, required): The size of the field in bytes (for a string, the room in bytes including the closing zero; for a UniStringPointer, the size of the pointer).
+- `readOnly` (boolean, required): True for the owners and counts that Archicad computes, and for the fields that choose the shape of an element (a roof's roofClass, a shell's shellClass, a label's labelClass, a stair structure's structType, also in the default structures of a stair such as structure[0][0].structType, a wall's type: changing one without the data of the other shape made Archicad 29 quit), and for the fields of placed elements Archicad refuses whatever their value: the library part (libInd) of Objects, Lamps, Windows, Doors, Skylights, Zones and symbol Labels, which ChangeLibraryPartOfElements changes, and the leader line fields of the notes of a Level Dimension (note1/note2 useLeaderLine, anchorAtTextEnd, begC, midC, endC). SetElementFields refuses them, giving readOnlyReason; SetFieldsOfElementDefaults refuses only the first group (owners, counts and shape selectors).
+- `readOnlyReason` (string): Why the field is read-only; only given for a read-only field.
+- `variant` (string): For a field in a union, the member it is in, e.g. u.revolvedShell, u.planeRoof or structure[0][1].data.monolith. Only the member the element uses holds values (a roof's roofClass, a shell's shellClass, a label's labelClass, a stair structure's structType, the structType of that default structure of a stair): GetElementFields leaves the others out and SetElementFields refuses them.
+
+### ToolDefaultFieldValues
+
+object: The field values returned for one element tool default.
+- `elementType` (ElementType, required)
+- `structName` (string, required): The C++ struct of the element type in the Archicad API.
+- `fields` (object, required): The value of each field of the tool defaults, by its path.
+- `missingFields` (array of string): The asked paths this element type does not have.
+- `inactiveFields` (array of string): The asked paths in a member of a union the defaults do not use (see variant in GetElementFieldDefinitions). Without the fields input, these are simply left out.
+
+### ElementFieldValues
+
+object: The field values returned for one element.
+- `elementType` (ElementType, required)
+- `structName` (string, required): The C++ struct of the element in the Archicad API.
+- `fields` (object, required): The value of each field, by its path.
+- `missingFields` (array of string): The asked paths this element type does not have.
+- `inactiveFields` (array of string): The asked paths in a member of a union this element does not use (see variant in GetElementFieldDefinitions), e.g. u.revolvedShell fields of an extruded shell: their bytes hold another member's values, so they are not read. Without the fields input, these are simply left out.
+
+### ToolDefaultFieldsUpdate
+
+object: Field changes for one element tool default.
+- `elementType` (ElementType, required)
+- `fields` (object, required): The new value of each field, by its path (see GetElementFieldDefinitions), e.g. {"thickness": 0.25, "height": 2.7, "cutFillPen": {"hasValue": true, "value": 5}}. Only these fields change: they are written with ACAPI_Element_ChangeDefaults and a mask of exactly their bytes, then read back.
+
+### ElementFieldsUpdate
+
+object: Field changes for one element.
+- `elementId` (ElementId, required)
+- `fields` (object, required): The new value of each field, by its path (see GetElementFieldDefinitions), e.g. {"note.noteFont": 3, "note.frame": true, "note.contentUStr": "A"}, or {"refMat": {"hasValue": true, "value": 12}} for a wall. Only these fields change: they are written with ACAPI_Element_Change and a mask of exactly their bytes, then read back.
+
+### DefaultCategoryValueData
+
+object
+- `type` (ElementCategoryType, required)
+- `categoryValueId` (ElementCategoryValueId, required): A value of the category given by type, as GetElementCategories lists them.
+
+### ElementFieldKind
+
+string ("Real", "Bool", "SignedInt", "UnsignedInt", "CString", "UString", "AttributeIndex", "Guid", "OverriddenPen", "OverriddenAttribute", "UniStringPointer"): The C++ kind of the field: an enum is a SignedInt, an AttributeIndex is the index of an attribute (pen tables excepted, pens are plain integers). OverriddenPen and OverriddenAttribute are the optional pens and attributes of the API (API_OverriddenPen, API_OverriddenAttribute, e.g. cutFillPen and refMat of a wall), read and written as an object with hasValue and value. A UniStringPointer is a GS::UniString* through which Archicad passes a text (e.g. note.contentUStr, the text of a dimension note): it is read and written as a string, the commands pointing it to a string of their own.
+
+### ElementFieldJsonType
+
+string ("number", "boolean", "integer", "string", "object"): The JSON type of the field's value: object for an OverriddenPen or OverriddenAttribute (see ElementFieldOptionalValue).
 
 ### ElementPropertyObjects
 
@@ -6011,14 +6314,200 @@ BoundingBox2DArrayItem or ErrorItem: A 2D bounding box or an error.
 
 array of BoundingBox2DOrError: A list of 2D bounding boxes.
 
+### Body3DPolygon
+
+object: A polygon of a three-dimensional body.
+- `vertexIds` (array of integer, required): The outer contour of the face: 0-based indices into vertices.
+- `holes` (array of Body3DPolygonHole): The holes in the face, each a closed loop of 0-based indices into vertices.
+- `surfaceId` (AttributeId): The surface attribute of the face. Left out when the face's material is not a project attribute (for example one defined by a GDL script).
+
+### Body3DPolygonHole
+
+object: A hole contour within a body polygon.
+- `vertexIds` (array of integer, required)
+
+### ElementComponentQuantities
+
+object: The quantities of an element component.
+- `buildingMaterialId` (AttributeIdArrayItem, required)
+- `volume` (number, required): Net volume of the skin.
+- `projectedArea` (number, required): Projected area of the skin. Archicad reports 0 when the legacy intersection and surface calculation is turned on in the Project Preferences.
+- `isCore` (boolean, required): The skin is marked as core.
+- `isFinish` (boolean, required): The skin is marked as finish.
+- `subElementId` (ElementId): The sub-element (for example a column or beam segment) the skin belongs to. Present only when Archicad attaches the skin to a sub-element.
+
+### Model3DComponentType
+
+string ("Body", "Pgon", "Pedg", "Edge", "Vert", "Vect", "Umat", "Lght"): The component type: the API_3DTypeID enumerator name without its API_ prefix and ID suffix.
+
+### ElementBodyMaterials
+
+object: The body materials returned for one element.
+- `bodies` (array of BodyMaterialDetails, required): The bodies of the element's 3D model generated with separate components: a composite structure has one body per skin. Empty when the element has no 3D model.
+
+### BodyMaterialDetails
+
+object: The materials of one body of an element.
+- `bodyIndex` (integer, required): The index of the body in the element, starting from 0.
+- `buildingMaterialId` (AttributeId): The building material of the body. Left out when it cannot be found among the attributes of the project.
+- `buildingMaterialName` (string): The name of the building material. Left out together with buildingMaterialId.
+
+### ElementCutPlane
+
+object: The cutting plane. axisX, axisY and axisZ should be unit vectors perpendicular to each other; axisZ is the normal of the plane.
+- `basePoint` (Coordinate3D, required): A point of the plane, the origin of the returned 2D coordinates.
+- `axisX` (Coordinate3D, required): The direction of the x axis of the returned 2D coordinates.
+- `axisY` (Coordinate3D, required): The direction of the y axis of the returned 2D coordinates.
+- `axisZ` (Coordinate3D, required): The normal of the plane.
+
+### ElementCutPolygons
+
+object: The cutting-plane intersections returned for one element.
+- `bodies` (array of BodyCutPolygons, required): The bodies of the element's 3D model generated with separate components: a composite structure has one body per skin. Empty when the element has no 3D model.
+
+### BodyCutPolygons
+
+object: The cutting-plane intersection polygons of one body.
+- `bodyIndex` (integer, required): The index of the body in the element, starting from 0.
+- `buildingMaterialId` (AttributeId): The building material of the body. Left out when it cannot be found among the attributes of the project.
+- `buildingMaterialName` (string): The name of the building material. Left out together with buildingMaterialId.
+- `area` (number, required): The area of the cut surface of the body. 0 when the plane does not cut the body.
+- `polygons` (array of CutPolygon, required): The polygons of the cut surface of the body, in 2D coordinates of the plane (basePoint, axisX, axisY). Curved edges are given by their end points. Empty when the plane does not cut the body.
+
+### CutPolygon
+
+object: A polygon produced by intersecting a body with a cutting plane.
+- `polygonOutline` (array of Coordinate2D, required)
+- `holes` (Holes2D, required)
+
+### DrawingPrimitiveType
+
+string ("Point", "Line", "Arc", "Text", "PLine", "Tri", "Poly", "Pict", "Ctrl_Beg", "Ctrl_HatchBorderBeg", "Ctrl_HatchBorderEnd", "Ctrl_HatchLinesBeg", ...): The API_PrimTypeID name without its API_Prim prefix and ID suffix.
+
+### DrawingPrimitiveRenovationStatus
+
+string ("Undefined", "Existing", "New", "Demolished")
+
+### DrawingPrimitivePolygon
+
+object
+- `coordinates` (array of Coordinate2D, required)
+
+### DrawingPrimitiveHatchBorder
+
+object: Ctrl_HatchBorderBeg: the fill that follows.
+- `doFrame` (boolean, required)
+- `fill` (AttributeIdArrayItem)
+- `fillPen` (integer, required)
+- `fillbkgPen` (integer, required)
+- `determination` (integer, required)
+
+### ElementConnection
+
+object: The connection between a pair of elements.
+- `elementId1` (ElementId, required)
+- `elementId2` (ElementId, required)
+- `polygons` (array of ElementConnectionPolygon, required): The polygons of the surface where the two elements touch, in world coordinates. The last point of a polygon repeats its first.
+
+### ElementConnectionPolygon
+
+object: A polygon of an element connection.
+- `coordinates` (array of Coordinate3D, required)
+
+### ElementHotspots
+
+object
+- `hotspots` (array of Coordinate2D, required): The 2D hotspots of the placed library part instance, as Archicad returns them: in the library part's own coordinate system (scaled when the instance is resized), not in project coordinates, so they do not change when the element or its wall is moved. GetSnapPointsOfElements returns the points of an element in project coordinates.
+
+### ElementSurfaceTypes
+
+object: The surface assignments returned for one element.
+- `polygons` (array of ElementSurfaceType, required): Every polygon of every body of the element's 3D model, generated with separate components. Empty when the element has no 3D model.
+
+### ElementSurfaceType
+
+object: A surface assignment on an element polygon.
+- `bodyIndex` (integer, required): The index of the body in the element, starting from 0.
+- `polygonIndex` (integer, required): The index of the polygon in the body, starting from 0.
+- `polygonId` (integer, required): The identifier of the polygon in the 3D model (ModelerAPI::Polygon::GetPolygonId).
+- `surfaceType` (integer, required): The surface type of the polygon: the numeric value of API_SurfaceTypeID as ACAPI_Polygon_PolygonId2SurfaceType returns it.
+
+### BodyTextureCoordinates
+
+object
+- `polygons` (array of TextureCoordinate or ErrorItem, required): One item per face of the body, in Archicad's order: the texture coordinates at the first vertex of the face, or an error.
+
+### TextureCoordinate
+
+object
+- `point` (Coordinate3D, required): The first vertex of the face, in world coordinates.
+- `u` (number, required): The u texture coordinate at the point.
+- `v` (number, required): The v texture coordinate at the point.
+
+### ElementURLReference
+
+object: The web link of an element.
+- `url` (string, required): The URL of the link, e.g. https://www.graphisoft.com.
+- `description` (string, required): The description of the link, e.g. GRAPHISOFT Home Page.
+
+### ElementURLReferenceUpdate
+
+object
+- `elementId` (ElementId, required)
+- `url` (string, required): The URL of the link, e.g. https://www.graphisoft.com. At most 511 bytes in UTF-8.
+- `description` (string): The description of the link, e.g. GRAPHISOFT Home Page. At most 255 bytes in UTF-8. When omitted or empty, the URL is used as the description (then the URL must fit in 255 bytes), because Archicad does not take a link with an empty description.
+
+### ConvexPolygon
+
+object
+- `vertices` (array of Coordinate3D, required): The 3D world coordinates of the vertices of the convex polygon, in order.
+
+### CollisionCheckSettings
+
+object
+- `volumeTolerance` (number, required): Intersection body volume greater then this value will be considered as a collision. Default value is 0.001.
+- `performSurfaceCheck` (boolean, required): Enables surface collision check. If disabled the surfaceTolerance value will be ignored. By default it's false.
+- `surfaceTolerance` (number, required): Intersection body surface area greater then this value will be considered as a collision. Default value is 0.001.
+
+### MarqueeType
+
+string ("none", "rectangle", "rotatedRectangle", "polygon"): The shape of the marquee in the current window, or 'none' when there is no marquee.
+
+### SplineMaxDistance
+
+object: The maximum-distance result for a spline input.
+- `maxDistance` (number, required): The largest distance of the given coordinates from the spline segment.
+
+### SplitElementParts
+
+object: The element was split.
+- `elements` (Elements, required): The parts, first the original element, then the new ones (copies of it). A wall, beam or line gives two parts: the original keeps the part from its begin point to the split line. A slab, mesh or fill gives one part per piece of its polygon on each side of the line (more than two when the line crosses a concave polygon more than twice); the original keeps the largest. A polyline is cut at every crossing; the original keeps the part with its begin point.
+
+### ElementNotSplit
+
+object: The split line does not cross the element (or only touches one of its ends), so the element was left as it was.
+- `notCut` (boolean, required)
+
+### SplineDistanceInput
+
+object: A spline input for a maximum-distance calculation.
+- `elementId` (ElementId, required): A Spline element.
+- `segmentIndex` (integer, required): The segment of the spline between its fit points segmentIndex and segmentIndex + 1, from 0 to the number of fit points - 2 (the fit points are the coordinates GetDetailsOfElements returns for the spline).
+- `coordinates` (array of Coordinate2D, required): The 2D coordinates to measure from the segment.
+
+### RecreatedElementLostRelation
+
+string ("Label", "Dimension", "LevelDimension", "Group"): Label: an associative label of the old element; it is deleted with it. Dimension, LevelDimension: a dimension of the current database (the active window) that measured the old element; it loses those witness points or is deleted. Group: the old element was in a group; the new one is not.
+
+### InteriorElevationStoryVisibility
+
+string ("All", "OneStory", "InRange", "PartRange"): Which stories the interior elevation is shown on.
+
 ### Body3D
 
 object: One solid body of an element's 3D model: a flat vertex list in world coordinates and the planar faces referencing it. The faces are not triangulated: a face is a closed loop of vertex indices (counterclockwise seen from outside the body) plus the loops of its holes.
 - `vertices` (array of Coordinate3D, required): The vertices of the body in world coordinates (meters, absolute Z).
-- `polygons` (array of object, required): The faces of the body.
-  - `vertexIds` (array of integer, required): The outer contour of the face: 0-based indices into vertices.
-  - `holes` (array of object): The holes in the face, each a closed loop of 0-based indices into vertices.
-  - `surfaceId` (AttributeId): The surface attribute of the face. Left out when the face's material is not a project attribute (for example one defined by a GDL script).
+- `polygons` (array of Body3DPolygon, required): The faces of the body.
 
 ### LibPartUnId
 
@@ -6232,14 +6721,158 @@ object
 - `profileId` (AttributeId): Present when the cross section uses a custom extruded profile rather than a building material.
 - `segments` (array of BeamSegmentSurfaces): The surfaces and the geometry (cross section, taper and length) of each segment of the beam, in the order of the beam's segments (segmentIndex of a BeamSegment).
 
+### CurtainWallPatternSize
+
+number
+
+### CurtainWallFlexibleIndex
+
+integer
+
+### ShellClass
+
+string ("Extruded", "Revolved", "Ruled")
+
+### RoofPivotEdge
+
+object
+- `levels` (array of RoofPivotEdgeLevel, required): The roof plane of the edge on each level, from the pivot polygon upwards.
+
+### RoofPivotEdgeLevel
+
+object
+- `angle` (number, required): Angle of the plane to the XY plane.
+- `eavesOverhang` (number, required): Extension of the eaves outside the pivot polygon.
+- `angleType` (RoofPivotEdgeAngleType, required)
+- `topMaterialId` (AttributeId): The plane's own top surface (Custom Plane Settings). Omitted when it names no surface.
+- `bottomMaterialId` (AttributeId): The plane's own bottom surface (Custom Plane Settings). Omitted when it names no surface.
+- `coverFillId` (AttributeId): The plane's own cover fill (Custom Plane Settings). Omitted when it names no fill.
+
+### RoofPivotEdgeAngleType
+
+string ("Sloped", "Gable"): Gable for a vertical gable plane, Sloped otherwise.
+
+### ShellBaseCutBodyType
+
+string ("Editable", "ContoursDown", "PivotLinesDown", "UpwardsExtrusion", "DownwardsExtrusion"): How a roof or shell body is extended for connections with other elements (API_ShellBaseType::cutBodyType, the Trimming Body on the Model panel).
+
+### RoofPivotEdgeLevelUpdate
+
+object
+- `angle` (number): Angle of the plane to the XY plane.
+- `eavesOverhang` (number): Extension of the eaves outside the pivot polygon.
+- `angleType` (RoofPivotEdgeAngleType)
+- `topMaterialId` (AttributeId): The plane's own top surface (Custom Plane Settings). The roof is read back after the change, and the item fails if Archicad did not apply it (CreateRoofs then does not create the roof).
+- `bottomMaterialId` (AttributeId): The plane's own bottom surface (Custom Plane Settings). Read back like topMaterialId.
+- `coverFillId` (AttributeId): The plane's own cover fill (Custom Plane Settings). Read back like topMaterialId.
+
+### RoofPivotLineUpdate
+
+object: Single-plane roofs only: the line the plane rises from. The ends are named begCoordinate and endCoordinate as in CreateRoofs, or begin and end as GetDetailsOfElements reports them.
+- `begCoordinate` (Coordinate2D)
+- `endCoordinate` (Coordinate2D)
+- `begin` (Coordinate2D)
+- `end` (Coordinate2D)
+
+### RoofEdgeTrimType
+
+string ("Vertical", "Perpendicular", "Horizontal", "CustomAngle", "AlignWithCut"): Vertical, Perpendicular to the roof plane, Horizontal, or at 'angle' (CustomAngle). AlignWithCut is only reported, for shell edges; it cannot be written to a roof.
+
+### EdgeTrimTypeUpdate
+
+string ("Vertical", "Perpendicular", "Horizontal", "CustomAngle"): The trim direction of a roof or shell edge: Vertical, Perpendicular to its plane, Horizontal, or at angle (CustomAngle).
+
+### SkylightAnchorPoint
+
+string ("BottomCenter", "BottomLeft", "BottomRight", "TopCenter", "TopLeft", "TopRight"): Which point of the skylight anchorPosition places (API_SkylightType::anchorPoint).
+
+### SkylightFixMode
+
+string ("Horizontal", "Vertical"): What the skylight keeps when the angle or the height of its owner changes (API_SkylightType::fixMode).
+
+### CurtainWallFrameContourUpdate
+
+object: The contour of the frame, as GetDetailsOfElements returns it. Only the given keys are changed.
+- `a1` (number): Contour width inside.
+- `a2` (number): Contour width outside.
+- `b1` (number): Contour length inside.
+- `b2` (number): Contour length outside.
+
+### ColumnVeneerType
+
+string ("Core", "Finish", "Other")
+
+### RoofContourPolygonUpdate
+
+object: Multi-plane roofs only: the roof's contour (the finished outline of the eaves, as Edit Roof Contour in Archicad changes it), written without moving the pivot polygon. Switches the roof's overhang to Manual (overhangType of GetDetailsOfElements). Takes the contour as GetDetailsOfElements returns it in polygonOutline, polygonArcs and holes. The edges of the new contour that lie on an edge of the old one keep its side surface and edge type. After writing, the roof is read back, and the item fails when Archicad did not keep the overhang Manual or the contour does not have the given points and holes. Cannot be combined with polygonOutline, holes (the holes of the pivot polygon), pivotEdges, eavesOverhang or edgeTrims (send the trims of the new contour in a second call).
+- `polygonOutline` (array of Coordinate2D, required): The plan (x, y) coordinates of the contour's outline.
+- `polygonArcs` (array of PolyArc): The arcs of the contour's outline.
+- `holes` (Holes2D)
+
+### AssemblySegmentLengthType
+
+string ("Fixed", "Proportional", "Unknown"): Fixed: the segment is fixedLength long. Proportional: the segment takes lengthProportion of the length the fixed segments leave. Unknown is only returned, for a scheme Archicad reports as neither; the commands that write a length (AssemblySegmentLengthModification) accept only Fixed or Proportional.
+
+### CurtainWallAccessoryCategory
+
+string ("System", "Custom"): Whether the accessory is a system accessory or a custom one (API_CWAccessoryType::category).
+
+### CurtainWallJunctionCategory
+
+string ("System", "Custom"): Whether the junction is a system junction or a custom one (API_CWJunctionType::category).
+
+### ProfileModifierAnchorType
+
+string ("Fixed", "Vertex", "Edge", "BoundingBoxUpperLeft", "BoundingBoxUpperRight", "BoundingBoxLowerLeft", "BoundingBoxLowerRight", "StretchZoneLeft", "StretchZoneRight", "StretchZoneBottom", "StretchZoneTop", "Undefined")
+
+### ProfileModifierEdgeDirection
+
+string ("Left", "Right"): Which way Archicad moves the edge for a growing value, as it stores it. CreateProfiles works it out from the shape when it is omitted.
+
+### RoofOverhangType
+
+string ("Offset", "Manual"): Multi-plane: how the roof's contour is made (API_PolyRoofData::overHangType, the Overhang of Roof Settings). Offset: from the pivot polygon and the eaves overhangs, which ModifyRoofs' eavesOverhang sets. Manual: the contour was edited on its own (Edit Roof Contour in Archicad, or ModifyRoofs' contourPolygon), and polygonOutline is that contour.
+
+### RoofSegmentType
+
+string ("SegmentsByCircle", "SegmentsByArc"): Multi-plane roofs only: how the curved edges of the pivot polygon (polygonArcs) are resolved into planes, as GetDetailsOfElements reports it. SegmentsByCircle cuts a whole circle into segmentsByCircle segments and uses as many as the arc covers; SegmentsByArc cuts each arc into segmentsByArc segments. Written to the roof and to every edge of its pivot polygon; the roof is read back and the item fails when Archicad did not apply it. Cannot be combined with contourPolygon, as none of segmentsByArc and segmentsByCircle can.
+
+### RoofCutBodyTypeUpdate
+
+string ("ContoursDown", "PivotLinesDown"): The Trimming Body of the roof (Model panel of Roof Settings): Contours Down or Pivot Lines Down. GetDetailsOfElements reports it as cutBodyType.
+
+### ShellSegmentType
+
+string ("ByCircle", "ByArc"): Revolved only: how the curve is resolved into segments, by the segments of a full circle (segmentsByCircle) or of the revolution arc (segmentsByArc).
+
+### SlabEdgeTrimType
+
+string ("Vertical", "Perpendicular", "Horizontal", "CustomAngle", "AlignWithCut"): Vertical (the default, perpendicular to the slab), or at 'angle' (CustomAngle). ModifySlabs writes only these two; the others are only reported, should Archicad store one on a slab.
+
+### ZoneBoundaryMethod
+
+string ("ReferenceLine", "InnerEdge"): How an automatic zone found its boundary: ReferenceLine when it is surrounded by the reference lines of the walls, InnerEdge when by their inner edges (side lines). A ReferenceLine zone's polygon is expected to differ from the inner faces of its walls, and only such a zone uses polygonDisplay. Read only; only present when isManual is false.
+
+### ShellMorphingRule
+
+string ("Paired", "Smooth"): Ruled only: how the two profiles are joined, segment by segment (Paired) or smoothly.
+
+### ShellCutBodyTypeUpdate
+
+string ("UpwardsExtrusion", "DownwardsExtrusion"): The Trimming Body of the shell (Model panel of Shell Settings): Upward Extrusion or Downward Extrusion. GetDetailsOfElements reports it as cutBodyType. An Editable trimming body cannot be set yet.
+
+### AssemblySegmentLengthTypeInput
+
+string ("Fixed", "Proportional"): Fixed: the segment is fixedLength long. Proportional: the segment takes lengthProportion of the length the fixed segments leave.
+
 ### RoofDetails
 
 object
 - `roofClass` (string ("SinglePlane", "MultiPlane"), required)
 - `structureType` (RoofStructureType, required)
 - `thickness` (number, required)
-- `level` (number, required): Height of the pivot line (single-plane) or the pivot polygon (multi-plane) above the level of the roof's home story (story-relative). ModifyRoofs and CreateRoofs take the absolute zCoordinate as their 'level' instead.
-- `zCoordinate` (number, required): Absolute elevation (from the project zero) of the pivot line (single-plane) or the pivot polygon (multi-plane): level plus the elevation of the home story. This is the value ModifyRoofs and CreateRoofs take as 'level'.
+- `level` (number, required): Height of the pivot line (single-plane) or the pivot polygon (multi-plane) above the level of the roof's home story (story-relative). The pivot line lies on the roof's underside: a single-plane roof's top surface is thickness / cos(angle) higher at the pivot line. ModifyRoofs and CreateRoofs take the absolute zCoordinate as their 'level' instead.
+- `zCoordinate` (number, required): Absolute elevation (from the project zero) of the pivot line (single-plane) or the pivot polygon (multi-plane): level plus the elevation of the home story. For a single-plane roof it is the elevation of the roof's underside at the pivot line, not of its top. This is the value ModifyRoofs and CreateRoofs take as 'level'.
 - `buildingMaterialId` (AttributeId)
 - `compositeId` (AttributeId)
 - `topMaterial` (OverriddenMaterial)
@@ -6251,7 +6884,7 @@ object
 - `isAutoOnStoryVisibility` (boolean): When true, Archicad recomputes 'visibility' and 'fillVisibility' automatically from the roof's vertical extent.
 - `visibility` (StoryVisibility): The stories the roof's contour is shown on (API_ShellBaseType::visibilityCont).
 - `fillVisibility` (StoryVisibility): The stories the roof's cover fill is shown on (API_ShellBaseType::visibilityFill).
-- `cutBodyType` (string ("Editable", "ContoursDown", "PivotLinesDown", "UpwardsExtrusion", "DownwardsExtrusion")): How the roof's body is extended for connections with other elements (API_ShellBaseType::cutBodyType, the Trimming Body on the Model panel of Roof Settings). A roof uses ContoursDown or PivotLinesDown, which ModifyRoofs sets.
+- `cutBodyType` (ShellBaseCutBodyType): A roof uses ContoursDown or PivotLinesDown; ModifyRoofs sets these values.
 - `cutFillPen` (OverriddenPen)
 - `cutFillBackgroundPen` (OverriddenPen)
 - `sectionContourPen` (integer): Pen of the roof's contour where it is cut (API_ShellBaseType::sectContPen).
@@ -6264,11 +6897,11 @@ object
 - `angle` (number): Single-plane: the slope in radians.
 - `pivotLine` (RoofDetailsPivotLine): For single-plane roofs.
 - `eavesOverhang` (number): Multi-plane: the eaves overhang beyond the pivot polygon.
-- `overhangType` (string ("Offset", "Manual")): Multi-plane: how the roof's contour is made (API_PolyRoofData::overHangType, the Overhang of Roof Settings). Offset: from the pivot polygon and the eaves overhangs, which ModifyRoofs' eavesOverhang sets. Manual: the contour was edited on its own (Edit Roof Contour in Archicad, or ModifyRoofs' contourPolygon), and polygonOutline is that contour.
+- `overhangType` (RoofOverhangType)
 - `levels` (array of RoofDetailsLevel): Multi-plane: the roof levels, each with its height above the previous and its slope in radians.
 - `pivotPolygonOutline` (array of Coordinate2D): Multi-plane: the pivot polygon the planes rise from. This is the polygon ModifyRoofs' polygonOutline writes for a multi-plane roof. Its curved edges are in pivotPolygonArcs.
 - `pivotPolygonArcs` (array of PolyArc): Multi-plane: the arcs of pivotPolygonOutline, indexed into it from 0 as polygonArcs are; missing when every pivot edge is straight. This is the list ModifyRoofs' polygonArcs writes with the pivot polygon of a multi-plane roof.
-- `segmentType` (string ("SegmentsByCircle", "SegmentsByArc")): Multi-plane: how the curved edges of the pivot polygon are resolved into planes. SegmentsByCircle cuts a whole circle into segmentsByCircle segments and uses as many as the arc covers; SegmentsByArc cuts each arc into segmentsByArc segments.
+- `segmentType` (RoofSegmentType): Multi-plane: how the curved edges of the pivot polygon are resolved into planes. SegmentsByCircle cuts a whole circle into segmentsByCircle segments and uses as many as the arc covers; SegmentsByArc cuts each arc into segmentsByArc segments.
 - `segmentsByArc` (integer): Multi-plane: the number of segments of each arc when segmentType is SegmentsByArc.
 - `segmentsByCircle` (integer): Multi-plane: the number of segments of a whole circle when segmentType is SegmentsByCircle.
 - `fitSkylightToCurve` (boolean): Multi-plane: whether skylights are placed tangentially to the curved surfaces of the roof rather than parallel to its individual segments (fitSkylightToCurve of API_PolyRoofData). ModifyRoofs and CreateRoofs write it.
@@ -6278,8 +6911,7 @@ object
 - `edgeSideMaterials` (array of OverriddenMaterial): The custom side surface of each edge of the roof's polygon: the edges of polygonOutline first, then those of each hole in order, the item i of a polygon belonging to its edge from vertex i to vertex i + 1. For a multi-plane roof these are the edges of its contour (polygonOutline), not of the pivot polygon. ModifyRoofs takes the same list for single-plane and multi-plane roofs.
 - `edgeTrims` (array of RoofEdgeTrim): The cut of each edge of the roof's polygon (polygonOutline: a single-plane roof's outline, a multi-plane roof's contour), in the order of edgeSideMaterials: item i is the edge from vertex i to vertex i + 1 of polygonOutline, then the edges of each hole in the same way, hole by hole. ModifyRoofs takes the same list.
 - `edgeTypes` (array of RoofEdgeType): The Edge Type of each edge of the roof's polygon (Custom Edge Settings), which schedules use, e.g. to list the length of the Eaves or Gable edges. On a multi-plane roof these are the edges of its contour (polygonOutline, which Archicad makes from the pivot polygon and the eaves overhang), which do not map one to one onto pivotEdges. In the order of edgeSideMaterials and edgeTrims: the edges of polygonOutline first, then those of each hole in order, the item i of a polygon belonging to its edge from vertex i to vertex i + 1. It does not change the geometry of the roof. ModifyRoofs takes the same list.
-- `pivotEdges` (array of object): Multi-plane roofs only: the roof planes of each edge of the pivot polygon. Item i belongs to the edge from vertex i to vertex i + 1 of pivotPolygonOutline; for a pivot polygon with holes, the edges of each hole follow, contour by contour.
-  - `levels` (array of object, required): The roof plane of the edge on each level, from the pivot polygon upwards.
+- `pivotEdges` (array of RoofPivotEdge): Multi-plane roofs only: the roof planes of each edge of the pivot polygon. Item i belongs to the edge from vertex i to vertex i + 1 of pivotPolygonOutline; for a pivot polygon with holes, the edges of each hole follow, contour by contour.
 
 ### ShellEdgeMaterials
 
@@ -6292,7 +6924,7 @@ object: The custom surface of the edges of a shell (API_ContourEdgeData::sideMat
 ### ShellDetails
 
 object
-- `shellClass` (string ("Extruded", "Revolved", "Ruled"), required)
+- `shellClass` (ShellClass, required)
 - `structureType` (ShellStructureType, required)
 - `thickness` (number, required)
 - `isFlipped` (boolean): The side of the shell's reference surface the thickness is applied to (API_ShellType::isFlipped), as CreateShells and ModifyShells take it.
@@ -6308,7 +6940,7 @@ object
 - `isAutoOnStoryVisibility` (boolean): When true, Archicad recomputes the story visibility automatically from the shell's vertical extent.
 - `visibility` (StoryVisibility): The stories the shell's contour is shown on (API_ShellBaseType::visibilityCont).
 - `fillVisibility` (StoryVisibility): The stories the shell's cover fill is shown on (API_ShellBaseType::visibilityFill).
-- `cutBodyType` (string ("Editable", "ContoursDown", "PivotLinesDown", "UpwardsExtrusion", "DownwardsExtrusion")): How the body is extended for connections (Model panel). A shell uses Editable, UpwardsExtrusion or DownwardsExtrusion; ModifyShells sets UpwardsExtrusion or DownwardsExtrusion.
+- `cutBodyType` (ShellBaseCutBodyType): A shell uses Editable, UpwardsExtrusion or DownwardsExtrusion; ModifyShells sets UpwardsExtrusion or DownwardsExtrusion.
 - `cutFillPen` (OverriddenPen)
 - `cutFillBackgroundPen` (OverriddenPen)
 - `sectionContourPen` (integer): Pen of the contour of the cut surfaces (API_ShellBaseType::sectContPen).
@@ -6326,14 +6958,14 @@ object
 - `revolutionAngle` (number): Revolved only: the angle the profile is turned through, in radians.
 - `beginAngle` (number): Revolved only: the angle the revolution starts at, in radians (API_RevolvedShellData::begAngle).
 - `distortionAngle` (number): Revolved only: shear of the revolution, in radians; pi/2 is no shear.
-- `segmentType` (string ("ByCircle", "ByArc")): Revolved only: how the curve is resolved into segments, by the segments of a full circle (segmentsByCircle) or of the revolution arc (segmentsByArc).
+- `segmentType` (ShellSegmentType)
 - `segmentsByCircle` (integer): Revolved only: the number of segments a full circle is resolved into, used when segmentType is ByCircle.
 - `segmentsByArc` (integer): Revolved only: the number of segments the revolution arc is resolved into, used when segmentType is ByArc.
 - `segmentedSurfaces` (boolean): Revolved only: whether the revolved surface is broken into planes along the revolution arc.
 - `profilePlane` (CoordinateSystem3D): Ruled only: the plane of profile, in base plane coordinates (API_RuledShellData::plane1), as CreateShells takes it.
 - `secondProfile` (ShellProfile): Ruled only: the second profile polyline, in the XY plane of secondProfilePlane, as CreateShells takes it. Only the first polyline of the profile is returned.
 - `secondProfilePlane` (CoordinateSystem3D): Ruled only: the plane of secondProfile, in base plane coordinates (API_RuledShellData::plane2), as CreateShells takes it.
-- `morphingRule` (string ("Paired", "Smooth")): Ruled only: how the two profiles are joined, segment by segment (Paired) or smoothly.
+- `morphingRule` (ShellMorphingRule)
 - `extrusionStart` (Coordinate3D): Extruded only: the point the extrusion starts from, in base plane coordinates.
 - `extrusionVector` (Coordinate3D): Extruded only: the direction and length of the extrusion, in base plane coordinates. The end of the extrusion is extrusionStart + extrusionVector.
 - `extrusionLength` (number): Extruded only: the length of extrusionVector.
@@ -6437,14 +7069,14 @@ object: The surfaces of a beam segment, and its geometry when read.
 ### ColumnVeneer
 
 object: The veneer of a column segment. A thickness of 0 means no veneer. When writing, only the given fields change.
-- `type` (string ("Core", "Finish", "Other"))
+- `type` (ColumnVeneerType)
 - `thickness` (number): Thickness of the veneer; 0 removes it.
 - `buildingMaterialId` (AttributeId): Building material of the veneer. Archicad uses it only for a segment whose cross section is a building material, not a profile; read back only for such segments.
 
 ### AssemblySegmentLength
 
 object: How the length of a segment of a beam or column is set (its segment scheme): a fixed length, or a proportion of the length the fixed segments leave. Both values are returned; Archicad uses the one of the lengthType.
-- `lengthType` (string ("Fixed", "Proportional", "Unknown"), required): Fixed: the segment is fixedLength long. Proportional: the segment takes lengthProportion of the length the fixed segments leave. Unknown is only returned, for a scheme Archicad reports as neither; the commands that write a length (AssemblySegmentLengthModification) accept only Fixed or Proportional.
+- `lengthType` (AssemblySegmentLengthType, required)
 - `fixedLength` (number, required): The length of the segment, used when lengthType is Fixed.
 - `lengthProportion` (number, required): The proportion of the segment, used when lengthType is Proportional, as Archicad stores it.
 
@@ -6484,7 +7116,7 @@ object: The taper to write to a column segment, in the shape of ColumnSegmentTap
 ### AssemblySegmentLengthModification
 
 object: The length scheme to write to a segment of a beam or column, in the shape of AssemblySegmentLength. Only the given fields change; Archicad uses the value of the lengthType.
-- `lengthType` (string ("Fixed", "Proportional")): Fixed: the segment is fixedLength long. Proportional: the segment takes lengthProportion of the length the fixed segments leave.
+- `lengthType` (AssemblySegmentLengthTypeInput)
 - `fixedLength` (number): The length of the segment, used when lengthType is Fixed; it must then be greater than 0.
 - `lengthProportion` (number): The proportion of the segment, used when lengthType is Proportional, as Archicad stores it and GetDetailsOfElements returns it; it must then be greater than 0.
 
@@ -6573,9 +7205,16 @@ object: The cross section, taper and length of a segment of a beam, in the shape
 
 ### BeamSegmentModification
 
-object: Changes one existing segment of a beam.
+object: Changes one existing segment of a beam: its geometry and its surfaces, which take the shape of BeamSegmentSurfaces, so the segments GetDetailsOfElements returns can be sent back. Only the given fields change. Send overridden false to make a side take its surface from the cross section again.
 - `segmentIndex` (integer): The segment to change, 0-based, in the order GetDetailsOfElements lists the beam's segments. Without it, the item's position in the segments array is used, so an empty item {} leaves its segment as it is.
 - `geometry` (BeamSegmentGeometryModification)
+- `leftMaterial` (OverriddenMaterial): Overrides the surface of the left side of the segment.
+- `topMaterial` (OverriddenMaterial): Overrides the surface of the top of the segment.
+- `rightMaterial` (OverriddenMaterial): Overrides the surface of the right side of the segment.
+- `bottomMaterial` (OverriddenMaterial): Overrides the surface of the bottom of the segment.
+- `endsMaterial` (OverriddenMaterial): Overrides the surface of the beginning and end of the segment.
+- `extrusionMaterial` (OverriddenMaterial): Overrides the surface of the extrusion of a profiled segment. Written from Archicad 28; before that it gets a failed execution result.
+- `materialsChained` (boolean): Whether the surface materials are chained. Send false with surfaces that should differ from each other.
 
 ### DetailWorksheetDetails
 
@@ -6702,8 +7341,8 @@ object: The details of a Skylight: the settings CreateSkylights and ModifySkylig
 - `ownerElementId` (ElementId)
 - `ownerElementType` (ElementType)
 - `anchorPosition` (Coordinate2D, required): Global XY coordinates of the skylight's anchor point.
-- `anchorPoint` (string ("BottomCenter", "BottomLeft", "BottomRight", "TopCenter", "TopLeft", "TopRight")): Which point of the skylight anchorPosition places.
-- `fixMode` (string ("Horizontal", "Vertical")): What the skylight keeps when the angle or the height of its owner changes.
+- `anchorPoint` (SkylightAnchorPoint): Which point of the skylight anchorPosition places.
+- `fixMode` (SkylightFixMode): What the skylight keeps when the angle or the height of its owner changes.
 - `anchorLevel` (number, required): The global Z coordinate of the anchor point. Only read; Archicad sets it from the owner.
 - `width` (number, required)
 - `height` (number, required)
@@ -6769,7 +7408,7 @@ object
 - `fixedStampAngle` (boolean): If true, the zone stamp angle remains fixed when the element is rotated.
 - `isManual` (boolean, required): Is the coordinates of the zone manually placed?
 - `referencePosition` (Coordinate2D): The reference point an automatic zone was placed from (the referencePosition of CreateZones); the zone is found around it when zones are updated. Only present when isManual is false.
-- `boundaryMethod` (string ("ReferenceLine", "InnerEdge")): How an automatic zone found its boundary: ReferenceLine when it is surrounded by the reference lines of the walls, InnerEdge when by their inner edges (side lines). A ReferenceLine zone's polygon is expected to differ from the inner faces of its walls, and only such a zone uses polygonDisplay. Read only; only present when isManual is false.
+- `boundaryMethod` (ZoneBoundaryMethod)
 - `polygonOutline` (array of Coordinate2D, required): The 2D coordinates of the edge of the zone.
 - `polygonArcs` (array of PolyArc): Polygon outline arcs of the zone.
 - `holes` (Holes2D)
@@ -7088,7 +7727,7 @@ object
 ### CurtainWallJunctionDetails
 
 object: A junction of a curtain wall: a GDL object Archicad places where frames and panels meet (API_CWJunctionType). Its parameters are read by GetGDLParametersOfElements and its library part by the libraryPartUnId field.
-- `category` (string ("System", "Custom"), required): Whether the junction is a system junction or a custom one (API_CWJunctionType::category).
+- `category` (CurtainWallJunctionCategory, required)
 - `flipped` (boolean, required): Whether the junction is flipped.
 - `clampingFrameCount` (integer, required): The number of frames the junction clamps (API_CWJunctionType::clampFramesNum).
 - `clampingPanelCount` (integer, required): The number of panels the junction clamps (API_CWJunctionType::clampPanelsNum).
@@ -7097,7 +7736,7 @@ object: A junction of a curtain wall: a GDL object Archicad places where frames 
 ### CurtainWallAccessoryDetails
 
 object: An accessory of a curtain wall: a GDL object Archicad joins to a frame (API_CWAccessoryType). Its parameters are read by GetGDLParametersOfElements and its library part by the libraryPartUnId field.
-- `category` (string ("System", "Custom"), required): Whether the accessory is a system accessory or a custom one (API_CWAccessoryType::category).
+- `category` (CurtainWallAccessoryCategory, required)
 - `flipped` (boolean, required): Whether the accessory is flipped.
 - `referenceFrameId` (ElementId, required): The frame the accessory is joined to (API_CWAccessoryType::refFrame).
 - `curtainWallId` (ElementId, required): The curtain wall the accessory belongs to.
@@ -7296,7 +7935,7 @@ object
 - `rasterizeDPI` (number, required): The resolution, in dots per inch, a PDF drawing is rasterized at (API_DrawingType::rasterizeDPI).
 - `anchorPoint` (DrawingAnchorPoint, required)
 - `useOwnOriginAsAnchor` (boolean, required): Whether the drawing is placed by its own origin instead of anchorPoint (API_DrawingType::useOwnOrigoAsAnchor).
-- `manualUpdate` (boolean, required): The Drawing Manager's Update Type: true for Manual, false for Automatic. Read-only.
+- `manualUpdate` (boolean, required): The Drawing Manager's Update Type: true for Manual, false for Automatic. SetDetailsOfElements writes it, and ChangeDrawingLink gives the new Drawing the old one's.
 - `storedInProject` (boolean, required): The Drawing Manager's Stored in Project column: whether the drawing's content is stored in the project file. Read-only.
 - `status` (DrawingStatus): The Drawing Manager's Status column. Read-only; absent when Archicad could not check the drawing.
 - `linkType` (DrawingLinkType): The Drawing Manager's Source column: what kind of source the drawing is linked to. Read-only; absent when the link could not be read.
@@ -7364,6 +8003,8 @@ object
 - `customText` (string): The custom content of the dimension text, with its Autotext keys as keys (read with the autotext flag off), in the form CreateLevelDimensions and ModifyLevelDimensions take. Present when textContent is 'Custom'.
 - `secondTextContent` (string ("Measured", "Custom"), required): Content of the second text, shown by the marker types with two texts: 'Measured' or 'Custom' (secondCustomText).
 - `secondCustomText` (string): The custom content of the second text, as customText. Present when secondTextContent is 'Custom'.
+- `textBox` (DimensionNote, required): The text box of the dimension text, with the fields a level dimension text has: textAngle, opaque, frame, backgroundPen and framePen. CreateLevelDimensions and ModifyLevelDimensions take it back with the same key.
+- `secondTextBox` (DimensionNote, required): The text box of the second text, with the same fields as textBox.
 
 ### AngleDimensionLine
 
@@ -7384,6 +8025,17 @@ object
 - `pen` (integer, required): Pen index of the dimension and witness lines.
 - `textHeight` (number, required): Height of the dimension text in millimeters.
 - `textPen` (integer, required): Pen index of the dimension text.
+- `onlyDimensionText` (boolean, required): Whether only the dimension text is shown, without the dimension arc and the witness lines (API onlyDimensionText).
+- `textPosition` (AngleDimensionTextPosition, required)
+- `textDirection` (string ("Parallel", "Horizontal", "Perpendicular", "Unknown"), required): The direction of the dimension text (API textWay). Unknown is only returned, for a value the angle dimension commands do not take.
+- `witnessForm` (string ("None", "Small", "Large", "Fix", "Unknown"), required): The witness line form (API witnessForm). Unknown is only returned, for a value the angle dimension commands do not take.
+- `witnessValue` (number, required): The gap (witnessForm Fix) or the length (witnessForm Large) of the witness lines, as Archicad stores it (API witnessVal).
+- `marker` (DimensionMarker, required): The marker at the ends of the dimension arc, always with its type, pen and size.
+- `textBox` (DimensionNote, required): The text box of the dimension text, always with all of its fields.
+
+### AngleDimensionTextPosition
+
+string ("Above", "In", "Below"): Where the dimension text of an angle dimension is: above, in or below the dimension arc (API textPos).
 
 ### DimensionDetails
 
@@ -7408,6 +8060,11 @@ object: The settings of a linear dimension (the Dimension tool), with the names 
 - `openingHeightsInChain` (boolean, required): Whether the opening heights are shown in the dimension chain (Dimension Details panel, API detailedHoleDim).
 - `openingHeightsNominal` (boolean, required): Whether the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize).
 - `layeredElementDimensions` (LayeredElementDimensions, required)
+- `textBox` (DimensionNote, required): The text box of the dimension's settings (API defNote), always with all of its fields. Each witness point keeps its own (GetDimensionData).
+- `textFillOrder` (string ("UnderDimensionLine", "AboveDimensionLine", "Unknown")): The drawing order of the texts' fill and contour relative to the dimension line (API textFillOrder). Only returned from Archicad 27. Unknown is only returned, for a value this version of Tapir does not know.
+- `clipDimensionLine` (boolean): Whether the dimension line has no part on the other side, opposite to the base point (API clipDimensionLine). Only returned from Archicad 30.
+- `clipWitnessLine` (boolean): Whether the witness lines have no part on the other side (API clipWitnessLine). Only returned from Archicad 30.
+- `witnessExtensionLine` (DimensionWitnessExtensionLine): The witness extension line of the dimension's settings, always with all of its fields. Each witness point keeps its own. Only returned from Archicad 30.
 - `witnessPointTexts` (array of DimensionWitnessPointText): The text of every witness point, in the order GetDimensionData returns them, with the keys ModifyAssociativeDimensions' witnessPointTexts takes, so the list read can be sent back as it is. Missing when the witness points cannot be read.
 
 ### DimensionWitnessPointText
@@ -7451,26 +8108,57 @@ object: The font and style of the texts of a linear dimension, as in the Dimensi
 
 ### DimensionMarker
 
-object: The marker at the witness points of a linear dimension (API_MarkerData). CreateAssociativeDimensions and the other dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all three.
+object: The marker at the witness points of a linear dimension, or at the ends of the arc of an angle dimension, or at the end of the line of a radial dimension (API_MarkerData). CreateAssociativeDimensions, CreateAngleDimensions, ModifyAngleDimensions, CreateRadialDimensions, ModifyRadialDimensions and the other dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all three.
 - `type` (string ("CrossLine", "EmptyCircle", "SlashLine60", "OpenArrow30", "ClosedArrow30", "FullArrow30", "SlashLine45", "CrossCircle", "OpenArrow90", "ClosedArrow90", "FullArrow90", "FullCircle", ...)): The marker type, named after API_MarkerID.
 - `pen` (integer): The pen of the marker.
 - `size` (number): The marker size, the API's markerData.markerSize, which the DevKit calls the size in millimeters at the drawing scale. Compare it with the marker size of the Dimension Settings before relying on it: on Archicad 29 a linear dimension whose dialog showed 1.0 read 2.5 here.
 
 ### DimensionTextPlacement
 
-object: The text placement method of a linear dimension's texts, as in the Dimension Settings (API dimLayout, placeUnderEnabled, pushNeighborEnabled). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all three.
+object: The text placement method of a linear dimension's texts, as in the Dimension Settings (API dimLayout, placeUnderEnabled, pushNeighborEnabled, advanced). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all four.
 - `method` (string ("Classic", "Flexible", "Centered", "Off", "Unknown")): Classic (the API's API_Legacy, the placement of Archicad 18 and before), Flexible, Centered, or Off (every text in the middle of its segment, without collision detection). Unknown is only returned, for a value this version of Tapir does not know.
 - `placeBelowLine` (boolean): Flexible method: a text that does not fit may be placed below the dimension line (API placeUnderEnabled).
 - `pushNeighbors` (boolean): Flexible method: a text may push its neighbouring texts aside (API pushNeighborEnabled).
+- `advanced` (boolean): Centered method: use the advanced logic (API advanced).
+
+### DimensionNote
+
+object: The text box of a dimension text (API_NoteType): its angle, background and frame, the alignment of a multiline text, and the style of the leader line a dimension text can have. The angle dimension, radial dimension and linear dimension commands (CreateAssociativeDimensions, CreateAssociativeDimensionsOnSection, CreateWallThicknessDimensions, ModifyAssociativeDimensions) take any of its fields as textBox, where only the fields given change, and GetDetailsOfElements always returns all of them. The texts of a level dimension (textBox and secondTextBox of the level dimension commands) have only textAngle, opaque, frame, backgroundPen and framePen: the level dimension commands refuse the other fields, and GetDetailsOfElements returns only these five for them. The leader line itself (whether the text has one, and its points) is not part of it: the DevKit gives leader lines only to angle dimensions, floor plan dimensions and hatches, and Archicad refuses them on level dimensions (#3059).
+- `textAngle` (number): The rotation angle of the text in radians (API noteAngle).
+- `opaque` (boolean): Whether the text has a background fill (API opaque).
+- `frame` (boolean): Whether the text has a frame (API frame).
+- `backgroundPen` (integer): The pen of the background fill, used while opaque is true (API backgroundPen).
+- `framePen` (integer): The pen of the frame, used while frame is true (API framePen).
+- `justification` (Justification): The alignment of a multiline text (API just).
+- `anchorRow` (string ("First", "Last")): Whether a multiline text is anchored at its first or its last row (API rowAnchor 0 or 1).
+- `anchorPoint` (LabelLeaderLineAnchorPoint): Where the leader line is attached to the text (API anchorPoint).
+- `anchorAtTextEnd` (boolean): Whether the leader line is attached to the end of the text rather than its beginning (API anchorAtTextEnd).
+- `leaderPen` (integer): The pen of the leader line (API leaderPen).
+- `leaderLineTypeId` (AttributeId): The line type of the leader line (API leaderLineType). On input it must be an existing line type.
+- `leaderShape` (string ("Segmented", "Splinear")): The shape of the leader line: straight segments or a spline (API leaderShape; the square root shape is for labels only).
+- `arrowType` (LabelArrowType): The arrowhead at the beginning of the leader line (API arrowData.arrowType).
+- `arrowVisible` (boolean): Whether the leader line has the arrowhead (API arrowData.arrowVisibility from Archicad 29 on, arrowData.begArrow before, as for a label's leader line).
+- `arrowPen` (integer): The pen of the arrowhead (API arrowData.arrowPen).
+- `arrowSize` (number): The size of the arrowhead in millimeters (API arrowData.arrowSize).
 
 ### DimensionElevationMarker
 
-object: The marker an Elevation dimension (appearance Elevation, e.g. a height chain in a section) draws at its witness points, set under Elevation dimension in the Dimension Settings (API ed_dimForm, ed_arrowAng, ed_arrowFill, ed_arrowUp, ed_needPlus). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all five, for the other dimension types too.
+object: The marker an Elevation dimension (appearance Elevation, e.g. a height chain in a section) draws at its witness points, set under Elevation dimension in the Dimension Settings (API ed_dimForm, ed_arrowAng, ed_arrowFill, ed_arrowUp, ed_needPlus, ed_circleLevelDimensionFill). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all six, for the other dimension types too.
 - `form` (integer): The marker form as Archicad stores it (API ed_dimForm; the DevKit does not list the values, the commands take 0 to 19, as for the Level Dimension tool's dimForm): read it back with GetDetailsOfElements from an Elevation dimension that has the wanted marker.
 - `arrowAngle` (integer (30, 45, 60)): The angle of the half arrow in degrees (API ed_arrowAng 0, 1, 2).
 - `arrowFilled` (boolean): Whether the arrow is filled (API ed_arrowFill).
 - `arrowUp` (boolean): Whether the arrow points up (API ed_arrowUp; false: down).
 - `plusSign` (boolean): Whether positive values get a "+" sign (API ed_needPlus).
+- `circleFill` (string ("Empty", "NorthwestBlack", "NortheastBlack", "Unknown")): The fill of a circle style marker: empty, or the northwest or northeast quarter black (API ed_circleLevelDimensionFill). Unknown is only returned, for a value this version of Tapir does not know.
+
+### DimensionWitnessExtensionLine
+
+object: The witness extension line of a linear dimension, from Archicad 30 (API_DimensionType defWitnessOverrideExtension, defWitnessExtensionLinePen, defWitnessExtensionLineType, defWitnessExtensionGap, defWitnessExtensionGapSize; every witness point keeps its own copy). The linear dimension commands take any of its fields as witnessExtensionLine and write it to every witness point; GetDetailsOfElements always returns all five.
+- `overridePenAndLineType` (boolean): Whether the witness extension line is drawn with the pen and line type below instead of those of the witness line (API defWitnessOverrideExtension).
+- `pen` (integer): The pen of the witness extension line (API defWitnessExtensionLinePen).
+- `lineTypeId` (AttributeId): The line type of the witness extension line (API defWitnessExtensionLineType). On input it must be an existing line type.
+- `gap` (boolean): Whether there is a gap between the marker line and the witness extension line (API defWitnessExtensionGap).
+- `gapSize` (number): The size of that gap, as Archicad stores it (API defWitnessExtensionGapSize; the DevKit names no unit): read it back with GetDetailsOfElements from a dimension that has the wanted gap.
 
 ### RadialDimensionDetails
 
@@ -7485,10 +8173,7 @@ object: A radial dimension, as Archicad stores it. The Archicad API does not doc
 - `ownerArcCenter` (Coordinate2D): Present only when the measured element is an arc or a circle: its centre.
 - `ownerArcRadius` (number): Present only when the measured element is an arc or a circle: its radius in meters.
 - `linePen` (integer, required): The pen of the dimension line.
-- `marker` (object, required): The marker at the end of the dimension line.
-  - `type` (string ("CrossLine", "EmptyCircle", "SlashLine60", "OpenArrow30", "ClosedArrow30", "FullArrow30", "SlashLine45", "CrossCircle", "OpenArrow90", "ClosedArrow90", "FullArrow90", "FullCircle", ...), required): The marker type, named after API_MarkerID.
-  - `pen` (integer, required): The pen of the marker.
-  - `size` (number, required): The size of the marker as Archicad stores it, in millimeters.
+- `marker` (DimensionMarker, required): The marker at the end of the dimension line, always with its type, pen and size.
 - `textHeight` (number, required): The height of the dimension text in millimeters.
 - `textPen` (integer, required): The pen of the dimension text.
 - `textPosition` (string ("Above", "In", "Below", "Unknown"), required): Where the text is, relative to the dimension line.
@@ -7496,6 +8181,8 @@ object: A radial dimension, as Archicad stores it. The Archicad API does not doc
 - `textContent` (string ("Measured", "Custom"), required): Whether the text shows the measured radius or a custom text.
 - `showOrigin` (boolean, required): Whether the centre of the arc is marked.
 - `onlyDimensionText` (boolean, required): Whether only the dimension text is shown, without the dimension line.
+- `prefix` (string, required): The text shown before the measured radius, e.g. R in R 7.55 (API prefix, prefixUStr). Empty when the dimension has none.
+- `textBox` (DimensionNote, required): The text box of the dimension text, always with all of its fields.
 
 ### TextDetails
 
@@ -7534,7 +8221,7 @@ object: A tread of a stair (API_StairTreadType), as GetSubelementsOfHierarchical
 object: A riser of a stair (API_StairRiserType), as GetSubelementsOfHierarchicalElements lists them in stairRisers. Its GDL parameters are read by GetGDLParametersOfElements.
 - `role` (string ("Run", "Landing"), required): Whether the riser is on a flight (Run) or a landing.
 - `visible` (boolean, required): Whether the riser is shown.
-- `riserPosition` (string ("OnTread", "BehindTread"), required): Whether the riser stands on the tread below or behind it.
+- `riserPosition` (StairRiserPosition, required)
 - `crossSection` (string ("Simple", "Slanted"), required): The cross section of the riser.
 - `angle` (number, required): The slant angle of a slanted riser (API_StairRiserType::angle).
 - `offset` (number, required): The offset of the riser (API_StairRiserType::offset).
@@ -7557,7 +8244,7 @@ object: The settings of a Stair element: the ones CreateStairs takes, and its fl
 - `extraBottomTread` (boolean): Whether the stair has an extra tread at its bottom, as CreateStairs and ModifyStairs take it.
 - `walkingLinePosition` (string ("Left", "Right", "Center", "Auto")): Where the walking line runs on the flight, as CreateStairs and ModifyStairs take it.
 - `walkingLineOffset` (number): The offset of the walking line from the side walkingLinePosition names, as CreateStairs and ModifyStairs take it.
-- `walkingLineSymbolPosition` (string ("Auto", "Center", "Custom")): Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos), as CreateStairs and ModifyStairs take it.
+- `walkingLineSymbolPosition` (StairWalkingLineSymbolPosition)
 - `numberingType` (string ("Treads", "Risers")): Whether the steps are numbered on their treads or on their risers, as CreateStairs and ModifyStairs take it.
 - `uniformFinish` (boolean): Whether the flights and the landings share one finish setting.
 - `uniformMonolithAttributes` (boolean): Whether the monolithic structures of the flights and the landings share one set of attributes.
@@ -7570,17 +8257,11 @@ object: The settings of a Stair element: the ones CreateStairs takes, and its fl
 - `finishVisible` (boolean, required): Whether the tread/riser finishes are modeled. If false only the stair structure (e.g. a monolith) is.
 - `baseLinePoints` (array of Coordinate2D, required): The baseline polyline the stair is placed along, in model coordinates, as given to CreateStairs.
 - `baseLineArcs` (array of PolyArc): The curved segments of the baseline, present only when it has any.
-- `baseLineEdges` (array of object): The segment type of each baseline edge, one item per edge (edge i runs from baseLinePoints[i] to baseLinePoints[i + 1]), as CreateStairs takes them.
-  - `segmentType` (string ("Flight", "Landing", "DividedLanding", "Unknown"), required)
-- `baseLineVertices` (array of object): The turn at each baseline point, one item per point, as CreateStairs takes them. A stair whose turns Archicad decided itself reports Landing at every point, also at the first and last.
-  - `turnType` (string ("None", "Landing", "Winder", "DividedLanding", "Unknown"), required)
-  - `landingStartEdgeOffset` (number, required): The lead edge offset of the landing as Archicad calculated it.
-  - `landingEndEdgeOffset` (number, required): The trail edge offset of the landing as Archicad calculated it.
-  - `minLandingStartEdgeOffset` (number, required): The minimal lead edge offset.
-  - `minLandingEndEdgeOffset` (number, required): The minimal trail edge offset.
+- `baseLineEdges` (array of StairBaselineEdgeDetails): The segment type of each baseline edge, one item per edge (edge i runs from baseLinePoints[i] to baseLinePoints[i + 1]), as CreateStairs takes them.
+- `baseLineVertices` (array of StairBaselineVertexDetails): The turn at each baseline point, one item per point, as CreateStairs takes them. A stair whose turns Archicad decided itself reports Landing at every point, also at the first and last.
 - `basePlane` (CoordinateSystem3D): The stair's own coordinate system (API_StairType::basePlane), in model coordinates. Archicad keeps the baseline, the boundaries and the walking lines in it; the points reported here are already transformed by it (origin + x * xAxis + y * yAxis). A rotated stair has turned axes, a mirrored one axes of the other handedness (isMirrored).
 - `isMirrored` (boolean): Whether the stair was mirrored, as its basePlane tells (xAxis and yAxis of the other handedness). Its left boundary is then on the right seen along the baseline, and its arcs bend the other way in its own coordinate system; the arcs reported are already turned back to model coordinates.
-- `baselinePosition` (string ("Left", "Right", "Center", "Auto", "Unknown")): The edge of the flight the baseline runs on, as CreateStairs takes it (API_StairType::baselinePosition).
+- `baselinePosition` (StairBaselinePositionOrUnknown)
 - `baselineOffset` (number): The offset of the baseline from that edge (API_StairType::baselineOffset).
 - `inputDirection` (string ("Upward", "Inverse")): The walking direction along the baseline, as CreateStairs and ModifyStairs take it. Upward: baseLinePoints run from the bottom of the stair to its top. Inverse: they run from the top down. The walking lines and the boundaries run from the bottom up either way (seen on a stair drawn in Archicad 27); Archicad 29 creates and keeps stairs Upward even when Inverse is given.
 - `leftBoundary` (StairBoundary): Read only. The left boundary line of the stair (the memo's stairBoundary[0]), seen along the baseline. Given when Archicad has calculated it. Archicad lays it out from the baseline and the flight width; the API cannot write it (see StairOutlineNotWritable).
@@ -7589,15 +8270,13 @@ object: The settings of a Stair element: the ones CreateStairs takes, and its fl
 - `customWalkingLine` (StairPolyline): Read only. The custom walking line of the stair (the memo's stairCustomWalkLine). Archicad 29 fills it on every stair: on a stair whose walking line was not edited it is the same as walkingLine. The API cannot write it (see StairOutlineNotWritable).
 - `centerWalkingLine` (StairPolyline): Read only. The center walking line of the stair (the memo's stairCenterWalkLine). Archicad 29 fills it on every stair: on a stair with a centered walking line it is the same as walkingLine. Archicad lays it out from the baseline and the flight width; the API cannot write it (see StairOutlineNotWritable).
 - `linkToSettings` (LinkToSettings)
-- `uniformLeftRightSideSupports` (object): Whether the left and right side supports of the flights (run) and of the landings (landing) share their settings (API_StairType::uniformLeftRightSideSupports).
-  - `run` (boolean, required)
-  - `landing` (boolean, required)
-- `stairDisplayType` (string ("Custom", "ByModelViewOptions", "Unknown")): Whether the floor plan display of the stair is set in the stair itself (Custom) or comes from the Model View Options (ByModelViewOptions) (API_StairType::stairDisplayType).
+- `uniformLeftRightSideSupports` (StairUniformSideSupports)
+- `stairDisplayType` (StairDisplayType)
 - `floorPlanLayout` (StairLayout): The floor plan display of the stair's components (API_StairType::fpdLayout).
 - `reflectedCeilingPlanLayout` (StairLayout): The reflected ceiling plan display of the stair's components (API_StairType::rcpdLayout).
 - `structureVisibility` (boolean): Whether the structure of the stair is shown on the floor plan (API_StairType::structureVisibility).
 - `structureSymbols` (array of object): The symbol lines and fills of the stair's structure, one item per structure type and view (API_StairType::structSymbData).
-  - `structureType` (string ("UnderStructure", "Stringer", "Unknown"), required)
+  - `structureType` (StairStructureSymbolType, required)
   - `view` (StairSymbolView, required)
   - `visibleLineTypeId` (AttributeId): Line type of the visible structure lines; left out when not set.
   - `visibleLinePen` (integer, required)
@@ -7643,8 +8322,7 @@ object: A side boundary line of a stair: an open polyline along that side of the
 - `isCustom` (boolean, required): Whether the boundary was edited by hand.
 - `points` (array of Coordinate2D, required)
 - `arcs` (array of PolyArc, required): The curved segments of the boundary, with 0-based indices into points; empty when every segment is straight.
-- `edges` (array of object, required): One item per segment: edge i runs from points[i] to points[i + 1].
-  - `visible` (boolean, required): Whether the part of the stair this segment describes is visible.
+- `edges` (array of StairBoundaryEdge, required): One item per segment: edge i runs from points[i] to points[i + 1].
 
 ### StairOutlineNotWritable
 
@@ -7653,11 +8331,11 @@ object: Not writable: a boundary or a walking line of a stair, as GetDetailsOfEl
 ### StairStructureDetails
 
 object: The settings of one structure of a stair: of one part (Run or Landing) and side in the stair's structures, or of a StairStructure subelement, whose values are the ones Archicad solved for that part (API_StairStructureType). monolith is given for a Monolith structure and sideStair for a Side structure; beam supported and cantilevered structures have no extra data.
-- `role` (string ("Run", "Landing", "Unknown"), required): Whether the structure belongs to the flights (Run) or to the landings (Landing).
-- `side` (string ("LeftSide", "RightSide", "UnderSide", "Unknown"), required): Where the structure supports the steps: from the left, from the right or from under.
+- `role` (StairStructureRoleOrUnknown, required)
+- `side` (StairStructureSideOrUnknown, required)
 - `visible` (boolean, required): Whether the structure is modeled.
-- `structureType` (string ("Side", "Monolith", "BeamSupport", "CantileveredSupport", "Unknown"), required): The type of the structure: side stringers, monolithic, beam supported or cantilevered.
-- `bottomType` (string ("Stepped", "Flat", "Smooth", "Unknown"), required): The bottom of the structure: stepped along with the steps, flat under the steps, or smooth.
+- `structureType` (StairStructureTypeOrUnknown, required)
+- `bottomType` (StairStructureBottomTypeOrUnknown, required)
 - `thickness` (number, required): The thickness of the structure.
 - `horizontalThickness` (number, required): The horizontal thickness of the structure.
 - `monolith` (StairMonolithStructure)
@@ -7689,21 +8367,21 @@ object: The data of a monolithic stair structure (API_MonolithStairStructData). 
 ### StairStructureDraining
 
 object: The draining of one side of a monolithic stair structure (API_StairStructureDrainingData).
-- `side` (string ("Left", "Right"), required)
+- `side` (StairDrainingSide, required)
 - `enabled` (boolean, required): Whether the draining is modeled.
 - `width` (number, required): The width of the draining.
 - `offset` (number, required): The offset of the draining from the boundary.
 - `horizontalDepth` (number, required): The horizontal depth of the draining.
 - `verticalDepth` (number, required): The vertical depth of the draining.
 - `material` (OverriddenMaterial, required): The surface of the draining.
-- `surfaceType` (string ("Stepped", "Smooth"), required): Whether the draining is stepped or smooth.
+- `surfaceType` (StairDrainingSurfaceType, required)
 
 ### StairSideStructure
 
 object: The data of a side (stringer) stair structure (API_SideStairStructData).
 - `width` (number, required): The width of the stringer.
 - `heightAboveTread` (number, required): The height of the stringer above its tread.
-- `heightMeasure` (string ("Perpendicular", "Vertical"), required): How the height above the tread is measured: perpendicular to the stair or vertically.
+- `heightMeasure` (StairSideStructureHeightMeasure, required)
 
 ### StairMonolithStructureSettings
 
@@ -7731,21 +8409,21 @@ object: The data of a monolithic stair structure that CreateStairs and ModifySta
 ### StairStructureDrainingSettings
 
 object: The draining of one side of a monolithic stair structure that CreateStairs and ModifyStairs write (API_StairStructureDrainingData). Only the given fields are changed.
-- `side` (string ("Left", "Right"), required): The side of the draining.
+- `side` (StairDrainingSide, required): The side of the draining.
 - `enabled` (boolean): Whether the draining is modeled.
 - `width` (number): The width of the draining.
 - `offset` (number): The offset of the draining from the boundary.
 - `horizontalDepth` (number): The horizontal depth of the draining.
 - `verticalDepth` (number): The vertical depth of the draining.
 - `material` (OverriddenMaterial): The surface of the draining.
-- `surfaceType` (string ("Stepped", "Smooth")): Whether the draining is stepped or smooth.
+- `surfaceType` (StairDrainingSurfaceType)
 
 ### StairSideStructureSettings
 
 object: The data of a side (stringer) stair structure that CreateStairs and ModifyStairs write (API_SideStairStructData), with the keys GetDetailsOfElements reads in StairSideStructure. Only the given fields are changed.
 - `width` (number): The width of the stringer.
 - `heightAboveTread` (number): The height of the stringer above its tread.
-- `heightMeasure` (string ("Perpendicular", "Vertical")): How the height above the tread is measured: perpendicular to the stair or vertically.
+- `heightMeasure` (StairSideStructureHeightMeasure)
 
 ### StairSymbolView
 
@@ -7814,7 +8492,7 @@ object: The Rules and Standards of a Stair (API_StairRulesData): each limit as a
 ### StairHeadroom
 
 object: The headroom of a Stair (API_StairHeadroomData, Stair Settings > Headroom): the clear space above the flights that Archicad checks against the elements above the stair. GetDetailsOfElements returns every field; CreateStairs and ModifyStairs write only the given ones.
-- `method` (string ("RightAngleToSlope", "VerticallyToSlope", "Unknown")): How the headroom is generated: at right angle to the slope of the stair (APIHM_RightAngleToSlope) or vertically to it (APIHM_VerticallyToSlope). GetDetailsOfElements returns Unknown for a value it does not know; CreateStairs and ModifyStairs refuse Unknown.
+- `method` (StairHeadroomMethod)
 - `height` (number): The height of the headroom.
 - `leftOffset` (number): The offset of the headroom from the left side of the stair.
 - `rightOffset` (number): The offset of the headroom from the right side of the stair.
@@ -7822,7 +8500,7 @@ object: The headroom of a Stair (API_StairHeadroomData, Stair Settings > Headroo
 ### StairLayoutSettings
 
 object: The floor plan or reflected ceiling plan display settings of a Stair that CreateStairs and ModifyStairs write (API_StairLayoutData without its visibility and isAutoOnStoryVisibility, which storyVisibility sets): the shown stories and components, the symbol on each story, the break line and the line type, pen and fill overrides. Only the given fields are changed; GetDetailsOfElements reads them back in floorPlanLayout and reflectedCeilingPlanLayout, with the same keys.
-- `storyVisibility` (string ("HomeStoryOnly", "HomeAndOneStoryUp", "HomeAndOneStoryDown", "HomeAndOneStoryUpAndDown", "OneStoryUp", "OneStoryDown", "AllStories", "AllRelevantStories", "AllRelevantAndOneStoryUp", "AllRelevantAndOneStoryDown")): The stories the stair is shown on. The AllRelevant... values let Archicad work out the relevant stories from the stair's height (isAutoOnStoryVisibility true); the others set the shown stories (visibility) to match and isAutoOnStoryVisibility false.
+- `storyVisibility` (StairStoryVisibilityInput)
 - `showWalkingLine` (boolean): Whether the walking line is shown.
 - `showNumbering` (boolean): Whether the step numbering is shown.
 - `showUpDownText` (boolean): Whether the up/down text (walking direction label) is shown.
@@ -7833,11 +8511,11 @@ object: The floor plan or reflected ceiling plan display settings of a Stair tha
 - `gridTypeMiddle` (StairGridType): The symbol shown on the middle relevant stories (Unknown is refused).
 - `gridTypeBottom` (StairGridType): The symbol shown on the bottom relevant story (Unknown is refused).
 - `gridTypeBelow` (StairGridType): The symbol shown on the stories below the stair's relevant stories (Unknown is refused).
-- `breakLineAngleType` (string ("AngleToVertical", "AngleToHorizontal", "NumberOfGoings")): How the angle of the break line is given: by breakLineAngle to the vertical or to the horizontal, or worked out from breakLineAngleNumberOfGoings.
+- `breakLineAngleType` (StairBreakLineAngleTypeInput)
 - `breakLineAngle` (number): The angle of the break line, used when breakLineAngleType is AngleToVertical or AngleToHorizontal.
 - `breakLineAngleNumberOfGoings` (integer): The number of goings the break line crosses, used when breakLineAngleType is NumberOfGoings.
 - `breakLineDistance` (number): The gap of the break line.
-- `breakLinePositionType` (string ("FloorPlanCutPlaneHeight", "CustomHeight", "AtNthRiser")): Where the break line is: at the floor plan cut plane height, at a custom height or at a given riser.
+- `breakLinePositionType` (StairBreakLinePositionTypeInput)
 - `upperBreakLineCustomPosition` (number): The height of the upper break line, used when breakLinePositionType is CustomHeight.
 - `lowerBreakLineCustomPosition` (number): The height of the lower break line, used when breakLinePositionType is CustomHeight.
 - `upperBreakLineNthRiserPosition` (integer): The riser of the upper break line, used when breakLinePositionType is AtNthRiser.
@@ -7854,7 +8532,7 @@ object: The floor plan or reflected ceiling plan display settings of a Stair tha
 ### StairStructureSymbolSettings
 
 object: The line types, pens and fills of one structure symbol of a Stair that CreateStairs and ModifyStairs write (API_StairStructureSymbolData of API_StairType::structSymbData), for one structure type and view. Only the given fields are changed; GetDetailsOfElements reads them back in structureSymbols, with the same keys.
-- `structureType` (string ("UnderStructure", "Stringer"), required): The structure the symbol is for: the structure under the stair or the stringers.
+- `structureType` (StairSymbolStructureType, required)
 - `view` (StairSymbolView, required): The view the symbol is for (Unknown is refused).
 - `visibleLineTypeId` (AttributeId): Line type of the visible structure lines: a line type of the project.
 - `visibleLinePen` (integer): Pen of the visible structure lines.
@@ -7891,18 +8569,14 @@ object: The line types, pens and fills of one symbol of a Stair's monolithic str
 object: Which structure symbols of a Stair are shown on which of its relevant stories, for one view, that CreateStairs and ModifyStairs write (API_StairStructureComponentSettingsVisibility of API_StairType::structureVisibilityOnStories). Only the given fields of the given items are changed; GetDetailsOfElements reads them back in structureVisibilityOnStories, with the same keys.
 - `view` (StairSymbolView, required): The view the visibility is for (Unknown is refused).
 - `uniformSymbolRepresentationEnabled` (boolean): Whether one structure symbol representation is used on every story (Archicad's uniform symbol representation) instead of the settings per story range.
-- `stories` (array of object): The visibility per story range relative to the stair's relevant stories (API_StairStructSymbRelevantStoriesID). Only the given story ranges are changed.
-  - `relevantStories` (string ("AllStories", "BelowRelevant", "BottomRelevant", "MiddleRelevant", "TopRelevant", "AboveRelevant"), required): The story range: every story, the stories below the relevant stories, the bottom, middle and top relevant story, or the stories above them.
-  - `structures` (array of object): Whether the lines of each structure are shown, per visible or hidden part. Only the given items are changed.
-  - `fills` (array of object): Whether the fills of each structure type are shown, per visible or hidden part. Only the given items are changed.
-  - `monolithParts` (array of object): Which parts of a monolithic structure are shown, per visible or hidden part. Only the given fields are changed.
+- `stories` (array of StairStoryVisibilitySettings): The visibility per story range relative to the stair's relevant stories (API_StairStructSymbRelevantStoriesID). Only the given story ranges are changed.
 
 ### StairLayout
 
 object: The floor plan or reflected ceiling plan display of a Stair's components (API_StairLayoutData).
 - `visibility` (StoryVisibility, required)
 - `isAutoOnStoryVisibility` (boolean, required)
-- `storyVisibility` (string ("HomeStoryOnly", "HomeAndOneStoryUp", "HomeAndOneStoryDown", "HomeAndOneStoryUpAndDown", "OneStoryUp", "OneStoryDown", "AllStories", "AllRelevantStories", "AllRelevantAndOneStoryUp", "AllRelevantAndOneStoryDown", "Unknown"), required): The stories the stair is shown on.
+- `storyVisibility` (StairStoryVisibility, required)
 - `gridTypeAbove` (StairGridType, required): The symbol shown on the stories above the stair's relevant stories.
 - `gridTypeTop` (StairGridType, required): The symbol shown on the top relevant story.
 - `gridTypeMiddle` (StairGridType, required): The symbol shown on the middle relevant stories.
@@ -7913,11 +8587,11 @@ object: The floor plan or reflected ceiling plan display of a Stair's components
 - `showUpDownText` (boolean, required)
 - `showDescription` (boolean, required)
 - `showStructure` (boolean, required)
-- `breakLineAngleType` (string ("AngleToVertical", "AngleToHorizontal", "NumberOfGoings", "Unknown"), required)
+- `breakLineAngleType` (StairBreakLineAngleType, required)
 - `breakLineAngle` (number, required): The angle of the break line, used when breakLineAngleType is AngleToVertical or AngleToHorizontal.
 - `breakLineAngleNumberOfGoings` (integer, required): The number of goings the break line crosses, used when breakLineAngleType is NumberOfGoings.
 - `breakLineDistance` (number, required): The gap of the break line.
-- `breakLinePositionType` (string ("FloorPlanCutPlaneHeight", "CustomHeight", "AtNthRiser", "Unknown"), required)
+- `breakLinePositionType` (StairBreakLinePositionType, required)
 - `upperBreakLineCustomPosition` (number, required): The height of the upper break line, used when breakLinePositionType is CustomHeight.
 - `lowerBreakLineCustomPosition` (number, required): The height of the lower break line, used when breakLinePositionType is CustomHeight.
 - `upperBreakLineNthRiserPosition` (integer, required): The riser of the upper break line, used when breakLinePositionType is AtNthRiser.
@@ -7940,7 +8614,7 @@ string ("NotRelevant", "WithSingleBreaklineFull", "NoBreaklineFull", "BelowBreak
 object: The geometry of a Section (CutPlane) or Elevation marker on the floor plan; for sections the fields CreateSections takes. Archicad stores both the same way.
 - `name` (string, required): The name of the section or elevation.
 - `idStr` (string, required): The reference ID of the section or elevation.
-- `mainCoordinates` (array of Coordinate2D, required): The points of the section or elevation line, from start to end. More than two for a broken section line. Empty when the line cannot be read.
+- `mainCoordinates` (array of Coordinate2D, required): The points of the section or elevation line, from start to end (mainCoordinates of CreateSections). More than two for a staggered section line. Empty when the line cannot be read.
 - `depthCoordinates` (array of Coordinate2D, required): The points of the depth line, the far boundary of the section or elevation. Empty when it cannot be read.
 - `startCoordinate` (Coordinate2D): The first point of the section or elevation line (startCoordinate of CreateSections).
 - `endCoordinate` (Coordinate2D): The last point of the section or elevation line (endCoordinate of CreateSections).
@@ -7950,7 +8624,7 @@ object: The geometry of a Section (CutPlane) or Elevation marker on the floor pl
 ### InteriorElevationDetails
 
 object: The settings of an Interior Elevation element and its segments. Each segment is one viewpoint of the Project Map, with its own name, reference ID, lines and settings.
-- `showOnStories` (string ("All", "OneStory", "InRange", "PartRange")): Which stories the interior elevation is shown on.
+- `showOnStories` (InteriorElevationStoryVisibility)
 - `storyToShowOn` (integer): The story index the interior elevation is shown on, if showOnStories is 'OneStory'.
 - `useCommonMarker` (boolean, required): Whether the common marker of the interior elevation is shown.
 - `commonMarkerGuid` (Guid): The GUID Archicad keeps for the common marker (API_InteriorElevationType::markerGuid).
@@ -8000,7 +8674,7 @@ object
 
 ### TypeSpecificDetails
 
-HotlinkDetails or WallDetails or BeamDetails or SlabDetails or RoofDetails or ShellDetails or ColumnDetails or ColumnSegmentDetails or BeamSegmentDetails or DetailWorksheetDetails or WindowDoorDetails or SkylightDetails or LibPartBasedElementDetails or ObjectDetails or PolylineDetails or ZoneDetails or RailingDetails or RailingPostDetails or RailingInnerPostDetails or RailingRailDetails or RailingBalusterDetails or RailingBalusterSetDetails or RailingPanelDetails or RailingPatternDetails or RailingRailEndDetails or RailingRailConnectionDetails or RailingEndFinishDetails or CurtainWallDetails or CurtainWallSegmentDetails or CurtainWallPanelDetails or CurtainWallFrameDetails or CurtainWallJunctionDetails or CurtainWallAccessoryDetails or MeshDetails or MorphDetails or DrawingDetails or LabelDetails or TextDetails or LevelDimensionDetails or AngleDimensionDetails or DimensionDetails or RadialDimensionDetails or ChangeMarkerDetails or StairDetails or StairTreadDetails or StairRiserDetails or StairStructureDetails or SectionDetails or InteriorElevationDetails or PictureDetails or NotYetSupportedElementTypeDetails: Represents the complete type-specific details of an element. Used as output from GET requests
+HotlinkDetails or WallDetails or BeamDetails or SlabDetails or RoofDetails or ShellDetails or ColumnDetails or ColumnSegmentDetails or BeamSegmentDetails or DetailWorksheetDetails or WindowDoorDetails or SkylightDetails or LibPartBasedElementDetails or ObjectDetails or PolylineDetails or ZoneDetails or RailingDetails or RailingPostDetails or RailingInnerPostDetails or RailingRailDetails or RailingBalusterDetails or RailingBalusterSetDetails or RailingPanelDetails or RailingPatternDetails or RailingRailEndDetails or RailingRailConnectionDetails or RailingEndFinishDetails or CurtainWallDetails or CurtainWallSegmentDetails or CurtainWallPanelDetails or CurtainWallFrameDetails or CurtainWallJunctionDetails or CurtainWallAccessoryDetails or MeshDetails or MorphDetails or DrawingDetails or LabelDetails or TextDetails or LevelDimensionDetails or AngleDimensionDetails or DimensionDetails or RadialDimensionDetails or ChangeMarkerDetails or StairDetails or StairTreadDetails or StairRiserDetails or StairStructureDetails or SectionDetails or InteriorElevationDetails or PictureDetails or MEPRoutingElementDetails or MEPRoutingSegmentDetails or MEPRoutingNodeDetails or MEPElementDetails or NotYetSupportedElementTypeDetails: Represents the complete type-specific details of an element. Used as output from GET requests
 
 ### ElementDetailsField
 
@@ -8027,13 +8701,7 @@ object: A directed pivot line defined by its beginning and end coordinates. The 
 ### RoofPivotEdgeChange
 
 object
-- `levels` (array of object): The roof plane of the edge on each level, from the pivot polygon upwards; at most as many as the roof has levels.
-  - `angle` (number): Angle of the plane to the XY plane.
-  - `eavesOverhang` (number): Extension of the eaves outside the pivot polygon.
-  - `angleType` (string ("Sloped", "Gable")): Gable for a vertical gable plane, Sloped otherwise.
-  - `topMaterialId` (AttributeId): The plane's own top surface (Custom Plane Settings). The roof is read back after the change, and the item fails if Archicad did not apply it (CreateRoofs then does not create the roof).
-  - `bottomMaterialId` (AttributeId): The plane's own bottom surface (Custom Plane Settings). Read back like topMaterialId.
-  - `coverFillId` (AttributeId): The plane's own cover fill (Custom Plane Settings). Read back like topMaterialId.
+- `levels` (array of RoofPivotEdgeLevelUpdate): The roof plane of the edge on each level, from the pivot polygon upwards; at most as many as the roof has levels.
 
 ### RoofDetailsLevel
 
@@ -8248,6 +8916,7 @@ object: Modifiable settings for a Drawing element placed on a layout.
 - `rasterizeDPI` (number): The resolution, in dots per inch, a PDF drawing is rasterized at (API_DrawingType::rasterizeDPI).
 - `anchorPoint` (DrawingAnchorPoint)
 - `useOwnOriginAsAnchor` (boolean): Whether the drawing is placed by its own origin instead of anchorPoint (API_DrawingType::useOwnOrigoAsAnchor).
+- `manualUpdate` (boolean): The Drawing Manager's Update Type: true for Manual, false for Automatic (API_DrawingType::manualUpdate). The item fails when Archicad keeps the old value.
 
 ### TextSettings
 
@@ -8280,6 +8949,18 @@ ZoneBoundariesWrapper or ErrorItem: The response of the zone boundaries command 
 
 object
 - `zoneBoundariesOfZones` (array of ZoneBoundariesOrError, required): The boundaries of each requested Zone, in the same order as the zones array of the input.
+
+### LibraryPartNameIndexOrGuid
+
+LibraryPartByName or LibraryPartByIndex or LibraryPartByGuid: A loaded library part, given by one of name, index or guid.
+
+### ZoneStampOfDefaults
+
+object: The zone stamp (library part) of the Zone tool defaults, which every new Zone starts from.
+- `index` (integer, required): The library part index of the zone stamp.
+- `isMissing` (boolean, required): True when the zone stamp is not in the loaded libraries (it cannot be read, or its definition is missing). Archicad then refuses to create Zones, so CreateZones fails until SetZoneStampOfDefaults gives the defaults a loaded zone stamp.
+- `name` (string): The name of the zone stamp. Absent when the library part cannot be read.
+- `guid` (string): The main guid of the zone stamp. Absent when the library part cannot be read.
 
 ### ElementsWithExecutionResults
 
@@ -8795,6 +9476,89 @@ object: Quantities of a Stair element, as calculated by Archicad. Lengths in met
 
 WallQuantities or ColumnQuantities or BeamQuantities or SlabQuantities or RoofQuantities or ShellQuantities or MorphQuantities or ZoneQuantities or ColumnSegmentQuantities or BeamSegmentQuantities or StairQuantities: The type-specific quantities of an element. The fields depend on the type of the element.
 
+### MEPOrientation
+
+object: The orientation of an MEP element, given by a direction and a rotation vector.
+- `direction` (Coordinate3D, required): The direction vector.
+- `rotation` (Coordinate3D, required): The rotation vector.
+
+### MEPElementDetails
+
+object
+- `elementId` (ElementId, required)
+- `type` (MEPElementType, required)
+- `domain` (string, required): The MEP domain (Ventilation, Piping or CableCarrier), empty if the element has none.
+- `insulationThickness` (number): The insulation thickness. RigidSegment, Elbow, Branch and Transition.
+- `routingSegmentId` (ElementId): The routing segment the rigid segment belongs to (see GetMEPRoutingElements). RigidSegment.
+- `routingNodeId` (ElementId): The routing node the elbow or transition belongs to (see GetMEPRoutingElements). Elbow and Transition.
+- `controlPoints` (array of Coordinate3D): The control points of the flexible segment. FlexibleSegment.
+- `polyline` (MEPFlexibleSegmentPolyline): The line and spline parts of the flexible segment, when Archicad gives them (a flexible segment placed as a polyline, see CreateMEPFlexibleSegments). FlexibleSegment.
+- `factorRadius` (number): The radius factor of the elbow (Elbow::GetFactorRadius). Elbow, from Archicad 29.
+- `preferenceTableId` (Guid): The guid of the elbow or transition preference table (see GetMEPPreferenceTables). Elbow and Transition, from Archicad 29.
+- `branchAngle` (number): The angle of the branch, as returned by Branch::GetBranchAngle. Branch.
+- `branchLength` (number): The length of the branch. Branch.
+- `offsetY` (number): The Y offset of the transition (Transition::GetOffsetY). Transition.
+- `offsetZ` (number): The Z offset of the transition (Transition::GetOffsetZ). Transition.
+- `widerPortId` (Guid): The port at the wider end of the transition (see GetMEPPorts). Transition.
+- `narrowerPortId` (Guid): The port at the narrower end of the transition (see GetMEPPorts). Transition.
+- `isControlledByPreference` (boolean): Whether the transition is controlled by its preference table. Transition, from Archicad 29.
+- `width` (number): The width of the flexible segment (FlexibleSegment::GetWidth), as ModifyMEPElements writes it. FlexibleSegment.
+- `height` (number): The height of the flexible segment (FlexibleSegment::GetHeight), as ModifyMEPElements writes it. FlexibleSegment.
+- `anchorPoint` (Coordinate3D): The anchor point, as ModifyMEPElements writes it. The elements ModifyMEPElements can place: Terminal, Accessory, Equipment, Fitting, FlexibleSegment and the other modifiable MEP elements.
+- `orientation` (MEPOrientation): The orientation, as ModifyMEPElements writes it. Present with anchorPoint.
+- `libraryPartId` (LibPartUnId): The library part the element uses (its main guid), as ModifyMEPElements writes it. Present with anchorPoint.
+- `xSize` (number): The size of the library part along the element's local x axis in meters, as ModifyMEPElements writes it. Present with anchorPoint, from Archicad 30.
+- `ySize` (number): The size of the library part along the element's local y axis in meters, as ModifyMEPElements writes it. Present with anchorPoint, from Archicad 30.
+
+### MEPFlexibleSegmentPolylinePart
+
+object
+- `type` (MEPFlexibleSegmentPolylinePartType, required)
+- `begin` (Coordinate3D): The beginning of a line part.
+- `end` (Coordinate3D): The end of a line part.
+- `controlPoints` (array of Coordinate3D): The control points of a spline part.
+
+### MEPFlexibleSegmentPolylinePartType
+
+string ("Line", "Spline"): A straight line from 'begin' to 'end', or a spline through 'controlPoints'.
+
+### ElementLibraryPartChange
+
+object: A library part replacement for one element.
+- `elementId` (ElementId, required)
+- `libraryPart` (LibraryPartNameIndexOrGuid, required): The new library part, given by one of name, index or guid. It has to be a placeable library part of the element's type in the loaded libraries; a wall end (a Window whose library part is a Wall End part) only takes another Wall End part.
+- `keepParameters` (boolean): Copies the values of the element's GDL parameters to the parameters of the new library part that have the same name, type and array dimensions; the other parameters get the new part's defaults. Default: true.
+- `keepSize` (boolean): Keeps the size (A and B) of the element; when false, the element gets the new part's default size. Default: true.
+
+### LibraryPartByName
+
+object: A library part selected by its name.
+- `name` (string, required): The name of the library part, as GetAvailableLibraryParts returns it in documentName.
+
+### LibraryPartByGuid
+
+object: A library part selected by its unique identifier.
+- `guid` (string, required): The main guid of the library part, as GetAvailableLibraryParts returns it in guid.
+
+### LibraryPartTransformation
+
+object: The transformation chain of the library part instance: placement at location, rotation by angle, then scaling by xRatio and yRatio in the rotated coordinate system.
+- `location` (Coordinate2D, required): The location of the referenced library part on the floor plan.
+- `angle` (number, required): The rotation angle in radians.
+- `xRatio` (number, required): The scaling along the rotated x axis.
+- `yRatio` (number, required): The scaling along the rotated y axis.
+
+### ElementGDLParameterData
+
+object: A GDL parameter value used when placing a library part instance.
+- `name` (string, required)
+- `value` (any, required): A number or a boolean for a numeric parameter, a string for a String or Title parameter.
+
+### LibraryPartByIndex
+
+object
+- `index` (integer, required): The index of the library part, as returned by GetAvailableLibraryParts.
+
 ### SegmentStructureType
 
 string ("Basic", "Profile")
@@ -8802,6 +9566,14 @@ string ("Basic", "Profile")
 ### HierarchicalOwnerMode
 
 string ("root", "parent"): root: the root of the hierarchical element tree, e.g. the Curtain Wall, Stair or Railing. parent: the immediate parent, which may itself be a subelement.
+
+### MEPRoutingAnchor
+
+string ("TopLeft", "TopCenter", "TopRight", "MiddleLeft", "Center", "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"): The anchor point of the cross section, on a 3x3 grid.
+
+### PartialStructureDisplay
+
+string ("EntireStructure", "CoreOnly", "WithoutFinishes", "StructureOnly"): The Partial Structure Display mode of the current window.
 
 ### DetailsOfElement
 
@@ -8897,11 +9669,11 @@ object
 ### DrawingPrimitive
 
 object
-- `type` (string ("Point", "Line", "Arc", "Text", "PLine", "Tri", "Poly", "Pict", "Ctrl_Beg", "Ctrl_HatchBorderBeg", "Ctrl_HatchBorderEnd", "Ctrl_HatchLinesBeg", ...), required): The API_PrimTypeID name without its API_Prim prefix and ID suffix.
+- `type` (DrawingPrimitiveType, required)
 - `layer` (AttributeIdArrayItem): The layer of the element.
 - `pen` (integer, required): The pen index of the primitive.
 - `drwIndex` (integer, required)
-- `renovationStatus` (string ("Undefined", "Existing", "New", "Demolished"), required)
+- `renovationStatus` (DrawingPrimitiveRenovationStatus, required)
 - `lineType` (AttributeIdArrayItem): Line, Arc, PLine, Tri and Poly: the line type.
 - `determination` (integer): How the type of the line or fill is determined (origin, inner line, contour line).
 - `penWeight` (number)
@@ -8933,25 +9705,12 @@ object
 - `nArcs` (integer): The number of curved segments. Their geometry is not returned.
 - `useRgb` (boolean)
 - `fillPen` (integer)
-- `rgbColor` (object)
-  - `red` (number, required)
-  - `green` (number, required)
-  - `blue` (number, required)
+- `rgbColor` (ColorRGB)
 - `coordinates` (array of Coordinate2D): Tri: the three corners.
-- `polygons` (array of object): Poly: the sub polygons, the first one is the outline, the others are holes.
-  - `coordinates` (array of Coordinate2D, required)
+- `polygons` (array of DrawingPrimitivePolygon): Poly: the sub polygons, the first one is the outline, the others are holes.
 - `rotAngle` (number)
-- `destBox` (object): Pict: the bounding box of the picture.
-  - `xMin` (number, required)
-  - `yMin` (number, required)
-  - `xMax` (number, required)
-  - `yMax` (number, required)
-- `hatchBorder` (object): Ctrl_HatchBorderBeg: the fill that follows.
-  - `doFrame` (boolean, required)
-  - `fill` (AttributeIdArrayItem)
-  - `fillPen` (integer, required)
-  - `fillbkgPen` (integer, required)
-  - `determination` (integer, required)
+- `destBox` (BoundingBox2D): Pict: the bounding box of the picture.
+- `hatchBorder` (DrawingPrimitiveHatchBorder)
 - `referencedElement` (object): Ctrl_ElementRef: the element the item refers to. The drawing of a Wall ends with one such item for each Window and Door in it.
   - `elementId` (ElementId, required)
   - `type` (ElementType, required)
@@ -9121,7 +9880,7 @@ string ("Correct", "Solved", "NotSolved"): Correct: the baseline was already val
 
 ### ElementHeaderFromOtherDatabase
 
-object: An element that is not in the current database but in another one (a layout, a section, a worksheet ...). Only the fields of its element header are returned: no id, details or floorPlanPolygons. Use GetContainingDatabases and ChangeWindow to open its database and read its full details.
+object: An element that is not in the current database but in another one (a layout, a section, a worksheet ...). Only the fields of its element header are returned: no id, details or floorPlanPolygons. Give GetDetailsOfElements readFromOtherDatabases: true to read its full details without opening a window, or use GetContainingDatabases and ChangeWindow to open its database first.
 - `elementId` (ElementId)
 - `type` (ElementType)
 - `floorIndex` (number)
@@ -9139,11 +9898,7 @@ object
 ### ElementLibraryPartTransformation
 
 object
-- `transformation` (object, required): The transformation chain of the library part instance: placement at location, rotation by angle, then scaling by xRatio and yRatio in the rotated coordinate system.
-  - `location` (Coordinate2D, required): The location of the referenced library part on the floor plan.
-  - `angle` (number, required): The rotation angle in radians.
-  - `xRatio` (number, required): The scaling along the rotated x axis.
-  - `yRatio` (number, required): The scaling along the rotated y axis.
+- `transformation` (LibraryPartTransformation, required)
 
 ### ElementGeometry3D
 
@@ -9164,32 +9919,25 @@ object
 ### ElementConvexPolygons
 
 object
-- `convexPolygons` (array of object, required): With convex: true, the convex polygons the faces of the element's 3D model are decomposed into, body by body and face by face. Empty (or an error item instead) when the element has no solid 3D model of its own (the bodies of a Stair, Railing or Curtain Wall, and of the segments of a Column or Beam, belong to their subelements, which can be given instead).
-  - `vertices` (array of Coordinate3D, required): The 3D world coordinates of the vertices of the convex polygon, in order.
+- `convexPolygons` (array of ConvexPolygon, required): With convex: true, the convex polygons the faces of the element's 3D model are decomposed into, body by body and face by face. Empty (or an error item instead) when the element has no solid 3D model of its own (the bodies of a Stair, Railing or Curtain Wall, and of the segments of a Column or Beam, belong to their subelements, which can be given instead).
 
 ### Model3DCount
 
 object
-- `componentType` (string ("Body", "Pgon", "Pedg", "Edge", "Vert", "Vect", "Umat", "Lght"), required): The component type: the API_3DTypeID enumerator name without its API_ prefix and ID suffix.
+- `componentType` (Model3DComponentType, required)
 - `count` (integer, required): The number of components of this type.
 
 ### ElementTextureCoordinates
 
 object
-- `bodies` (array of object or ErrorItem, required): The solid bodies of the element's own 3D model, in Archicad's order, or an error for a body without texture information. Empty (or an error item instead) when the element has no solid 3D model of its own (the bodies of a Stair, Railing or Curtain Wall, and of the segments of a Column or Beam, belong to their subelements, which can be given instead).
+- `bodies` (array of BodyTextureCoordinates or ErrorItem, required): The solid bodies of the element's own 3D model, in Archicad's order, or an error for a body without texture information. Empty (or an error item instead) when the element has no solid 3D model of its own (the bodies of a Stair, Railing or Curtain Wall, and of the segments of a Column or Beam, belong to their subelements, which can be given instead).
 
 ### ElementQuantityDetails
 
 object
 - `type` (ElementType, required)
 - `quantities` (ElementQuantities, required)
-- `composites` (array of object, required): The quantities per building material, in the order Archicad reports them: one item for each skin of a composite or complex profile element, and a single item for a basic element. Empty for Zones and Morphs, for which Archicad reports no skins.
-  - `buildingMaterialId` (AttributeIdArrayItem, required)
-  - `volume` (number, required): Net volume of the skin.
-  - `projectedArea` (number, required): Projected area of the skin. Archicad reports 0 when the legacy intersection and surface calculation is turned on in the Project Preferences.
-  - `isCore` (boolean, required): The skin is marked as core.
-  - `isFinish` (boolean, required): The skin is marked as finish.
-  - `subElementId` (ElementId): The sub-element (for example a column or beam segment) the skin belongs to. Present only when Archicad attaches the skin to a sub-element.
+- `composites` (array of ElementComponentQuantities, required): The quantities per building material, in the order Archicad reports them: one item for each skin of a composite or complex profile element, and a single item for a basic element. Empty for Zones and Morphs, for which Archicad reports no skins.
 
 ### CurtainWallAbsoluteBottom
 
@@ -9289,7 +10037,7 @@ object: Full readable state of a Section or Elevation element: every field of Se
 ### StairBaseLineEdge
 
 object
-- `segmentType` (string ("Flight", "Landing", "DividedLanding"), required): Flight: steps. Landing: a landing segment, the edge between two landing turns of a U-shaped stair. DividedLanding: a divided landing segment.
+- `segmentType` (StairBaselineSegmentType, required)
 
 ### StairBaseLineVertex
 
@@ -9297,11 +10045,34 @@ object
 - `turnType` (string ("None", "Landing", "Winder", "DividedLanding"), required): The turn at this point. The first and last points take None.
 - `minLandingStartEdgeOffset` (number): Optional, 0 by default. The minimal lead edge offset of a landing turn: makes the landing longer before the turn. Archicad calculates the actual offset, at least this much, to fit the steps (GetDetailsOfElements returns it as landingStartEdgeOffset).
 - `minLandingEndEdgeOffset` (number): Optional, 0 by default. The minimal trail edge offset of a landing turn: makes the landing longer after the turn. Archicad calculates the actual offset, at least this much (GetDetailsOfElements returns it as landingEndEdgeOffset).
+- `winderStepNumBackward` (integer): Optional, 1 by default. The number of winder steps before a Winder turn (Number of Winder Steps backward).
+- `winderStepNumForward` (integer): Optional, 1 by default. The number of winder steps after a Winder turn (Number of Winder Steps forward).
+- `numOfWindersType` (StairWinderNumType): Optional, Minimum by default. Whether the number of winders of a Winder turn is the minimum Archicad needs or fixed at winderStepNumBackward and winderStepNumForward.
+- `winderType` (StairWinderType): Optional, SinglePoint by default. How the winders of a Winder turn are laid out.
+- `innerWidthOffsetType` (StairInnerWidthOffsetType): Optional, Minimum by default. The type of the riser offsets from the inner corner of a Winder turn: minimum or fixed.
+- `dividedLandingNumOfWindersType` (StairDividedLandingWinderNumType): Optional, Optimal by default. The winder division method of a DividedLanding turn. Fixed takes dividedLandingFixedNumOfSteps.
+- `dividedLandingFixedNumOfSteps` (integer): Optional, 2 by default. The number of steps on a DividedLanding turn when dividedLandingNumOfWindersType is Fixed (Fixed Number of Goings).
+
+### StairWinderNumType
+
+string ("Minimum", "Fixed"): The Number of Winders of a winder turn: Minimum (APIWN_Min) or Fixed (APIWN_Fix).
+
+### StairWinderType
+
+string ("AuxiliaryWalkingLine", "TwoPoints", "SinglePoint", "PrincipalLines"): The type of the winders of a winder turn: AuxiliaryWalkingLine (APIWT_DINTurn), TwoPoints (APIWT_NZETurn), SinglePoint (APIWT_SIPTurn) or PrincipalLines (APIWT_AGNTurn).
+
+### StairInnerWidthOffsetType
+
+string ("Minimum", "Fixed"): The Riser Offsets from Corner of a winder turn: Minimum (APIIWO_Min) or Fixed (APIIWO_Fix).
+
+### StairDividedLandingWinderNumType
+
+string ("Maximum", "Optimal", "Fixed", "Uniform"): The winder division method of a divided landing turn: Maximum (APIDWN_Max), Optimal (APIDWN_Optimal), Fixed number of goings (APIDWN_Fix) or Uniform (APIDWN_Uniform).
 
 ### RecreateNotCarriedOver
 
 object: Something that was linked to the old element of a Recreate command and could not be moved to the new one.
-- `relation` (string ("Label", "Dimension", "LevelDimension", "Group"), required): Label: an associative label of the old element; it is deleted with it. Dimension, LevelDimension: a dimension of the current database (the active window) that measured the old element; it loses those witness points or is deleted. Group: the old element was in a group; the new one is not.
+- `relation` (RecreatedElementLostRelation, required)
 - `elementId` (ElementId): The label or dimension, as it was before the old element was deleted. Not given for Group.
 
 ### RecreatedElement
@@ -9314,3 +10085,178 @@ object: An element a Recreate command created again, and the old element it repl
 ### RecreatedElementsOrErrors
 
 array of RecreatedElement or ErrorItem: One item per input element of a Recreate command: the new element, or an error. After an error nothing was changed for that element.
+
+### StairBaselineEdgeDetails
+
+object
+- `segmentType` (StairBaselineSegmentTypeOrUnknown, required)
+
+### StairBaselineSegmentTypeOrUnknown
+
+string ("Flight", "Landing", "DividedLanding", "Unknown")
+
+### StairBaselineVertexDetails
+
+object
+- `turnType` (StairBaselineTurnTypeOrUnknown, required)
+- `landingStartEdgeOffset` (number, required): The lead edge offset of the landing as Archicad calculated it.
+- `landingEndEdgeOffset` (number, required): The trail edge offset of the landing as Archicad calculated it.
+- `minLandingStartEdgeOffset` (number, required): The minimal lead edge offset.
+- `minLandingEndEdgeOffset` (number, required): The minimal trail edge offset.
+- `winderStepNumBackward` (integer): The number of winder steps before the turn. Used by a Winder turn.
+- `winderStepNumForward` (integer): The number of winder steps after the turn. Used by a Winder turn.
+- `numOfWindersType` (StairWinderNumType)
+- `winderType` (StairWinderType)
+- `innerWidthOffsetType` (StairInnerWidthOffsetType)
+- `dividedLandingNumOfWindersType` (StairDividedLandingWinderNumType)
+- `dividedLandingFixedNumOfSteps` (integer): The number of steps on a DividedLanding turn whose division method is Fixed.
+
+### StairBaselineTurnTypeOrUnknown
+
+string ("None", "Landing", "Winder", "DividedLanding", "Unknown")
+
+### StairStructureSymbolType
+
+string ("UnderStructure", "Stringer", "Unknown")
+
+### StairStoryStructureVisibility
+
+object
+- `part` (StairSymbolPart, required)
+- `structure` (StairStoryStructureType, required)
+- `visible` (boolean, required)
+
+### StairStoryStructureType
+
+string ("Beam", "Cantilevered", "Stringer", "Monolith", "Unknown")
+
+### StairStoryVisibility
+
+string ("HomeStoryOnly", "HomeAndOneStoryUp", "HomeAndOneStoryDown", "HomeAndOneStoryUpAndDown", "OneStoryUp", "OneStoryDown", "AllStories", "AllRelevantStories", "AllRelevantAndOneStoryUp", "AllRelevantAndOneStoryDown", "Unknown"): The stories the stair is shown on.
+
+### StairBoundaryEdge
+
+object
+- `visible` (boolean, required): Whether the part of the stair this segment describes is visible.
+
+### StairStoryVisibilitySettings
+
+object
+- `relevantStories` (StairVisibilityStoryRange, required)
+- `structures` (array of StairStructureLineVisibility): Whether the lines of each structure are shown, per visible or hidden part. Only the given items are changed.
+- `fills` (array of StairStructureFillVisibility): Whether the fills of each structure type are shown, per visible or hidden part. Only the given items are changed.
+- `monolithParts` (array of StairMonolithPartVisibility): Which parts of a monolithic structure are shown, per visible or hidden part. Only the given fields are changed.
+
+### StairStructureLineVisibility
+
+object
+- `part` (StairSymbolPart, required): The visible or the hidden part of the structure (Unknown is refused).
+- `structure` (StairLineStructureType, required)
+- `visible` (boolean, required): Whether its lines are shown.
+
+### StairStructureFillVisibility
+
+object
+- `part` (StairSymbolPart, required): The visible or the hidden part of the structure (Unknown is refused).
+- `structureType` (StairSymbolStructureType, required)
+- `visible` (boolean, required): Whether its fill is shown.
+
+### StairMonolithPartVisibility
+
+object
+- `part` (StairSymbolPart, required): The visible or the hidden part of the structure (Unknown is refused).
+- `connectionVisible` (boolean): Whether the connection lines are shown.
+- `drainingVisible` (boolean): Whether the draining is shown.
+- `landingLineVisible` (boolean): Whether the landing lines are shown.
+- `structureGoingVisible` (boolean): Whether the going lines of the structure are shown.
+- `structureGoingNosingVisible` (boolean): Whether the nosing lines of the structure are shown.
+
+### StairBaselineSegmentType
+
+string ("Flight", "Landing", "DividedLanding"): Flight: steps. Landing: a landing segment, the edge between two landing turns of a U-shaped stair. DividedLanding: a divided landing segment.
+
+### StairBaselinePositionOrUnknown
+
+string ("Left", "Right", "Center", "Auto", "Unknown"): The edge of the flight the baseline runs on, as CreateStairs takes it (API_StairType::baselinePosition).
+
+### StairDisplayType
+
+string ("Custom", "ByModelViewOptions", "Unknown"): Whether the floor plan display of the stair is set in the stair itself (Custom) or comes from the Model View Options (ByModelViewOptions) (API_StairType::stairDisplayType).
+
+### StairHeadroomMethod
+
+string ("RightAngleToSlope", "VerticallyToSlope", "Unknown"): How the headroom is generated: at right angle to the slope of the stair (APIHM_RightAngleToSlope) or vertically to it (APIHM_VerticallyToSlope). GetDetailsOfElements returns Unknown for a value it does not know; CreateStairs and ModifyStairs refuse Unknown.
+
+### StairRiserPosition
+
+string ("OnTread", "BehindTread"): Whether the riser stands on the tread below or behind it.
+
+### StairStructureRoleOrUnknown
+
+string ("Run", "Landing", "Unknown"): Whether the structure belongs to the flights (Run) or to the landings (Landing).
+
+### StairStructureSideOrUnknown
+
+string ("LeftSide", "RightSide", "UnderSide", "Unknown"): Where the structure supports the steps: from the left, from the right or from under.
+
+### StairStructureTypeOrUnknown
+
+string ("Side", "Monolith", "BeamSupport", "CantileveredSupport", "Unknown"): The type of the structure: side stringers, monolithic, beam supported or cantilevered.
+
+### StairStructureBottomTypeOrUnknown
+
+string ("Stepped", "Flat", "Smooth", "Unknown"): The bottom of the structure: stepped along with the steps, flat under the steps, or smooth.
+
+### StairDrainingSide
+
+string ("Left", "Right")
+
+### StairSymbolStructureType
+
+string ("UnderStructure", "Stringer"): The structure the symbol is for: the structure under the stair or the stringers.
+
+### StairWalkingLineSymbolPosition
+
+string ("Auto", "Center", "Custom"): Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos), as CreateStairs and ModifyStairs take it.
+
+### StairUniformSideSupports
+
+object: Whether the left and right side supports of the flights (run) and of the landings (landing) share their settings (API_StairType::uniformLeftRightSideSupports).
+- `run` (boolean, required)
+- `landing` (boolean, required)
+
+### StairSideStructureHeightMeasure
+
+string ("Perpendicular", "Vertical"): How the height above the tread is measured: perpendicular to the stair or vertically.
+
+### StairVisibilityStoryRange
+
+string ("AllStories", "BelowRelevant", "BottomRelevant", "MiddleRelevant", "TopRelevant", "AboveRelevant"): The story range: every story, the stories below the relevant stories, the bottom, middle and top relevant story, or the stories above them.
+
+### StairLineStructureType
+
+string ("Beam", "Cantilevered", "Stringer", "Monolith"): The structure: beam, cantilevered, stringer or monolithic.
+
+### StairBreakLineAngleType
+
+string ("AngleToVertical", "AngleToHorizontal", "NumberOfGoings", "Unknown")
+
+### StairBreakLinePositionType
+
+string ("FloorPlanCutPlaneHeight", "CustomHeight", "AtNthRiser", "Unknown")
+
+### StairStoryVisibilityInput
+
+string ("HomeStoryOnly", "HomeAndOneStoryUp", "HomeAndOneStoryDown", "HomeAndOneStoryUpAndDown", "OneStoryUp", "OneStoryDown", "AllStories", "AllRelevantStories", "AllRelevantAndOneStoryUp", "AllRelevantAndOneStoryDown"): The stories the stair is shown on. The AllRelevant... values let Archicad work out the relevant stories from the stair's height (isAutoOnStoryVisibility true); the others set the shown stories (visibility) to match and isAutoOnStoryVisibility false.
+
+### StairBreakLineAngleTypeInput
+
+string ("AngleToVertical", "AngleToHorizontal", "NumberOfGoings"): How the angle of the break line is given: by breakLineAngle to the vertical or to the horizontal, or worked out from breakLineAngleNumberOfGoings.
+
+### StairBreakLinePositionTypeInput
+
+string ("FloorPlanCutPlaneHeight", "CustomHeight", "AtNthRiser"): Where the break line is: at the floor plan cut plane height, at a custom height or at a given riser.
+
+### StairDrainingSurfaceType
+
+string ("Stepped", "Smooth"): Whether the draining is stepped or smooth.

@@ -181,9 +181,7 @@ Group: Design Options Commands. Added in Tapir 1.8.0. Docs: https://archicad-api
 
 Parameters:
 
-- `designOptionsToActivate` (array of object, required): The design options to activate, each in the given combination.
-  - `designOptionCombinationId` (DesignOptionCombinationId, required)
-  - `designOptionId` (DesignOptionId, required)
+- `designOptionsToActivate` (array of DesignOptionActivation, required): The design options to activate, each in the given combination.
 
 Returns:
 
@@ -259,10 +257,7 @@ Group: Design Options Commands. Added in Tapir 1.7.2. Docs: https://archicad-api
 
 Parameters:
 
-- `designOptions` (array of object, required): The design options to rename, each with the new name and/or id. At least one of them must be given.
-  - `designOptionId` (DesignOptionId, required)
-  - `name` (string): The new name of the design option. The name is kept when it is not given.
-  - `id` (string): The new string id of the design option. The id is kept when it is not given.
+- `designOptions` (array of DesignOptionRename, required): The design options to rename, each with the new name and/or id. At least one of them must be given.
 
 Returns:
 
@@ -280,9 +275,7 @@ Group: Design Options Commands. Added in Tapir 1.7.2. Docs: https://archicad-api
 
 Parameters:
 
-- `designOptionSets` (array of object, required): The design option sets to rename, each with the new name.
-  - `designOptionSetId` (DesignOptionSetId, required)
-  - `name` (string, required): The new name of the design option set.
+- `designOptionSets` (array of DesignOptionSetRename, required): The design option sets to rename, each with the new name.
 
 Returns:
 
@@ -300,9 +293,7 @@ Group: Design Options Commands. Added in Tapir 1.7.2. Docs: https://archicad-api
 
 Parameters:
 
-- `designOptionCombinations` (array of object, required): The design option combinations to rename, each with the new name.
-  - `designOptionCombinationId` (DesignOptionCombinationId, required)
-  - `name` (string, required): The new name of the design option combination.
+- `designOptionCombinations` (array of DesignOptionCombinationRename, required): The design option combinations to rename, each with the new name.
 
 Returns:
 
@@ -374,11 +365,11 @@ Group: Design Options Commands. Added in Tapir 2.0.0. Docs: https://archicad-api
 
 Parameters:
 
-- `hotlinks` (array of object or object, required): The hotlink nodes (hotlinkNodeId from GetHotlinks) and placed hotlink instances (elementId of a Hotlink element) to read the design option table of.
+- `hotlinks` (array of HotlinkDesignOptionsByNode or HotlinkDesignOptionsByElement, required): The hotlink nodes (hotlinkNodeId from GetHotlinks) and placed hotlink instances (elementId of a Hotlink element) to read the design option table of.
 
 Returns:
 
-- `hotlinkDesignOptionTables` (array of object or ErrorItem, required): The design option tables, in the order of the given hotlinks.
+- `hotlinkDesignOptionTables` (array of HotlinkDesignOptionTable or ErrorItem, required): The design option tables, in the order of the given hotlinks.
 
 Grasshopper: `GetHotlinkDesignOptionTablesComponent`
 
@@ -392,11 +383,7 @@ Group: Design Options Commands. Added in Tapir 2.0.0. Docs: https://archicad-api
 
 Parameters:
 
-- `hotlinkInstances` (array of object, required): The placed hotlink instances to change the design option table of. Every field but elementId is optional; what is omitted keeps its current value. The changes are applied in the order filterMode, activeDesignOptionCombination, activeDesignOptions.
-  - `elementId` (ElementId, required)
-  - `filterMode` (string ("MainModelOnly", "FilterByOptions", "FilterByCombination")): Which elements of the hotlinked module are shown: only its main model, the main model and the active option of each set, or the main model and the options of the active combination.
-  - `activeDesignOptionCombination` (string): The name of the combination to activate, one of designOptionCombinations from GetHotlinkDesignOptionTables. An empty string deactivates the active combination.
-  - `activeDesignOptions` (array of object): The option to activate in each given set; the previously active option of the set is deactivated. Sets that are not listed keep their active option.
+- `hotlinkInstances` (array of HotlinkDesignOptionTableUpdate, required): The placed hotlink instances to change the design option table of. Every field but elementId is optional; what is omitted keeps its current value. The changes are applied in the order filterMode, activeDesignOptionCombination, activeDesignOptions.
 
 Returns:
 
@@ -444,9 +431,7 @@ Group: Design Options Commands. Added in Tapir 1.8.0. Docs: https://archicad-api
 
 Parameters:
 
-- `designOptionSets` (array of object, required): The design option sets to move, in the order the moves are done.
-  - `designOptionSetId` (DesignOptionSetId, required): The design option set to move.
-  - `beforeDesignOptionSetId` (DesignOptionSetId): The design option set to move it before. When it is not given, the set is moved to the end.
+- `designOptionSets` (array of DesignOptionSetMove, required): The design option sets to move, in the order the moves are done.
 
 Returns:
 
@@ -464,9 +449,7 @@ Group: Design Options Commands. Added in Tapir 1.8.0. Docs: https://archicad-api
 
 Parameters:
 
-- `designOptions` (array of object, required): The design options to move, in the order the moves are done.
-  - `designOptionId` (DesignOptionId, required): The design option to move within its set.
-  - `beforeDesignOptionId` (DesignOptionId): The design option of the same set to move it before. When it is not given, the design option is moved to the end of its set.
+- `designOptions` (array of DesignOptionMove, required): The design options to move, in the order the moves are done.
 
 Returns:
 
@@ -488,10 +471,7 @@ Parameters:
 
 Returns:
 
-- `canMoveElements` (array of object, required): The result for each given element, in the order of the input.
-  - `elementId` (ElementId, required)
-  - `canMove` (boolean, required): Whether the element can be moved to another design option or to the main model.
-  - `error` (Error): The reason why the element cannot be moved. Only present when canMove is false.
+- `canMoveElements` (array of DesignOptionMoveCapability, required): The result for each given element, in the order of the input.
 
 Grasshopper: `CanMoveElementsToDesignOptionsComponent`
 
@@ -527,7 +507,7 @@ Parameters:
 
 Returns:
 
-- `designOptionCombinationOfViews` (array of object or ErrorItem, required)
+- `designOptionCombinationOfViews` (array of ViewDesignOptionCombination or ErrorItem, required)
 
 Grasshopper: `GetDesignOptionCombinationOfViewsComponent`
 
@@ -562,12 +542,11 @@ Group: Design Options Commands. Added in Tapir 1.8.0. Docs: https://archicad-api
 
 Parameters:
 
-- `hotlinkNodes` (array of object, required): The hotlink nodes, from GetHotlinks or CreateHotlinkNodes.
-  - `hotlinkNodeId` (HotlinkNodeId, required)
+- `hotlinkNodes` (array of HotlinkNodeReference, required): The hotlink nodes, from GetHotlinks or CreateHotlinkNodes.
 
 Returns:
 
-- `hotlinkDesignOptionTables` (array of object or ErrorItem, required): One item per requested node, in order: the design options of the hotlinked source file and which of them the node shows, or an error.
+- `hotlinkDesignOptionTables` (array of HotlinkDesignOptionTableDetails or ErrorItem, required): One item per requested node, in order: the design options of the hotlinked source file and which of them the node shows, or an error.
 
 Grasshopper: `GetHotlinkDesignOptionTableDetailsComponent`
 
@@ -620,6 +599,127 @@ object: The identifier of a design option set.
 
 object
 - `designOptionSetId` (DesignOptionSetId, required)
+
+### HotlinkNodeReference
+
+object: A reference to one hotlink node.
+- `hotlinkNodeId` (HotlinkNodeId, required)
+
+### DesignOptionCombinationRename
+
+object
+- `designOptionCombinationId` (DesignOptionCombinationId, required)
+- `name` (string, required): The new name of the design option combination.
+
+### DesignOptionSetRename
+
+object
+- `designOptionSetId` (DesignOptionSetId, required)
+- `name` (string, required): The new name of the design option set.
+
+### DesignOptionRename
+
+object
+- `designOptionId` (DesignOptionId, required)
+- `name` (string): The new name of the design option. The name is kept when it is not given.
+- `id` (string): The new string id of the design option. The id is kept when it is not given.
+
+### DesignOptionActivation
+
+object
+- `designOptionCombinationId` (DesignOptionCombinationId, required)
+- `designOptionId` (DesignOptionId, required)
+
+### DesignOptionMoveCapability
+
+object
+- `elementId` (ElementId, required)
+- `canMove` (boolean, required): Whether the element can be moved to another design option or to the main model.
+- `error` (Error): The reason why the element cannot be moved. Only present when canMove is false.
+
+### HotlinkDesignOptionTableDetails
+
+object
+- `nodeGuid` (GuidId, required): The node guid the design option table belongs to.
+- `filterMode` (HotlinkDesignOptionFilterMode, required)
+- `sets` (array of HotlinkDesignOptionSetDetails, required): The design option sets of the source file.
+- `combinations` (array of string, required): The names of the design option combinations of the source file.
+- `activeCombination` (string): The name of the combination the node shows. Left out when none is active.
+
+### HotlinkDesignOptionFilterMode
+
+string ("MainModelOnly", "FilterByOptions", "FilterByCombination"): What the node shows: only the main model of the source, the active option of each set, or the active combination.
+
+### HotlinkDesignOptionSetDetails
+
+object
+- `name` (string, required): The name of the set.
+- `options` (array of string, required): The names of the design options in the set.
+- `activeOption` (string): The name of the option the node shows from this set. Left out when none is active.
+
+### DesignOptionSetMove
+
+object
+- `designOptionSetId` (DesignOptionSetId, required): The design option set to move.
+- `beforeDesignOptionSetId` (DesignOptionSetId): The design option set to move it before. When it is not given, the set is moved to the end.
+
+### DesignOptionMove
+
+object
+- `designOptionId` (DesignOptionId, required): The design option to move within its set.
+- `beforeDesignOptionId` (DesignOptionId): The design option of the same set to move it before. When it is not given, the design option is moved to the end of its set.
+
+### HotlinkDesignOptionTableUpdate
+
+object
+- `elementId` (ElementId, required)
+- `filterMode` (HotlinkDesignOptionFilterMode): Which elements of the hotlinked module are shown: only its main model, the main model and the active option of each set, or the main model and the options of the active combination.
+- `activeDesignOptionCombination` (string): The name of the combination to activate, one of designOptionCombinations from GetHotlinkDesignOptionTables. An empty string deactivates the active combination.
+- `activeDesignOptions` (array of object): The option to activate in each given set; the previously active option of the set is deactivated. Sets that are not listed keep their active option.
+  - `setName` (string, required)
+  - `designOptionName` (string, required): The name of the option to activate in the set. An empty string deactivates every option of the set.
+
+### HotlinkDesignOptionTable
+
+object
+- `hotlinkNodeId` (HotlinkNodeId, required): The hotlink node the table belongs to; for an instance, the node it is placed from.
+- `filterMode` (HotlinkDesignOptionFilterModeOrUnknown, required)
+- `designOptionCombinations` (array of string, required): The names of the design option combinations of the hotlinked module.
+- `activeDesignOptionCombination` (string): The name of the active combination. Missing when no combination is active.
+- `designOptionSets` (array of HotlinkDesignOptionSet, required): The design option sets of the hotlinked module.
+
+### HotlinkDesignOptionFilterModeOrUnknown
+
+string ("MainModelOnly", "FilterByOptions", "FilterByCombination", "Unknown"): Which elements of the hotlinked module are shown: only its main model, the main model and the active option of each set, or the main model and the options of the active combination.
+
+### HotlinkDesignOptionSet
+
+object
+- `name` (string, required)
+- `designOptions` (array of string, required): The names of the design options in the set.
+- `activeDesignOption` (string): The name of the active design option of the set. Missing when no option of the set is active.
+
+### ViewDesignOptionCombination
+
+object
+- `navigatorItemId` (NavigatorItemId, required)
+- `status` (ViewDesignOptionCombinationStatus, required)
+- `name` (string, required): The name of the design option combination settings of the view, as Archicad reports it.
+- `designOptionCombinationId` (DesignOptionCombinationId): The design option combination the view shows. Given for the Standard status and, on Archicad 27 and 28, also for the Custom status (the combination the custom set was made from). On Archicad 29 and newer it is given only when exactly one combination has the name of the view's settings.
+
+### ViewDesignOptionCombinationStatus
+
+string ("MainModelOnly", "Standard", "Custom", "Missing"): MainModelOnly: the view shows only the main model, no design option. Standard: the view shows a design option combination. Custom: the view shows a set of design options modified by the user, without a name. Missing: the combination of the view was deleted.
+
+### HotlinkDesignOptionsByNode
+
+object
+- `hotlinkNodeId` (HotlinkNodeId, required)
+
+### HotlinkDesignOptionsByElement
+
+object
+- `elementId` (ElementId, required)
 
 ### Guid
 
