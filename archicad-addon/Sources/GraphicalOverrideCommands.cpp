@@ -222,15 +222,7 @@ GS::Optional<GS::UniString> GetGraphicalOverrideRulesCommand::GetRawResponseSche
             "rules": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "ruleId": { "$ref": "#/GuidId" },
-                        "name": { "type": "string" },
-                        "ruleGroupName": { "type": "string", "description": "Name of the rule group the rule belongs to." },
-                        "criterionXML": { "type": "string", "description": "The criterion in Archicad's own XML format. Change its values and pass it to CreateGraphicalOverrideRule to make similar rules." }
-                    },
-                    "required": ["ruleId", "name", "ruleGroupName", "criterionXML"],
-                    "additionalProperties": false
+                    "$ref": "#/GraphicalOverrideRuleDetails"
                 }
             }
         },
@@ -485,30 +477,7 @@ GS::Optional<GS::UniString> GetGraphicalOverrideStyleOfElementsCommand::GetRawRe
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "lineType": { "$ref": "#/OverriddenValue" },
-                                "lineMarkerTextPen": { "$ref": "#/OverriddenValue" },
-                                "overrideLinePenThickness": { "type": "boolean" },
-                                "cutFillType": { "$ref": "#/OverriddenValue" },
-                                "cutFillForegroundPen": { "$ref": "#/OverriddenValue" },
-                                "cutFillBackgroundPen": { "$ref": "#/OverriddenValue" },
-                                "overrideCutFillForegroundThickness": { "type": "boolean" },
-                                "coverFillType": { "$ref": "#/OverriddenValue" },
-                                "coverFillForegroundPen": { "$ref": "#/OverriddenValue" },
-                                "coverFillBackgroundPen": { "$ref": "#/OverriddenValue" },
-                                "overrideCoverFillForegroundThickness": { "type": "boolean" },
-                                "draftFillType": { "$ref": "#/OverriddenValue" },
-                                "draftFillForegroundPen": { "$ref": "#/OverriddenValue" },
-                                "draftFillBackgroundPen": { "$ref": "#/OverriddenValue" },
-                                "overrideDraftFillForegroundThickness": { "type": "boolean" },
-                                "cutSurface": { "$ref": "#/OverriddenValue" },
-                                "uncutSurface": { "$ref": "#/OverriddenValue" },
-                                "showSkinSeparators": { "type": "boolean" },
-                                "hideCutContours": { "type": "boolean" },
-                                "hideUncutContours": { "type": "boolean" }
-                            },
-                            "additionalProperties": false
+                            "$ref": "#/GraphicalOverrideStyle"
                         },
                         {
                             "$ref": "#/ErrorItem"
