@@ -574,7 +574,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   the API refuses on its first turn fails in its "Stop on a refused run" step
   with the error in its job summary; the hourly `retry` job of
   `claude_issue_triage.yml` starts refused issue fixes again (`CLAUDE_RETRY_BATCH`
-  per hour, `CLAUDE_RETRY=false` turns it off), and the steward neither counts
+  per hour, `CLAUDE_RETRY=false` turns it off), and a fix run that stopped on a GitHub
+  API or runner error in a step before the model (#3161) at most 3 times, each at least
+  6 hours after its last failure, and the steward neither counts
   failed review or fix runs as rounds nor starts one within 50 minutes of a
   failure, nor a review within 50 minutes of one that recorded no verdict on
   the same head (`BOT_PR_MAX_EMPTY_REVIEWS`, default 8, such reviews hand the
