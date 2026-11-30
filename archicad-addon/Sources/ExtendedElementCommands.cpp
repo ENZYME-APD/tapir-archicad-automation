@@ -16499,6 +16499,133 @@ static GS::Optional<GS::UniString> PutOpeningBottomAt (const API_Guid& openingGu
 }
 #endif
 
+// Reads the parent element, the home story and the anchor altitude of an Opening (API_OpeningID).
+// False when it cannot be read or its constraint has no anchor altitude (ForcedVertical, Free).
+static bool ReadOpeningAnchor (const API_Guid& openingGuid, API_Guid& parentGuid, short& floorIndex, double& anchorAltitude)
+{
+#ifndef ServerMainVers_2900
+    API_Element element = {};
+    element.header.guid = openingGuid;
+    if (ACAPI_Element_Get (&element) != NoError || GetElemTypeId (element.header) != API_OpeningID) {
+        return false;
+    }
+    const API_OpeningExtrusionParameters& extrusionParameters = element.opening.extrusionGeometryData.parameters;
+    if (extrusionParameters.constraint != API_OpeningForcedHorizontal && extrusionParameters.constraint != API_OpeningAligned) {
+        return false;
+    }
+    parentGuid = element.opening.owner;
+    floorIndex = element.header.floorInd;
+    anchorAltitude = extrusionParameters.anchorAltitude;
+    return true;
+#else
+    using ACAPI::Element::Opening;
+
+    API_Elem_Head header = {};
+    header.guid = openingGuid;
+    if (ACAPI_Element_GetHeader (&header) != NoError) {
+        return false;
+    }
+    ACAPI::Result<Opening> opening = Opening::Get (ACAPI::UniqueID (APIGuid2GSGuid (openingGuid), ACAPI_GetToken ()));
+    if (opening.IsErr ()) {
+        return false;
+    }
+    const std::optional<double> altitude = opening->GetExtrusionParameters ().GetAnchorAltitude ();
+    if (!altitude.has_value ()) {
+        return false;
+    }
+    ACAPI::Result<ACAPI::UniqueID> parent = opening->GetParentElement ();
+    if (parent.IsErr ()) {
+        return false;
+    }
+    parentGuid = GSGuid2APIGuid (parent.Unwrap ().GetGuid ());
+    floorIndex = header.floorInd;
+    anchorAltitude = *altitude;
+    return true;
+#endif
+}
+
+static GSErrCode SetOpeningAnchorAltitude (const API_Guid& openingGuid, double anchorAltitude)
+{
+#ifndef ServerMainVers_2900
+    API_Element element = {};
+    element.header.guid = openingGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return err;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    element.opening.extrusionGeometryData.parameters.anchorAltitude = anchorAltitude;
+    ACAPI_ELEMENT_MASK_SET (mask, API_OpeningType, extrusionGeometryData.parameters.anchorAltitude);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+#else
+    using ACAPI::Element::Opening;
+
+    ACAPI::Result<Opening> opening = Opening::Get (ACAPI::UniqueID (APIGuid2GSGuid (openingGuid), ACAPI_GetToken ()));
+    if (opening.IsErr ()) {
+        return opening.UnwrapErr ().kind;
+    }
+    GSErrCode err = NoError;
+    ACAPI::Result<void> modifyResult = opening->Modify ([&] (Opening::Modifier& modifier) {
+        ACAPI::Result<void> setResult = modifier.GetExtrusionParameters ().SetAnchorAltitude (anchorAltitude);
+        if (setResult.IsErr ()) {
+            err = setResult.UnwrapErr ().kind;
+        }
+    }, "Set Details of Elements");
+    if (err != NoError) {
+        return err;
+    }
+    return modifyResult.IsErr () ? modifyResult.UnwrapErr ().kind : NoError;
+#endif
+}
+
+GS::Array<OpeningAnchorLevel> GetOpeningAnchorLevelsOfParent (const API_Guid& parentGuid, const Stories& stories)
+{
+    GS::Array<OpeningAnchorLevel> result;
+    GS::Array<API_Guid> openingGuids;
+    if (ACAPI_Element_GetElemList (API_OpeningID, &openingGuids) != NoError) {
+        return result;
+    }
+    for (const API_Guid& openingGuid : openingGuids) {
+        API_Guid openingParent = APINULLGuid;
+        short floorIndex = 0;
+        double anchorAltitude = 0.0;
+        if (ReadOpeningAnchor (openingGuid, openingParent, floorIndex, anchorAltitude) && openingParent == parentGuid) {
+            result.Push ({ openingGuid, GetZPos (floorIndex, anchorAltitude, stories) });
+        }
+    }
+    return result;
+}
+
+GS::UniString RestoreOpeningAnchorLevels (const GS::Array<OpeningAnchorLevel>& anchorLevels, const Stories& stories)
+{
+    constexpr double Tolerance = 1e-6;
+    Int32 notRestored = 0;
+    for (const OpeningAnchorLevel& anchorLevel : anchorLevels) {
+        API_Guid parentGuid = APINULLGuid;
+        short floorIndex = 0;
+        double anchorAltitude = 0.0;
+        if (!ReadOpeningAnchor (anchorLevel.openingGuid, parentGuid, floorIndex, anchorAltitude)) {
+            ++notRestored;
+            continue;
+        }
+        if (std::abs (GetZPos (floorIndex, anchorAltitude, stories) - anchorLevel.anchorLevel) < Tolerance) {
+            continue;
+        }
+        const double requestedAltitude = anchorLevel.anchorLevel - GetZPos (floorIndex, 0.0, stories);
+        // Read back: a change Archicad returns NoError for but does not make is no success.
+        if (SetOpeningAnchorAltitude (anchorLevel.openingGuid, requestedAltitude) != NoError ||
+            !ReadOpeningAnchor (anchorLevel.openingGuid, parentGuid, floorIndex, anchorAltitude) ||
+            std::abs (GetZPos (floorIndex, anchorAltitude, stories) - anchorLevel.anchorLevel) >= Tolerance) {
+            ++notRestored;
+        }
+    }
+    if (notRestored == 0) {
+        return GS::UniString ();
+    }
+    return GS::UniString::Printf ("%d of the Openings cut into the element could not be put back at their anchor height", static_cast<int> (notRestored));
+}
+
 GS::ObjectState CreateOpeningsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
     GS::Array<GS::ObjectState> openingsData;

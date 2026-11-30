@@ -5171,6 +5171,10 @@ GS::Optional<GS::UniString> SetDetailsOfElementsCommand::GetInputParametersSchem
                                 "floorIndex": {
                                     "type": "number"
                                 },
+                                "keepPosition": {
+                                    "type": "boolean",
+                                    "description": "Optional, only with floorIndex. When true, the element keeps its place in the model when its home story changes: it is moved back vertically by the level difference of the two stories (as MoveElements would), and the Openings (Opening tool) cut into it get their anchor altitude changed so they stay at the same height. Doors, windows and skylights follow their wall or roof. Default is false: the element keeps its height above its home story and moves with it."
+                                },
                                 "layerIndex": {
                                     "type": "number"
                                 },
@@ -5546,6 +5550,9 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
         }
     }
 
+    // The story levels, for keepPosition.
+    const Stories stories = GetStories ();
+
     ACAPI_CallUndoableCommand ("SetDetailsOfElementsCommand", [&]() {
         for (const GS::ObjectState& elementWithDetails : sortedElements) {
             const GS::ObjectState* elementId = elementWithDetails.Get ("elementId");
@@ -5583,6 +5590,14 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 requestedFloorIndex = elem.header.floorInd;
                 hasElementChanges = true;
             }
+            bool keepPosition = false;
+            details->Get ("keepPosition", keepPosition);
+            if (keepPosition && !requestedFloorIndex.HasValue ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "keepPosition is only used together with floorIndex; nothing of the element was changed."));
+                continue;
+            }
+            // keepPosition (#3161): the element is moved back by this after its home story changed.
+            const bool moveBackToPosition = keepPosition && *requestedFloorIndex != currentHead.floorInd;
             Int32 layerIndex;
             if (GetIndexValue (*details, "layerIndex", layerIndex)) {
                 elem.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
@@ -6282,6 +6297,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 }
             }
 
+            // Read before the story changes: the Openings cut into the element move with it.
+            GS::Array<OpeningAnchorLevel> openingAnchorLevels;
+            if (moveBackToPosition) {
+                openingAnchorLevels = GetOpeningAnchorLevelsOfParent (elem.header.guid, stories);
+            }
+
             constexpr bool withDel = true;
             if (hasElementChanges || hasMemoChanges) {
                 err = ACAPI_Element_Change (&elem, &mask,
@@ -6373,6 +6394,41 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 if (!notApplied.IsEmpty ()) {
                     executionResults (CreateFailedExecutionResult (APIERR_GENERAL, notApplied));
                     continue;
+                }
+            }
+            if (moveBackToPosition) {
+                // Archicad keeps an element's height above its home story, so a new story moves it
+                // by the level difference. It is dragged back by that (as MoveElements does, which
+                // keeps the new story), and the Openings cut into it, which a drag of the element
+                // leaves where they are, get their anchor altitude back (#3161).
+                const double levelDifference = GetZPos (currentHead.floorInd, 0.0, stories) - GetZPos (*requestedFloorIndex, 0.0, stories);
+                if (std::fabs (levelDifference) > 1e-9) {
+                    GS::Array<API_Neig> elementsToEdit = { API_Neig (elem.header.guid) };
+                    API_EditPars editPars = {};
+                    editPars.typeID = APIEdit_Drag;
+                    editPars.endC.x = 0.0;
+                    editPars.endC.y = 0.0;
+                    editPars.endC.z = levelDifference;
+                    editPars.withDelete = true;
+                    err = ACAPI_Element_Edit (&elementsToEdit, editPars);
+                    if (err != NoError) {
+                        executionResults (CreateFailedExecutionResult (err, GS::UniString::Printf (
+                            "The home story was changed to %d, but the element could not be moved back by %g to keep its position. The other details given were applied.",
+                            static_cast<int> (*requestedFloorIndex), levelDifference)));
+                        continue;
+                    }
+                    const GS::UniString storyNotKept = DescribeHeaderNotApplied (elem.header, requestedFloorIndex, GS::NoValue);
+                    if (!storyNotKept.IsEmpty ()) {
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
+                            "The element was moved back to keep its position, but its home story did not stay the requested one: " + storyNotKept));
+                        continue;
+                    }
+                    const GS::UniString openingsNotKept = RestoreOpeningAnchorLevels (openingAnchorLevels, stories);
+                    if (!openingsNotKept.IsEmpty ()) {
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
+                            "The home story was changed and the element kept its position, but " + openingsNotKept + "."));
+                        continue;
+                    }
                 }
             }
             if (requestedDrawingSettings.HasValue ()) {
