@@ -11467,9 +11467,9 @@ GS::ObjectState FilterElementsCommand::Execute (const GS::ObjectState& parameter
 
     GS::Array<GS::ObjectState> hotlinkIdStates;
     parameters.Get ("hotlinkIds", hotlinkIdStates);
-    GS::Array<API_Guid> hotlinkIds;
+    GS::HashSet<API_Guid> hotlinkIds;
     for (const GS::ObjectState& hotlinkIdState : hotlinkIdStates) {
-        hotlinkIds.Push (GetGuidFromObjectState (hotlinkIdState));
+        hotlinkIds.Add (GetGuidFromObjectState (hotlinkIdState));
     }
 
     // The header based criteria (layer, home story, type, hotlink) are checked only when at least one of them is given.
@@ -15362,9 +15362,8 @@ static GSErrCode CollectTextureCoordinates (const API_Elem_Head& elemHead, GS::A
                 polygons (CreateErrorResponse (err, "Failed to get the first edge of the face."));
                 continue;
             }
-            const Int32 vertexIndex = pedg > 0 ? component.edge.vert1 : component.edge.vert2;
             component.header.typeID = API_VertID;
-            component.header.index = vertexIndex > 0 ? vertexIndex : -vertexIndex;
+            component.header.index = pedg > 0 ? component.edge.vert1 : component.edge.vert2;
             err = ACAPI_ModelAccess_GetComponent (&component);
             if (err != NoError) {
                 polygons (CreateErrorResponse (err, "Failed to get the first vertex of the face."));
@@ -16470,6 +16469,8 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
         struct NamedDefinition {
             API_PropertyDefinition definition;
             GS::UniString groupName;
+            GS::UniString nameLower;
+            GS::UniString groupNameLower;
         };
         GS::Array<NamedDefinition> allDefinitions;
         bool definitionsLoaded = false;
@@ -16494,8 +16495,9 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
                     for (const API_PropertyGroup& grp : groups) {
                         GS::Array<API_PropertyDefinition> defs;
                         ACAPI_Property_GetPropertyDefinitions (grp.guid, defs);
+                        const GS::UniString grpNameLower = GetLowerCasedString (grp.name);
                         for (const API_PropertyDefinition& def : defs) {
-                            allDefinitions.Push ({ def, grp.name });
+                            allDefinitions.Push ({ def, grp.name, GetLowerCasedString (def.name), grpNameLower });
                         }
                     }
                     definitionsLoaded = true;
@@ -16507,8 +16509,7 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
                 const GS::UniString groupNameLower = GetLowerCasedString (groupName);
                 GS::Array<const NamedDefinition*> matches;
                 for (const NamedDefinition& nd : allDefinitions) {
-                    if (GetLowerCasedString (nd.definition.name) == propNameLower &&
-                        (!hasGroupName || GetLowerCasedString (nd.groupName) == groupNameLower)) {
+                    if (nd.nameLower == propNameLower && (!hasGroupName || nd.groupNameLower == groupNameLower)) {
                         matches.Push (&nd);
                     }
                 }
