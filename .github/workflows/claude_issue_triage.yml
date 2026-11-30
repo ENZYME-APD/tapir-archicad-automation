@@ -1113,8 +1113,10 @@ jobs:
             # A refused run also fails "Write the fix" before "Stop on a refused run",
             # so the refused steps are looked for among all failed steps, and only the
             # first failed step decides whether the run was interrupted before the model.
+            # A failed lookup (a 504 of GitHub's API) skips this run, not the whole sweep.
             failedSteps=$(gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" \
-                 --jq '.jobs[] | select(.name == "fix") | .steps[]? | select(.conclusion == "failure") | .name')
+                 --jq '.jobs[] | select(.name == "fix") | .steps[]? | select(.conclusion == "failure") | .name') \
+              || { echo "::warning::could not read the jobs of run $id"; continue; }
             if grep -qxE 'Stop on a refused run|Wait for a model slot' <<<"$failedSteps"; then
               refused=$(jq --argjson id "$id" '. + [$id]' <<<"$refused")
             elif head -n 1 <<<"$failedSteps" | grep -qxE "Count the split parts|Checkout repository|Download the DevKit headers|Name the issue's author"; then
