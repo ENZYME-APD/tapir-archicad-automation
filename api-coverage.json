@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-30 11:24 UTC",
+ "generatedAt": "2026-11-30 12:24 UTC",
  "versions": [
   25,
   26,
@@ -6798,6 +6798,10 @@
     }
    ],
    "issues": [
+    {
+     "number": 3205,
+     "title": "ModifyColumns segments[].length answers success but leaves a column's Proportional lengths unchanged"
+    },
     {
      "number": 3014,
      "title": "Stairs: set the left and right boundaries or the walking line (not possible through the Archicad API)"
