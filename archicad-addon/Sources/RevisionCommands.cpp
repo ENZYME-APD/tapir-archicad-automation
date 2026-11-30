@@ -1106,9 +1106,7 @@ GS::Optional<GS::UniString> ModifyChangeMarkersCommand::GetInputParametersSchema
                             "$ref": "#/ElementId"
                         },)") + ChangeMarkerSettingsSchemaProperties + R"(
                         "linkType": {
-                            "type": "string",
-                            "enum": ["Linked", "Unlinked"],
-                            "description": "Unlinked removes the link of the marker to its Change (the Change stays in the project); it cannot be given with changeId or createChange. Linked links the marker to the Change of changeId, which it needs; changeId alone does the same."
+                            "$ref": "#/ChangeMarkerLinkTypeInput"
                         },
                         "position": {
                             "$ref": "#/Coordinate2D",
