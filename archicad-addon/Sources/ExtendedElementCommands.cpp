@@ -9941,16 +9941,27 @@ static const char* StairSettingsSchemaProperties = R"(
                         "finishVisible": { "type": "boolean", "description": "Whether the tread and riser finishes of the stair are shown; false models only the structure (e.g. a monolith). The treads and risers of each part can also be switched on and off with treads and risers." },
                         "extraTopTread": { "type": "boolean", "description": "Whether the stair has an extra tread at its top." },
                         "extraBottomTread": { "type": "boolean", "description": "Whether the stair has an extra tread at its bottom." },
-                        "walkingLinePosition": { "type": "string", "enum": ["Left", "Right", "Center", "Auto"], "description": "Where the walking line runs on the flight: offset from the left or the right side (walkingLineOffset), centered, or placed by Archicad (Auto). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)." },
+                        "walkingLinePosition": {
+                            "$ref": "#/StairWalkingLinePosition"
+                        },
                         "walkingLineOffset": { "type": "number", "description": "The offset of the walking line from the side walkingLinePosition names (Left or Right); not used with Center and Auto. While the stair's walking line is Left or Right, CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)." },
-                        "walkingLineSymbolPosition": { "type": "string", "enum": ["Auto", "Center", "Custom"], "description": "Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos): by Archicad (Auto), centered, or where it was placed by hand (Custom)." },
-                        "numberingType": { "type": "string", "enum": ["Treads", "Risers"], "description": "Whether the steps are numbered on their treads or on their risers." },
-                        "inputDirection": { "type": "string", "enum": ["Upward", "Inverse"], "description": "The walking direction along the baseline: upward from its first point, or inverse (downward). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)." },
+                        "walkingLineSymbolPosition": {
+                            "$ref": "#/StairWalkingLineSymbolPosition",
+                            "description": "Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos): by Archicad (Auto), centered, or where it was placed by hand (Custom)."
+                        },
+                        "numberingType": {
+                            "$ref": "#/StairNumberingType"
+                        },
+                        "inputDirection": {
+                            "$ref": "#/StairInputDirection"
+                        },
                         "uniformFinish": { "type": "boolean", "description": "Whether the flights and the landings share one finish setting." },
                         "uniformMonolithAttributes": { "type": "boolean", "description": "Whether the monolithic structures of the flights and the landings share one set of attributes." },
                         "uniformDrainings": { "type": "boolean", "description": "Whether the flights and the landings share one draining setting." },
                         "structureVisibility": { "type": "boolean", "description": "Whether the structure of the stair is shown." },
-                        "stairDisplayType": { "type": "string", "enum": ["Custom", "ByModelViewOptions"], "description": "Whether the floor plan display of the stair is set in the stair itself (Custom) or comes from the Model View Options (ByModelViewOptions). While it is ByModelViewOptions, Archicad may show the stair by the Model View Options instead of floorPlanLayout and reflectedCeilingPlanLayout; give Custom in the same call to use them." },
+                        "stairDisplayType": {
+                            "$ref": "#/StairDisplayTypeInput"
+                        },
                         "floorPlanLayout": { "$ref": "#/StairLayoutSettings", "description": "The floor plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of reflectedCeilingPlanLayout." },
                         "reflectedCeilingPlanLayout": { "$ref": "#/StairLayoutSettings", "description": "The reflected ceiling plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of floorPlanLayout." },
                         "structureSymbols": {
@@ -9972,58 +9983,21 @@ static const char* StairSettingsSchemaProperties = R"(
                             "type": "array",
                             "description": "The tread settings of the flights (Run) and of the landings (Landing). Only the given fields of the given parts are changed. GetDetailsOfElements reads them back in treads.",
                             "items": {
-                                "type": "object",
-                                "description": "The tread settings of the flights (Run) or of the landings (Landing) of a stair (API_StairType::tread[role]). CreateStairs and ModifyStairs change only the given fields of the given part.",
-                                "properties": {
-                                    "role": { "type": "string", "enum": ["Run", "Landing"], "description": "The part of the stair: the flights (Run) or the landings (Landing)." },
-                                    "visible": { "type": "boolean", "description": "Whether the treads are present." },
-                                    "thickness": { "type": "number", "minimum": 0.0, "description": "The thickness of the treads." },
-                                    "offset": { "type": "number", "description": "The offset of the treads." },
-                                    "nosingType": { "type": "string", "enum": ["ByValue", "BySlanting"], "description": "Whether the nosing is given by its length (nosingValue) or by the slant of the riser (nosingSlant)." },
-                                    "nosingValue": { "type": "number", "description": "The length of the nosing." },
-                                    "nosingSlant": { "type": "number", "description": "The slant of the nosing in radians." }
-                                },
-                                "additionalProperties": false,
-                                "required": ["role"]
+                                "$ref": "#/StairTreadSettings"
                             }
                         },
                         "risers": {
                             "type": "array",
                             "description": "The riser settings of the flights (Run) and of the landings (Landing). Only the given fields of the given parts are changed. GetDetailsOfElements reads them back in risers.",
                             "items": {
-                                "type": "object",
-                                "description": "The riser settings of the flights (Run) or of the landings (Landing) of a stair (API_StairType::riser[role]). CreateStairs and ModifyStairs change only the given fields of the given part.",
-                                "properties": {
-                                    "role": { "type": "string", "enum": ["Run", "Landing"], "description": "The part of the stair: the flights (Run) or the landings (Landing)." },
-                                    "visible": { "type": "boolean", "description": "Whether the risers are present." },
-                                    "thickness": { "type": "number", "minimum": 0.0, "description": "The thickness of the risers." },
-                                    "offset": { "type": "number", "description": "The offset of the risers." },
-                                    "crossSection": { "type": "string", "enum": ["Simple", "Slanted"], "description": "The cross section of the risers." },
-                                    "angle": { "type": "number", "description": "The angle of a slanted riser in radians." },
-                                    "position": { "type": "string", "enum": ["OnTread", "BehindTread"], "description": "Whether the risers stand on the treads or behind them." }
-                                },
-                                "additionalProperties": false,
-                                "required": ["role"]
+                                "$ref": "#/StairRiserSettings"
                             }
                         },
                         "structures": {
                             "type": "array",
                             "description": "The structure settings of the flights (Run) and of the landings (Landing), for each side: the left and right side structures and the structure under the stair, with the keys GetDetailsOfElements reads in structures. Only the given fields of the given parts and sides are changed. ModifyStairs reads the given monolith and sideStair data back and reports a value Archicad did not apply as an error.",
                             "items": {
-                                "type": "object",
-                                "properties": {
-                                    "role": { "type": "string", "enum": ["Run", "Landing"], "description": "The part of the stair: the flights (Run) or the landings (Landing)." },
-                                    "side": { "type": "string", "enum": ["LeftSide", "RightSide", "UnderSide"], "description": "The side of the structure." },
-                                    "visible": { "type": "boolean", "description": "Whether the structure is present." },
-                                    "structureType": { "type": "string", "enum": ["Side", "Monolith", "BeamSupport", "CantileveredSupport"], "description": "The type of the structure: side stringers, monolithic, beam supported or cantilevered." },
-                                    "bottomType": { "type": "string", "enum": ["Stepped", "Flat", "Smooth"], "description": "The shape of the underside of the structure." },
-                                    "thickness": { "type": "number", "minimum": 0.0, "description": "The thickness of the structure." },
-                                    "horizontalThickness": { "type": "number", "minimum": 0.0, "description": "The horizontal thickness of the structure." },
-                                    "monolith": { "$ref": "#/StairMonolithStructureSettings", "description": "The monolith data of the structure: only for a Monolith structure (its structureType, given in the same item or already set), refused otherwise." },
-                                    "sideStair": { "$ref": "#/StairSideStructureSettings", "description": "The stringer data of the structure: only for a Side structure (its structureType, given in the same item or already set), refused otherwise." }
-                                },
-                                "additionalProperties": false,
-                                "required": ["role", "side"]
+                                "$ref": "#/StairStructureSettings"
                             }
                         })";
 
@@ -29083,358 +29057,14 @@ GS::Optional<GS::UniString> ModifyRailingsCommand::GetInputParametersSchema () c
                             "type": "array",
                             "description": "Changes to single segments of the railing and to the top rail, rails, handrails, inner posts, panels and baluster sets of a segment, applied after height. Only the given fields of the given segments and components change; the other segments, the nodes and the railing's GUID stay as they are.",
                             "items": {
-                                "type": "object",
-                                "properties": {
-                                    "index": {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "description": "The index of the segment in the segments list GetDetailsOfElements returns (0 is the segment from the first to the second node)."
-                                    },
-                                    "height": {
-                                        "type": "number",
-                                        "minimum": 0.0, "exclusiveMinimum": true,
-                                        "description": "The new height of this segment."
-                                    },
-                                    "lateralOffset": {
-                                        "type": "number",
-                                        "description": "The new sideways offset of this segment from the reference line (API_RailingSegmentType::yOffset). Archicad only applies it while the segment's referenceLineLocation is Left or Right (confirmed on Archicad 29); with Center the offset stays 0 and the item is reported as a failure, so give referenceLineLocation with it."
-                                    },
-                                    "referenceLineLocation": {
-                                        "$ref": "#/RailingReferenceLineLocation",
-                                        "description": "The new location of this segment relative to the reference line. Applied before lateralOffset."
-                                    },
-                                    "visible": {
-                                        "type": "boolean",
-                                        "description": "Whether this segment is shown (API_RailingSegmentType::visible), as GetDetailsOfElements reads it."
-                                    },
-                                    "verticalOffset": {
-                                        "type": "number",
-                                        "description": "The new vertical offset of this segment (API_RailingSegmentType::zOffset), as GetDetailsOfElements reads it."
-                                    },
-                                    "toprail": {
-                                        "type": "object",
-                                        "description": "Changes to the top rail of this segment (API_RailingToprailType), applied after the fields of the segment.",
-                                        "properties": {
-                                            "visible": {
-                                                "type": "boolean",
-                                                "description": "Whether the top rail of this segment is shown (API_RailingToprailType::visible)."
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "visible"
-                                        ]
-                                    },
-                                    "rails": {
-                                        "type": "array",
-                                        "description": "Changes to single rails of this segment (API_RailingRailType), applied after the top rail. Only the given fields of the given rails change.",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "index": {
-                                                    "type": "integer",
-                                                    "minimum": 0,
-                                                    "description": "The index of the rail among the rails of this segment: the railingRails GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment, in the order they are listed."
-                                                },
-                                                "visible": {
-                                                    "type": "boolean",
-                                                    "description": "Whether the rail is shown (API_RailingRailType::visible)."
-                                                },
-                                                "relative": {
-                                                    "type": "boolean",
-                                                    "description": "Whether the rail is relative (API_RailingRailType::relative)."
-                                                },
-                                                "horizontalOffset": {
-                                                    "type": "number",
-                                                    "description": "The horizontal offset of the rail from the segment (API_RailingRailType::horizontalOffset)."
-                                                },
-                                                "height": {
-                                                    "type": "number",
-                                                    "description": "The height of the rail (API_RailingRailType::height), as GetDetailsOfElements returns it."
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "index"
-                                            ]
-                                        }
-                                    },
-                                    "handrails": {
-                                        "type": "array",
-                                        "description": "Changes to single handrails of this segment (API_RailingHandrailType), applied after the rails. Only the given fields of the given handrails change.",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "index": {
-                                                    "type": "integer",
-                                                    "minimum": 0,
-                                                    "description": "The index of the handrail among the handrails of this segment: the railingHandrails GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment, in the order they are listed."
-                                                },
-                                                "visible": {
-                                                    "type": "boolean",
-                                                    "description": "Whether the handrail is shown (API_RailingHandrailType::visible)."
-                                                },
-                                                "doubleHandrail": {
-                                                    "type": "boolean",
-                                                    "description": "API_RailingHandrailType::doubleHandrail, as GetDetailsOfElements returns it."
-                                                },
-                                                "horizontalOffset": {
-                                                    "type": "number",
-                                                    "description": "The horizontal offset of the handrail from the segment (API_RailingHandrailType::horizontalOffset)."
-                                                },
-                                                "height": {
-                                                    "type": "number",
-                                                    "description": "The height of the handrail (API_RailingHandrailType::height), as GetDetailsOfElements returns it."
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "index"
-                                            ]
-                                        }
-                                    },)"
-        // Split in two literals: MSVC refuses a single string literal longer than about 16 KB.
-        R"(
-                                    "innerPosts": {
-                                        "type": "array",
-                                        "description": "Changes to single inner posts of this segment (API_RailingInnerPostType), applied after the handrails. Only the given fields of the given inner posts change.",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "index": {
-                                                    "type": "integer",
-                                                    "minimum": 0,
-                                                    "description": "The index of the inner post among the inner posts of this segment: the railingInnerPosts GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment or a railingPattern of this segment, in the order they are listed."
-                                                },
-                                                "doublePostOffset": {
-                                                    "type": "number",
-                                                    "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
-                                                },
-                                                "postCount": {
-                                                    "type": "integer",
-                                                    "minimum": 1,
-                                                    "maximum": 2,
-                                                    "description": "The number of posts in this inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
-                                                },
-                                                "verticalPosition": {
-                                                    "$ref": "#/RailingVerticalPositionChange"
-                                                },
-                                                "horizontalPosition": {
-                                                    "$ref": "#/RailingHorizontalPositionChange"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "index"
-                                            ]
-                                        }
-                                    },
-                                    "panels": {
-                                        "type": "array",
-                                        "description": "Changes to single panels of this segment (API_RailingPanelType), applied after the inner posts. Only the given fields of the given panels change.",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "index": {
-                                                    "type": "integer",
-                                                    "minimum": 0,
-                                                    "description": "The index of the panel among the panels of this segment: the railingPanels GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment or a railingPattern of this segment, in the order they are listed."
-                                                },
-                                                "visible": {
-                                                    "type": "boolean",
-                                                    "description": "Whether the panel is shown (API_RailingPanelType::visible)."
-                                                },
-                                                "frame": {
-                                                    "$ref": "#/RailingFrameChange"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "index"
-                                            ]
-                                        }
-                                    },
-                                    "balusterSets": {
-                                        "type": "array",
-                                        "description": "Changes to single baluster sets of this segment (API_RailingBalusterSetType), applied after the panels. Only the given fields of the given baluster sets change.",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "index": {
-                                                    "type": "integer",
-                                                    "minimum": 0,
-                                                    "description": "The index of the baluster set among the baluster sets of this segment: the railingBalusterSets GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment or a railingPattern of this segment, in the order they are listed."
-                                                },
-                                                "frame": {
-                                                    "$ref": "#/RailingFrameChange"
-                                                },
-                                                "distribution": {
-                                                    "$ref": "#/RailingDistributionChange"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "index"
-                                            ]
-                                        }
-                                    },)"
-        R"(
-                                    "pattern": {
-                                        "type": "object",
-                                        "description": "Changes to the railing pattern of this segment (API_RailingSegmentType::defPattern), applied after balusterSets: the models of its inner posts, panels and baluster sets and its distribution. The model is written, then the inner posts, panels and baluster sets the railing already has are changed through the railing's memo, and each of them is read back. Archicad 29 does not take a change to a single one of them (innerPosts, panels, balusterSets), and makes every segment of a railing follow the pattern of its first segment: a pattern change of segment 0 reaches every segment, one of another segment is not kept and is reported as a failure (confirmed on Archicad 29 build 5101).",
-                                        "properties": {
-                                            "distribution": {
-                                                "$ref": "#/RailingDistributionChange",
-                                                "description": "How the pattern repeats along the segment (API_RailingPatternType::distribution)."
-                                            },
-                                            "innerPost": {
-                                                "type": "object",
-                                                "description": "The inner post model of the pattern (API_RailingPatternType::defInnerPost).",
-                                                "properties": {
-                                                    "doublePostOffset": {
-                                                        "type": "number",
-                                                        "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
-                                                    },
-                                                    "postCount": {
-                                                        "type": "integer",
-                                                        "minimum": 1,
-                                                        "maximum": 2,
-                                                        "description": "The number of posts in each inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
-                                                    },
-                                                    "verticalPosition": {
-                                                        "$ref": "#/RailingVerticalPositionChange"
-                                                    },
-                                                    "horizontalPosition": {
-                                                        "$ref": "#/RailingHorizontalPositionChange"
-                                                    }
-                                                },
-                                                "additionalProperties": false
-                                            },
-                                            "panel": {
-                                                "type": "object",
-                                                "description": "The panel model of the pattern (API_RailingPatternType::defPanel).",
-                                                "properties": {
-                                                    "symbolId": {
-                                                        "type": "string",
-                                                        "description": "The library part the panels are made of (API_RailingPanelType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.panel or GetDetailsOfElements for a RailingPanel. Only the symbol of a railing panel already in the project is taken, for example one copied from another railing; any other GUID is refused before anything is changed. The panels of the segment are read back, so a symbol Archicad does not take is reported as a failure. Untested in Archicad (#2447)."
-                                                    },
-                                                    "visible": {
-                                                        "type": "boolean",
-                                                        "description": "Whether the panels are shown (API_RailingPanelType::visible)."
-                                                    },
-                                                    "frame": {
-                                                        "$ref": "#/RailingFrameChange"
-                                                    }
-                                                },
-                                                "additionalProperties": false
-                                            },
-                                            "balusterSet": {
-                                                "type": "object",
-                                                "description": "The baluster set model of the pattern (API_RailingPatternType::defBalusterSet).",
-                                                "properties": {
-                                                    "frame": {
-                                                        "$ref": "#/RailingFrameChange"
-                                                    },
-                                                    "distribution": {
-                                                        "$ref": "#/RailingDistributionChange"
-                                                    }
-                                                },
-                                                "additionalProperties": false
-                                            }
-                                        },
-                                        "additionalProperties": false
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "index"
-                                ]
+                                "$ref": "#/RailingSegmentUpdate"
                             }
-                        },)"
-        R"(
+                        },
                         "nodes": {
                             "type": "array",
                             "description": "Changes to single nodes of the railing and to the posts of a node, applied after the segments. Only the given fields of the given nodes and posts change.",
                             "items": {
-                                "type": "object",
-                                "properties": {
-                                    "index": {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "description": "The index of the node in the nodes list GetDetailsOfElements returns (one node per vertex of the reference line)."
-                                    },
-                                    "postOffset": {
-                                        "type": "number",
-                                        "description": "The new offset of the node's post from the node (API_RailingNodeType::postOffset)."
-                                    },
-                                    "elevation": {
-                                        "type": "number",
-                                        "description": "The new vertical offset of the node (API_RailingNodeType::elevation)."
-                                    },
-                                    "unifyPatterns": {
-                                        "type": "boolean",
-                                        "description": "True continues the pattern of the segments across the node, false crops the segments at it (API_RailingNodeType::unifyPatterns)."
-                                    },
-                                    "visible": {
-                                        "type": "boolean",
-                                        "description": "Whether this node is shown (API_RailingNodeType::visible), as GetDetailsOfElements reads it."
-                                    },
-                                    "tiltedPost": {
-                                        "type": "boolean",
-                                        "description": "Whether the node's post follows the slope of the segments (API_RailingNodeType::tiltedPost)."
-                                    },
-                                    "autoConnectionOffset": {
-                                        "type": "boolean",
-                                        "description": "Whether Archicad sets the connection offset of the rails at the node (API_RailingNodeType::autoConnectionOffset). Give false with connectionOffset to set it yourself."
-                                    },
-                                    "connectionOffset": {
-                                        "type": "number",
-                                        "description": "The new connection offset of the rails at the node (API_RailingNodeType::connectionOffset)."
-                                    },
-                                    "endingOffset": {
-                                        "type": "number",
-                                        "description": "The new ending offset of the rails at the node (API_RailingNodeType::endingOffset)."
-                                    },
-                                    "posts": {
-                                        "type": "array",
-                                        "description": "Changes to the posts of this node (API_RailingPostType), applied after the fields of the node. Only the given fields of the given posts change.",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "index": {
-                                                    "type": "integer",
-                                                    "minimum": 0,
-                                                    "description": "The index of the post among the posts of this node: the railingPosts GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this node, in the order they are listed. A node usually has one post, index 0."
-                                                },
-                                                "verticalPosition": {
-                                                    "$ref": "#/RailingVerticalPositionChange"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "index",
-                                                "verticalPosition"
-                                            ]
-                                        }
-                                    },
-                                    "post": {
-                                        "type": "object",
-                                        "description": "Changes to the post model of this node (API_RailingNodeType::defPost), applied after posts. Archicad generates the posts of a node from it; Archicad 29 does not take a change to a single post (posts) and regenerates it from this model (confirmed on Archicad 29 build 5101).",
-                                        "properties": {
-                                            "verticalPosition": {
-                                                "$ref": "#/RailingVerticalPositionChange"
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "verticalPosition"
-                                        ]
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "index"
-                                ]
+                                "$ref": "#/RailingNodeUpdate"
                             }
                         }
                     },
