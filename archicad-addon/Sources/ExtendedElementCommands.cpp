@@ -7597,10 +7597,9 @@ bool BuildCuboidMorphMemo (double sizeX, double sizeY, double sizeZ, API_Attribu
     ACAPI_Body_AddEdge (bodyData, vertices[2], vertices[6], edges[10]);
     ACAPI_Body_AddEdge (bodyData, vertices[3], vertices[7], edges[11]);
 
-    // Surface override of every face. This must be a surface (material) index: the AC27+ branch
-    // used to put the building material index here, so whichever surface had the same index was
-    // shown and surfaceId had no effect. Without a surface the faces show the building material's
-    // own surface.
+    // Surface override of every face. This must be a surface (material) index, not the building
+    // material index, or whichever surface has the same index is shown. Without a surface the
+    // faces show the building material's own surface.
     (void) buildingMaterial;
     API_OverriddenAttribute material = {};
     if (surface != APIInvalidAttributeIndex) {
@@ -9446,42 +9445,8 @@ GS::Optional<GS::ObjectState> CreateWallsCommand::SetTypeSpecificParameters (API
     element.wall.type = APIWtyp_Normal;
     element.wall.begC = begCoordinate;
     element.wall.endC = endCoordinate;
-    auto arcAngle = GetOptionalDouble (parameters, "arcAngle");
-    if (arcAngle.HasValue ()) {
-        element.wall.angle = arcAngle.Get ();
-    }
-    // An explicit height replaces a top link, as in CreateColumns: with a non-zero
-    // relativeTopStory Archicad recomputes the height from the story elevations.
-    auto height = GetOptionalDouble (parameters, "height");
-    if (height.HasValue ()) {
-        element.wall.height = height.Get ();
-        element.wall.relativeTopStory = 0;
-    }
-    auto thickness = GetOptionalDouble (parameters, "thickness");
-    if (thickness.HasValue ()) {
-        element.wall.thickness = thickness.Get ();
-    }
-    GS::UniString referenceLineLocation;
-    if (parameters.Get ("referenceLineLocation", referenceLineLocation)) {
-        if (referenceLineLocation == "Outside") {
-            element.wall.referenceLineLocation = APIWallRefLine_Outside;
-        } else if (referenceLineLocation == "Center") {
-            element.wall.referenceLineLocation = APIWallRefLine_Center;
-        } else if (referenceLineLocation == "Inside") {
-            element.wall.referenceLineLocation = APIWallRefLine_Inside;
-        } else if (referenceLineLocation == "CoreOutside") {
-            element.wall.referenceLineLocation = APIWallRefLine_CoreOutside;
-        } else if (referenceLineLocation == "CoreCenter") {
-            element.wall.referenceLineLocation = APIWallRefLine_CoreCenter;
-        } else if (referenceLineLocation == "CoreInside") {
-            element.wall.referenceLineLocation = APIWallRefLine_CoreInside;
-        }
-    }
-
-    auto offset = GetOptionalDouble (parameters, "offset");
-    if (offset.HasValue ()) {
-        element.wall.offset = offset.Get ();
-    }
+    // arcAngle, height (which also clears relativeTopStory), thickness, referenceLineLocation
+    // and offset are written by ApplyWallDetails below.
 
     // The home story always comes from floorIndex/zCoordinate, never from the favorite.
     Int32 explicitFloorIndex = -1;
@@ -10519,6 +10484,9 @@ GS::Optional<GS::ObjectState> CreateStairsCommand::SetTypeSpecificParameters (AP
         // Archicad, so only the minimal ones are taken.
         memo.stairBaseLine.edgeData = reinterpret_cast<API_StairPolylineEdgeData*> (BMAllocatePtr ((nCoords + 1) * sizeof (API_StairPolylineEdgeData), ALLOCATE_CLEAR, 0));
         memo.stairBaseLine.vertexData = reinterpret_cast<API_StairPolylineVertexData*> (BMAllocatePtr ((nCoords + 1) * sizeof (API_StairPolylineVertexData), ALLOCATE_CLEAR, 0));
+        if (memo.stairBaseLine.edgeData == nullptr || memo.stairBaseLine.vertexData == nullptr) {
+            return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the stair baseline.");
+        }
         for (Int32 i = 0; i <= nCoords; ++i) {
             API_StairPolylineEdgeData& edge = memo.stairBaseLine.edgeData[i];
             edge.type = APISP_BaseLine;
