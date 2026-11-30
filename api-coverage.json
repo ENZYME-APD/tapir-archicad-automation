@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-30 09:13 UTC",
+ "generatedAt": "2026-11-30 10:07 UTC",
  "versions": [
   25,
   26,
@@ -3621,10 +3621,6 @@
     {
      "number": 3197,
      "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
-    },
-    {
-     "number": 3195,
-     "title": "Audit of #2313, slice 11/12: ElementCreationCommands.cpp from ModifyLabels to the end"
     }
    ],
    "issues": []
@@ -4048,28 +4044,11 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3198,
-     "title": "Audit slice 12/12: CommandBase and SchemaDefinitions"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
-    {
-     "number": 3189,
-     "title": "Audit of #2313, slice 12/12: CommandBase and SchemaDefinitions"
-    },
-    {
-     "number": 3188,
-     "title": "Audit of #2313, slice 11/12: ElementCreationCommands.cpp lines 5600–11026"
-    },
     {
      "number": 3187,
      "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
-    },
-    {
-     "number": 3186,
-     "title": "Audit of #2313, slice 9/12: ExtendedElementCommands.cpp lines 26503–31731"
     },
     {
      "number": 3185,
@@ -4082,22 +4061,6 @@
     {
      "number": 3183,
      "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp lines 10575–15952"
-    },
-    {
-     "number": 3182,
-     "title": "Audit of #2313, slice 5/12: ExtendedElementCommands.cpp lines 5337–10574"
-    },
-    {
-     "number": 3181,
-     "title": "Audit of #2313, slice 4/12: ExtendedElementCommands.cpp lines 1–5336"
-    },
-    {
-     "number": 3180,
-     "title": "Audit of #2313, slice 3/12: ElementCommands.cpp lines 11127–16733"
-    },
-    {
-     "number": 3179,
-     "title": "Audit of #2313, slice 2/12: ElementCommands.cpp lines 5139–11126"
     },
     {
      "number": 3178,
@@ -4831,10 +4794,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3198,
-     "title": "Audit slice 12/12: CommandBase and SchemaDefinitions"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -5729,12 +5688,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3192,
-     "title": "Audit of #2313, slice 4/12: ExtendedElementCommands.cpp lines 1–5336"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -5867,20 +5821,8 @@
    ],
    "issues": [
     {
-     "number": 3189,
-     "title": "Audit of #2313, slice 12/12: CommandBase and SchemaDefinitions"
-    },
-    {
-     "number": 3188,
-     "title": "Audit of #2313, slice 11/12: ElementCreationCommands.cpp lines 5600–11026"
-    },
-    {
      "number": 3187,
      "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
-    },
-    {
-     "number": 3186,
-     "title": "Audit of #2313, slice 9/12: ExtendedElementCommands.cpp lines 26503–31731"
     },
     {
      "number": 3185,
@@ -5893,22 +5835,6 @@
     {
      "number": 3183,
      "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp lines 10575–15952"
-    },
-    {
-     "number": 3182,
-     "title": "Audit of #2313, slice 5/12: ExtendedElementCommands.cpp lines 5337–10574"
-    },
-    {
-     "number": 3181,
-     "title": "Audit of #2313, slice 4/12: ExtendedElementCommands.cpp lines 1–5336"
-    },
-    {
-     "number": 3180,
-     "title": "Audit of #2313, slice 3/12: ElementCommands.cpp lines 11127–16733"
-    },
-    {
-     "number": 3179,
-     "title": "Audit of #2313, slice 2/12: ElementCommands.cpp lines 5139–11126"
     },
     {
      "number": 3178,
@@ -25314,10 +25240,6 @@
      "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp, ApplyCoordinateSystem3D to RecreateZones"
     },
     {
-     "number": 3196,
-     "title": "Audit slice 9 of #2313: ModifyRailings part lookups, ModifyDetailMarkers elementId guard"
-    },
-    {
      "number": 3172,
      "title": "CreateAssociativeDimensions: vertexIndex witness points for slab/zone/polyline vertices, error on unattached polyline edges"
     },
@@ -30966,20 +30888,8 @@
      "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp, ApplyCoordinateSystem3D to RecreateZones"
     },
     {
-     "number": 3199,
-     "title": "Audit of #2313, slice 3/12: ElementCommands.cpp ScaleElements to the end"
-    },
-    {
-     "number": 3196,
-     "title": "Audit slice 9 of #2313: ModifyRailings part lookups, ModifyDetailMarkers elementId guard"
-    },
-    {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
-    },
-    {
-     "number": 3192,
-     "title": "Audit of #2313, slice 4/12: ExtendedElementCommands.cpp lines 1–5336"
     },
     {
      "number": 3129,
@@ -37443,10 +37353,6 @@
     {
      "number": 3197,
      "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
-    },
-    {
-     "number": 3196,
-     "title": "Audit slice 9 of #2313: ModifyRailings part lookups, ModifyDetailMarkers elementId guard"
     },
     {
      "number": 3172,
@@ -44109,20 +44015,8 @@
      "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp, ApplyCoordinateSystem3D to RecreateZones"
     },
     {
-     "number": 3199,
-     "title": "Audit of #2313, slice 3/12: ElementCommands.cpp ScaleElements to the end"
-    },
-    {
-     "number": 3196,
-     "title": "Audit slice 9 of #2313: ModifyRailings part lookups, ModifyDetailMarkers elementId guard"
-    },
-    {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
-    },
-    {
-     "number": 3192,
-     "title": "Audit of #2313, slice 4/12: ExtendedElementCommands.cpp lines 1–5336"
     },
     {
      "number": 3129,
@@ -47253,20 +47147,8 @@
      "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp, ApplyCoordinateSystem3D to RecreateZones"
     },
     {
-     "number": 3199,
-     "title": "Audit of #2313, slice 3/12: ElementCommands.cpp ScaleElements to the end"
-    },
-    {
-     "number": 3196,
-     "title": "Audit slice 9 of #2313: ModifyRailings part lookups, ModifyDetailMarkers elementId guard"
-    },
-    {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
-    },
-    {
-     "number": 3192,
-     "title": "Audit of #2313, slice 4/12: ExtendedElementCommands.cpp lines 1–5336"
     },
     {
      "number": 3129,
