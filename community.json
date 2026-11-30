@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-11-29T11:53:05Z",
+ "generatedAt": "2026-11-30T13:33:39Z",
  "months": [
   {
    "month": "2022-07",
@@ -420,14 +420,14 @@
   }
  ],
  "totals": {
-  "commits": 1537,
-  "discordMessages": 12667,
-  "discordMembers": 709,
+  "commits": 1547,
+  "discordMessages": 12691,
+  "discordMembers": 711,
   "discordMembersChange": {
-   "diff": 69,
-   "days": 23
+   "diff": 71,
+   "days": 24
   },
-  "participants": 560
+  "participants": 562
  },
  "topContributors": [
   {
@@ -440,23 +440,23 @@
   {
    "name": "archispatialist",
    "login": "archispatialist",
-   "commits": 155,
-   "reports": 213,
+   "commits": 156,
+   "reports": 214,
    "tests": 0
   },
   {
    "name": "parikshit99",
    "login": "parikshit99",
-   "commits": 112,
-   "reports": 184,
+   "commits": 121,
+   "reports": 192,
    "tests": 0
   },
   {
    "name": "weltmaister",
    "login": "weltmaister",
-   "commits": 54,
-   "reports": 22,
-   "tests": 156
+   "commits": 56,
+   "reports": 23,
+   "tests": 159
   },
   {
    "name": "MathiasJon",
@@ -489,7 +489,7 @@
   {
    "name": "Ben Tristem",
    "login": "BenTristem",
-   "commits": 75,
+   "commits": 84,
    "reports": 22,
    "tests": 0
   },
@@ -585,16 +585,16 @@
    "tests": 0
   },
   {
-   "name": "akunia",
-   "commits": 13,
-   "reports": 0,
+   "name": "akakaiju",
+   "login": "akakaiju",
+   "commits": 9,
+   "reports": 6,
    "tests": 0
   },
   {
-   "name": "akakaiju",
-   "login": "akakaiju",
-   "commits": 8,
-   "reports": 5,
+   "name": "akunia",
+   "commits": 13,
+   "reports": 0,
    "tests": 0
   },
   {
@@ -803,6 +803,10 @@
   {
    "date": "2026-11-29",
    "members": 709
+  },
+  {
+   "date": "2026-11-30",
+   "members": 711
   }
  ]
 }
