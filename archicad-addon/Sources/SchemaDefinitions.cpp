@@ -13,6 +13,9 @@
 static GS::UniString GetResourceFileContent (short resId)
 {
     GSHandle gsHandle = RSLoadResource ('FILE', ACAPI_GetOwnResModule (), resId);
+    if (gsHandle == nullptr) {
+        return {};
+    }
     GS::UniString fileContent (*gsHandle, BMGetHandleSize (gsHandle));
     BMKillHandle (&gsHandle);
     return fileContent;
