@@ -2958,9 +2958,10 @@ GS::Optional<GS::ObjectState> DimensionDefaults::Read (const GS::ObjectState& da
 // the order of GetPolygonVertexIdsOfElements, the closing point of a closed contour not counted.
 // Archicad attaches a point to a polygon vertex only by its index in the memo's coords (inIndex)
 // together with its vertex ID (node_id), which a caller cannot know from the polygon's coordinates
-// (#3004); an edge (line true) by the index of its start point and its edge ID (#3034). An edge
-// point without a coordinate gets the middle of the straight edge, as Archicad places it at
-// (0, 0) without one (#633). nodeType and nodeStatus stay as given (0 by default): the DevKit's
+// (#3004); an edge (line true) by the index of its start point and the vertex ID of that point:
+// API_Base documents node_id as the polygon vertex id, and #3004's edge points ran in Archicad
+// that way, while a hole edge given its edge ID failed in a tester's AC30 (#633). An edge point without a
+// coordinate gets the middle of the straight edge, as Archicad places it at (0, 0) without one. nodeType and nodeStatus stay as given (0 by default): the DevKit's
 // Element_Test only shows other values for section dimensions.
 GS::Optional<GS::UniString> ResolveWitnessPointVertex (AssociativeDimensionPoint& point, Int32 vertexIndex, Int32 contourIndex)
 {
@@ -2970,10 +2971,9 @@ GS::Optional<GS::UniString> ResolveWitnessPointVertex (AssociativeDimensionPoint
         return "vertexIndex: failed to get the polygon of the element.";
     }
 
-    // The memo's coords, pends, vertexIDs and edgeIDs are 1-based, as in GetPolygonVertexIdsOfElements.
+    // The memo's coords, pends and vertexIDs are 1-based, as in GetPolygonVertexIdsOfElements.
     const Int32 nCoords = memo.coords == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.coords)) / sizeof (API_Coord)) - 1;
     const Int32 nVertexIds = memo.vertexIDs == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.vertexIDs)) / sizeof (UInt32)) - 1;
-    const Int32 nEdgeIds = memo.edgeIDs == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.edgeIDs)) / sizeof (UInt32)) - 1;
     if (nCoords < 1 || nVertexIds < nCoords) {
         return "vertexIndex: the element has no polygon with vertex IDs (a Slab, Zone, Roof, Mesh, Fill or Polyline has one).";
     }
@@ -3006,18 +3006,14 @@ GS::Optional<GS::UniString> ResolveWitnessPointVertex (AssociativeDimensionPoint
 
     const Int32 coordIndex = startIndex + vertexIndex;
     point.inIndex = coordIndex;
+    point.nodeId = (*memo.vertexIDs)[coordIndex];
     if (!point.line) {
-        point.nodeId = (*memo.vertexIDs)[coordIndex];
         return {};
     }
 
     if (coordIndex + 1 > endIndex) {
         return GS::UniString::Printf ("vertexIndex %d is the last point of an open contour: no edge starts there (line true).", (int) vertexIndex);
     }
-    if (coordIndex > nEdgeIds) {
-        return "vertexIndex with line true: the element's polygon has no edge IDs, so its edges cannot be referred to.";
-    }
-    point.nodeId = (*memo.edgeIDs)[coordIndex];
 
     if (!point.hasCoordinate) {
         if (memo.parcs != nullptr) {
@@ -3208,7 +3204,7 @@ GS::Optional<GS::UniString> CheckAssociativeDimensionPoints (
             return GS::UniString::Printf (
                 "Witness point %d was not attached to its element, so the dimension was not created. "
                 "On a polygon element (a Slab, for example) give vertexIndex, or inIndex and nodeId together: the index and the vertexId "
-                "of the vertex, or with line true the index of the edge's start point and its edgeId, as "
+                "of the vertex, or with line true the index and the vertexId of the edge's start point, as "
                 "GetPolygonVertexIdsOfElements returns them.", (int) pointIndex);
         }
         used[dimElemIndex.Get ()] = true;

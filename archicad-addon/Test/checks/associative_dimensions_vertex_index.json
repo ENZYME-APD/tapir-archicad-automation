@@ -94,7 +94,7 @@
             "floorIndex": 0,
             "witnessPoints": [
               { "elementId": { "guid": "${s}" }, "line": true, "contourIndex": 1, "vertexIndex": 0 },
-              { "elementId": { "guid": "${s}" }, "vertexIndex": 2 }
+              { "elementId": { "guid": "${s}" }, "contourIndex": 1, "vertexIndex": 2 }
             ]
           },
           {
@@ -162,7 +162,7 @@
       "expect": [
         { "path": "elements", "len": 8 },
         { "path": "elements[0].elementId.guid", "exists": true, "name": "slab vertices 0 and 1: created" },
-        { "path": "elements[1].elementId.guid", "exists": true, "name": "slab hole edge 0 without a coordinate and outline vertex 2: created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "slab hole edge 0 without a coordinate and hole vertex 2: created" },
         { "path": "elements[2].elementId.guid", "exists": true, "name": "zone vertices 0 and 1: created" },
         { "path": "elements[3].elementId.guid", "exists": true, "name": "polyline vertices 0 and 1: created" },
         { "path": "elements[4].elementId", "exists": false, "name": "polyline edge (line true) without a coordinate: no elementId" },
@@ -191,7 +191,8 @@
         { "path": "dimensionsData[0].witnessPoints[1].coordinate.x", "approx": 1406.0, "name": "slab vertex 1 at x 1406" },
         { "path": "dimensionsData[1].witnessPoints[0].baseElementId.guid", "eq": "${s}", "name": "hole edge point attached to the slab" },
         { "path": "dimensionsData[1].witnessPoints[0].coordinate.y", "approx": 1302.0, "name": "hole edge point on the hole's first edge" },
-        { "path": "dimensionsData[1].witnessPoints[1].coordinate.y", "approx": 1306.0, "name": "outline vertex 2 at y 1306" },
+        { "path": "dimensionsData[1].witnessPoints[1].baseElementId.guid", "eq": "${s}", "name": "hole vertex 2 attached to the slab" },
+        { "path": "dimensionsData[1].witnessPoints[1].coordinate.y", "approx": 1304.0, "name": "hole vertex 2 at y 1304" },
         { "path": "dimensionsData[2].witnessPoints[0].baseElementId.guid", "eq": "${z}", "name": "zone vertex 0 attached to the zone" },
         { "path": "dimensionsData[2].witnessPoints[0].coordinate.x", "approx": 1420.0, "name": "zone vertex 0 at x 1420, not 0" },
         { "path": "dimensionsData[2].witnessPoints[1].coordinate.x", "approx": 1424.0, "name": "zone vertex 1 at x 1424" },
