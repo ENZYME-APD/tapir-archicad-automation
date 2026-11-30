@@ -14512,7 +14512,8 @@ GS::ObjectState RecreateStairsCommand::Execute (const GS::ObjectState& parameter
 // templateElementId of CreateRailings), so a railing gets a new one - with more or fewer nodes and
 // segments - by being created again with itself as template, and deleted. As RecreateStairs, it
 // carries over the Element ID, classifications, categories, properties, solid element operations
-// and trims, in one undoable command per railing that leaves the old railing as it was on failure.
+// and trims. The old railing is deleted in a second undoable command, only once the new one is
+// confirmed to be in the project (#3206); on any failure the old railing is left as it was.
 // ============================================================================
 
 RecreateRailingsCommand::RecreateRailingsCommand () :
@@ -14657,10 +14658,16 @@ GS::ObjectState RecreateRailingsCommand::Execute (const GS::ObjectState& paramet
             }
         }
 
+        StairDataToCarry carryWithoutId = data;
+        carryWithoutId.elementId.Clear ();
+        const GS::UniString newRailingMissing = "Archicad answered that it created the new railing, but it is not in the project. "
+            "A usual cause is a template or favorite whose posts, rails, handrails or panels are library parts that are not loaded in the project. Nothing was changed.";
+
         API_Guid newGuid = APINULLGuid;
         GS::Optional<GS::ObjectState> stepError;
         GSErrCode stepErr = NoError;
-        const GSErrCode commandErr = ACAPI_CallUndoableCommand ("Recreate Railing", [&] () -> GSErrCode {
+        // First step: create the new railing and carry everything over, the old railing untouched.
+        GSErrCode commandErr = ACAPI_CallUndoableCommand ("Recreate Railing", [&] () -> GSErrCode {
             API_Element element = {};
             API_ElementMemo memo = {};
             const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
@@ -14691,8 +14698,14 @@ GS::ObjectState RecreateRailingsCommand::Execute (const GS::ObjectState& paramet
                 return stepErr;
             }
             newGuid = element.header.guid;
+            if (!IsRailingInProject (newGuid)) {
+                stepErr = APIERR_GENERAL;
+                stepError = CreateErrorResponse (stepErr, newRailingMissing);
+                return stepErr;
+            }
 
-            stepError = CarryOverAndDeleteOld (data, newGuid, "railing", stepErr);
+            // Everything but the Element ID, which is given once the old railing is gone.
+            stepError = CarryOverAndDeleteOld (carryWithoutId, newGuid, "railing", stepErr, true);
             return stepError.HasValue () ? (stepErr != NoError ? stepErr : APIERR_GENERAL) : NoError;
         });
         if (stepError.HasValue ()) {
@@ -14700,7 +14713,46 @@ GS::ObjectState RecreateRailingsCommand::Execute (const GS::ObjectState& paramet
             continue;
         }
         if (commandErr != NoError) {
-            results (CreateErrorResponse (commandErr, "Failed to recreate the railing."));
+            results (CreateErrorResponse (commandErr, "Failed to recreate the railing. Nothing was changed."));
+            continue;
+        }
+        // The old railing is only deleted once the new one is confirmed to be in the project after
+        // the undoable command: Archicad had answered NoError for railings it then did not keep (#3206).
+        if (!IsRailingInProject (newGuid)) {
+            results (CreateErrorResponse (APIERR_GENERAL, newRailingMissing));
+            continue;
+        }
+
+        // Second step: delete the old railing and give the new one its Element ID. When it fails,
+        // Archicad rolls it back (the old railing stays as it was), and the new railing is deleted.
+        GS::UniString deleteStepError;
+        GSErrCode deleteStepErr = NoError;
+        commandErr = ACAPI_CallUndoableCommand ("Recreate Railing", [&] () -> GSErrCode {
+            deleteStepErr = ACAPI_Element_Delete ({ oldGuid });
+            if (deleteStepErr != NoError) {
+                deleteStepError = "Failed to delete the old railing";
+                return deleteStepErr;
+            }
+            if (!data.elementId.IsEmpty ()) {
+                deleteStepErr = ChangeElementId (newGuid, data.elementId);
+                if (deleteStepErr != NoError) {
+                    deleteStepError = "Failed to give the new railing the Element ID of the old one";
+                    return deleteStepErr;
+                }
+            }
+            return NoError;
+        });
+        if (!deleteStepError.IsEmpty () || commandErr != NoError) {
+            if (deleteStepError.IsEmpty ()) {
+                deleteStepError = "Failed to delete the old railing";
+                deleteStepErr = commandErr;
+            }
+            GS::UniString outcome;
+            ACAPI_CallUndoableCommand ("Recreate Railing", [&] () -> GSErrCode {
+                outcome = DeleteUnfinishedElement (newGuid);
+                return NoError;
+            });
+            results (CreateErrorResponse (deleteStepErr, deleteStepError + ". The old railing was kept as it was, and the new railing was not finished, " + outcome + "."));
             continue;
         }
 

@@ -235,7 +235,16 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+
+private:
+    GS::ObjectState CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const;
 };
+
+// Whether a railing that ACAPI_Element_Create answered NoError for is really in the project:
+// its header and its whole element can be read. Archicad 29 answered NoError for a railing of a
+// favorite whose posts, rails and panels were library parts not loaded in the project, and then
+// had no such railing (#3206). Shared by CreateRailings and RecreateRailings.
+bool IsRailingInProject (const API_Guid& railingGuid);
 
 // Railings along a 3D reference polyline with arc segments. Derived from CreateRailingsCommand for its
 // Execute, which creates each railing with its home story made active.
