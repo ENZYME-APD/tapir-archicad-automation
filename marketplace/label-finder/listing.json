@@ -9,7 +9,7 @@
         "github": "radry"
     },
     "license": "MIT",
-    "entry": "Label Finder.py",
+    "entry": "label-finder.py",
     "versions": [
         {
             "version": "1.0.0",
