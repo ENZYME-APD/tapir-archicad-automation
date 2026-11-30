@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-30 03:43 UTC",
+ "generatedAt": "2026-11-30 07:16 UTC",
  "versions": [
   25,
   26,
@@ -4037,6 +4037,54 @@
    "pullRequests": [],
    "issues": [
     {
+     "number": 3189,
+     "title": "Audit of #2313, slice 12/12: CommandBase and SchemaDefinitions"
+    },
+    {
+     "number": 3188,
+     "title": "Audit of #2313, slice 11/12: ElementCreationCommands.cpp lines 5600–11026"
+    },
+    {
+     "number": 3187,
+     "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
+    },
+    {
+     "number": 3186,
+     "title": "Audit of #2313, slice 9/12: ExtendedElementCommands.cpp lines 26503–31731"
+    },
+    {
+     "number": 3185,
+     "title": "Audit of #2313, slice 8/12: ExtendedElementCommands.cpp lines 21111–26502"
+    },
+    {
+     "number": 3184,
+     "title": "Audit of #2313, slice 7/12: ExtendedElementCommands.cpp lines 15953–21110"
+    },
+    {
+     "number": 3183,
+     "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp lines 10575–15952"
+    },
+    {
+     "number": 3182,
+     "title": "Audit of #2313, slice 5/12: ExtendedElementCommands.cpp lines 5337–10574"
+    },
+    {
+     "number": 3181,
+     "title": "Audit of #2313, slice 4/12: ExtendedElementCommands.cpp lines 1–5336"
+    },
+    {
+     "number": 3180,
+     "title": "Audit of #2313, slice 3/12: ElementCommands.cpp lines 11127–16733"
+    },
+    {
+     "number": 3179,
+     "title": "Audit of #2313, slice 2/12: ElementCommands.cpp lines 5139–11126"
+    },
+    {
+     "number": 3178,
+     "title": "Audit of #2313, slice 1/12: ElementCommands.cpp lines 1–5138"
+    },
+    {
      "number": 2313,
      "title": "Self-audit of the whole repository: AI slop, performance and safety"
     },
@@ -5786,6 +5834,54 @@
     }
    ],
    "issues": [
+    {
+     "number": 3189,
+     "title": "Audit of #2313, slice 12/12: CommandBase and SchemaDefinitions"
+    },
+    {
+     "number": 3188,
+     "title": "Audit of #2313, slice 11/12: ElementCreationCommands.cpp lines 5600–11026"
+    },
+    {
+     "number": 3187,
+     "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
+    },
+    {
+     "number": 3186,
+     "title": "Audit of #2313, slice 9/12: ExtendedElementCommands.cpp lines 26503–31731"
+    },
+    {
+     "number": 3185,
+     "title": "Audit of #2313, slice 8/12: ExtendedElementCommands.cpp lines 21111–26502"
+    },
+    {
+     "number": 3184,
+     "title": "Audit of #2313, slice 7/12: ExtendedElementCommands.cpp lines 15953–21110"
+    },
+    {
+     "number": 3183,
+     "title": "Audit of #2313, slice 6/12: ExtendedElementCommands.cpp lines 10575–15952"
+    },
+    {
+     "number": 3182,
+     "title": "Audit of #2313, slice 5/12: ExtendedElementCommands.cpp lines 5337–10574"
+    },
+    {
+     "number": 3181,
+     "title": "Audit of #2313, slice 4/12: ExtendedElementCommands.cpp lines 1–5336"
+    },
+    {
+     "number": 3180,
+     "title": "Audit of #2313, slice 3/12: ElementCommands.cpp lines 11127–16733"
+    },
+    {
+     "number": 3179,
+     "title": "Audit of #2313, slice 2/12: ElementCommands.cpp lines 5139–11126"
+    },
+    {
+     "number": 3178,
+     "title": "Audit of #2313, slice 1/12: ElementCommands.cpp lines 1–5138"
+    },
     {
      "number": 2313,
      "title": "Self-audit of the whole repository: AI slop, performance and safety"

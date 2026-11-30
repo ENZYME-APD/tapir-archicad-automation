@@ -1,14 +1,14 @@
 {
- "generatedAt": "2026-11-30 03:43 UTC",
+ "generatedAt": "2026-11-30 07:16 UTC",
  "counts": {
   "done": 789,
   "open": 46,
   "not applicable": 1
  },
  "parameters": {
-  "all": 718,
+  "all": 717,
   "partial": 11,
-  "json": 60
+  "json": 61
  },
  "items": [
   {
@@ -3188,8 +3188,8 @@
      "path": "Components/DesignToolsComponents/ZonesComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 8,
+   "parameters": "json",
+   "parameterCount": 9,
    "coveredParameters": [
     "elementsWithDetails",
     "elementsWithDetails.details",
@@ -3200,7 +3200,9 @@
     "elementsWithDetails.details.typeSpecificDetails",
     "elementsWithDetails.elementId"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "elementsWithDetails.details.keepPosition"
+   ],
    "pullRequests": [],
    "issues": []
   },
