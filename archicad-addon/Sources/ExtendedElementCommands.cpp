@@ -405,6 +405,10 @@ GSErrCode PrepareWindowOrDoorDefaultsWithMarker (API_ElemTypeID elemTypeId, API_
         return err;
     }
 
+    // GetDefaultsExt may have handed back an empty parameter handle, which is replaced here.
+    if (marker.memo.params != nullptr) {
+        ACAPI_DisposeAddParHdl (&marker.memo.params);
+    }
     marker.memo.params = markAddPars;
     if (marker.subElem.object.pen <= 0) {
         marker.subElem.object.pen = 166;
@@ -606,15 +610,14 @@ GSErrCode WindowOrDoorDefaultsWithFavorite::ApplyFavorite (const GS::ObjectState
         return NoError;
     }
 
-    // What the favorite carries besides the element, to read the defaults it will replace.
+    // The category values and properties the favorite carries, to read the defaults it will
+    // replace. Its memo and classifications are not needed here (the classification defaults are
+    // read whole below), so they are not loaded; ApplyWindowOrDoorFavoriteToDefaults reads them.
     API_Favorite favorite;
     favorite.name = favoriteName;
-    favorite.memo.New ();
     favorite.properties.New ();
-    favorite.classifications.New ();
     favorite.elemCategoryValues.New ();
     GSErrCode err = ACAPI_Favorite_Get (&favorite);
-    ACAPI_DisposeElemMemoHdls (&favorite.memo.Get ());
     if (err != NoError) {
         return err;
     }
@@ -1778,15 +1781,20 @@ static GS::UniString GetDimensionNoteText (const API_NoteType& note)
     return GS::UniString (note.content, CC_UTF8);
 }
 
-// The text of a witness point's note with the measured value autotext as MeasuredValuePlaceholder.
-static GS::UniString GetDimensionNoteTextWithPlaceholder (const API_NoteType& note)
+// The text of a witness point's note with the measured value autotext keyword (as
+// GetMeasuredValueKeyword gives it) as MeasuredValuePlaceholder.
+static GS::UniString GetDimensionNoteTextWithPlaceholder (const API_NoteType& note, const GS::Optional<GS::UniString>& keyword)
 {
     GS::UniString text = GetDimensionNoteText (note);
-    const GS::Optional<GS::UniString> keyword = GetMeasuredValueKeyword ();
     if (keyword.HasValue ()) {
         text.ReplaceAll (keyword.Get (), MeasuredValuePlaceholder ());
     }
     return text;
+}
+
+static GS::UniString GetDimensionNoteTextWithPlaceholder (const API_NoteType& note)
+{
+    return GetDimensionNoteTextWithPlaceholder (note, GetMeasuredValueKeyword ());
 }
 
 // One item of ModifyAssociativeDimensions' witnessPointTexts, as read from the input.
@@ -2046,6 +2054,7 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
         const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
         if (ACAPI_Element_GetMemo (element.header.guid, &memo) == NoError && memo.dimElems != nullptr && *memo.dimElems != nullptr) {
             const auto& witnessPointTexts = details.AddList<GS::ObjectState> ("witnessPointTexts");
+            const GS::Optional<GS::UniString> measuredValueKeyword = GetMeasuredValueKeyword ();
             for (Int32 i = 0; i < element.dimension.nDimElem; ++i) {
                 const API_NoteType& note = (*memo.dimElems)[i].note;
                 const bool isCustomText = note.contentType == API_NoteContent_Custom;
@@ -2053,7 +2062,7 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
                 witnessPointText.Add ("index", i);
                 witnessPointText.Add ("content", GS::UniString (isCustomText ? "CustomText" : "MeasuredValue"));
                 if (isCustomText) {
-                    witnessPointText.Add ("customText", GetDimensionNoteTextWithPlaceholder (note));
+                    witnessPointText.Add ("customText", GetDimensionNoteTextWithPlaceholder (note, measuredValueKeyword));
                 }
                 witnessPointText.Add ("superscript", (note.effectBits & APIEffect_SuperScript) != 0);
                 if (note.fixPos) {
@@ -2865,10 +2874,12 @@ GS::ObjectState ModifyRadialDimensionsCommand::Execute (const GS::ObjectState& p
                 continue;
             }
 
+            changeReporter.MarkChanged (element.header.guid);
             executionResults (CreateSuccessfulExecutionResult ());
         }
         return NoError;
     });
+    changeReporter.Report ();
 
     return response;
 }
@@ -3649,7 +3660,7 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
         BMKillHandle (reinterpret_cast<GSHandle*> (&memo.vertexIDs));
     }
     if (memo.vertexIDs == nullptr) {
-        memo.vertexIDs = reinterpret_cast<UInt32**> (BMAllocateHandle ((nCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+        memo.vertexIDs = reinterpret_cast<UInt32**> (BMAllocateHandle ((nCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
     }
     if (memo.edgeTrims != nullptr && sizeChanged) {
         BMKillHandle (reinterpret_cast<GSHandle*> (&memo.edgeTrims));
@@ -3878,7 +3889,7 @@ static GS::Optional<GS::UniString> ApplySlabPolygonChange (
         // (global sequential, per-contour restart, with/without mirroring the closing duplicate)
         // were all guesses at an ID scheme Archicad was never asking for.
         const Int32 existingNCoords = (Int32) (BMGetHandleSize ((GSHandle) memo.coords) / sizeof (API_Coord)) - 1;
-        memo.vertexIDs = reinterpret_cast<UInt32**> (BMAllocateHandle ((existingNCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+        memo.vertexIDs = reinterpret_cast<UInt32**> (BMAllocateHandle ((existingNCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
     }
     if (memo.parcs == nullptr) {
         memo.parcs = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (0, ALLOCATE_CLEAR, 0));
