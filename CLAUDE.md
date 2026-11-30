@@ -684,6 +684,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   checks as done elsewhere.
 - Cross-platform: code must compile on both Windows and macOS; resources are compiled
   via `Tools/CompileResources.py`.
+- A file a tool writes (never by hand) is listed in [.gitattributes](.gitattributes) as
+  `linguist-generated`, so GitHub collapses it in pull request diffs and leaves it out of the
+  language statistics. Add a new generator's output there.
 - A change to a website page or stylesheet under `docs/` follows
   [branding/WEBSITE_STYLE.md](branding/WEBSITE_STYLE.md): the looks and modes every page must keep
   working, the colour, type and spacing scales, the page structure, the components, numbering,
