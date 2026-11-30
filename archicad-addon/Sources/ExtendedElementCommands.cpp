@@ -28857,6 +28857,11 @@ GS::ObjectState ModifyDetailMarkersCommand::Execute (const GS::ObjectState& para
 
     return ExecuteModifyWithResults ("Modify Detail Markers", items, [&](GS::Array<GS::ObjectState>& results) {
         for (const GS::ObjectState& item : items) {
+            const GS::ObjectState* elementId = item.Get ("elementId");
+            if (elementId == nullptr) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "Missing required 'elementId' field."));
+                continue;
+            }
             GS::UniString name;
             GS::UniString id;
             GS::Array<GS::ObjectState> clipPolygon;
@@ -28896,7 +28901,7 @@ GS::ObjectState ModifyDetailMarkersCommand::Execute (const GS::ObjectState& para
             }
 
             API_Element element = {};
-            element.header.guid = GetGuidFromObjectState (*item.Get ("elementId"));
+            element.header.guid = GetGuidFromObjectState (*elementId);
             GSErrCode err = ACAPI_Element_Get (&element);
             if (err != NoError) {
                 results.Push (CreateFailedExecutionResult (err, "Failed to load the element."));
@@ -30197,26 +30202,39 @@ bool IsOwnedByRailingSegment (const API_Elem_Head& head, const API_Guid& owner, 
     return parentGuid == segmentGuid || GetRailingHierarchicalParent (parentGuid) == segmentGuid;
 }
 
-// The index-th inner post, panel or baluster set of a segment, in the order of the memo; count is
-// set to the number the segment has.
-template <typename ComponentType>
-const ComponentType* FindRailingSegmentPart (const ComponentType* components, const API_RailingPatternType* patterns, const API_Guid& segmentGuid, UInt32 index, UInt32& count)
+// Appends the headers of the components of a railing memo array that isOwned accepts, in the order of the memo.
+template <typename ComponentType, typename IsOwned>
+void CollectRailingPartHeads (const ComponentType* components, const IsOwned& isOwned, GS::Array<const API_Elem_Head*>& heads)
 {
-    count = 0;
     if (components == nullptr) {
-        return nullptr;
+        return;
     }
-    const ComponentType* found = nullptr;
     const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (const_cast<ComponentType*> (components))) / sizeof (ComponentType);
     for (GSSize i = 0; i < n; ++i) {
-        if (IsOwnedByRailingSegment (components[i].head, components[i].owner, segmentGuid, patterns)) {
-            if (count == index) {
-                found = &components[i];
-            }
-            ++count;
+        if (isOwned (components[i])) {
+            heads.Push (&components[i].head);
         }
     }
-    return found;
+}
+
+// The headers of the posts of a node (kind Post), or of the inner posts, panels or baluster sets of a
+// segment, from a memo read with RailingPartMemoMask, in the order of the memo. ownerGuid is the GUID
+// of the node or segment. Each component is asked for its owner once.
+GS::Array<const API_Elem_Head*> GetRailingPartHeads (const API_ElementMemo& memo, const API_Guid& ownerGuid, RailingPartKind kind)
+{
+    GS::Array<const API_Elem_Head*> heads;
+    const auto isOwnedBySegment = [&] (const auto& component) {
+        return IsOwnedByRailingSegment (component.head, component.owner, ownerGuid, memo.railingPatterns);
+    };
+    switch (kind) {
+        case RailingPartKind::Post:
+            CollectRailingPartHeads (memo.railingPosts, [&] (const API_RailingPostType& post) { return IsRailingComponentOf (post.head, post.owner, ownerGuid); }, heads);
+            break;
+        case RailingPartKind::InnerPost:    CollectRailingPartHeads (memo.railingInnerPosts, isOwnedBySegment, heads);     break;
+        case RailingPartKind::Panel:        CollectRailingPartHeads (memo.railingPanels, isOwnedBySegment, heads);         break;
+        case RailingPartKind::BalusterSet:  CollectRailingPartHeads (memo.railingBalusterSets, isOwnedBySegment, heads);   break;
+    }
+    return heads;
 }
 
 // The header of the post of a node, or of the inner post, panel or baluster set of a segment, that a
@@ -30224,27 +30242,9 @@ const ComponentType* FindRailingSegmentPart (const ComponentType* components, co
 // components of that kind the node or segment has. ownerGuid is the GUID of the node or segment.
 const API_Elem_Head* FindRailingPart (const API_ElementMemo& memo, const API_Guid& ownerGuid, const RailingPartChange& change, UInt32& count)
 {
-    count = 0;
-    switch (change.kind) {
-        case RailingPartKind::Post: {
-            count = CountRailingSegmentComponents (memo.railingPosts, ownerGuid);
-            const API_RailingPostType* post = FindRailingSegmentComponent (memo.railingPosts, ownerGuid, change.index);
-            return post != nullptr ? &post->head : nullptr;
-        }
-        case RailingPartKind::InnerPost: {
-            const API_RailingInnerPostType* innerPost = FindRailingSegmentPart (memo.railingInnerPosts, memo.railingPatterns, ownerGuid, change.index, count);
-            return innerPost != nullptr ? &innerPost->head : nullptr;
-        }
-        case RailingPartKind::Panel: {
-            const API_RailingPanelType* panel = FindRailingSegmentPart (memo.railingPanels, memo.railingPatterns, ownerGuid, change.index, count);
-            return panel != nullptr ? &panel->head : nullptr;
-        }
-        case RailingPartKind::BalusterSet: {
-            const API_RailingBalusterSetType* balusterSet = FindRailingSegmentPart (memo.railingBalusterSets, memo.railingPatterns, ownerGuid, change.index, count);
-            return balusterSet != nullptr ? &balusterSet->head : nullptr;
-        }
-    }
-    return nullptr;
+    const GS::Array<const API_Elem_Head*> heads = GetRailingPartHeads (memo, ownerGuid, change.kind);
+    count = heads.GetSize ();
+    return change.index < count ? heads[change.index] : nullptr;
 }
 
 // The GUID of the node (for a post) or segment that owns the components a part change names, or
@@ -30594,20 +30594,12 @@ bool RailingSegmentPartsFollowPattern (const API_Guid& railingGuid, const Railin
     const API_Guid segmentGuid = memo.railingSegments[change.index].head.guid;
     bool follows = true;
     for (const RailingPartChange& part : change.patternParts) {
+        const GS::Array<const API_Elem_Head*> heads = GetRailingPartHeads (memo, segmentGuid, part.kind);
         RailingPartChange probe = part;
-        probe.index = 0;
-        UInt32 count = 0;
-        FindRailingPart (memo, segmentGuid, probe, count);
-        for (UInt32 i = 0; i < count; ++i) {
+        for (UInt32 i = 0; i < heads.GetSize (); ++i) {
             probe.index = i;
-            UInt32 unusedCount = 0;
-            const API_Elem_Head* head = FindRailingPart (memo, segmentGuid, probe, unusedCount);
             API_Element got = {};
-            if (head == nullptr) {
-                follows = false;
-                continue;
-            }
-            got.header = *head;
+            got.header = *heads[i];
             if (ACAPI_Element_Get (&got) != NoError) {
                 follows = false;
                 continue;
@@ -30928,7 +30920,7 @@ GS::Optional<GS::UniString> CheckRailingPanelSymbols (const GS::Array<RailingSeg
     if (ACAPI_Element_GetElemList (API_RailingID, &railings) != NoError) {
         return GS::UniString ("segments: pattern.panel.symbolId: failed to list the railings of the project.");
     }
-    GS::Array<API_Guid> known;
+    GS::HashSet<API_Guid> known;
     for (const API_Guid& railingGuid : railings) {
         API_ElementMemo memo = {};
         const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
@@ -30938,19 +30930,19 @@ GS::Optional<GS::UniString> CheckRailingPanelSymbols (const GS::Array<RailingSeg
         if (memo.railingSegments != nullptr) {
             const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingSegments)) / sizeof (API_RailingSegmentType);
             for (GSSize i = 0; i < n; ++i) {
-                known.Push (memo.railingSegments[i].defPattern.defPanel.symbID);
+                known.Add (memo.railingSegments[i].defPattern.defPanel.symbID);
             }
         }
         if (memo.railingPatterns != nullptr) {
             const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingPatterns)) / sizeof (API_RailingPatternType);
             for (GSSize i = 0; i < n; ++i) {
-                known.Push (memo.railingPatterns[i].defPanel.symbID);
+                known.Add (memo.railingPatterns[i].defPanel.symbID);
             }
         }
         if (memo.railingPanels != nullptr) {
             const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingPanels)) / sizeof (API_RailingPanelType);
             for (GSSize i = 0; i < n; ++i) {
-                known.Push (memo.railingPanels[i].symbID);
+                known.Add (memo.railingPanels[i].symbID);
             }
         }
     }
