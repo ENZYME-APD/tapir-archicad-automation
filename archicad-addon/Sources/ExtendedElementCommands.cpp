@@ -1023,9 +1023,8 @@ static const char* DimensionSettingsSchemaProperties = R"(
                             "description": "Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed."
                         },
                         "appearance": {
-                            "type": "string",
-                            "enum": ["Linear", "Cumulative", "Baseline", "Elevation"],
-                            "description": "Optional dimension type, as in the Dimension Settings. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
+                            "$ref": "#/DimensionAppearance",
+                            "description": "Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
                         },
                         "elevationOrigin": {
                             "$ref": "#/DimensionOrigin",
@@ -1050,9 +1049,8 @@ static const char* DimensionSettingsSchemaProperties = R"(
                             "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
                         },
                         "defaultWitnessForm": {
-                            "type": "string",
-                            "enum": ["None", "Small", "Large", "Fix"],
-                            "description": "Optional witness line form, as in the Dimension Settings, applied to every witness point."
+                            "$ref": "#/DimensionWitnessForm",
+                            "description": "Optional. Applied to every witness point, as in the Dimension Settings."
                         },
                         "defaultWitnessVal": {
                             "type": "number",
@@ -1084,9 +1082,7 @@ static const char* DimensionSettingsSchemaProperties = R"(
                             "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item."
                         },
                         "textFillOrder": {
-                            "type": "string",
-                            "enum": ["UnderDimensionLine", "AboveDimensionLine"],
-                            "description": "Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it."
+                            "$ref": "#/DimensionTextFillOrder"
                         },
                         "clipDimensionLine": {
                             "type": "boolean",
@@ -2304,18 +2300,15 @@ static const char* RadialDimensionSettingsSchemaProperties = R"(
                         "description": "Optional. The pen of the dimension text."
                     },
                     "textPosition": {
-                        "type": "string",
-                        "enum": ["Above", "In", "Below"],
-                        "description": "Optional. Where the text is, relative to the dimension line (textPos)."
+                        "$ref": "#/RadialDimensionTextPosition",
+                        "description": "Optional."
                     },
                     "textDirection": {
-                        "type": "string",
-                        "enum": ["Horizontal", "Vertical", "Radial"],
-                        "description": "Optional. The direction of the text (textWay)."
+                        "$ref": "#/RadialDimensionTextDirection",
+                        "description": "Optional."
                     },
                     "textContent": {
-                        "type": "string",
-                        "enum": ["Measured", "Custom"],
+                        "$ref": "#/RadialDimensionTextContent",
                         "description": "Optional. Whether the text shows the measured radius or a custom text (note.contentType), as GetDetailsOfElements returns it. Custom without customText keeps the custom text the dimension has; Measured cannot be given with customText."
                     },
                     "customText": {
