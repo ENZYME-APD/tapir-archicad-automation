@@ -1,3 +1,4 @@
+# /// script
 # requires-python = ">=3.9"
 # dependencies = []
 # ///
@@ -22,9 +23,9 @@ labels (GDL label objects such as property labels) are searched by the text
 Archicad actually draws for them, read with GetDrawingPrimitivesOfElements,
 which needs Tapir 1.8 or newer and only works on the floor plan.
 
-The script talks to Archicad through the Tapir add-on on
-http://127.0.0.1:19723 and uses the Python standard library only. It is a
-window-based tool; run it from the Tapir palette.
+The script talks to Archicad through the Tapir add-on, on the port the palette
+passes with --port (default 19723), and uses the Python standard library only.
+It is a window-based tool; run it from the Tapir palette.
 """
 
 from __future__ import annotations
@@ -112,11 +113,25 @@ def is_error_item(value: object) -> bool:
     return isinstance(value, dict) and "error" in value
 
 
+def port_from_argv(argv: Sequence[str]) -> int:
+    """The --port the Tapir palette passes, or DEFAULT_PORT.
+
+    With two Archicad instances open each palette passes its own port; ignoring
+    it sends the search to whichever instance happens to own 19723.
+    """
+    for index, argument in enumerate(argv):
+        if argument == "--port" and index + 1 < len(argv):
+            return int(argv[index + 1])
+        if argument.startswith("--port="):
+            return int(argument.split("=", 1)[1])
+    return DEFAULT_PORT
+
+
 class TapirClient:
     """Sends Tapir commands to a running Archicad."""
 
-    def __init__(self, timeout: float = REQUEST_TIMEOUT) -> None:
-        self.url = f"http://127.0.0.1:{DEFAULT_PORT}"
+    def __init__(self, port: int = DEFAULT_PORT, timeout: float = REQUEST_TIMEOUT) -> None:
+        self.url = f"http://127.0.0.1:{port}"
         self.timeout = timeout
 
     def _post(self, payload: dict, timeout: float | None = None) -> dict:
@@ -966,8 +981,20 @@ class LabelFinderWindow:
 
 
 def main() -> int:
+    argv = sys.argv[1:]
+    if "--self-check" in argv:
+        assert port_from_argv([]) == DEFAULT_PORT
+        assert port_from_argv(["--port", "12345"]) == 12345
+        assert port_from_argv(["--port=12345"]) == 12345
+        assert port_from_argv(["--other", "x", "--port", "1"]) == 1
+        return 0
     try:
-        window = LabelFinderWindow(LabelFinder(TapirClient()))
+        port = port_from_argv(argv)
+    except ValueError:
+        print("The --port argument is not a number.", file=sys.stderr)
+        return 1
+    try:
+        window = LabelFinderWindow(LabelFinder(TapirClient(port=port)))
     except Exception as exc:  # noqa: BLE001 - report the reason instead of a traceback
         print(f"The window could not be opened: {exc}", file=sys.stderr)
         return 1
