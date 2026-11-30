@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-30 20:31 UTC",
+ "generatedAt": "2026-11-30 21:08 UTC",
  "versions": [
   25,
   26,
@@ -3103,7 +3103,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3212,
+     "title": "GetProfileValuesOfElements: return custom-profile beam segments when Archicad gives no segment profile"
+    }
+   ],
    "issues": []
   },
   {
@@ -5730,7 +5735,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3212,
+     "title": "GetProfileValuesOfElements: return custom-profile beam segments when Archicad gives no segment profile"
+    }
+   ],
    "issues": []
   },
   {
@@ -7035,6 +7045,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3213,
+     "title": "CreateRailings: give a railing made from templateElementId the template's renovation status"
+    },
     {
      "number": 3208,
      "title": "CreateRailings and RecreateRailings: answer an error for a railing Archicad did not keep"
@@ -25260,6 +25274,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3212,
+     "title": "GetProfileValuesOfElements: return custom-profile beam segments when Archicad gives no segment profile"
+    },
+    {
      "number": 3172,
      "title": "CreateAssociativeDimensions: vertexIndex witness points for slab/zone/polyline vertices, error on unattached polyline edges"
     },
@@ -30903,6 +30921,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3212,
+     "title": "GetProfileValuesOfElements: return custom-profile beam segments when Archicad gives no segment profile"
+    },
     {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
@@ -37362,6 +37384,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3213,
+     "title": "CreateRailings: give a railing made from templateElementId the template's renovation status"
+    },
+    {
+     "number": 3212,
+     "title": "GetProfileValuesOfElements: return custom-profile beam segments when Archicad gives no segment profile"
+    },
     {
      "number": 3208,
      "title": "CreateRailings and RecreateRailings: answer an error for a railing Archicad did not keep"
@@ -44027,6 +44057,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3212,
+     "title": "GetProfileValuesOfElements: return custom-profile beam segments when Archicad gives no segment profile"
+    },
+    {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
     },
@@ -47154,6 +47188,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3212,
+     "title": "GetProfileValuesOfElements: return custom-profile beam segments when Archicad gives no segment profile"
+    },
     {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
