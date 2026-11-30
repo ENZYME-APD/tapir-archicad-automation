@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.9"
 # dependencies = []
@@ -7,7 +6,7 @@
 # /// tapir
 # category = "quality-assurance"
 # archicad-versions = [28, 29, 30]
-# min-tapir-version = "1.8.1"
+# min-tapir-version = "1.8.0"
 # changes = "read-only"
 # ///
 
