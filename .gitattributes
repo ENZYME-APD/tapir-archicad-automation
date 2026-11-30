@@ -1,0 +1,23 @@
+# Files written by a generator, never by hand. linguist-generated makes GitHub collapse them in
+# pull request diffs and leave them out of the repository's language statistics; nothing else
+# changes (git itself ignores the attribute). Add a file here when a tool starts writing it.
+
+# tools/generate_addon_docs.py
+docs/archicad-addon/command_definitions.js linguist-generated
+docs/archicad-addon/common_schema_definitions.js linguist-generated
+
+# tools/generate_gh_docs.py
+docs/grasshopper-components/components.js linguist-generated
+
+# tools/generate_llm_files.py
+docs/llms.txt linguist-generated
+docs/llms-full.txt linguist-generated
+docs/commands.json linguist-generated
+docs/commands.md linguist-generated
+docs/commands/** linguist-generated
+docs/**/index.md linguist-generated
+docs/sitemap.xml linguist-generated
+docs/robots.txt linguist-generated
+
+# tools/generate_element_field_table.py
+archicad-addon/Sources/ElementFieldTable.cpp linguist-generated
