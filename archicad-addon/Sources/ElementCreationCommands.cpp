@@ -6747,15 +6747,19 @@ GS::Optional<GS::UniString> CreateCurtainWallsCommand::GetInputParametersSchema 
 }
 
 template <typename T>
-static void ReplaceCWPatternArray (T*& array, const GS::Array<T>& values)
+static bool ReplaceCWPatternArray (T*& array, const GS::Array<T>& values)
 {
     if (array != nullptr) {
         BMpKill (reinterpret_cast<GSPtr*> (&array));
     }
     array = reinterpret_cast<T*> (BMpAllClear (values.GetSize () * sizeof (T)));
+    if (array == nullptr) {
+        return false;
+    }
     for (UIndex i = 0; i < values.GetSize (); ++i) {
         array[i] = values[i];
     }
+    return true;
 }
 
 // Rewrites the column (primary) or row (secondary) pattern of the segment from the "sizes",
@@ -6829,10 +6833,16 @@ GS::Optional<GS::UniString> ApplyCurtainWallPattern (const GS::ObjectState& patt
         }
     }
 
-    ReplaceCWPatternArray (pattern.pattern, sizes);
+    if (!ReplaceCWPatternArray (pattern.pattern, sizes)) {
+        pattern.nPattern = 0;
+        return GS::UniString (fieldName) + ": failed to allocate the pattern.";
+    }
     pattern.nPattern = nPattern;
     pattern.endWithID = nPattern - 1;
-    ReplaceCWPatternArray (pattern.flexibleIDs, flexibleIDs);
+    if (!ReplaceCWPatternArray (pattern.flexibleIDs, flexibleIDs)) {
+        pattern.nFlexibleIDs = 0;
+        return GS::UniString (fieldName) + ": failed to allocate the pattern.";
+    }
     pattern.nFlexibleIDs = flexibleIDs.GetSize ();
     pattern.nDivisions = 1;
 
@@ -6879,6 +6889,9 @@ GS::Optional<GS::UniString> ApplyCurtainWallPatternCells (const GS::Array<GS::Ob
     }
 
     auto newCells = reinterpret_cast<API_CWSegmentPatternCellData*> (BMpAllClear (nCells * sizeof (API_CWSegmentPatternCellData)));
+    if (newCells == nullptr) {
+        return GS::UniString ("Failed to allocate the pattern cells.");
+    }
     for (UInt32 i = 0; i < nCells; ++i) {
         newCells[i] = (nDefaultCells == nCells) ? memo.cWSegPatternCells[i] : templateCell;
     }
@@ -7171,6 +7184,9 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
         BMKillHandle (reinterpret_cast<GSHandle*> (&memo.parcs));
     }
     memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+    if (memo.coords == nullptr) {
+        return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the reference line of the curtain wall.");
+    }
     for (UIndex i = 0; i < nCoords; ++i) {
         const API_Coord c = Get2DCoordinateFromObjectState (coordinates[i]);
         (*memo.coords)[i + 1] = slanted ? API_Coord { (c.x - begC.x) * dirX + (c.y - begC.y) * dirY, 0.0 } : c;
@@ -7326,6 +7342,9 @@ static GSErrCode SetParagraph (API_ParagraphType** paragraph, UInt32 parNum, Int
 		(*paragraph)[parNum].eolPos = reinterpret_cast<Int32*> (BMpAllClear (numOfeolPos * sizeof (Int32)));
 	}
 
+	if ((*paragraph)[parNum].tab == nullptr || (*paragraph)[parNum].run == nullptr || (numOfeolPos > 0 && (*paragraph)[parNum].eolPos == nullptr))
+		return APIERR_MEMFULL;
+
 	return NoError;
 }
 
@@ -7412,6 +7431,9 @@ static void BuildTextParagraphs (API_ElementMemo& memo, API_TextType& textData, 
     const UInt32 numOfParagraphs = paragraphRanges.GetSize ();
     textData.nLine = static_cast<Int32> (numOfParagraphs);
     memo.paragraphs = reinterpret_cast<API_ParagraphType**> (BMhAllClear (numOfParagraphs * sizeof (API_ParagraphType)));
+    if (memo.paragraphs == nullptr) {
+        return;
+    }
 
     for (UInt32 p = 0; p < numOfParagraphs; ++p) {
         const Int32 paragraphFrom = paragraphRanges[p].from;
@@ -7443,7 +7465,9 @@ static void BuildTextParagraphs (API_ElementMemo& memo, API_TextType& textData, 
             continue;
         }
 
-        SetParagraph (memo.paragraphs, p, paragraphFrom, paragraphRanges[p].range, 1, static_cast<Int32> (parts.GetSize ()), 1);
+        if (SetParagraph (memo.paragraphs, p, paragraphFrom, paragraphRanges[p].range, 1, static_cast<Int32> (parts.GetSize ()), 1) != NoError) {
+            continue;
+        }
         API_ParagraphType& paragraph = (*memo.paragraphs)[p];
         paragraph.just = textData.just;
         paragraph.firstIndent = 0.0;
@@ -8005,24 +8029,22 @@ static GS::UniString GetTextContentFromMemo (const API_ElementMemo& memo)
 // The content read with the autotext flag off, in which an autotext reads as its "<KEY>" instead
 // of its value (the flag CreateElementsCommandBase also turns off, so a key given in the content
 // of CreateTexts/CreateLabels is placed as an autotext). The flag is restored right after the
-// read. Nothing is returned when the flag cannot be read or switched.
-static GS::Optional<GS::UniString> GetRawTextContent (const API_Guid& elemGuid)
+// read. Nothing is returned when the flag cannot be read or switched. contentAsRead is the content
+// the caller read with the current flag: when the flag is already off, that is the raw content.
+static GS::Optional<GS::UniString> GetRawTextContent (const API_Guid& elemGuid, const GS::UniString& contentAsRead)
 {
     bool savedAutoTextFlag = false;
     if (ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag) != NoError) {
         return {};
     }
-    if (savedAutoTextFlag) {
-        bool keysAutoTextFlag = false;
-        if (ACAPI_AutoText_ChangeAutoTextFlag (&keysAutoTextFlag) != NoError) {
-            return {};
-        }
+    if (!savedAutoTextFlag) {
+        return contentAsRead;
     }
-    const GS::OnExit flagGuard ([&savedAutoTextFlag] () {
-        if (savedAutoTextFlag) {
-            ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag);
-        }
-    });
+    bool keysAutoTextFlag = false;
+    if (ACAPI_AutoText_ChangeAutoTextFlag (&keysAutoTextFlag) != NoError) {
+        return {};
+    }
+    const GS::OnExit flagGuard ([&savedAutoTextFlag] () { ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag); });
 
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
@@ -8076,15 +8098,11 @@ static void AddTextLines (GS::ObjectState& os, const API_ElementMemo& memo, cons
     for (UIndex i = 0; i < starts.GetSize (); ++i) {
         UIndex start = starts[i];
         UIndex end = (i + 1 < starts.GetSize ()) ? starts[i + 1] : contentLength;
-        if (i > 0) {
-            if (start < end && content[start] == '\r') {
-                ++start;
-            }
-            if (start < end && content[start] == '\n') {
-                ++start;
-            }
+        // content comes from GetTextContentFromMemo, which has turned every '\r' into '\n'.
+        if (i > 0 && start < end && content[start] == '\n') {
+            ++start;
         }
-        while (end > start && (content[end - 1] == '\n' || content[end - 1] == '\r')) {
+        while (end > start && content[end - 1] == '\n') {
             --end;
         }
         startList (static_cast<Int32> (start));
@@ -8103,7 +8121,7 @@ GSErrCode AddTextContent (GS::ObjectState& os, const API_Guid& elemGuid)
 
     const GS::UniString content = GetTextContentFromMemo (memo);
     os.Add ("text", content);
-    const GS::Optional<GS::UniString> rawContent = GetRawTextContent (elemGuid);
+    const GS::Optional<GS::UniString> rawContent = GetRawTextContent (elemGuid, content);
     if (rawContent.HasValue ()) {
         os.Add ("rawText", *rawContent);
     }
@@ -10545,9 +10563,12 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
             }
 
             executionResults (CreateSuccessfulExecutionResult ());
+            changeReporter.MarkChanged (element.header.guid);
         }
         return NoError;
     });
+
+    changeReporter.Report ();
 
     return response;
 }
