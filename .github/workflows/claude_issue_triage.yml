@@ -1110,14 +1110,16 @@ jobs:
           refused='[]'
           interrupted='[]'
           for id in $(jq -r '.[] | select(.conclusion == "failure") | .id' <<<"$runs"); do
-            failedStep=$(gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" \
-                 --jq '.jobs[] | select(.name == "fix") | .steps[]? | select(.conclusion == "failure") | .name' | head -n 1)
-            case "$failedStep" in
-              "Stop on a refused run"|"Wait for a model slot")
-                refused=$(jq --argjson id "$id" '. + [$id]' <<<"$refused") ;;
-              "Count the split parts"|"Checkout repository"|"Download the DevKit headers"|"Name the issue's author")
-                interrupted=$(jq --argjson id "$id" '. + [$id]' <<<"$interrupted") ;;
-            esac
+            # A refused run also fails "Write the fix" before "Stop on a refused run",
+            # so the refused steps are looked for among all failed steps, and only the
+            # first failed step decides whether the run was interrupted before the model.
+            failedSteps=$(gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" \
+                 --jq '.jobs[] | select(.name == "fix") | .steps[]? | select(.conclusion == "failure") | .name')
+            if grep -qxE 'Stop on a refused run|Wait for a model slot' <<<"$failedSteps"; then
+              refused=$(jq --argjson id "$id" '. + [$id]' <<<"$refused")
+            elif head -n 1 <<<"$failedSteps" | grep -qxE "Count the split parts|Checkout repository|Download the DevKit headers|Name the issue's author"; then
+              interrupted=$(jq --argjson id "$id" '. + [$id]' <<<"$interrupted")
+            fi
           done
           echo "Refused fix runs in the last three days: $(jq length <<<"$refused")"
           echo "Fix runs interrupted before the model in the last three days: $(jq length <<<"$interrupted")"
