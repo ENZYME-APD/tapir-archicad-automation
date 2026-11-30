@@ -19344,7 +19344,10 @@ GS::Optional<GS::UniString> ModifyBeamsCommand::GetInputParametersSchema () cons
                         "slantAngle": { "type": "number" },
                         "arcAngle": { "type": "number", "description": "Arc angle of a horizontally curved beam, in radians." },
                         "verticalCurveHeight": { "type": "number", "description": "Curve height of a vertically curved beam. Applied only when beamShape is VerticallyCurved, stored already or given in the same call; otherwise the item's result carries a warning." },
-                        "beamShape": { "type": "string", "enum": ["Straight", "HorizontallyCurved", "VerticallyCurved"], "description": "HorizontallyCurved needs a non-zero arcAngle, stored already or given in the same call; otherwise the beam stays as it was and the item's result carries a warning." },
+                        "beamShape": {
+                            "$ref": "#/BeamShape",
+                            "description": "HorizontallyCurved needs a non-zero arcAngle, stored already or given in the same call; otherwise the beam stays as it was and the item's result carries a warning."
+                        },
                         "isSlanted": { "type": "boolean" },
                         "isFlipped": { "type": "boolean" },
                         "profileAngle": { "type": "number" },
