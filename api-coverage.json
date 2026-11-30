@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-30 10:07 UTC",
+ "generatedAt": "2026-11-30 11:24 UTC",
  "versions": [
   25,
   26,
@@ -10,9 +10,8 @@
  ],
  "counts": {
   "not applicable": 563,
-  "done": 2278,
-  "skipped": 32,
-  "merged": 6
+  "done": 2284,
+  "skipped": 32
  },
  "items": [
   {
@@ -52736,7 +52735,7 @@
     30
    ],
    "olderNames": [],
-   "status": "merged",
+   "status": "done",
    "reason": "",
    "pullRequests": [],
    "issues": []
@@ -52802,7 +52801,7 @@
     30
    ],
    "olderNames": [],
-   "status": "merged",
+   "status": "done",
    "reason": "",
    "pullRequests": [],
    "issues": []
@@ -52818,7 +52817,7 @@
     29
    ],
    "olderNames": [],
-   "status": "merged",
+   "status": "done",
    "reason": "",
    "pullRequests": [],
    "issues": []
@@ -52900,7 +52899,7 @@
     29
    ],
    "olderNames": [],
-   "status": "merged",
+   "status": "done",
    "reason": "",
    "pullRequests": [],
    "issues": []
@@ -52917,7 +52916,7 @@
     30
    ],
    "olderNames": [],
-   "status": "merged",
+   "status": "done",
    "reason": "",
    "pullRequests": [],
    "issues": []
@@ -52934,7 +52933,7 @@
     30
    ],
    "olderNames": [],
-   "status": "merged",
+   "status": "done",
    "reason": "",
    "pullRequests": [],
    "issues": []
