@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-01 05:03 UTC",
+ "generatedAt": "2026-12-01 10:04 UTC",
  "versions": [
   25,
   26,
@@ -8008,7 +8008,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3217,
+     "title": "Refine API schemas following Tapir 2.0.2: openings, markers and GDL"
+    }
+   ],
    "issues": []
   },
   {

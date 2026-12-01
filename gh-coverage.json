@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-01 05:03 UTC",
+ "generatedAt": "2026-12-01 10:04 UTC",
  "counts": {
   "done": 789,
   "open": 46,
@@ -4329,9 +4329,11 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 1,
+   "parameterCount": 3,
    "coveredParameters": [
-    "elements"
+    "elements",
+    "elements.elementId",
+    "elements.elementType"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -4351,9 +4353,13 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 1,
+   "parameterCount": 5,
    "coveredParameters": [
-    "elementsWithLinkedPropertyObjects"
+    "elementsWithLinkedPropertyObjects",
+    "elementsWithLinkedPropertyObjects.elementId",
+    "elementsWithLinkedPropertyObjects.elementType",
+    "elementsWithLinkedPropertyObjects.individualLibraryPartIndex",
+    "elementsWithLinkedPropertyObjects.linkByCriteria"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -11237,10 +11243,13 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 2,
+   "parameterCount": 5,
    "coveredParameters": [
     "classificationItemIds",
-    "targets"
+    "targets",
+    "targets.attributeId",
+    "targets.elementId",
+    "targets.elementType"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -14286,9 +14295,11 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 5,
    "coveredParameters": [
     "libraryParts",
+    "libraryParts.elementId",
+    "libraryParts.libraryPartName",
     "password",
     "scripts"
    ],
@@ -18160,9 +18171,11 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 1,
+   "parameterCount": 3,
    "coveredParameters": [
-    "hotlinks"
+    "hotlinks",
+    "hotlinks.elementId",
+    "hotlinks.hotlinkNodeId"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -20630,9 +20643,13 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 1,
+   "parameterCount": 5,
    "coveredParameters": [
-    "loads"
+    "loads",
+    "loads.customData",
+    "loads.edgeLoad",
+    "loads.pointLoad",
+    "loads.surfaceLoad"
    ],
    "missingParameters": [],
    "pullRequests": [],

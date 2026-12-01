@@ -34,7 +34,7 @@ Parameters of the 789 used commands: 🟢 717 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 1 |  |  |  |
 
-Updated 2026-12-01 05:03 UTC.
+Updated 2026-12-01 10:04 UTC.
 
 | | Status |
 |---|---|
@@ -244,8 +244,8 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetZoneReductions` 🟢 1/1 parameters – `GetZoneReductionsComponent`
 - ✅ `GetPropertyObjectsOfElements` 🟢 1/1 parameters – `GetPropertyObjectsOfElementsComponent`
 - ✅ `GetDescriptorsOfElements` 🟢 1/1 parameters – `GetDescriptorsOfElementsComponent`
-- ✅ `GetLinkedPropertyObjectsOfElements` 🟢 1/1 parameters – `GetLinkedPropertyObjectsOfElementsComponent`
-- ✅ `SetLinkedPropertyObjectsOfElements` 🟢 1/1 parameters – `SetLinkedPropertyObjectsOfElementsComponent`
+- ✅ `GetLinkedPropertyObjectsOfElements` 🟢 3/3 parameters – `GetLinkedPropertyObjectsOfElementsComponent`
+- ✅ `SetLinkedPropertyObjectsOfElements` 🟢 5/5 parameters – `SetLinkedPropertyObjectsOfElementsComponent`
 - ✅ `UpdateZones` 🟢 4/4 parameters – `UpdateZonesComponent`
 - ✅ `SetZoneLabelingSettings` 🟢 2/2 parameters – `SetZoneLabelingSettingsComponent`
 - ✅ `GetZoneLabelingSettings` 🟢 0/0 parameters – `GetZoneLabelingSettingsComponent`
@@ -482,7 +482,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `UpdateClassificationItems` 🟢 1/1 parameters – `UpdateClassificationItemsComponent`
 - ✅ `GetClassificationItemParents` 🟢 1/1 parameters – `GetClassificationItemParentsComponent`
 - ✅ `ImportClassificationsXml` 🟢 3/3 parameters – `ImportClassificationsXmlComponent`
-- ✅ `GetClassificationItemVisibility` 🟢 2/2 parameters – `GetClassificationItemVisibilityComponent`
+- ✅ `GetClassificationItemVisibility` 🟢 5/5 parameters – `GetClassificationItemVisibilityComponent`
 
 ## Attribute Commands
 
@@ -618,7 +618,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetLibraryPart2DPrimitives` 🟢 3/3 parameters – `GetLibraryPart2DPrimitivesComponent`
 - ✅ `SetLibraryPartPictureImages` 🟢 5/5 parameters – `SetLibraryPartPictureImagesComponent`
 - ✅ `SetLibraryPartParameters` 🟢 8/8 parameters – `SetLibraryPartParametersComponent`
-- ✅ `GetLibraryPartScripts` 🟢 3/3 parameters – `GetLibraryPartScriptsComponent`
+- ✅ `GetLibraryPartScripts` 🟢 5/5 parameters – `GetLibraryPartScriptsComponent`
 - ✅ `GetLibraryPartFileInfo` 🟠 3/4 parameters – `GetLibraryPartFileInfoComponent`<br><sub>no input: `includeParameters`</sub>
 - ✅ `CopyLibraryParts` 🟢 1/1 parameters – `CopyLibraryPartsComponent`
 - ✅ `GetLibraryPartIdentities` 🟢 1/1 parameters – `GetLibraryPartIdentitiesComponent`
@@ -800,7 +800,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `DeleteDesignOptions` 🟢 1/1 parameters – `DeleteDesignOptionsComponent`
 - ✅ `DeleteDesignOptionSets` 🟢 1/1 parameters – `DeleteDesignOptionSetsComponent`
 - ✅ `DeleteDesignOptionCombinations` 🟢 1/1 parameters – `DeleteDesignOptionCombinationsComponent`
-- ✅ `GetHotlinkDesignOptionTables` 🟢 1/1 parameters – `GetHotlinkDesignOptionTablesComponent`
+- ✅ `GetHotlinkDesignOptionTables` 🟢 3/3 parameters – `GetHotlinkDesignOptionTablesComponent`
 - ✅ `SetHotlinkDesignOptionTables` 🟢 1/1 parameters – `SetHotlinkDesignOptionTablesComponent`
 - ✅ `SetDefaultDesignOption` 🟢 1/1 parameters – `SetDefaultDesignOptionComponent`
 - ⬜ `GetDefaultDesignOption`
@@ -926,7 +926,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateAnalyticalLinks` 🟢 1/1 parameters – `CreateAnalyticalLinksComponent`
 - ✅ `ConvertAnalyticalLinksToNonShortest` 🟢 2/2 parameters – `ConvertAnalyticalLinksToNonShortestComponent`
 - ✅ `GetAnalyticalLoads` 🟢 2/2 parameters – `GetAnalyticalLoadsComponent`
-- ✅ `CreateAnalyticalLoads` 🟢 1/1 parameters – `CreateAnalyticalLoadsComponent`
+- ✅ `CreateAnalyticalLoads` 🟢 5/5 parameters – `CreateAnalyticalLoadsComponent`
 - ✅ `CreateElementsFromAnalyticalMembers` 🟢 1/1 parameters – `CreateElementsFromAnalyticalMembersComponent`
 
 ## Solid Element Operation Commands

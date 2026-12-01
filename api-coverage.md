@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 66 | 66 |  |  |  |  | 9 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 100 % | 1447 | 1447 |  |  |  |  | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-01 05:03 UTC.
+Archicad 25–30 DevKits; updated 2026-12-01 10:04 UTC.
 
 | | Status |
 |---|---|
@@ -176,7 +176,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_GetMemo` — [#3207](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3207 "ModifyColumns: fail when Archicad does not keep the segment lengths written"), [#3200](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3200 "Audit of #2313, slice 8/12: ExtendedElementCommands.cpp ModifyCurtainWallPanel to SetInteriorElevationsDetails"), [#3197](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3197 "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"), [#3194](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3194 "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"), [#3191](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3191 "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"), [#3172](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3172 "CreateAssociativeDimensions: vertexIndex witness points for slab/zone/polyline vertices, error on unattached polyline edges"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI_Element_GetMemo_ExternalHierarchical` <sub>AC27–30</sub> – @brief Retrieves all additional information of the sub-elements of an external hierarchical element.
 - ✅ `ACAPI_Element_GetMoreQuantities` – Returns information on the quantities parameters of multiple elements of the same type.
-- ✅ `ACAPI_Element_GetOpeningTransformation` – Returns the position and the normal vector of the given opening. <sub>(was `APIAny_GetOpeningTransformationID`)</sub>
+- ✅ `ACAPI_Element_GetOpeningTransformation` – Returns the position and the normal vector of the given opening. <sub>(was `APIAny_GetOpeningTransformationID`)</sub> — [#3217](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3217 "Refine API schemas following Tapir 2.0.2: openings, markers and GDL")
 - ✅ `ACAPI_Element_GetPropertyDefinitions` – Retrieves all of the property definitions that are available for an element.
 - ✅ `ACAPI_Element_GetPropertyDefinitionsOfDefaultElem` – Retrieves all of the property definitions that are available for an element default.
 - ✅ `ACAPI_Element_GetPropertyObjects` – Returns property objects of the element.
