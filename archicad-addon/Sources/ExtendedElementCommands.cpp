@@ -31808,6 +31808,25 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                 }
             }
             if (!notApplied.IsEmpty ()) {
+                // A railing placed on the edge of a slab, roof, wall or stair follows that edge: its
+                // nodes are associated with it (isStatic false), and Archicad puts the railing back on
+                // the edge, so its bottomOffset, floor and node positions do not change (#3248). The
+                // API gives no link to the host, so the nodes are the only sign of it.
+                API_ElementMemo nodeMemo = {};
+                const GS::OnExit nodeMemoGuard ([&nodeMemo] () { ACAPI_DisposeElemMemoHdls (&nodeMemo); });
+                if (ACAPI_Element_GetMemo (changed.header.guid, &nodeMemo, APIMemoMask_RailingNode) == NoError && nodeMemo.railingNodes != nullptr) {
+                    const GSSize nNodes = BMGetPtrSize (reinterpret_cast<GSPtr> (nodeMemo.railingNodes)) / sizeof (API_RailingNodeType);
+                    UInt32 nAssociated = 0;
+                    for (GSSize i = 0; i < nNodes; ++i) {
+                        if (!nodeMemo.railingNodes[i].isStatic) {
+                            ++nAssociated;
+                        }
+                    }
+                    if (nAssociated > 0) {
+                        notApplied += GS::UniString::Printf (" %u of the %u nodes of the railing are associated with the element it was placed on (isStatic false): the railing follows the edge of that element, so Archicad keeps it there. Move or change the host element instead, or use a railing that is not associated with it (a copy made with MoveElements with copy true has static nodes).",
+                            static_cast<unsigned> (nAssociated), static_cast<unsigned> (nNodes));
+                    }
+                }
                 results[check.resultIndex] = CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every value; the railing was changed as follows:") + notApplied);
             }
         }

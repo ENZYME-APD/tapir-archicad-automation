@@ -14066,6 +14066,10 @@ GS::Optional<GS::UniString> DeleteElementsCommand::GetRawResponseSchema () const
             "executionResults": {
                 "$ref": "#/DeletionExecutionResults",
                 "description": "One result for each input element, in the order of the input. On a dry run an element that passes every check made before deleting (it exists, its layer is not locked, it is editable) gets wouldDelete; Archicad can still refuse an element that passes them."
+            },
+            "deletedDependentElements": {
+                "$ref": "#/Elements",
+                "description": "The elements that were not in the input but Archicad deleted together with the input elements, because they belong to one of them: the railings associated with the edge of a deleted slab, roof, wall or stair (their nodes read isStatic false in GetDetailsOfElements), the doors, windows and openings of a deleted wall or slab, and the skylights of a deleted roof. Only these element types are looked for. Given only when Archicad deleted such an element, so never on a dry run, which deletes nothing."
             }
         },
         "additionalProperties": false,
@@ -14144,6 +14148,33 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
         }
     }
 
+    // Archicad deletes some elements together with the element they belong to: the railings
+    // placed on the edge of a slab, roof, wall or stair (their nodes have isStatic false), the
+    // doors, windows and openings of a wall or slab, the skylights of a roof (#3248). The API
+    // gives no link from a host to them, so the elements of these types in each database the
+    // call deletes in are listed before the deletion, and those of them that are gone after it
+    // and were not asked for are reported as deletedDependentElements.
+    GS::HashSet<API_Guid> requestedGuids;
+    for (const API_Guid& elemGuid : elemGuids) {
+        requestedGuids.Add (elemGuid);
+    }
+    const auto listDependentCandidates = [&] () {
+        GS::Array<API_Guid> candidates;
+        for (const API_ElemTypeID typeId : { API_RailingID, API_DoorID, API_WindowID, API_SkylightID, API_OpeningID }) {
+            GS::Array<API_Guid> guidsOfType;
+            if (ACAPI_Element_GetElemList (typeId, &guidsOfType) != NoError) {
+                continue;
+            }
+            for (const API_Guid& guid : guidsOfType) {
+                if (!requestedGuids.Contains (guid)) {
+                    candidates.Push (guid);
+                }
+            }
+        }
+        return candidates;
+    };
+    GS::Array<API_Guid> deletedDependentGuids;
+
     GSErrCode deleteErr = NoError;
     if (!zoneGuids.IsEmpty () || !databaseIdsOfOtherGuids.IsEmpty ()) {
         CallUndoableCommandUnlessDryRun (dryRun, "DeleteElementsCommand", [&]() {
@@ -14154,9 +14185,16 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
             for (const API_Guid& databaseId : databaseIdsOfOtherGuids) {
                 const GS::Array<API_Guid>& otherGuids = otherGuidsByDatabaseId[databaseId];
                 changeToContainingDatabase (otherGuids.GetFirst ());
+                const GS::Array<API_Guid> candidates = listDependentCandidates ();
                 const GSErrCode otherErr = ACAPI_Element_Delete (otherGuids);
                 if (deleteErr == NoError) {
                     deleteErr = otherErr;
+                }
+                for (const API_Guid& candidate : candidates) {
+                    API_Elem_Head candidateHead = {};
+                    if (!LoadElementHeaderByGuid (candidate, candidateHead)) {
+                        deletedDependentGuids.Push (candidate);
+                    }
                 }
             }
 
@@ -14204,6 +14242,13 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
             executionResults (CreateDryRunExecutionResult ("wouldDelete"));
         } else {
             executionResults (CreateFailedExecutionResult (deleteErr != NoError ? deleteErr : APIERR_GENERAL, "Failed to delete the element."));
+        }
+    }
+
+    if (!dryRun && !deletedDependentGuids.IsEmpty ()) {
+        const auto& deletedDependentElements = response.AddList<GS::ObjectState> ("deletedDependentElements");
+        for (const API_Guid& guid : deletedDependentGuids) {
+            deletedDependentElements (CreateElementIdObjectState (guid));
         }
     }
 
