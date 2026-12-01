@@ -27,7 +27,7 @@ It deletes the element at the end of its type. Each write is classified as
 | no effect | the command answered success and the value did not change |
 | refused | the command answered with an error item and the value did not change |
 | conditional | not applied on its own, applied with the setting `CONDITIONS` names (e.g. `beamShape VerticallyCurved` for a beam's `verticalCurveHeight`) |
-| skipped | no different value to send (a Guid), read only, or not in the element's active union member |
+| skipped | no different value to send (a Guid), read only, not in the element's active union member, or a key of `GetDetailsOfElements` that the type's command does not take (Archicad refuses it with 4002 before the command runs) |
 | crashed | Archicad stopped answering during this write (found by `--resume`) |
 
 A typed write that was not applied (no effect or clamped) while the command reported neither an error nor
@@ -77,5 +77,5 @@ not measured, rather than counted as failures. Add a probe to `TYPED_PROBES` (an
 `CONDITIONS`) to measure one.
 
 The script uses only the standard library and `aclib`. Its classification and summary are tested without
-Archicad by [`../test_field_round_trip_audit.py`](../test_field_round_trip_audit.py)
-(`python archicad-addon/Test/test_field_round_trip_audit.py`).
+Archicad by [`tools/tests/test_field_round_trip_audit.py`](../../../tools/tests/test_field_round_trip_audit.py)
+(`python -m unittest tools/tests/test_field_round_trip_audit.py`), which the add-on build check runs with the rest of `tools/tests/`.

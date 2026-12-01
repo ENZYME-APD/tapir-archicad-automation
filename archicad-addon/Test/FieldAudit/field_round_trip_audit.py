@@ -45,7 +45,7 @@ for the field commands), from any folder:
 --port picks the Archicad (aclib's option). Every element it creates is deleted at the end of its type.
 
 Standard library and aclib only. The pure functions (values, classification, summary) are tested
-without Archicad by archicad-addon/Test/test_field_round_trip_audit.py.
+without Archicad by tools/tests/test_field_round_trip_audit.py.
 """
 
 import argparse
@@ -79,11 +79,27 @@ def _square (x, y, size):
     return [{'x': x, 'y': y}, {'x': x + size, 'y': y}, {'x': x + size, 'y': y + size}, {'x': x, 'y': y + size}]
 
 
-def _libraryPart (run, typeId):
-    parts = (run ('GetAvailableLibraryParts', {'filterByTypeId': typeId}) or {}).get ('libraryParts') or []
-    if not parts:
-        raise AuditError ('no {} library part is loaded'.format (typeId))
-    return parts[0]['documentName']
+# How many of the loaded library parts of a type are tried before the type is skipped.
+PLACE_ATTEMPTS = 20
+
+# The first object parts listed are accessories and macros that cannot be placed, so for objects the audit makes
+# a small part of its own from the first one, as the checks do (objects_and_lamps_create_modify.json). A lamp
+# made that way is listed as an Object and CreateLamps does not find it, so lamps use a loaded part instead.
+OWN_PARTS = {
+    'Object': {'name': 'Tapir Field Audit Object', 'a': 1.0, 'b': 0.5,
+               'script2D': 'RECT2 0, 0, A, B', 'script3D': 'BLOCK A, B, 0.5'},
+}
+
+
+def _own_part (run, typeId, parts):
+    """The name of the audit's own part of the type, made (or remade) from the type's first part; None for a type
+    without one."""
+    spec = OWN_PARTS.get (typeId)
+    if not spec or not parts:
+        return None
+    run ('CreateLibraryParts', {'overwriteExisting': True, 'libraryParts': [dict (
+        spec, parentId=parts[0]['guid'], type=typeId, path='TapirFieldAudit/{}.gsm'.format (spec['name']))]})
+    return spec['name']
 
 
 def _wall (run, x, y):
@@ -108,9 +124,19 @@ def _simple (command, itemsKey, item):
 
 
 def _libraryPlaced (command, itemsKey, typeId, z):
+    """Places the audit's own part of the type, or else the first loaded library part of the type that Archicad
+    places. The first parts listed can be base parts, macros or parts of other add-ons (Rhino's lights) that
+    answer "Failed to create new Lamp"."""
     def create (run, x, y):
-        element = _created (run (command, {itemsKey: [{'libraryPartName': _libraryPart (run, typeId), 'coordinates': {'x': x, 'y': y, 'z': z}}]}))
-        return element, [element]
+        parts = (run ('GetAvailableLibraryParts', {'filterByTypeId': typeId}) or {}).get ('libraryParts') or []
+        own = _own_part (run, typeId, parts)
+        names = ([own] if own else []) + [p['documentName'] for p in parts if not p['documentName'].endswith ('_m')][:PLACE_ATTEMPTS]
+        for name in names:
+            response = run (command, {itemsKey: [{'libraryPartName': name, 'coordinates': {'x': x, 'y': y, 'z': z}}]})
+            elements = (response or {}).get ('elements') or []
+            if elements and 'elementId' in elements[0]:
+                return elements[0]['elementId'], [elements[0]['elementId']]
+        raise AuditError ('none of the first {} {} library parts could be placed'.format (len (names), typeId))
     return create
 
 
@@ -221,6 +247,12 @@ def same_value (a, b):
     return a == b
 
 
+def different_real (value):
+    """A nearby different number. Large values shrink rather than grow, so that one at its maximum stays in range:
+    a column's slantAngle is pi/2 (upright), and pi/2 + 0.1 is clamped back."""
+    return value + 0.1 if abs (value) < 1.0 else value * 0.95
+
+
 def different_value (kind, value, size=None):
     """A value of the field's kind (see GetElementFieldDefinitions) that differs from value, or None when the
     script has none to send. Small steps, so that the value stays in range where it can."""
@@ -229,7 +261,7 @@ def different_value (kind, value, size=None):
     if kind == 'Bool':
         return not value
     if kind == 'Real':
-        return value + 0.1 if abs (value) < 10.0 else value * 1.05
+        return different_real (value)
     if kind in ('SignedInt', 'UnsignedInt', 'AttributeIndex'):
         return value - 1 if kind == 'UnsignedInt' and value >= 255 else value + 1
     if kind in ('CString', 'UString', 'UniStringPointer'):
@@ -257,7 +289,7 @@ def different_key_value (value):
     if isinstance (value, int):
         return value + 1
     if isinstance (value, float):
-        return value + 0.1 if abs (value) < 10.0 else value * 1.05
+        return different_real (value)
     return None
 
 
@@ -283,6 +315,14 @@ def result_item (response, itemsKey='executionResults'):
 
 def failed_of (item):
     return item.get ('success') is False or 'error' in item
+
+
+def not_accepted (item):
+    """Whether Archicad refused the request because its input schema has no such key (error 4002 on
+    additionalProperties), before the command ran."""
+    error = item.get ('error')
+    return (isinstance (error, dict) and error.get ('code') == 4002
+            and 'additionalProperties' in str (error.get ('message', '')))
 
 
 def message_of (item):
@@ -524,6 +564,10 @@ class Auditor:
             before = beforeFields.get (path)
             readBack = afterFields.get (path)
         outcome = classify (before, value, readBack, failed)
+        if not extra and not_accepted (item):
+            # GetDetailsOfElements returns keys that the type's command does not take (e.g. a wall's
+            # offsetFromOutside): that measures nothing about the field, so it is not counted as refused.
+            outcome = 'skipped'
         result = {'result': outcome, 'before': before, 'sent': value, 'readBack': readBack,
                   'reported': failed or bool (item.get ('warnings')),
                   'fieldsChanged': sorted (p for p in afterFields if p in beforeFields and not same_value (afterFields[p], beforeFields[p]))}
@@ -574,7 +618,8 @@ def summarize (records, coverage):
         counts = {
             'fields': len (paths), 'applicable': len (applicable), 'keyed': len (keyed),
             'typedApplied': len (typedApplied), 'genericApplied': len (genericApplied),
-            'claimed': len (claimed), 'claimedNotProbed': len ([p for p in claimed if p not in entry['typed']]),
+            'claimed': len (claimed),
+            'claimedNotProbed': len ([p for p in claimed if entry['typed'].get (p, {}).get ('result', 'skipped') == 'skipped']),
             'generic': collections.Counter (r['result'] for r in entry['generic'].values ()),
             'typed': collections.Counter (r['result'] for r in {id (r): r for r in entry['typed'].values ()}.values ()),
         }
@@ -609,7 +654,7 @@ def markdown (summary, archicad, generatedAt):
             t.get ('genericApplied', 0), t.get ('applicable', 0), percent (t.get ('genericApplied', 0), t.get ('applicable', 0))),
         '',
         'The denominator is the page\'s: every field of the type but the read-only and not-needed ones. '
-        '{} of the {} fields the page marks "key, written" had no typed key this script could match, so they are not measured.'.format (
+        '{} of the {} fields the page marks "key, written" had no typed key this script could match, or one their command does not take, so they are not measured.'.format (
             t.get ('claimedNotProbed', 0), t.get ('claimed', 0)),
         '',
         '| Element type | Measured (key) | Page (key) | SetElementFields | Claimed, not applied | Silent |',

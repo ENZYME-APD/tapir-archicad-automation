@@ -1,10 +1,10 @@
-"""Tests the field round trip audit (FieldAudit/field_round_trip_audit.py) without Archicad.
+"""Tests the field round trip audit (archicad-addon/Test/FieldAudit/field_round_trip_audit.py) without Archicad.
 
 The values, the classification and the summary are tested directly; the audit of one element type runs
 against a small fake of the commands it sends, with a column whose isFlipped Archicad never applies
 (#3054), whose slantAngle applies only on a slanted column, and whose height applies.
 
-    python archicad-addon/Test/test_field_round_trip_audit.py
+    python -m unittest tools/tests/test_field_round_trip_audit.py
 """
 
 import importlib.util
@@ -13,7 +13,8 @@ import os
 import tempfile
 import unittest
 
-_path = os.path.join (os.path.dirname (os.path.abspath (__file__)), 'FieldAudit', 'field_round_trip_audit.py')
+_path = os.path.join (os.path.dirname (os.path.abspath (__file__)), '..', '..', 'archicad-addon', 'Test', 'FieldAudit',
+                      'field_round_trip_audit.py')
 _spec = importlib.util.spec_from_file_location ('field_round_trip_audit', _path)
 audit = importlib.util.module_from_spec (_spec)
 _spec.loader.exec_module (audit)
@@ -98,6 +99,9 @@ class ValueTest (unittest.TestCase):
             new = audit.different_value (kind, value, 4)
             self.assertIsNotNone (new, kind)
             self.assertFalse (audit.same_value (new, value), (kind, value, new))
+        # A value at its maximum moves down, so it stays in range: a column's upright slantAngle is pi/2.
+        self.assertLess (audit.different_value ('Real', math.pi / 2), math.pi / 2)
+        self.assertLess (audit.different_key_value (math.pi / 2), math.pi / 2)
         # A fixed C string keeps room for the closing zero.
         self.assertEqual (len (audit.different_value ('CString', 'ABC', 4)), 3)
         self.assertIsNone (audit.different_value ('Guid', '0000'))
@@ -108,6 +112,14 @@ class ValueTest (unittest.TestCase):
         self.assertEqual (audit.classify (1.0, 2.0, 1.0, True), 'refused')
         self.assertEqual (audit.classify (1.0, 2.0, 1.5, False), 'clamped')
         self.assertEqual (audit.classify (1.0, 2.0, 1.5, True), 'clamped')
+
+    def test_not_accepted (self):
+        refused = "Invalid command parameters (... Validation failed on schema rule 'additionalProperties' ...)"
+        self.assertTrue (audit.not_accepted ({'success': False, 'error': {'code': 4002, 'message': refused}}))
+        # Out of range is a real refusal of the value, not a key the command lacks.
+        self.assertFalse (audit.not_accepted ({'success': False, 'error': {'code': 4002, 'message': "... rule 'maximum' ..."}}))
+        self.assertFalse (audit.not_accepted ({'success': False, 'error': {'code': -2130313112, 'message': 'additionalProperties'}}))
+        self.assertFalse (audit.not_accepted ({'success': True}))
 
 
 class AuditTest (unittest.TestCase):
