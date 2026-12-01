@@ -4298,7 +4298,7 @@
             },
             "measuredOnProfileAttribute": {
                 "type": "boolean",
-                "description": "True when Archicad returned no profile of this beam or column segment, so width, height and profileModifiers were measured on the profile attribute itself, as GetProfiles measures them: they leave out the segment's own size and stretch (its nominal size is in GetDetailsOfElements). Absent otherwise."
+                "description": "True when Archicad returned no profile of this beam or column segment, or one without its profile attribute and modifiers, so width, height and profileModifiers were measured on the profile attribute itself, as GetProfiles measures them: they leave out the segment's own size and stretch (its nominal size is in GetDetailsOfElements). Absent otherwise."
             }
         },
         "additionalProperties": false,

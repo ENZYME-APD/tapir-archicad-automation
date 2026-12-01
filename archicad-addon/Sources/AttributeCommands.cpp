@@ -14808,9 +14808,13 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
                 const GSSize segmentIndex = static_cast<GSSize> (segmentProfile.segmentIndex);
                 API_AttributeIndex profileAttr = APIInvalidAttributeIndex;
                 if (segmentIndex < nSegments) {
-                    profileAttr = isBeam
-                        ? memo.beamSegments[segmentIndex].assemblySegmentData.profileAttr
-                        : memo.columnSegments[segmentIndex].assemblySegmentData.profileAttr;
+                    const API_AssemblySegmentData& segmentData = isBeam ? memo.beamSegments[segmentIndex].assemblySegmentData : memo.columnSegments[segmentIndex].assemblySegmentData;
+                    // Only Profile segments get an item; Archicad may also return the cross section
+                    // of a basic segment here (#3085).
+                    if (segmentData.modelElemStructureType != API_ProfileStructure) {
+                        continue;
+                    }
+                    profileAttr = segmentData.profileAttr;
                 }
                 profiles.Push (GetElementProfileValue (segmentProfile.stretchedProfile, segmentProfile.customOrigProfile, profileAttr, static_cast<Int32> (segmentProfile.segmentIndex)));
             }
@@ -14835,30 +14839,41 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
                 }
             }
             // The segment profiles are optional in the memo, and Archicad 29 returns none for some
-            // custom-profile beams, also without the element's own profile memos (#3085). Every Profile
-            // segment still without an item is measured on its profile attribute, so it is not left out.
+            // custom-profile beams, also without the element's own profile memos (#3085), or one without
+            // the profile attribute and its modifiers. Every Profile segment still without an item, or
+            // whose item has neither a profileId nor a modifier, is measured on its profile attribute
+            // instead, so it is not left out; an item with a profileId or a modifier is kept as it is.
             for (GSSize i = 0; i < nSegments; ++i) {
                 const API_AssemblySegmentData& segmentData = isBeam ? memo.beamSegments[i].assemblySegmentData : memo.columnSegments[i].assemblySegmentData;
                 if (segmentData.modelElemStructureType != API_ProfileStructure || !IsPositiveAttributeIndex (segmentData.profileAttr)) {
                     continue;
                 }
-                bool hasItem = false;
-                for (const GS::ObjectState& profile : profiles) {
+                UIndex itemIndex = MaxUIndex;
+                for (UIndex p = 0; p < profiles.GetSize (); ++p) {
                     Int32 itemSegment = -1;
-                    if (profile.Get ("segmentIndex", itemSegment) && itemSegment == static_cast<Int32> (i)) {
-                        hasItem = true;
+                    if (profiles[p].Get ("segmentIndex", itemSegment) && itemSegment == static_cast<Int32> (i)) {
+                        itemIndex = p;
                         break;
                     }
                 }
-                if (hasItem) {
-                    continue;
+                if (itemIndex != MaxUIndex) {
+                    GS::Array<GS::ObjectState> itemModifiers;
+                    profiles[itemIndex].Get ("profileModifiers", itemModifiers);
+                    if (profiles[itemIndex].Contains ("profileId") || !itemModifiers.IsEmpty ()) {
+                        continue;
+                    }
                 }
                 API_AttributeDefExt attributeDefs = {};
                 if (ACAPI_Attribute_GetDefExt (API_ProfileID, segmentData.profileAttr, &attributeDefs) != NoError) {
                     continue;
                 }
                 if (attributeDefs.profile_vectorImageItems != nullptr) {
-                    profiles.Push (GetElementProfileValue (nullptr, attributeDefs.profile_vectorImageItems, segmentData.profileAttr, static_cast<Int32> (i), true));
+                    GS::ObjectState attributeItem = GetElementProfileValue (nullptr, attributeDefs.profile_vectorImageItems, segmentData.profileAttr, static_cast<Int32> (i), true);
+                    if (itemIndex != MaxUIndex) {
+                        profiles[itemIndex] = attributeItem;
+                    } else {
+                        profiles.Push (attributeItem);
+                    }
                 }
                 ACAPI_DisposeAttrDefsHdlsExt (&attributeDefs);
             }
