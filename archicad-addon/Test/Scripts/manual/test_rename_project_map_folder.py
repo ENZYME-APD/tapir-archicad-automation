@@ -65,8 +65,15 @@ for clone in clones:
 if not clones:
     print('  (no clone folder of it in the View Map, that part is skipped)')
 
-r = run('RenameNavigatorItem', {'navigatorItemId': {'guid': guid}, 'newId': 'TAPIR-ID'})
-check('new ID answers success', True, r.get('success'))
+# Archicad does not show the ID of a folder in the Navigator, but keeps it: it is read back from
+# a fresh tree and its clone folders carry it too. Two values in a row, so a value left over from
+# an earlier run cannot pass for a change.
+for newId in ('TAPIR-ID-1', 'TAPIR-ID-2'):
+    r = run('RenameNavigatorItem', {'navigatorItemId': {'guid': guid}, 'newId': newId})
+    check(f'new ID {newId} answers success', True, r.get('success'))
+    check(f'fresh read of the Project Map shows the ID {newId}', newId, (find('ProjectMap', guid) or {}).get('uiId'))
+    for clone in [n for n, _ in walk(tree('PublicViewMap')) if (n.get('sourceNavigatorItemId') or {}).get('guid') == guid]:
+        check(f'a clone folder carries the ID {newId}', newId, clone.get('uiId'))
 
 r = run('RenameNavigatorItem', {'navigatorItemId': {'guid': guid}, 'newName': oldName})
 check('old name back', oldName, (find('ProjectMap', guid) or {}).get('name'))
