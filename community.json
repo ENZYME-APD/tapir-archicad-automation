@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-11-30T13:33:39Z",
+ "generatedAt": "2026-12-01T20:58:14Z",
  "months": [
   {
    "month": "2022-07",
@@ -417,17 +417,25 @@
    "pullRequestsMerged": 380,
    "discordMembers": 609,
    "discordMessages": 834
+  },
+  {
+   "month": "2026-11",
+   "commits": 339,
+   "issuesOpened": 529,
+   "pullRequestsMerged": 1071,
+   "discordMembers": 712,
+   "discordMessages": 1385
   }
  ],
  "totals": {
-  "commits": 1547,
-  "discordMessages": 12691,
-  "discordMembers": 711,
+  "commits": 1555,
+  "discordMessages": 12736,
+  "discordMembers": 715,
   "discordMembersChange": {
-   "diff": 71,
-   "days": 24
+   "diff": 75,
+   "days": 25
   },
-  "participants": 562
+  "participants": 570
  },
  "topContributors": [
   {
@@ -441,14 +449,14 @@
    "name": "archispatialist",
    "login": "archispatialist",
    "commits": 156,
-   "reports": 214,
+   "reports": 212,
    "tests": 0
   },
   {
    "name": "parikshit99",
    "login": "parikshit99",
-   "commits": 121,
-   "reports": 192,
+   "commits": 126,
+   "reports": 194,
    "tests": 0
   },
   {
@@ -456,7 +464,7 @@
    "login": "weltmaister",
    "commits": 56,
    "reports": 23,
-   "tests": 159
+   "tests": 165
   },
   {
    "name": "MathiasJon",
@@ -543,17 +551,17 @@
    "tests": 0
   },
   {
+   "name": "ooki-atsufumi",
+   "login": "ooki-atsufumi",
+   "commits": 24,
+   "reports": 2,
+   "tests": 0
+  },
+  {
    "name": "Lucas Becker",
    "login": "runxel",
    "commits": 20,
    "reports": 6,
-   "tests": 0
-  },
-  {
-   "name": "ooki-atsufumi",
-   "login": "ooki-atsufumi",
-   "commits": 24,
-   "reports": 1,
    "tests": 0
   },
   {
@@ -598,6 +606,13 @@
    "tests": 0
   },
   {
+   "name": "ferencz-tamas",
+   "login": "ferencz-tamas",
+   "commits": 1,
+   "reports": 11,
+   "tests": 0
+  },
+  {
    "name": "Gigiasso",
    "login": "Gigiasso",
    "commits": 10,
@@ -608,13 +623,6 @@
    "name": "Sven Neumann",
    "commits": 10,
    "reports": 0,
-   "tests": 0
-  },
-  {
-   "name": "ferencz-tamas",
-   "login": "ferencz-tamas",
-   "commits": 0,
-   "reports": 10,
    "tests": 0
   },
   {
@@ -652,6 +660,13 @@
    "tests": 0
   },
   {
+   "name": "radry",
+   "login": "radry",
+   "commits": 6,
+   "reports": 1,
+   "tests": 0
+  },
+  {
    "name": "cichym",
    "login": "cichym",
    "commits": 0,
@@ -680,6 +695,13 @@
    "tests": 0
   },
   {
+   "name": "fabfer1965",
+   "login": "fabfer1965",
+   "commits": 1,
+   "reports": 4,
+   "tests": 0
+  },
+  {
    "name": "Hcf-Archi",
    "login": "Hcf-Archi",
    "commits": 0,
@@ -690,20 +712,6 @@
    "name": "Review",
    "commits": 4,
    "reports": 0,
-   "tests": 0
-  },
-  {
-   "name": "Constantin Koblmiller",
-   "login": "consier",
-   "commits": 3,
-   "reports": 1,
-   "tests": 0
-  },
-  {
-   "name": "ChrisCatd",
-   "login": "chriscatd",
-   "commits": 2,
-   "reports": 2,
    "tests": 0
   }
  ],
@@ -807,6 +815,10 @@
   {
    "date": "2026-11-30",
    "members": 711
+  },
+  {
+   "date": "2026-12-01",
+   "members": 715
   }
  ]
 }

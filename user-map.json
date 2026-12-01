@@ -1,9 +1,9 @@
 {
  "version": 1,
- "generatedAt": "2026-11-30T13:50:31Z",
+ "generatedAt": "2026-12-01T21:14:55Z",
  "totals": {
-  "people": 54,
-  "places": 50,
+  "people": 55,
+  "places": 51,
   "countries": 32
  },
  "places": [
@@ -135,6 +135,15 @@
    "countryCode": "HU",
    "lat": 47.18,
    "lon": 19.51,
+   "people": 1,
+   "countryOnly": true
+  },
+  {
+   "name": "Japan",
+   "country": "Japan",
+   "countryCode": "JP",
+   "lat": 36.57,
+   "lon": 139.24,
    "people": 1,
    "countryOnly": true
   },
@@ -469,6 +478,11 @@
    "people": 2
   },
   {
+   "name": "Japan",
+   "code": "JP",
+   "people": 2
+  },
+  {
    "name": "New Zealand",
    "code": "NZ",
    "people": 2
@@ -506,11 +520,6 @@
   {
    "name": "Indonesia",
    "code": "ID",
-   "people": 1
-  },
-  {
-   "name": "Japan",
-   "code": "JP",
    "people": 1
   },
   {
@@ -747,6 +756,14 @@
    "lat": -6.18,
    "lon": 106.83,
    "kind": "settlement"
+  },
+  "japan": {
+   "name": "Japan",
+   "country": "Japan",
+   "countryCode": "JP",
+   "lat": 36.57,
+   "lon": 139.24,
+   "kind": "country"
   },
   "kyiv, ukraine": {
    "name": "Kyiv",
