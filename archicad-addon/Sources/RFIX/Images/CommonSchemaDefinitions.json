@@ -13141,6 +13141,174 @@
             "navigatorItemId"
         ]
     },
+    "Document3DCutSettings": {
+        "type": "object",
+        "description": "The 3D cut of the 3D Document (API_3DCutPlanesInfo). The cut planes themselves are not included.",
+        "properties": {
+            "isCutPlanes": {
+                "type": "boolean"
+            },
+            "useCustom": {
+                "type": "boolean"
+            },
+            "customPen": {
+                "type": "integer"
+            },
+            "customMater": {
+                "$ref": "#/AttributeIdArrayItem",
+                "description": "The surface of the cut. Missing when there is none."
+            }
+        },
+        "additionalProperties": false
+    },
+    "Document3DWindowSettings": {
+        "type": "object",
+        "description": "API_3DWindowInfo of the 3D Document.",
+        "properties": {
+            "setWindowSize": {
+                "type": "boolean"
+            },
+            "hSize": {
+                "type": "integer"
+            },
+            "vSize": {
+                "type": "integer"
+            },
+            "setZoom": {
+                "type": "boolean"
+            },
+            "zoomScaleX": {
+                "type": "number"
+            },
+            "zoomScaleY": {
+                "type": "number"
+            },
+            "zoomDispX": {
+                "type": "number"
+            },
+            "zoomDispY": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false
+    },
+    "Document3DDrawRectangle": {
+        "type": "object",
+        "properties": {
+            "left": {
+                "type": "number"
+            },
+            "top": {
+                "type": "number"
+            },
+            "right": {
+                "type": "number"
+            },
+            "bottom": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false,
+        "description": "The drawing rectangle of a 3D Document."
+    },
+    "Document3DAttributeSettings": {
+        "type": "object",
+        "description": "The uniform attributes of cut and uncut surfaces (API_UniformAttributeOptions). Pens and uniformLineType are indices; the enums fillCutSurfacesWith, uncutSurfaceFillType, hiddenEdgeVisibility and onCutPlaneVisibility are their integer values.",
+        "properties": {
+            "shouldUseUniformCutAttributes": {
+                "type": "boolean"
+            },
+            "uniformLineType": {
+                "type": "integer"
+            },
+            "uniformFillPen": {
+                "type": "integer"
+            },
+            "uniformFillBkgPen": {
+                "type": "integer"
+            },
+            "shouldUseUncutSurfaceFill": {
+                "type": "boolean"
+            },
+            "fillCutSurfacesWith": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "uncutSurfaceFillType": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "uncutSurfaceBkgPen": {
+                "type": "integer"
+            },
+            "shouldUseElemPen": {
+                "type": "boolean"
+            },
+            "elemPen": {
+                "type": "integer"
+            },
+            "shadFillPen": {
+                "type": "integer"
+            },
+            "shadFill": {
+                "$ref": "#/AttributeIdArrayItem",
+                "description": "A fill. Missing when there is none."
+            },
+            "shadFillBkgPen": {
+                "type": "integer"
+            },
+            "shadContPen": {
+                "type": "integer"
+            },
+            "hiddenEdgeVisibility": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "hiddenEdgeLineType": {
+                "$ref": "#/AttributeIdArrayItem",
+                "description": "A line type. Missing when there is none."
+            },
+            "hiddenEdgeLinePen": {
+                "type": "integer"
+            },
+            "onCutPlaneVisibility": {
+                "type": "integer",
+                "minimum": 0
+            }
+        },
+        "additionalProperties": false
+    },
+    "Document3DSkeletonOptions": {
+        "type": "object",
+        "description": "API_SkeletonOptions of a 3D Document made from the floor plan. viewSrc is the integer value of API_ViewSourceID.",
+        "properties": {
+            "viewSrc": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "floorIdx": {
+                "type": "integer"
+            },
+            "cutHeight": {
+                "type": "number"
+            },
+            "floorOffset": {
+                "type": "integer"
+            },
+            "cutOffset": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false
+    },
+    "Document3DSource": {
+        "type": "string",
+        "enum": [
+            "DDD",
+            "FloorPlan"
+        ],
+        "description": "Whether the 3D Document comes from the 3D window or from the floor plan."
+    },
     "Document3DSettings": {
         "type": "object",
         "description": "The settings of a 3D Document on Archicad 26 and later, using API_DocumentFrom3DType field names.",
@@ -13149,24 +13317,7 @@
                 "$ref": "#/Document3DFilterAndCutSettings"
             },
             "cutSetting": {
-                "type": "object",
-                "description": "The 3D cut of the 3D Document (API_3DCutPlanesInfo). The cut planes themselves are not included.",
-                "properties": {
-                    "isCutPlanes": {
-                        "type": "boolean"
-                    },
-                    "useCustom": {
-                        "type": "boolean"
-                    },
-                    "customPen": {
-                        "type": "integer"
-                    },
-                    "customMater": {
-                        "$ref": "#/AttributeIdArrayItem",
-                        "description": "The surface of the cut. Missing when there is none."
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/Document3DCutSettings"
             },
             "cutaway3D": {
                 "type": "boolean"
@@ -13178,35 +13329,7 @@
                 "$ref": "#/Coordinate2D"
             },
             "window3DInfo": {
-                "type": "object",
-                "description": "API_3DWindowInfo of the 3D Document.",
-                "properties": {
-                    "setWindowSize": {
-                        "type": "boolean"
-                    },
-                    "hSize": {
-                        "type": "integer"
-                    },
-                    "vSize": {
-                        "type": "integer"
-                    },
-                    "setZoom": {
-                        "type": "boolean"
-                    },
-                    "zoomScaleX": {
-                        "type": "number"
-                    },
-                    "zoomScaleY": {
-                        "type": "number"
-                    },
-                    "zoomDispX": {
-                        "type": "number"
-                    },
-                    "zoomDispY": {
-                        "type": "number"
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/Document3DWindowSettings"
             },
             "hiddenLineType": {
                 "$ref": "#/AttributeIdArrayItem",
@@ -13219,147 +13342,28 @@
                 "type": "integer"
             },
             "drawRect": {
-                "type": "object",
-                "properties": {
-                    "left": {
-                        "type": "number"
-                    },
-                    "top": {
-                        "type": "number"
-                    },
-                    "right": {
-                        "type": "number"
-                    },
-                    "bottom": {
-                        "type": "number"
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/Document3DDrawRectangle"
             },
             "attributeOptions": {
-                "type": "object",
-                "description": "The uniform attributes of cut and uncut surfaces (API_UniformAttributeOptions). Pens and uniformLineType are indices; the enums fillCutSurfacesWith, uncutSurfaceFillType, hiddenEdgeVisibility and onCutPlaneVisibility are their integer values.",
-                "properties": {
-                    "shouldUseUniformCutAttributes": {
-                        "type": "boolean"
-                    },
-                    "uniformLineType": {
-                        "type": "integer"
-                    },
-                    "uniformFillPen": {
-                        "type": "integer"
-                    },
-                    "uniformFillBkgPen": {
-                        "type": "integer"
-                    },
-                    "shouldUseUncutSurfaceFill": {
-                        "type": "boolean"
-                    },
-                    "fillCutSurfacesWith": {
-                        "type": "integer",
-                        "minimum": 0
-                    },
-                    "uncutSurfaceFillType": {
-                        "type": "integer",
-                        "minimum": 0
-                    },
-                    "uncutSurfaceBkgPen": {
-                        "type": "integer"
-                    },
-                    "shouldUseElemPen": {
-                        "type": "boolean"
-                    },
-                    "elemPen": {
-                        "type": "integer"
-                    },
-                    "shadFillPen": {
-                        "type": "integer"
-                    },
-                    "shadFill": {
-                        "$ref": "#/AttributeIdArrayItem",
-                        "description": "A fill. Missing when there is none."
-                    },
-                    "shadFillBkgPen": {
-                        "type": "integer"
-                    },
-                    "shadContPen": {
-                        "type": "integer"
-                    },
-                    "hiddenEdgeVisibility": {
-                        "type": "integer",
-                        "minimum": 0
-                    },
-                    "hiddenEdgeLineType": {
-                        "$ref": "#/AttributeIdArrayItem",
-                        "description": "A line type. Missing when there is none."
-                    },
-                    "hiddenEdgeLinePen": {
-                        "type": "integer"
-                    },
-                    "onCutPlaneVisibility": {
-                        "type": "integer",
-                        "minimum": 0
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/Document3DAttributeSettings"
             },
             "currPlanConn": {
-                "type": "string",
-                "enum": [
-                    "Online",
-                    "Offline",
-                    "Drawing"
-                ]
+                "$ref": "#/Document3DPlanConnection"
             },
             "intPlanConn": {
-                "type": "string",
-                "enum": [
-                    "Online",
-                    "Offline",
-                    "Drawing"
-                ]
+                "$ref": "#/Document3DPlanConnection"
             },
             "materialFrom3D": {
                 "type": "boolean"
             },
             "docSrc": {
-                "type": "string",
-                "enum": [
-                    "DDD",
-                    "FloorPlan"
-                ],
-                "description": "Whether the 3D Document comes from the 3D window or from the floor plan."
+                "$ref": "#/Document3DSource"
             },
             "skeletonOptions": {
-                "type": "object",
-                "description": "API_SkeletonOptions of a 3D Document made from the floor plan. viewSrc is the integer value of API_ViewSourceID.",
-                "properties": {
-                    "viewSrc": {
-                        "type": "integer",
-                        "minimum": 0
-                    },
-                    "floorIdx": {
-                        "type": "integer"
-                    },
-                    "cutHeight": {
-                        "type": "number"
-                    },
-                    "floorOffset": {
-                        "type": "integer"
-                    },
-                    "cutOffset": {
-                        "type": "number"
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/Document3DSkeletonOptions"
             },
             "boundaryDisplay": {
-                "type": "string",
-                "enum": [
-                    "UncutContours",
-                    "NoContours",
-                    "OverrideContours"
-                ]
+                "$ref": "#/Document3DBoundaryDisplay"
             },
             "boundaryPen": {
                 "type": "integer"
@@ -13382,24 +13386,7 @@
                 "$ref": "#/Document3DWindowFilter"
             },
             "cutSetting": {
-                "type": "object",
-                "description": "The 3D cut of the 3D Document (API_3DCutPlanesInfo). The cut planes themselves are not included.",
-                "properties": {
-                    "isCutPlanes": {
-                        "type": "boolean"
-                    },
-                    "useCustom": {
-                        "type": "boolean"
-                    },
-                    "customPen": {
-                        "type": "integer"
-                    },
-                    "customMater": {
-                        "$ref": "#/AttributeIdArrayItem",
-                        "description": "The surface of the cut. Missing when there is none."
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/Document3DCutSettings"
             },
             "cutaway3D": {
                 "type": "boolean"
@@ -13411,35 +13398,7 @@
                 "$ref": "#/Coordinate2D"
             },
             "window3DInfo": {
-                "type": "object",
-                "description": "API_3DWindowInfo of the 3D Document.",
-                "properties": {
-                    "setWindowSize": {
-                        "type": "boolean"
-                    },
-                    "hSize": {
-                        "type": "integer"
-                    },
-                    "vSize": {
-                        "type": "integer"
-                    },
-                    "setZoom": {
-                        "type": "boolean"
-                    },
-                    "zoomScaleX": {
-                        "type": "number"
-                    },
-                    "zoomScaleY": {
-                        "type": "number"
-                    },
-                    "zoomDispX": {
-                        "type": "number"
-                    },
-                    "zoomDispY": {
-                        "type": "number"
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/Document3DWindowSettings"
             },
             "hiddenLineType": {
                 "$ref": "#/AttributeIdArrayItem",
@@ -13452,147 +13411,28 @@
                 "type": "integer"
             },
             "drawRect": {
-                "type": "object",
-                "properties": {
-                    "left": {
-                        "type": "number"
-                    },
-                    "top": {
-                        "type": "number"
-                    },
-                    "right": {
-                        "type": "number"
-                    },
-                    "bottom": {
-                        "type": "number"
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/Document3DDrawRectangle"
             },
             "attributeOptions": {
-                "type": "object",
-                "description": "The uniform attributes of cut and uncut surfaces (API_UniformAttributeOptions). Pens and uniformLineType are indices; the enums fillCutSurfacesWith, uncutSurfaceFillType, hiddenEdgeVisibility and onCutPlaneVisibility are their integer values.",
-                "properties": {
-                    "shouldUseUniformCutAttributes": {
-                        "type": "boolean"
-                    },
-                    "uniformLineType": {
-                        "type": "integer"
-                    },
-                    "uniformFillPen": {
-                        "type": "integer"
-                    },
-                    "uniformFillBkgPen": {
-                        "type": "integer"
-                    },
-                    "shouldUseUncutSurfaceFill": {
-                        "type": "boolean"
-                    },
-                    "fillCutSurfacesWith": {
-                        "type": "integer",
-                        "minimum": 0
-                    },
-                    "uncutSurfaceFillType": {
-                        "type": "integer",
-                        "minimum": 0
-                    },
-                    "uncutSurfaceBkgPen": {
-                        "type": "integer"
-                    },
-                    "shouldUseElemPen": {
-                        "type": "boolean"
-                    },
-                    "elemPen": {
-                        "type": "integer"
-                    },
-                    "shadFillPen": {
-                        "type": "integer"
-                    },
-                    "shadFill": {
-                        "$ref": "#/AttributeIdArrayItem",
-                        "description": "A fill. Missing when there is none."
-                    },
-                    "shadFillBkgPen": {
-                        "type": "integer"
-                    },
-                    "shadContPen": {
-                        "type": "integer"
-                    },
-                    "hiddenEdgeVisibility": {
-                        "type": "integer",
-                        "minimum": 0
-                    },
-                    "hiddenEdgeLineType": {
-                        "$ref": "#/AttributeIdArrayItem",
-                        "description": "A line type. Missing when there is none."
-                    },
-                    "hiddenEdgeLinePen": {
-                        "type": "integer"
-                    },
-                    "onCutPlaneVisibility": {
-                        "type": "integer",
-                        "minimum": 0
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/Document3DAttributeSettings"
             },
             "currPlanConn": {
-                "type": "string",
-                "enum": [
-                    "Online",
-                    "Offline",
-                    "Drawing"
-                ]
+                "$ref": "#/Document3DPlanConnection"
             },
             "intPlanConn": {
-                "type": "string",
-                "enum": [
-                    "Online",
-                    "Offline",
-                    "Drawing"
-                ]
+                "$ref": "#/Document3DPlanConnection"
             },
             "materialFrom3D": {
                 "type": "boolean"
             },
             "docSrc": {
-                "type": "string",
-                "enum": [
-                    "DDD",
-                    "FloorPlan"
-                ],
-                "description": "Whether the 3D Document comes from the 3D window or from the floor plan."
+                "$ref": "#/Document3DSource"
             },
             "skeletonOptions": {
-                "type": "object",
-                "description": "API_SkeletonOptions of a 3D Document made from the floor plan. viewSrc is the integer value of API_ViewSourceID.",
-                "properties": {
-                    "viewSrc": {
-                        "type": "integer",
-                        "minimum": 0
-                    },
-                    "floorIdx": {
-                        "type": "integer"
-                    },
-                    "cutHeight": {
-                        "type": "number"
-                    },
-                    "floorOffset": {
-                        "type": "integer"
-                    },
-                    "cutOffset": {
-                        "type": "number"
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/Document3DSkeletonOptions"
             },
             "boundaryDisplay": {
-                "type": "string",
-                "enum": [
-                    "UncutContours",
-                    "NoContours",
-                    "OverrideContours"
-                ]
+                "$ref": "#/Document3DBoundaryDisplay"
             },
             "boundaryPen": {
                 "type": "integer"
