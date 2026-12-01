@@ -1,0 +1,115 @@
+{
+  "title": "SetMarkerLibraryPartOfElements still sets the marker of a window that has one, and refuses a wall (#3236)",
+  "minTapir": "2.0.3",
+  "steps": [
+    {
+      "id": "host wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 940.0, "y": 940.0 },
+            "endCoordinate": { "x": 946.0, "y": 940.0 },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {
+        "wall": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "window",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          {
+            "ownerWallId": { "guid": "${wall}" },
+            "centerOffset": 1.5,
+            "sillHeight": 0.9,
+            "width": 1.0,
+            "height": 1.2
+          }
+        ]
+      },
+      "save": {
+        "window": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "window created"
+        }
+      ]
+    },
+    {
+      "id": "marker before",
+      "command": "GetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${window}" } }
+        ]
+      },
+      "save": {
+        "markerName": "markerParametersOfElements[0].libPart.name"
+      },
+      "expect": [
+        {
+          "path": "markerParametersOfElements[0].libPart.name",
+          "exists": true,
+          "name": "window has a marker"
+        }
+      ]
+    },
+    {
+      "id": "set marker library part",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          {
+            "elementId": { "guid": "${window}" },
+            "libraryPartName": "${markerName}"
+          },
+          {
+            "elementId": { "guid": "${wall}" },
+            "libraryPartName": "${markerName}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "the window's marker accepts its marker library part"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": false,
+          "name": "a wall is refused, it has no marker"
+        }
+      ]
+    },
+    {
+      "id": "marker after",
+      "command": "GetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${window}" } }
+        ]
+      },
+      "expect": [
+        {
+          "path": "markerParametersOfElements[0].libPart.name",
+          "eq": "${markerName}",
+          "name": "the window keeps a marker of that library part"
+        }
+      ]
+    }
+  ]
+}
