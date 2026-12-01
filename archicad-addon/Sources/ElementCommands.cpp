@@ -3879,6 +3879,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     elem.beam.coverFillTransformationType, elem.beam.coverFillTransformation));
                 AddBeamHolesFromMemo (elem.header.guid, typeSpecificDetails, "holes");
                 AddBeamSectionFromMemo (elem.header.guid, typeSpecificDetails);
+                AddBeamEndCutsFromMemo (elem.header.guid, typeSpecificDetails);
                 AddBeamSegmentSurfacesFromMemo (elem.header.guid, typeSpecificDetails);
             } break;
 

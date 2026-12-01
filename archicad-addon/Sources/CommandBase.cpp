@@ -883,6 +883,44 @@ void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
     }
 }
 
+// One cut of a Beam (#3238), in the shape of the BeamEndCut definition: customAngle only for a
+// Custom cut, the only type that uses it.
+GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCutData& cut)
+{
+    GS::ObjectState os;
+    switch (cut.cutType) {
+        case APIAssemblySegmentCut_Horizontal:
+            os.Add ("cutType", GS::UniString ("Horizontal"));
+            break;
+        case APIAssemblySegmentCut_Vertical:
+            os.Add ("cutType", GS::UniString ("Vertical"));
+            break;
+        case APIAssemblySegmentCut_Custom:
+        default:
+            os.Add ("cutType", GS::UniString ("Custom"));
+            os.Add ("customAngle", cut.customAngle);
+            break;
+    }
+    return os;
+}
+
+// The cuts at the start and at the end of a Beam (#3238): the first and the last of its
+// nSegments + 1 cuts; the ones between are the joints of its segments.
+void AddBeamEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
+{
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (elemGuid, &memo, APIMemoMask_AssemblySegmentCut) != NoError || memo.assemblySegmentCuts == nullptr) {
+        return;
+    }
+    const GSSize nCuts = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.assemblySegmentCuts)) / sizeof (API_AssemblySegmentCutData);
+    if (nCuts < 2) {
+        return;
+    }
+    os.Add ("begCut", CreateAssemblySegmentCutObjectState (memo.assemblySegmentCuts[0]));
+    os.Add ("endCut", CreateAssemblySegmentCutObjectState (memo.assemblySegmentCuts[nCuts - 1]));
+}
+
 void AddPolygonFromMemoCoords (const API_Guid& elemGuid, GS::ObjectState& os, const GS::String& coordsFieldName, const GS::Optional<GS::String>& arcsFieldName)
 {
     const auto& coords = os.AddList<GS::ObjectState> (coordsFieldName);

@@ -13960,6 +13960,14 @@
                 "$ref": "#/AttributeId",
                 "description": "Present when the cross section uses a custom extruded profile rather than a building material."
             },
+            "begCut": {
+                "$ref": "#/BeamEndCut",
+                "description": "The cut at the start (begCoordinate) of the beam."
+            },
+            "endCut": {
+                "$ref": "#/BeamEndCut",
+                "description": "The cut at the end (endCoordinate) of the beam."
+            },
             "segments": {
                 "type": "array",
                 "description": "The surfaces and the geometry (cross section, taper and length) of each segment of the beam, in the order of the beam's segments (segmentIndex of a BeamSegment).",
@@ -15149,6 +15157,29 @@
             "zCoordinate",
             "height",
             "bottomOffset"
+        ]
+    },
+    "BeamEndCut": {
+        "type": "object",
+        "description": "The cut at one end of a beam (the Beam Settings' end cut): horizontal, vertical, or at a custom angle, for example a 45 degree cut tip.",
+        "properties": {
+            "cutType": {
+                "type": "string",
+                "enum": [
+                    "Horizontal",
+                    "Vertical",
+                    "Custom"
+                ],
+                "description": "Horizontal or Vertical cut the end along that plane; Custom cuts it at customAngle."
+            },
+            "customAngle": {
+                "type": "number",
+                "description": "The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam whose end you cut by hand in Archicad to see which angle gives which cut."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "cutType"
         ]
     },
     "BeamSegmentSurfaces": {
