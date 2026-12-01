@@ -117,8 +117,8 @@
     'Set them in the view\'s View Settings in Archicad. The project\'s floor plan cut plane can be set with <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.':
         '请在 Archicad 中该视图的 View Settings 里设置。项目的平面图剖切面可以用 <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a> 设置。',
     'Tell a clone folder of the View Map from a normal folder': '区分 View Map 中的克隆文件夹和普通文件夹',
-    'Give the clone folders a name or ID of their own and find them by it in <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>.':
-        '给克隆文件夹起一个专属的名称或 ID，然后在 <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> 中按它查找。',
+    'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
+        '用 <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> 读取 View Map：克隆文件夹是类型为 <code>UndefinedItem</code> 且带有 <code>sourceNavigatorItemId</code>（它所克隆的 Project Map 文件夹）的项目。普通文件夹为 <code>FolderItem</code>。Archicad 没有对应的标志，因此这条规则来自 Archicad 返回的内容，而非 API。',
     'Change the settings of an existing Layout Book subset (prefix, numbering style, start at, ...)':
         '更改 Layout Book 中现有子集的设置（前缀、编号样式、起始值、...）',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':

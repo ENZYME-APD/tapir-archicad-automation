@@ -119,8 +119,8 @@
     'Set them in the view\'s View Settings in Archicad. The project\'s floor plan cut plane can be set with <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.':
         'Archicad でそのビューの View Settings から設定してください。プロジェクトの平面図の切断面は <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a> で設定できます。',
     'Tell a clone folder of the View Map from a normal folder': 'View Map のクローンフォルダを通常のフォルダと見分ける',
-    'Give the clone folders a name or ID of their own and find them by it in <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>.':
-        'クローンフォルダに独自の名前または ID を付け、<a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> でそれを手がかりに見つけてください。',
+    'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
+        '<a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> で View Map を読み取ってください。クローンフォルダは、タイプが <code>UndefinedItem</code> で <code>sourceNavigatorItemId</code>（クローン元の Project Map フォルダ）を持つ項目です。通常のフォルダは <code>FolderItem</code> です。Archicad にはこれを示すフラグがないため、このルールは API ではなく Archicad が返す内容に基づいています。',
     'Change the settings of an existing Layout Book subset (prefix, numbering style, start at, ...)':
         '既存の Layout Book のサブセットの設定（接頭辞、番号スタイル、開始番号、...）を変更する',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
