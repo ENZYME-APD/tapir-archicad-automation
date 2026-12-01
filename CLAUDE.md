@@ -656,7 +656,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   DevKit evidence, in `tools/field_coverage_rules.json`; the share of fields with a key
   leaves them and the read-only fields out. A rule never outranks a key: a field code names
   counts as having one, and the generator warns about a rule that matches nothing. Never add
-  a rule for a setting a user makes, only to raise the number.
+  a rule for a setting a user makes, only to raise the number. When
+  `archicad-addon/Test/FieldAudit/results/field-round-trip.json` is in the repository (a person's run of the
+  field round trip audit on a live Archicad, #3227), the generator joins its results to the fields
+  (`measured`: through the type's own command and through `SetElementFields`), and the page and summary show
+  the share of the measured fields that took effect, never of all fields; commit a new run of the audit there
+  to update it.
 - `site_data.yml` — daily, by hand and on pushes to `main` that change
   `marketplace/`, `tools/check_marketplace.py` or `tools/generate_catalogue.py`:
   `tools/generate_community_data.py` counts,
