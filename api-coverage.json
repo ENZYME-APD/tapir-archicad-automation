@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-01 21:32 UTC",
+ "generatedAt": "2026-12-01 22:05 UTC",
  "versions": [
   25,
   26,
@@ -5701,7 +5701,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3243,
+     "title": "SetMarkerLibraryPartOfElements: add a marker to a window or door that has none"
+    }
+   ],
    "issues": []
   },
   {
@@ -5812,6 +5817,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3247,
+     "title": "Beams: read and write the end cuts (begCut, endCut)"
+    },
+    {
+     "number": 3243,
+     "title": "SetMarkerLibraryPartOfElements: add a marker to a window or door that has none"
+    },
     {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
@@ -6800,6 +6813,18 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3247,
+     "title": "Beams: read and write the end cuts (begCut, endCut)"
+    },
+    {
+     "number": 3242,
+     "title": "ModifyLabels: move a label without a leader line to the given begCoordinate"
+    },
+    {
+     "number": 3241,
+     "title": "ModifyRoofs, ModifyShells: report a cover fill orientation Archicad did not apply"
+    },
+    {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
     },
@@ -7338,6 +7363,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3247,
+     "title": "Beams: read and write the end cuts (begCut, endCut)"
+    },
+    {
+     "number": 3243,
+     "title": "SetMarkerLibraryPartOfElements: add a marker to a window or door that has none"
+    },
+    {
+     "number": 3242,
+     "title": "ModifyLabels: move a label without a leader line to the given begCoordinate"
+    },
+    {
+     "number": 3241,
+     "title": "ModifyRoofs, ModifyShells: report a cover fill orientation Archicad did not apply"
+    },
+    {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
     },
@@ -7596,6 +7637,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3243,
+     "title": "SetMarkerLibraryPartOfElements: add a marker to a window or door that has none"
+    },
     {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
@@ -7898,6 +7943,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3247,
+     "title": "Beams: read and write the end cuts (begCut, endCut)"
+    },
     {
      "number": 3200,
      "title": "Audit of #2313, slice 8/12: ExtendedElementCommands.cpp ModifyCurtainWallPanel to SetInteriorElevationsDetails"
@@ -14064,7 +14113,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3244,
+     "title": "CreateLayout: place layouts in the Layout Book item when no parent is given"
+    }
+   ],
    "issues": []
   },
   {
@@ -14087,7 +14141,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3244,
+     "title": "CreateLayout: place layouts in the Layout Book item when no parent is given"
+    }
+   ],
    "issues": []
   },
   {
@@ -25263,6 +25322,22 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3247,
+     "title": "Beams: read and write the end cuts (begCut, endCut)"
+    },
+    {
+     "number": 3246,
+     "title": "ModifyAssociativeDimensions: move single static witness points (witnessPointCoordinates)"
+    },
+    {
+     "number": 3245,
+     "title": "ModifySections: move the ends of a staggered section line (#3237)"
+    },
+    {
+     "number": 3241,
+     "title": "ModifyRoofs, ModifyShells: report a cover fill orientation Archicad did not apply"
+    },
     {
      "number": 3230,
      "title": "Update checks and scripts for #2520 schema validation"
@@ -37378,6 +37453,22 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3247,
+     "title": "Beams: read and write the end cuts (begCut, endCut)"
+    },
+    {
+     "number": 3246,
+     "title": "ModifyAssociativeDimensions: move single static witness points (witnessPointCoordinates)"
+    },
+    {
+     "number": 3245,
+     "title": "ModifySections: move the ends of a staggered section line (#3237)"
+    },
+    {
+     "number": 3241,
+     "title": "ModifyRoofs, ModifyShells: report a cover fill orientation Archicad did not apply"
+    },
     {
      "number": 3213,
      "title": "CreateRailings: give a railing made from templateElementId the template's renovation status"
