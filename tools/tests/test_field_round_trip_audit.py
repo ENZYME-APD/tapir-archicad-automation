@@ -8,6 +8,7 @@ against a small fake of the commands it sends, with a column whose isFlipped Arc
 """
 
 import importlib.util
+import json
 import math
 import os
 import tempfile
@@ -172,6 +173,22 @@ class AuditTest (unittest.TestCase):
         records = self.auditor.load_partial ()
         self.assertEqual (records[-1]['result'], 'crashed')
         self.assertFalse (os.path.exists (self.auditor.currentPath))
+
+
+class WriteResultsTest (unittest.TestCase):
+
+    def test_round_trips_with_one_line_per_probe (self):
+        probes = [{'type': 'Wall', 'path': 'height', 'result': 'applied', 'sent': 3.1}, {'type': 'Wall', 'path': 'name', 'sent': 'é'}]
+        summary = {'types': [{'elementType': 'Wall', 'counts': {'fields': 2}}]}
+        with tempfile.TemporaryDirectory () as folder:
+            path = os.path.join (folder, 'field-round-trip.json')
+            audit.write_results (path, '2026-12-01 18:00 UTC', '30 3001', summary, probes)
+            with open (path, encoding='utf-8') as file:
+                text = file.read ()
+        self.assertEqual (json.loads (text), {'generatedAt': '2026-12-01 18:00 UTC', 'archicad': '30 3001', 'summary': summary, 'probes': probes})
+        lines = text.splitlines ()
+        self.assertEqual (lines[3:3 + len (probes)], [json.dumps (p, ensure_ascii=False, separators=(',', ':')) + (',' if i + 1 < len (probes) else '') for i, p in enumerate (probes)])
+        self.assertEqual (len (lines), 4 + len (probes))
 
 
 if __name__ == '__main__':

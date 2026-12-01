@@ -686,6 +686,16 @@ def markdown (summary, archicad, generatedAt):
 
 # ---------------------------------------------------------------------------------------------
 
+def write_results (path, generatedAt, archicad, summary, probes):
+    """Writes the results as plain JSON with one line per probe, so a later run diffs probe by probe."""
+    def compact (value):
+        return json.dumps (value, ensure_ascii=False, separators=(',', ':'))
+    with open (path, 'w', encoding='utf-8') as file:
+        file.write ('{{"generatedAt":{},"archicad":{},\n"summary":{},\n"probes":[\n'.format (compact (generatedAt), compact (archicad), compact (summary)))
+        file.write (',\n'.join (compact (probe) for probe in probes))
+        file.write ('\n]}\n')
+
+
 def main ():
     parser = argparse.ArgumentParser (description=__doc__.split ('\n')[0])
     parser.add_argument ('--types', help='comma separated element types (default: every type in RECIPES)')
@@ -738,9 +748,7 @@ def main ():
     archicadName = '{} {}'.format (archicad.get ('version', '?'), archicad.get ('buildNumber', '')).strip ()
     generatedAt = datetime.datetime.now (datetime.timezone.utc).strftime ('%Y-%m-%d %H:%M UTC')
     summary = summarize (records, coverage)
-    with open (os.path.join (args.out_dir, 'field-round-trip.json'), 'w', encoding='utf-8') as file:
-        json.dump ({'generatedAt': generatedAt, 'archicad': archicadName, 'summary': summary, 'probes': records},
-                   file, indent=1, ensure_ascii=False)
+    write_results (os.path.join (args.out_dir, 'field-round-trip.json'), generatedAt, archicadName, summary, records)
     with open (os.path.join (args.out_dir, 'field-round-trip.md'), 'w', encoding='utf-8') as file:
         file.write (markdown (summary, archicadName, generatedAt))
     print ('Written {} and {}.'.format (os.path.join (args.out_dir, 'field-round-trip.json'), os.path.join (args.out_dir, 'field-round-trip.md')))
