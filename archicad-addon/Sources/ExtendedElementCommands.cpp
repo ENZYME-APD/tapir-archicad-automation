@@ -2974,9 +2974,13 @@ GS::Optional<GS::UniString> ResolveWitnessPointVertex (AssociativeDimensionPoint
     // The memo's coords, pends and vertexIDs are 1-based, as in GetPolygonVertexIdsOfElements.
     const Int32 nCoords = memo.coords == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.coords)) / sizeof (API_Coord)) - 1;
     const Int32 nVertexIds = memo.vertexIDs == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.vertexIDs)) / sizeof (UInt32)) - 1;
-    if (nCoords < 1 || nVertexIds < nCoords) {
-        return "vertexIndex: the element has no polygon with vertex IDs (a Slab, Zone, Roof, Mesh, Fill or Polyline has one).";
+    if (nCoords < 1) {
+        return "vertexIndex: the element has no polygon (a Slab, Zone, Roof, Mesh, Fill or Polyline has one).";
     }
+    // A zone's memo has no vertex IDs (a tester's AC30 run refused a zone for that, #633; the DevKit's API_ElementMemo
+    // also says vertex IDs are not used for a zone's found polygon). Such a point is attached by
+    // its inIndex alone, with nodeId 0.
+    const bool hasVertexIds = nVertexIds >= nCoords;
 
     GS::Array<Int32> contourEnds;
     if (memo.pends == nullptr) {
@@ -2995,9 +2999,16 @@ GS::Optional<GS::UniString> ResolveWitnessPointVertex (AssociativeDimensionPoint
     const Int32 startIndex = contourIndex == 0 ? 1 : contourEnds[contourIndex - 1] + 1;
     const Int32 endIndex = contourEnds[contourIndex];
     Int32 nVertices = endIndex - startIndex + 1;
-    // The closing point of a closed contour repeats the first vertex with its vertex ID.
-    if (nVertices > 1 && (*memo.vertexIDs)[endIndex] == (*memo.vertexIDs)[startIndex]) {
-        --nVertices;
+    // The closing point of a closed contour repeats the first vertex with its vertex ID (or, without
+    // vertex IDs, its coordinate).
+    if (nVertices > 1) {
+        const bool closed = hasVertexIds
+            ? (*memo.vertexIDs)[endIndex] == (*memo.vertexIDs)[startIndex]
+            : std::abs ((*memo.coords)[endIndex].x - (*memo.coords)[startIndex].x) < 1e-9 &&
+              std::abs ((*memo.coords)[endIndex].y - (*memo.coords)[startIndex].y) < 1e-9;
+        if (closed) {
+            --nVertices;
+        }
     }
     if (vertexIndex < 0 || vertexIndex >= nVertices) {
         return GS::UniString::Printf ("vertexIndex %d is out of range: contour %d of the element's polygon has %d vertices (0 to %d).",
@@ -3006,7 +3017,7 @@ GS::Optional<GS::UniString> ResolveWitnessPointVertex (AssociativeDimensionPoint
 
     const Int32 coordIndex = startIndex + vertexIndex;
     point.inIndex = coordIndex;
-    point.nodeId = (*memo.vertexIDs)[coordIndex];
+    point.nodeId = hasVertexIds ? (*memo.vertexIDs)[coordIndex] : 0;
     if (!point.line) {
         return {};
     }

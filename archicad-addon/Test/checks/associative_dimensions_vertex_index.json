@@ -203,7 +203,7 @@
     },
     {
       "id": "the dimensions with an error were not left in the project",
-      "command": "API.GetElementsByType",
+      "command": "GetElementsByType",
       "creates": false,
       "params": { "elementType": "Dimension" },
       "expect": [
