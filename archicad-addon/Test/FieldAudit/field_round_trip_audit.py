@@ -115,7 +115,8 @@ def _libraryPlaced (command, itemsKey, typeId, z):
 
 
 # elementType (as GetElementFieldDefinitions takes it): create (run, x, y) -> (elementId, [elementIds to delete]),
-# and the command that writes its typed keys: (command, items key), or None for SetDetailsOfElements.
+# and the command that writes its typed keys: (command, items key), or (command, items key, settings key) when
+# the command takes the keys nested in an object of the item, or None for SetDetailsOfElements.
 RECIPES = collections.OrderedDict ([
     ('Wall', (_simple ('CreateWalls', 'wallsData', lambda x, y: {
         'begCoordinate': {'x': x, 'y': y}, 'endCoordinate': {'x': x + 6.0, 'y': y}, 'floorIndex': 0, 'height': 3.0, 'thickness': 0.2}),
@@ -137,7 +138,7 @@ RECIPES = collections.OrderedDict ([
         ('ModifyRoofs', 'roofsWithDetails'))),
     ('Mesh', (_simple ('CreateMeshes', 'meshesData', lambda x, y: {
         'level': 0.0, 'polygonCoordinates': [dict (p, z=0.0) for p in _square (x, y, 6.0)]}),
-        ('ModifyMeshes', 'meshesData'))),
+        ('ModifyMeshes', 'meshesData', 'meshData'))),
     ('Morph', (_simple ('CreateMorphs', 'morphsData', lambda x, y: {
         'basePoint': {'x': x, 'y': y, 'z': 0.0}, 'size': {'x': 2.0, 'y': 2.0, 'z': 2.0}}),
         ('ModifyMorphs', 'morphsWithDetails'))),
@@ -378,8 +379,12 @@ class Auditor:
         if modify is None:
             return result_item (self.run ('SetDetailsOfElements', {
                 'elementsWithDetails': [{'elementId': elementId, 'details': {'typeSpecificDetails': values}}]}))
-        command, itemsKey = modify
-        return result_item (self.run (command, {itemsKey: [dict (values, elementId=elementId)]}))
+        command, itemsKey = modify[0], modify[1]
+        if len (modify) > 2:
+            item = {'elementId': elementId, modify[2]: values}
+        else:
+            item = dict (values, elementId=elementId)
+        return result_item (self.run (command, {itemsKey: [item]}))
 
     def restore (self, elementId, before, writable):
         """Writes back the writable fields that differ from before; False when Archicad did not take them all."""
@@ -512,13 +517,14 @@ class Auditor:
         afterFields = self.fields (elementId)
         failed = failed_of (item)
         if key in afterDetails or key in beforeDetails:
-            outcome = classify (beforeDetails.get (key), value, afterDetails.get (key), failed)
+            before = beforeDetails.get (key)
             readBack = afterDetails.get (key)
         else:
             path = fieldPaths[0]
-            outcome = classify (beforeFields.get (path), value, afterFields.get (path), failed)
+            before = beforeFields.get (path)
             readBack = afterFields.get (path)
-        result = {'result': outcome, 'before': beforeDetails.get (key), 'sent': value, 'readBack': readBack,
+        outcome = classify (before, value, readBack, failed)
+        result = {'result': outcome, 'before': before, 'sent': value, 'readBack': readBack,
                   'reported': failed or bool (item.get ('warnings')),
                   'fieldsChanged': sorted (p for p in afterFields if p in beforeFields and not same_value (afterFields[p], beforeFields[p]))}
         if extra:
