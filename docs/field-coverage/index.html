@@ -102,6 +102,7 @@
         </div>
         <div class="scroll"><table id="types"></table></div>
         <div class="table-actions"><button type="button" class="linkbutton" id="types-more" hidden></button></div>
+        <div id="measured" hidden></div>
     </section>
 
     <div class="sec-head ref">
@@ -309,15 +310,7 @@ function renderOverview () {
         `of the ${counts.applicable.toLocaleString ()} writable or readable fields of ${data.types.length} element types have a command key of their own (${counts.keyed.toLocaleString ()}), estimated from the code: a key does not prove that the value takes effect. `,
         `${counts['read only'].toLocaleString ()} more are read only` + (counts['not needed'] ? ` and ${counts['not needed'].toLocaleString ()} need no key` : '') +
         `. Fields of the Archicad ${data.devkit} DevKit, updated ${data.generatedAt}.`);
-    if (data.measuredOn) {
-        const m = measuredTally (all);
-        document.getElementById ('hero-caption').append (' ', el ('span', {},
-            `Measured on Archicad ${data.measuredOn} by the `,
-            el ('a', { href: REPO + '/tree/main/archicad-addon/Test/FieldAudit', text: 'field round trip audit' }),
-            `: of the ${m.typed.toLocaleString ()} fields written through their own key, ${m.typedApplied.toLocaleString ()} took effect` +
-            ` and ${m.typedSilent.toLocaleString ()} silently did not; through SetElementFields, ${m.genericApplied.toLocaleString ()}` +
-            ` of ${m.generic.toLocaleString ()} took effect. The other fields are not measured yet.`));
-    }
+    renderMeasured (all);
     const tiles = document.getElementById ('tiles');
     tiles.replaceChildren (...STATUSES.map (([status, , label, cls]) => {
         const tile = el ('button', { type: 'button', class: 'tile', 'data-status': status, 'aria-pressed': 'false', title: 'Show only: ' + label },
@@ -334,6 +327,25 @@ function renderOverview () {
     document.getElementById ('legend').replaceChildren (...STATUSES.map (([status, , label]) =>
         el ('span', {}, statusPill (status), label)));
     renderTypeTable ();
+}
+
+// The measured results under the table of element types, with the people whose notes led to the audit; hidden
+// when the data has no measured run.
+function renderMeasured (fields) {
+    const block = document.getElementById ('measured');
+    block.hidden = !data.measuredOn;
+    if (!data.measuredOn) return;
+    const m = measuredTally (fields);
+    const person = (login, name) => el ('a', { href: 'https://github.com/' + login }, name ? `${name} ` : '', el ('span', { text: '@' + login }));
+    block.replaceChildren (
+        el ('h3', { class: 'ref-sub', id: 'measured-title', text: 'Measured in Archicad' }),
+        el ('p', {}, `The `, el ('a', { href: REPO + '/tree/main/archicad-addon/Test/FieldAudit', text: 'field round trip audit' }),
+            ` writes each field in a running Archicad and reads it back. On Archicad ${data.measuredOn}, of the ` +
+            `${m.typed.toLocaleString ()} fields written through their own key, ${m.typedApplied.toLocaleString ()} took effect and ` +
+            `${m.typedSilent.toLocaleString ()} silently did not; through SetElementFields, ${m.genericApplied.toLocaleString ()} of ` +
+            `${m.generic.toLocaleString ()} took effect. The other fields are not measured yet. Each field in the checklist shows its results.`),
+        el ('p', { class: 'muted' }, 'Thanks to ', person ('MathiasJon', 'Mathias Jonathan'), ' and ', person ('cmartif'),
+            ', whose notes led to it.'));
 }
 
 function typeStats () {
