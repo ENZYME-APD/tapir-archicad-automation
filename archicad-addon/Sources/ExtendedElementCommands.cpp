@@ -2965,6 +2965,15 @@ GS::Optional<GS::ObjectState> DimensionDefaults::Read (const GS::ObjectState& da
 // Element_Test only shows other values for section dimensions.
 GS::Optional<GS::UniString> ResolveWitnessPointVertex (AssociativeDimensionPoint& point, Int32 vertexIndex, Int32 contourIndex)
 {
+    // ACAPI_Element_GetMemo gives a zone's polygon without vertexIDs (its table in ACAPinc.h,
+    // AC27 to AC30; AC25 and AC26 have no such table), API_Base documents node_id as the polygon vertex id, and a tester's AC30
+    // did not attach a zone point given its inIndex with nodeId 0 (#633), so a zone is refused.
+    if (point.elementType == API_ZoneID) {
+        return "vertexIndex does not work on a Zone: the Archicad API gives no vertex IDs for a zone's polygon, "
+            "and Archicad does not attach a dimension point to a zone vertex without one. "
+            "Give the vertex's coordinate instead (a static point), see https://archicad-api.com/limits/.";
+    }
+
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
     if (ACAPI_Element_GetMemo (point.elementGuid, &memo, APIMemoMask_Polygon) != NoError) {
@@ -2975,11 +2984,10 @@ GS::Optional<GS::UniString> ResolveWitnessPointVertex (AssociativeDimensionPoint
     const Int32 nCoords = memo.coords == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.coords)) / sizeof (API_Coord)) - 1;
     const Int32 nVertexIds = memo.vertexIDs == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.vertexIDs)) / sizeof (UInt32)) - 1;
     if (nCoords < 1) {
-        return "vertexIndex: the element has no polygon (a Slab, Zone, Roof, Mesh, Fill or Polyline has one).";
+        return "vertexIndex: the element has no polygon (a Slab, Roof, Mesh, Fill or Polyline has one).";
     }
-    // A zone's memo has no vertex IDs (a tester's AC30 run refused a zone for that, #633; the DevKit's API_ElementMemo
-    // also says vertex IDs are not used for a zone's found polygon). Such a point is attached by
-    // its inIndex alone, with nodeId 0.
+    // ACAPI_Element_GetMemo's table lists no vertexIDs for a Polyline either. Such a point gets its
+    // inIndex with nodeId 0.
     const bool hasVertexIds = nVertexIds >= nCoords;
 
     GS::Array<Int32> contourEnds;

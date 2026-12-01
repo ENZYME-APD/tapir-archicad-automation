@@ -1,6 +1,6 @@
 {
-  "title": "CreateAssociativeDimensions attaches witness points to slab, zone and polyline vertices and to a slab hole edge by vertexIndex, and reports an error for a polyline edge it cannot attach (#633)",
-  "minTapir": "2.0.2",
+  "title": "CreateAssociativeDimensions attaches witness points to slab and polyline vertices and to a slab hole edge by vertexIndex, refuses vertexIndex on a zone, and reports an error for a polyline edge it cannot attach (#633)",
+  "minTapir": "2.0.3",
   "steps": [
     {
       "id": "a 6 m square slab with a 2 m square hole",
@@ -156,14 +156,14 @@
       "save": {
         "d0": "elements[0].elementId.guid",
         "d1": "elements[1].elementId.guid",
-        "d2": "elements[2].elementId.guid",
         "d3": "elements[3].elementId.guid"
       },
       "expect": [
         { "path": "elements", "len": 8 },
         { "path": "elements[0].elementId.guid", "exists": true, "name": "slab vertices 0 and 1: created" },
         { "path": "elements[1].elementId.guid", "exists": true, "name": "slab hole edge 0 without a coordinate and hole vertex 2: created" },
-        { "path": "elements[2].elementId.guid", "exists": true, "name": "zone vertices 0 and 1: created" },
+        { "path": "elements[2].elementId", "exists": false, "name": "zone vertices by vertexIndex: no elementId" },
+        { "path": "elements[2].error.message", "contains": "Zone", "name": "zone vertices by vertexIndex: the error names the zone limit" },
         { "path": "elements[3].elementId.guid", "exists": true, "name": "polyline vertices 0 and 1: created" },
         { "path": "elements[4].elementId", "exists": false, "name": "polyline edge (line true) without a coordinate: no elementId" },
         { "path": "elements[4].error.code", "exists": true, "name": "polyline edge (line true) without a coordinate: an error instead of a point at (0, 0)" },
@@ -180,7 +180,6 @@
         "elements": [
           { "elementId": { "guid": "${d0}" } },
           { "elementId": { "guid": "${d1}" } },
-          { "elementId": { "guid": "${d2}" } },
           { "elementId": { "guid": "${d3}" } }
         ]
       },
@@ -193,12 +192,9 @@
         { "path": "dimensionsData[1].witnessPoints[0].coordinate.y", "approx": 1302.0, "name": "hole edge point on the hole's first edge" },
         { "path": "dimensionsData[1].witnessPoints[1].baseElementId.guid", "eq": "${s}", "name": "hole vertex 2 attached to the slab" },
         { "path": "dimensionsData[1].witnessPoints[1].coordinate.y", "approx": 1304.0, "name": "hole vertex 2 at y 1304" },
-        { "path": "dimensionsData[2].witnessPoints[0].baseElementId.guid", "eq": "${z}", "name": "zone vertex 0 attached to the zone" },
-        { "path": "dimensionsData[2].witnessPoints[0].coordinate.x", "approx": 1420.0, "name": "zone vertex 0 at x 1420, not 0" },
-        { "path": "dimensionsData[2].witnessPoints[1].coordinate.x", "approx": 1424.0, "name": "zone vertex 1 at x 1424" },
-        { "path": "dimensionsData[3].witnessPoints[0].baseElementId.guid", "eq": "${p}", "name": "polyline vertex 0 attached to the polyline" },
-        { "path": "dimensionsData[3].witnessPoints[0].coordinate.x", "approx": 1440.0, "name": "polyline vertex 0 at x 1440" },
-        { "path": "dimensionsData[3].witnessPoints[1].coordinate.x", "approx": 1446.0, "name": "polyline vertex 1 at x 1446" }
+        { "path": "dimensionsData[2].witnessPoints[0].baseElementId.guid", "eq": "${p}", "name": "polyline vertex 0 attached to the polyline" },
+        { "path": "dimensionsData[2].witnessPoints[0].coordinate.x", "approx": 1440.0, "name": "polyline vertex 0 at x 1440" },
+        { "path": "dimensionsData[2].witnessPoints[1].coordinate.x", "approx": 1446.0, "name": "polyline vertex 1 at x 1446" }
       ]
     },
     {
@@ -207,7 +203,7 @@
       "creates": false,
       "params": { "elementType": "Dimension" },
       "expect": [
-        { "path": "elements", "len": 4, "name": "only the four attached dimensions" }
+        { "path": "elements", "len": 3, "name": "only the three attached dimensions" }
       ]
     }
   ]
