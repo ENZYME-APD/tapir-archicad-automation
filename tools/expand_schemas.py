@@ -12,6 +12,10 @@ must be the same for every command the change touches.
     python tools/expand_schemas.py --out after.json
     python tools/expand_schemas.py --compare before.json after.json
 
+Descriptions on a definition and its reference are combined, as in the browser renderer.
+Other reference siblings still apply to the expanded contract. --ignore-descriptions omits
+both definition and reference annotations for structural comparisons.
+
 It reads docs/archicad-addon/command_definitions.js and common_schema_definitions.js (the
 generator's output). Standard library only.
 """
@@ -34,6 +38,12 @@ def ReadJsVariable (path):
     return json.loads (text[start:])
 
 
+def CombineDescriptions (definitionDescription, referenceDescription):
+    descriptions = [text for text in (definitionDescription, referenceDescription)
+                    if isinstance (text, str) and text]
+    return '\n\n'.join (dict.fromkeys (descriptions))
+
+
 def Expand (node, definitions, stack, ignoreDescriptions):
     if isinstance (node, list):
         return [Expand (item, definitions, stack, ignoreDescriptions) for item in node]
@@ -45,13 +55,25 @@ def Expand (node, definitions, stack, ignoreDescriptions):
             raise KeyError ('unresolved $ref: ' + node['$ref'])
         if name in stack:
             # A recursive definition: keep the reference itself, as the renderer does.
-            return {'$recursive': name}
+            marker = {'$recursive': name}
+            if not ignoreDescriptions:
+                description = CombineDescriptions (definitions[name].get ('description'), node.get ('description'))
+                if description:
+                    marker['description'] = description
+            return marker
         expanded = Expand (definitions[name], definitions, stack + [name], ignoreDescriptions)
-        # Keys next to the $ref (e.g. a description) apply on top of the definition.
+        # Constraint siblings keep their existing override behavior. Description text
+        # is combined separately, matching renderer.js rather than replacing meaning.
         for key, value in node.items ():
-            if key != '$ref':
+            if key in ('$ref', 'description') or (ignoreDescriptions and key == 'title'):
+                continue
+            expanded = dict (expanded)
+            expanded[key] = Expand (value, definitions, stack, ignoreDescriptions)
+        if not ignoreDescriptions:
+            description = CombineDescriptions (expanded.get ('description'), node.get ('description'))
+            if description:
                 expanded = dict (expanded)
-                expanded[key] = Expand (value, definitions, stack, ignoreDescriptions)
+                expanded['description'] = description
         return expanded
     result = {}
     for key, value in node.items ():
