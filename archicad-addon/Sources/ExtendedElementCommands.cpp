@@ -5840,6 +5840,19 @@ GS::Optional<GS::UniString> CheckWallOffsetTakesEffect (const API_Element& eleme
     return {};
 }
 
+// Archicad keeps the angle of a single-plane roof between -89 and +89 degrees, 0 (flat) and
+// negative angles included, and stores +-89 degrees for anything beyond (#3215). A larger
+// angle is refused, so a command never answers success for an angle it did not set. The
+// limit has a little tolerance, so the 89 degrees GetDetailsOfElements reads can be sent back.
+static GS::Optional<GS::UniString> CheckPlaneRoofAngle (double angle)
+{
+    const double maxPlaneRoofAngle = 1.5533430342749532; // 89 degrees in radians
+    if (!(std::fabs (angle) <= maxPlaneRoofAngle + 1e-9)) {
+        return GS::UniString ("'angle' of a single-plane roof must be between -89 and 89 degrees (-1.5533430342749532 to 1.5533430342749532 radians); Archicad does not keep a steeper roof plane.");
+    }
+    return {};
+}
+
 GS::Optional<GS::UniString> ApplyRoofLevels (API_Element& element, API_Element* mask, const GS::ObjectState& details, bool& changed)
 {
     GS::Array<GS::ObjectState> roofLevels;
@@ -18074,8 +18087,7 @@ GS::Optional<GS::UniString> CreateRoofsCommand::GetInputParametersSchema () cons
                         },
                         "angle": {
                             "type": "number",
-                            "description": "Slope angle of the single-plane roof in radians. Only valid together with 'pivotLine'.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "description": "Slope angle of the single-plane roof in radians, the value GetDetailsOfElements returns as angle. Only valid together with 'pivotLine'. 0 makes a flat roof and a negative angle slopes the roof down from the pivot line. Archicad keeps angles from -89 to 89 degrees (-1.5533430342749532 to 1.5533430342749532); a roof with a steeper angle is refused with an error item, the other roofs of the call are still created."
                         },
                         "eavesOverhang": { "type": "number" },
                         "fitSkylightToCurve": {
@@ -18227,6 +18239,11 @@ GS::ObjectState CreateRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 element.roof.u.planeRoof.posSign = true;
                 auto angle = GetOptionalDouble (data, "angle");
                 if (angle.HasValue ()) {
+                    auto angleError = CheckPlaneRoofAngle (angle.Get ());
+                    if (angleError.HasValue ()) {
+                        elements.Push (CreateErrorResponse (APIERR_BADPARS, angleError.Get ()));
+                        continue;
+                    }
                     element.roof.u.planeRoof.angle = angle.Get ();
                 }
             }
@@ -21261,6 +21278,10 @@ static GS::Optional<GS::UniString> ApplyPlaneRoofPivot (API_Element& element, AP
 
     auto angle = GetOptionalDouble (item, "angle");
     if (angle.HasValue ()) {
+        auto angleError = CheckPlaneRoofAngle (angle.Get ());
+        if (angleError.HasValue ()) {
+            return angleError;
+        }
         element.roof.u.planeRoof.angle = angle.Get ();
         ACAPI_ELEMENT_MASK_SET (mask, API_RoofType, u.planeRoof.angle);
         changed = true;
@@ -22216,7 +22237,7 @@ GS::Optional<GS::UniString> ModifyRoofsCommand::GetInputParametersSchema () cons
                         },
                         "angle": {
                             "type": "number",
-                            "description": "Single-plane roofs only: the angle of the plane to the XY plane."
+                            "description": "Single-plane roofs only: the angle of the plane to the XY plane in radians, as GetDetailsOfElements returns it. 0 makes the roof flat, a negative angle slopes it down from the pivot line. Archicad keeps angles from -89 to 89 degrees (-1.5533430342749532 to 1.5533430342749532); a steeper angle fails the item and leaves the roof unchanged."
                         },
                         "pivotLine": {
                             "$ref": "#/RoofPivotLineUpdate"
