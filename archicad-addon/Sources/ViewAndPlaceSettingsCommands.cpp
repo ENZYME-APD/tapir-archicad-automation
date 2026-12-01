@@ -782,7 +782,8 @@ GS::Optional<GS::UniString> SetPlaceSettingsCommand::GetRawResponseSchema () con
     "type": "object",
     "properties": {
         "placeInfo": {
-            "$ref": "#/PlaceInfo"
+            "$ref": "#/PlaceInfo",
+            "description": "Read back after the change."
         }
     },
     "additionalProperties": false,
