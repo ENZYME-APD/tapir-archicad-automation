@@ -2009,6 +2009,113 @@ static void CheckWitnessPointTexts (const GS::Array<WitnessPointText>& texts, co
     }
 }
 
+// One item of ModifyAssociativeDimensions' witnessPointCoordinates, as read from the input.
+struct WitnessPointCoordinate {
+    Int32 index = 0;
+    API_Coord coordinate = {};
+};
+
+// Whether a witness point is static: placed on empty space, not attached to any element (no base
+// element, as CreateAssociativeDimensions writes a witness point given only by its coordinate).
+static bool IsStaticWitnessPoint (const API_DimElem& dimElem)
+{
+    return dimElem.base.base.guid == APINULLGuid;
+}
+
+// Reads ModifyAssociativeDimensions' witnessPointCoordinates (#3239). Only static witness points can
+// be moved: the position of an associative one comes from its element. Returns the error response
+// of an invalid value.
+static GS::Optional<GS::ObjectState> ParseWitnessPointCoordinates (const GS::ObjectState& data, Int32 witnessPointCount, const API_ElementMemo& memo, GS::Array<WitnessPointCoordinate>& result)
+{
+    if (!data.Contains ("witnessPointCoordinates")) {
+        return {};
+    }
+    GS::Array<GS::ObjectState> items;
+    if (!data.Get ("witnessPointCoordinates", items) || items.IsEmpty ()) {
+        return CreateErrorResponse (APIERR_BADPARS, "'witnessPointCoordinates' must be a non-empty array.");
+    }
+    if (memo.dimElems == nullptr || *memo.dimElems == nullptr) {
+        return CreateErrorResponse (APIERR_GENERAL, "The witness points of the dimension could not be read, so none can be moved.");
+    }
+    for (const GS::ObjectState& item : items) {
+        WitnessPointCoordinate point;
+        if (!item.Get ("index", point.index)) {
+            return CreateErrorResponse (APIERR_BADPARS, "Every item of 'witnessPointCoordinates' needs an 'index'.");
+        }
+        if (point.index < 0 || point.index >= witnessPointCount) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("The witness point index %d is out of range: the dimension has %d witness points.", point.index, witnessPointCount));
+        }
+        for (const WitnessPointCoordinate& earlier : result) {
+            if (earlier.index == point.index) {
+                return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("The witness point index %d is given more than once in 'witnessPointCoordinates'.", point.index));
+            }
+        }
+        const GS::ObjectState* coordinate = item.Get ("coordinate");
+        if (coordinate == nullptr || !coordinate->Contains ("x") || !coordinate->Contains ("y")) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("The item of 'witnessPointCoordinates' with index %d needs a 'coordinate' with 'x' and 'y'.", point.index));
+        }
+        if (!IsStaticWitnessPoint ((*memo.dimElems)[point.index])) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf (
+                "The witness point with index %d is attached to an element (its baseElementId in GetDimensionData), so its position "
+                "comes from that element and cannot be set; only static witness points can be moved.", point.index));
+        }
+        point.coordinate = Get2DCoordinateFromObjectState (*coordinate);
+        result.Push (point);
+    }
+    return {};
+}
+
+// Writes the coordinates into the static witness points of memo (base.loc, where
+// CreateAssociativeDimensions places a static point). Returns whether it changed any.
+static bool ApplyWitnessPointCoordinates (const GS::Array<WitnessPointCoordinate>& points, const API_Element& element, API_ElementMemo& memo)
+{
+    if (points.IsEmpty () || memo.dimElems == nullptr || *memo.dimElems == nullptr) {
+        return false;
+    }
+    for (const WitnessPointCoordinate& point : points) {
+        if (point.index >= element.dimension.nDimElem) {
+            continue;
+        }
+        (*memo.dimElems)[point.index].base.loc = point.coordinate;
+    }
+    return true;
+}
+
+// Checks that Archicad kept every moved witness point, and adds the ones it did not to notApplied.
+// Archicad may reorder the witness points along the dimension line after a point moved, so a moved
+// point is looked for among all the static points of the dimension, not only at its old index.
+static void CheckWitnessPointCoordinates (const GS::Array<WitnessPointCoordinate>& points, const API_ElementMemo& changedMemo, Int32 witnessPointCount, GS::UniString& notApplied)
+{
+    if (points.IsEmpty ()) {
+        return;
+    }
+    if (changedMemo.dimElems == nullptr || *changedMemo.dimElems == nullptr) {
+        notApplied += " witnessPointCoordinates";
+        return;
+    }
+    const double tolerance = 1e-6;
+    GS::Array<bool> used;
+    for (Int32 i = 0; i < witnessPointCount; ++i) {
+        used.Push (false);
+    }
+    for (const WitnessPointCoordinate& point : points) {
+        bool found = false;
+        for (Int32 i = 0; i < witnessPointCount; ++i) {
+            const API_DimElem& dimElem = (*changedMemo.dimElems)[i];
+            if (used[i] || !IsStaticWitnessPoint (dimElem) ||
+                std::abs (dimElem.base.loc.x - point.coordinate.x) > tolerance || std::abs (dimElem.base.loc.y - point.coordinate.y) > tolerance) {
+                continue;
+            }
+            used[i] = true;
+            found = true;
+            break;
+        }
+        if (!found) {
+            notApplied += GS::UniString::Printf (" witnessPointCoordinates[index %d]", point.index);
+        }
+    }
+}
+
 } // namespace
 
 // Defined OUTSIDE the anonymous namespace: ExtendedElementCommands.hpp declares it for
@@ -18907,6 +19014,27 @@ GS::Optional<GS::UniString> ModifyAssociativeDimensionsCommand::GetInputParamete
                             "items": {
                                 "$ref": "#/DimensionWitnessPointText"
                             }
+                        },
+                        "witnessPointCoordinates": {
+                            "type": "array",
+                            "minItems": 1,
+                            "description": "Optional new positions of single static witness points (the ones not attached to an element, without baseElementId in GetDimensionData), e.g. to move the static ridge point of an elevation dimension down while the other points of the chain stay. The other witness points, the dimension line and its direction are not changed. A witness point attached to an element cannot be moved (its position comes from the element) and fails the item. Archicad may reorder the witness points along the dimension line afterwards; read them back with GetDimensionData.",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "index": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "description": "The index of the witness point, in the order GetDimensionData returns them."
+                                    },
+                                    "coordinate": {
+                                        "$ref": "#/Coordinate2D",
+                                        "description": "The new position of the witness point, in the same coordinates as the witness point's coordinate in GetDimensionData (in a section or elevation, the coordinates of that view)."
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": ["index", "coordinate"]
+                            }
                         },)") + DimensionSettingsSchemaProperties + R"(
                     },
                     "additionalProperties": false,
@@ -18936,8 +19064,9 @@ GS::Optional<GS::UniString> ModifyAssociativeDimensionsCommand::GetRawResponseSc
 // The settings go through ApplyDimensionSettings, as in the dimension creation commands. The texts
 // and the witness line are also kept by every witness point, so those are written into the
 // dimElems memo too, which ACAPI_Element_Change takes for dimensions (as the DevKit's Element_Test
-// does in Do_Dimension_Pen_Edit). The witness points themselves, the dimension line position and
-// the direction are not changed. The dimension is read back, so a value Archicad did not take is
+// does in Do_Dimension_Pen_Edit). witnessPointCoordinates moves single static witness points, by
+// their base.loc in the same memo (#3239); the associative witness points, the dimension line
+// position and the direction are not changed. The dimension is read back, so a value Archicad did not take is
 // reported as a failure instead of a success.
 GS::ObjectState ModifyAssociativeDimensionsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
@@ -18997,6 +19126,15 @@ GS::ObjectState ModifyAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                 continue;
             }
             if (ApplyWitnessPointTexts (witnessPointTexts, element, memo)) {
+                witnessPointsChanged = true;
+            }
+            GS::Array<WitnessPointCoordinate> witnessPointCoordinates;
+            auto coordinatesError = ParseWitnessPointCoordinates (item, element.header.hasMemo ? element.dimension.nDimElem : 0, memo, witnessPointCoordinates);
+            if (coordinatesError.HasValue ()) {
+                results.Push (CreateFailedExecutionResult (coordinatesError.Get ()));
+                continue;
+            }
+            if (ApplyWitnessPointCoordinates (witnessPointCoordinates, element, memo)) {
                 witnessPointsChanged = true;
             }
 
@@ -19126,6 +19264,7 @@ GS::ObjectState ModifyAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                     }
                 }
                 CheckWitnessPointTexts (witnessPointTexts, changedMemo, changed.dimension.nDimElem, notApplied);
+                CheckWitnessPointCoordinates (witnessPointCoordinates, changedMemo, changed.dimension.nDimElem, notApplied);
                 notApplied += GetDimensionSettingsNotKept (item, element, changed, &changedMemo);
             } else {
                 notApplied += GetDimensionSettingsNotKept (item, element, changed, nullptr);
