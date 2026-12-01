@@ -125,6 +125,10 @@
         '既存の Layout Book のサブセットの設定（接頭辞、番号スタイル、開始番号、...）を変更する',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
         '<a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a> でサブセットを読み取り、<a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> で新しい設定のサブセットを作成して、<a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a> でレイアウトをそこに移動してください。古い空のサブセットは Archicad で削除します。',
+    'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
+        'Project Map にフォルダを作る、または断面図・立面図・ワークシート・詳細図をフォルダに移動する（Archicad 30）',
+    'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':
+        'フォルダの作成とビューポイントの移動は Archicad のナビゲータで行ってください。<a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> はそれらを読み取り（タイプ <code>FolderItem</code>）、<a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> は名前を変更し、<a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> は View Map に複製します。',
 
     // Project and files
     'Project and files': 'プロジェクトとファイル',

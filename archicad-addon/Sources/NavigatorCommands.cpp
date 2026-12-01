@@ -4373,7 +4373,7 @@ GS::Optional<GS::UniString> RenameNavigatorItemCommand::GetInputParametersSchema
             },
             "newId": {
                 "type": "string",
-                "description": "The new ID of the item. On a layout it is the custom layout number (customLayoutNumbering is switched on); on a Project Map section, elevation, interior elevation, detail or worksheet it is the reference ID of the element behind the item; on any other item it is the custom ID of the navigator item (customUiId becomes true)."
+                "description": "The new ID of the item. On a layout it is the custom layout number (customLayoutNumbering is switched on); on a Project Map section, elevation, interior elevation, detail or worksheet it is the reference ID of the element behind the item; on any other item, a Project Map folder (Archicad 30) included, it is the custom ID of the navigator item (customUiId becomes true)."
             },
             "customName": {
                 "type": "boolean",
@@ -4558,6 +4558,16 @@ static bool IsProjectMapItem (const API_Guid& guid)
     return ContainsNavigatorItem (rootItem, API_ProjectMap, guid);
 }
 
+// True when guid is the hidden root item of the Project Map (the rootGuid of its
+// API_NavigatorSet), an API_FolderNavItem above the project item.
+static bool IsProjectMapRoot (const API_Guid& guid)
+{
+    API_NavigatorSet projectMapSet = {};
+    projectMapSet.mapId = API_ProjectMap;
+    Int32 idx = 0;
+    return ACAPI_Navigator_GetNavigatorSet (&projectMapSet, &idx) == NoError && projectMapSet.rootGuid == guid;
+}
+
 // True when guid is the root item of a publisher set (the rootGuid of its API_NavigatorSet).
 static bool IsPublisherSetRoot (const API_Guid& guid)
 {
@@ -4734,8 +4744,12 @@ GS::ObjectState RenameNavigatorItemCommand::Execute (const GS::ObjectState& para
     // elevations, details and worksheets are elements first, and their Project Map
     // viewpoint only mirrors the name and ID stored on the element, so for them the
     // element behind the viewpoint is renamed instead (#466, #755). It is found
-    // through the viewpoint's database, which links back to it. Every other Project
-    // Map item is refused here.
+    // through the viewpoint's database, which links back to it. A folder of the Project
+    // Map (Archicad 30 lets users make folders for sections, elevations, interior
+    // elevations, worksheets, details and 3D documents) is an API_FolderNavItem without
+    // an element behind it, and ACAPI_Navigator_ChangeNavigatorItem does rename it: the
+    // Navigator shows the new name and so do its clone folders in the View Map (checked
+    // on Archicad 30 build 3001). Every other Project Map item is refused here.
     // A publisher set is named by its API_NavigatorSet, which the API only reads
     // (ACAPI_Navigator_GetNavigatorSet; there is no function that changes a set).
     // ACAPI_Navigator_ChangeNavigatorItem on the set's root item returns NoError and the
@@ -4754,9 +4768,10 @@ GS::ObjectState RenameNavigatorItemCommand::Execute (const GS::ObjectState& para
                                      !resetCustomName &&
                                      ACAPI_Window_GetDatabaseInfo (&dbInfo) == NoError &&
                                      dbInfo.linkedElement != APINULLGuid;
-    if (isProjectMapItem && !renameLinkedElement) {
+    const bool isProjectMapFolder = isProjectMapItem && navItem.itemType == API_FolderNavItem && !IsProjectMapRoot (guid);
+    if (isProjectMapItem && !renameLinkedElement && !isProjectMapFolder) {
         return CreateFailedExecutionResult (APIERR_REFUSEDPAR,
-            "The name and the ID of this Project Map item cannot be changed (only those of sections, elevations, interior elevations, details and worksheets can). Rename its view in the View Map instead.");
+            "The name and the ID of this Project Map item cannot be changed (only those of sections, elevations, interior elevations, details, worksheets and folders can). Rename its view in the View Map instead.");
     }
 
     if (hasNewName) {
