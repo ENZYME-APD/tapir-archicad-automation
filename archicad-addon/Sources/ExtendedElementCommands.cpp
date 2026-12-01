@@ -5069,7 +5069,7 @@ const char* ShellBaseFloorPlanAndSectionSchemaProperties = R"(
                         "contourLineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the element's uncut contour." },
                         "aboveViewLinePen": { "type": "integer", "description": "Pen used when \"Overhead All\" is selected from the \"Floor Plan Display\" popup." },
                         "aboveViewLineTypeId": { "$ref": "#/AttributeId", "description": "Line type used when \"Overhead All\" is selected from the \"Floor Plan Display\" popup." },
-                        "floorFill": { "$ref": "#/ShellBaseFloorFill", "description": "The cover fill of the element in the floor plan. Only the given fields change; read the orientation back with GetDetailsOfElements, Archicad may not apply all of it." })";
+                        "floorFill": { "$ref": "#/ShellBaseFloorFill", "description": "The cover fill of the element in the floor plan. Only the given fields change. The element is read back: a field of the orientation Archicad did not apply (on a Roof it resets the origin, #3233) makes the item's result fail and is named in it; the other details given are applied." })";
 
 // Merges the given fields into a story visibility, so omitted fields keep their values.
 void MergeStoryVisibility (const GS::ObjectState& os, API_StoryVisibility& visibility)
@@ -5147,6 +5147,66 @@ GS::Optional<GS::UniString> GetUnappliedShellBaseVisibility (const API_Guid& gui
     }
     message += " The other details given were applied.";
     return message;
+}
+
+// Reads a Roof or Shell back after ModifyRoofs or ModifyShells changed it, and names each field
+// of 'floorFill.orientation' given in item that Archicad did not apply. ACAPI_Element_Change
+// returns NoError on a Roof whose cover fill origin it resets to 0, 0 (#3233), as it does on a
+// Slab (#662), so a given value that did not stick is reported instead of a silent success.
+static GS::Optional<GS::UniString> GetUnappliedShellBaseFillOrientation (const API_Guid& guid, const GS::ObjectState& item, const char* elementName)
+{
+    GS::ObjectState floorFillOs;
+    GS::ObjectState orientationOs;
+    if (!item.Get ("floorFill", floorFillOs) || !floorFillOs.Get ("orientation", orientationOs)) {
+        return {};
+    }
+    API_Element readBack = {};
+    readBack.header.guid = guid;
+    if (ACAPI_Element_Get (&readBack) != NoError) {
+        return GS::UniString ("Modified the ") + elementName + ", but failed to read it back to check 'floorFill.orientation'.";
+    }
+    const API_ShellBaseType& base = GetElemTypeId (readBack.header) == API_RoofID ? readBack.roof.shellBase : readBack.shell.shellBase;
+    const API_HatchOrientation& actual = base.hatchOrientation;
+    const API_HatchOrientation requested = GetHatchOrientationFromObjectState (orientationOs, actual);
+
+    GS::UniString list;
+    const auto add = [&list] (const GS::UniString& text) {
+        list += (list.IsEmpty () ? "" : ", ") + text;
+    };
+    if (requested.type != actual.type) {
+        add ("type (it stayed " + HatchOrientationTypeToString (actual.type) + ")");
+    }
+    if (!IsSame2DCoordinate (requested.origo, actual.origo)) {
+        add (GS::UniString::Printf ("origin (it stayed %g, %g)", actual.origo.x, actual.origo.y));
+    }
+    const std::pair<const char*, std::pair<double, double>> values[] = {
+        { "matrix00", { requested.matrix00, actual.matrix00 } },
+        { "matrix10", { requested.matrix10, actual.matrix10 } },
+        { "matrix01", { requested.matrix01, actual.matrix01 } },
+        { "matrix11", { requested.matrix11, actual.matrix11 } },
+        { "innerRadius", { requested.innerRadius, actual.innerRadius } }
+    };
+    for (const auto& value : values) {
+        if (GS::Abs (value.second.first - value.second.second) > 1e-9) {
+            add (GS::UniString::Printf ("%s (it stayed %g)", value.first, value.second.second));
+        }
+    }
+    if (list.IsEmpty ()) {
+        return {};
+    }
+    return "Archicad did not apply floorFill.orientation " + list + " to the " + elementName + ". The other details given were applied.";
+}
+
+// The floor plan settings of a changed Roof or Shell that Archicad did not apply: the story
+// visibilities (#3091) and the cover fill orientation (#3233), each named in one message.
+GS::Optional<GS::UniString> GetUnappliedShellBaseFloorPlanSettings (const API_Guid& guid, const GS::ObjectState& item, const char* elementName)
+{
+    const GS::Optional<GS::UniString> visibilityError = GetUnappliedShellBaseVisibility (guid, item, elementName);
+    const GS::Optional<GS::UniString> orientationError = GetUnappliedShellBaseFillOrientation (guid, item, elementName);
+    if (visibilityError.HasValue () && orientationError.HasValue ()) {
+        return visibilityError.Get () + " " + orientationError.Get ();
+    }
+    return visibilityError.HasValue () ? visibilityError : orientationError;
 }
 
 GS::Optional<GS::UniString> CheckLineTypeId (const GS::ObjectState& details, const char* key)
@@ -22405,8 +22465,9 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 if (!result.Get ("success", success) || !success) {
                     return result;
                 }
-                // The story visibilities Archicad did not apply, e.g. the contour's showOnHome (#3091).
-                const auto visibilityError = GetUnappliedShellBaseVisibility (roofGuid, item, "Roof");
+                // The story visibilities Archicad did not apply, e.g. the contour's showOnHome (#3091),
+                // and the cover fill orientation, e.g. its origin (#3233).
+                const auto visibilityError = GetUnappliedShellBaseFloorPlanSettings (roofGuid, item, "Roof");
                 if (visibilityError.HasValue ()) {
                     return CreateFailedExecutionResult (APIERR_GENERAL, visibilityError.Get ());
                 }
@@ -23232,8 +23293,9 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                     continue;
                 }
             }
-            // The story visibilities Archicad did not apply, e.g. the contour's showOnHome (#3091).
-            const auto visibilityError = GetUnappliedShellBaseVisibility (element.header.guid, item, "Shell");
+            // The story visibilities Archicad did not apply, e.g. the contour's showOnHome (#3091),
+            // and the cover fill orientation (#3233).
+            const auto visibilityError = GetUnappliedShellBaseFloorPlanSettings (element.header.guid, item, "Shell");
             results.Push (visibilityError.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, visibilityError.Get ()) : CreateSuccessfulExecutionResult ());
         }
     });
