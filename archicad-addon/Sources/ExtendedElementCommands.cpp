@@ -21656,8 +21656,9 @@ static GSErrCode RestoreRoofSurfaces (const API_Guid& roofGuid, const API_ShellB
 // API_ShellBaseType::cutBodyType) into cutBodyType. Only the given allowed values are
 // accepted: roofs offer ContoursDown and PivotLinesDown, shells UpwardsExtrusion and
 // DownwardsExtrusion (Editable needs an editable trimming body, which is not written here).
-// The input schemas' enums already refuse any other value for the whole call before
-// Execute runs; the checks here only guard against a schema that is loosened later.
+// These checks are what refuses any other value: the input schemas give cutBodyType as a "$ref"
+// to RoofCutBodyTypeUpdate / ShellCutBodyTypeUpdate, and Archicad does not check a field against
+// the definition a "$ref" names (#3223), so their enums are not applied before Execute runs.
 static GS::Optional<GS::UniString> GetShellBaseCutBodyType (
     const GS::ObjectState& details,
     const GS::Array<API_ShellBaseCutBodyTypeID>& allowed,

@@ -1812,6 +1812,10 @@ GS::ObjectState ReloadLibrariesCommand::Execute (const GS::ObjectState& /*parame
 // already allowed 0, so it is a 0 month or day. The date read must always be accepted back.
 static const char* GDLDateComponentNames[] = { "year", "month", "day", "hour", "minute", "second" };
 static const USize GDLDateComponentCount = 6;
+// The limits of the GDLDate schema definition (no limit for the year). Archicad does not check the
+// fields of a schema given as a "$ref", so SetGDLDate checks them itself (#3223).
+static const Int32 GDLDateComponentMinimums[] = { 0, 0, 0, 0, 0, 0 };
+static const Int32 GDLDateComponentMaximums[] = { 0, 12, 31, 23, 59, 59 };
 
 
 
@@ -1893,15 +1897,21 @@ GS::Optional<GS::UniString> SetGDLDateCommand::GetRawResponseSchema () const
 
 GS::ObjectState SetGDLDateCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
+    // Archicad does not check the date against the GDLDate definition its schema refers to (#3223),
+    // so every field and limit is checked here and a wrong date changes nothing.
     GS::ObjectState dateOs;
     if (!parameters.Get ("date", dateOs)) {
-        return CreateFailedExecutionResult (APIERR_BADPARS, "The date parameter is missing.");
+        return CreateFailedExecutionResult (APIERR_BADPARS, "The date must be an object with year, month, day, hour, minute and second.");
     }
 
     Int32 date[GDLDateComponentCount] = {};
     for (USize i = 0; i < GDLDateComponentCount; ++i) {
         if (!dateOs.Get (GDLDateComponentNames[i], date[i])) {
             return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString ("The date has no ") + GDLDateComponentNames[i] + ".");
+        }
+        if (i > 0 && (date[i] < GDLDateComponentMinimums[i] || date[i] > GDLDateComponentMaximums[i])) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("The %s of the date must be between %d and %d, not %d.",
+                GDLDateComponentNames[i], (int) GDLDateComponentMinimums[i], (int) GDLDateComponentMaximums[i], (int) date[i]));
         }
     }
 

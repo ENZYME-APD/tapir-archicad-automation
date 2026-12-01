@@ -32,14 +32,14 @@
       "id": "[without content]",
       "command": "StoreModulData",
       "creates": false,
-      "allowEnvelopeError": true,
       "params": {
         "modulData": [
           { "name": "tapir-check/c" }
         ]
       },
       "expect": [
-        { "path": "__envelopeError__", "exists": true, "name": "rejected, no crash" }
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": false, "name": "rejected, no crash (#3223)" }
       ]
     },
     {
