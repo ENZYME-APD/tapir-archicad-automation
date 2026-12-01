@@ -73,6 +73,22 @@ class ExpandTest (unittest.TestCase):
     def test_none_stays_none (self):
         self.assertIsNone (self.expand (None))
 
+    def test_as_archicad_a_ref_keeps_only_the_keys_next_to_it (self):
+        # Archicad does not resolve "#/<Name>" (#2520), so the definition's limits are not checked.
+        node = {'type': 'object', 'properties': {'at': {'$ref': '#/Coordinate', 'description': 'where'}}}
+        self.assertEqual (expand_schemas.Expand (node, DEFINITIONS, [], False, asArchicad = True),
+                          {'type': 'object', 'properties': {'at': {'description': 'where'}}})
+
+    def test_as_archicad_an_inline_limit_is_kept_and_a_moved_one_is_lost (self):
+        # SetGDLDate's month in 2.0.1 (inline) and in 2.0.2 (moved into a definition, #3223).
+        definitions = {'Month': {'type': 'integer', 'minimum': 1, 'maximum': 12}}
+        inline = {'type': 'integer', 'minimum': 1, 'maximum': 12}
+        moved = {'$ref': '#/Month'}
+        self.assertEqual (expand_schemas.Expand (inline, definitions, [], False),
+                          expand_schemas.Expand (moved, definitions, [], False))
+        self.assertNotEqual (expand_schemas.Expand (inline, definitions, [], False, asArchicad = True),
+                             expand_schemas.Expand (moved, definitions, [], False, asArchicad = True))
+
 
 class CompareTest (unittest.TestCase):
 

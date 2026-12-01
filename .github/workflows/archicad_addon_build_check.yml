@@ -45,6 +45,10 @@ jobs:
     # the docs show it in the command's Example popdown.
     - name: Check the examples
       run: python3 tools/check_examples.py
+    # Archicad's own schema validation crashes on a "$ref" as a oneOf/anyOf/allOf choice of an
+    # input schema (#1911, #3210); reads what the step above generated.
+    - name: Check the input schemas
+      run: python3 tools/check_input_schemas.py
     # Every marketplace/<slug>/ folder against marketplace/README.md; the
     # Scripts page only lists folders that pass (tools/generate_catalogue.py).
     - name: Check the marketplace scripts
