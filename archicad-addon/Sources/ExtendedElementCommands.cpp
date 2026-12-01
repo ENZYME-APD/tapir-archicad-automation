@@ -6546,6 +6546,63 @@ static GSSize GetAssemblySegmentSchemeCount (const API_ElementMemo& memo)
     return BMGetPtrSize (reinterpret_cast<GSPtr> (memo.assemblySegmentSchemes)) / sizeof (API_AssemblySegmentSchemeData);
 }
 
+// Whether the length schemes Archicad stored give the segments the lengths that were written
+// (#3205): the same lengthType per segment, the same fixedLength for a Fixed one, and the same
+// share of the Proportional ones for a Proportional one, so a proportion Archicad only scales
+// to the same share still counts as written.
+static bool AreSameAssemblySegmentLengths (const API_AssemblySegmentSchemeData* stored, GSSize nStored, const GS::Array<API_AssemblySegmentSchemeData>& requested)
+{
+    constexpr double Tolerance = 1e-6;
+    if (stored == nullptr || nStored != static_cast<GSSize> (requested.GetSize ())) {
+        return false;
+    }
+    double storedProportionSum = 0.0;
+    double requestedProportionSum = 0.0;
+    for (GSSize i = 0; i < nStored; ++i) {
+        const API_AssemblySegmentSchemeData& wanted = requested[static_cast<UIndex> (i)];
+        if (stored[i].lengthType != wanted.lengthType) {
+            return false;
+        }
+        if (wanted.lengthType == APIAssemblySegment_Fixed && std::fabs (stored[i].fixedLength - wanted.fixedLength) > Tolerance) {
+            return false;
+        }
+        if (wanted.lengthType == APIAssemblySegment_Proportional) {
+            storedProportionSum += stored[i].lengthProportion;
+            requestedProportionSum += wanted.lengthProportion;
+        }
+    }
+    if (storedProportionSum <= 0.0 || requestedProportionSum <= 0.0) {
+        return storedProportionSum <= 0.0 && requestedProportionSum <= 0.0;
+    }
+    for (GSSize i = 0; i < nStored; ++i) {
+        const API_AssemblySegmentSchemeData& wanted = requested[static_cast<UIndex> (i)];
+        if (wanted.lengthType == APIAssemblySegment_Proportional &&
+            std::fabs (stored[i].lengthProportion / storedProportionSum - wanted.lengthProportion / requestedProportionSum) > Tolerance) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The lengths of the segments as Archicad stored them, for the error of a write it did not keep.
+static GS::UniString DescribeAssemblySegmentLengths (const API_AssemblySegmentSchemeData* stored, GSSize nStored)
+{
+    GS::UniString description;
+    for (GSSize i = 0; i < nStored; ++i) {
+        if (!description.IsEmpty ()) {
+            description += ", ";
+        }
+        if (stored[i].lengthType == APIAssemblySegment_Fixed) {
+            description += GS::UniString::Printf ("segment %d Fixed %.6f", static_cast<int> (i), stored[i].fixedLength);
+        } else if (stored[i].lengthType == APIAssemblySegment_Proportional) {
+            description += GS::UniString::Printf ("segment %d Proportional %.6f", static_cast<int> (i), stored[i].lengthProportion);
+        } else {
+            description += GS::UniString::Printf ("segment %d Unknown", static_cast<int> (i));
+        }
+    }
+    return description;
+}
+
 // The segment an item of the "segments" list of ModifyColumns writes: its segmentIndex, else its
 // position in the list, so the segments GetDetailsOfElements returns can be sent back as they are.
 static Int32 GetColumnSegmentIndex (const GS::ObjectState& segmentOs, UIndex position)
@@ -6929,9 +6986,11 @@ GS::UniString GetBeamDisplaySettingsNotApplied (const API_BeamType& wanted, cons
 
 } // namespace
 
-// errorMessage is set when a given field is invalid; it stays empty when Archicad refused the change.
-static bool ApplyColumnSectionToMemo (API_Guid elemGuid, const GS::ObjectState& details, GS::UniString& errorMessage)
+// errorMessage is set when a given field is invalid (errorCode APIERR_BADPARS) or Archicad did not
+// keep the segment lengths (errorCode APIERR_REFUSEDPAR); it stays empty when Archicad refused the change.
+static bool ApplyColumnSectionToMemo (API_Guid elemGuid, const GS::ObjectState& details, GS::UniString& errorMessage, GSErrCode& errorCode)
 {
+    errorCode = APIERR_BADPARS;
     auto width = GetOptionalDouble (details, "width");
     auto depth = GetOptionalDouble (details, "depth");
     bool circleBased = false;
@@ -6996,7 +7055,46 @@ static bool ApplyColumnSectionToMemo (API_Guid elemGuid, const GS::ObjectState& 
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     ACAPI_ELEMENT_MASK_SET (mask, API_ColumnType, nSegments);
-    return ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_ColumnSegment | APIMemoMask_AssemblySegmentScheme, true) == NoError;
+
+    GS::Array<API_AssemblySegmentSchemeData> requestedSchemes;
+    for (GSSize i = 0; i < nSchemes; ++i) {
+        requestedSchemes.Push (memo.assemblySegmentSchemes[i]);
+    }
+
+    // Archicad may store other proportional lengths than the ones written and still report no
+    // error (#3205); a second write of the same schemes is kept. So the schemes are read back,
+    // written once more when they differ, and the item fails when they still differ.
+    for (int attempt = 0; ; ++attempt) {
+        for (GSSize i = 0; i < nSchemes; ++i) {
+            memo.assemblySegmentSchemes[i] = requestedSchemes[static_cast<UIndex> (i)];
+        }
+        if (ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_ColumnSegment | APIMemoMask_AssemblySegmentScheme, true) != NoError) {
+            return false;
+        }
+
+        API_ElementMemo storedMemo = {};
+        const GS::OnExit storedGuard ([&storedMemo] () { ACAPI_DisposeElemMemoHdls (&storedMemo); });
+        if (ACAPI_Element_GetMemo (elemGuid, &storedMemo, APIMemoMask_ColumnSegment | APIMemoMask_AssemblySegmentScheme) != NoError) {
+            errorCode = APIERR_GENERAL;
+            errorMessage = "The segment lengths were written, but the column could not be read back to check them.";
+            return false;
+        }
+        const GSSize nStored = GetAssemblySegmentSchemeCount (storedMemo);
+        if (AreSameAssemblySegmentLengths (storedMemo.assemblySegmentSchemes, nStored, requestedSchemes)) {
+            return true;
+        }
+        if (attempt >= 1) {
+            errorCode = APIERR_REFUSEDPAR;
+            errorMessage = "Archicad did not keep the segment lengths that were written; it stored " +
+                DescribeAssemblySegmentLengths (storedMemo.assemblySegmentSchemes, nStored) + ". The other given fields were changed.";
+            return false;
+        }
+
+        element.header.guid = elemGuid;
+        if (ACAPI_Element_Get (&element) != NoError) {
+            return false;
+        }
+    }
 }
 
 // Checks the surfaces of item i of the segments array of CreateBeams and ModifyBeams (#2535)
@@ -23773,7 +23871,8 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
 
             if (hasSectionFields) {
                 GS::UniString sectionError;
-                bool sectionOk = ApplyColumnSectionToMemo (element.header.guid, item, sectionError);
+                GSErrCode sectionErrorCode = APIERR_BADPARS;
+                bool sectionOk = ApplyColumnSectionToMemo (element.header.guid, item, sectionError, sectionErrorCode);
                 if (!sectionOk) {
                     if (sectionError.IsEmpty ()) {
                         // ApplyColumnSectionToMemo returns no error code, so the element's layer
@@ -23783,7 +23882,7 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                             ? CreateFailedExecutionResult (APIERR_GENERAL, "Failed to modify column cross section or segments.")
                             : CreateFailedExecutionResult (APIERR_GENERAL, "Failed to modify column cross section or segments, because " + refusal + "."));
                     } else {
-                        results.Push (CreateFailedExecutionResult (APIERR_BADPARS, sectionError));
+                        results.Push (CreateFailedExecutionResult (sectionErrorCode, sectionError));
                     }
                     continue;
                 }
