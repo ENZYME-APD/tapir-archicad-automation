@@ -4267,6 +4267,22 @@ GS::ObjectState MoveNavigatorItemCommand::Execute (const GS::ObjectState& parame
     GS::Array<API_Guid> childGuidsBefore;
     const bool alreadyInParent = GetChildrenContaining (parentApiGuid, sourceApiGuid, mapId, childGuidsBefore);
 
+    // Without previousNavigatorItemId an item moved within its own parent goes to the end of
+    // it. Archicad leaves it in place, and the move out to a temporary parent and back in
+    // puts it first, not last (checked on Archicad 27 and 30), so the end is asked for as
+    // "after the current last child". The read-back then checks that position too, instead
+    // of only that the item is in the parent. An item that is already last is left alone:
+    // moving it anyway took it off the end.
+    if (prevOS == nullptr && alreadyInParent && !childGuidsBefore.IsEmpty ()) {
+        if (childGuidsBefore.GetLast () == sourceApiGuid) {
+            return CreateSuccessfulExecutionResult ();
+        }
+        prevApiGuid     = childGuidsBefore.GetLast ();
+        prevGuidStorage = APIGuid2GSGuid (prevApiGuid);
+        prevGuidPtr     = &prevGuidStorage;
+        prevApiGuidPtr  = &prevApiGuid;
+    }
+
     // Checked before anything is moved, so that a wrong previousNavigatorItemId does not
     // leave the item in another folder
     if (prevApiGuidPtr != nullptr) {
