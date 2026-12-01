@@ -76,6 +76,15 @@ The summary also says how many "key, written" fields had no typed key the script
 not measured, rather than counted as failures. Add a probe to `TYPED_PROBES` (and a condition to
 `CONDITIONS`) to measure one.
 
+## On the field coverage page
+
+[`results/field-round-trip.json`](results/field-round-trip.json) is the run the
+[field coverage page](https://archicad-api.com/field-coverage/) shows: `tools/generate_field_coverage.py` joins
+its results to the fields, and the page gives each field its result through its own key and through
+`SetElementFields`, with the share of the measured fields that took effect. To update it, run the full audit
+on an empty, untitled project and commit its `field-round-trip.json` there. The file names the Archicad it
+was measured on (`archicad`) and when (`generatedAt`); say which Tapir version you ran in the commit message.
+
 The script uses only the standard library and `aclib`. Its classification and summary are tested without
 Archicad by [`tools/tests/test_field_round_trip_audit.py`](../../../tools/tests/test_field_round_trip_audit.py)
 (`python -m unittest tools/tests/test_field_round_trip_audit.py`), which the add-on build check runs with the rest of `tools/tests/`.
