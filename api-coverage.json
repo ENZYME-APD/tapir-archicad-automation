@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-01 16:45 UTC",
+ "generatedAt": "2026-12-01 20:03 UTC",
  "versions": [
   25,
   26,
@@ -259,6 +259,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3230,
+     "title": "Update checks and scripts for #2520 schema validation"
+    },
     {
      "number": 2520,
      "title": "Input schemas: hand Archicad the $refs in the form it resolves, so shared definitions are validated"
@@ -25278,6 +25282,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3230,
+     "title": "Update checks and scripts for #2520 schema validation"
+    },
     {
      "number": 3212,
      "title": "GetProfileValuesOfElements: return custom-profile beam segments when Archicad gives no segment profile"

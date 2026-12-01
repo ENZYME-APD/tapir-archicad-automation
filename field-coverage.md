@@ -4,6 +4,8 @@ Every field of every Archicad element type, and whether a Tapir command has a ke
 
 **2819 of 3701** fields of the Archicad element types that a command can write or read have a command key of their own (76 %; 3906 fields in all): ✏️ 1912 key, written, 👁️ 907 key, read, 🔧 882 generic only, ➖ 93 not needed, 🔒 112 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
 
+**Measured** on Archicad 30 3001 by `archicad-addon/Test/FieldAudit/field_round_trip_audit.py`: of the 104 fields written through their own key, 95 took effect (91 %) and 5 silently did not (success without a warning); through SetElementFields, 651 of 883 took effect (74 %).
+
 | Element type | With a key | Fields | ✏️ | 👁️ | 🔧 | ➖ | 🔒 |
 |---|---|---|---|---|---|---|---|
 | [`API_StairType`](#api_stairtype) | 88 % | 833 | 341 | 386 | 96 |  | 10 |
@@ -74,7 +76,7 @@ Every field of every Archicad element type, and whether a Tapir command has a ke
 | [`API_RailingFinishType`](#api_railingfinishtype) | 100 % | 2 |  | 2 |  |  |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 1 |  |  | 1 |  |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-01 16:55 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-01 20:14 UTC.
 
 | | Status |
 |---|---|
@@ -1162,106 +1164,106 @@ How it is read: a field counts as named when the code reaches it, a struct it is
 `shell`: 178 of 189 fields have a key (189 in all).
 
 - ✏️ `shellClass`
-- ✏️ `shellBase.pen`
-- ✏️ `shellBase.ltypeInd`
-- 👁️ `shellBase.modelElemStructureType`
-- 👁️ `shellBase.buildingMaterial`
-- 👁️ `shellBase.composite`
-- ✏️ `shellBase.cutFillPen`
-- ✏️ `shellBase.cutFillBackgroundPen`
-- ✏️ `shellBase.sectContLtype`
-- ✏️ `shellBase.sectContPen`
-- ✏️ `shellBase.floorFillPen`
-- ✏️ `shellBase.floorFillInd`
-- ✏️ `shellBase.floorFillBGPen`
-- ✏️ `shellBase.aboveViewLinePen`
-- ✏️ `shellBase.aboveViewLineType`
-- ✏️ `shellBase.useFloorFill`
-- ✏️ `shellBase.use3DHatching`
-- ✏️ `shellBase.useFillLocBaseLine`
-- ✏️ `shellBase.useSlantedFill`
-- ✏️ `shellBase.hatchOrientation.type`
-- 🔧 `shellBase.hatchOrientation.version`
-- ✏️ `shellBase.hatchOrientation.flags`
-- ✏️ `shellBase.hatchOrientation.origo.x`
-- ✏️ `shellBase.hatchOrientation.origo.y`
-- 👁️ `shellBase.hatchOrientation.matrix00`
-- 👁️ `shellBase.hatchOrientation.matrix10`
-- 👁️ `shellBase.hatchOrientation.matrix01`
-- 👁️ `shellBase.hatchOrientation.matrix11`
-- 👁️ `shellBase.hatchOrientation.innerRadius`
-- ✏️ `shellBase.topMat`
-- ✏️ `shellBase.sidMat`
-- ✏️ `shellBase.botMat`
-- ✏️ `shellBase.materialsChained`
-- ✏️ `shellBase.isAutoOnStoryVisibility`
-- 👁️ `shellBase.visibilityCont.showOnHome`
-- 👁️ `shellBase.visibilityCont.showAllAbove`
-- 👁️ `shellBase.visibilityCont.showAllBelow`
-- 👁️ `shellBase.visibilityCont.showRelAbove`
-- 👁️ `shellBase.visibilityCont.showRelBelow`
-- 👁️ `shellBase.visibilityFill.showOnHome`
-- 👁️ `shellBase.visibilityFill.showAllAbove`
-- 👁️ `shellBase.visibilityFill.showAllBelow`
-- 👁️ `shellBase.visibilityFill.showRelAbove`
-- 👁️ `shellBase.visibilityFill.showRelBelow`
-- 🔧 `shellBase.linkToSettings.homeStoryDifference`
-- 🔧 `shellBase.linkToSettings.newCreationMode`
-- 👁️ `shellBase.level`
-- ✏️ `shellBase.thickness`
-- 🔧 `shellBase.edgeTrim.sideType`
-- 🔧 `shellBase.edgeTrim.sideAngle`
-- ✏️ `shellBase.cutBodyType`
-- ✏️ `shellBase.displayOption`
-- ✏️ `shellBase.viewDepthLimitation`
-- 🔧 `shellBase.compositionPriority`
-- ✏️ `basePlane.tmx[0]`
-- ✏️ `basePlane.tmx[1]`
-- ✏️ `basePlane.tmx[2]`
-- ✏️ `basePlane.tmx[3]`
-- ✏️ `basePlane.tmx[4]`
-- ✏️ `basePlane.tmx[5]`
-- ✏️ `basePlane.tmx[6]`
-- ✏️ `basePlane.tmx[7]`
-- ✏️ `basePlane.tmx[8]`
-- ✏️ `basePlane.tmx[9]`
-- ✏️ `basePlane.tmx[10]`
-- ✏️ `basePlane.tmx[11]`
-- ✏️ `isFlipped`
-- ✏️ `hasContour`
-- ✏️ `numHoles`
-- 🔧 `defEdgeType`
-- 👁️ `u.extrudedShell.slantAngle` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.shapePlaneTilt` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.begPlaneTilt` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.endPlaneTilt` <sub>only when the element uses `u.extrudedShell`</sub>
+- ✏️ `shellBase.pen` – measured: applied through SetElementFields
+- ✏️ `shellBase.ltypeInd` – measured: applied through SetElementFields
+- 👁️ `shellBase.modelElemStructureType` – measured: clamped through SetElementFields
+- 👁️ `shellBase.buildingMaterial` – measured: refused through SetElementFields
+- 👁️ `shellBase.composite` – measured: applied through SetElementFields
+- ✏️ `shellBase.cutFillPen` – measured: applied through SetElementFields
+- ✏️ `shellBase.cutFillBackgroundPen` – measured: applied through SetElementFields
+- ✏️ `shellBase.sectContLtype` – measured: applied through SetElementFields
+- ✏️ `shellBase.sectContPen` – measured: applied through SetElementFields
+- ✏️ `shellBase.floorFillPen` – measured: applied through SetElementFields
+- ✏️ `shellBase.floorFillInd` – measured: applied through SetElementFields
+- ✏️ `shellBase.floorFillBGPen` – measured: applied through SetElementFields
+- ✏️ `shellBase.aboveViewLinePen` – measured: applied through SetElementFields
+- ✏️ `shellBase.aboveViewLineType` – measured: applied through SetElementFields
+- ✏️ `shellBase.useFloorFill` – measured: applied through SetElementFields
+- ✏️ `shellBase.use3DHatching` – measured: applied through SetElementFields
+- ✏️ `shellBase.useFillLocBaseLine` – measured: applied through SetElementFields
+- ✏️ `shellBase.useSlantedFill` – measured: applied through SetElementFields
+- ✏️ `shellBase.hatchOrientation.type` – measured: applied through SetElementFields
+- 🔧 `shellBase.hatchOrientation.version` – measured: refused through SetElementFields
+- ✏️ `shellBase.hatchOrientation.flags` – measured: refused through SetElementFields
+- ✏️ `shellBase.hatchOrientation.origo.x` – measured: refused through SetElementFields
+- ✏️ `shellBase.hatchOrientation.origo.y` – measured: refused through SetElementFields
+- 👁️ `shellBase.hatchOrientation.matrix00` – measured: refused through SetElementFields
+- 👁️ `shellBase.hatchOrientation.matrix10` – measured: refused through SetElementFields
+- 👁️ `shellBase.hatchOrientation.matrix01` – measured: refused through SetElementFields
+- 👁️ `shellBase.hatchOrientation.matrix11` – measured: refused through SetElementFields
+- 👁️ `shellBase.hatchOrientation.innerRadius` – measured: refused through SetElementFields
+- ✏️ `shellBase.topMat` – measured: applied through SetElementFields
+- ✏️ `shellBase.sidMat` – measured: applied through SetElementFields
+- ✏️ `shellBase.botMat` – measured: applied through SetElementFields
+- ✏️ `shellBase.materialsChained` – measured: applied through SetElementFields
+- ✏️ `shellBase.isAutoOnStoryVisibility` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityCont.showOnHome` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityCont.showAllAbove` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityCont.showAllBelow` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityCont.showRelAbove` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityCont.showRelBelow` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityFill.showOnHome` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityFill.showAllAbove` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityFill.showAllBelow` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityFill.showRelAbove` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityFill.showRelBelow` – measured: applied through SetElementFields
+- 🔧 `shellBase.linkToSettings.homeStoryDifference` – measured: applied through SetElementFields
+- 🔧 `shellBase.linkToSettings.newCreationMode` – measured: refused through SetElementFields
+- 👁️ `shellBase.level` – measured: applied through SetElementFields
+- ✏️ `shellBase.thickness` – measured: refused through SetElementFields
+- 🔧 `shellBase.edgeTrim.sideType` – measured: applied through SetElementFields
+- 🔧 `shellBase.edgeTrim.sideAngle` – measured: refused through SetElementFields
+- ✏️ `shellBase.cutBodyType` – measured: refused through SetElementFields
+- ✏️ `shellBase.displayOption` – measured: applied through SetElementFields
+- ✏️ `shellBase.viewDepthLimitation` – measured: clamped through SetElementFields
+- 🔧 `shellBase.compositionPriority` – measured: applied through SetElementFields
+- ✏️ `basePlane.tmx[0]` – measured: applied through SetElementFields
+- ✏️ `basePlane.tmx[1]` – measured: applied through SetElementFields
+- ✏️ `basePlane.tmx[2]` – measured: applied through SetElementFields
+- ✏️ `basePlane.tmx[3]` – measured: applied through SetElementFields
+- ✏️ `basePlane.tmx[4]` – measured: applied through SetElementFields
+- ✏️ `basePlane.tmx[5]` – measured: applied through SetElementFields
+- ✏️ `basePlane.tmx[6]` – measured: applied through SetElementFields
+- ✏️ `basePlane.tmx[7]` – measured: applied through SetElementFields
+- ✏️ `basePlane.tmx[8]` – measured: applied through SetElementFields
+- ✏️ `basePlane.tmx[9]` – measured: applied through SetElementFields
+- ✏️ `basePlane.tmx[10]` – measured: applied through SetElementFields
+- ✏️ `basePlane.tmx[11]` – measured: applied through SetElementFields
+- ✏️ `isFlipped` – measured: no effect through ModifyShells (silent: success without a warning); refused through SetElementFields
+- ✏️ `hasContour` – measured: refused through SetElementFields
+- ✏️ `numHoles` – measured: refused through SetElementFields
+- 🔧 `defEdgeType` – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.slantAngle` <sub>only when the element uses `u.extrudedShell`</sub> – measured: applied through SetElementFields
+- 👁️ `u.extrudedShell.shapePlaneTilt` <sub>only when the element uses `u.extrudedShell`</sub> – measured: applied through SetElementFields
+- 👁️ `u.extrudedShell.begPlaneTilt` <sub>only when the element uses `u.extrudedShell`</sub> – measured: applied through SetElementFields
+- 👁️ `u.extrudedShell.endPlaneTilt` <sub>only when the element uses `u.extrudedShell`</sub> – measured: applied through SetElementFields
 - ✏️ `u.extrudedShell.shellShape.nCoords` <sub>only when the element uses `u.extrudedShell`</sub>
 - ✏️ `u.extrudedShell.shellShape.nSubPolys` <sub>only when the element uses `u.extrudedShell`</sub>
 - ✏️ `u.extrudedShell.shellShape.nArcs` <sub>only when the element uses `u.extrudedShell`</sub>
-- ✏️ `u.extrudedShell.begC.x` <sub>only when the element uses `u.extrudedShell`</sub>
-- ✏️ `u.extrudedShell.begC.y` <sub>only when the element uses `u.extrudedShell`</sub>
-- ✏️ `u.extrudedShell.begC.z` <sub>only when the element uses `u.extrudedShell`</sub>
-- ✏️ `u.extrudedShell.extrusionVector.x` <sub>only when the element uses `u.extrudedShell`</sub>
-- ✏️ `u.extrudedShell.extrusionVector.y` <sub>only when the element uses `u.extrudedShell`</sub>
-- ✏️ `u.extrudedShell.extrusionVector.z` <sub>only when the element uses `u.extrudedShell`</sub>
-- 🔧 `u.extrudedShell.shapeDirection.x` <sub>only when the element uses `u.extrudedShell`</sub>
-- 🔧 `u.extrudedShell.shapeDirection.y` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.begShapeEdgeData.edgeTrim.sideType` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.begShapeEdgeData.edgeTrim.sideAngle` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.begShapeEdgeData.sideMaterial` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.begShapeEdgeData.edgeType` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.endShapeEdgeData.edgeTrim.sideType` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.endShapeEdgeData.edgeTrim.sideAngle` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.endShapeEdgeData.sideMaterial` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.endShapeEdgeData.edgeType` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.extrudedEdgeDatas[0].edgeTrim.sideType` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.extrudedEdgeDatas[0].edgeTrim.sideAngle` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.extrudedEdgeDatas[0].sideMaterial` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.extrudedEdgeDatas[0].edgeType` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.extrudedEdgeDatas[1].edgeTrim.sideType` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.extrudedEdgeDatas[1].edgeTrim.sideAngle` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.extrudedEdgeDatas[1].sideMaterial` <sub>only when the element uses `u.extrudedShell`</sub>
-- 👁️ `u.extrudedShell.extrudedEdgeDatas[1].edgeType` <sub>only when the element uses `u.extrudedShell`</sub>
+- ✏️ `u.extrudedShell.begC.x` <sub>only when the element uses `u.extrudedShell`</sub> – measured: applied through SetElementFields
+- ✏️ `u.extrudedShell.begC.y` <sub>only when the element uses `u.extrudedShell`</sub> – measured: applied through SetElementFields
+- ✏️ `u.extrudedShell.begC.z` <sub>only when the element uses `u.extrudedShell`</sub> – measured: applied through SetElementFields
+- ✏️ `u.extrudedShell.extrusionVector.x` <sub>only when the element uses `u.extrudedShell`</sub> – measured: applied through SetElementFields
+- ✏️ `u.extrudedShell.extrusionVector.y` <sub>only when the element uses `u.extrudedShell`</sub> – measured: applied through SetElementFields
+- ✏️ `u.extrudedShell.extrusionVector.z` <sub>only when the element uses `u.extrudedShell`</sub> – measured: applied through SetElementFields
+- 🔧 `u.extrudedShell.shapeDirection.x` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 🔧 `u.extrudedShell.shapeDirection.y` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.begShapeEdgeData.edgeTrim.sideType` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.begShapeEdgeData.edgeTrim.sideAngle` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.begShapeEdgeData.sideMaterial` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.begShapeEdgeData.edgeType` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.endShapeEdgeData.edgeTrim.sideType` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.endShapeEdgeData.edgeTrim.sideAngle` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.endShapeEdgeData.sideMaterial` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.endShapeEdgeData.edgeType` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.extrudedEdgeDatas[0].edgeTrim.sideType` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.extrudedEdgeDatas[0].edgeTrim.sideAngle` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.extrudedEdgeDatas[0].sideMaterial` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.extrudedEdgeDatas[0].edgeType` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.extrudedEdgeDatas[1].edgeTrim.sideType` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.extrudedEdgeDatas[1].edgeTrim.sideAngle` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.extrudedEdgeDatas[1].sideMaterial` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
+- 👁️ `u.extrudedShell.extrudedEdgeDatas[1].edgeType` <sub>only when the element uses `u.extrudedShell`</sub> – measured: refused through SetElementFields
 - ✏️ `u.revolvedShell.slantAngle` <sub>only when the element uses `u.revolvedShell`</sub>
 - ✏️ `u.revolvedShell.revolutionAngle` <sub>only when the element uses `u.revolvedShell`</sub>
 - ✏️ `u.revolvedShell.distortionAngle` <sub>only when the element uses `u.revolvedShell`</sub>
@@ -1804,68 +1806,68 @@ How it is read: a field counts as named when the code reaches it, a struct it is
 `roof`: 102 of 108 fields have a key (108 in all).
 
 - ✏️ `roofClass`
-- ✏️ `shellBase.pen`
-- ✏️ `shellBase.ltypeInd`
-- 👁️ `shellBase.modelElemStructureType`
-- 👁️ `shellBase.buildingMaterial`
-- 👁️ `shellBase.composite`
-- ✏️ `shellBase.cutFillPen`
-- ✏️ `shellBase.cutFillBackgroundPen`
-- ✏️ `shellBase.sectContLtype`
-- ✏️ `shellBase.sectContPen`
-- ✏️ `shellBase.floorFillPen`
-- ✏️ `shellBase.floorFillInd`
-- ✏️ `shellBase.floorFillBGPen`
-- ✏️ `shellBase.aboveViewLinePen`
-- ✏️ `shellBase.aboveViewLineType`
-- ✏️ `shellBase.useFloorFill`
-- ✏️ `shellBase.use3DHatching`
-- ✏️ `shellBase.useFillLocBaseLine`
-- ✏️ `shellBase.useSlantedFill`
-- ✏️ `shellBase.hatchOrientation.type`
-- 🔧 `shellBase.hatchOrientation.version`
-- ✏️ `shellBase.hatchOrientation.flags`
-- ✏️ `shellBase.hatchOrientation.origo.x`
-- ✏️ `shellBase.hatchOrientation.origo.y`
-- 👁️ `shellBase.hatchOrientation.matrix00`
-- 👁️ `shellBase.hatchOrientation.matrix10`
-- 👁️ `shellBase.hatchOrientation.matrix01`
-- 👁️ `shellBase.hatchOrientation.matrix11`
-- 👁️ `shellBase.hatchOrientation.innerRadius`
-- ✏️ `shellBase.topMat`
-- ✏️ `shellBase.sidMat`
-- ✏️ `shellBase.botMat`
-- ✏️ `shellBase.materialsChained`
-- ✏️ `shellBase.isAutoOnStoryVisibility`
-- 👁️ `shellBase.visibilityCont.showOnHome`
-- 👁️ `shellBase.visibilityCont.showAllAbove`
-- 👁️ `shellBase.visibilityCont.showAllBelow`
-- 👁️ `shellBase.visibilityCont.showRelAbove`
-- 👁️ `shellBase.visibilityCont.showRelBelow`
-- 👁️ `shellBase.visibilityFill.showOnHome`
-- 👁️ `shellBase.visibilityFill.showAllAbove`
-- 👁️ `shellBase.visibilityFill.showAllBelow`
-- 👁️ `shellBase.visibilityFill.showRelAbove`
-- 👁️ `shellBase.visibilityFill.showRelBelow`
-- 🔧 `shellBase.linkToSettings.homeStoryDifference`
-- 🔧 `shellBase.linkToSettings.newCreationMode`
-- ✏️ `shellBase.level`
-- ✏️ `shellBase.thickness`
-- 🔧 `shellBase.edgeTrim.sideType`
-- 🔧 `shellBase.edgeTrim.sideAngle`
-- ✏️ `shellBase.cutBodyType`
-- ✏️ `shellBase.displayOption`
-- ✏️ `shellBase.viewDepthLimitation`
-- 🔧 `shellBase.compositionPriority`
-- ✏️ `u.planeRoof.angle` <sub>only when the element uses `u.planeRoof`</sub>
+- ✏️ `shellBase.pen` – measured: applied through SetElementFields
+- ✏️ `shellBase.ltypeInd` – measured: applied through SetElementFields
+- 👁️ `shellBase.modelElemStructureType` – measured: clamped through SetElementFields
+- 👁️ `shellBase.buildingMaterial` – measured: refused through SetElementFields
+- 👁️ `shellBase.composite` – measured: applied through SetElementFields
+- ✏️ `shellBase.cutFillPen` – measured: applied through SetElementFields
+- ✏️ `shellBase.cutFillBackgroundPen` – measured: applied through SetElementFields
+- ✏️ `shellBase.sectContLtype` – measured: applied through SetElementFields
+- ✏️ `shellBase.sectContPen` – measured: applied through SetElementFields
+- ✏️ `shellBase.floorFillPen` – measured: applied through SetElementFields
+- ✏️ `shellBase.floorFillInd` – measured: applied through SetElementFields
+- ✏️ `shellBase.floorFillBGPen` – measured: applied through SetElementFields
+- ✏️ `shellBase.aboveViewLinePen` – measured: applied through SetElementFields
+- ✏️ `shellBase.aboveViewLineType` – measured: applied through SetElementFields
+- ✏️ `shellBase.useFloorFill` – measured: applied through SetElementFields
+- ✏️ `shellBase.use3DHatching` – measured: applied through SetElementFields
+- ✏️ `shellBase.useFillLocBaseLine` – measured: applied through SetElementFields
+- ✏️ `shellBase.useSlantedFill` – measured: applied through SetElementFields
+- ✏️ `shellBase.hatchOrientation.type` – measured: refused through SetElementFields
+- 🔧 `shellBase.hatchOrientation.version` – measured: refused through SetElementFields
+- ✏️ `shellBase.hatchOrientation.flags` – measured: refused through SetElementFields
+- ✏️ `shellBase.hatchOrientation.origo.x` – measured: refused through SetElementFields
+- ✏️ `shellBase.hatchOrientation.origo.y` – measured: refused through SetElementFields
+- 👁️ `shellBase.hatchOrientation.matrix00` – measured: refused through SetElementFields
+- 👁️ `shellBase.hatchOrientation.matrix10` – measured: refused through SetElementFields
+- 👁️ `shellBase.hatchOrientation.matrix01` – measured: refused through SetElementFields
+- 👁️ `shellBase.hatchOrientation.matrix11` – measured: refused through SetElementFields
+- 👁️ `shellBase.hatchOrientation.innerRadius` – measured: refused through SetElementFields
+- ✏️ `shellBase.topMat` – measured: applied through SetElementFields
+- ✏️ `shellBase.sidMat` – measured: applied through SetElementFields
+- ✏️ `shellBase.botMat` – measured: applied through SetElementFields
+- ✏️ `shellBase.materialsChained` – measured: applied through SetElementFields
+- ✏️ `shellBase.isAutoOnStoryVisibility` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityCont.showOnHome` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityCont.showAllAbove` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityCont.showAllBelow` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityCont.showRelAbove` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityCont.showRelBelow` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityFill.showOnHome` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityFill.showAllAbove` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityFill.showAllBelow` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityFill.showRelAbove` – measured: applied through SetElementFields
+- 👁️ `shellBase.visibilityFill.showRelBelow` – measured: applied through SetElementFields
+- 🔧 `shellBase.linkToSettings.homeStoryDifference` – measured: applied through SetElementFields
+- 🔧 `shellBase.linkToSettings.newCreationMode` – measured: refused through SetElementFields
+- ✏️ `shellBase.level` – measured: applied through SetElementFields
+- ✏️ `shellBase.thickness` – measured: refused through SetElementFields
+- 🔧 `shellBase.edgeTrim.sideType` – measured: refused through SetElementFields
+- 🔧 `shellBase.edgeTrim.sideAngle` – measured: refused through SetElementFields
+- ✏️ `shellBase.cutBodyType` – measured: applied through SetElementFields
+- ✏️ `shellBase.displayOption` – measured: applied through SetElementFields
+- ✏️ `shellBase.viewDepthLimitation` – measured: clamped through SetElementFields
+- 🔧 `shellBase.compositionPriority` – measured: applied through SetElementFields
+- ✏️ `u.planeRoof.angle` <sub>only when the element uses `u.planeRoof`</sub> – measured: applied through SetElementFields
 - 👁️ `u.planeRoof.poly.nCoords` <sub>only when the element uses `u.planeRoof`</sub>
 - 👁️ `u.planeRoof.poly.nSubPolys` <sub>only when the element uses `u.planeRoof`</sub>
 - 👁️ `u.planeRoof.poly.nArcs` <sub>only when the element uses `u.planeRoof`</sub>
-- ✏️ `u.planeRoof.baseLine.c1.x` <sub>only when the element uses `u.planeRoof`</sub>
-- ✏️ `u.planeRoof.baseLine.c1.y` <sub>only when the element uses `u.planeRoof`</sub>
-- ✏️ `u.planeRoof.baseLine.c2.x` <sub>only when the element uses `u.planeRoof`</sub>
-- ✏️ `u.planeRoof.baseLine.c2.y` <sub>only when the element uses `u.planeRoof`</sub>
-- ✏️ `u.planeRoof.posSign` <sub>only when the element uses `u.planeRoof`</sub>
+- ✏️ `u.planeRoof.baseLine.c1.x` <sub>only when the element uses `u.planeRoof`</sub> – measured: applied through SetElementFields
+- ✏️ `u.planeRoof.baseLine.c1.y` <sub>only when the element uses `u.planeRoof`</sub> – measured: applied through SetElementFields
+- ✏️ `u.planeRoof.baseLine.c2.x` <sub>only when the element uses `u.planeRoof`</sub> – measured: applied through SetElementFields
+- ✏️ `u.planeRoof.baseLine.c2.y` <sub>only when the element uses `u.planeRoof`</sub> – measured: applied through SetElementFields
+- ✏️ `u.planeRoof.posSign` <sub>only when the element uses `u.planeRoof`</sub> – measured: refused through SetElementFields
 - ✏️ `u.polyRoof.levelData[0].levelHeight` <sub>only when the element uses `u.polyRoof`</sub>
 - ✏️ `u.polyRoof.levelData[0].levelAngle` <sub>only when the element uses `u.polyRoof`</sub>
 - ✏️ `u.polyRoof.levelData[1].levelHeight` <sub>only when the element uses `u.polyRoof`</sub>
@@ -2629,153 +2631,153 @@ How it is read: a field counts as named when the code reaches it, a struct it is
 
 `morph`: 71 of 72 fields have a key (72 in all).
 
-- ✏️ `isAutoOnStoryVisibility`
-- 👁️ `showContour.showOnHome`
-- 👁️ `showContour.showAllAbove`
-- 👁️ `showContour.showAllBelow`
-- 👁️ `showContour.showRelAbove`
-- 👁️ `showContour.showRelBelow`
-- 👁️ `showFill.showOnHome`
-- 👁️ `showFill.showAllAbove`
-- 👁️ `showFill.showAllBelow`
-- 👁️ `showFill.showRelAbove`
-- 👁️ `showFill.showRelBelow`
-- ✏️ `linkToSettings.homeStoryDifference`
-- ✏️ `linkToSettings.newCreationMode`
-- ✏️ `displayOption`
-- ✏️ `viewDepthLimitation`
-- ✏️ `buildingMaterial`
-- ✏️ `cutFillPen`
-- ✏️ `cutFillBackgroundPen`
-- ✏️ `cutLineType`
-- ✏️ `cutLinePen`
-- ✏️ `uncutLinePen`
-- ✏️ `uncutLineType`
-- ✏️ `overheadLineType`
-- ✏️ `overheadLinePen`
-- ✏️ `useCoverFillType`
-- ✏️ `outlineContourDisplay`
-- ✏️ `coverFillType`
-- ✏️ `coverFillPen`
-- ✏️ `coverFillBGPen`
-- ✏️ `use3DHatching`
-- ✏️ `coverFillOrientation.type`
-- 🔧 `coverFillOrientation.version`
-- ✏️ `coverFillOrientation.flags`
-- ✏️ `coverFillOrientation.origo.x`
-- ✏️ `coverFillOrientation.origo.y`
-- 👁️ `coverFillOrientation.matrix00`
-- 👁️ `coverFillOrientation.matrix10`
-- 👁️ `coverFillOrientation.matrix01`
-- 👁️ `coverFillOrientation.matrix11`
-- 👁️ `coverFillOrientation.innerRadius`
-- ✏️ `useDistortedCoverFill`
-- ✏️ `material`
-- ✏️ `textureProjectionType`
-- ✏️ `textureProjectionCoords[0].x`
-- ✏️ `textureProjectionCoords[0].y`
-- ✏️ `textureProjectionCoords[0].z`
-- ✏️ `textureProjectionCoords[1].x`
-- ✏️ `textureProjectionCoords[1].y`
-- ✏️ `textureProjectionCoords[1].z`
-- ✏️ `textureProjectionCoords[2].x`
-- ✏️ `textureProjectionCoords[2].y`
-- ✏️ `textureProjectionCoords[2].z`
-- ✏️ `textureProjectionCoords[3].x`
-- ✏️ `textureProjectionCoords[3].y`
-- ✏️ `textureProjectionCoords[3].z`
-- 👁️ `level`
-- ✏️ `bodyType`
-- ✏️ `edgeType`
-- ✏️ `castShadow`
-- ✏️ `receiveShadow`
-- ✏️ `tranmat.tmx[0]`
-- ✏️ `tranmat.tmx[1]`
-- ✏️ `tranmat.tmx[2]`
-- ✏️ `tranmat.tmx[3]`
-- ✏️ `tranmat.tmx[4]`
-- ✏️ `tranmat.tmx[5]`
-- ✏️ `tranmat.tmx[6]`
-- ✏️ `tranmat.tmx[7]`
-- ✏️ `tranmat.tmx[8]`
-- ✏️ `tranmat.tmx[9]`
-- ✏️ `tranmat.tmx[10]`
-- ✏️ `tranmat.tmx[11]`
+- ✏️ `isAutoOnStoryVisibility` – measured: applied through ModifyMorphs; applied through SetElementFields
+- 👁️ `showContour.showOnHome` – measured: applied through SetElementFields
+- 👁️ `showContour.showAllAbove` – measured: applied through SetElementFields
+- 👁️ `showContour.showAllBelow` – measured: applied through SetElementFields
+- 👁️ `showContour.showRelAbove` – measured: applied through SetElementFields
+- 👁️ `showContour.showRelBelow` – measured: applied through SetElementFields
+- 👁️ `showFill.showOnHome` – measured: refused through SetElementFields
+- 👁️ `showFill.showAllAbove` – measured: applied through SetElementFields
+- 👁️ `showFill.showAllBelow` – measured: applied through SetElementFields
+- 👁️ `showFill.showRelAbove` – measured: applied through SetElementFields
+- 👁️ `showFill.showRelBelow` – measured: applied through SetElementFields
+- ✏️ `linkToSettings.homeStoryDifference` – measured: applied through SetElementFields
+- ✏️ `linkToSettings.newCreationMode` – measured: refused through SetElementFields
+- ✏️ `displayOption` – measured: applied through SetElementFields
+- ✏️ `viewDepthLimitation` – measured: clamped through SetElementFields
+- ✏️ `buildingMaterial` – measured: applied through SetElementFields
+- ✏️ `cutFillPen` – measured: applied through SetElementFields
+- ✏️ `cutFillBackgroundPen` – measured: applied through SetElementFields
+- ✏️ `cutLineType` – measured: applied through SetElementFields
+- ✏️ `cutLinePen` – measured: applied through ModifyMorphs; applied through SetElementFields
+- ✏️ `uncutLinePen` – measured: applied through ModifyMorphs; applied through SetElementFields
+- ✏️ `uncutLineType` – measured: applied through SetElementFields
+- ✏️ `overheadLineType` – measured: applied through SetElementFields
+- ✏️ `overheadLinePen` – measured: applied through ModifyMorphs; applied through SetElementFields
+- ✏️ `useCoverFillType` – measured: applied through ModifyMorphs; applied through SetElementFields
+- ✏️ `outlineContourDisplay` – measured: applied through ModifyMorphs; applied through SetElementFields
+- ✏️ `coverFillType` – measured: applied through SetElementFields
+- ✏️ `coverFillPen` – measured: applied through ModifyMorphs; applied through SetElementFields
+- ✏️ `coverFillBGPen` – measured: applied through ModifyMorphs; applied through SetElementFields
+- ✏️ `use3DHatching` – measured: applied through ModifyMorphs; applied through SetElementFields
+- ✏️ `coverFillOrientation.type` – measured: applied through SetElementFields
+- 🔧 `coverFillOrientation.version` – measured: refused through SetElementFields
+- ✏️ `coverFillOrientation.flags` – measured: applied through SetElementFields
+- ✏️ `coverFillOrientation.origo.x` – measured: applied through SetElementFields
+- ✏️ `coverFillOrientation.origo.y` – measured: applied through SetElementFields
+- 👁️ `coverFillOrientation.matrix00` – measured: applied through SetElementFields
+- 👁️ `coverFillOrientation.matrix10` – measured: applied through SetElementFields
+- 👁️ `coverFillOrientation.matrix01` – measured: applied through SetElementFields
+- 👁️ `coverFillOrientation.matrix11` – measured: applied through SetElementFields
+- 👁️ `coverFillOrientation.innerRadius` – measured: refused through SetElementFields
+- ✏️ `useDistortedCoverFill` – measured: applied through ModifyMorphs; applied through SetElementFields
+- ✏️ `material` – measured: applied through SetElementFields
+- ✏️ `textureProjectionType` – measured: refused through SetElementFields
+- ✏️ `textureProjectionCoords[0].x` – measured: applied through SetElementFields
+- ✏️ `textureProjectionCoords[0].y` – measured: applied through SetElementFields
+- ✏️ `textureProjectionCoords[0].z` – measured: applied through SetElementFields
+- ✏️ `textureProjectionCoords[1].x` – measured: applied through SetElementFields
+- ✏️ `textureProjectionCoords[1].y` – measured: applied through SetElementFields
+- ✏️ `textureProjectionCoords[1].z` – measured: applied through SetElementFields
+- ✏️ `textureProjectionCoords[2].x` – measured: applied through SetElementFields
+- ✏️ `textureProjectionCoords[2].y` – measured: applied through SetElementFields
+- ✏️ `textureProjectionCoords[2].z` – measured: applied through SetElementFields
+- ✏️ `textureProjectionCoords[3].x` – measured: applied through SetElementFields
+- ✏️ `textureProjectionCoords[3].y` – measured: applied through SetElementFields
+- ✏️ `textureProjectionCoords[3].z` – measured: applied through SetElementFields
+- 👁️ `level` – measured: applied through ModifyMorphs; applied through SetElementFields
+- ✏️ `bodyType` – measured: refused through SetElementFields
+- ✏️ `edgeType` – measured: refused through SetElementFields
+- ✏️ `castShadow` – measured: applied through ModifyMorphs; applied through SetElementFields
+- ✏️ `receiveShadow` – measured: applied through ModifyMorphs; applied through SetElementFields
+- ✏️ `tranmat.tmx[0]` – measured: applied through SetElementFields
+- ✏️ `tranmat.tmx[1]` – measured: applied through SetElementFields
+- ✏️ `tranmat.tmx[2]` – measured: applied through SetElementFields
+- ✏️ `tranmat.tmx[3]` – measured: applied through SetElementFields
+- ✏️ `tranmat.tmx[4]` – measured: applied through SetElementFields
+- ✏️ `tranmat.tmx[5]` – measured: applied through SetElementFields
+- ✏️ `tranmat.tmx[6]` – measured: applied through SetElementFields
+- ✏️ `tranmat.tmx[7]` – measured: applied through SetElementFields
+- ✏️ `tranmat.tmx[8]` – measured: applied through SetElementFields
+- ✏️ `tranmat.tmx[9]` – measured: applied through SetElementFields
+- ✏️ `tranmat.tmx[10]` – measured: applied through SetElementFields
+- ✏️ `tranmat.tmx[11]` – measured: applied through SetElementFields
 
 ## API_HatchType
 
 `hatch`: 58 of 70 fields have a key (70 in all).
 
-- ✏️ `contPen.penIndex`
-- ✏️ `contPen.colorOverridePenIndex`
-- ✏️ `hatchType`
-- ✏️ `hatchFlags`
-- ✏️ `fillPen.penIndex`
-- ✏️ `fillPen.colorOverridePenIndex`
-- ✏️ `fillBGPen`
-- ✏️ `fillInd`
-- ✏️ `buildingMaterial`
-- ✏️ `ltypeInd`
-- ✏️ `roomSpecial`
-- ✏️ `showArea`
-- ✏️ `determination`
-- 🔧 `penWeight`
-- 🔧 `note.notePen`
-- ✏️ `note.noteFont`
-- 🔧 `note.noteLayer`
-- 🔧 `note.noteSize`
-- ✏️ `note.noteAngle`
-- ✏️ `note.pos.x`
-- ✏️ `note.pos.y`
-- 👁️ `note.content`
-- ✏️ `note.contentUStr`
-- ✏️ `note.contentType`
-- ✏️ `note.fixPos`
-- ✏️ `note.faceBits`
-- ✏️ `note.opaque`
-- ✏️ `note.frame`
-- ✏️ `note.backgroundPen`
-- ✏️ `note.framePen`
-- 🔧 `note.useLeaderLine`
-- ✏️ `note.anchorAtTextEnd`
-- 🔧 `note.begC.x`
-- 🔧 `note.begC.y`
-- 🔧 `note.midC.x`
-- 🔧 `note.midC.y`
-- 🔧 `note.endC.x`
-- 🔧 `note.endC.y`
-- ✏️ `note.leaderPen`
-- ✏️ `note.leaderLineType`
-- ✏️ `note.leaderShape`
-- ✏️ `note.arrowData.arrowType`
-- ✏️ `note.arrowData.arrowVisibility`
-- ✏️ `note.arrowData.arrowPen`
-- ✏️ `note.arrowData.arrowSize`
-- ✏️ `note.anchorPoint`
-- ✏️ `note.just`
-- ✏️ `note.widthFactor`
-- ✏️ `note.spacingFactor`
-- ✏️ `note.rowAnchor`
-- ✏️ `note.effectBits`
+- ✏️ `contPen.penIndex` – measured: applied through SetElementFields
+- ✏️ `contPen.colorOverridePenIndex` – measured: refused through SetElementFields
+- ✏️ `hatchType` – measured: applied through SetElementFields
+- ✏️ `hatchFlags` – measured: applied through SetElementFields
+- ✏️ `fillPen.penIndex` – measured: applied through SetElementFields
+- ✏️ `fillPen.colorOverridePenIndex` – measured: refused through SetElementFields
+- ✏️ `fillBGPen` – measured: applied through SetElementFields
+- ✏️ `fillInd` – measured: applied through SetElementFields
+- ✏️ `buildingMaterial` – measured: refused through SetElementFields
+- ✏️ `ltypeInd` – measured: applied through SetElementFields
+- ✏️ `roomSpecial` – measured: applied through ModifyHatches; applied through SetElementFields
+- ✏️ `showArea` – measured: applied through ModifyHatches; applied through SetElementFields
+- ✏️ `determination` – measured: applied through SetElementFields
+- 🔧 `penWeight` – measured: refused through SetElementFields
+- 🔧 `note.notePen` – measured: applied through SetElementFields
+- ✏️ `note.noteFont` – measured: applied through SetElementFields
+- 🔧 `note.noteLayer` – measured: refused through SetElementFields
+- 🔧 `note.noteSize` – measured: applied through SetElementFields
+- ✏️ `note.noteAngle` – measured: applied through SetElementFields
+- ✏️ `note.pos.x` – measured: applied through SetElementFields
+- ✏️ `note.pos.y` – measured: applied through SetElementFields
+- 👁️ `note.content` – measured: refused through SetElementFields
+- ✏️ `note.contentUStr` – measured: refused through SetElementFields
+- ✏️ `note.contentType` – measured: applied through SetElementFields
+- ✏️ `note.fixPos` – measured: applied through SetElementFields
+- ✏️ `note.faceBits` – measured: applied through SetElementFields
+- ✏️ `note.opaque` – measured: applied through SetElementFields
+- ✏️ `note.frame` – measured: applied through SetElementFields
+- ✏️ `note.backgroundPen` – measured: applied through SetElementFields
+- ✏️ `note.framePen` – measured: applied through SetElementFields
+- 🔧 `note.useLeaderLine` – measured: applied through SetElementFields
+- ✏️ `note.anchorAtTextEnd` – measured: refused through SetElementFields
+- 🔧 `note.begC.x` – measured: refused through SetElementFields
+- 🔧 `note.begC.y` – measured: refused through SetElementFields
+- 🔧 `note.midC.x` – measured: refused through SetElementFields
+- 🔧 `note.midC.y` – measured: refused through SetElementFields
+- 🔧 `note.endC.x` – measured: refused through SetElementFields
+- 🔧 `note.endC.y` – measured: refused through SetElementFields
+- ✏️ `note.leaderPen` – measured: applied through SetElementFields
+- ✏️ `note.leaderLineType` – measured: applied through SetElementFields
+- ✏️ `note.leaderShape` – measured: applied through SetElementFields
+- ✏️ `note.arrowData.arrowType` – measured: clamped through SetElementFields
+- ✏️ `note.arrowData.arrowVisibility` – measured: refused through SetElementFields
+- ✏️ `note.arrowData.arrowPen` – measured: applied through SetElementFields
+- ✏️ `note.arrowData.arrowSize` – measured: applied through SetElementFields
+- ✏️ `note.anchorPoint` – measured: clamped through SetElementFields
+- ✏️ `note.just` – measured: applied through SetElementFields
+- ✏️ `note.widthFactor` – measured: applied through SetElementFields
+- ✏️ `note.spacingFactor` – measured: applied through SetElementFields
+- ✏️ `note.rowAnchor` – measured: applied through SetElementFields
+- ✏️ `note.effectBits` – measured: refused through SetElementFields
 - ✏️ `poly.nCoords`
 - ✏️ `poly.nSubPolys`
 - ✏️ `poly.nArcs`
-- ✏️ `hatchOrientation.type`
-- 🔧 `hatchOrientation.version`
-- ✏️ `hatchOrientation.flags`
-- ✏️ `hatchOrientation.origo.x`
-- ✏️ `hatchOrientation.origo.y`
-- 👁️ `hatchOrientation.matrix00`
-- 👁️ `hatchOrientation.matrix10`
-- 👁️ `hatchOrientation.matrix01`
-- 👁️ `hatchOrientation.matrix11`
-- 👁️ `hatchOrientation.innerRadius`
-- ✏️ `backgroundRGB.f_red`
-- ✏️ `backgroundRGB.f_green`
-- ✏️ `backgroundRGB.f_blue`
-- ✏️ `foregroundRGB.f_red`
-- ✏️ `foregroundRGB.f_green`
-- ✏️ `foregroundRGB.f_blue`
+- ✏️ `hatchOrientation.type` – measured: refused through SetElementFields
+- 🔧 `hatchOrientation.version` – measured: refused through SetElementFields
+- ✏️ `hatchOrientation.flags` – measured: refused through SetElementFields
+- ✏️ `hatchOrientation.origo.x` – measured: refused through SetElementFields
+- ✏️ `hatchOrientation.origo.y` – measured: refused through SetElementFields
+- 👁️ `hatchOrientation.matrix00` – measured: refused through SetElementFields
+- 👁️ `hatchOrientation.matrix10` – measured: refused through SetElementFields
+- 👁️ `hatchOrientation.matrix01` – measured: refused through SetElementFields
+- 👁️ `hatchOrientation.matrix11` – measured: refused through SetElementFields
+- 👁️ `hatchOrientation.innerRadius` – measured: refused through SetElementFields
+- ✏️ `backgroundRGB.f_red` – measured: refused through SetElementFields
+- ✏️ `backgroundRGB.f_green` – measured: refused through SetElementFields
+- ✏️ `backgroundRGB.f_blue` – measured: refused through SetElementFields
+- ✏️ `foregroundRGB.f_red` – measured: refused through SetElementFields
+- ✏️ `foregroundRGB.f_green` – measured: refused through SetElementFields
+- ✏️ `foregroundRGB.f_blue` – measured: refused through SetElementFields
 
 ## API_RadialDimensionType
 
@@ -2851,201 +2853,201 @@ How it is read: a field counts as named when the code reaches it, a struct it is
 
 `wall`: 56 of 62 fields have a key (65 in all).
 
-- ✏️ `contPen`
-- ✏️ `contPen3D`
-- ✏️ `contLtype`
-- ✏️ `belowViewLineType`
-- ✏️ `modelElemStructureType`
-- ✏️ `buildingMaterial`
-- ✏️ `composite`
-- 👁️ `sequence`
-- ✏️ `cutFillPen`
-- ✏️ `cutFillBackgroundPen`
-- ✏️ `refMat`
-- ✏️ `oppMat`
-- ✏️ `sidMat`
-- ✏️ `profileAttr`
-- ✏️ `profileType`
-- ✏️ `polyCanChange`
-- ✏️ `materialsChained`
-- ✏️ `flipped`
+- ✏️ `contPen` – measured: applied through SetElementFields
+- ✏️ `contPen3D` – measured: applied through SetElementFields
+- ✏️ `contLtype` – measured: applied through SetElementFields
+- ✏️ `belowViewLineType` – measured: applied through SetElementFields
+- ✏️ `modelElemStructureType` – measured: applied through SetElementFields
+- ✏️ `buildingMaterial` – measured: refused through SetElementFields
+- ✏️ `composite` – measured: applied through SetElementFields
+- 👁️ `sequence` – measured: applied through SetElementFields
+- ✏️ `cutFillPen` – measured: applied through SetElementFields
+- ✏️ `cutFillBackgroundPen` – measured: applied through SetElementFields
+- ✏️ `refMat` – measured: applied through SetElementFields
+- ✏️ `oppMat` – measured: applied through SetElementFields
+- ✏️ `sidMat` – measured: applied through SetElementFields
+- ✏️ `profileAttr` – measured: refused through SetElementFields
+- ✏️ `profileType` – measured: applied through SetElementFields
+- ✏️ `polyCanChange` – measured: no effect through ModifyWalls (silent: success without a warning); refused through SetElementFields
+- ✏️ `materialsChained` – measured: applied through ModifyWalls; applied through SetElementFields
+- ✏️ `flipped` – measured: applied through ModifyWalls; applied through SetElementFields
 - ✏️ `type`
-- ✏️ `referenceLineLocation`
-- ✏️ `height`
-- ✏️ `bottomOffset`
-- ✏️ `topOffset`
-- ✏️ `thickness`
-- ✏️ `thickness1`
-- ✏️ `offset`
-- 👁️ `offsetFromOutside`
-- ✏️ `logHeight`
-- ✏️ `beamFlags`
-- ✏️ `zoneRel`
-- ✏️ `isAutoOnStoryVisibility`
-- ✏️ `inheritEndSurface`
-- ✏️ `alignTexture`
-- ✏️ `visibility.showOnHome`
-- ✏️ `visibility.showAllAbove`
-- ✏️ `visibility.showAllBelow`
-- ✏️ `visibility.showRelAbove`
-- ✏️ `visibility.showRelBelow`
-- ✏️ `linkToSettings.homeStoryDifference`
-- ✏️ `linkToSettings.newCreationMode`
-- ✏️ `relativeTopStory`
-- ✏️ `begC.x`
-- ✏️ `begC.y`
-- ✏️ `endC.x`
-- ✏️ `endC.y`
+- ✏️ `referenceLineLocation` – measured: applied through SetElementFields
+- ✏️ `height` – measured: applied through ModifyWalls; applied through SetElementFields
+- ✏️ `bottomOffset` – measured: applied through ModifyWalls; applied through SetElementFields
+- ✏️ `topOffset` – measured: no effect through ModifyWalls (silent: success without a warning); refused through SetElementFields
+- ✏️ `thickness` – measured: refused through SetElementFields
+- ✏️ `thickness1` – measured: refused through SetElementFields
+- ✏️ `offset` – measured: applied through ModifyWalls; applied through SetElementFields
+- 👁️ `offsetFromOutside` – measured: refused through SetElementFields
+- ✏️ `logHeight` – measured: applied through ModifyWalls; applied through SetElementFields
+- ✏️ `beamFlags` – measured: applied through SetElementFields
+- ✏️ `zoneRel` – measured: applied through SetElementFields
+- ✏️ `isAutoOnStoryVisibility` – measured: applied through ModifyWalls; applied through SetElementFields
+- ✏️ `inheritEndSurface` – measured: applied through ModifyWalls; applied through SetElementFields
+- ✏️ `alignTexture` – measured: applied through ModifyWalls; applied through SetElementFields
+- ✏️ `visibility.showOnHome` – measured: applied through SetElementFields
+- ✏️ `visibility.showAllAbove` – measured: applied through SetElementFields
+- ✏️ `visibility.showAllBelow` – measured: applied through SetElementFields
+- ✏️ `visibility.showRelAbove` – measured: applied through SetElementFields
+- ✏️ `visibility.showRelBelow` – measured: applied through SetElementFields
+- ✏️ `linkToSettings.homeStoryDifference` – measured: applied through SetElementFields
+- ✏️ `linkToSettings.newCreationMode` – measured: refused through SetElementFields
+- ✏️ `relativeTopStory` – measured: applied through ModifyWalls; applied through SetElementFields
+- ✏️ `begC.x` – measured: applied through SetElementFields
+- ✏️ `begC.y` – measured: applied through SetElementFields
+- ✏️ `endC.x` – measured: applied through SetElementFields
+- ✏️ `endC.y` – measured: applied through SetElementFields
 - 🔒 `poly.nCoords`
 - 🔒 `poly.nSubPolys`
 - 🔒 `poly.nArcs`
-- 🔧 `rLinInd`
-- 🔧 `rLinEndInd`
-- 🔧 `refInd`
-- 🔧 `refEndInd`
-- 🔧 `oppInd`
-- 🔧 `oppEndInd`
-- ✏️ `angle`
+- 🔧 `rLinInd` – measured: refused through SetElementFields
+- 🔧 `rLinEndInd` – measured: refused through SetElementFields
+- 🔧 `refInd` – measured: refused through SetElementFields
+- 🔧 `refEndInd` – measured: refused through SetElementFields
+- 🔧 `oppInd` – measured: refused through SetElementFields
+- 🔧 `oppEndInd` – measured: refused through SetElementFields
+- ✏️ `angle` – measured: applied through SetElementFields
 - 👁️ `hasWindow`
 - 👁️ `hasDoor`
-- 👁️ `wallConnPriority`
-- ✏️ `useCompositePriority`
-- ✏️ `aboveViewLinePen`
-- ✏️ `aboveViewLineType`
-- ✏️ `displayOption`
-- ✏️ `viewDepthLimitation`
-- ✏️ `slantAlpha`
-- ✏️ `slantBeta`
+- 👁️ `wallConnPriority` – measured: refused through SetElementFields
+- ✏️ `useCompositePriority` – measured: no effect through ModifyWalls (silent: success without a warning); refused through SetElementFields
+- ✏️ `aboveViewLinePen` – measured: applied through ModifyWalls; applied through SetElementFields
+- ✏️ `aboveViewLineType` – measured: applied through SetElementFields
+- ✏️ `displayOption` – measured: applied through SetElementFields
+- ✏️ `viewDepthLimitation` – measured: applied through SetElementFields
+- ✏️ `slantAlpha` – measured: refused through ModifyWalls; refused through SetElementFields
+- ✏️ `slantBeta` – measured: refused through ModifyWalls; refused through SetElementFields
 
 ## API_BeamType
 
 `beam`: 54 of 62 fields have a key (63 in all).
 
-- ✏️ `aboveViewLinePen`
-- ✏️ `aboveViewLineType`
-- ✏️ `refLtype`
-- ✏️ `refPen`
-- ✏️ `cutContourLinePen`
-- ✏️ `cutContourLineType`
-- 🔧 `sequence`
-- ✏️ `cutFillPen`
-- ✏️ `cutFillBackgroundPen`
-- ✏️ `visibility.showOnHome`
-- ✏️ `visibility.showAllAbove`
-- ✏️ `visibility.showAllBelow`
-- ✏️ `visibility.showRelAbove`
-- ✏️ `visibility.showRelBelow`
-- 🔧 `linkToSettings.homeStoryDifference`
-- 🔧 `linkToSettings.newCreationMode`
-- 🔧 `holeType`
-- 🔧 `holeContureOn`
-- ✏️ `isAutoOnStoryVisibility`
-- 🔧 `holeWidth`
-- 🔧 `holeHeight`
-- 🔧 `holeLevel`
-- ✏️ `offset`
-- ✏️ `level`
-- ✏️ `showContourLines`
-- ✏️ `showReferenceAxis`
-- ✏️ `begC.x`
-- ✏️ `begC.y`
-- ✏️ `endC.x`
-- ✏️ `endC.y`
-- ✏️ `curveAngle`
-- ✏️ `verticalCurveHeight`
-- ✏️ `hiddenLineType`
-- ✏️ `hiddenLinePen`
-- ✏️ `anchorPoint`
-- ✏️ `belowViewLineType`
-- ✏️ `belowViewLinePen`
-- ✏️ `isFlipped`
-- ✏️ `isSlanted`
-- ✏️ `slantAngle`
-- ✏️ `profileAngle`
-- ✏️ `beamShape`
-- ✏️ `displayOption`
-- ✏️ `viewDepthLimitation`
-- ✏️ `uncutProjectionMode`
-- ✏️ `overheadProjectionMode`
+- ✏️ `aboveViewLinePen` – measured: applied through ModifyBeams; applied through SetElementFields
+- ✏️ `aboveViewLineType` – measured: applied through SetElementFields
+- ✏️ `refLtype` – measured: applied through SetElementFields
+- ✏️ `refPen` – measured: applied through SetElementFields
+- ✏️ `cutContourLinePen` – measured: applied through ModifyBeams; applied through SetElementFields
+- ✏️ `cutContourLineType` – measured: applied through SetElementFields
+- 🔧 `sequence` – measured: applied through SetElementFields
+- ✏️ `cutFillPen` – measured: applied through SetElementFields
+- ✏️ `cutFillBackgroundPen` – measured: applied through SetElementFields
+- ✏️ `visibility.showOnHome` – measured: refused through SetElementFields
+- ✏️ `visibility.showAllAbove` – measured: applied through SetElementFields
+- ✏️ `visibility.showAllBelow` – measured: applied through SetElementFields
+- ✏️ `visibility.showRelAbove` – measured: applied through SetElementFields
+- ✏️ `visibility.showRelBelow` – measured: refused through SetElementFields
+- 🔧 `linkToSettings.homeStoryDifference` – measured: applied through SetElementFields
+- 🔧 `linkToSettings.newCreationMode` – measured: refused through SetElementFields
+- 🔧 `holeType` – measured: refused through SetElementFields
+- 🔧 `holeContureOn` – measured: refused through SetElementFields
+- ✏️ `isAutoOnStoryVisibility` – measured: applied through ModifyBeams; applied through SetElementFields
+- 🔧 `holeWidth` – measured: refused through SetElementFields
+- 🔧 `holeHeight` – measured: refused through SetElementFields
+- 🔧 `holeLevel` – measured: refused through SetElementFields
+- ✏️ `offset` – measured: applied through ModifyBeams; applied through SetElementFields
+- ✏️ `level` – measured: applied through ModifyBeams; applied through SetElementFields
+- ✏️ `showContourLines` – measured: refused through SetElementFields
+- ✏️ `showReferenceAxis` – measured: refused through SetElementFields
+- ✏️ `begC.x` – measured: applied through SetElementFields
+- ✏️ `begC.y` – measured: applied through SetElementFields
+- ✏️ `endC.x` – measured: applied through SetElementFields
+- ✏️ `endC.y` – measured: applied through SetElementFields
+- ✏️ `curveAngle` – measured: applied through SetElementFields
+- ✏️ `verticalCurveHeight` – measured: conditional through ModifyBeams with beamShape VerticallyCurved; refused through SetElementFields
+- ✏️ `hiddenLineType` – measured: applied through SetElementFields
+- ✏️ `hiddenLinePen` – measured: applied through ModifyBeams; applied through SetElementFields
+- ✏️ `anchorPoint` – measured: applied through SetElementFields
+- ✏️ `belowViewLineType` – measured: applied through SetElementFields
+- ✏️ `belowViewLinePen` – measured: applied through ModifyBeams; applied through SetElementFields
+- ✏️ `isFlipped` – measured: applied through ModifyBeams; applied through SetElementFields
+- ✏️ `isSlanted` – measured: applied through ModifyBeams; applied through SetElementFields
+- ✏️ `slantAngle` – measured: applied through ModifyBeams; refused through SetElementFields
+- ✏️ `profileAngle` – measured: applied through ModifyBeams; applied through SetElementFields
+- ✏️ `beamShape` – measured: applied through ModifyBeams; refused through SetElementFields
+- ✏️ `displayOption` – measured: applied through SetElementFields
+- ✏️ `viewDepthLimitation` – measured: clamped through SetElementFields
+- ✏️ `uncutProjectionMode` – measured: applied through SetElementFields
+- ✏️ `overheadProjectionMode` – measured: applied through SetElementFields
 - ✏️ `nSegments`
 - ✏️ `nCuts`
 - ✏️ `nSchemes`
 - 🔒 `nProfiles`
-- ✏️ `useCoverFill`
-- ✏️ `useCoverFillFromSurface`
-- ✏️ `coverFillOrientationComesFrom3D`
-- ✏️ `coverFillType`
-- ✏️ `coverFillForegroundPen`
-- ✏️ `coverFillBackgroundPen`
-- ✏️ `coverFillTransformationType`
-- ✏️ `coverFillTransformation.origo.x`
-- ✏️ `coverFillTransformation.origo.y`
-- 👁️ `coverFillTransformation.xAxis.x`
-- 👁️ `coverFillTransformation.xAxis.y`
-- 👁️ `coverFillTransformation.yAxis.x`
-- 👁️ `coverFillTransformation.yAxis.y`
+- ✏️ `useCoverFill` – measured: applied through SetElementFields
+- ✏️ `useCoverFillFromSurface` – measured: applied through SetElementFields
+- ✏️ `coverFillOrientationComesFrom3D` – measured: applied through SetElementFields
+- ✏️ `coverFillType` – measured: applied through SetElementFields
+- ✏️ `coverFillForegroundPen` – measured: applied through SetElementFields
+- ✏️ `coverFillBackgroundPen` – measured: applied through SetElementFields
+- ✏️ `coverFillTransformationType` – measured: applied through SetElementFields
+- ✏️ `coverFillTransformation.origo.x` – measured: applied through SetElementFields
+- ✏️ `coverFillTransformation.origo.y` – measured: applied through SetElementFields
+- 👁️ `coverFillTransformation.xAxis.x` – measured: applied through SetElementFields
+- 👁️ `coverFillTransformation.xAxis.y` – measured: applied through SetElementFields
+- 👁️ `coverFillTransformation.yAxis.x` – measured: applied through SetElementFields
+- 👁️ `coverFillTransformation.yAxis.y` – measured: applied through SetElementFields
 
 ## API_ColumnType
 
 `column`: 51 of 54 fields have a key (57 in all).
 
-- ✏️ `corePen`
-- ✏️ `cutFillPen`
-- ✏️ `cutFillBackgroundPen`
-- ✏️ `belowViewLinePen`
-- ✏️ `belowViewLineType`
-- ✏️ `contLtype`
-- ✏️ `wrapping`
-- 🔧 `zoneRel`
-- ✏️ `coreSymbolType`
-- ✏️ `coreAnchor`
-- ✏️ `height`
-- ✏️ `bottomOffset`
-- ✏️ `topOffset`
-- ✏️ `venLineType`
-- ✏️ `venLinePen`
-- ✏️ `coreSymbolPen`
-- ✏️ `coreSymbolPar1`
-- ✏️ `coreSymbolPar2`
-- ✏️ `visibility.showOnHome`
-- ✏️ `visibility.showAllAbove`
-- ✏️ `visibility.showAllBelow`
-- ✏️ `visibility.showRelAbove`
-- ✏️ `visibility.showRelBelow`
-- 🔧 `linkToSettings.homeStoryDifference`
-- 🔧 `linkToSettings.newCreationMode`
-- ✏️ `relativeTopStory`
-- ✏️ `hiddenLineType`
-- ✏️ `hiddenLinePen`
-- ✏️ `origoPos.x`
-- ✏️ `origoPos.y`
-- ✏️ `axisRotationAngle`
-- ✏️ `aboveViewLineType`
-- ✏️ `aboveViewLinePen`
-- ✏️ `isAutoOnStoryVisibility`
-- ✏️ `isSlanted`
-- ✏️ `isFlipped`
-- ✏️ `slantAngle`
-- ✏️ `slantDirectionAngle`
-- ✏️ `displayOption`
-- ✏️ `viewDepthLimitation`
+- ✏️ `corePen` – measured: applied through SetElementFields
+- ✏️ `cutFillPen` – measured: applied through SetElementFields
+- ✏️ `cutFillBackgroundPen` – measured: applied through SetElementFields
+- ✏️ `belowViewLinePen` – measured: applied through ModifyColumns; applied through SetElementFields
+- ✏️ `belowViewLineType` – measured: applied through SetElementFields
+- ✏️ `contLtype` – measured: applied through SetElementFields
+- ✏️ `wrapping` – measured: applied through ModifyColumns; applied through SetElementFields
+- 🔧 `zoneRel` – measured: applied through SetElementFields
+- ✏️ `coreSymbolType` – measured: clamped through SetElementFields
+- ✏️ `coreAnchor` – measured: applied through SetElementFields
+- ✏️ `height` – measured: applied through ModifyColumns; applied through SetElementFields
+- ✏️ `bottomOffset` – measured: applied through ModifyColumns; applied through SetElementFields
+- ✏️ `topOffset` – measured: applied through ModifyColumns; applied through SetElementFields
+- ✏️ `venLineType` – measured: applied through SetElementFields
+- ✏️ `venLinePen` – measured: applied through SetElementFields
+- ✏️ `coreSymbolPen` – measured: applied through ModifyColumns; applied through SetElementFields
+- ✏️ `coreSymbolPar1` – measured: applied through ModifyColumns; applied through SetElementFields
+- ✏️ `coreSymbolPar2` – measured: applied through ModifyColumns; applied through SetElementFields
+- ✏️ `visibility.showOnHome` – measured: applied through SetElementFields
+- ✏️ `visibility.showAllAbove` – measured: applied through SetElementFields
+- ✏️ `visibility.showAllBelow` – measured: applied through SetElementFields
+- ✏️ `visibility.showRelAbove` – measured: applied through SetElementFields
+- ✏️ `visibility.showRelBelow` – measured: applied through SetElementFields
+- 🔧 `linkToSettings.homeStoryDifference` – measured: applied through SetElementFields
+- 🔧 `linkToSettings.newCreationMode` – measured: refused through SetElementFields
+- ✏️ `relativeTopStory` – measured: applied through ModifyColumns; applied through SetElementFields
+- ✏️ `hiddenLineType` – measured: applied through SetElementFields
+- ✏️ `hiddenLinePen` – measured: applied through ModifyColumns; applied through SetElementFields
+- ✏️ `origoPos.x` – measured: applied through SetElementFields
+- ✏️ `origoPos.y` – measured: applied through SetElementFields
+- ✏️ `axisRotationAngle` – measured: applied through ModifyColumns; applied through SetElementFields
+- ✏️ `aboveViewLineType` – measured: applied through SetElementFields
+- ✏️ `aboveViewLinePen` – measured: applied through ModifyColumns; applied through SetElementFields
+- ✏️ `isAutoOnStoryVisibility` – measured: applied through ModifyColumns; applied through SetElementFields
+- ✏️ `isSlanted` – measured: applied through ModifyColumns; applied through SetElementFields
+- ✏️ `isFlipped` – measured: no effect through ModifyColumns; refused through SetElementFields
+- ✏️ `slantAngle` – measured: applied through ModifyColumns; refused through SetElementFields
+- ✏️ `slantDirectionAngle` – measured: applied through ModifyColumns; applied through SetElementFields
+- ✏️ `displayOption` – measured: applied through SetElementFields
+- ✏️ `viewDepthLimitation` – measured: applied through SetElementFields
 - 🔒 `nCuts`
 - ✏️ `nSegments`
 - 🔒 `nSchemes`
 - 🔒 `nProfiles`
-- ✏️ `useCoverFill`
-- ✏️ `useCoverFillFromSurface`
-- ✏️ `coverFillOrientationComesFrom3D`
-- ✏️ `coverFillType`
-- ✏️ `coverFillForegroundPen`
-- ✏️ `coverFillBackgroundPen`
-- ✏️ `coverFillTransformationType`
-- ✏️ `coverFillTransformation.origo.x`
-- ✏️ `coverFillTransformation.origo.y`
-- 👁️ `coverFillTransformation.xAxis.x`
-- 👁️ `coverFillTransformation.xAxis.y`
-- 👁️ `coverFillTransformation.yAxis.x`
-- 👁️ `coverFillTransformation.yAxis.y`
+- ✏️ `useCoverFill` – measured: applied through SetElementFields
+- ✏️ `useCoverFillFromSurface` – measured: applied through SetElementFields
+- ✏️ `coverFillOrientationComesFrom3D` – measured: applied through SetElementFields
+- ✏️ `coverFillType` – measured: applied through SetElementFields
+- ✏️ `coverFillForegroundPen` – measured: applied through SetElementFields
+- ✏️ `coverFillBackgroundPen` – measured: applied through SetElementFields
+- ✏️ `coverFillTransformationType` – measured: applied through SetElementFields
+- ✏️ `coverFillTransformation.origo.x` – measured: applied through SetElementFields
+- ✏️ `coverFillTransformation.origo.y` – measured: applied through SetElementFields
+- 👁️ `coverFillTransformation.xAxis.x` – measured: applied through SetElementFields
+- 👁️ `coverFillTransformation.xAxis.y` – measured: applied through SetElementFields
+- 👁️ `coverFillTransformation.yAxis.x` – measured: applied through SetElementFields
+- 👁️ `coverFillTransformation.yAxis.y` – measured: applied through SetElementFields
 
 ## API_DrawingType
 
@@ -3113,56 +3115,56 @@ How it is read: a field counts as named when the code reaches it, a struct it is
 
 `slab`: 49 of 50 fields have a key (50 in all).
 
-- ✏️ `pen`
-- ✏️ `ltypeInd`
-- 👁️ `modelElemStructureType`
-- 👁️ `buildingMaterial`
-- 👁️ `composite`
-- ✏️ `sectContPen`
-- ✏️ `cutFillPen`
-- ✏️ `cutFillBackgroundPen`
-- ✏️ `topMat`
-- ✏️ `sideMat`
-- ✏️ `botMat`
-- ✏️ `materialsChained`
-- ✏️ `thickness`
-- ✏️ `level`
-- ✏️ `hiddenContourLineType`
-- ✏️ `hiddenContourLinePen`
-- ✏️ `sectContLtype`
-- ✏️ `referencePlaneLocation`
-- ✏️ `useFloorFill`
-- ✏️ `isAutoOnStoryVisibility`
-- 👁️ `visibilityCont.showOnHome`
-- 👁️ `visibilityCont.showAllAbove`
-- 👁️ `visibilityCont.showAllBelow`
-- 👁️ `visibilityCont.showRelAbove`
-- 👁️ `visibilityCont.showRelBelow`
-- 👁️ `visibilityFill.showOnHome`
-- 👁️ `visibilityFill.showAllAbove`
-- 👁️ `visibilityFill.showAllBelow`
-- 👁️ `visibilityFill.showRelAbove`
-- 👁️ `visibilityFill.showRelBelow`
-- ✏️ `linkToSettings.homeStoryDifference`
-- ✏️ `linkToSettings.newCreationMode`
-- ✏️ `floorFillPen`
-- ✏️ `floorFillBGPen`
-- ✏️ `floorFillInd`
-- ✏️ `use3DHatching`
-- 👁️ `offsetFromTop`
+- ✏️ `pen` – measured: applied through SetElementFields
+- ✏️ `ltypeInd` – measured: applied through SetElementFields
+- 👁️ `modelElemStructureType` – measured: clamped through SetElementFields
+- 👁️ `buildingMaterial` – measured: refused through SetElementFields
+- 👁️ `composite` – measured: applied through SetElementFields
+- ✏️ `sectContPen` – measured: applied through SetElementFields
+- ✏️ `cutFillPen` – measured: applied through SetElementFields
+- ✏️ `cutFillBackgroundPen` – measured: applied through SetElementFields
+- ✏️ `topMat` – measured: applied through SetElementFields
+- ✏️ `sideMat` – measured: applied through SetElementFields
+- ✏️ `botMat` – measured: applied through SetElementFields
+- ✏️ `materialsChained` – measured: applied through ModifySlabs; applied through SetElementFields
+- ✏️ `thickness` – measured: no effect through ModifySlabs (silent: success without a warning); refused through SetElementFields
+- ✏️ `level` – measured: applied through SetElementFields
+- ✏️ `hiddenContourLineType` – measured: applied through SetElementFields
+- ✏️ `hiddenContourLinePen` – measured: applied through ModifySlabs; applied through SetElementFields
+- ✏️ `sectContLtype` – measured: applied through SetElementFields
+- ✏️ `referencePlaneLocation` – measured: applied through SetElementFields
+- ✏️ `useFloorFill` – measured: applied through SetElementFields
+- ✏️ `isAutoOnStoryVisibility` – measured: applied through ModifySlabs; applied through SetElementFields
+- 👁️ `visibilityCont.showOnHome` – measured: applied through SetElementFields
+- 👁️ `visibilityCont.showAllAbove` – measured: applied through SetElementFields
+- 👁️ `visibilityCont.showAllBelow` – measured: applied through SetElementFields
+- 👁️ `visibilityCont.showRelAbove` – measured: applied through SetElementFields
+- 👁️ `visibilityCont.showRelBelow` – measured: applied through SetElementFields
+- 👁️ `visibilityFill.showOnHome` – measured: applied through SetElementFields
+- 👁️ `visibilityFill.showAllAbove` – measured: applied through SetElementFields
+- 👁️ `visibilityFill.showAllBelow` – measured: applied through SetElementFields
+- 👁️ `visibilityFill.showRelAbove` – measured: applied through SetElementFields
+- 👁️ `visibilityFill.showRelBelow` – measured: applied through SetElementFields
+- ✏️ `linkToSettings.homeStoryDifference` – measured: applied through SetElementFields
+- ✏️ `linkToSettings.newCreationMode` – measured: refused through SetElementFields
+- ✏️ `floorFillPen` – measured: applied through SetElementFields
+- ✏️ `floorFillBGPen` – measured: applied through SetElementFields
+- ✏️ `floorFillInd` – measured: applied through SetElementFields
+- ✏️ `use3DHatching` – measured: applied through SetElementFields
+- 👁️ `offsetFromTop` – measured: refused through SetElementFields
 - ✏️ `poly.nCoords`
 - ✏️ `poly.nSubPolys`
 - ✏️ `poly.nArcs`
-- ✏️ `hatchOrientation.type`
-- 🔧 `hatchOrientation.version`
-- ✏️ `hatchOrientation.flags`
-- ✏️ `hatchOrientation.origo.x`
-- ✏️ `hatchOrientation.origo.y`
-- 👁️ `hatchOrientation.matrix00`
-- 👁️ `hatchOrientation.matrix10`
-- 👁️ `hatchOrientation.matrix01`
-- 👁️ `hatchOrientation.matrix11`
-- 👁️ `hatchOrientation.innerRadius`
+- ✏️ `hatchOrientation.type` – measured: applied through SetElementFields
+- 🔧 `hatchOrientation.version` – measured: refused through SetElementFields
+- ✏️ `hatchOrientation.flags` – measured: refused through SetElementFields
+- ✏️ `hatchOrientation.origo.x` – measured: refused through SetElementFields
+- ✏️ `hatchOrientation.origo.y` – measured: refused through SetElementFields
+- 👁️ `hatchOrientation.matrix00` – measured: refused through SetElementFields
+- 👁️ `hatchOrientation.matrix10` – measured: refused through SetElementFields
+- 👁️ `hatchOrientation.matrix01` – measured: refused through SetElementFields
+- 👁️ `hatchOrientation.matrix11` – measured: refused through SetElementFields
+- 👁️ `hatchOrientation.innerRadius` – measured: refused through SetElementFields
 
 ## API_StairStructureType
 
@@ -3220,103 +3222,103 @@ How it is read: a field counts as named when the code reaches it, a struct it is
 
 `door`: 46 of 46 fields have a key (46 in all).
 
-- ✏️ `openingBase.pen`
-- ✏️ `openingBase.ltypeInd`
-- ✏️ `openingBase.mat`
-- ✏️ `openingBase.sectFill`
-- ✏️ `openingBase.sectFillPen`
-- ✏️ `openingBase.sectBGPen`
-- ✏️ `openingBase.sectContPen`
-- ✏️ `openingBase.cutLineType`
-- ✏️ `openingBase.aboveViewLineType`
-- ✏️ `openingBase.aboveViewLinePen`
-- ✏️ `openingBase.belowViewLinePen`
-- ✏️ `openingBase.belowViewLineType`
-- ✏️ `openingBase.useObjPens`
-- ✏️ `openingBase.useObjLtypes`
-- ✏️ `openingBase.useObjMaterials`
-- ✏️ `openingBase.useObjSectAttrs`
-- ✏️ `openingBase.width`
-- ✏️ `openingBase.height`
-- ✏️ `openingBase.subFloorThickness`
+- ✏️ `openingBase.pen` – measured: applied through SetElementFields
+- ✏️ `openingBase.ltypeInd` – measured: applied through SetElementFields
+- ✏️ `openingBase.mat` – measured: applied through SetElementFields
+- ✏️ `openingBase.sectFill` – measured: applied through SetElementFields
+- ✏️ `openingBase.sectFillPen` – measured: applied through SetElementFields
+- ✏️ `openingBase.sectBGPen` – measured: applied through SetElementFields
+- ✏️ `openingBase.sectContPen` – measured: applied through SetElementFields
+- ✏️ `openingBase.cutLineType` – measured: applied through SetElementFields
+- ✏️ `openingBase.aboveViewLineType` – measured: applied through SetElementFields
+- ✏️ `openingBase.aboveViewLinePen` – measured: applied through SetElementFields
+- ✏️ `openingBase.belowViewLinePen` – measured: applied through SetElementFields
+- ✏️ `openingBase.belowViewLineType` – measured: applied through SetElementFields
+- ✏️ `openingBase.useObjPens` – measured: applied through SetElementFields
+- ✏️ `openingBase.useObjLtypes` – measured: applied through SetElementFields
+- ✏️ `openingBase.useObjMaterials` – measured: applied through SetElementFields
+- ✏️ `openingBase.useObjSectAttrs` – measured: applied through SetElementFields
+- ✏️ `openingBase.width` – measured: applied through SetElementFields
+- ✏️ `openingBase.height` – measured: applied through SetElementFields
+- ✏️ `openingBase.subFloorThickness` – measured: applied through SetElementFields
 - ✏️ `openingBase.libInd`
-- ✏️ `openingBase.verticalLink.linkType`
-- ✏️ `openingBase.verticalLink.linkValue`
-- ✏️ `openingBase.reflected`
-- ✏️ `openingBase.oSide`
-- ✏️ `openingBase.refSide`
-- 👁️ `openingBase.wallCutUsing`
-- ✏️ `openingBase.lookId`
+- ✏️ `openingBase.verticalLink.linkType` – measured: applied through SetElementFields
+- ✏️ `openingBase.verticalLink.linkValue` – measured: applied through SetElementFields
+- ✏️ `openingBase.reflected` – measured: applied through SetElementFields
+- ✏️ `openingBase.oSide` – measured: applied through SetElementFields
+- ✏️ `openingBase.refSide` – measured: applied through SetElementFields
+- 👁️ `openingBase.wallCutUsing` – measured: applied through SetElementFields
+- ✏️ `openingBase.lookId` – measured: refused through SetElementFields
 - ✏️ `openingBase.markGuid`
-- ✏️ `openingBase.displayOption`
-- ✏️ `revealDepthLocation`
-- ✏️ `revealDepthOffset`
-- 👁️ `revealDepthFromSide`
-- 👁️ `jambDepthHead`
-- 👁️ `jambDepthSill`
-- 👁️ `jambDepth`
-- 👁️ `jambDepth2`
-- ✏️ `reveal`
+- ✏️ `openingBase.displayOption` – measured: refused through SetElementFields
+- ✏️ `revealDepthLocation` – measured: applied through SetElementFields
+- ✏️ `revealDepthOffset` – measured: applied through ModifyDoors; applied through SetElementFields
+- 👁️ `revealDepthFromSide` – measured: refused through SetElementFields
+- 👁️ `jambDepthHead` – measured: applied through SetElementFields
+- 👁️ `jambDepthSill` – measured: applied through SetElementFields
+- 👁️ `jambDepth` – measured: applied through SetElementFields
+- 👁️ `jambDepth2` – measured: applied through SetElementFields
+- ✏️ `reveal` – measured: applied through ModifyDoors; applied through SetElementFields
 - ✏️ `owner`
-- ✏️ `objLoc`
-- ✏️ `lower`
-- ✏️ `startPoint.x`
-- ✏️ `startPoint.y`
-- ✏️ `dirVector.x`
-- ✏️ `dirVector.y`
-- ✏️ `directionType`
-- ✏️ `fixPoint`
+- ✏️ `objLoc` – measured: applied through SetElementFields
+- ✏️ `lower` – measured: applied through SetElementFields
+- ✏️ `startPoint.x` – measured: refused through SetElementFields
+- ✏️ `startPoint.y` – measured: refused through SetElementFields
+- ✏️ `dirVector.x` – measured: refused through SetElementFields
+- ✏️ `dirVector.y` – measured: refused through SetElementFields
+- ✏️ `directionType` – measured: applied through SetElementFields
+- ✏️ `fixPoint` – measured: applied through SetElementFields
 
 ## API_WindowType
 
 `window`: 46 of 46 fields have a key (46 in all).
 
-- ✏️ `openingBase.pen`
-- ✏️ `openingBase.ltypeInd`
-- ✏️ `openingBase.mat`
-- ✏️ `openingBase.sectFill`
-- ✏️ `openingBase.sectFillPen`
-- ✏️ `openingBase.sectBGPen`
-- ✏️ `openingBase.sectContPen`
-- ✏️ `openingBase.cutLineType`
-- ✏️ `openingBase.aboveViewLineType`
-- ✏️ `openingBase.aboveViewLinePen`
-- ✏️ `openingBase.belowViewLinePen`
-- ✏️ `openingBase.belowViewLineType`
-- ✏️ `openingBase.useObjPens`
-- ✏️ `openingBase.useObjLtypes`
-- ✏️ `openingBase.useObjMaterials`
-- ✏️ `openingBase.useObjSectAttrs`
-- ✏️ `openingBase.width`
-- ✏️ `openingBase.height`
-- ✏️ `openingBase.subFloorThickness`
+- ✏️ `openingBase.pen` – measured: applied through SetElementFields
+- ✏️ `openingBase.ltypeInd` – measured: applied through SetElementFields
+- ✏️ `openingBase.mat` – measured: applied through SetElementFields
+- ✏️ `openingBase.sectFill` – measured: applied through SetElementFields
+- ✏️ `openingBase.sectFillPen` – measured: applied through SetElementFields
+- ✏️ `openingBase.sectBGPen` – measured: applied through SetElementFields
+- ✏️ `openingBase.sectContPen` – measured: applied through SetElementFields
+- ✏️ `openingBase.cutLineType` – measured: applied through SetElementFields
+- ✏️ `openingBase.aboveViewLineType` – measured: applied through SetElementFields
+- ✏️ `openingBase.aboveViewLinePen` – measured: applied through SetElementFields
+- ✏️ `openingBase.belowViewLinePen` – measured: applied through SetElementFields
+- ✏️ `openingBase.belowViewLineType` – measured: applied through SetElementFields
+- ✏️ `openingBase.useObjPens` – measured: applied through SetElementFields
+- ✏️ `openingBase.useObjLtypes` – measured: applied through SetElementFields
+- ✏️ `openingBase.useObjMaterials` – measured: applied through SetElementFields
+- ✏️ `openingBase.useObjSectAttrs` – measured: applied through SetElementFields
+- ✏️ `openingBase.width` – measured: applied through SetElementFields
+- ✏️ `openingBase.height` – measured: applied through SetElementFields
+- ✏️ `openingBase.subFloorThickness` – measured: applied through SetElementFields
 - ✏️ `openingBase.libInd`
-- ✏️ `openingBase.verticalLink.linkType`
-- ✏️ `openingBase.verticalLink.linkValue`
-- ✏️ `openingBase.reflected`
-- ✏️ `openingBase.oSide`
-- ✏️ `openingBase.refSide`
-- 👁️ `openingBase.wallCutUsing`
-- ✏️ `openingBase.lookId`
+- ✏️ `openingBase.verticalLink.linkType` – measured: applied through SetElementFields
+- ✏️ `openingBase.verticalLink.linkValue` – measured: applied through SetElementFields
+- ✏️ `openingBase.reflected` – measured: applied through SetElementFields
+- ✏️ `openingBase.oSide` – measured: applied through SetElementFields
+- ✏️ `openingBase.refSide` – measured: applied through SetElementFields
+- 👁️ `openingBase.wallCutUsing` – measured: applied through SetElementFields
+- ✏️ `openingBase.lookId` – measured: refused through SetElementFields
 - ✏️ `openingBase.markGuid`
-- ✏️ `openingBase.displayOption`
-- ✏️ `revealDepthLocation`
-- ✏️ `revealDepthOffset`
-- 👁️ `revealDepthFromSide`
-- 👁️ `jambDepthHead`
-- 👁️ `jambDepthSill`
-- 👁️ `jambDepth`
-- 👁️ `jambDepth2`
-- ✏️ `reveal`
+- ✏️ `openingBase.displayOption` – measured: refused through SetElementFields
+- ✏️ `revealDepthLocation` – measured: clamped through SetElementFields
+- ✏️ `revealDepthOffset` – measured: applied through ModifyWindows; applied through SetElementFields
+- 👁️ `revealDepthFromSide` – measured: refused through SetElementFields
+- 👁️ `jambDepthHead` – measured: applied through SetElementFields
+- 👁️ `jambDepthSill` – measured: applied through SetElementFields
+- 👁️ `jambDepth` – measured: applied through SetElementFields
+- 👁️ `jambDepth2` – measured: applied through SetElementFields
+- ✏️ `reveal` – measured: applied through ModifyWindows; applied through SetElementFields
 - ✏️ `owner`
-- ✏️ `objLoc`
-- ✏️ `lower`
-- ✏️ `startPoint.x`
-- ✏️ `startPoint.y`
-- ✏️ `dirVector.x`
-- ✏️ `dirVector.y`
-- ✏️ `directionType`
-- ✏️ `fixPoint`
+- ✏️ `objLoc` – measured: applied through SetElementFields
+- ✏️ `lower` – measured: applied through SetElementFields
+- ✏️ `startPoint.x` – measured: refused through SetElementFields
+- ✏️ `startPoint.y` – measured: refused through SetElementFields
+- ✏️ `dirVector.x` – measured: refused through SetElementFields
+- ✏️ `dirVector.y` – measured: refused through SetElementFields
+- ✏️ `directionType` – measured: applied through SetElementFields
+- ✏️ `fixPoint` – measured: applied through SetElementFields
 
 ## API_RailingPatternType
 
@@ -3372,47 +3374,47 @@ How it is read: a field counts as named when the code reaches it, a struct it is
 
 `zone`: 43 of 45 fields have a key (45 in all).
 
-- ✏️ `pen`
-- ✏️ `catInd`
-- ✏️ `useStampPens`
-- ✏️ `manual`
-- 👁️ `refLineFlag`
-- ✏️ `show_found_poly`
-- ✏️ `roomName`
-- ✏️ `roomNoStr`
-- ✏️ `roomBaseLev`
-- ✏️ `roomHeight`
-- ✏️ `roomTopOffset`
-- ✏️ `roomFlThick`
-- ✏️ `roomLSize`
-- ✏️ `reducePercent`
-- ✏️ `material`
-- ✏️ `stampAngle`
-- ✏️ `fixedAngle`
-- ✏️ `oneMat`
-- ✏️ `floorFillPen`
-- ✏️ `floorFillInd`
-- ✏️ `floorFillBGPen`
-- ✏️ `floorContLPen`
-- ✏️ `floorContLType`
-- ✏️ `useContourLine`
-- ✏️ `useLocalOrigo`
-- ✏️ `use3DHatching`
-- ✏️ `useFloorFill`
+- ✏️ `pen` – measured: applied through SetElementFields
+- ✏️ `catInd` – measured: applied through SetElementFields
+- ✏️ `useStampPens` – measured: applied through SetElementFields
+- ✏️ `manual` – measured: refused through SetElementFields
+- 👁️ `refLineFlag` – measured: refused through SetElementFields
+- ✏️ `show_found_poly` – measured: applied through SetElementFields
+- ✏️ `roomName` – measured: applied through SetElementFields
+- ✏️ `roomNoStr` – measured: applied through SetElementFields
+- ✏️ `roomBaseLev` – measured: applied through SetElementFields
+- ✏️ `roomHeight` – measured: applied through SetElementFields
+- ✏️ `roomTopOffset` – measured: applied through SetElementFields
+- ✏️ `roomFlThick` – measured: applied through SetElementFields
+- ✏️ `roomLSize` – measured: applied through ModifyZones; applied through SetElementFields
+- ✏️ `reducePercent` – measured: applied through ModifyZones; applied through SetElementFields
+- ✏️ `material` – measured: applied through SetElementFields
+- ✏️ `stampAngle` – measured: applied through ModifyZones; applied through SetElementFields
+- ✏️ `fixedAngle` – measured: applied through SetElementFields
+- ✏️ `oneMat` – measured: applied through SetElementFields
+- ✏️ `floorFillPen` – measured: applied through SetElementFields
+- ✏️ `floorFillInd` – measured: applied through SetElementFields
+- ✏️ `floorFillBGPen` – measured: applied through SetElementFields
+- ✏️ `floorContLPen` – measured: applied through SetElementFields
+- ✏️ `floorContLType` – measured: applied through SetElementFields
+- ✏️ `useContourLine` – measured: applied through SetElementFields
+- ✏️ `useLocalOrigo` – measured: applied through SetElementFields
+- ✏️ `use3DHatching` – measured: applied through SetElementFields
+- ✏️ `useFloorFill` – measured: applied through SetElementFields
 - ✏️ `libInd`
-- 🔧 `linkToSettings.homeStoryDifference`
-- 🔧 `linkToSettings.newCreationMode`
-- ✏️ `relativeTopStory`
+- 🔧 `linkToSettings.homeStoryDifference` – measured: applied through SetElementFields
+- 🔧 `linkToSettings.newCreationMode` – measured: refused through SetElementFields
+- ✏️ `relativeTopStory` – measured: applied through ModifyZones; applied through SetElementFields
 - ✏️ `poly.nCoords`
 - ✏️ `poly.nSubPolys`
 - ✏️ `poly.nArcs`
-- ✏️ `pos.x`
-- ✏️ `pos.y`
-- ✏️ `refPos.x`
-- ✏️ `refPos.y`
-- ✏️ `locOrigo.x`
-- ✏️ `locOrigo.y`
-- ✏️ `fillAngle`
+- ✏️ `pos.x` – measured: applied through SetElementFields
+- ✏️ `pos.y` – measured: applied through SetElementFields
+- ✏️ `refPos.x` – measured: refused through SetElementFields
+- ✏️ `refPos.y` – measured: refused through SetElementFields
+- ✏️ `locOrigo.x` – measured: refused through SetElementFields
+- ✏️ `locOrigo.y` – measured: refused through SetElementFields
+- ✏️ `fillAngle` – measured: refused through SetElementFields
 - ✏️ `refPoly.nCoords`
 - ✏️ `refPoly.nSubPolys`
 - ✏️ `refPoly.nArcs`
@@ -3470,140 +3472,140 @@ How it is read: a field counts as named when the code reaches it, a struct it is
 
 `mesh`: 39 of 42 fields have a key (42 in all).
 
-- ✏️ `contPen`
-- ✏️ `levelPen`
-- ✏️ `ltypeInd`
-- ✏️ `buildingMaterial`
-- ✏️ `cutFillPen`
-- ✏️ `cutFillBackgroundPen`
-- ✏️ `sectContPen`
-- ✏️ `topMat`
-- ✏️ `sideMat`
-- ✏️ `botMat`
-- ✏️ `materialsChained`
-- ✏️ `useFloorFill`
-- ✏️ `smoothRidges`
-- ✏️ `showLines`
-- ✏️ `skirt`
-- ✏️ `level`
-- ✏️ `skirtLevel`
-- ✏️ `visibilityCont.showOnHome`
-- ✏️ `visibilityCont.showAllAbove`
-- ✏️ `visibilityCont.showAllBelow`
-- ✏️ `visibilityCont.showRelAbove`
-- ✏️ `visibilityCont.showRelBelow`
-- ✏️ `visibilityFill.showOnHome`
-- ✏️ `visibilityFill.showAllAbove`
-- ✏️ `visibilityFill.showAllBelow`
-- ✏️ `visibilityFill.showRelAbove`
-- ✏️ `visibilityFill.showRelBelow`
-- 🔧 `linkToSettings.homeStoryDifference`
-- 🔧 `linkToSettings.newCreationMode`
-- ✏️ `floorFillPen`
-- ✏️ `floorFillBGPen`
-- ✏️ `floorFillInd`
-- ✏️ `useLocalOrigo`
-- 🔧 `use3DHatching`
+- ✏️ `contPen` – measured: applied through SetElementFields
+- ✏️ `levelPen` – measured: applied through ModifyMeshes; applied through SetElementFields
+- ✏️ `ltypeInd` – measured: applied through SetElementFields
+- ✏️ `buildingMaterial` – measured: applied through SetElementFields
+- ✏️ `cutFillPen` – measured: applied through SetElementFields
+- ✏️ `cutFillBackgroundPen` – measured: applied through SetElementFields
+- ✏️ `sectContPen` – measured: applied through SetElementFields
+- ✏️ `topMat` – measured: applied through SetElementFields
+- ✏️ `sideMat` – measured: applied through SetElementFields
+- ✏️ `botMat` – measured: applied through SetElementFields
+- ✏️ `materialsChained` – measured: applied through ModifyMeshes; applied through SetElementFields
+- ✏️ `useFloorFill` – measured: applied through SetElementFields
+- ✏️ `smoothRidges` – measured: applied through SetElementFields
+- ✏️ `showLines` – measured: applied through ModifyMeshes; applied through SetElementFields
+- ✏️ `skirt` – measured: applied through SetElementFields
+- ✏️ `level` – measured: applied through ModifyMeshes; applied through SetElementFields
+- ✏️ `skirtLevel` – measured: applied through ModifyMeshes; applied through SetElementFields
+- ✏️ `visibilityCont.showOnHome` – measured: applied through SetElementFields
+- ✏️ `visibilityCont.showAllAbove` – measured: applied through SetElementFields
+- ✏️ `visibilityCont.showAllBelow` – measured: applied through SetElementFields
+- ✏️ `visibilityCont.showRelAbove` – measured: applied through SetElementFields
+- ✏️ `visibilityCont.showRelBelow` – measured: applied through SetElementFields
+- ✏️ `visibilityFill.showOnHome` – measured: applied through SetElementFields
+- ✏️ `visibilityFill.showAllAbove` – measured: applied through SetElementFields
+- ✏️ `visibilityFill.showAllBelow` – measured: applied through SetElementFields
+- ✏️ `visibilityFill.showRelAbove` – measured: applied through SetElementFields
+- ✏️ `visibilityFill.showRelBelow` – measured: applied through SetElementFields
+- 🔧 `linkToSettings.homeStoryDifference` – measured: applied through SetElementFields
+- 🔧 `linkToSettings.newCreationMode` – measured: refused through SetElementFields
+- ✏️ `floorFillPen` – measured: applied through SetElementFields
+- ✏️ `floorFillBGPen` – measured: applied through SetElementFields
+- ✏️ `floorFillInd` – measured: applied through SetElementFields
+- ✏️ `useLocalOrigo` – measured: applied through SetElementFields
+- 🔧 `use3DHatching` – measured: applied through SetElementFields
 - 👁️ `poly.nCoords`
 - 👁️ `poly.nSubPolys`
 - 👁️ `poly.nArcs`
 - ✏️ `levelLines.nCoords`
 - ✏️ `levelLines.nSubLines`
-- ✏️ `locOrigo.x`
-- ✏️ `locOrigo.y`
-- ✏️ `fillAngle`
+- ✏️ `locOrigo.x` – measured: refused through SetElementFields
+- ✏️ `locOrigo.y` – measured: refused through SetElementFields
+- ✏️ `fillAngle` – measured: refused through SetElementFields
 
 ## API_LampType
 
 `lamp`: 40 of 41 fields have a key (41 in all).
 
-- ✏️ `pen`
-- ✏️ `ltypeInd`
-- ✏️ `mat`
-- ✏️ `sectFill`
-- ✏️ `sectFillPen`
-- ✏️ `sectBGPen`
-- ✏️ `sectContPen`
-- ✏️ `useObjPens`
-- ✏️ `useObjLtypes`
-- ✏️ `useObjMaterials`
-- ✏️ `reflected`
-- ✏️ `useXYFixSize`
-- ✏️ `useObjSectAttrs`
-- ✏️ `fixPoint`
-- ✏️ `angle`
-- ✏️ `level`
-- ✏️ `xRatio`
-- ✏️ `yRatio`
-- ✏️ `offset.x`
-- ✏️ `offset.y`
-- ✏️ `fixedAngle`
-- ✏️ `lightColor.f_red`
-- ✏️ `lightColor.f_green`
-- ✏️ `lightColor.f_blue`
-- ✏️ `visibility.showOnHome`
-- ✏️ `visibility.showAllAbove`
-- ✏️ `visibility.showAllBelow`
-- ✏️ `visibility.showRelAbove`
-- ✏️ `visibility.showRelBelow`
-- ✏️ `linkToSettings.homeStoryDifference`
-- ✏️ `linkToSettings.newCreationMode`
-- ✏️ `lightIsOn`
-- ✏️ `isAutoOnStoryVisibility`
-- 👁️ `ownerType.typeID`
-- 👁️ `ownerType.variationID`
+- ✏️ `pen` – measured: applied through ModifyLamps; applied through SetElementFields
+- ✏️ `ltypeInd` – measured: applied through SetElementFields
+- ✏️ `mat` – measured: applied through SetElementFields
+- ✏️ `sectFill` – measured: applied through SetElementFields
+- ✏️ `sectFillPen` – measured: applied through SetElementFields
+- ✏️ `sectBGPen` – measured: applied through SetElementFields
+- ✏️ `sectContPen` – measured: applied through SetElementFields
+- ✏️ `useObjPens` – measured: applied through SetElementFields
+- ✏️ `useObjLtypes` – measured: applied through SetElementFields
+- ✏️ `useObjMaterials` – measured: applied through SetElementFields
+- ✏️ `reflected` – measured: applied through ModifyLamps; applied through SetElementFields
+- ✏️ `useXYFixSize` – measured: applied through SetElementFields
+- ✏️ `useObjSectAttrs` – measured: applied through SetElementFields
+- ✏️ `fixPoint` – measured: applied through ModifyLamps; applied through SetElementFields
+- ✏️ `angle` – measured: applied through ModifyLamps; applied through SetElementFields
+- ✏️ `level` – measured: applied through SetElementFields
+- ✏️ `xRatio` – measured: applied through SetElementFields
+- ✏️ `yRatio` – measured: applied through SetElementFields
+- ✏️ `offset.x` – measured: refused through SetElementFields
+- ✏️ `offset.y` – measured: refused through SetElementFields
+- ✏️ `fixedAngle` – measured: refused through SetElementFields
+- ✏️ `lightColor.f_red` – measured: clamped through SetElementFields
+- ✏️ `lightColor.f_green` – measured: clamped through SetElementFields
+- ✏️ `lightColor.f_blue` – measured: clamped through SetElementFields
+- ✏️ `visibility.showOnHome` – measured: applied through SetElementFields
+- ✏️ `visibility.showAllAbove` – measured: applied through SetElementFields
+- ✏️ `visibility.showAllBelow` – measured: applied through SetElementFields
+- ✏️ `visibility.showRelAbove` – measured: applied through SetElementFields
+- ✏️ `visibility.showRelBelow` – measured: applied through SetElementFields
+- ✏️ `linkToSettings.homeStoryDifference` – measured: applied through SetElementFields
+- ✏️ `linkToSettings.newCreationMode` – measured: refused through SetElementFields
+- ✏️ `lightIsOn` – measured: applied through ModifyLamps; applied through SetElementFields
+- ✏️ `isAutoOnStoryVisibility` – measured: applied through ModifyLamps; applied through SetElementFields
+- 👁️ `ownerType.typeID` – measured: refused through SetElementFields
+- 👁️ `ownerType.variationID` – measured: refused through SetElementFields
 - 👁️ `ownerType.classID`
 - 👁️ `owner`
 - ✏️ `libInd`
-- ✏️ `pos.x`
-- ✏️ `pos.y`
-- 🔧 `lookId`
+- ✏️ `pos.x` – measured: applied through SetElementFields
+- ✏️ `pos.y` – measured: applied through SetElementFields
+- 🔧 `lookId` – measured: applied through SetElementFields
 
 ## API_ObjectType
 
 `object`: 40 of 41 fields have a key (41 in all).
 
-- ✏️ `pen`
-- ✏️ `ltypeInd`
-- ✏️ `mat`
-- ✏️ `sectFill`
-- ✏️ `sectFillPen`
-- ✏️ `sectBGPen`
-- ✏️ `sectContPen`
-- ✏️ `useObjPens`
-- ✏️ `useObjLtypes`
-- ✏️ `useObjMaterials`
-- ✏️ `reflected`
-- ✏️ `useXYFixSize`
-- ✏️ `useObjSectAttrs`
-- ✏️ `fixPoint`
-- ✏️ `angle`
-- ✏️ `level`
-- ✏️ `xRatio`
-- ✏️ `yRatio`
-- ✏️ `offset.x`
-- ✏️ `offset.y`
-- ✏️ `fixedAngle`
-- ✏️ `lightColor.f_red`
-- ✏️ `lightColor.f_green`
-- ✏️ `lightColor.f_blue`
-- ✏️ `visibility.showOnHome`
-- ✏️ `visibility.showAllAbove`
-- ✏️ `visibility.showAllBelow`
-- ✏️ `visibility.showRelAbove`
-- ✏️ `visibility.showRelBelow`
-- ✏️ `linkToSettings.homeStoryDifference`
-- ✏️ `linkToSettings.newCreationMode`
-- ✏️ `lightIsOn`
-- ✏️ `isAutoOnStoryVisibility`
-- 👁️ `ownerType.typeID`
-- 👁️ `ownerType.variationID`
+- ✏️ `pen` – measured: applied through ModifyObjects; applied through SetElementFields
+- ✏️ `ltypeInd` – measured: applied through SetElementFields
+- ✏️ `mat` – measured: applied through SetElementFields
+- ✏️ `sectFill` – measured: applied through SetElementFields
+- ✏️ `sectFillPen` – measured: applied through SetElementFields
+- ✏️ `sectBGPen` – measured: applied through SetElementFields
+- ✏️ `sectContPen` – measured: applied through SetElementFields
+- ✏️ `useObjPens` – measured: applied through SetElementFields
+- ✏️ `useObjLtypes` – measured: applied through SetElementFields
+- ✏️ `useObjMaterials` – measured: applied through SetElementFields
+- ✏️ `reflected` – measured: applied through ModifyObjects; applied through SetElementFields
+- ✏️ `useXYFixSize` – measured: applied through SetElementFields
+- ✏️ `useObjSectAttrs` – measured: applied through SetElementFields
+- ✏️ `fixPoint` – measured: applied through ModifyObjects; applied through SetElementFields
+- ✏️ `angle` – measured: applied through ModifyObjects; applied through SetElementFields
+- ✏️ `level` – measured: applied through SetElementFields
+- ✏️ `xRatio` – measured: applied through SetElementFields
+- ✏️ `yRatio` – measured: applied through SetElementFields
+- ✏️ `offset.x` – measured: refused through SetElementFields
+- ✏️ `offset.y` – measured: refused through SetElementFields
+- ✏️ `fixedAngle` – measured: refused through SetElementFields
+- ✏️ `lightColor.f_red` – measured: refused through SetElementFields
+- ✏️ `lightColor.f_green` – measured: refused through SetElementFields
+- ✏️ `lightColor.f_blue` – measured: refused through SetElementFields
+- ✏️ `visibility.showOnHome` – measured: applied through SetElementFields
+- ✏️ `visibility.showAllAbove` – measured: applied through SetElementFields
+- ✏️ `visibility.showAllBelow` – measured: applied through SetElementFields
+- ✏️ `visibility.showRelAbove` – measured: applied through SetElementFields
+- ✏️ `visibility.showRelBelow` – measured: applied through SetElementFields
+- ✏️ `linkToSettings.homeStoryDifference` – measured: applied through SetElementFields
+- ✏️ `linkToSettings.newCreationMode` – measured: refused through SetElementFields
+- ✏️ `lightIsOn` – measured: refused through SetElementFields
+- ✏️ `isAutoOnStoryVisibility` – measured: applied through ModifyObjects; applied through SetElementFields
+- 👁️ `ownerType.typeID` – measured: refused through SetElementFields
+- 👁️ `ownerType.variationID` – measured: refused through SetElementFields
 - 👁️ `ownerType.classID`
 - 👁️ `owner`
 - ✏️ `libInd`
-- ✏️ `pos.x`
-- ✏️ `pos.y`
-- 🔧 `lookId`
+- ✏️ `pos.x` – measured: applied through SetElementFields
+- ✏️ `pos.y` – measured: applied through SetElementFields
+- 🔧 `lookId` – measured: applied through SetElementFields
 
 ## API_SkylightType
 
@@ -3652,38 +3654,38 @@ How it is read: a field counts as named when the code reaches it, a struct it is
 
 `text`: 31 of 31 fields have a key (32 in all).
 
-- 👁️ `pen`
-- ✏️ `faceBits`
-- ✏️ `font`
-- 👁️ `fixedAngle`
-- ✏️ `anchor`
-- ✏️ `just`
-- ✏️ `size`
-- 👁️ `spacing`
-- ✏️ `angle`
-- ✏️ `effectsBits`
-- ✏️ `widthFactor`
-- ✏️ `charSpaceFactor`
-- 👁️ `fixedSize`
-- 👁️ `usedContour`
-- 👁️ `usedFill`
-- 👁️ `contourPen`
-- 👁️ `fillPen`
-- ✏️ `loc.x`
-- ✏️ `loc.y`
-- ✏️ `width`
-- ✏️ `height`
-- ✏️ `nonBreaking`
-- ✏️ `multiStyle`
-- ✏️ `useEolPos`
+- 👁️ `pen` – measured: refused through SetElementFields
+- ✏️ `faceBits` – measured: refused through SetElementFields
+- ✏️ `font` – measured: refused through SetElementFields
+- 👁️ `fixedAngle` – measured: applied through SetElementFields
+- ✏️ `anchor` – measured: applied through SetElementFields
+- ✏️ `just` – measured: refused through SetElementFields
+- ✏️ `size` – measured: refused through SetElementFields
+- 👁️ `spacing` – measured: refused through SetElementFields
+- ✏️ `angle` – measured: applied through SetElementFields
+- ✏️ `effectsBits` – measured: refused through SetElementFields
+- ✏️ `widthFactor` – measured: applied through SetElementFields
+- ✏️ `charSpaceFactor` – measured: applied through SetElementFields
+- 👁️ `fixedSize` – measured: applied through SetElementFields
+- 👁️ `usedContour` – measured: applied through SetElementFields
+- 👁️ `usedFill` – measured: applied through SetElementFields
+- 👁️ `contourPen` – measured: applied through SetElementFields
+- 👁️ `fillPen` – measured: applied through SetElementFields
+- ✏️ `loc.x` – measured: applied through SetElementFields
+- ✏️ `loc.y` – measured: applied through SetElementFields
+- ✏️ `width` – measured: applied through ModifyTexts; refused through SetElementFields
+- ✏️ `height` – measured: refused through SetElementFields
+- ✏️ `nonBreaking` – measured: applied through SetElementFields
+- ✏️ `multiStyle` – measured: refused through SetElementFields
+- ✏️ `useEolPos` – measured: refused through SetElementFields
 - ✏️ `nLine`
 - 🔒 `owner`
-- 👁️ `contourOffset`
-- 👁️ `flipEnabled`
-- ✏️ `textFrame.shapeType`
-- 👁️ `textFrame.isSizeFixed`
-- 👁️ `textFrame.fixedWidth`
-- 👁️ `textFrame.fixedHeight`
+- 👁️ `contourOffset` – measured: applied through SetElementFields
+- 👁️ `flipEnabled` – measured: applied through SetElementFields
+- ✏️ `textFrame.shapeType` – measured: refused through SetElementFields
+- 👁️ `textFrame.isSizeFixed` – measured: refused through SetElementFields
+- 👁️ `textFrame.fixedWidth` – measured: refused through SetElementFields
+- 👁️ `textFrame.fixedHeight` – measured: refused through SetElementFields
 
 ## API_CameraType
 
@@ -3724,30 +3726,30 @@ How it is read: a field counts as named when the code reaches it, a struct it is
 
 `arc`: 13 of 24 fields have a key (24 in all).
 
-- ✏️ `linePen.penIndex`
-- ✏️ `linePen.colorOverridePenIndex`
-- ✏️ `ltypeInd`
-- ✏️ `roomSeparator`
-- 🔧 `determination`
-- 🔧 `startArrowData.arrowType`
-- 🔧 `startArrowData.arrowVisibility`
-- 🔧 `startArrowData.arrowPen`
-- 🔧 `startArrowData.arrowSize`
-- 🔧 `endArrowData.arrowType`
-- 🔧 `endArrowData.arrowVisibility`
-- 🔧 `endArrowData.arrowPen`
-- 🔧 `endArrowData.arrowSize`
-- 🔧 `linkedArrowAttributes`
-- 🔧 `penWeight`
-- ✏️ `origC.x`
-- ✏️ `origC.y`
-- ✏️ `r`
-- ✏️ `angle`
-- ✏️ `ratio`
-- ✏️ `begAng`
-- ✏️ `endAng`
-- ✏️ `reflected`
-- 👁️ `whole`
+- ✏️ `linePen.penIndex` – measured: applied through SetElementFields
+- ✏️ `linePen.colorOverridePenIndex` – measured: refused through SetElementFields
+- ✏️ `ltypeInd` – measured: applied through SetElementFields
+- ✏️ `roomSeparator` – measured: applied through SetDetailsOfElements; applied through SetElementFields
+- 🔧 `determination` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowType` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowVisibility` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowPen` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowSize` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowType` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowVisibility` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowPen` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowSize` – measured: applied through SetElementFields
+- 🔧 `linkedArrowAttributes` – measured: refused through SetElementFields
+- 🔧 `penWeight` – measured: refused through SetElementFields
+- ✏️ `origC.x` – measured: applied through SetElementFields
+- ✏️ `origC.y` – measured: applied through SetElementFields
+- ✏️ `r` – measured: applied through SetElementFields
+- ✏️ `angle` – measured: applied through SetDetailsOfElements; applied through SetElementFields
+- ✏️ `ratio` – measured: applied through SetDetailsOfElements; applied through SetElementFields
+- ✏️ `begAng` – measured: applied through SetElementFields
+- ✏️ `endAng` – measured: applied through SetElementFields
+- ✏️ `reflected` – measured: applied through SetDetailsOfElements; applied through SetElementFields
+- 👁️ `whole` – measured: applied through SetElementFields
 
 ## API_CWPanelType
 
@@ -3782,30 +3784,30 @@ How it is read: a field counts as named when the code reaches it, a struct it is
 
 `circle`: 13 of 24 fields have a key (24 in all).
 
-- ✏️ `linePen.penIndex`
-- ✏️ `linePen.colorOverridePenIndex`
-- ✏️ `ltypeInd`
-- ✏️ `roomSeparator`
-- 🔧 `determination`
-- 🔧 `startArrowData.arrowType`
-- 🔧 `startArrowData.arrowVisibility`
-- 🔧 `startArrowData.arrowPen`
-- 🔧 `startArrowData.arrowSize`
-- 🔧 `endArrowData.arrowType`
-- 🔧 `endArrowData.arrowVisibility`
-- 🔧 `endArrowData.arrowPen`
-- 🔧 `endArrowData.arrowSize`
-- 🔧 `linkedArrowAttributes`
-- 🔧 `penWeight`
-- ✏️ `origC.x`
-- ✏️ `origC.y`
-- ✏️ `r`
-- ✏️ `angle`
-- ✏️ `ratio`
-- ✏️ `begAng`
-- ✏️ `endAng`
-- ✏️ `reflected`
-- 👁️ `whole`
+- ✏️ `linePen.penIndex` – measured: applied through SetElementFields
+- ✏️ `linePen.colorOverridePenIndex` – measured: refused through SetElementFields
+- ✏️ `ltypeInd` – measured: applied through SetElementFields
+- ✏️ `roomSeparator` – measured: applied through SetDetailsOfElements; applied through SetElementFields
+- 🔧 `determination` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowType` – measured: refused through SetElementFields
+- 🔧 `startArrowData.arrowVisibility` – measured: refused through SetElementFields
+- 🔧 `startArrowData.arrowPen` – measured: refused through SetElementFields
+- 🔧 `startArrowData.arrowSize` – measured: refused through SetElementFields
+- 🔧 `endArrowData.arrowType` – measured: refused through SetElementFields
+- 🔧 `endArrowData.arrowVisibility` – measured: refused through SetElementFields
+- 🔧 `endArrowData.arrowPen` – measured: refused through SetElementFields
+- 🔧 `endArrowData.arrowSize` – measured: refused through SetElementFields
+- 🔧 `linkedArrowAttributes` – measured: refused through SetElementFields
+- 🔧 `penWeight` – measured: refused through SetElementFields
+- ✏️ `origC.x` – measured: applied through SetElementFields
+- ✏️ `origC.y` – measured: applied through SetElementFields
+- ✏️ `r` – measured: applied through SetElementFields
+- ✏️ `angle` – measured: applied through SetDetailsOfElements; applied through SetElementFields
+- ✏️ `ratio` – measured: applied through SetDetailsOfElements; applied through SetElementFields
+- ✏️ `begAng` – measured: applied through SetElementFields
+- ✏️ `endAng` – measured: applied through SetElementFields
+- ✏️ `reflected` – measured: applied through SetDetailsOfElements; applied through SetElementFields
+- 👁️ `whole` – measured: applied through SetElementFields
 
 ## API_CWSegmentType
 
@@ -3995,49 +3997,49 @@ How it is read: a field counts as named when the code reaches it, a struct it is
 
 `line`: 10 of 19 fields have a key (19 in all).
 
-- ✏️ `linePen.penIndex`
-- ✏️ `linePen.colorOverridePenIndex`
-- ✏️ `ltypeInd`
-- ✏️ `roomSeparator`
-- 🔧 `determination`
-- 🔧 `startArrowData.arrowType`
-- ✏️ `startArrowData.arrowVisibility`
-- 🔧 `startArrowData.arrowPen`
-- 🔧 `startArrowData.arrowSize`
-- 🔧 `endArrowData.arrowType`
-- ✏️ `endArrowData.arrowVisibility`
-- 🔧 `endArrowData.arrowPen`
-- 🔧 `endArrowData.arrowSize`
-- 🔧 `linkedArrowAttributes`
-- 🔧 `penWeight`
-- ✏️ `begC.x`
-- ✏️ `begC.y`
-- ✏️ `endC.x`
-- ✏️ `endC.y`
+- ✏️ `linePen.penIndex` – measured: applied through SetElementFields
+- ✏️ `linePen.colorOverridePenIndex` – measured: refused through SetElementFields
+- ✏️ `ltypeInd` – measured: applied through SetElementFields
+- ✏️ `roomSeparator` – measured: applied through SetDetailsOfElements; applied through SetElementFields
+- 🔧 `determination` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowType` – measured: applied through SetElementFields
+- ✏️ `startArrowData.arrowVisibility` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowPen` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowSize` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowType` – measured: applied through SetElementFields
+- ✏️ `endArrowData.arrowVisibility` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowPen` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowSize` – measured: applied through SetElementFields
+- 🔧 `linkedArrowAttributes` – measured: refused through SetElementFields
+- 🔧 `penWeight` – measured: refused through SetElementFields
+- ✏️ `begC.x` – measured: applied through SetElementFields
+- ✏️ `begC.y` – measured: applied through SetElementFields
+- ✏️ `endC.x` – measured: applied through SetElementFields
+- ✏️ `endC.y` – measured: applied through SetElementFields
 
 ## API_PolyLineType
 
 `polyLine`: 9 of 19 fields have a key (19 in all).
 
-- ✏️ `linePen.penIndex`
-- ✏️ `linePen.colorOverridePenIndex`
-- ✏️ `ltypeInd`
-- ✏️ `roomSeparator`
-- 🔧 `determination`
-- 🔧 `startArrowData.arrowType`
-- 🔧 `startArrowData.arrowVisibility`
-- 🔧 `startArrowData.arrowPen`
-- 🔧 `startArrowData.arrowSize`
-- 🔧 `endArrowData.arrowType`
-- 🔧 `endArrowData.arrowVisibility`
-- 🔧 `endArrowData.arrowPen`
-- 🔧 `endArrowData.arrowSize`
-- 🔧 `linkedArrowAttributes`
-- ✏️ `penWeight`
+- ✏️ `linePen.penIndex` – measured: applied through SetElementFields
+- ✏️ `linePen.colorOverridePenIndex` – measured: refused through SetElementFields
+- ✏️ `ltypeInd` – measured: applied through SetElementFields
+- ✏️ `roomSeparator` – measured: applied through ModifyPolylines; applied through SetElementFields
+- 🔧 `determination` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowType` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowVisibility` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowPen` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowSize` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowType` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowVisibility` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowPen` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowSize` – measured: applied through SetElementFields
+- 🔧 `linkedArrowAttributes` – measured: refused through SetElementFields
+- ✏️ `penWeight` – measured: refused through SetElementFields
 - ✏️ `poly.nCoords`
 - ✏️ `poly.nSubPolys`
 - ✏️ `poly.nArcs`
-- ✏️ `drawSegmentMode`
+- ✏️ `drawSegmentMode` – measured: applied through SetElementFields
 
 ## API_RailingBalusterSetType
 
@@ -4066,23 +4068,23 @@ How it is read: a field counts as named when the code reaches it, a struct it is
 
 `spline`: 6 of 17 fields have a key (17 in all).
 
-- ✏️ `linePen.penIndex`
-- ✏️ `linePen.colorOverridePenIndex`
-- ✏️ `ltypeInd`
-- ✏️ `roomSeparator`
-- 🔧 `determination`
-- 🔧 `startArrowData.arrowType`
-- 🔧 `startArrowData.arrowVisibility`
-- 🔧 `startArrowData.arrowPen`
-- 🔧 `startArrowData.arrowSize`
-- 🔧 `endArrowData.arrowType`
-- 🔧 `endArrowData.arrowVisibility`
-- 🔧 `endArrowData.arrowPen`
-- 🔧 `endArrowData.arrowSize`
-- 🔧 `linkedArrowAttributes`
-- 🔧 `penWeight`
-- ✏️ `autoSmooth`
-- 👁️ `closed`
+- ✏️ `linePen.penIndex` – measured: applied through SetElementFields
+- ✏️ `linePen.colorOverridePenIndex` – measured: refused through SetElementFields
+- ✏️ `ltypeInd` – measured: applied through SetElementFields
+- ✏️ `roomSeparator` – measured: applied through SetDetailsOfElements; applied through SetElementFields
+- 🔧 `determination` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowType` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowVisibility` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowPen` – measured: applied through SetElementFields
+- 🔧 `startArrowData.arrowSize` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowType` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowVisibility` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowPen` – measured: applied through SetElementFields
+- 🔧 `endArrowData.arrowSize` – measured: applied through SetElementFields
+- 🔧 `linkedArrowAttributes` – measured: refused through SetElementFields
+- 🔧 `penWeight` – measured: refused through SetElementFields
+- ✏️ `autoSmooth` – measured: applied through SetElementFields
+- 👁️ `closed` – measured: refused through SetDetailsOfElements; applied through SetElementFields
 
 ## API_RailingRailEndType
 
@@ -4283,10 +4285,10 @@ How it is read: a field counts as named when the code reaches it, a struct it is
 
 `hotspot`: 4 of 4 fields have a key (4 in all).
 
-- ✏️ `pen`
-- ✏️ `pos.x`
-- ✏️ `pos.y`
-- ✏️ `height`
+- ✏️ `pen` – measured: applied through SetElementFields
+- ✏️ `pos.x` – measured: applied through SetElementFields
+- ✏️ `pos.y` – measured: applied through SetElementFields
+- ✏️ `height` – measured: applied through SetDetailsOfElements; applied through SetElementFields
 
 ## API_RailingBalusterType
 
