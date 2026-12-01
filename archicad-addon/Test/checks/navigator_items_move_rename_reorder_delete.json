@@ -1,6 +1,6 @@
 {
   "title": "Navigator items: GetNavigatorItemTree, GetNavigatorParentItems, MoveNavigatorItem, ReorderNavigatorItems, RenameNavigatorItem and DeleteNavigatorItems on View Map folders, and refuse bad input",
-  "minTapir": "1.8.1",
+  "minTapir": "2.0.3",
   "steps": [
     {
       "id": "View Map before",
