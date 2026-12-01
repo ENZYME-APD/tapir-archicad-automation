@@ -6,19 +6,21 @@ them. This script expands them the same way, so a change that moves an inline sc
 shared definition (CLAUDE.md, *Schemas*) can be checked: the expanded output before and after
 must be the same for every command the change touches.
 
-Archicad itself does not follow these $refs (#2520): it accepts any value where an input schema
-has {"$ref": "#/<Name>"}, so the limits in a definition are not checked there. --as-archicad
-writes each $ref that way (only the keys next to it are kept), so comparing before and after with
-it shows the limits a change moved out of Archicad's validation, as the refactor of 2.0.2 did
-(#3223):
-
-    python tools/expand_schemas.py --as-archicad --out before-archicad.json
-
     python tools/generate_addon_docs.py
     python tools/expand_schemas.py --out before.json        # on main
     ... make the change, run generate_addon_docs.py again ...
     python tools/expand_schemas.py --out after.json
     python tools/expand_schemas.py --compare before.json after.json
+
+Archicad itself does not follow these $refs (#2520): it accepts any value where an input schema
+has {"$ref": "#/<Name>"}, so the limits in a definition are not checked there. --as-archicad
+writes each $ref that way (only the keys next to it are kept), so comparing before and after with
+it shows the limits a change moved out of Archicad's validation, as the refactor of 2.0.2 did
+(#3223). Run the same steps with it:
+
+    python tools/expand_schemas.py --as-archicad --out before-archicad.json     # on main
+    python tools/expand_schemas.py --as-archicad --out after-archicad.json
+    python tools/expand_schemas.py --compare before-archicad.json after-archicad.json
 
 It reads docs/archicad-addon/command_definitions.js and common_schema_definitions.js (the
 generator's output). Standard library only.
