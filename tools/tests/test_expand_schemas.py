@@ -129,6 +129,13 @@ class ReferenceDescriptionTest (unittest.TestCase):
         self.assertEqual (structural['properties']['next'], {'$recursive': 'Node'})
         self.assertNotIn ('description', structural)
 
+    def test_boolean_reference_contracts_stay_boolean (self):
+        for value in (False, True):
+            for ignoreDescriptions in (False, True):
+                with self.subTest (value = value, ignoreDescriptions = ignoreDescriptions):
+                    result = expand_schemas.Expand ({'$ref': '#/Value'}, {'Value': value}, [], ignoreDescriptions)
+                    self.assertIs (result, value)
+
     @unittest.skipUnless (shutil.which ('node'), 'Node.js is needed for browser-renderer parity')
     def test_description_merging_matches_the_actual_browser_renderer (self):
         definitions = {'Value': {'type': 'number', 'description': 'Meaning.'},

@@ -57,7 +57,8 @@ def Expand (node, definitions, stack, ignoreDescriptions):
             # A recursive definition: keep the reference itself, as the renderer does.
             marker = {'$recursive': name}
             if not ignoreDescriptions:
-                description = CombineDescriptions (definitions[name].get ('description'), node.get ('description'))
+                definitionDescription = definitions[name].get ('description') if isinstance (definitions[name], dict) else None
+                description = CombineDescriptions (definitionDescription, node.get ('description'))
                 if description:
                     marker['description'] = description
             return marker
@@ -69,7 +70,7 @@ def Expand (node, definitions, stack, ignoreDescriptions):
                 continue
             expanded = dict (expanded)
             expanded[key] = Expand (value, definitions, stack, ignoreDescriptions)
-        if not ignoreDescriptions:
+        if not ignoreDescriptions and isinstance (expanded, dict):
             description = CombineDescriptions (expanded.get ('description'), node.get ('description'))
             if description:
                 expanded = dict (expanded)
