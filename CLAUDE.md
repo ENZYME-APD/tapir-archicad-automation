@@ -56,7 +56,8 @@ archicad-addon/          C++ Archicad Add-On
   Workflows/             Scripts combining several commands into a task or tool
   Test/                  test_examples.py runs Scripts/ (regression tests, goldens in
                          ExpectedOutputs/) and smoke-tests Examples against TestProject.pla;
-                         Scripts/manual/ are tests run by hand
+                         Scripts/manual/ are tests run by hand; FieldAudit/ measures in a live
+                         Archicad whether a written element field takes effect (#3227)
   Installer/             Cross-platform end-user installer (tapir_installer.py, PyInstaller-packaged in CI)
   README.md
 grasshopper-plugin/      C# Grasshopper plugin (.NET, produces .gha), packaged via Yak

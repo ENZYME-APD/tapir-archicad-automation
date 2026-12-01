@@ -74,7 +74,7 @@
 <div class="layout">
 <nav class="sidebar" id="sidebar" aria-label="Sections"></nav>
 <main id="main">
-    <p class="muted" data-i18n>Every field of every element type of the Archicad API (<code>API_WallType.thickness</code>, <code>API_RoofType.shellBase.topMat</code>, …), and whether code of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> writes or reads it by name, so that a command most likely has a key of its own for it. The rest a script reaches only through <a href="../archicad-addon/#GetElementFields"><code>GetElementFields</code></a> and <a href="../archicad-addon/#SetElementFields"><code>SetElementFields</code></a>, on Archicad 29 and 30. This is a static estimate from the code, updated with every push to main: "written" does not prove that a command takes the field as input. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.</p>
+    <p class="muted" data-i18n>Every field of every element type of the Archicad API (<code>API_WallType.thickness</code>, <code>API_RoofType.shellBase.topMat</code>, …), and whether code of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> writes or reads it by name, so that a command most likely has a key of its own for it. The rest a script reaches only through <a href="../archicad-addon/#GetElementFields"><code>GetElementFields</code></a> and <a href="../archicad-addon/#SetElementFields"><code>SetElementFields</code></a>, on Archicad 29 and 30. This is a static estimate from the code, updated with every push to main, not a test: "key, written" means some code writes the field by name, not that the command applies the value. A command can still answer success and leave the value as it was (#3054), so 100 % here means "has a key", not "takes effect". The <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/archicad-addon/Test/FieldAudit">field round trip audit</a> measures that in a running Archicad. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.</p>
 
     <section aria-labelledby="overview-title" id="overview">
         <div class="sec-head ref">
@@ -186,8 +186,8 @@ const REPO = 'https://github.com/ENZYME-APD/tapir-archicad-automation';
 // written is the ramp's strongest step, read the next one, generic only the open track, not needed (a rule in
 // tools/field_coverage_rules.json) skipped, read only N/A.
 const STATUSES = [
-    ['key, written', 'Written', 'a command writes it', 'done', true],
-    ['key, read', 'Read', 'a command reads it, none writes it', 'merged', true],
+    ['key, written', 'Written', 'code writes it by name (not proof that it takes effect)', 'done', true],
+    ['key, read', 'Read', 'code reads it by name, none writes it', 'merged', true],
     ['generic only', 'Generic', 'only through GetElementFields and SetElementFields', 'open', true],
     ['not needed', 'Not needed', 'needs no key: ruled out by a maintainer, with the reason', 'skipped', false],
     ['read only', 'Read only', 'read only: Archicad computes it', 'na', false],
@@ -271,7 +271,7 @@ function renderOverview () {
     const counts = tally (all);
     document.getElementById ('hero-percent').textContent = counts.percent + ' %';
     document.getElementById ('hero-caption').replaceChildren (
-        `of the ${counts.applicable.toLocaleString ()} writable or readable fields of ${data.types.length} element types have a command key of their own (${counts.keyed.toLocaleString ()}). `,
+        `of the ${counts.applicable.toLocaleString ()} writable or readable fields of ${data.types.length} element types have a command key of their own (${counts.keyed.toLocaleString ()}), estimated from the code: a key does not prove that the value takes effect. `,
         `${counts['read only'].toLocaleString ()} more are read only` + (counts['not needed'] ? ` and ${counts['not needed'].toLocaleString ()} need no key` : '') +
         `. Fields of the Archicad ${data.devkit} DevKit, updated ${data.generatedAt}.`);
     const tiles = document.getElementById ('tiles');
