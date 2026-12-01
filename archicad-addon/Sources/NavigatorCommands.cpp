@@ -3790,6 +3790,19 @@ static bool IsViewMapRootGuid (const API_Guid& guid)
     return ACAPI_Navigator_GetNavigatorSet (&viewMapSet, &idx) == NoError && guid == viewMapSet.rootGuid;
 }
 
+// The hidden root of the Project Map (the rootGuid of its API_NavigatorSet, an
+// API_FolderNavItem above the project item) is no viewpoint and no group:
+// ACAPI_Navigator_CloneProjectMapItemToViewMap clones it into the View Map as one item
+// holding the whole Project Map, and Archicad 30 (build 3001) quit after such a clone.
+// Shared by CloneProjectMapItemToViewMapCommand and CreateViewsInViewMapCommand.
+static bool IsProjectMapRootGuid (const API_Guid& guid)
+{
+    API_NavigatorSet projectMapSet = {};
+    projectMapSet.mapId = API_ProjectMap;
+    Int32 idx = 0;
+    return ACAPI_Navigator_GetNavigatorSet (&projectMapSet, &idx) == NoError && guid == projectMapSet.rootGuid;
+}
+
 GS::ObjectState CloneProjectMapItemToViewMapCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> viewsData;
@@ -3824,6 +3837,11 @@ GS::ObjectState CloneProjectMapItemToViewMapCommand::Execute (const GS::ObjectSt
         }
         if (IsViewMapRootGuid (parentGuid)) {
             navigatorItems (CreateErrorResponse (APIERR_BADPARS, "parentNavigatorItemId is the View Map root itself. Cloning directly onto it is refused because Archicad's API leaves such a clone impossible to delete or move afterwards - target a real folder instead."));
+            continue;
+        }
+
+        if (IsProjectMapRootGuid (sourceGuid)) {
+            navigatorItems (CreateErrorResponse (APIERR_BADPARS, "navigatorItemId is the hidden root of the Project Map. Cloning it is refused: it would put the whole Project Map into the View Map as one item, which has no use, and Archicad 30 quit after such a clone. Clone a group of the Project Map (stories, sections, ...), a folder or a viewpoint instead."));
             continue;
         }
 
@@ -3946,6 +3964,11 @@ GS::ObjectState CreateViewsInViewMapCommand::Execute (const GS::ObjectState& par
             sourceView.sourceGuid != APINULLGuid) {
             sourceIsView = true;
             sourceGuid   = sourceView.sourceGuid;
+        }
+
+        if (IsProjectMapRootGuid (sourceGuid)) {
+            navigatorItems (CreateErrorResponse (APIERR_BADPARS, "navigatorItemId is the hidden root of the Project Map. Cloning it is refused: it would put the whole Project Map into the View Map as one item, which has no use, and Archicad 30 quit after such a clone. Clone a group of the Project Map (stories, sections, ...), a folder or a viewpoint instead."));
+            continue;
         }
 
         // Step 1: clone from Project Map (only reliable way to create a
