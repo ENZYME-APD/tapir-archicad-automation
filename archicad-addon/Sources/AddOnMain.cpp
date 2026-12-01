@@ -1507,7 +1507,7 @@ GSErrCode Initialize (void)
             elementCommands, "2.0.1",
             "Recreates Railing elements on a new reference line - with more or fewer nodes and segments, in 2D as CreateRailings takes it or with an elevation per node and arcs as CreateRailingsFromPolyline takes it - because the Archicad API cannot change the reference line of an existing railing. "
             "The new railing is created with the old one as templateElementId, so it gets its node and segment settings, posts, rails, handrails, toprails, panels and balusters, story visibility, pens, layer, home story and bottom offset; "
-            "it also gets its Element ID, renovation status, classifications, element categories, property values, solid element operations and trims, and the old railing is then deleted. Each railing is recreated in its own undo step, and when any step fails nothing is changed for that railing. "
+            "it also gets its Element ID, renovation status, classifications, element categories, property values, solid element operations and trims, and the old railing is deleted only once the new one is confirmed to be in the project. Each railing is recreated in two undo steps (create, then delete the old one), and when any step fails the old railing is kept as it was and no new railing is left behind. "
             "The result lists what could not be carried over (labels, dimensions, group). Settings given to single segments, nodes or posts of the old railing are not carried over: the new ones are generated from the railing's defaults, as when it is drawn again in Archicad."
         );
         err |= RegisterCommand<RecreateStairsCommand> (

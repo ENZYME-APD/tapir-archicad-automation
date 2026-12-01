@@ -238,7 +238,16 @@ public:
     // Gives a railing made from templateElementId the template's renovation status and renovation filter,
     // which ACAPI_Element_Create does not take from the header of a railing (#3146).
     virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
+
+private:
+    GS::ObjectState CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const;
 };
+
+// Whether a railing that ACAPI_Element_Create answered NoError for is really in the project:
+// its header and its whole element can be read. Archicad 29 answered NoError for a railing of a
+// favorite whose posts, rails and panels were library parts not loaded in the project, and then
+// had no such railing (#3206). Shared by CreateRailings and RecreateRailings.
+bool IsRailingInProject (const API_Guid& railingGuid);
 
 // Railings along a 3D reference polyline with arc segments. Derived from CreateRailingsCommand for its
 // Execute, which creates each railing with its home story made active.

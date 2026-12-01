@@ -6245,6 +6245,59 @@ CreateRailingsCommand::CreateRailingsCommand () :
 // of the request. A call whose items all stay on the active story runs exactly as before.
 GS::ObjectState CreateRailingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
 {
+    const GS::ObjectState response = CreateOnTheirStories (parameters, processControl);
+
+    // No success when nothing was created (#3206): ACAPI_Element_Create answered NoError for a
+    // railing of a favorite whose posts, rails and panels were not loaded, and the project then
+    // had no such railing. So every railing the response names is read back once the undoable
+    // commands are over, and an item whose railing cannot be read answers an error instead.
+    GS::Array<GS::ObjectState> elements;
+    if (!response.Get ("elements", elements)) {
+        return response;
+    }
+    GS::ObjectState checkedResponse;
+    const auto& checkedElements = checkedResponse.AddList<GS::ObjectState> ("elements");
+    for (const GS::ObjectState& item : elements) {
+        const GS::ObjectState* elementId = item.Get ("elementId");
+        if (elementId == nullptr) {
+            checkedElements (item);
+            continue;
+        }
+        const API_Guid railingGuid = GetGuidFromObjectState (*elementId);
+        if (IsRailingInProject (railingGuid)) {
+            checkedElements (item);
+            continue;
+        }
+
+        // A railing whose header can still be read but whose element cannot is deleted, so the
+        // error never leaves an unreadable railing behind that the response does not name.
+        GS::UniString outcome = "so it was not created";
+        API_Elem_Head header = {};
+        if (LoadElementHeaderByGuid (railingGuid, header)) {
+            ACAPI_CallUndoableCommand ("Create Railing", [&] () -> GSErrCode {
+                outcome = DeleteUnfinishedElement (railingGuid);
+                return NoError;
+            });
+        }
+        checkedElements (CreateErrorResponse (APIERR_GENERAL,
+            "Archicad answered that it created the Railing, but the new Railing cannot be read back from the project, " + outcome +
+            ". A usual cause is a favorite or template whose posts, rails, handrails or panels are library parts that are not loaded in the project: load them, or use another favorite."));
+    }
+    return checkedResponse;
+}
+
+bool IsRailingInProject (const API_Guid& railingGuid)
+{
+    if (railingGuid == APINULLGuid || !DoesElementExist (railingGuid, API_RailingID)) {
+        return false;
+    }
+    API_Element element = {};
+    element.header.guid = railingGuid;
+    return ACAPI_Element_Get (&element) == NoError;
+}
+
+GS::ObjectState CreateRailingsCommand::CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
+{
     GS::Array<GS::ObjectState> railingsData;
     parameters.Get (arrayFieldName, railingsData);
 

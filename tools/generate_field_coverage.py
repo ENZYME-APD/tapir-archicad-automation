@@ -367,7 +367,50 @@ def not_needed_reason (rules, struct, path):
     return None
 
 
-def build (support, sources, version, rules=()):
+MEASURED = pathlib.Path (__file__).resolve ().parent.parent / 'archicad-addon' / 'Test' / 'FieldAudit' / 'results' / 'field-round-trip.json'
+TOOK_EFFECT = ('applied', 'conditional')
+NOT_APPLIED = ('no effect', 'clamped')
+
+
+def read_measured (path):
+    """{(struct, path): {'typed': {...}, 'generic': result}} of a field-round-trip.json written by
+    archicad-addon/Test/FieldAudit/field_round_trip_audit.py (#3227), and the Archicad it was measured on;
+    ({}, None) without the file. Skipped probes measured nothing and are left out."""
+    if path is None or not path.is_file ():
+        return {}, None
+    data = json.loads (read_text (path))
+    found = collections.defaultdict (dict)
+    for probe in data.get ('probes', []):
+        if probe.get ('result') in (None, 'skipped'):
+            continue
+        if probe.get ('pass') == 'typed':
+            typed = {k: probe[k] for k in ('result', 'command', 'key', 'condition') if probe.get (k) is not None}
+            if probe.get ('silent'):
+                typed['silent'] = True
+            for field in probe.get ('fields') or [probe['path']]:
+                found[(probe['struct'], field)]['typed'] = typed
+        elif probe.get ('pass') == 'generic':
+            found[(probe['struct'], probe['path'])]['generic'] = probe['result']
+    return dict (found), data.get ('archicad') or None
+
+
+def measured_counts (types):
+    """How many fields were written through their own key and through SetElementFields, and how many took effect."""
+    counts = collections.Counter ()
+    for t in types:
+        for f in t['fields']:
+            m = f.get ('measured') or {}
+            if 'typed' in m:
+                counts['typed'] += 1
+                counts['typedApplied'] += m['typed']['result'] in TOOK_EFFECT
+                counts['typedSilent'] += bool (m['typed'].get ('silent'))
+            if 'generic' in m:
+                counts['generic'] += 1
+                counts['genericApplied'] += m['generic'] in TOOK_EFFECT
+    return dict (counts)
+
+
+def build (support, sources, version, rules=(), measured=None):
     fields, members = read_field_table (sources / FIELD_TABLE, version)
     nested = nested_member_types (support, set (members) | {t for t in fields})
     found = scan_sources (sources, members, nested)
@@ -401,6 +444,8 @@ def build (support, sources, version, rules=()):
                 reason = not_needed_reason (rules, struct, field['path'])
                 if reason:
                     row.update (status='not needed', reason=reason)
+            if (struct, field['path']) in (measured or {}):
+                row['measured'] = measured[(struct, field['path'])]
             rows.append (row)
         types.append ({'struct': struct, 'members': members.get (struct, []), 'fields': rows})
     return types
@@ -410,15 +455,34 @@ def percent (part, whole):
     return round (100 * part / whole) if whole else 0
 
 
-def write_outputs (types, version, out_dir, generated_at=None):
+def measured_text (m):
+    """A field's measured results in a few words, e.g. "no effect through ModifyWalls (silent)"."""
+    parts = []
+    if 'typed' in m:
+        typed = m['typed']
+        text = f'{typed["result"]} through {typed.get ("command", "its command")}'
+        if typed.get ('condition'):
+            text += f' with {typed["condition"]}'
+        if typed.get ('silent'):
+            text += ' (silent: success without a warning)'
+        parts.append (text)
+    if 'generic' in m:
+        parts.append (f'{m["generic"]} through SetElementFields')
+    return '; '.join (parts)
+
+
+def write_outputs (types, version, out_dir, generated_at=None, measured_on=None):
     out_dir.mkdir (parents=True, exist_ok=True)
     now = generated_at or datetime.datetime.now (datetime.timezone.utc).strftime ('%Y-%m-%d %H:%M UTC')
     total = collections.Counter ()
     for t in types:
         t['counts'] = collections.Counter (f['status'] for f in t['fields'])
         total.update (t['counts'])
-    (out_dir / 'field-coverage.json').write_text (json.dumps (
-        {'generatedAt': now, 'devkit': version, 'counts': total, 'types': types}, indent=1, ensure_ascii=False), encoding='utf-8')
+    measured = measured_counts (types) if measured_on else {}
+    output = {'generatedAt': now, 'devkit': version, 'counts': total, 'types': types}
+    if measured_on:
+        output.update (measuredOn=measured_on, measured=measured)
+    (out_dir / 'field-coverage.json').write_text (json.dumps (output, indent=1, ensure_ascii=False), encoding='utf-8')
 
     def keyed (c):
         return c['key, written'] + c['key, read']
@@ -437,6 +501,19 @@ def write_outputs (types, version, out_dir, generated_at=None):
         + ', '.join (f'{STATUS_MARK[s]} {total[s]} {s}' for s in STATUS_ORDER if total[s]) + '. '
         f'On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.',
         '',
+    ]
+    if measured_on:
+        # The share of the fields that were written, not of all fields: most fields with a key have no probe yet.
+        summary += [
+            f'**Measured** on Archicad {measured_on} by `archicad-addon/Test/FieldAudit/field_round_trip_audit.py`: '
+            f'of the {measured.get ("typed", 0)} fields written through their own key, {measured.get ("typedApplied", 0)} '
+            f'took effect ({percent (measured.get ("typedApplied", 0), measured.get ("typed", 0))} %) and '
+            f'{measured.get ("typedSilent", 0)} silently did not (success without a warning); through SetElementFields, '
+            f'{measured.get ("genericApplied", 0)} of {measured.get ("generic", 0)} took effect '
+            f'({percent (measured.get ("genericApplied", 0), measured.get ("generic", 0))} %).',
+            '',
+        ]
+    summary += [
         '| Element type | With a key | Fields | ' + ' | '.join (STATUS_MARK[s] for s in STATUS_ORDER) + ' |',
         '|---|---|---|' + '---|' * len (STATUS_ORDER),
     ]
@@ -480,6 +557,8 @@ def write_outputs (types, version, out_dir, generated_at=None):
                 text += f' <sub>only when the element uses `{f["variant"]}`</sub>'
             if f.get ('reason'):
                 text += f' – not needed: {f["reason"]}'
+            if f.get ('measured'):
+                text += f' – measured: {measured_text (f["measured"])}'
             lines.append (text)
         lines.append ('')
     (out_dir / 'field-coverage.md').write_text ('\n'.join (lines), encoding='utf-8')
@@ -499,6 +578,10 @@ def main ():
     parser.add_argument ('--out-dir', required=True, type=pathlib.Path)
     parser.add_argument ('--rules', type=pathlib.Path, default=RULES,
                          help='the not-needed rules (default: tools/field_coverage_rules.json)')
+    parser.add_argument ('--measured', type=pathlib.Path, default=MEASURED,
+                         help='field-round-trip.json of archicad-addon/Test/FieldAudit/field_round_trip_audit.py, the '
+                              'measured results (default: archicad-addon/Test/FieldAudit/results/field-round-trip.json; '
+                              'none when it is missing)')
     args = parser.parse_args ()
     devkits = {int (v): pathlib.Path (p) for v, p in (d.split ('=', 1) for d in args.devkit)}
     usable = sorted (set (devkits) & set (table_versions (args.sources / FIELD_TABLE)))
@@ -506,10 +589,14 @@ def main ():
         parser.error (f'{FIELD_TABLE} has a table for none of the given DevKits')
     version = usable[-1]
     rules = read_rules (args.rules)
-    types = build (devkits[version], args.sources, version, rules)
-    total = write_outputs (types, version, args.out_dir)
+    measured, measured_on = read_measured (args.measured)
+    types = build (devkits[version], args.sources, version, rules, measured)
+    total = write_outputs (types, version, args.out_dir, measured_on=measured_on)
     print (f'Archicad {version}: {len (types)} element types, {sum (total.values ())} fields: '
            + ', '.join (f'{total[s]} {s}' for s in STATUS_ORDER if total[s]))
+    if measured_on:
+        joined = sum (1 for t in types for f in t['fields'] if f.get ('measured'))
+        print (f'Measured on Archicad {measured_on}: {joined} fields have a measured result ({args.measured}).')
     # A rule that matches nothing names a field that has a key now, or that the table no longer has.
     for rule in rules:
         if not rule['matched']:

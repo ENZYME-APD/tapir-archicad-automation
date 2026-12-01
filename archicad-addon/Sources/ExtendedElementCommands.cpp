@@ -5840,6 +5840,19 @@ GS::Optional<GS::UniString> CheckWallOffsetTakesEffect (const API_Element& eleme
     return {};
 }
 
+// Archicad keeps the angle of a single-plane roof between -89 and +89 degrees, 0 (flat) and
+// negative angles included, and stores +-89 degrees for anything beyond (#3215). A larger
+// angle is refused, so a command never answers success for an angle it did not set. The
+// limit has a little tolerance, so the 89 degrees GetDetailsOfElements reads can be sent back.
+static GS::Optional<GS::UniString> CheckPlaneRoofAngle (double angle)
+{
+    const double maxPlaneRoofAngle = 1.5533430342749532; // 89 degrees in radians
+    if (!(std::fabs (angle) <= maxPlaneRoofAngle + 1e-9)) {
+        return GS::UniString ("'angle' of a single-plane roof must be between -89 and 89 degrees (-1.5533430342749532 to 1.5533430342749532 radians); Archicad does not keep a steeper roof plane.");
+    }
+    return {};
+}
+
 GS::Optional<GS::UniString> ApplyRoofLevels (API_Element& element, API_Element* mask, const GS::ObjectState& details, bool& changed)
 {
     GS::Array<GS::ObjectState> roofLevels;
@@ -6533,6 +6546,63 @@ static GSSize GetAssemblySegmentSchemeCount (const API_ElementMemo& memo)
     return BMGetPtrSize (reinterpret_cast<GSPtr> (memo.assemblySegmentSchemes)) / sizeof (API_AssemblySegmentSchemeData);
 }
 
+// Whether the length schemes Archicad stored give the segments the lengths that were written
+// (#3205): the same lengthType per segment, the same fixedLength for a Fixed one, and the same
+// share of the Proportional ones for a Proportional one, so a proportion Archicad only scales
+// to the same share still counts as written.
+static bool AreSameAssemblySegmentLengths (const API_AssemblySegmentSchemeData* stored, GSSize nStored, const GS::Array<API_AssemblySegmentSchemeData>& requested)
+{
+    constexpr double Tolerance = 1e-6;
+    if (stored == nullptr || nStored != static_cast<GSSize> (requested.GetSize ())) {
+        return false;
+    }
+    double storedProportionSum = 0.0;
+    double requestedProportionSum = 0.0;
+    for (GSSize i = 0; i < nStored; ++i) {
+        const API_AssemblySegmentSchemeData& wanted = requested[static_cast<UIndex> (i)];
+        if (stored[i].lengthType != wanted.lengthType) {
+            return false;
+        }
+        if (wanted.lengthType == APIAssemblySegment_Fixed && std::fabs (stored[i].fixedLength - wanted.fixedLength) > Tolerance) {
+            return false;
+        }
+        if (wanted.lengthType == APIAssemblySegment_Proportional) {
+            storedProportionSum += stored[i].lengthProportion;
+            requestedProportionSum += wanted.lengthProportion;
+        }
+    }
+    if (storedProportionSum <= 0.0 || requestedProportionSum <= 0.0) {
+        return storedProportionSum <= 0.0 && requestedProportionSum <= 0.0;
+    }
+    for (GSSize i = 0; i < nStored; ++i) {
+        const API_AssemblySegmentSchemeData& wanted = requested[static_cast<UIndex> (i)];
+        if (wanted.lengthType == APIAssemblySegment_Proportional &&
+            std::fabs (stored[i].lengthProportion / storedProportionSum - wanted.lengthProportion / requestedProportionSum) > Tolerance) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The lengths of the segments as Archicad stored them, for the error of a write it did not keep.
+static GS::UniString DescribeAssemblySegmentLengths (const API_AssemblySegmentSchemeData* stored, GSSize nStored)
+{
+    GS::UniString description;
+    for (GSSize i = 0; i < nStored; ++i) {
+        if (!description.IsEmpty ()) {
+            description += ", ";
+        }
+        if (stored[i].lengthType == APIAssemblySegment_Fixed) {
+            description += GS::UniString::Printf ("segment %d Fixed %.6f", static_cast<int> (i), stored[i].fixedLength);
+        } else if (stored[i].lengthType == APIAssemblySegment_Proportional) {
+            description += GS::UniString::Printf ("segment %d Proportional %.6f", static_cast<int> (i), stored[i].lengthProportion);
+        } else {
+            description += GS::UniString::Printf ("segment %d Unknown", static_cast<int> (i));
+        }
+    }
+    return description;
+}
+
 // The segment an item of the "segments" list of ModifyColumns writes: its segmentIndex, else its
 // position in the list, so the segments GetDetailsOfElements returns can be sent back as they are.
 static Int32 GetColumnSegmentIndex (const GS::ObjectState& segmentOs, UIndex position)
@@ -6916,9 +6986,11 @@ GS::UniString GetBeamDisplaySettingsNotApplied (const API_BeamType& wanted, cons
 
 } // namespace
 
-// errorMessage is set when a given field is invalid; it stays empty when Archicad refused the change.
-static bool ApplyColumnSectionToMemo (API_Guid elemGuid, const GS::ObjectState& details, GS::UniString& errorMessage)
+// errorMessage is set when a given field is invalid (errorCode APIERR_BADPARS) or Archicad did not
+// keep the segment lengths (errorCode APIERR_REFUSEDPAR); it stays empty when Archicad refused the change.
+static bool ApplyColumnSectionToMemo (API_Guid elemGuid, const GS::ObjectState& details, GS::UniString& errorMessage, GSErrCode& errorCode)
 {
+    errorCode = APIERR_BADPARS;
     auto width = GetOptionalDouble (details, "width");
     auto depth = GetOptionalDouble (details, "depth");
     bool circleBased = false;
@@ -6983,7 +7055,46 @@ static bool ApplyColumnSectionToMemo (API_Guid elemGuid, const GS::ObjectState& 
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     ACAPI_ELEMENT_MASK_SET (mask, API_ColumnType, nSegments);
-    return ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_ColumnSegment | APIMemoMask_AssemblySegmentScheme, true) == NoError;
+
+    GS::Array<API_AssemblySegmentSchemeData> requestedSchemes;
+    for (GSSize i = 0; i < nSchemes; ++i) {
+        requestedSchemes.Push (memo.assemblySegmentSchemes[i]);
+    }
+
+    // Archicad may store other proportional lengths than the ones written and still report no
+    // error (#3205); a second write of the same schemes is kept. So the schemes are read back,
+    // written once more when they differ, and the item fails when they still differ.
+    for (int attempt = 0; ; ++attempt) {
+        for (GSSize i = 0; i < nSchemes; ++i) {
+            memo.assemblySegmentSchemes[i] = requestedSchemes[static_cast<UIndex> (i)];
+        }
+        if (ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_ColumnSegment | APIMemoMask_AssemblySegmentScheme, true) != NoError) {
+            return false;
+        }
+
+        API_ElementMemo storedMemo = {};
+        const GS::OnExit storedGuard ([&storedMemo] () { ACAPI_DisposeElemMemoHdls (&storedMemo); });
+        if (ACAPI_Element_GetMemo (elemGuid, &storedMemo, APIMemoMask_ColumnSegment | APIMemoMask_AssemblySegmentScheme) != NoError) {
+            errorCode = APIERR_GENERAL;
+            errorMessage = "The segment lengths were written, but the column could not be read back to check them.";
+            return false;
+        }
+        const GSSize nStored = GetAssemblySegmentSchemeCount (storedMemo);
+        if (AreSameAssemblySegmentLengths (storedMemo.assemblySegmentSchemes, nStored, requestedSchemes)) {
+            return true;
+        }
+        if (attempt >= 1) {
+            errorCode = APIERR_REFUSEDPAR;
+            errorMessage = "Archicad did not keep the segment lengths that were written; it stored " +
+                DescribeAssemblySegmentLengths (storedMemo.assemblySegmentSchemes, nStored) + ". The other given fields were changed.";
+            return false;
+        }
+
+        element.header.guid = elemGuid;
+        if (ACAPI_Element_Get (&element) != NoError) {
+            return false;
+        }
+    }
 }
 
 // Checks the surfaces of item i of the segments array of CreateBeams and ModifyBeams (#2535)
@@ -14556,7 +14667,8 @@ GS::ObjectState RecreateStairsCommand::Execute (const GS::ObjectState& parameter
 // templateElementId of CreateRailings), so a railing gets a new one - with more or fewer nodes and
 // segments - by being created again with itself as template, and deleted. As RecreateStairs, it
 // carries over the Element ID, classifications, categories, properties, solid element operations
-// and trims, in one undoable command per railing that leaves the old railing as it was on failure.
+// and trims. The old railing is deleted in a second undoable command, only once the new one is
+// confirmed to be in the project (#3206); on any failure the old railing is left as it was.
 // ============================================================================
 
 RecreateRailingsCommand::RecreateRailingsCommand () :
@@ -14699,10 +14811,16 @@ GS::ObjectState RecreateRailingsCommand::Execute (const GS::ObjectState& paramet
             }
         }
 
+        StairDataToCarry carryWithoutId = data;
+        carryWithoutId.elementId.Clear ();
+        const GS::UniString newRailingMissing = "Archicad answered that it created the new railing, but it is not in the project. "
+            "A usual cause is a template or favorite whose posts, rails, handrails or panels are library parts that are not loaded in the project. Nothing was changed.";
+
         API_Guid newGuid = APINULLGuid;
         GS::Optional<GS::ObjectState> stepError;
         GSErrCode stepErr = NoError;
-        const GSErrCode commandErr = ACAPI_CallUndoableCommand ("Recreate Railing", [&] () -> GSErrCode {
+        // First step: create the new railing and carry everything over, the old railing untouched.
+        GSErrCode commandErr = ACAPI_CallUndoableCommand ("Recreate Railing", [&] () -> GSErrCode {
             API_Element element = {};
             API_ElementMemo memo = {};
             const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
@@ -14733,8 +14851,14 @@ GS::ObjectState RecreateRailingsCommand::Execute (const GS::ObjectState& paramet
                 return stepErr;
             }
             newGuid = element.header.guid;
+            if (!IsRailingInProject (newGuid)) {
+                stepErr = APIERR_GENERAL;
+                stepError = CreateErrorResponse (stepErr, newRailingMissing);
+                return stepErr;
+            }
 
-            stepError = CarryOverAndDeleteOld (data, newGuid, "railing", stepErr);
+            // Everything but the Element ID, which is given once the old railing is gone.
+            stepError = CarryOverAndDeleteOld (carryWithoutId, newGuid, "railing", stepErr, true);
             return stepError.HasValue () ? (stepErr != NoError ? stepErr : APIERR_GENERAL) : NoError;
         });
         if (stepError.HasValue ()) {
@@ -14742,7 +14866,46 @@ GS::ObjectState RecreateRailingsCommand::Execute (const GS::ObjectState& paramet
             continue;
         }
         if (commandErr != NoError) {
-            results (CreateErrorResponse (commandErr, "Failed to recreate the railing."));
+            results (CreateErrorResponse (commandErr, "Failed to recreate the railing. Nothing was changed."));
+            continue;
+        }
+        // The old railing is only deleted once the new one is confirmed to be in the project after
+        // the undoable command: Archicad had answered NoError for railings it then did not keep (#3206).
+        if (!IsRailingInProject (newGuid)) {
+            results (CreateErrorResponse (APIERR_GENERAL, newRailingMissing));
+            continue;
+        }
+
+        // Second step: delete the old railing and give the new one its Element ID. When it fails,
+        // Archicad rolls it back (the old railing stays as it was), and the new railing is deleted.
+        GS::UniString deleteStepError;
+        GSErrCode deleteStepErr = NoError;
+        commandErr = ACAPI_CallUndoableCommand ("Recreate Railing", [&] () -> GSErrCode {
+            deleteStepErr = ACAPI_Element_Delete ({ oldGuid });
+            if (deleteStepErr != NoError) {
+                deleteStepError = "Failed to delete the old railing";
+                return deleteStepErr;
+            }
+            if (!data.elementId.IsEmpty ()) {
+                deleteStepErr = ChangeElementId (newGuid, data.elementId);
+                if (deleteStepErr != NoError) {
+                    deleteStepError = "Failed to give the new railing the Element ID of the old one";
+                    return deleteStepErr;
+                }
+            }
+            return NoError;
+        });
+        if (!deleteStepError.IsEmpty () || commandErr != NoError) {
+            if (deleteStepError.IsEmpty ()) {
+                deleteStepError = "Failed to delete the old railing";
+                deleteStepErr = commandErr;
+            }
+            GS::UniString outcome;
+            ACAPI_CallUndoableCommand ("Recreate Railing", [&] () -> GSErrCode {
+                outcome = DeleteUnfinishedElement (newGuid);
+                return NoError;
+            });
+            results (CreateErrorResponse (deleteStepErr, deleteStepError + ". The old railing was kept as it was, and the new railing was not finished, " + outcome + "."));
             continue;
         }
         results (CreateRecreatedElementResult (data, newGuid));
@@ -18074,8 +18237,7 @@ GS::Optional<GS::UniString> CreateRoofsCommand::GetInputParametersSchema () cons
                         },
                         "angle": {
                             "type": "number",
-                            "description": "Slope angle of the single-plane roof in radians. Only valid together with 'pivotLine'.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "description": "Slope angle of the single-plane roof in radians, the value GetDetailsOfElements returns as angle. Only valid together with 'pivotLine'. 0 makes a flat roof and a negative angle slopes the roof down from the pivot line. Archicad keeps angles from -89 to 89 degrees (-1.5533430342749532 to 1.5533430342749532); a roof with a steeper angle is refused with an error item, the other roofs of the call are still created."
                         },
                         "eavesOverhang": { "type": "number" },
                         "fitSkylightToCurve": {
@@ -18227,6 +18389,11 @@ GS::ObjectState CreateRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 element.roof.u.planeRoof.posSign = true;
                 auto angle = GetOptionalDouble (data, "angle");
                 if (angle.HasValue ()) {
+                    auto angleError = CheckPlaneRoofAngle (angle.Get ());
+                    if (angleError.HasValue ()) {
+                        elements.Push (CreateErrorResponse (APIERR_BADPARS, angleError.Get ()));
+                        continue;
+                    }
                     element.roof.u.planeRoof.angle = angle.Get ();
                 }
             }
@@ -21261,6 +21428,10 @@ static GS::Optional<GS::UniString> ApplyPlaneRoofPivot (API_Element& element, AP
 
     auto angle = GetOptionalDouble (item, "angle");
     if (angle.HasValue ()) {
+        auto angleError = CheckPlaneRoofAngle (angle.Get ());
+        if (angleError.HasValue ()) {
+            return angleError;
+        }
         element.roof.u.planeRoof.angle = angle.Get ();
         ACAPI_ELEMENT_MASK_SET (mask, API_RoofType, u.planeRoof.angle);
         changed = true;
@@ -22216,7 +22387,7 @@ GS::Optional<GS::UniString> ModifyRoofsCommand::GetInputParametersSchema () cons
                         },
                         "angle": {
                             "type": "number",
-                            "description": "Single-plane roofs only: the angle of the plane to the XY plane."
+                            "description": "Single-plane roofs only: the angle of the plane to the XY plane in radians, as GetDetailsOfElements returns it. 0 makes the roof flat, a negative angle slopes it down from the pivot line. Archicad keeps angles from -89 to 89 degrees (-1.5533430342749532 to 1.5533430342749532); a steeper angle fails the item and leaves the roof unchanged."
                         },
                         "pivotLine": {
                             "$ref": "#/RoofPivotLineUpdate"
@@ -23752,7 +23923,8 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
 
             if (hasSectionFields) {
                 GS::UniString sectionError;
-                bool sectionOk = ApplyColumnSectionToMemo (element.header.guid, item, sectionError);
+                GSErrCode sectionErrorCode = APIERR_BADPARS;
+                bool sectionOk = ApplyColumnSectionToMemo (element.header.guid, item, sectionError, sectionErrorCode);
                 if (!sectionOk) {
                     if (sectionError.IsEmpty ()) {
                         // ApplyColumnSectionToMemo returns no error code, so the element's layer
@@ -23762,7 +23934,7 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                             ? CreateFailedExecutionResult (APIERR_GENERAL, "Failed to modify column cross section or segments.")
                             : CreateFailedExecutionResult (APIERR_GENERAL, "Failed to modify column cross section or segments, because " + refusal + "."));
                     } else {
-                        results.Push (CreateFailedExecutionResult (APIERR_BADPARS, sectionError));
+                        results.Push (CreateFailedExecutionResult (sectionErrorCode, sectionError));
                     }
                     continue;
                 }

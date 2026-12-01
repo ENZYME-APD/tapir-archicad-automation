@@ -15428,7 +15428,7 @@
             },
             "length": {
                 "$ref": "#/AssemblySegmentLengthModification",
-                "description": "The length scheme of this segment. Refused when Archicad returns no scheme for the segment."
+                "description": "The length scheme of this segment. Refused when Archicad returns no scheme for the segment. The lengths are read back after the write and written once more when Archicad stored others; the item fails, naming the stored lengths, when it still keeps others (proportions count by their share of the Proportional segments)."
             }
         },
         "additionalProperties": false

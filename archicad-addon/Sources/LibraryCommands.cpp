@@ -4981,6 +4981,8 @@ GS::String GetLibraryPartScriptsCommand::GetName () const
     return "GetLibraryPartScripts";
 }
 
+// The oneOf alternatives are written out, never a bare "$ref": Archicad's own schema validation
+// crashed on them (#1911, #3210).
 GS::Optional<GS::UniString> GetLibraryPartScriptsCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -4993,10 +4995,30 @@ GS::Optional<GS::UniString> GetLibraryPartScriptsCommand::GetInputParametersSche
                     "type": "object",
                     "oneOf": [
                         {
-                            "$ref": "#/LibraryPartScriptQueryByName"
+                            "type": "object",
+                            "properties": {
+                                "libraryPartName": {
+                                    "type": "string",
+                                    "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "libraryPartName"
+                            ]
                         },
                         {
-                            "$ref": "#/LibraryPartScriptQueryByElement"
+                            "type": "object",
+                            "properties": {
+                                "elementId": {
+                                    "$ref": "#/ElementId",
+                                    "description": "An object, lamp, window, door, skylight, zone or curtain wall frame, panel, junction or accessory; the library part it is placed from is read."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "elementId"
+                            ]
                         }
                     ]
                 }
