@@ -91,6 +91,8 @@
         '<strong>自動テスト：</strong>15 分ごとに、開発者がテスト対象としてマークしたものをテストします。止めるには <em>Pause automatic testing</em> にチェックを入れます。',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':
         '<strong>Test selected</strong> はクリックした行をテストします（複数選ぶには Ctrl キーを押したまま）。<strong>Test everything due</strong> はマークされたものを今すぐテストします。',
+    '<strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.':
+        '<strong>Stop now</strong> は実行中のテストをすぐに終了します。ランナーが起動した Archicad を閉じ、お使いの Tapir を元に戻し、何も投稿しません。横の行には、テストが何をしているかとどこまで進んだかが表示されます。',
     '<strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.':
         '<strong>Put my add-on back</strong> は、中断されたテストの後に、あなたの Tapir を元に戻します。',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':

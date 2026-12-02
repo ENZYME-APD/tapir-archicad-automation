@@ -91,6 +91,8 @@
         '<strong>自动测试：</strong>每 15 分钟，它会测试开发者标记为待测试的内容。勾选 <em>Pause automatic testing</em> 即可停止。',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':
         '<strong>Test selected</strong> 测试你点击选中的行（按住 Ctrl 可选多行）；<strong>Test everything due</strong> 立即测试所有已标记的内容。',
+    '<strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.':
+        '<strong>Stop now</strong> 会立即结束正在运行的测试：关闭运行器启动的 Archicad，放回你自己的 Tapir，并且不发布任何结果。旁边的那一行显示测试正在做什么以及进行到哪一步。',
     '<strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.':
         '<strong>Put my add-on back</strong> 在测试被中断后恢复你自己的 Tapir。',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':

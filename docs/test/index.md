@@ -68,6 +68,7 @@ A list of the changes waiting on GitHub at the top, a row of buttons, and a log 
 - **The list** shows the changes (*pull requests*) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can't test; that's fine.
 - **Automatic testing:** every 15 minutes it tests what the developers marked for testing. Tick *Pause automatic testing* to stop that.
 - **Test selected** tests the rows you clicked (hold Ctrl for several); **Test everything due** tests what is marked, now.
+- **Stop now** ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.
 - **Put my add-on back** restores your own Tapir after a test that was interrupted.
 - **Post results on GitHub:** untick it to try the runner without posting anything.
 
