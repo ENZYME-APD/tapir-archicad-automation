@@ -423,6 +423,45 @@ def report(rows: list[dict], ac_version: str, tapir_version: str, sha: str) -> s
     return "\n".join(lines)
 
 
+COMMENT_LIMIT = 60000  # GitHub refuses a comment longer than 65536 characters (422 "Body is too long")
+
+
+def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str, limit: int = COMMENT_LIMIT) -> str:
+    """The report to post on the pull request: the full report when it fits in one comment; otherwise
+    the same first line, one row per check with its counts, and every failure in full. A pull request
+    with many checks (#3230: 22 files, 600 rows, about 190,000 characters) could not post at all."""
+    full = report(rows, ac_version, tapir_version, sha)
+    if len(full) <= limit:
+        return full
+    first = full.splitlines()[0]
+    counts: dict[str, list[int]] = {}
+    for r in rows:
+        c = counts.setdefault(r["check"], [0, 0, 0])
+        c[0 if r["ok"] else 2 if r["ok"] is None else 1] += 1
+    summary = ["| check | passed | failed | skipped |", "|---|---|---|---|"]
+    summary += [f"| {name.replace('|', chr(92) + '|')} | {p} | {'**' + str(f) + '**' if f else 0} | {k} |"
+                for name, (p, f, k) in counts.items()]
+    failures = [r for r in rows if r["ok"] is False]
+    note = (f"The full report has {len(rows)} rows, more than GitHub allows in one comment, so the passing rows "
+            "are left out. The runner's `trial` with this pull request's build shows them all.")
+    foot = ["", "<sub>Posted by the Tapir community test runner (checks are JSON data from this pull request).</sub>"]
+    head = [first, "", note, ""] + summary
+    table = ["", "**Failures**", "", "| check | step | expectation | detail |", "|---|---|---|---|"] if failures else []
+    used = len("\n".join(head + table + foot)) + 200
+    shown = 0
+    for r in failures:
+        detail = str(r["detail"]).replace("|", "\\|")
+        line = f"| {r['check']} | {r['step']} | `{r['what']}` | {detail} |"
+        if used + len(line) + 1 > limit:
+            break
+        table.append(line)
+        used += len(line) + 1
+        shown += 1
+    if shown < len(failures):
+        table += ["", f"... and {len(failures) - shown} more failures, left out to fit in one comment."]
+    return "\n".join(head + table + foot)
+
+
 def brief(rows: list[dict], ac_version: str, tapir_version: str, sha: str, max_failures: int = 5) -> str:
     """The report's first line plus only the failures, shortened: for scripts, logs and Claude."""
     first = report(rows, ac_version, tapir_version, sha).splitlines()[0].removeprefix(RESULT_MARKER).strip()
@@ -933,7 +972,11 @@ class GitHub:
         return found
 
     def comment(self, number: int, body: str) -> None:
-        self._request(f"issues/{number}/comments", {"body": body})
+        try:
+            self._request(f"issues/{number}/comments", {"body": body})
+        except urllib.error.HTTPError as exc:  # say what GitHub said, not only "HTTP Error 422"
+            detail = exc.read().decode("utf-8", "replace")[:300]
+            raise RuntimeError(f"GitHub did not take the result comment on #{number} ({exc.code}): {detail}") from exc
 
 
 # --- orchestration -------------------------------------------------------------------------
@@ -972,7 +1015,7 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
         rows, version, label = run_installed(ac, build, checks, control)
     body = report(rows, label, version, sha)
     if post:
-        gh.comment(number, body)
+        gh.comment(number, comment_body(rows, label, version, sha))
     return outcome(pull, ac, "tested", body.splitlines()[0], rows, body, label)
 
 
