@@ -1,5 +1,5 @@
 {
-  "title": "Template defaults of railings and curtain walls (#3136): a measurement, not a regression test. Rows named 'Measure:' answer whether a default written on an element reaches its placed or newly generated sub-elements; a failing Measure row is an answer, not a bug. The other rows must pass.",
+  "title": "Template defaults of railings and curtain walls (#3136): a default written on a railing or curtain wall reaches its placed sub-elements, carries over through Recreate, and is taken by newly generated ones (measured on Archicad 30).",
   "minTapir": "2.0.1",
   "minArchicad": "29",
   "steps": [
@@ -47,8 +47,8 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${seg1}" } }, { "elementId": { "guid": "${node1}" } } ], "fields": [ "zOffset", "postOffset" ] },
       "expect": [
-        { "path": "elementFields[0].fields.zOffset", "approx": 0.037, "tol": 0.0001, "name": "Measure: the existing segment follows defSegment.zOffset (a pass: the default reaches placed segments)" },
-        { "path": "elementFields[1].fields.postOffset", "approx": 0.043, "tol": 0.0001, "name": "Measure: the existing node follows defNode.postOffset (a pass: the default reaches placed nodes)" }
+        { "path": "elementFields[0].fields.zOffset", "approx": 0.037, "tol": 0.0001, "name": "the existing segment follows defSegment.zOffset" },
+        { "path": "elementFields[1].fields.postOffset", "approx": 0.043, "tol": 0.0001, "name": "the existing node follows defNode.postOffset" }
       ]
     },
     {
@@ -68,8 +68,8 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${n}" } } ], "fields": [ "defSegment.zOffset", "defNode.postOffset" ] },
       "expect": [
-        { "path": "elementFields[0].fields.defSegment.zOffset", "approx": 0.037, "tol": 0.0001, "name": "Measure: RecreateRailings carries defSegment.zOffset over" },
-        { "path": "elementFields[0].fields.defNode.postOffset", "approx": 0.043, "tol": 0.0001, "name": "Measure: RecreateRailings carries defNode.postOffset over" }
+        { "path": "elementFields[0].fields.defSegment.zOffset", "approx": 0.037, "tol": 0.0001, "name": "RecreateRailings carries defSegment.zOffset over" },
+        { "path": "elementFields[0].fields.defNode.postOffset", "approx": 0.043, "tol": 0.0001, "name": "RecreateRailings carries defNode.postOffset over" }
       ]
     },
     {
@@ -86,8 +86,8 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${seg2}" } }, { "elementId": { "guid": "${node3}" } } ], "fields": [ "zOffset", "postOffset" ] },
       "expect": [
-        { "path": "elementFields[0].fields.zOffset", "approx": 0.037, "tol": 0.0001, "name": "Measure: the new segment takes defSegment.zOffset (a pass: the default is a setting on creation)" },
-        { "path": "elementFields[1].fields.postOffset", "approx": 0.043, "tol": 0.0001, "name": "Measure: the new node takes defNode.postOffset (a pass: the default is a setting on creation)" }
+        { "path": "elementFields[0].fields.zOffset", "approx": 0.037, "tol": 0.0001, "name": "the new segment takes defSegment.zOffset" },
+        { "path": "elementFields[1].fields.postOffset", "approx": 0.043, "tol": 0.0001, "name": "the new node takes defNode.postOffset" }
       ]
     },
     {
@@ -134,7 +134,7 @@
       "creates": false,
       "params": { "elements": "${frames}", "fields": [ "pen" ] },
       "expect": [
-        { "path": "elementFields[*].fields.pen", "contains": 38, "name": "Measure: an existing frame took boundaryFrameData.pen (a pass: the default reaches placed frames)" }
+        { "path": "elementFields[*].fields.pen", "contains": 38, "name": "an existing frame took boundaryFrameData.pen" }
       ]
     },
     {
@@ -154,8 +154,8 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${ncw}" } } ], "fields": [ "cornerFrameData.pen", "boundaryFrameData.pen" ] },
       "expect": [
-        { "path": "elementFields[0].fields.cornerFrameData.pen", "eq": 37, "name": "Measure: RecreateCurtainWalls carries cornerFrameData.pen over" },
-        { "path": "elementFields[0].fields.boundaryFrameData.pen", "eq": 38, "name": "Measure: RecreateCurtainWalls carries boundaryFrameData.pen over" }
+        { "path": "elementFields[0].fields.cornerFrameData.pen", "eq": 37, "name": "RecreateCurtainWalls carries cornerFrameData.pen over" },
+        { "path": "elementFields[0].fields.boundaryFrameData.pen", "eq": 38, "name": "RecreateCurtainWalls carries boundaryFrameData.pen over" }
       ]
     },
     {
@@ -172,8 +172,8 @@
       "creates": false,
       "params": { "elements": "${nframes}", "fields": [ "pen" ] },
       "expect": [
-        { "path": "elementFields[*].fields.pen", "contains": 37, "name": "Measure: a generated frame took cornerFrameData.pen (a pass: the default is a setting on creation)" },
-        { "path": "elementFields[*].fields.pen", "contains": 38, "name": "Measure: a generated frame took boundaryFrameData.pen (a pass: the default is a setting on creation)" }
+        { "path": "elementFields[*].fields.pen", "contains": 37, "name": "a generated frame took cornerFrameData.pen" },
+        { "path": "elementFields[*].fields.pen", "contains": 38, "name": "a generated frame took boundaryFrameData.pen" }
       ]
     }
   ]
