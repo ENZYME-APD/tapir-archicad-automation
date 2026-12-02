@@ -14,7 +14,7 @@ import time
 import tkinter as tk
 import webbrowser
 from pathlib import Path
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
 import runner_bench
 import tapir_test_runner as r
@@ -41,6 +41,9 @@ class RunnerWindow:
         self.events: queue.Queue = queue.Queue()
         self.busy = False
         self.stop_requested = False
+        self.control: r.Control | None = None  # the running test's progress and Stop now
+        self.progress: dict = {}
+        self.progress_since = 0.0
         self.rows: list[dict] = []
         self.paused = tk.BooleanVar(value=False)
         self.post = tk.BooleanVar(value=True)
@@ -90,6 +93,17 @@ class RunnerWindow:
         options.pack(fill="x")
         ttk.Checkbutton(options, text="Post results on GitHub", variable=self.post).pack(side="left")
         ttk.Checkbutton(options, text="Run every check, not only the change's own", variable=self.every).pack(side="left", padx=12)
+
+        # What the running test is doing, so a quiet Archicad never looks like a computer taken over.
+        progress = ttk.Frame(root, padding=(10, 0, 10, 6))
+        progress.pack(fill="x")
+        self.progress_bar = ttk.Progressbar(progress, length=240, maximum=100, mode="determinate")
+        self.progress_bar.pack(side="left")
+        # Next to what it stops; the button row above is full on small screens.
+        self.stop_now_button = ttk.Button(progress, text="Stop now", command=self.stop_now, state="disabled")
+        self.stop_now_button.pack(side="right")
+        self.progress_text = ttk.Label(progress, text="")
+        self.progress_text.pack(side="left", padx=(10, 0))
 
         self.log_box = tk.Text(root, height=9, wrap="word", state="disabled", padx=6, pady=4)
         self.log_box.pack(fill="both", padx=10, pady=(0, 10))
@@ -142,10 +156,16 @@ class RunnerWindow:
                 self.upsert(value)
             elif kind == "clear":
                 self.table.delete(*self.table.get_children())
+            elif kind == "progress":
+                self.show_progress(value)
             elif kind == "done":
                 self.busy = False
+                self.control = None
+                self.show_progress(None)
                 self.set_buttons("normal")
                 self.next_pass = time.monotonic() + self.cfg.get("pollMinutes", 15) * 60
+        if self.busy and self.progress:
+            self.progress_text.configure(text=self.progress_line())
         if not self.busy:
             if self.paused.get():
                 self.status.configure(text="Automatic testing paused")
@@ -160,10 +180,69 @@ class RunnerWindow:
         for button in self.actions:
             button.configure(state=state)
         self.stop_button.configure(state="normal" if state == "disabled" else "disabled")
+        self.stop_now_button.configure(state="normal" if state == "disabled" and self.control else "disabled")
 
     def request_stop(self) -> None:
         self.stop_requested = True
         self.log("stopping after the current test")
+
+    def stop_now(self) -> None:
+        """Ends the running test at its next safe point: the Archicad it started is closed (by force
+        if it does not quit within a minute), your add-on is put back, nothing is posted."""
+        if not self.control:
+            return
+        if not messagebox.askyesno("Stop the test now?",
+                                   "The test stops at once. The Archicad the runner started is closed (by force "
+                                   "if it does not quit within a minute; its empty project is not saved), your own "
+                                   "Tapir is put back, and nothing is posted.\n\nStop now?", parent=self.root):
+            return
+        if self.control:
+            self.control.stop_now()
+            self.stop_requested = True  # and no further test in this pass
+            self.stop_now_button.configure(state="disabled")
+            self.log("stopping now: closing Archicad and putting your add-on back ...")
+
+    # --- progress ---------------------------------------------------------------------------------
+
+    PHASES = {
+        "downloading": "getting the build and the checks",
+        "installing": "loading the build into Archicad",
+        "starting": "starting Archicad with an empty project (can take a few minutes)",
+        "quitting": "quitting Archicad",
+        "closing": "closing Archicad",
+        "restoring": "putting your add-on back",
+    }
+
+    def show_progress(self, info: dict | None) -> None:
+        """Takes one report of r.Control (a phase, or a step of a check) and draws the bar and the line."""
+        if info is None:
+            self.progress = {}
+            self.progress_bar.stop()
+            self.progress_bar.configure(mode="determinate", value=0)
+            self.progress_text.configure(text="")
+            return
+        if info.get("phase") == "downloading":
+            self.progress, self.progress_since = {}, time.monotonic()
+        self.progress.update(info)
+        if self.progress.get("phase") == "checks":
+            p = self.progress
+            done = (p["file"] - 1 + (p["step"] / p["steps"] if p.get("steps") else 1)) / p["files"]
+            self.progress_bar.stop()
+            self.progress_bar.configure(mode="determinate", value=round(done * 100))
+        elif str(self.progress_bar.cget("mode")) != "indeterminate":
+            self.progress_bar.configure(mode="indeterminate")
+            self.progress_bar.start(15)
+        self.progress_text.configure(text=self.progress_line())
+
+    def progress_line(self) -> str:
+        p = self.progress
+        head = f"#{p['number']} AC{p['ac']}: " if "number" in p else ""
+        if p.get("phase") == "checks":
+            what = f"check {p['file']} of {p['files']}, step {p['step']} of {p['steps']} ({p['check']})"
+        else:
+            what = self.PHASES.get(p.get("phase", ""), "working")
+        took = int(time.monotonic() - self.progress_since) if self.progress_since else 0
+        return f"{took // 60}:{took % 60:02d}  {head}{what}"  # the time first: a long check name is cut, not it
 
     # --- actions ---------------------------------------------------------------------------------
 
@@ -224,10 +303,18 @@ class RunnerWindow:
         self.work("Reading pull requests ...", job)
 
     def run(self, numbers: list[int] | None) -> None:
+        if self.busy:
+            self.log("busy - wait for the current test to finish")
+            return
+        control = r.Control(progress=lambda info: self.events.put(("progress", info)))
+        self.control = control
+
         def job():
             results = r.run_pass(self.cfg, self.post.get(), numbers, every=self.every.get(), as_brief=True,
-                                 log=lambda text: self.events.put(("log", text)), stop=lambda: self.stop_requested)
+                                 log=lambda text: self.events.put(("log", text)), stop=lambda: self.stop_requested,
+                                 control=control)
             tested = [x for x in results if x["state"] == "tested"]
+            self.events.put(("progress", None))
             self.events.put(("log", f"pass finished: {len(tested)} tested, {len(results) - len(tested)} skipped or stopped"
                              if results else "pass finished: nothing to test"))
             if tested or not self.rows:  # re-reading a hundred pull requests every pass would use up GitHub's limit

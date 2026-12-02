@@ -34,6 +34,12 @@ The window lists the open pull requests with their checks, builds and last resul
 fork you don't trust). **Test selected**, **Test everything due**, **Pause automatic testing**
 (otherwise it tests what is labelled `needs-test` every 15 minutes), **Stop after this test**,
 **Put my add-on back**, and whether to post results on GitHub. Double-click a row to open it.
+While a test runs, a line under the buttons shows what it does (getting the build, starting
+Archicad, check 2 of 6, step 37 of 160, quitting, putting the add-on back) with the time it has
+taken, and **Stop now** ends it at the next safe point: between two steps, or while it waits for
+Archicad. The Archicad the test started is asked to quit and closed by force if it has not after a
+minute (`stopQuitTimeout`, never an Archicad that ran before the test), the add-on is put back
+and nothing is posted.
 
 The runner only works while the Archicad it tests is closed, and never touches an open one: close
 Archicad and the next pass runs.

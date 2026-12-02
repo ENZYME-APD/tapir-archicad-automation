@@ -79,6 +79,8 @@
         '<strong>Automatisches Testen:</strong> Alle 15 Minuten testet er, was die Entwickler zum Testen markiert haben. Setzen Sie das Häkchen bei <em>Pause automatic testing</em>, um das anzuhalten.',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':
         '<strong>Test selected</strong> testet die Zeilen, die Sie angeklickt haben (für mehrere Strg gedrückt halten); <strong>Test everything due</strong> testet sofort, was markiert ist.',
+    '<strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.':
+        '<strong>Stop now</strong> beendet den laufenden Test sofort: Das Archicad, das der Runner gestartet hat, wird geschlossen, Ihr eigenes Tapir wird zurückgesetzt und nichts wird gepostet. Die Zeile daneben zeigt, was der Test gerade tut und wie weit er ist.',
     '<strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.':
         '<strong>Put my add-on back</strong> setzt Ihr eigenes Tapir nach einem abgebrochenen Test wieder ein.',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':

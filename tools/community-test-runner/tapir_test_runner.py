@@ -31,9 +31,11 @@ import operator
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -48,6 +50,9 @@ import runner_windows  # noqa: E402
 
 MACOS = sys.platform == "darwin"
 host = runner_macos if MACOS else runner_windows  # this computer's side: Archicads, add-on list, token store
+# The window runs under pythonw, which has no console: without this, every console program it starts
+# (powershell, netstat) opens a terminal window of its own, every few seconds while Archicad starts.
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 RESULT_MARKER = "tapir-test:"
 DEFAULT_TIMEOUT = 60.0
@@ -59,6 +64,37 @@ DEFAULTS = {"repo": "ENZYME-APD/tapir-archicad-automation", "label": "needs-test
 
 
 # --- Tapir connection ---------------------------------------------------------------------
+
+class Stopped(Exception):
+    """The tester pressed Stop now: the test ends at the next safe point, nothing is posted.
+    Not a RuntimeError, so no handler of a failed step, start or quit can take it for one."""
+
+
+class Control:
+    """What the window hands down a test: where to report progress, and the tester's Stop now.
+
+    report() sends a dict to the window (phase, and while checks run: file, files, step, steps);
+    check() raises Stopped once stop_now() was called. A test checks it between two steps of a
+    check and while it waits for Archicad to start or quit, never in the middle of a command."""
+
+    def __init__(self, progress: Callable[[dict], None] | None = None):
+        self.abort = threading.Event()
+        self._progress = progress
+
+    def report(self, **info: Any) -> None:
+        if self._progress:
+            self._progress(info)
+
+    def stop_now(self) -> None:
+        self.abort.set()
+
+    def check(self) -> None:
+        if self.abort.is_set():
+            raise Stopped("stopped by you")
+
+
+NO_CONTROL = Control()  # the command line: no progress, no Stop now
+
 
 class TapirError(Exception):
     pass
@@ -237,8 +273,8 @@ def created_guids(answer: dict) -> list[str]:
 class CheckRun:
     """Runs one check file. Every element a step creates is deleted at the end, whatever happens."""
 
-    def __init__(self, send: Callable[..., dict], spec: dict, name: str = ""):
-        self.send, self.spec, self.name = send, spec, name or spec.get("title", "check")
+    def __init__(self, send: Callable[..., dict], spec: dict, name: str = "", control: Control = NO_CONTROL):
+        self.send, self.spec, self.name, self.control = send, spec, name or spec.get("title", "check"), control
         self.variables: dict[str, Any] = {}
         self.created: list[str] = []
         self.rows: list[dict] = []
@@ -247,14 +283,22 @@ class CheckRun:
         self.rows.append({"check": self.name, "step": step, "what": what, "ok": ok, "detail": detail})
 
     def run(self) -> list[dict]:
+        steps = self.spec.get("steps", [])
+        stopped = False
         try:
-            for i, step in enumerate(self.spec.get("steps", []), 1):
+            for i, step in enumerate(steps, 1):
+                self.control.check()
+                self.control.report(step=i, steps=len(steps))
                 if not self._step(i, step):
                     break
         except TapirError as exc:
             self._row("-", "connection", False, str(exc))
+        except Stopped:
+            stopped = True  # Archicad is closed next, untitled project and all: nothing to clean up
+            raise
         finally:
-            self._cleanup()
+            if not stopped:
+                self._cleanup()
         return self.rows
 
     def _step(self, index: int, step: dict) -> bool:
@@ -336,13 +380,16 @@ def archicad_label(send: Callable[..., dict]) -> str:
     return " ".join(str(v) for v in (info.get("version", "?"), info.get("languageCode")) if v)
 
 
-def run_checks(send: Callable[..., dict], spec_files: list[Path]) -> tuple[list[dict], str]:
+def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Control = NO_CONTROL) -> tuple[list[dict], str]:
     version = send("GetAddOnVersion", {}, DEFAULT_TIMEOUT).get("version", "?")
     ac = archicad_version(send)
     rows: list[dict] = []
-    for path in spec_files:
+    for number, path in enumerate(spec_files, 1):
+        control.check()
         spec = json.loads(path.read_text(encoding="utf-8"))
         name = spec.get("title", path.stem)
+        control.report(phase="checks", file=number, files=len(spec_files), check=path.name,
+                       step=0, steps=len(spec.get("steps", [])))
         needed = spec.get("minTapir")
         if needed and version_tuple(version) < version_tuple(needed):
             rows.append({"check": name, "step": "-", "what": "minTapir", "ok": None,
@@ -357,7 +404,7 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path]) -> tuple[list[
         if not ok:
             rows.append({"check": name, "step": "-", "what": "scratch project", "ok": False, "detail": reason})
             continue
-        rows.extend(CheckRun(send, spec, name).run())
+        rows.extend(CheckRun(send, spec, name, control).run())
     return rows, version
 
 
@@ -439,7 +486,8 @@ def processes() -> dict[int, str]:
         return host.processes()
     out = subprocess.run(["powershell", "-NoProfile", "-Command",
                           "Get-Process -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.Id)|$($_.Path)\" }"],
-                         capture_output=True, text=True, encoding="oem", errors="replace", timeout=60).stdout
+                         capture_output=True, text=True, encoding="oem", errors="replace", timeout=60,
+                         creationflags=NO_WINDOW).stdout
     found = {}
     for line in out.splitlines():
         pid, _, path = line.strip().partition("|")
@@ -481,7 +529,7 @@ def ports_of(exe: str) -> set[int]:
     # Console programs write in the OEM code page ("netstat" localizes its column names, e.g. "État"),
     # which the default ANSI decoding fails on.
     out = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True, encoding="oem",
-                         errors="replace", timeout=60).stdout
+                         errors="replace", timeout=60, creationflags=NO_WINDOW).stdout
     return listening_ports(out, pids)
 
 
@@ -499,13 +547,32 @@ def listening_ports(netstat: str, pids: set[int]) -> set[int]:
     return ports
 
 
-def wait_for(predicate: Callable[[], bool], timeout: float, step: float = 2.0) -> bool:
+def wait_for(predicate: Callable[[], bool], timeout: float, step: float = 2.0,
+             control: Control = NO_CONTROL) -> bool:
+    """Polls until predicate() is true or the time is up; Stop now ends the wait at once (Stopped)."""
     end = time.monotonic() + timeout
     while time.monotonic() < end:
+        control.check()
         if predicate():
             return True
-        time.sleep(step)
+        for _ in range(max(1, round(step / 0.5))):  # in half seconds, so Stop now is seen at once
+            if control.abort.is_set():
+                break
+            time.sleep(step / max(1, round(step / 0.5)))
+    control.check()
     return predicate()
+
+
+def kill_process(pid: int) -> None:
+    """Closes a process by force (Stop now, when Archicad does not quit when asked)."""
+    if MACOS:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    else:
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, timeout=60,
+                       creationflags=NO_WINDOW)
 
 
 class Installation:
@@ -521,6 +588,7 @@ class Installation:
         self.addon = Path(ac["addonFile"]) if ac.get("addonFile") else None
         self.keep = host.kept_original(self.addon, str(ac["version"])) if self.addon else None
         self.addon_list = addon_list if addon_list or self.addon else host.addon_list(ac)
+        self.before: set[int] = set()  # Archicads running before the test started its own
 
     def install(self, build: Path) -> None:
         if archicad_running(self.ac["archicadExe"]):
@@ -559,8 +627,9 @@ class Installation:
         """Where to answer a dialog: the runner's desktop is never shown on its own."""
         return " It is on the runner's own desktop: 'show' takes you there." if self.hidden() else ""
 
-    def start(self) -> Tapir:
+    def start(self, control: Control = NO_CONTROL) -> Tapir:
         exe = self.ac["archicadExe"]
+        self.before = archicad_pids(exe)
         if MACOS:
             host.launch(exe, self.ac["blankTemplate"])
         elif self.hidden():
@@ -584,7 +653,7 @@ class Installation:
             found["dialog"] = found.get("dialog", 0) + 1 if shown else 0
             found["title"] = shown[0] if shown else ""
             return found["dialog"] >= 3
-        if not wait_for(ready, self.ac.get("startTimeout", 300), 5):
+        if not wait_for(ready, self.ac.get("startTimeout", 300), 5, control):
             raise RuntimeError(f"Archicad {self.ac['version']} did not answer with Tapir loaded within "
                                f"{self.ac.get('startTimeout', 300)} s; it may be waiting at a dialog (project recovery, "
                                "licence, update). Answer it, quit Archicad, then 'restore' puts your add-on back." + self.where())
@@ -599,14 +668,37 @@ class Installation:
                                "ports follow the start order - start only one Archicad while the runner works")
         return tapir
 
-    def quit(self, tapir: Tapir) -> None:
-        """Asks Archicad to quit and waits; never kills it (a dialog may need a human)."""
+    def quit(self, tapir: Tapir, control: Control = NO_CONTROL) -> None:
+        """Asks Archicad to quit and waits; never kills it (a dialog may need a human). Only Stop
+        now (close_now) closes it by force."""
         try:
             tapir("QuitArchicad", {}, 30)
         except TapirError:
             pass
-        if not wait_for(lambda: not archicad_running(self.ac["archicadExe"]), self.ac.get("quitTimeout", 180), 5):
+        if not wait_for(lambda: not archicad_running(self.ac["archicadExe"]), self.ac.get("quitTimeout", 180), 5, control):
             raise RuntimeError(f"Archicad {self.ac['version']} did not quit; close it by hand, then run 'restore'." + self.where())
+
+
+    def started(self) -> set[int]:
+        """The Archicad processes this test started: never the ones that ran before it."""
+        return archicad_pids(self.ac["archicadExe"]) - self.before
+
+    def close_now(self, tapir: Tapir | None) -> str:
+        """After Stop now: asks the Archicad this test started to quit, and closes it by force when it
+        has not quit after a minute (or does not answer yet, while it starts). Returns how it closed."""
+        if not self.started():
+            return "Archicad was not running"
+        if tapir is not None:
+            try:
+                tapir("QuitArchicad", {}, 30)
+            except TapirError:
+                pass
+            if wait_for(lambda: not self.started(), self.ac.get("stopQuitTimeout", 60), 2):
+                return "Archicad quit"
+        for pid in self.started():
+            kill_process(pid)
+        wait_for(lambda: not self.started(), 30, 1)
+        return "Archicad was closed by force"
 
 
 def copy_addon(source: Path, target: Path) -> None:
@@ -642,21 +734,26 @@ def restore_all(cfg: dict, log: Callable[[str], None] = print) -> int:
     return restored
 
 
-def run_installed(ac: dict, build: Path, checks: list[Path]) -> tuple[list[dict], str, str]:
+def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = NO_CONTROL) -> tuple[list[dict], str, str]:
     """Load, start, check, quit, restore; returns the rows, the Tapir version and the Archicad label
     ("28 GER"). A crash, or an Archicad that does not quit, becomes a failed row of the report (a
-    crash is a result too); only a failure to start or to restore raises."""
+    crash is a result too); only a failure to start or to restore raises. Stop now (Stopped) closes
+    the Archicad the test started, by force if it does not quit, puts the add-on back and raises."""
     install = Installation(ac)
     exe = ac["archicadExe"]
     reporters = crash_reporters(exe)  # open from earlier crashes; only new ones belong to this run
+    control.check()
+    control.report(phase="installing")
     install.install(build)
+    tapir: Tapir | None = None
     try:
-        tapir = install.start()
+        control.report(phase="starting")
+        tapir = install.start(control)
         label = archicad_label(tapir)
         rows: list[dict] = []
         version = "?"
         try:
-            rows, version = run_checks(tapir, checks)
+            rows, version = run_checks(tapir, checks, control)
         except TapirError as exc:
             rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False, "detail": str(exc)})
         if not archicad_running(exe):
@@ -664,16 +761,24 @@ def run_installed(ac: dict, build: Path, checks: list[Path]) -> tuple[list[dict]
                          "detail": "Archicad closed during the checks" + (" (crash report open)" if crash_reporter_running(exe, reporters) else "")})
         else:
             try:
-                install.quit(tapir)
+                control.report(phase="quitting")
+                install.quit(tapir, control)
                 if crash_reporter_running(exe, reporters):  # reported, not scored: some setups crash on every quit
                     rows.append({"check": "Archicad", "step": "-", "what": "quit", "ok": None,
                                  "detail": "warning: Archicad crashed while quitting (crash report open)"})
+            except Stopped:
+                raise  # Stop now while Archicad quits: closed by force below, not a failed quit
             except RuntimeError as exc:
                 rows.append({"check": "Archicad", "step": "-", "what": "quit", "ok": False, "detail": str(exc)})
                 raise RuntimeError(report(rows, label, version, "local")) from exc
         return rows, version, label
+    except Stopped:
+        control.report(phase="closing")
+        how = install.close_now(tapir)
+        raise Stopped(f"stopped by you; {how}") from None
     finally:
         if not archicad_running(exe):  # otherwise the test build stays until Archicad is closed and 'restore' runs
+            control.report(phase="restoring")
             install.restore()
 
 
@@ -841,14 +946,14 @@ def fork_owner(cfg: dict, pull: dict) -> str | None:
 
 def outcome(pull: dict, ac: dict, state: str, text: str, rows: list[dict] | None = None, body: str = "",
             label: str = "") -> dict:
-    """state: tested (text is the verdict line), skipped, or error."""
+    """state: tested (text is the verdict line), skipped, error, or stopped (Stop now)."""
     return {"number": pull["number"], "title": pull.get("title", ""), "ac": str(ac["version"]),
             "label": label or str(ac["version"]), "sha": pull["head"]["sha"], "state": state, "text": text,
             "rows": rows or [], "body": body}
 
 
 def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: bool,
-              every: bool = False, retest: bool = False) -> dict:
+              every: bool = False, retest: bool = False, control: Control = NO_CONTROL) -> dict:
     number, sha = pull["number"], pull["head"]["sha"]
     owner = fork_owner(cfg, pull)
     if owner and not cfg.get("allowForks", False) and owner not in cfg.get("trustedForks", []):
@@ -857,13 +962,14 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
         return outcome(pull, ac, "skipped", f"already reported for {sha[:7]}")
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
+        control.report(phase="downloading", number=number, ac=ac["version"])
         checks = gh.check_files(number, sha, cfg.get("checkFolder", DEFAULTS["checkFolder"]), work, every)
         if not checks:
             return outcome(pull, ac, "skipped", "no check files" + ("" if every else " (--every-check runs the whole check folder)"))
         build = gh.build_artifact(sha, ac["version"], work)
         if build is None:
             return outcome(pull, ac, "skipped", f"no finished AC{ac['version']} build for {sha[:7]} yet")
-        rows, version, label = run_installed(ac, build, checks)
+        rows, version, label = run_installed(ac, build, checks, control)
     body = report(rows, label, version, sha)
     if post:
         gh.comment(number, body)
@@ -897,8 +1003,9 @@ def select_pulls(gh: GitHub, cfg: dict, numbers: list[int] | None, every_open: b
 def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open: bool = False,
              versions: list[str] | None = None, every: bool = False, retest: bool = False,
              log: Callable[[str], None] = print, as_brief: bool = False,
-             stop: Callable[[], bool] = lambda: False) -> list[dict]:
-    """Tests the chosen pull requests on the chosen Archicads; logs one entry per pull request and version."""
+             stop: Callable[[], bool] = lambda: False, control: Control = NO_CONTROL) -> list[dict]:
+    """Tests the chosen pull requests on the chosen Archicads; logs one entry per pull request and version.
+    stop() ends the pass after the current test; control.stop_now() ends the current test itself."""
     token = get_token(cfg)
     if not token:
         raise RuntimeError("no GitHub token: run 'setup', or set " + cfg.get("tokenEnv", "TAPIR_RUNNER_TOKEN")
@@ -916,10 +1023,15 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
                 "'check' runs against an open one)")
             continue
         for pull in pulls:
-            if stop():
+            if stop() or control.abort.is_set():
                 return results
             try:
-                result = test_pull(gh, cfg, pull, ac, login, post, every, retest)
+                result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control)
+            except Stopped as exc:
+                result = outcome(pull, ac, "stopped", f"{exc}; your add-on is back, nothing was posted")
+                results.append(result)
+                log(format_outcome(result, as_brief))
+                return results
             except (RuntimeError, TapirError, urllib.error.URLError) as exc:
                 result = outcome(pull, ac, "error", f"stopped - {exc}")
                 results.append(result)

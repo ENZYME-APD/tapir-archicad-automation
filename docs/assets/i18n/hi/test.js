@@ -91,6 +91,8 @@
         '<strong>अपने आप टेस्टिंग:</strong> हर 15 मिनट में यह वह टेस्ट करता है जिसे डेवलपर्स ने टेस्टिंग के लिए चिह्नित किया है। इसे रोकने के लिए <em>Pause automatic testing</em> पर tick लगाएँ।',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':
         '<strong>Test selected</strong> उन rows को टेस्ट करता है जिन पर आपने क्लिक किया (कई चुनने के लिए Ctrl दबाए रखें); <strong>Test everything due</strong> जो चिह्नित है उसे अभी टेस्ट करता है।',
+    '<strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.':
+        '<strong>Stop now</strong> चल रहे test को तुरंत रोक देता है: runner का शुरू किया हुआ Archicad बंद हो जाता है, आपका अपना Tapir वापस लग जाता है और कुछ भी post नहीं होता। इसके बगल की line दिखाती है कि test क्या कर रहा है और कितना हो चुका है।',
     '<strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.':
         '<strong>Put my add-on back</strong> बीच में रुके किसी टेस्ट के बाद आपका अपना Tapir वापस लगा देता है।',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':
