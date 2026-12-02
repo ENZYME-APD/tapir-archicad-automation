@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 66 | 66 |  |  |  |  | 9 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 100 % | 1447 | 1447 |  |  |  |  | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-02 21:04 UTC.
+Archicad 25–30 DevKits; updated 2026-12-02 21:34 UTC.
 
 | | Status |
 |---|---|
@@ -648,10 +648,10 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Teamwork_GetTeamworkProjectDetails` – Extracts details from the given location about the teamwork project. <sub>(was `ACAPI_TeamworkControl_GetTeamworkProjectDetails`)</sub>
 - ✅ `ACAPI_Teamwork_GetUsernameFromId` – Retrieves the username of a user identified by a short id in a Teamwork project. <sub>(was `ACAPI_TeamworkControl_GetUsernameFromId`)</sub>
 - ✅ `ACAPI_Teamwork_GrantElements` – In teamwork mode this function grants the specified elements to the given user. <sub>(was `ACAPI_Element_GrantElements`)</sub> — [#3285](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3285 "[1/3] Add checks for the Teamwork commands in a solo project")
-- ✅ `ACAPI_Teamwork_HasConnection` – Tells whether the currently opened project is a Teamwork project. <sub>(was `ACAPI_TeamworkControl_HasConnection`)</sub> — [#3271](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3271 "Save a PLN copy of a Teamwork (BIMcloud) project without leaving the shared project")
+- ✅ `ACAPI_Teamwork_HasConnection` – Tells whether the currently opened project is a Teamwork project. <sub>(was `ACAPI_TeamworkControl_HasConnection`)</sub>
 - ✅ `ACAPI_Teamwork_HasCreateRight` – Checks whether the current Teamwork user has access right to create a certain type of object. <sub>(was `ACAPI_TeamworkControl_HasCreateRight`)</sub>
 - ✅ `ACAPI_Teamwork_HasDeleteModifyRight` – Checks whether the current Teamwork user has access right to delete or modify a certain type of object. <sub>(was `ACAPI_TeamworkControl_HasDeleteModifyRight`)</sub>
-- ✅ `ACAPI_Teamwork_IsOnline` – Tells whether the client is online connected to the BIM server. <sub>(was `ACAPI_TeamworkControl_IsOnline`)</sub> — [#3271](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3271 "Save a PLN copy of a Teamwork (BIMcloud) project without leaving the shared project")
+- ✅ `ACAPI_Teamwork_IsOnline` – Tells whether the client is online connected to the BIM server. <sub>(was `ACAPI_TeamworkControl_IsOnline`)</sub>
 - ✅ `ACAPI_Teamwork_IsServerLibPart` – Tells whether the given location refers to a BIM Server Library Part. <sub>(was `ACAPI_TeamworkControl_IsServerLibPart`)</sub>
 - ✅ `ACAPI_Teamwork_ProjectSharing` – Returns the project sharing data in the case of a TeamWork project. <sub>(was `APIEnv_ProjectSharingID`)</sub>
 - ✅ `ACAPI_Teamwork_ReceiveChanges` – Receives changes from the BIMcloud server. <sub>(was `ACAPI_TeamworkControl_ReceiveChanges`)</sub>
@@ -799,13 +799,13 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_ProjectOperation_GetMiscPrinterInfo` – Gets miscellaneous information about current printer. <sub>(was `APIEnv_GetMiscPrinterInfoID`)</sub>
 - ✅ `ACAPI_ProjectOperation_GetPrinterPars` – Retrieves the current printer settings. <sub>(was `APIEnv_GetPrinterParsID`)</sub>
 - ✅ `ACAPI_ProjectOperation_NewProject` – Opens a new plan. <sub>(was `APIDo_NewProjectID`)</sub>
-- ✅ `ACAPI_ProjectOperation_Open` – Opens a new project file. <sub>(was `APIDo_OpenID`)</sub> — [#3271](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3271 "Save a PLN copy of a Teamwork (BIMcloud) project without leaving the shared project")
+- ✅ `ACAPI_ProjectOperation_Open` – Opens a new project file. <sub>(was `APIDo_OpenID`)</sub>
 - ✅ `ACAPI_ProjectOperation_Print` – Prints the content of the current window. <sub>(was `APIDo_PrintID`)</sub>
-- ✅ `ACAPI_ProjectOperation_Project` – Returns information on the current project file. <sub>(was `APIEnv_ProjectID`)</sub> — [#3285](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3285 "[1/3] Add checks for the Teamwork commands in a solo project"), [#3271](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3271 "Save a PLN copy of a Teamwork (BIMcloud) project without leaving the shared project")
+- ✅ `ACAPI_ProjectOperation_Project` – Returns information on the current project file. <sub>(was `APIEnv_ProjectID`)</sub> — [#3285](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3285 "[1/3] Add checks for the Teamwork commands in a solo project")
 - ✅ `ACAPI_ProjectOperation_Publish` – Publishes a publisher set. <sub>(was `APIDo_PublishID`)</sub>
 - ✅ `ACAPI_ProjectOperation_Quit` – Terminates the server application. <sub>(was `APIDo_QuitID`)</sub>
 - ✅ `ACAPI_ProjectOperation_ReloadLibraries` – Resets and loads the active libraries. <sub>(was `APIDo_ReloadLibrariesID`)</sub>
-- ✅ `ACAPI_ProjectOperation_Save` <sub>AC27–30</sub> – Saves the content of the current window in different file formats. — [#3271](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3271 "Save a PLN copy of a Teamwork (BIMcloud) project without leaving the shared project")
+- ✅ `ACAPI_ProjectOperation_Save` <sub>AC27–30</sub> – Saves the content of the current window in different file formats.
 - ✅ `ACAPI_ProjectOperation_SaveAsModuleFile` – Saves the selected elements into a module file. <sub>(was `APIDo_SaveAsModuleFileID`)</sub>
 
 ## UserInput
