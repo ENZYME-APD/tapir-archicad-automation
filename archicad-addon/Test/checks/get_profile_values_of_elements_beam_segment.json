@@ -83,7 +83,7 @@
             "zCoordinate": 2.5,
             "floorIndex": 0,
             "segmentCount": 1,
-            "profileId": { "attributeId": { "guid": "${p}" } }
+            "profileId": { "guid": "${p}" }
           }
         ]
       },
@@ -98,7 +98,7 @@
       "expect": [
         { "path": "detailsOfElements[0].details.segments", "len": 1 },
         { "path": "detailsOfElements[0].details.segments[0].geometry.structureType", "eq": "Profile", "name": "the segment is a Profile segment" },
-        { "path": "detailsOfElements[0].details.segments[0].geometry.profileId.attributeId.guid", "eq": "${p}", "name": "the segment has the profile attribute" }
+        { "path": "detailsOfElements[0].details.segments[0].geometry.profileId.guid", "eq": "${p}", "name": "the segment has the profile attribute" }
       ]
     },
     {

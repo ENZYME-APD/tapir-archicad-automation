@@ -9632,7 +9632,7 @@ GS::Optional<GS::UniString> CreateBeamsCommand::GetInputParametersSchema () cons
                         },
                         "profileId": {
                             "$ref": "#/AttributeId",
-                            "description": "Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments."
+                            "description": "Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments. A profileId that names no Profile attribute fails the item."
                         },
                         "segmentCount": {
                             "type": "integer",
@@ -9758,6 +9758,12 @@ GS::Optional<GS::ObjectState> CreateBeamsCommand::SetTypeSpecificParameters (API
     const bool hasIsWidthAndHeightLinked = parameters.Get ("isWidthAndHeightLinked", isWidthAndHeightLinked);
     const GS::ObjectState* buildingMaterialIdOs = parameters.Get ("buildingMaterialId");
     const GS::ObjectState* profileIdOs = parameters.Get ("profileId");
+    // A profileId that names no profile left a Profile segment without a profile and still
+    // succeeded (#3085); it fails the item instead.
+    API_AttributeIndex profileAttr = APIInvalidAttributeIndex;
+    if (profileIdOs != nullptr && !ResolveAttributeIndex (*profileIdOs, API_ProfileID, profileAttr)) {
+        return CreateErrorResponse (APIERR_BADPARS, "'profileId' is not a Profile attribute.");
+    }
 
     if ((width.HasValue () || height.HasValue () || hasCircleBased || hasIsWidthAndHeightLinked || buildingMaterialIdOs != nullptr || profileIdOs != nullptr) && memo.beamSegments != nullptr) {
         GSSize nSegments = BMGetPtrSize (reinterpret_cast<GSPtr>(memo.beamSegments)) / sizeof (API_BeamSegmentType);
@@ -9772,7 +9778,7 @@ GS::Optional<GS::ObjectState> CreateBeamsCommand::SetTypeSpecificParameters (API
                 // without APISect_Poly the new segment kept the basic cross section (#3085).
                 segment.modelElemStructureType = API_ProfileStructure;
                 segment.profileType = APISect_Poly;
-                segment.profileAttr = GetAttributeIndexFromGuid (API_ProfileID, GetGuidFromObjectState (*profileIdOs));
+                segment.profileAttr = profileAttr;
                 segment.circleBased = false;
             } else if (buildingMaterialIdOs != nullptr) {
                 segment.modelElemStructureType = API_BasicStructure;
