@@ -120,12 +120,16 @@
     'Set them in the view\'s View Settings in Archicad. The project\'s floor plan cut plane can be set with <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.':
         'इन्हें Archicad में view की View Settings में सेट करें। Project का floor plan cut plane <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a> से सेट किया जा सकता है।',
     'Tell a clone folder of the View Map from a normal folder': 'View Map के clone folder को सामान्य folder से अलग पहचानना',
-    'Give the clone folders a name or ID of their own and find them by it in <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>.':
-        'Clone folders को उनका अपना नाम या ID दें और <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> में उसी से उन्हें ढूँढें।',
+    'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
+        '<a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> से View Map पढ़ें: clone folder वह item है जिसका type <code>UndefinedItem</code> है और जिसमें <code>sourceNavigatorItemId</code> है, यानी Project Map का वह folder जिसे वह clone करता है। सामान्य folders <code>FolderItem</code> होते हैं। Archicad में इसके लिए कोई flag नहीं है, इसलिए यह नियम Archicad जो लौटाता है उससे आता है, API से नहीं।',
     'Change the settings of an existing Layout Book subset (prefix, numbering style, start at, ...)':
         'किसी मौजूदा Layout Book subset की settings बदलना (prefix, numbering style, start at, ...)',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
         '<a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a> से subset पढ़ें, <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> से नई settings वाला subset बनाएँ और <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a> से layouts उसमें ले जाएँ। पुराना, खाली subset Archicad में delete किया जाता है।',
+    'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
+        'Project Map में folder बनाना, या उसमें section, elevation, worksheet या detail ले जाना (Archicad 30)',
+    'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':
+        'Folders Archicad के Navigator में बनाएँ और viewpoints वहीं ले जाएँ। <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> उन्हें पढ़ता है (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> उनका नाम बदलता है और <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> उन्हें View Map में clone करता है।',
 
     // Project and files
     'Project and files': 'Project और files',

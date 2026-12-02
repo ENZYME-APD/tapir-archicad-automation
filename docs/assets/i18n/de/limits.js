@@ -113,6 +113,10 @@
         'Die Einstellungen eines bestehenden Teilsets im Planbuch ändern (Präfix, Nummerierungsstil, Beginnen mit, ...)',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
         'Lesen Sie das Teilset mit <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a> aus, legen Sie mit <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> ein Teilset mit den neuen Einstellungen an und verschieben Sie die Layouts mit <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a> hinein. Das alte, leere Teilset löschen Sie in Archicad.',
+    'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
+        'Einen Ordner in der Project Map anlegen oder einen Schnitt, eine Ansicht, ein Arbeitsblatt oder ein Detail hineinschieben (Archicad 30)',
+    'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':
+        'Legen Sie die Ordner im Navigator von Archicad an und schieben Sie die Ansichtspunkte dort hinein. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> liest sie (Typ <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> benennt sie um und <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> klont sie in die View Map.',
     'Change, rename or create a stored Model View Options combination':'Eine gespeicherte Kombination der Model View Options ändern, umbenennen oder anlegen',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         'Lesen Sie die Kombinationen mit <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; ändern Sie die Optionen des aktuellen Fensters mit <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.',
@@ -125,8 +129,8 @@
         'Stellen Sie sie in Archicad in den View Settings des Ausschnitts ein. Die Grundriss-Schnittebene des Projekts lässt sich mit <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a> einstellen.',
     'Tell a clone folder of the View Map from a normal folder':
         'Einen Klonordner der View Map von einem normalen Ordner unterscheiden',
-    'Give the clone folders a name or ID of their own and find them by it in <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>.':
-        'Geben Sie den Klonordnern einen eigenen Namen oder eine eigene ID und finden Sie sie daran in <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>.',
+    'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
+        'Lesen Sie die View Map mit <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: Ein Klonordner ist ein Element vom Typ <code>UndefinedItem</code> mit einer <code>sourceNavigatorItemId</code>, dem Ordner der Project Map, den er klont. Normale Ordner sind <code>FolderItem</code>. Archicad hat dafür kein Kennzeichen; diese Regel beruht auf dem, was Archicad meldet, nicht auf der API.',
 
     // Project and files
     'Project and files': 'Projekt und Dateien',
