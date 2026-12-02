@@ -224,7 +224,7 @@ class InstallationTest(unittest.TestCase):
                 unittest.mock.patch.object(r.Installation, "hidden", return_value=True), \
                 unittest.mock.patch.object(rw, "start_hidden") as start_hidden, \
                 unittest.mock.patch.object(rw, "dialogs", return_value=["Lizenz"]), \
-                self.assertRaisesRegex(RuntimeError, "'show' takes you there"):
+                self.assertRaisesRegex(RuntimeError, "click 'Show Archicad' in the runner's window"):
             r.Installation(dict(self.ac, hidden=True)).start()
         start_hidden.assert_called_once_with(["Archicad.exe", "t.tpl"])
         r.subprocess.Popen.assert_not_called()

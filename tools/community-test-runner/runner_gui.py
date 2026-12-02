@@ -123,6 +123,10 @@ class RunnerWindow:
         ttk.Checkbutton(options, text="Run every check, not only the change's own", variable=self.every,
                         command=lambda: self.fill(self.rows)).pack(side="left", padx=12)
         ttk.Button(options, text="Ask for a build", command=self.ask_build).pack(side="right")
+        # Archicad on the runner's own desktop can't be seen; this switches there (Windows only).
+        if any_hidden(cfg):
+            ttk.Button(options, text="Show Archicad", command=self.show_archicad).pack(side="right", padx=(0, 6))
+        self.offered_show = 0.0  # when the window last offered it, so a run of errors asks once
 
         # What the running test is doing, so a quiet Archicad never looks like a computer taken over.
         progress = ttk.Frame(root, padding=(10, 0, 10, 6))
@@ -179,6 +183,8 @@ class RunnerWindow:
                 break
             if kind == "log":
                 self.log(value)
+                if r.HIDDEN_HINT in value:
+                    self.offer_show()
             elif kind == "status":
                 self.status.configure(text=value)
             elif kind == "rows":
@@ -468,6 +474,27 @@ class RunnerWindow:
                          creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
         self.log("Settings opened in a new window. Close and reopen this window afterwards to use them.")
 
+    def show_archicad(self) -> None:
+        """Switches the screen to the runner's own desktop, where a hidden Archicad shows its dialogs; a
+        small window there switches back."""
+        python = Path(sys.executable)
+        if python.name.lower() == "python.exe" and python.with_name("pythonw.exe").exists():
+            python = python.with_name("pythonw.exe")  # the button that switches back needs no console
+        if not runner_show_desktop(str(python)):
+            self.log("No Archicad is open on the runner's own desktop.")
+
+    def offer_show(self) -> None:
+        """An error says Archicad is stuck where the tester can't see it: offer to go there, at most every
+        ten minutes."""
+        if time.monotonic() - self.offered_show < 600:
+            return
+        self.offered_show = time.monotonic()
+        if messagebox.askyesno("Archicad needs you",
+                               "Archicad is open on the runner's own desktop, where you can't see it, and is most "
+                               "likely waiting at a dialog.\n\nShow it now? Answer or close it there, then click "
+                               "'Back to my desktop' and 'Put my add-on back'.", parent=self.root):
+            self.show_archicad()
+
     def help(self) -> None:
         # GitHub shows the guide formatted; a local .md often opens as plain text in Notepad
         webbrowser.open(GUIDE_URL)
@@ -494,6 +521,15 @@ class RunnerWindow:
             path = runner_bench.run_and_save(r.Tapir(port), log=log, stop=lambda: self.stop_requested)
             webbrowser.open(path.with_suffix(".md").as_uri())
         self.work("Benchmarking ...", job)
+
+def any_hidden(cfg: dict) -> bool:
+    """Whether the runner starts some Archicad on a desktop of its own (Windows only)."""
+    return not r.MACOS and sys.platform == "win32" and any(a.get("hidden") for a in cfg.get("archicads", []))
+
+
+def runner_show_desktop(python: str) -> bool:
+    return r.runner_windows.show_desktop(python)
+
 
 def run(cfg: dict) -> int:
     root = tk.Tk()
