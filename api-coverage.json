@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-02 12:19 UTC",
+ "generatedAt": "2026-12-02 12:36 UTC",
  "versions": [
   25,
   26,
@@ -7325,6 +7325,10 @@
     {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
+    },
+    {
+     "number": 3259,
+     "title": "ModifyShells: write 'holes' given alone or with 'contour' (#2431)"
     },
     {
      "number": 3194,
@@ -15821,7 +15825,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3271,
+     "title": "Save a PLN copy of a Teamwork (BIMcloud) project without leaving the shared project"
+    }
+   ]
   },
   {
    "id": "ACAPI_ProjectOperation_Print",
@@ -15867,7 +15876,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3271,
+     "title": "Save a PLN copy of a Teamwork (BIMcloud) project without leaving the shared project"
+    }
+   ]
   },
   {
    "id": "ACAPI_ProjectOperation_Publish",
@@ -15955,7 +15969,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3271,
+     "title": "Save a PLN copy of a Teamwork (BIMcloud) project without leaving the shared project"
+    }
+   ]
   },
   {
    "id": "ACAPI_ProjectOperation_SaveAsModuleFile",
@@ -17949,7 +17968,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3271,
+     "title": "Save a PLN copy of a Teamwork (BIMcloud) project without leaving the shared project"
+    }
+   ]
   },
   {
    "id": "ACAPI_Teamwork_HasCreateRight",
@@ -18018,7 +18042,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3271,
+     "title": "Save a PLN copy of a Teamwork (BIMcloud) project without leaving the shared project"
+    }
+   ]
   },
   {
    "id": "ACAPI_Teamwork_IsServerLibPart",
@@ -25255,6 +25284,10 @@
     {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
+    },
+    {
+     "number": 3259,
+     "title": "ModifyShells: write 'holes' given alone or with 'contour' (#2431)"
     },
     {
      "number": 3230,
@@ -37362,6 +37395,10 @@
     {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
+    },
+    {
+     "number": 3259,
+     "title": "ModifyShells: write 'holes' given alone or with 'contour' (#2431)"
     },
     {
      "number": 3197,
