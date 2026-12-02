@@ -90,6 +90,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          ordered schema merge queue (queue_schema_refinements.py),
                          command scaffolder (new_command.py),
                          one-example-per-command checker (check_examples.py),
+                         input schema checker for the pattern that crashes Archicad
+                         (check_input_schemas.py),
                          Grasshopper GUI label table checker (check_tool_settings.py),
                          API coverage generator (generate_api_coverage.py,
                          fetch_api_coverage_github_data.py, api_coverage_rules.json),
@@ -150,6 +152,21 @@ sandbox/                 Experiments / scratch
     before and after the change, and `python tools/expand_schemas.py --compare before.json after.json`:
     the expanded schemas must be the same (the generator writes the `$ref`s as they are; only
     `expand_schemas.py` and the docs page in the browser expand them).
+  - **Archicad reads input schemas differently** (the 2.0.2 crashes, #3210, #3202, #3223). Archicad
+    validates a command's parameters against its input schema itself, before the add-on's code
+    runs, and it does not resolve `"$ref": "#/<Name>"` (#2520): it accepts any value there. So:
+    - A `oneOf`/`anyOf`/`allOf` choice of an input schema is never a `$ref`: write each choice out
+      in the command's schema (a `$ref` for a property inside the choice is fine). Archicad's
+      validator crashes on a `$ref` choice, for valid requests too: first in #1911
+      (`GetLinkedPropertyObjectsOfElements`), again in 2.0.2 for six commands, fixed by #3211.
+      `python tools/check_input_schemas.py` checks it (the add-on build check runs it).
+    - A limit (`required`, `minimum`/`maximum`, `enum`, `additionalProperties`, …) moved from an
+      input schema into a definition is no longer checked by Archicad: since 2.0.2 `SetGDLDate`
+      stored month 13 (#3223). The expanded comparison above cannot show this; compare also with
+      `python tools/expand_schemas.py --as-archicad --out …`, which leaves each `$ref` unresolved
+      the way Archicad does. For every limit it shows lost, make sure the command's code still
+      refuses that input (as #3224 does for `SetGDLDate`), or keep the limit inline, until #2520
+      makes Archicad resolve the definitions.
 - **UI:** the Add-On adds a menu + palette ([TapirPalette](archicad-addon/Sources/TapirPalette.cpp)),
   an About dialog, and an auto-update/version check ([VersionChecker](archicad-addon/Sources/VersionChecker.cpp)).
 - **Auto-update:** the update is done by the Tapir Installer (see Installation). The
@@ -426,7 +443,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `installer_build_check.yml` — PR build checks for each component, also run
   on pushes to `main` and by `workflow_dispatch` (which the bot PR steward
   uses); a newer push to a pull request cancels its superseded runs. The add-on
-  check also runs `tools/check_examples.py` (one example per command), and
+  check also runs `tools/check_examples.py` (one example per command),
+  `tools/check_input_schemas.py` (no `$ref` as a `oneOf`/`anyOf`/`allOf` choice of an input
+  schema, which crashes Archicad, #1911), and
   `tools/check_marketplace.py` with `tools/generate_catalogue.py --self-test`. The installer
   check also runs `Installer/test_update_mode.py` and syntax-checks the legacy
   auto-update script.

@@ -12,6 +12,16 @@ must be the same for every command the change touches.
     python tools/expand_schemas.py --out after.json
     python tools/expand_schemas.py --compare before.json after.json
 
+Archicad itself does not follow these $refs (#2520): it accepts any value where an input schema
+has {"$ref": "#/<Name>"}, so the limits in a definition are not checked there. --as-archicad
+writes each $ref that way (only the keys next to it are kept), so comparing before and after with
+it shows the limits a change moved out of Archicad's validation, as the refactor of 2.0.2 did
+(#3223). Run the same steps with it:
+
+    python tools/expand_schemas.py --as-archicad --out before-archicad.json     # on main
+    python tools/expand_schemas.py --as-archicad --out after-archicad.json
+    python tools/expand_schemas.py --compare before-archicad.json after-archicad.json
+
 It reads docs/archicad-addon/command_definitions.js and common_schema_definitions.js (the
 generator's output). Standard library only.
 """
@@ -34,11 +44,16 @@ def ReadJsVariable (path):
     return json.loads (text[start:])
 
 
-def Expand (node, definitions, stack, ignoreDescriptions):
+def Expand (node, definitions, stack, ignoreDescriptions, asArchicad = False):
     if isinstance (node, list):
-        return [Expand (item, definitions, stack, ignoreDescriptions) for item in node]
+        return [Expand (item, definitions, stack, ignoreDescriptions, asArchicad) for item in node]
     if not isinstance (node, dict):
         return node
+    if '$ref' in node and asArchicad:
+        # What Archicad validates with (#2520): the $ref resolves to nothing, only the keys next
+        # to it are left.
+        return Expand ({key: value for key, value in node.items () if key != '$ref'},
+                       definitions, stack, ignoreDescriptions, asArchicad)
     if '$ref' in node:
         name = node['$ref'][2:] if node['$ref'].startswith ('#/') else node['$ref']
         if name not in definitions:
@@ -51,25 +66,25 @@ def Expand (node, definitions, stack, ignoreDescriptions):
         for key, value in node.items ():
             if key != '$ref':
                 expanded = dict (expanded)
-                expanded[key] = Expand (value, definitions, stack, ignoreDescriptions)
+                expanded[key] = Expand (value, definitions, stack, ignoreDescriptions, asArchicad)
         return expanded
     result = {}
     for key, value in node.items ():
         if ignoreDescriptions and key in ('description', 'title'):
             continue
-        result[key] = Expand (value, definitions, stack, ignoreDescriptions)
+        result[key] = Expand (value, definitions, stack, ignoreDescriptions, asArchicad)
     return result
 
 
-def ExpandAll (docsDir, ignoreDescriptions):
+def ExpandAll (docsDir, ignoreDescriptions, asArchicad = False):
     groups = ReadJsVariable (os.path.join (docsDir, 'command_definitions.js'))
     definitions = ReadJsVariable (os.path.join (docsDir, 'common_schema_definitions.js'))
     result = {}
     for group in groups:
         for command in group['commands']:
             result[command['name']] = {
-                'input': Expand (command.get ('inputScheme'), definitions, [], ignoreDescriptions),
-                'output': Expand (command.get ('outputScheme'), definitions, [], ignoreDescriptions),
+                'input': Expand (command.get ('inputScheme'), definitions, [], ignoreDescriptions, asArchicad),
+                'output': Expand (command.get ('outputScheme'), definitions, [], ignoreDescriptions, asArchicad),
             }
     return result
 
@@ -101,13 +116,15 @@ def main ():
     parser.add_argument ('--out', help='write the expanded schemas to this file (default: stdout)')
     parser.add_argument ('--ignore-descriptions', action='store_true',
                          help='leave out description and title texts, to compare only the structure')
+    parser.add_argument ('--as-archicad', action='store_true',
+                         help='leave each $ref unexpanded the way Archicad reads it (#2520): only the keys next to it are kept')
     parser.add_argument ('--compare', nargs=2, metavar=('BEFORE', 'AFTER'),
                          help='compare two outputs; lists the commands whose expanded schemas differ')
     args = parser.parse_args ()
 
     if args.compare:
         return Compare (*args.compare)
-    expanded = ExpandAll (args.docs_dir, args.ignore_descriptions)
+    expanded = ExpandAll (args.docs_dir, args.ignore_descriptions, args.as_archicad)
     text = json.dumps (expanded, indent=1, sort_keys=True, ensure_ascii=False)
     if args.out:
         with open (args.out, 'w', encoding='utf-8') as file:
