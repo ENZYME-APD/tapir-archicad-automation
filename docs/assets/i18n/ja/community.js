@@ -73,8 +73,8 @@
         'プロジェクトのコピーで、以前うまくいかなかった操作をもう一度行います。',
     'Say on the pull request whether it works and fixes your case. Afterwards, put your installed Tapir back the same way.':
         '動作したか、問題が解決したかをプルリクエストに書いてください。その後、同じ方法で元の Tapir に戻します。',
-    'Testing often? The <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/GUIDE.md">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and needs Python and a GitHub account.':
-        '頻繁にテストしますか？ <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/GUIDE.md">community test runner</a> は、Archicad を閉じている間にオープンなプルリクエストをあなたの Archicad でテストし、インストール済みの Tapir はそのままにして、結果を投稿します。Windows で動作し、Python と GitHub アカウントが必要です。',
+    'Testing often? The <a href="../test/">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and needs Python and a GitHub account.':
+        '頻繁にテストしますか？ <a href="../test/">community test runner</a> は、Archicad を閉じている間にオープンなプルリクエストをあなたの Archicad でテストし、インストール済みの Tapir はそのままにして、結果を投稿します。Windows で動作し、Python と GitHub アカウントが必要です。',
 
     // Momentum (community.js fills in the numbers)
     '{sign}{diff} in {days} days': '{days} 日間で {sign}{diff}',

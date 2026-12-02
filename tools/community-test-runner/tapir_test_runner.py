@@ -23,6 +23,7 @@ import argparse
 import ast
 import base64
 import glob
+import hashlib
 import io
 import itertools
 import json
@@ -678,6 +679,54 @@ def run_installed(ac: dict, build: Path, checks: list[Path]) -> tuple[list[dict]
 
 # --- GitHub ----------------------------------------------------------------------------------
 
+# --- is this runner up to date? ------------------------------------------------------------------
+# Testers download the runner as a ZIP of the repository, once; it never updates itself. At start it
+# compares its own Python files with main's (by the id git gives a file's content, which GitHub's
+# contents listing shows) and, when they differ, says so. It downloads and runs nothing.
+
+RUNNER_DIR = Path(__file__).resolve().parent
+RUNNER_FOLDER = "tools/community-test-runner"
+UPDATE_PAGE = "https://archicad-api.com/test/#download"
+
+
+def git_blob_sha(data: bytes) -> str:
+    """The id git gives a file with this content. Windows line ends count as \n, as git stores them."""
+    data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def outdated_runner_files(listing: list[dict], folder: Path = RUNNER_DIR) -> list[str]:
+    """The runner's Python files that main has with other content, or that this folder lacks.
+    listing: GitHub's contents listing of the runner's folder on main."""
+    changed = []
+    for entry in listing:
+        name = entry.get("name", "")
+        if entry.get("type") != "file" or not name.endswith(".py"):
+            continue
+        local = folder / name
+        if not local.is_file() or git_blob_sha(local.read_bytes()) != entry.get("sha"):
+            changed.append(name)
+    return sorted(changed)
+
+
+def runner_update_notice(cfg: dict, folder: Path = RUNNER_DIR) -> str | None:
+    """One sentence for the tester when main has a newer runner; None when it is the same, when this
+    is a git checkout (a developer's, where git shows what changed) or when GitHub cannot be asked."""
+    if (folder.parents[1] / ".git").exists():
+        return None
+    try:
+        listing = GitHub(cfg.get("repo", DEFAULTS["repo"]), get_token(cfg) or "")._request(f"contents/{RUNNER_FOLDER}?ref=main")
+    except (OSError, ValueError, RuntimeError):  # offline, a refused request, an unreadable answer: no news
+        return None
+    if not isinstance(listing, list):
+        return None
+    changed = outdated_runner_files(listing, folder)
+    if not changed:
+        return None
+    return ("A newer version of this test runner is on GitHub (" + ", ".join(changed) + " changed). "
+            f"Download the ZIP again and extract it over this folder: {UPDATE_PAGE}")
+
+
 class GitHub:
     def __init__(self, repo: str, token: str):
         self.repo, self.token = repo, token
@@ -1048,6 +1097,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.mode == "gui":
         import runner_gui
         return runner_gui.run(cfg)
+    if args.mode in ("prs", "test", "once", "poll"):
+        notice = runner_update_notice(cfg)
+        if notice:
+            print(notice, file=sys.stderr)
     if args.mode == "prs":
         print("\n".join(list_pulls(cfg, not args.labelled)) or "no open pull requests")
         return 0
