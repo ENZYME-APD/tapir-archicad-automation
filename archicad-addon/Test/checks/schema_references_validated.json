@@ -51,6 +51,14 @@
       "expect": [
         { "path": "__envelopeError__.code", "eq": 4002, "name": "refused by the input schema" }
       ]
+    },
+    {
+      "id": "a mesh whose points have no z (Coordinate3D's z is optional, as the code has always treated it)",
+      "command": "CreateMeshes",
+      "params": { "meshesData": [ { "polygonCoordinates": [ { "x": 710.0, "y": 700.0 }, { "x": 714.0, "y": 700.0 }, { "x": 714.0, "y": 703.0 }, { "x": 710.0, "y": 703.0 } ] } ] },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "mesh created, not refused" }
+      ]
     }
   ]
 }

@@ -46,7 +46,7 @@
       ]
     },
     {
-      "id": "wall 2",
+      "id": "wall 2, and the two walls that close the room around the automatic zone's reference point",
       "command": "CreateWalls",
       "params": {
         "wallsData": [
@@ -54,6 +54,32 @@
             "begCoordinate": {
               "x": 1250.0,
               "y": 1255.0
+            },
+            "endCoordinate": {
+              "x": 1256.0,
+              "y": 1255.0
+            },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          },
+          {
+            "begCoordinate": {
+              "x": 1250.0,
+              "y": 1250.0
+            },
+            "endCoordinate": {
+              "x": 1250.0,
+              "y": 1255.0
+            },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          },
+          {
+            "begCoordinate": {
+              "x": 1256.0,
+              "y": 1250.0
             },
             "endCoordinate": {
               "x": 1256.0,
@@ -764,7 +790,7 @@
       ]
     },
     {
-      "id": "ChangeWindow navigator item and window type together",
+      "id": "ChangeWindow navigator item and window type together (accepted as before #2520: the navigator item wins)",
       "command": "ChangeWindow",
       "params": {
         "navigatorItemId": {
@@ -773,17 +799,16 @@
         "windowType": "FloorPlan"
       },
       "creates": false,
-      "allowEnvelopeError": true,
       "expect": [
         {
-          "path": "__envelopeError__.code",
-          "eq": 4002,
-          "name": "refused by the input schema: both choices' keys"
+          "path": "success",
+          "eq": true,
+          "name": "accepted, windowType ignored"
         }
       ]
     },
     {
-      "id": "ChangeWindow navigator item and window type together / Archicad still answers",
+      "id": "ChangeWindow navigator item and window type together (accepted as before #2520: the navigator item wins) / Archicad still answers",
       "command": "API.GetProductInfo",
       "creates": false,
       "expect": [
