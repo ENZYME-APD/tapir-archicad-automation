@@ -1,6 +1,6 @@
 {
   "title": "CreateRailings, CreateRailingsFromPolyline and CreateCurtainWalls give the new element the renovation status of its templateElementId (#3146)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.0.3",
   "steps": [
     {
       "id": "template railing",
