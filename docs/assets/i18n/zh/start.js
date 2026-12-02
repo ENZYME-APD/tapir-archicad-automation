@@ -85,5 +85,9 @@
     'Ask on Discord': '在 Discord 上提问',
     'Architects, developers and the maintainers answer there. Or open an issue on GitHub.':
         '建筑师、开发者和维护者会在那里解答。也可以在 GitHub 上提交 issue。',
-    'Join Discord': '加入 Discord'
+    'Join Discord': '加入 Discord',
+
+    // The official Python client for Tapir (multiconn_archicad)
+    'For bigger scripts, use <a href="https://github.com/SzamosiMate/multiconn_archicad"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, typed answers, and several Archicads at once. Install it with <code>pip install multiconn_archicad</code>.':
+        '对于较大的脚本，请使用 Tapir 的官方 Python 客户端 <a href="https://github.com/SzamosiMate/multiconn_archicad"><code>multiconn_archicad</code></a>：每个 Tapir 命令和官方命令都有对应的方法，参数在发送前会经过检查，返回带类型的结果，并且可以同时操作多个 Archicad。用 <code>pip install multiconn_archicad</code> 安装。'
 });
