@@ -4,14 +4,14 @@ Every JSON command of the Tapir Add-On, whether a Grasshopper component calls it
 
 **789 of 835** applicable Tapir commands have a Grasshopper component (94 %): ✅ 789 done, ⬜ 46 open, ➖ 1 not applicable.
 
-Parameters of the 789 used commands: 🟢 717 every parameter has an input, 🟡 61 the rest through a JSON input, 🟠 11 some parameters missing.
+Parameters of the 789 used commands: 🟢 716 every parameter has an input, 🟡 62 the rest through a JSON input, 🟠 11 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Application Commands | 100 % | 42 | 42 |  |  |  |  |  |  | 42 |  |  |
 | Project Commands | 94 % | 70 | 66 |  |  |  | 4 |  |  | 65 |  | 1 |
 | Custom Data Commands | 100 % | 2 | 2 |  |  |  |  |  |  | 2 |  |  |
-| Element Commands | 86 % | 202 | 175 |  |  |  | 27 |  |  | 129 | 45 | 1 |
+| Element Commands | 86 % | 202 | 175 |  |  |  | 27 |  |  | 128 | 46 | 1 |
 | Element grouping Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Favorites Commands | 100 % | 27 | 27 |  |  |  |  |  |  | 26 |  | 1 |
 | Property Commands | 96 % | 32 | 31 |  |  |  | 1 |  |  | 31 |  |  |
@@ -34,7 +34,7 @@ Parameters of the 789 used commands: 🟢 717 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 1 |  |  |  |
 
-Updated 2026-12-02 09:31 UTC.
+Updated 2026-12-02 10:47 UTC.
 
 | | Status |
 |---|---|
@@ -331,7 +331,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateMeshes` 🟢 28/28 parameters – `CreateMeshesComponent`, `MeshesComponent`
 - ✅ `CreateLabels` 🟡 16/18 parameters – `LabelElementsComponent`, `LabelsComponent`<br><sub>no input: `databaseId`, `labelsData.textWay`</sub>
 - ✅ `CreateTexts` 🟡 14/15 parameters – `CreateTextsComponent`, `TextsComponent`<br><sub>no input: `databaseId`</sub>
-- ✅ `CreateLevelDimensions` 🟢 28/28 parameters – `LevelDimensionsComponent`
+- ✅ `CreateLevelDimensions` 🟡 28/29 parameters – `LevelDimensionsComponent`<br><sub>no input: `databaseId`</sub>
 - ⬜ `CreateAngleDimensions`
 - ⬜ `CreateRadialDimensions`
 - ⬜ `ModifyRadialDimensions`
