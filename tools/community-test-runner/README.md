@@ -241,6 +241,11 @@ The runner installs native code from a pull request. Hence:
 - it names its version (the date and commit of its last change, e.g. `2026-12-02 (98019b9)`) in
   the window's title, with `--version` and under every result it posts. The website's zip carries it
   in `VERSION`; a git checkout reads it from git.
+- a result is posted only when something was tested. When every check of a pull request needs a
+  newer Archicad (`minArchicad`), Archicad is not started at all, and a run that scored nothing
+  posts nothing (it posted `FAIL 0/0` before). It remembers such a commit in `untested.json` in its
+  state folder, so the next pass does not start Archicad for it again (`test --retest` does). A posted FAIL starts the review bot, which reads
+  the failing rows and says what causes them (`claude_pr_review.yml`).
 - it never updates itself. At start (the window, `prs`, `test`, `once`, `poll`) it compares its own
   Python files with `main`'s, through GitHub's listing of this folder, and says when a newer runner is
   there; downloading it is left to the tester (the website's guide, step 2, links to

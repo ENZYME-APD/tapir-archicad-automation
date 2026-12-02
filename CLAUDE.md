@@ -505,7 +505,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `workflow_dispatch` with an `issue_number` runs it on that issue. Its header
   documents the security bounds and the repository rulesets they rely on.
 - `claude_pr_review.yml` — the PR review bot. Reviews on open/push and re-reviews on
-  any human PR comment, without re-posting open findings, and resolves the threads it
+  any human PR comment, and on a community test result that failed (a `tapir-test:` comment
+  with FAIL and something scored; a PASS starts none): it then names the cause of each
+  failing check and blocks when the change or its check must change, which on a bot PR
+  starts the steward's fix round. It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
   drafts; a manual dispatch with `pr_number` can review a draft. On the issue bot's PRs it
   also records its verdict as the `claude-review` commit status (set by a job

@@ -1156,6 +1156,55 @@ def outcome(pull: dict, ac: dict, state: str, text: str, rows: list[dict] | None
             "rows": rows or [], "body": body}
 
 
+# A run that scored nothing posts no result (#3274), so already_reported cannot stop the next pass from
+# installing and starting Archicad on the same commit again: the runner remembers such commits here,
+# per Archicad version, and tries each once ('test --retest' tries again).
+UNTESTED_KEEP = 200
+
+
+def untested_file() -> Path:
+    return host.state_dir() / "untested.json"
+
+
+def remembered_untested(sha: str, ac_version: str) -> str | None:
+    """Why this commit was found to have nothing to test on this Archicad, when it was."""
+    try:
+        return json.loads(untested_file().read_text(encoding="utf-8")).get(sha, {}).get(str(ac_version))
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def remember_untested(sha: str, ac_version: str, reason: str) -> None:
+    path = untested_file()
+    try:
+        known = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(known, dict):
+            known = {}
+    except (OSError, ValueError):
+        known = {}
+    known.setdefault(sha, {})[str(ac_version)] = reason
+    known = dict(list(known.items())[-UNTESTED_KEEP:])  # the newest commits only
+    try:
+        path.write_text(json.dumps(known, indent=1), encoding="utf-8")
+    except OSError:
+        pass  # at worst the commit is tried again next pass
+
+
+def newer_archicad_needed(checks: list[Path], ac_version: str) -> str | None:
+    """When every check file needs a newer Archicad than this one (minArchicad), the newest it needs;
+    the test would only skip them all, so Archicad is not even started (FAIL 0/0 on #3212)."""
+    needed = []
+    for path in checks:
+        try:
+            minimum = json.loads(path.read_text(encoding="utf-8")).get("minArchicad")
+        except (OSError, ValueError):
+            return None  # an unreadable check is reported by the test itself
+        if not minimum or version_tuple(str(ac_version)) >= version_tuple(str(minimum)):
+            return None
+        needed.append(str(minimum))
+    return min(needed, key=version_tuple) if needed else None
+
+
 def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: bool,
               every: bool = False, retest: bool = False, control: Control = NO_CONTROL) -> dict:
     number, sha = pull["number"], pull["head"]["sha"]
@@ -1164,16 +1213,25 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
         return outcome(pull, ac, "skipped", f"branch is in {owner}'s fork (add it to trustedForks to test it)")
     if not retest and login and gh.already_reported(number, sha, ac["version"], login):
         return outcome(pull, ac, "skipped", f"already reported for {sha[:7]}")
+    if not retest and (why := remembered_untested(sha, ac["version"])):
+        return outcome(pull, ac, "skipped", f"nothing to test in {sha[:7]} ({why})")
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         control.report(phase="downloading", number=number, ac=ac["version"])
         checks = gh.check_files(number, sha, cfg.get("checkFolder", DEFAULTS["checkFolder"]), work, every)
         if not checks:
             return outcome(pull, ac, "skipped", "no check files" + ("" if every else " (--every-check runs the whole check folder)"))
+        newer = newer_archicad_needed(checks, ac["version"])
+        if newer:
+            return outcome(pull, ac, "skipped", f"every check needs Archicad {newer} or newer")
         build = gh.build_artifact(sha, ac["version"], work)
         if build is None:
             return outcome(pull, ac, "skipped", f"no finished AC{ac['version']} build for {sha[:7]} yet")
         rows, version, label = run_installed(ac, build, checks, control)
+    if not any(r["ok"] is not None for r in rows):  # nothing scored: no verdict to post (it read "FAIL 0/0")
+        reason = "; ".join(sorted({str(r["detail"]) for r in rows}) or ["no rows"])[:200]
+        remember_untested(sha, ac["version"], reason)
+        return outcome(pull, ac, "skipped", "nothing was tested: " + reason)
     body = report(rows, label, version, sha)
     if post:
         gh.comment(number, comment_body(rows, label, version, sha))
