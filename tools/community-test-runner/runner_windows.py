@@ -286,26 +286,48 @@ def addon_version(addon: Path) -> str | None:  # twin: tapir_installer.ReadAddOn
     return ctypes.wstring_at(value.value, length.value).rstrip("\0") or None
 
 
-def dialogs(pids: set[int]) -> list[str]:
+def dialogs(pids: set[int], text: bool = False) -> list[str]:
     """Titles of the modal dialogs these processes show: Archicad's own (DGModalDlgClass) and the
-    system's (#32770). Found by window class, not title, so it works in every language."""
+    system's (#32770). Found by window class, not title, so it works in every language. With text,
+    each title is followed by the dialog's message (the text of its controls but the buttons), so a
+    report can say what Archicad asked."""
     if os.name != "nt" or not pids:
         return []
     from ctypes import wintypes
     user32 = ctypes.windll.user32
     found = []
 
+    def window_text(hwnd) -> str:
+        buffer = ctypes.create_unicode_buffer(512)
+        user32.GetWindowTextW(hwnd, buffer, 512)
+        return buffer.value
+
+    def class_name(hwnd) -> str:
+        buffer = ctypes.create_unicode_buffer(256)
+        user32.GetClassNameW(hwnd, buffer, 256)
+        return buffer.value
+
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     def visit(hwnd, _):
         pid = wintypes.DWORD()
         user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
         if pid.value in pids and user32.IsWindowVisible(hwnd):
-            kind = ctypes.create_unicode_buffer(256)
-            user32.GetClassNameW(hwnd, kind, 256)
-            if kind.value in ("DGModalDlgClass", "#32770"):
-                title = ctypes.create_unicode_buffer(512)
-                user32.GetWindowTextW(hwnd, title, 512)
-                found.append(title.value or kind.value)
+            kind = class_name(hwnd)
+            if kind in ("DGModalDlgClass", "#32770"):
+                title = window_text(hwnd) or kind
+                if text:
+                    lines = []
+
+                    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+                    def child(control, _):
+                        said = " ".join(window_text(control).split())
+                        if said and "button" not in class_name(control).lower() and said not in lines:
+                            lines.append(said)
+                        return True
+                    user32.EnumChildWindows(hwnd, child, 0)
+                    if lines:
+                        title = f"{title}: {' / '.join(lines)}"[:400]
+                found.append(title)
         return True
     user32.EnumWindows(visit, 0)
     desktop = _open_desktop(DESKTOP)

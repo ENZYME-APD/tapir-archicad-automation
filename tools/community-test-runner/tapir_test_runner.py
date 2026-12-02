@@ -764,15 +764,35 @@ class Installation:
                                "ports follow the start order - start only one Archicad while the runner works")
         return tapir
 
-    def quit(self, tapir: Tapir, control: Control = NO_CONTROL) -> None:
-        """Asks Archicad to quit and waits; never kills it (a dialog may need a human). Only Stop
-        now (close_now) closes it by force."""
+    def shown(self) -> str:
+        """What the dialogs of the Archicad this test started say, for the report; "" when it shows none."""
         try:
-            tapir("QuitArchicad", {}, 30)
-        except TapirError:
-            pass
-        if not wait_for(lambda: not archicad_running(self.ac["archicadExe"]), self.ac.get("quitTimeout", 180), 5, control):
-            raise RuntimeError(f"Archicad {self.ac['version']} did not quit; close it by hand, then click 'Put my add-on back' (or run 'restore')." + self.where())
+            said = host.dialogs(self.started(), text=True)
+        except (OSError, AttributeError):  # AttributeError: no ctypes.windll off Windows
+            return ""
+        return "; Archicad shows " + "; ".join(f"'{d}'" for d in said) if said else ""
+
+    def quit(self, tapir: Tapir, control: Control = NO_CONTROL) -> str | None:
+        """Asks the Archicad this test started to quit and waits; an Archicad the tester runs
+        besides it is never waited for. One that shows a dialog, or has not quit after
+        'quitTimeout', is closed by force (its untitled project is never saved): what the dialog
+        said is returned for the report, so nobody has to answer it on the runner's desktop.
+        Returns None when Archicad quit."""
+        shown = self.shown()
+        if not shown:
+            try:
+                tapir("QuitArchicad", {}, 30)
+            except TapirError:
+                pass
+            if wait_for(lambda: not self.started(), self.ac.get("quitTimeout", 180), 5, control):
+                return None
+            shown = self.shown()
+        for pid in self.started():
+            kill_process(pid)
+        if not wait_for(lambda: not self.started(), 30, 1, control):
+            raise RuntimeError(f"Archicad {self.ac['version']} did not quit{shown}; close it by hand, then click "
+                               "'Put my add-on back' (or run 'restore')." + self.where())
+        return f"Archicad {self.ac['version']} did not quit{shown}; the runner closed it by force"
 
 
     def started(self) -> set[int]:
@@ -865,15 +885,17 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
         except TapirError as exc:
             # An Archicad that stops answering mid-run is most often showing a dialog.
             rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False,
-                         "detail": str(exc) + ("; Archicad may be showing a dialog." + install.where() if install.hidden() else "")})
+                         "detail": str(exc) + (install.shown() or "; Archicad may be showing a dialog")})
         if not archicad_running(exe):
             rows.append({"check": "Archicad", "step": "-", "what": "crash", "ok": False,
                          "detail": "Archicad closed during the checks" + (" (crash report open)" if crash_reporter_running(exe, reporters) else "")})
         else:
             try:
                 control.report(phase="quitting")
-                install.quit(tapir, control)
-                if crash_reporter_running(exe, reporters):  # reported, not scored: some setups crash on every quit
+                forced = install.quit(tapir, control)
+                if forced:  # a failed result, not an error: what Archicad showed is the finding
+                    rows.append({"check": "Archicad", "step": "-", "what": "quit", "ok": False, "detail": forced})
+                elif crash_reporter_running(exe, reporters):  # reported, not scored: some setups crash on every quit
                     rows.append({"check": "Archicad", "step": "-", "what": "quit", "ok": None,
                                  "detail": "warning: Archicad crashed while quitting (crash report open)"})
             except Stopped:

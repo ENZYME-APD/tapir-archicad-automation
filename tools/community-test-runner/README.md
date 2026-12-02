@@ -98,9 +98,12 @@ place; they say some add-ons could not be loaded and load neither (#1150). `setu
 not tested yet. A Tapir that is only in the add-on list is no problem on any version.
 
 Ports follow the order in which Archicads start, so the runner asks each connection for its
-Archicad version and finds the right port itself. It never kills Archicad. If Archicad does not
-quit (a dialog, for instance), the runner stops and leaves the test build loaded; close Archicad
-and use **Put my add-on back** (or `restore`). A dialog during the start (project recovery,
+Archicad version and finds the right port itself. It only ever closes the Archicad a test started,
+never one you run yourself, and waits only for that one to quit. When it shows a dialog at the end
+of a test, or has not quit after `quitTimeout`, the runner writes what the dialog says into the
+result (a failed `quit` row) and closes that Archicad by force; its untitled project is never
+saved. Only if that fails too does the test build stay loaded: close Archicad and use **Put my
+add-on back** (or `restore`). A dialog during the start (project recovery,
 licence, add-ons that could not be loaded) stops it within seconds, naming the dialog, instead of
 waiting out `startTimeout` (Windows; on macOS the runner does not see dialogs yet and waits).
 

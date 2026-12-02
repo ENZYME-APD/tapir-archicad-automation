@@ -123,6 +123,28 @@ class CloseNowTest(unittest.TestCase):
             self.assertEqual(self.install(set()).close_now(None), "Archicad was closed by force")
         kill.assert_called_once_with(9)
 
+    def test_quit_waits_only_for_the_tests_archicad(self):
+        running = [{5, 9}, {5}]  # 5 is the tester's own Archicad 26, never waited for
+        with mock.patch.object(r, "archicad_pids", side_effect=lambda exe: running[0] if len(running) == 1 else running.pop(0)), \
+                mock.patch.object(r.host, "dialogs", return_value=[]), \
+                mock.patch.object(r, "kill_process") as kill:
+            self.assertIsNone(self.install({5}).quit(mock.Mock(return_value={})))
+        kill.assert_not_called()
+
+    def test_quit_at_a_dialog_reports_it_and_closes_archicad_by_force(self):
+        # Stefan L: 'No closed polygon found' waited on the runner's desktop, and the runner waited for it.
+        alive = {5, 9}
+        tapir = mock.Mock(return_value={})
+        with mock.patch.object(r, "archicad_pids", side_effect=lambda exe: set(alive)), \
+                mock.patch.object(r.host, "dialogs", return_value=["Archicad: No closed polygon found."]) as dialogs, \
+                mock.patch.object(r, "kill_process", side_effect=lambda pid: alive.discard(pid)) as kill:
+            said = self.install({5}).quit(tapir)
+        self.assertIn("'Archicad: No closed polygon found.'", said)
+        self.assertIn("closed it by force", said)
+        dialogs.assert_called_with({9}, text=True)
+        tapir.assert_not_called()  # a dialog cannot answer QuitArchicad: no waiting
+        kill.assert_called_once_with(9)
+
     def test_nothing_to_close(self):
         with mock.patch.object(r, "archicad_pids", return_value=set()), mock.patch.object(r, "kill_process") as kill:
             self.assertEqual(self.install(set()).close_now(None), "Archicad was not running")
