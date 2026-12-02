@@ -7844,6 +7844,147 @@ static GSErrCode ApplyBeamSegmentsToBeam (const API_Guid& beamGuid, const GS::Ar
     return err;
 }
 
+// The begCut and endCut of CreateBeams and ModifyBeams (#3238): the cut at the start and at the
+// end of the beam, the first and the last of its nSegments + 1 cuts.
+struct BeamEndCuts {
+    GS::Optional<API_AssemblySegmentCutData> begCut;
+    GS::Optional<API_AssemblySegmentCutData> endCut;
+
+    bool HasAny () const { return begCut.HasValue () || endCut.HasValue (); }
+};
+
+// Reads one of begCut and endCut of an item, so a wrong one is refused before anything is written.
+// Archicad does not check the input schema behind a "$ref", so it is checked here.
+static GS::Optional<GS::UniString> GetBeamEndCut (const GS::ObjectState& item, const char* key, GS::Optional<API_AssemblySegmentCutData>& cut)
+{
+    const GS::ObjectState* cutOs = item.Get (key);
+    if (cutOs == nullptr) {
+        return {};
+    }
+    GS::UniString cutType;
+    if (!cutOs->Get ("cutType", cutType)) {
+        return GS::UniString::Printf ("'%s' needs a cutType: Horizontal, Vertical or Custom.", key);
+    }
+    double customAngle = 0.0;
+    const bool hasCustomAngle = cutOs->Get ("customAngle", customAngle);
+
+    API_AssemblySegmentCutData data = {};
+    if (cutType == "Horizontal") {
+        data.cutType = APIAssemblySegmentCut_Horizontal;
+    } else if (cutType == "Vertical") {
+        data.cutType = APIAssemblySegmentCut_Vertical;
+    } else if (cutType == "Custom") {
+        data.cutType = APIAssemblySegmentCut_Custom;
+        if (!hasCustomAngle) {
+            return GS::UniString::Printf ("'%s' with cutType Custom needs a customAngle, in radians.", key);
+        }
+        data.customAngle = customAngle;
+    } else {
+        return GS::UniString::Printf ("The cutType of '%s' must be Horizontal, Vertical or Custom.", key);
+    }
+    if (hasCustomAngle && data.cutType != APIAssemblySegmentCut_Custom) {
+        return GS::UniString::Printf ("The customAngle of '%s' is only used with cutType Custom.", key);
+    }
+    cut = data;
+    return {};
+}
+
+static GS::Optional<GS::UniString> GetBeamEndCuts (const GS::ObjectState& item, BeamEndCuts& cuts)
+{
+    GS::Optional<GS::UniString> error = GetBeamEndCut (item, "begCut", cuts.begCut);
+    if (error.HasValue ()) {
+        return error;
+    }
+    return GetBeamEndCut (item, "endCut", cuts.endCut);
+}
+
+static bool IsSameBeamCut (const API_AssemblySegmentCutData& stored, const API_AssemblySegmentCutData& requested)
+{
+    constexpr double Tolerance = 1e-6;
+    if (stored.cutType != requested.cutType) {
+        return false;
+    }
+    return requested.cutType != APIAssemblySegmentCut_Custom || std::fabs (stored.customAngle - requested.customAngle) <= Tolerance;
+}
+
+static GS::UniString BeamCutToString (const API_AssemblySegmentCutData& cut)
+{
+    switch (cut.cutType) {
+        case APIAssemblySegmentCut_Horizontal:  return "Horizontal";
+        case APIAssemblySegmentCut_Vertical:    return "Vertical";
+        case APIAssemblySegmentCut_Custom:
+        default:                                return GS::UniString::Printf ("Custom with customAngle %.6f", cut.customAngle);
+    }
+}
+
+// Writes begCut and endCut into a beam, as the DevKit's Element_Test changes the cut angles of a
+// beam (an empty element mask, the segment and cut memo), then reads them back: a cut Archicad did
+// not keep fails with a message naming the value sent and the value read back (#3238).
+static GSErrCode ApplyBeamEndCutsToBeam (const API_Guid& beamGuid, const BeamEndCuts& cuts, GS::UniString& errorMessage)
+{
+    API_Element element = {};
+    element.header.guid = beamGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        errorMessage = "Failed to load the beam to modify its end cuts.";
+        return err;
+    }
+
+    {
+        API_ElementMemo memo = {};
+        const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+        err = ACAPI_Element_GetMemo (beamGuid, &memo, APIMemoMask_BeamSegment | APIMemoMask_AssemblySegmentCut);
+        if (err != NoError || memo.beamSegments == nullptr || memo.assemblySegmentCuts == nullptr) {
+            errorMessage = "Failed to read the cuts of the beam.";
+            return err != NoError ? err : APIERR_GENERAL;
+        }
+        const GSSize nCuts = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.assemblySegmentCuts)) / sizeof (API_AssemblySegmentCutData);
+        if (nCuts < 2) {
+            errorMessage = GS::UniString::Printf ("The beam has %d cut(s), not one at each end, so its end cuts cannot be set.", static_cast<int> (nCuts));
+            return APIERR_GENERAL;
+        }
+        if (cuts.begCut.HasValue ()) {
+            memo.assemblySegmentCuts[0] = cuts.begCut.Get ();
+        }
+        if (cuts.endCut.HasValue ()) {
+            memo.assemblySegmentCuts[nCuts - 1] = cuts.endCut.Get ();
+        }
+
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_BeamSegment | APIMemoMask_AssemblySegmentCut, true);
+        if (err != NoError) {
+            errorMessage = "Failed to modify the end cuts of the beam.";
+            return err;
+        }
+    }
+
+    API_ElementMemo stored = {};
+    const GS::OnExit storedGuard ([&stored] () { ACAPI_DisposeElemMemoHdls (&stored); });
+    err = ACAPI_Element_GetMemo (beamGuid, &stored, APIMemoMask_AssemblySegmentCut);
+    if (err != NoError || stored.assemblySegmentCuts == nullptr) {
+        errorMessage = "Failed to read the end cuts of the beam back after the change.";
+        return err != NoError ? err : APIERR_GENERAL;
+    }
+    const GSSize nStored = BMGetPtrSize (reinterpret_cast<GSPtr> (stored.assemblySegmentCuts)) / sizeof (API_AssemblySegmentCutData);
+    if (nStored < 2) {
+        errorMessage = "Failed to read the end cuts of the beam back after the change.";
+        return APIERR_GENERAL;
+    }
+    GS::UniString notKept;
+    if (cuts.begCut.HasValue () && !IsSameBeamCut (stored.assemblySegmentCuts[0], cuts.begCut.Get ())) {
+        notKept += " begCut: sent " + BeamCutToString (cuts.begCut.Get ()) + ", read back " + BeamCutToString (stored.assemblySegmentCuts[0]) + ".";
+    }
+    if (cuts.endCut.HasValue () && !IsSameBeamCut (stored.assemblySegmentCuts[nStored - 1], cuts.endCut.Get ())) {
+        notKept += " endCut: sent " + BeamCutToString (cuts.endCut.Get ()) + ", read back " + BeamCutToString (stored.assemblySegmentCuts[nStored - 1]) + ".";
+    }
+    if (!notKept.IsEmpty ()) {
+        errorMessage = "Archicad did not keep the given end cut of the beam." + notKept;
+        return APIERR_REFUSEDPAR;
+    }
+    return NoError;
+}
+
 bool BuildCuboidMorphMemo (double sizeX, double sizeY, double sizeZ, API_AttributeIndex buildingMaterial, API_ElementMemo& memo, double topExpansion, API_AttributeIndex surface)
 {
     void* bodyData = nullptr;
@@ -9929,6 +10070,8 @@ GS::Optional<GS::UniString> CreateBeamsCommand::GetInputParametersSchema () cons
                                 "$ref": "#/BeamSegmentModification"
                             }
                         },
+                        "begCut": { "$ref": "#/BeamEndCut", "description": "Optional cut at the start (begCoordinate) of the new beam. When omitted, the beam has the start cut of the Beam tool defaults or the favorite. Written right after the beam is created and read back; a cut Archicad does not keep deletes the beam again and fails the item." },
+                        "endCut": { "$ref": "#/BeamEndCut", "description": "Optional cut at the end (endCoordinate) of the new beam. When omitted, the beam has the end cut of the Beam tool defaults or the favorite. Written right after the beam is created and read back; a cut Archicad does not keep deletes the beam again and fails the item." },
                         "holes": {
                             "type": "array",
                             "description": "Optional holes of the new beam, in the shape ModifyBeams takes and GetDetailsOfElements returns them (centerX along the beam from begCoordinate). They are written right after the beam is created; a hole Archicad refuses fails the item and the beam is not created. When omitted, no holes are written.",
@@ -10073,6 +10216,14 @@ GS::Optional<GS::ObjectState> CreateBeamsCommand::SetTypeSpecificParameters (API
         }
     }
 
+    // The end cuts are written on the new beam by AfterCreateWithReason (#3238); a wrong one is
+    // refused here, before the beam is created.
+    BeamEndCuts endCuts;
+    const GS::Optional<GS::UniString> endCutsError = GetBeamEndCuts (parameters, endCuts);
+    if (endCutsError.HasValue ()) {
+        return CreateErrorResponse (APIERR_BADPARS, endCutsError.Get ());
+    }
+
     // The lengths given by segmentCount or segments, which AfterCreate checks on the new beam (#3086).
     if ((parameters.Contains ("segmentCount") || !segments.IsEmpty ()) && memo.assemblySegmentSchemes != nullptr) {
         const GSSize nSchemes = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.assemblySegmentSchemes)) / sizeof (API_AssemblySegmentSchemeData);
@@ -10188,6 +10339,23 @@ GSErrCode CreateBeamsCommand::AfterCreate (const API_Element& requestedElement, 
         return APIERR_MEMFULL;
     }
     return ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_BeamHole, true);
+}
+
+// AfterCreate, then the begCut and endCut of the item (#3238), written on the new beam as
+// ModifyBeams writes them, so the create itself stays as it was. A cut Archicad did not keep
+// deletes the new beam again, and the item's error names it.
+GSErrCode CreateBeamsCommand::AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    const GSErrCode err = AfterCreate (requestedElement, newElementGuid, parameters);
+    if (err != NoError) {
+        return err;
+    }
+    BeamEndCuts endCuts;
+    if (GetBeamEndCuts (parameters, endCuts).HasValue () || !endCuts.HasAny ()) {
+        // A wrong cut was refused by SetTypeSpecificParameters already.
+        return NoError;
+    }
+    return ApplyBeamEndCutsToBeam (newElementGuid, endCuts, failureReason);
 }
 
 // The settings CreateStairs and ModifyStairs share (#2220): this fragment ends the item schema of
@@ -19721,7 +19889,9 @@ GS::Optional<GS::UniString> ModifyBeamsCommand::GetInputParametersSchema () cons
                             "items": {
                                 "$ref": "#/BeamSegmentModification"
                             }
-                        },)") + BeamDisplaySchemaProperties + BeamSurfaceAndFillSchemaProperties + R"(
+                        },
+                        "begCut": { "$ref": "#/BeamEndCut", "description": "The cut at the start (begCoordinate) of the beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied)." },
+                        "endCut": { "$ref": "#/BeamEndCut", "description": "The cut at the end (endCoordinate) of the beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied)." },)") + BeamDisplaySchemaProperties + BeamSurfaceAndFillSchemaProperties + R"(
                     },
                     "additionalProperties": false,
                     "required": ["elementId"]
@@ -19826,9 +19996,21 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
                     continue;
                 }
             }
+            // The end cuts are checked before anything is written too, and written after the
+            // segments (#3238).
+            BeamEndCuts endCuts;
+            const GS::Optional<GS::UniString> endCutsError = GetBeamEndCuts (item, endCuts);
+            if (endCutsError.HasValue ()) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, endCutsError.Get ()));
+                continue;
+            }
+            if (endCuts.HasAny () && GetElemTypeId (element.header) != API_BeamID) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'begCut' and 'endCut' can only be given for a Beam."));
+                continue;
+            }
             // Applies the cross section fields, reads back whether a custom profile ignored the
-            // given size (#2554), then applies the segments; a failed segment change is reported
-            // first, else the ignored size.
+            // given size (#2554), then applies the segments and the end cuts; a failed segment or
+            // end cut change is reported first, else the ignored size.
             const auto applySectionAndSegments = [&] () -> GS::ObjectState {
                 GS::Optional<GS::UniString> ignoredSize;
                 if (hasSectionFields) {
@@ -19842,6 +20024,13 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
                     const GSErrCode segmentsErr = ApplyBeamSegmentsToBeam (element.header.guid, segments, segmentsMessage);
                     if (segmentsErr != NoError) {
                         return CreateFailedExecutionResult (segmentsErr, segmentsMessage);
+                    }
+                }
+                if (endCuts.HasAny ()) {
+                    GS::UniString endCutsMessage;
+                    const GSErrCode endCutsErr = ApplyBeamEndCutsToBeam (element.header.guid, endCuts, endCutsMessage);
+                    if (endCutsErr != NoError) {
+                        return CreateFailedExecutionResult (endCutsErr, endCutsMessage);
                     }
                 }
                 if (ignoredSize.HasValue ()) {
@@ -19868,7 +20057,7 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
-            if (!changed && !hasSectionFields && !hasSegments) {
+            if (!changed && !hasSectionFields && !hasSegments && !endCuts.HasAny ()) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No beam fields to modify."));
                 continue;
             }
