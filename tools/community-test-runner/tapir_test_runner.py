@@ -1059,6 +1059,21 @@ def outcome(pull: dict, ac: dict, state: str, text: str, rows: list[dict] | None
             "rows": rows or [], "body": body}
 
 
+def newer_archicad_needed(checks: list[Path], ac_version: str) -> str | None:
+    """When every check file needs a newer Archicad than this one (minArchicad), the newest it needs;
+    the test would only skip them all, so Archicad is not even started (FAIL 0/0 on #3212)."""
+    needed = []
+    for path in checks:
+        try:
+            minimum = json.loads(path.read_text(encoding="utf-8")).get("minArchicad")
+        except (OSError, ValueError):
+            return None  # an unreadable check is reported by the test itself
+        if not minimum or version_tuple(str(ac_version)) >= version_tuple(str(minimum)):
+            return None
+        needed.append(str(minimum))
+    return min(needed, key=version_tuple) if needed else None
+
+
 def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: bool,
               every: bool = False, retest: bool = False, control: Control = NO_CONTROL) -> dict:
     number, sha = pull["number"], pull["head"]["sha"]
@@ -1073,10 +1088,16 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
         checks = gh.check_files(number, sha, cfg.get("checkFolder", DEFAULTS["checkFolder"]), work, every)
         if not checks:
             return outcome(pull, ac, "skipped", "no check files" + ("" if every else " (--every-check runs the whole check folder)"))
+        newer = newer_archicad_needed(checks, ac["version"])
+        if newer:
+            return outcome(pull, ac, "skipped", f"every check needs Archicad {newer} or newer")
         build = gh.build_artifact(sha, ac["version"], work)
         if build is None:
             return outcome(pull, ac, "skipped", f"no finished AC{ac['version']} build for {sha[:7]} yet")
         rows, version, label = run_installed(ac, build, checks, control)
+    if not any(r["ok"] is not None for r in rows):  # nothing scored: no verdict to post (it read "FAIL 0/0")
+        reasons = sorted({str(r["detail"]) for r in rows}) or ["no rows"]
+        return outcome(pull, ac, "skipped", "nothing was tested: " + "; ".join(reasons)[:200])
     body = report(rows, label, version, sha)
     if post:
         gh.comment(number, comment_body(rows, label, version, sha))
