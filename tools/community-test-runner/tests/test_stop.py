@@ -146,6 +146,7 @@ class RunInstalledTest(unittest.TestCase):
                 mock.patch.object(r, "archicad_running", side_effect=lambda exe: state["running"]), \
                 mock.patch.object(r.Installation, "__init__", lambda self, ac, addon_list=None: setattr(self, "ac", ac)), \
                 mock.patch.object(r.Installation, "install"), \
+                mock.patch.object(r.Installation, "own_version", return_value="2.0.0"), \
                 mock.patch.object(r.Installation, "start", start), \
                 mock.patch.object(r.Installation, "close_now", close_now), \
                 mock.patch.object(r.Installation, "restore") as restore:
@@ -177,6 +178,7 @@ class RunInstalledTest(unittest.TestCase):
                 mock.patch.object(r, "run_checks", return_value=([], "2.0.3")), \
                 mock.patch.object(r.Installation, "__init__", lambda self, ac, addon_list=None: setattr(self, "ac", ac)), \
                 mock.patch.object(r.Installation, "install"), \
+                mock.patch.object(r.Installation, "own_version", return_value="2.0.0"), \
                 mock.patch.object(r.Installation, "start", start), \
                 mock.patch.object(r.Installation, "quit", quit_), \
                 mock.patch.object(r.Installation, "close_now", close_now), \

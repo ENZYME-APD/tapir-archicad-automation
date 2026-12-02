@@ -674,6 +674,31 @@ class Installation:
         """A test build is still in place (a test did not finish)."""
         return self.addon_list.backup_file.exists() if self.addon is None else self.keep.exists()
 
+    def own_addons(self) -> list[Path]:
+        """The tester's own Tapir: the 'addonFile' (its kept copy while a test build takes its place), or
+        the Tapirs in the add-on list. None known while a test build is in the list: the list is changed."""
+        if self.addon is not None:
+            return [self.keep if self.keep.exists() else self.addon]
+        if self.pending():
+            return []
+        try:
+            return self.addon_list.tapirs()
+        except RuntimeError:  # an Archicad never started: no Add-On Manager settings yet
+            return []
+
+    def own_version(self) -> str | None:
+        return ", ".join(sorted({v for v in map(addon_version, self.own_addons()) if v})) or None
+
+    def in_place(self) -> dict:
+        """Which Tapir this Archicad loads now, for the window: {"ac", "own", "test"}; "test" is the
+        version of a test build still in place (a test is running, or did not finish), "own" the
+        tester's, None when unknown."""
+        test = None
+        if self.pending():
+            loaded = [self.addon] if self.addon is not None else self.addon_list.tapirs()
+            test = ", ".join(sorted({v or "?" for v in map(addon_version, loaded)})) or "?"
+        return {"ac": str(self.ac["version"]), "own": self.own_version(), "test": test}
+
     def restore(self) -> None:
         if not self.pending():
             return
@@ -766,6 +791,16 @@ class Installation:
         return "Archicad was closed by force"
 
 
+def addon_version(addon: Path | None) -> str | None:
+    """The Tapir version an add-on file carries; None when it carries none (older builds) or cannot be read."""
+    if addon is None or not addon.exists():
+        return None
+    try:
+        return host.addon_version(addon)
+    except (OSError, ValueError, AttributeError):  # AttributeError: no ctypes.WinDLL off Windows
+        return None
+
+
 def copy_addon(source: Path, target: Path) -> None:
     """Replaces target with a copy of the add-on: an .apx file, or a .bundle folder (macOS)."""
     if source.is_dir():
@@ -808,8 +843,10 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
     exe = ac["archicadExe"]
     reporters = crash_reporters(exe)  # open from earlier crashes; only new ones belong to this run
     control.check()
+    own = install.own_version()
     control.report(phase="installing")
     install.install(build)
+    control.report(tapir={"ac": str(ac["version"]), "own": own, "test": addon_version(build) or "?"})
     tapir: Tapir | None = None
     try:
         control.report(phase="starting")
@@ -845,6 +882,7 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
         if not archicad_running(exe):  # otherwise the test build stays until Archicad is closed and 'restore' runs
             control.report(phase="restoring")
             install.restore()
+            control.report(tapir={"ac": str(ac["version"]), "own": own, "test": None})
 
 
 # --- GitHub ----------------------------------------------------------------------------------

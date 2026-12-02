@@ -35,6 +35,18 @@ def set_tapir_icon(root: tk.Misc):
         return None
 
 
+def tapir_line(info: dict, busy: bool, number: int | None = None) -> str:
+    """One Archicad's part of the 'Tapir in Archicad' line: {"ac", "own", "test"} from
+    Installation.in_place() or a test's report."""
+    own = f"your Tapir {info['own']}" if info.get("own") else "your own Tapir"
+    if not info.get("test"):
+        return f"AC{info['ac']}: {own}"
+    build = f"the test build {info['test']}" + (f" of #{number}" if number else "")
+    if busy:
+        return f"AC{info['ac']}: {build} while the test runs; {own} comes back after it"
+    return f"AC{info['ac']}: {build} is still in place; 'Put my add-on back' brings back {own}"
+
+
 class RunnerWindow:
     def __init__(self, root: tk.Tk, cfg: dict):
         self.root, self.cfg = root, cfg
@@ -59,6 +71,12 @@ class RunnerWindow:
         self.status = ttk.Label(top, text=f"{versions} - starting")
         self.status.pack(side="left")
         ttk.Checkbutton(top, text="Pause automatic testing", variable=self.paused).pack(side="right")
+        # Which Tapir each Archicad loads: the tester's, or the test build while a test runs.
+        self.tapir: dict[str, dict] = {}
+        installed = ttk.Frame(root, padding=(10, 0, 10, 6))
+        installed.pack(fill="x")
+        self.tapir_text = ttk.Label(installed, text="Tapir in Archicad: reading ...")
+        self.tapir_text.pack(side="left")
 
         columns = ("pr", "title", "branch", "checks", "builds", "last")
         widths = (60, 330, 150, 60, 120, 240)
@@ -110,6 +128,7 @@ class RunnerWindow:
         self.log(f"Tapir test runner {r.runner_version()}. Close Archicad to let tests run; your own Tapir is put back after every test.")
         self.refresh()
         self.check_runner_version()
+        self.read_tapir()
         root.after(200, self.pump)
 
     # --- the worker ------------------------------------------------------------------------------
@@ -157,13 +176,21 @@ class RunnerWindow:
             elif kind == "clear":
                 self.table.delete(*self.table.get_children())
             elif kind == "progress":
-                self.show_progress(value)
+                value = dict(value)
+                tapir = value.pop("tapir", None)
+                if tapir:
+                    self.show_tapir(tapir)
+                if value:
+                    self.show_progress(value)
+            elif kind == "tapir":
+                self.show_tapir(value)
             elif kind == "done":
                 self.busy = False
                 self.control = None
                 self.show_progress(None)
                 self.set_buttons("normal")
                 self.next_pass = time.monotonic() + self.cfg.get("pollMinutes", 15) * 60
+                self.read_tapir()  # what each Archicad loads now, also after a test that stopped early
         if self.busy and self.progress:
             self.progress_text.configure(text=self.progress_line())
         if not self.busy:
@@ -243,6 +270,27 @@ class RunnerWindow:
             what = self.PHASES.get(p.get("phase", ""), "working")
         took = int(time.monotonic() - self.progress_since) if self.progress_since else 0
         return f"{took // 60}:{took % 60:02d}  {head}{what}"  # the time first: a long check name is cut, not it
+
+    # --- which Tapir is in place -----------------------------------------------------------------
+
+    def read_tapir(self) -> None:
+        """Reads, off the window's thread, which Tapir each Archicad loads now."""
+        def job():
+            for ac in self.cfg["archicads"]:
+                try:
+                    self.events.put(("tapir", r.Installation(ac).in_place()))
+                except Exception:  # noqa: BLE001 - the line is information; a test still says what it finds
+                    self.events.put(("tapir", {"ac": str(ac["version"]), "own": None, "test": None}))
+        threading.Thread(target=job, daemon=True).start()
+
+    def show_tapir(self, info: dict) -> None:
+        before = self.tapir.get(info["ac"])
+        number = self.progress.get("number") if self.busy else None
+        self.tapir[info["ac"]] = info
+        self.tapir_text.configure(text="Tapir in Archicad: " + "   |   ".join(
+            tapir_line(i, self.busy, number) for _, i in sorted(self.tapir.items())))
+        if before is not None and bool(before.get("test")) != bool(info.get("test")):
+            self.log(tapir_line(info, self.busy, number) if info.get("test") else f"{tapir_line(info, False)} is back")
 
     # --- actions ---------------------------------------------------------------------------------
 

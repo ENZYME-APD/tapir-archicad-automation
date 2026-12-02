@@ -148,6 +148,24 @@ class FindArchicadsTest(unittest.TestCase):
             self.assertEqual(rm.addon_list(found[0]).addons_folder, folder / "Add-Ons")
 
 
+class VersionTest(unittest.TestCase):
+    """The version a bundle carries, on any system."""
+
+    def bundle(self, version: str) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        bundle = Path(tmp.name) / "TapirAddOn_AC29_Mac.bundle"
+        (bundle / "Contents").mkdir(parents=True)
+        (bundle / "Contents" / "Info.plist").write_bytes(plistlib.dumps({"CFBundleShortVersionString": version}))
+        return bundle
+
+    def test_reads_the_tapir_version(self):
+        self.assertEqual(rm.addon_version(self.bundle("2.0.3")), "2.0.3")
+
+    def test_an_archicad_build_number_is_no_tapir_version(self):
+        self.assertIsNone(rm.addon_version(self.bundle("29.0.0.3000")))
+
+
 @unittest.skipUnless(sys.platform == "darwin", "ditto and xattr are macOS tools")
 class BundleTest(unittest.TestCase):
     def setUp(self):
