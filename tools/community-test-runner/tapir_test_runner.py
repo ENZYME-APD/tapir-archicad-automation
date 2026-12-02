@@ -888,10 +888,12 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
 # --- GitHub ----------------------------------------------------------------------------------
 
 # --- is this runner up to date? ------------------------------------------------------------------
-# Testers download the runner once (the website's TapirTestRunner.zip, or a ZIP of the repository);
-# it never updates itself. At start it compares its own Python files with main's (by the id git gives
-# a file's content, which GitHub's contents listing shows) and, when they differ, says so. It
-# downloads and runs nothing.
+# Testers download the runner once (the website's TapirTestRunner.zip, or a ZIP of the repository).
+# At start it compares its own Python files with main's (by the id git gives a file's content, which
+# GitHub's contents listing shows) and, when they differ, the window shows 'Update the runner'. Only
+# when the tester clicks it does the runner download main's changed files, checking each against that
+# id before it writes any (update_runner); it never updates itself on its own, and a git checkout is
+# left to git.
 
 RUNNER_DIR = Path(__file__).resolve().parent
 RUNNER_FOLDER = "tools/community-test-runner"
@@ -1002,6 +1004,13 @@ def request_build(cfg: dict, number: int) -> str:
     if state["state"] == "waiting":
         return f"the build of #{number} waits for a maintainer to approve it (a first-time contributor's pull request)"
     fork = fork_owner(cfg, pull)
+    if state["state"] == "none" and state["run"] is not None:
+        # A finished, successful run without an add-on for this system: either its add-on has expired
+        # (build again) or the change needed none (the build gate skipped it; a new run would skip too).
+        artifacts = gh._request(f"actions/runs/{state['run']}/artifacts")["artifacts"]
+        if not any(a["name"].startswith("Tapir Add-On AC") for a in artifacts):  # expired ones count: it did build
+            return (f"#{number} needs no add-on build: its build check built none, as its change does not touch "
+                    "the add-on, so a new build would build none either")
     if state["state"] == "none" and fork:
         return f"#{number} comes from {fork}'s fork: a push to it or a maintainer starts its build"
     try:
