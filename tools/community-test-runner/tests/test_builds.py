@@ -50,19 +50,22 @@ class BuildStateTest(unittest.TestCase):
 
 
 class AskForABuildTest(unittest.TestCase):
-    def ask(self, state: str, fork: str | None = None, error: Exception | None = None):
+    def ask(self, state: str, fork: str | None = None, error: Exception | None = None,
+            run: int | None = 5, artifacts: list[dict] | None = None):
         pull = {"number": 12, "head": {"sha": "abc", "ref": "fix/thing",
                                        "repo": {"full_name": f"{fork}/tapir" if fork else CFG["repo"]}}}
         posted = []
 
         def request(_self, url, data=None, raw=False):
+            if data is None and url.endswith("/artifacts"):
+                return {"artifacts": artifacts or []}
             if error:
                 raise error
             posted.append((url, data))
             return {}
         with mock.patch.object(r, "get_token", return_value="t"), \
                 mock.patch.object(r.GitHub, "pull", return_value=pull), \
-                mock.patch.object(r.GitHub, "build_state", return_value={"state": state, "versions": ["30"] if state == "built" else [], "run": 5}), \
+                mock.patch.object(r.GitHub, "build_state", return_value={"state": state, "versions": ["30"] if state == "built" else [], "run": run}), \
                 mock.patch.object(r.GitHub, "_request", request):
             return r.request_build(CFG, 12), posted
 
@@ -72,12 +75,24 @@ class AskForABuildTest(unittest.TestCase):
         self.assertIn("running again", text)
 
     def test_no_build_on_an_own_branch_starts_one(self):
-        text, posted = self.ask("none")
+        text, posted = self.ask("none", run=None)
         self.assertEqual(posted, [(f"actions/workflows/{r.BUILD_WORKFLOW}/dispatches", {"ref": "fix/thing"})])
         self.assertIn("has started", text)
 
+    def test_an_expired_build_is_built_again(self):
+        expired = [{"name": "Tapir Add-On AC30 Win", "expired": True}]
+        text, posted = self.ask("none", artifacts=expired)
+        self.assertEqual(posted, [(f"actions/workflows/{r.BUILD_WORKFLOW}/dispatches", {"ref": "fix/thing"})])
+        self.assertIn("has started", text)
+
+    def test_a_change_that_needs_no_add_on_build_starts_nothing(self):
+        # The review of #3275: the build gate skipped the add-on, so a new run would skip it again.
+        text, posted = self.ask("none", artifacts=[{"name": "schema-report", "expired": False}])
+        self.assertEqual(posted, [])
+        self.assertIn("needs no add-on build", text)
+
     def test_a_fork_says_who_can_start_it_and_asks_nothing(self):
-        text, posted = self.ask("none", fork="someone")
+        text, posted = self.ask("none", fork="someone", run=None)
         self.assertEqual(posted, [])
         self.assertIn("someone's fork", text)
 
