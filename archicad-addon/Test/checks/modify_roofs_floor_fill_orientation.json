@@ -1,5 +1,5 @@
 {
-  "title": "ModifyRoofs applies a cover fill origin together with the rest of the call (#3233)",
+  "title": "ModifyRoofs applies the rest of the call and reports the cover fill origin Archicad drops (#3233)",
   "minTapir": "2.0.3",
   "requiresEmpty": [ "Roof" ],
   "steps": [
@@ -68,20 +68,19 @@
       },
       "expect": [
         { "path": "executionResults", "len": 1 },
-        { "path": "executionResults[0].success", "eq": true, "name": "the origin is applied" }
+        { "path": "executionResults[0].success", "eq": false, "name": "no success while the origin is dropped" },
+        { "path": "executionResults[0].error.message", "contains": "floorFill.orientation origin", "name": "the dropped origin is named" }
       ]
     },
     {
-      "id": "the whole call was applied",
+      "id": "the rest of the call was applied",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r1}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.floorFill.use", "eq": true, "name": "cover fill on" },
         { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": 13, "name": "cover fill pen applied" },
-        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "Rotated", "name": "orientation type kept" },
-        { "path": "detailsOfElements[0].details.floorFill.orientation.origin.x", "approx": 1303.0, "tol": 0.001, "name": "origin x applied" },
-        { "path": "detailsOfElements[0].details.floorFill.orientation.origin.y", "approx": 1302.0, "tol": 0.001, "name": "origin y applied" }
+        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "Rotated", "name": "orientation type kept" }
       ]
     }
   ]

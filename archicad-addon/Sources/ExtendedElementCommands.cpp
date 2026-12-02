@@ -5069,7 +5069,7 @@ const char* ShellBaseFloorPlanAndSectionSchemaProperties = R"(
                         "contourLineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the element's uncut contour." },
                         "aboveViewLinePen": { "type": "integer", "description": "Pen used when \"Overhead All\" is selected from the \"Floor Plan Display\" popup." },
                         "aboveViewLineTypeId": { "$ref": "#/AttributeId", "description": "Line type used when \"Overhead All\" is selected from the \"Floor Plan Display\" popup." },
-                        "floorFill": { "$ref": "#/ShellBaseFloorFill", "description": "The cover fill of the element in the floor plan. Only the given fields change. A given orientation origin unsnaps the fill from the project origin (a Global fill becomes Rotated unless a type is given). The element is read back: a field of the orientation Archicad did not apply makes the item's result fail and is named in it (#3233); the other details given are applied." })";
+                        "floorFill": { "$ref": "#/ShellBaseFloorFill", "description": "The cover fill of the element in the floor plan. Only the given fields change. A given orientation origin unsnaps the fill from the project origin (a Global fill becomes Rotated unless a type is given). The element is read back: a field of the orientation Archicad did not apply makes the item's result fail and is named in it; Archicad does not keep a given origin of a Roof's cover fill (#3233). The other details given are applied." })";
 
 // Merges the given fields into a story visibility, so omitted fields keep their values.
 void MergeStoryVisibility (const GS::ObjectState& os, API_StoryVisibility& visibility)
@@ -5195,7 +5195,9 @@ static GS::Optional<GS::UniString> GetUnappliedShellBaseFillOrientation (const A
     if (list.IsEmpty ()) {
         return {};
     }
-    return "Archicad did not apply floorFill.orientation " + list + " to the " + elementName + ". The other details given were applied.";
+    // Archicad 30 resets a Roof's cover fill origin through ACAPI_Element_Change also with the
+    // GlobalOrigo flag cleared and the type Rotated (#3233), and the API has no other way to set it.
+    return "Archicad did not apply floorFill.orientation " + list + " to the " + elementName + ": Archicad does not keep them when the API changes a Roof or Shell, and the API has no other way to set them (see https://archicad-api.com/limits/). The other details given were applied.";
 }
 
 // The floor plan settings of a changed Roof or Shell that Archicad did not apply: the story
