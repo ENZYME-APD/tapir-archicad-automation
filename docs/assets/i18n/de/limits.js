@@ -125,8 +125,8 @@
         'Stellen Sie sie in Archicad in den View Settings des Ausschnitts ein. Die Grundriss-Schnittebene des Projekts lässt sich mit <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a> einstellen.',
     'Tell a clone folder of the View Map from a normal folder':
         'Einen Klonordner der View Map von einem normalen Ordner unterscheiden',
-    'Give the clone folders a name or ID of their own and find them by it in <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>.':
-        'Geben Sie den Klonordnern einen eigenen Namen oder eine eigene ID und finden Sie sie daran in <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>.',
+    'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
+        'Lesen Sie die View Map mit <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: Ein Klonordner ist ein Element vom Typ <code>UndefinedItem</code> mit einer <code>sourceNavigatorItemId</code>, dem Ordner der Project Map, den er klont. Normale Ordner sind <code>FolderItem</code>. Archicad hat dafür kein Kennzeichen; diese Regel beruht auf dem, was Archicad meldet, nicht auf der API.',
 
     // Project and files
     'Project and files': 'Projekt und Dateien',
