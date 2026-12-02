@@ -128,6 +128,10 @@
         'Cambiare le impostazioni di un sottoinsieme esistente del Layout Book (prefisso, stile di numerazione, inizia da, ...)',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
         'Leggete il sottoinsieme con <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create un sottoinsieme con le nuove impostazioni con <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> e spostateci i layout con <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. Il vecchio sottoinsieme, ormai vuoto, si elimina in Archicad.',
+    'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
+        'Creare una cartella nella Project Map o spostarvi una sezione, un prospetto, un foglio di lavoro o un dettaglio (Archicad 30)',
+    'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':
+        'Create le cartelle e spostate i punti di vista nel Navigatore di Archicad. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> le legge (tipo <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> le rinomina e <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> le clona nella View Map.',
 
     // Project and files
     'Project and files': 'Progetto e file',

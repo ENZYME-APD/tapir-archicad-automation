@@ -126,6 +126,10 @@
         'Cambiar los ajustes de un subconjunto existente del Layout Book (prefijo, estilo de numeración, empezar en, ...)',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
         'Lea el subconjunto con <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, cree un subconjunto con los nuevos ajustes con <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> y mueva a él los layouts con <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. El subconjunto antiguo, ya vacío, se borra en Archicad.',
+    'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
+        'Crear una carpeta en el Project Map o mover a ella una sección, un alzado, una hoja de trabajo o un detalle (Archicad 30)',
+    'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':
+        'Cree las carpetas y mueva los puntos de vista en el Navegador de Archicad. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> las lee (tipo <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> les cambia el nombre y <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> las clona en el View Map.',
 
     // Project and files
     'Project and files': 'Proyecto y archivos',

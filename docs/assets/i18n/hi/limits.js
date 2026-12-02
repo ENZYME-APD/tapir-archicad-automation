@@ -126,6 +126,10 @@
         'किसी मौजूदा Layout Book subset की settings बदलना (prefix, numbering style, start at, ...)',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
         '<a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a> से subset पढ़ें, <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> से नई settings वाला subset बनाएँ और <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a> से layouts उसमें ले जाएँ। पुराना, खाली subset Archicad में delete किया जाता है।',
+    'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
+        'Project Map में folder बनाना, या उसमें section, elevation, worksheet या detail ले जाना (Archicad 30)',
+    'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':
+        'Folders Archicad के Navigator में बनाएँ और viewpoints वहीं ले जाएँ। <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> उन्हें पढ़ता है (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> उनका नाम बदलता है और <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> उन्हें View Map में clone करता है।',
 
     // Project and files
     'Project and files': 'Project और files',

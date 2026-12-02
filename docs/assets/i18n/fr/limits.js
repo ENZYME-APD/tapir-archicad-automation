@@ -126,6 +126,10 @@
         'Modifier les paramètres d’un sous-ensemble existant du Layout Book (préfixe, style de numérotation, début, ...)',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
         'Lisez le sous-ensemble avec <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, créez un sous-ensemble avec les nouveaux paramètres avec <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> et déplacez-y les layouts avec <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. L’ancien sous-ensemble, désormais vide, se supprime dans Archicad.',
+    'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
+        'Créer un dossier dans la Project Map, ou y ranger une coupe, une façade, une feuille de travail ou un détail (Archicad 30)',
+    'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':
+        'Créez les dossiers et rangez-y les vues dans le Navigateur d’Archicad. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> les lit (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> les renomme et <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> les clone dans la View Map.',
 
     // Project and files
     'Project and files': 'Projet et fichiers',
