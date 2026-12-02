@@ -936,6 +936,87 @@ def runner_update_notice(cfg: dict, folder: Path = RUNNER_DIR) -> str | None:
             f"Download it again and extract it over this folder: {UPDATE_PAGE}")
 
 
+def update_runner(cfg: dict, folder: Path = RUNNER_DIR) -> list[str]:
+    """Replaces this folder's files that main has with other content by main's, when the tester asks
+    (the window's Update button). Every file is checked against the id GitHub lists for it before
+    anything is written, so a broken download changes nothing; a git checkout is left to git.
+    Returns the names written."""
+    if (folder.parents[1] / ".git").exists():
+        raise RuntimeError("this runner is a git checkout: update it with 'git pull'")
+    gh = GitHub(cfg.get("repo", DEFAULTS["repo"]), get_token(cfg) or "")
+    listing = gh._request(f"contents/{RUNNER_FOLDER}?ref=main")
+    fetched: dict[str, bytes] = {}
+    for entry in listing:
+        name, local = entry.get("name", ""), folder / entry.get("name", "")
+        if entry.get("type") != "file" or (local.is_file() and git_blob_sha(local.read_bytes()) == entry.get("sha")):
+            continue
+        data = gh._request(entry["download_url"], raw=True)
+        if git_blob_sha(data) != entry.get("sha"):
+            raise RuntimeError(f"{name} did not arrive intact; nothing was changed, try again later")
+        fetched[name] = data
+    if not fetched:
+        return []
+    last = gh._request(f"commits?path={RUNNER_FOLDER}&sha=main&per_page=1")
+    for name, data in fetched.items():
+        part = folder / (name + ".download")
+        part.write_bytes(data)
+        os.replace(part, folder / name)
+    if last:  # the runner names its version under every result it posts
+        (folder / VERSION_FILE.name).write_text(f"{last[0]['commit']['committer']['date'][:10]} ({last[0]['sha'][:7]})\n",
+                                                encoding="utf-8")
+    return sorted(fetched)
+
+
+# --- the build of a pull request -----------------------------------------------------------------
+
+BUILD_CHECK = "Archicad Add-On Build Check"  # the workflow's name, as its runs carry it
+BUILD_WORKFLOW = "archicad_addon_build_check.yml"
+
+
+def build_state_of(latest: dict | None, versions: list[str]) -> str:
+    """What the window says about a commit's add-on build, from its newest build check run and the
+    Archicad versions a successful run built: built, building, waiting (a maintainer has to approve a
+    first-time contributor's run), failed, or none (no run, or one that built no add-on)."""
+    if versions:
+        return "built"
+    if latest is None:
+        return "none"
+    if latest.get("conclusion") == "action_required" or latest.get("status") in ("action_required", "waiting"):
+        return "waiting"
+    if latest.get("status") != "completed":
+        return "building"
+    return "none" if latest.get("conclusion") in ("success", "skipped") else "failed"
+
+
+def request_build(cfg: dict, number: int) -> str:
+    """Asks GitHub to build this pull request's commit (the window's 'Ask for a build'): runs a failed
+    build again, or starts one on a branch of this repository. One sentence on what happened; GitHub
+    lets a token do this only with the repository's Actions write permission, which testers usually lack."""
+    gh = GitHub(cfg["repo"], get_token(cfg) or "")
+    pull = gh.pull(number)
+    state = gh.build_state(pull["head"]["sha"])
+    if state["state"] == "built":
+        return f"#{number} is already built (AC{','.join(state['versions'])})"
+    if state["state"] == "building":
+        return f"#{number} is being built; the Builds column shows it when it is done"
+    if state["state"] == "waiting":
+        return f"the build of #{number} waits for a maintainer to approve it (a first-time contributor's pull request)"
+    fork = fork_owner(cfg, pull)
+    if state["state"] == "none" and fork:
+        return f"#{number} comes from {fork}'s fork: a push to it or a maintainer starts its build"
+    try:
+        if state["state"] == "failed":
+            gh._request(f"actions/runs/{state['run']}/rerun-failed-jobs", {})
+            return f"the failed build of #{number} is running again"
+        gh._request(f"actions/workflows/{BUILD_WORKFLOW}/dispatches", {"ref": pull["head"]["ref"]})
+        return f"a build of #{number} ({pull['head']['ref']}) has started"
+    except urllib.error.HTTPError as exc:
+        if exc.code in (403, 404, 422):
+            return (f"GitHub did not start a build of #{number} ({exc.code}): your token needs this repository's "
+                    "Actions write permission, which testers usually do not have; ask on the pull request")
+        raise
+
+
 class GitHub:
     def __init__(self, repo: str, token: str):
         self.repo, self.token = repo, token
@@ -965,7 +1046,9 @@ class GitHub:
             # artifact downloads redirect to blob storage, which rejects the GitHub token
             with urllib.request.urlopen(exc.headers["Location"], timeout=300) as response:
                 payload = response.read()
-        return payload if raw else json.loads(payload.decode("utf-8"))
+        if raw:
+            return payload
+        return json.loads(payload.decode("utf-8")) if payload else {}  # 204: a started build answers nothing
 
     def open_pulls(self) -> list[dict]:
         return self._request("pulls?state=open&per_page=100")
@@ -989,16 +1072,30 @@ class GitHub:
 
     def build_run(self, sha: str) -> dict | None:
         runs = self._request(f"actions/runs?head_sha={sha}&status=success&per_page=50")["workflow_runs"]
-        return next((r for r in runs if r.get("name") == "Archicad Add-On Build Check"
+        return next((r for r in runs if r.get("name") == BUILD_CHECK
                      and r["repository"]["full_name"] == self.repo), None)
 
     def built_versions(self, sha: str) -> list[str]:
         """The Archicad versions the build check built for this commit, for this computer's system."""
         run = self.build_run(sha)
-        if run is None:
-            return []
-        names = [a["name"] for a in self._request(f"actions/runs/{run['id']}/artifacts")["artifacts"] if not a["expired"]]
+        return self.artifact_versions(run["id"]) if run else []
+
+    def artifact_versions(self, run_id: int) -> list[str]:
+        names = [a["name"] for a in self._request(f"actions/runs/{run_id}/artifacts")["artifacts"] if not a["expired"]]
         return sorted({m.group(1) for n in names if (m := re.fullmatch(rf"Tapir Add-On AC(\d+) {host.PLATFORM}", n))}, key=int)
+
+    def build_runs(self, sha: str) -> list[dict]:
+        """The build check's runs for this commit in every state, newest first."""
+        runs = self._request(f"actions/workflows/{BUILD_WORKFLOW}/runs?head_sha={sha}&per_page=20")["workflow_runs"]
+        return [r for r in runs if r.get("name") == BUILD_CHECK and r["repository"]["full_name"] == self.repo]
+
+    def build_state(self, sha: str) -> dict:
+        """{"state": see build_state_of, "versions": the Archicad versions built, "run": the newest run's id}."""
+        runs = self.build_runs(sha)
+        built = next((r for r in runs if r.get("conclusion") == "success"), None)
+        versions = self.artifact_versions(built["id"]) if built else []
+        return {"state": build_state_of(runs[0] if runs else None, versions), "versions": versions,
+                "run": runs[0]["id"] if runs else None}
 
     def build_artifact(self, sha: str, ac_version: str, dest: Path) -> Path | None:
         """The add-on that the repository's own build check made for exactly this commit."""
@@ -1164,12 +1261,16 @@ def pull_rows(cfg: dict, every_open: bool = True,
         return {"number": pull["number"], "title": pull["title"], "sha": pull["head"]["sha"][:7],
                 "branch": "own" if not owner else owner + (" (trusted)" if trusted else " fork"),
                 "testable": bool(trusted), "labels": ",".join(lb["name"] for lb in pull.get("labels", [])) or "-",
-                "checks": None, "builds": None, "last": None}
+                "checks": None, "builds": None, "build": None, "last": None}
 
     def detail(pull: dict) -> dict:
         row = basic(pull)
+        try:
+            build = gh.build_state(pull["head"]["sha"])
+        except OSError:  # one slow or refused answer about one build does not empty the whole list
+            build = {"state": "unknown", "versions": []}
         row.update(checks=len(gh.check_paths(pull["number"], cfg.get("checkFolder", DEFAULTS["checkFolder"]))),
-                   builds=gh.built_versions(pull["head"]["sha"]),
+                   builds=build["versions"], build=build["state"],
                    last=[c["body"].splitlines()[0].removeprefix(RESULT_MARKER).strip()
                          for c in gh.reports(pull["number"])][-2:])
         return row
@@ -1188,9 +1289,20 @@ def pull_rows(cfg: dict, every_open: bool = True,
     return [rows[p["number"]] for p in pulls]
 
 
+BUILD_WORDS = {"building": "building ...", "waiting": "waits for approval", "failed": "build failed", "none": "none yet",
+               "unknown": "could not ask GitHub"}
+
+
+def builds_text(row: dict) -> str:
+    """The Builds column: the Archicad versions built, or what the build is doing."""
+    if row.get("builds"):
+        return "AC" + ",".join(row["builds"])
+    return BUILD_WORDS.get(row.get("build") or "none", "none yet")
+
+
 def list_pulls(cfg: dict, every_open: bool = True) -> list[str]:
     return [f"#{p['number']} {p['branch']} | {p['sha']} | labels {p['labels']} | checks {p['checks']}"
-            f" | builds {'AC' + ','.join(p['builds']) if p['builds'] else 'none'}"
+            f" | builds {builds_text(p)}"
             f" | last {'; '.join(p['last']) if p['last'] else '-'} | {p['title'][:60]}"
             for p in pull_rows(cfg, every_open)]
 
