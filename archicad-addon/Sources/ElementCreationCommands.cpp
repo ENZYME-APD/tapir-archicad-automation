@@ -5634,7 +5634,7 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetInputParametersSchema () con
                         },
                         "begCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). Only the leader line's begin moves; the label's text or symbol stays where it is."
+                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). Only the leader line's begin moves; the label's text or symbol stays where it is. A label without a leader line sits at this point, so there the whole label moves to it."
                         },
                         "midCoordinate": {
                             "$ref": "#/Coordinate2D",
@@ -5665,6 +5665,63 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetRawResponseSchema () const
         "additionalProperties": false,
         "required": ["executionResults"]
     })";
+}
+
+static void ShiftLabel (API_LabelType& label, double dx, double dy, API_Element* mask)
+{
+    label.begC.x += dx;
+    label.begC.y += dy;
+    label.midC.x += dx;
+    label.midC.y += dy;
+    label.endC.x += dx;
+    label.endC.y += dy;
+    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, begC);
+    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, midC);
+    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, endC);
+    if (label.labelClass == APILblClass_Text) {
+        label.u.text.loc.x += dx;
+        label.u.text.loc.y += dy;
+        ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.text.loc);
+    } else {
+        label.u.symbol.pos.x += dx;
+        label.u.symbol.pos.y += dy;
+        ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.pos);
+    }
+}
+
+// A label without a leader line sits at its begin point, but Archicad places it from its text or
+// symbol position and lays the hidden leader line out again from there: moving all three
+// coordinates of such a label by one offset left it off by its own end - begin vector (#3234).
+// The label is read back and, when its begin point is not the one asked for, the whole label is
+// moved by the difference, which Archicad keeps; a begin point it still does not take is an error.
+static GS::Optional<GS::UniString> PlaceLabelWithoutLeaderLineAtBegC (const API_Guid& labelGuid, const API_Coord& wantedBegC)
+{
+    const double tolerance = 1e-6;
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        API_Element placed = {};
+        placed.header.guid = labelGuid;
+        if (ACAPI_Element_Get (&placed) != NoError) {
+            return GS::UniString ("The label could not be read back after the change.");
+        }
+        if (placed.label.hasLeaderLine) {
+            return GS::NoValue;
+        }
+        const double dx = wantedBegC.x - placed.label.begC.x;
+        const double dy = wantedBegC.y - placed.label.begC.y;
+        if (std::fabs (dx) <= tolerance && std::fabs (dy) <= tolerance) {
+            return GS::NoValue;
+        }
+        if (attempt == 1) {
+            break;
+        }
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        ShiftLabel (placed.label, dx, dy, &mask);
+        if (ACAPI_Element_Change (&placed, &mask, nullptr, 0, true) != NoError) {
+            break;
+        }
+    }
+    return GS::UniString ("Archicad did not place the label (without a leader line) at the given begCoordinate.");
 }
 
 GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -5841,6 +5898,13 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
             }
             if (err == NoError) {
                 changeReporter.MarkChanged (element.header.guid);
+            }
+            if (err == NoError && begCOS != nullptr) {
+                const GS::Optional<GS::UniString> placeErr = PlaceLabelWithoutLeaderLineAtBegC (element.header.guid, Get2DCoordinateFromObjectState (*begCOS));
+                if (placeErr.HasValue ()) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *placeErr));
+                    continue;
+                }
             }
             executionResults (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, "Failed to modify the Label."));
         }
