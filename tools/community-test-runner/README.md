@@ -238,6 +238,9 @@ The runner installs native code from a pull request. Hence:
 - the token is kept in Windows Credential Manager for your Windows user (on macOS in your login
   keychain); `TAPIR_RUNNER_TOKEN` still overrides it;
 - use a separate user account for the runner if you can.
+- it names its version (the date and commit of its last change, e.g. `2026-12-02 (98019b9)`) in
+  the window's title, with `--version` and under every result it posts. The website's zip carries it
+  in `VERSION`; a git checkout reads it from git.
 - it never updates itself. At start (the window, `prs`, `test`, `once`, `poll`) it compares its own
   Python files with `main`'s, through GitHub's listing of this folder, and says when a newer runner is
   there; downloading it is left to the tester (the website's guide, step 2, links to

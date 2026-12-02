@@ -51,7 +51,7 @@ class RunnerWindow:
         self.next_pass = time.monotonic() + 5
         versions = ", ".join("AC" + str(a["version"]) for a in cfg["archicads"]) or "no Archicad configured"
 
-        root.title("Tapir test runner")
+        root.title(f"Tapir test runner {r.runner_version()}")
         root.geometry("980x560")
         root.minsize(720, 420)
         top = ttk.Frame(root, padding=(10, 8))
@@ -107,7 +107,7 @@ class RunnerWindow:
 
         self.log_box = tk.Text(root, height=9, wrap="word", state="disabled", padx=6, pady=4)
         self.log_box.pack(fill="both", padx=10, pady=(0, 10))
-        self.log("Close Archicad to let tests run; your own Tapir is put back after every test.")
+        self.log(f"Tapir test runner {r.runner_version()}. Close Archicad to let tests run; your own Tapir is put back after every test.")
         self.refresh()
         self.check_runner_version()
         root.after(200, self.pump)
