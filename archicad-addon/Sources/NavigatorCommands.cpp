@@ -3737,17 +3737,17 @@ GS::Optional<GS::UniString> CloneProjectMapItemToViewMapCommand::GetInputParamet
         "properties": {
             "viewsData": {
                 "type": "array",
-                "description": "Array of views to clone from the Project Map to the View Map.",
+                "description": "Array of Project Map items to clone to the View Map: viewpoints, which give views, or folders, which give clone folders.",
                 "items": {
                     "type": "object",
                     "properties": {
                         "navigatorItemId": {
                             "$ref": "#/NavigatorItemId",
-                            "description": "Navigator item ID of the Project Map viewpoint to clone."
+                            "description": "Navigator item ID of the Project Map item to clone. A viewpoint (a story, section, 3D view, ...) gives a view. A folder (the stories group, the sections group, ...) gives a clone folder, whose views Archicad keeps in step with the Project Map folder (a new story gets its view)."
                         },
                         "parentNavigatorItemId": {
                             "$ref": "#/NavigatorItemId",
-                            "description": "Navigator item ID of the View Map folder to place the clone in. Required - Archicad's CloneProjectMapItemToViewMap API leaves a clone created directly at the View Map root in a broken state (it cannot be deleted or moved afterwards, by API or by hand), so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target."
+                            "description": "Navigator item ID of the View Map folder to place the clone in. Required - Archicad's CloneProjectMapItemToViewMap API leaves a clone created directly at the View Map root in a broken state (it cannot be deleted or moved afterwards, by API or by hand), so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target. MoveNavigatorItem refuses to move a clone to the root later for the same reason."
                         }
                     },
                     "additionalProperties": false,
@@ -4216,7 +4216,7 @@ GS::Optional<GS::UniString> MoveNavigatorItemCommand::GetInputParametersSchema (
             "navigatorItemIdToMove": { "$ref": "#/NavigatorItemId" },
             "parentNavigatorItemId": {
                 "$ref": "#/NavigatorItemId",
-                "description": "The new parent of the item. It can be the item's current parent, to change the order of the items in it."
+                "description": "The new parent of the item. It can be the item's current parent, to change the order of the items in it. The View Map root (navigatorItemTree.navigatorItemId of GetNavigatorItemTree, the hidden item above the project folder at the top of the View Map) is refused for an item that is in a folder, because Archicad leaves an item moved from a folder onto it (a view, a clone folder or a folder) impossible to move or delete afterwards. Move items into the project folder or another folder instead."
             },
             "previousNavigatorItemId": {
                 "$ref": "#/NavigatorItemId",
@@ -4266,6 +4266,18 @@ GS::ObjectState MoveNavigatorItemCommand::Execute (const GS::ObjectState& parame
     API_NavigatorMapID  mapId = API_PublicViewMap;
     GS::Array<API_Guid> childGuidsBefore;
     const bool alreadyInParent = GetChildrenContaining (parentApiGuid, sourceApiGuid, mapId, childGuidsBefore);
+
+    // The View Map root (the rootGuid of the View Map set, the hidden item above the
+    // project folder the Navigator shows at the top) holds only that project folder.
+    // Archicad moves an item from a folder onto it and answers NoError, but the item is
+    // then stuck there: ACAPI_Navigator_SetNavigatorItemPosition fails for it and
+    // ACAPI_Navigator_DeleteNavigatorView refuses it, by API and by hand. Checked on
+    // Archicad 27 and 30 with a clone folder of the stories group and a folder, and on
+    // Archicad 27 with a view too. It is the state of #658, reached by a move instead of a
+    // creation. An item already on the root can still be reordered there.
+    if (!alreadyInParent && IsViewMapRootGuid (parentApiGuid)) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "parentNavigatorItemId is the View Map root, the hidden item above the project folder. Archicad leaves an item moved from a folder onto it impossible to move or delete afterwards, so it is not moved. Move it into the project folder or another View Map folder instead.");
+    }
 
     // Checked before anything is moved, so that a wrong previousNavigatorItemId does not
     // leave the item in another folder
