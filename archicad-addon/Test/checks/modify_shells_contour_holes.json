@@ -95,10 +95,11 @@
         { "path": "detailsOfElements[0].details.contour.coordinates[2].x", "approx": 2.0 },
         { "path": "detailsOfElements[0].details.contour.coordinates[2].y", "approx": 7.0 },
         { "path": "detailsOfElements[0].details.holes", "len": 2, "name": "still two holes" },
-        { "path": "detailsOfElements[0].details.holes[0].depth", "approx": 10.0, "name": "first hole kept" },
-        { "path": "detailsOfElements[0].details.holes[0].coordinates[0].y", "approx": 2.0 },
-        { "path": "detailsOfElements[0].details.holes[1].depth", "approx": 5.0, "name": "second hole's new depth" },
-        { "path": "detailsOfElements[0].details.holes[1].plane.origin.z", "approx": 1.0, "name": "second hole's new plane" }
+        { "path": "detailsOfElements[0].details.holes[*].coordinates[0].y", "contains": 2.0, "name": "first hole kept (Archicad may reorder the holes)" },
+        { "path": "detailsOfElements[0].details.holes[*].coordinates[0].y", "contains": 5.0, "name": "second hole kept" },
+        { "path": "detailsOfElements[0].details.holes[*].depth", "contains": 10.0, "name": "first hole's depth kept" },
+        { "path": "detailsOfElements[0].details.holes[*].depth", "contains": 5.0, "name": "second hole's new depth" },
+        { "path": "detailsOfElements[0].details.holes[*].plane.origin.z", "contains": 1.0, "name": "second hole's new plane" }
       ]
     },
     {
@@ -127,7 +128,7 @@
       "expect": [
         { "path": "detailsOfElements[0].details.contour.coordinates[2].x", "approx": 2.5 },
         { "path": "detailsOfElements[0].details.holes", "len": 2 },
-        { "path": "detailsOfElements[0].details.holes[1].depth", "approx": 5.0 }
+        { "path": "detailsOfElements[0].details.holes[*].depth", "contains": 5.0, "name": "second hole's depth kept" }
       ]
     },
     {

@@ -10992,12 +10992,12 @@ GS::Optional<GS::UniString> ApplyShellCutPolygonChanges (
     const USize newCount = holeCount + (hasContour ? 1 : 0);
 
     API_ShellContourData* oldContours = memo.shellContours;
-    API_ShellContourData* newContours = nullptr;
-    if (newCount > 0) {
-        newContours = reinterpret_cast<API_ShellContourData*> (BMAllocatePtr (newCount * sizeof (API_ShellContourData), ALLOCATE_CLEAR, 0));
-        if (newContours == nullptr) {
-            return GS::UniString ("Out of memory.");
-        }
+    // Always a non-null array, one cleared record when nothing is left: with a null shellContours
+    // Archicad kept the shell's contour although hasContour was false (#2431). The number of records
+    // it reads is numHoles + (hasContour ? 1 : 0), so the spare record is not read.
+    API_ShellContourData* newContours = reinterpret_cast<API_ShellContourData*> (BMAllocatePtr ((newCount > 0 ? newCount : 1) * sizeof (API_ShellContourData), ALLOCATE_CLEAR, 0));
+    if (newContours == nullptr) {
+        return GS::UniString ("Out of memory.");
     }
 
     // The records kept are moved into the new array; the others are disposed below.
@@ -23375,6 +23375,16 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 if (err != NoError) {
                     results.Push (CreateFailedExecutionResult (err, "Failed to modify shell."));
                     continue;
+                }
+                // 'removeContour' was once answered with success while the contour stayed (#2431).
+                bool removeContour = false;
+                if (item.Get ("removeContour", removeContour) && removeContour) {
+                    API_Element changedShell = {};
+                    changedShell.header.guid = element.header.guid;
+                    if (ACAPI_Element_Get (&changedShell) == NoError && changedShell.shell.hasContour) {
+                        results.Push (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad kept the shell's contour: 'removeContour' was not applied."));
+                        continue;
+                    }
                 }
             }
             if (edgeMaterials.any) {
