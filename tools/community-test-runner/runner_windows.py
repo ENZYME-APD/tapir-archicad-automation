@@ -260,6 +260,32 @@ def kept_original(addon: Path, version: str) -> Path:
     return addon.with_name(addon.name + ".runner-original")
 
 
+def addon_version(addon: Path) -> str | None:  # twin: tapir_installer.ReadAddOnVersionWin
+    """The ProductVersion of the add-on's VERSIONINFO (CompileResources.py writes ADDON_VERSION there);
+    None for a file without one."""
+    import ctypes.wintypes
+    dll = ctypes.WinDLL("version", use_last_error=True)
+    dll.GetFileVersionInfoSizeW.argtypes = [ctypes.wintypes.LPCWSTR, ctypes.POINTER(ctypes.wintypes.DWORD)]
+    dll.GetFileVersionInfoSizeW.restype = ctypes.wintypes.DWORD
+    dll.GetFileVersionInfoW.argtypes = [ctypes.wintypes.LPCWSTR, ctypes.wintypes.DWORD, ctypes.wintypes.DWORD, ctypes.c_void_p]
+    dll.GetFileVersionInfoW.restype = ctypes.wintypes.BOOL
+    dll.VerQueryValueW.argtypes = [ctypes.c_void_p, ctypes.wintypes.LPCWSTR, ctypes.POINTER(ctypes.c_void_p),
+                                   ctypes.POINTER(ctypes.wintypes.UINT)]
+    dll.VerQueryValueW.restype = ctypes.wintypes.BOOL
+    size = dll.GetFileVersionInfoSizeW(str(addon), None)
+    if not size:
+        return None
+    buffer = ctypes.create_string_buffer(size)
+    if not dll.GetFileVersionInfoW(str(addon), 0, size, buffer):
+        return None
+    value, length = ctypes.c_void_p(), ctypes.wintypes.UINT()
+    if not dll.VerQueryValueW(buffer, "\\StringFileInfo\\040904B0\\ProductVersion", ctypes.byref(value), ctypes.byref(length)):
+        return None
+    if not value.value or not length.value:
+        return None
+    return ctypes.wstring_at(value.value, length.value).rstrip("\0") or None
+
+
 def dialogs(pids: set[int]) -> list[str]:
     """Titles of the modal dialogs these processes show: Archicad's own (DGModalDlgClass) and the
     system's (#32770). Found by window class, not title, so it works in every language."""

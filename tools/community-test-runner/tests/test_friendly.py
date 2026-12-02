@@ -229,6 +229,51 @@ class InstallationTest(unittest.TestCase):
         start_hidden.assert_called_once_with(["Archicad.exe", "t.tpl"])
         r.subprocess.Popen.assert_not_called()
 
+    def test_in_place_names_the_testers_tapir_and_a_test_build_in_its_place(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        own, build = Path(tmp.name) / "TapirAddOn_AC26_Win.apx", Path(tmp.name) / "build" / "TapirAddOn_AC26_Win.apx"
+        build.parent.mkdir()
+        own.write_bytes(b"own 2.0.0")
+        build.write_bytes(b"build 2.0.3")
+        ac = dict(self.ac, addonFile=str(own))
+        version = lambda p: Path(p).read_bytes().split()[1].decode()  # noqa: E731 - the file says its version
+        with unittest.mock.patch.object(rw, "addon_version", side_effect=version):
+            install = r.Installation(ac)
+            self.assertEqual(install.in_place(), {"ac": "26", "own": "2.0.0", "test": None})
+            install.install(build)
+            self.assertEqual(install.in_place(), {"ac": "26", "own": "2.0.0", "test": "2.0.3"})
+            install.restore()
+            self.assertEqual(install.in_place(), {"ac": "26", "own": "2.0.0", "test": None})
+
+    def test_a_test_reports_the_build_then_the_testers_tapir_back(self):
+        reports: list[dict] = []
+        fake = unittest.mock.Mock(own_version=unittest.mock.Mock(return_value="2.0.0"))
+        with unittest.mock.patch.object(r, "Installation", return_value=fake), \
+                unittest.mock.patch.object(r, "addon_version", return_value="2.0.3"), \
+                unittest.mock.patch.object(r, "archicad_running", side_effect=[True, False]), \
+                unittest.mock.patch.object(r, "archicad_label", return_value="26 INT"), \
+                unittest.mock.patch.object(r, "run_checks", return_value=([], "2.0.3")), \
+                unittest.mock.patch.object(r, "processes", return_value={}):
+            r.run_installed(self.ac, Path("build.apx"), [], r.Control(reports.append))
+        self.assertEqual([x["tapir"] for x in reports if "tapir" in x],
+                         [{"ac": "26", "own": "2.0.0", "test": "2.0.3"}, {"ac": "26", "own": "2.0.0", "test": None}])
+        self.assertLess(next(i for i, x in enumerate(reports) if x.get("phase") == "restoring"),
+                        next(i for i, x in enumerate(reports) if x.get("tapir", {}).get("test", 1) is None))
+
+    def test_the_window_says_which_tapir_is_in_place(self):
+        try:
+            import runner_gui
+        except ImportError:  # no tkinter here
+            self.skipTest("tkinter is not installed")
+        own = {"ac": "30", "own": "2.0.0", "test": None}
+        test = {"ac": "30", "own": "2.0.0", "test": "2.0.3"}
+        self.assertEqual(runner_gui.tapir_line(own, busy=False), "AC30: your Tapir 2.0.0")
+        self.assertEqual(runner_gui.tapir_line(test, busy=True, number=3230),
+                         "AC30: the test build 2.0.3 of #3230 while the test runs; your Tapir 2.0.0 comes back after it")
+        self.assertIn("'Put my add-on back' brings back your Tapir 2.0.0", runner_gui.tapir_line(test, busy=False))
+        self.assertEqual(runner_gui.tapir_line(dict(own, own=None), busy=False), "AC30: your own Tapir")
+
     def test_no_administrator_rights_is_said_plainly(self):
         with unittest.mock.patch.object(r.shutil, "copy2", side_effect=PermissionError(13, "Access is denied")), \
                 self.assertRaisesRegex(RuntimeError, "administrator"):
