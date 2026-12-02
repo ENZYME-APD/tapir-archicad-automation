@@ -27550,7 +27550,8 @@
         "type": "object",
         "properties": {
             "domain": {
-                "$ref": "#/MEPDomain"
+                "$ref": "#/MEPDomain",
+                "description": "Ventilation or Piping: Archicad has no Flexible Segment tool in the CableCarrier domain, and a segment asked for in it gets an error item."
             },
             "controlPoints": {
                 "type": "array",
