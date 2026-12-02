@@ -561,6 +561,17 @@ GS::ObjectState GrantElementsCommand::Execute (const GS::ObjectState& parameters
 // ACAPI_Teamwork_GrantElements is new in the Archicad 27 API; the AC25 and AC26 DevKits have no
 // ACAPI_TeamworkControl_GrantElements to map it to.
 #ifdef ServerMainVers_2700
+    // The DevKit documents no APIERR_NOTEAMWORKPROJECT for ACAPI_Teamwork_GrantElements, so a solo
+    // project is refused here rather than risking a success for a hand-over that cannot happen.
+    API_ProjectInfo projectInfo = {};
+    const GSErrCode projectErr = ACAPI_ProjectOperation_Project (&projectInfo);
+    if (projectErr != NoError) {
+        return CreateFailedExecutionResult (projectErr, "Failed to retrieve project information. Check the opened project!");
+    }
+    if (!projectInfo.teamwork) {
+        return CreateFailedExecutionResult (APIERR_NOTEAMWORKPROJECT, "The opened project is not a Teamwork project, so its elements cannot be granted to another user.");
+    }
+
     GS::Array<GS::ObjectState> elements;
     parameters.Get ("elements", elements);
 

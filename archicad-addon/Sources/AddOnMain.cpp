@@ -2641,7 +2641,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GrantElementsCommand> (
             teamworkCommands, "1.7.3",
-            "Hands over the reservation of elements to another Teamwork user, given by user id, without a dialog. Available from Archicad 27."
+            "Hands over the reservation of elements to another Teamwork user, given by user id, without a dialog. Fails in a project that is not a Teamwork project. Available from Archicad 27."
         );
         err |= RegisterCommand<ReserveLockableObjectSetCommand> (
             teamworkCommands, "1.7.1",
