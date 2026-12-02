@@ -505,7 +505,7 @@ static GSErrCode ApplyWindowOrDoorFavoriteToDefaults (const GS::ObjectState& dat
     favorite.classifications.New ();
     favorite.elemCategoryValues.New ();
 
-    GSErrCode err = ACAPI_Favorite_Get (&favorite);
+    GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     const auto disposeFavoriteMemos = [&]() {
         ACAPI_DisposeElemMemoHdls (&favorite.memo.Get ());
         if (favorite.memoMarker.HasValue ()) {
@@ -617,7 +617,7 @@ GSErrCode WindowOrDoorDefaultsWithFavorite::ApplyFavorite (const GS::ObjectState
     favorite.name = favoriteName;
     favorite.properties.New ();
     favorite.elemCategoryValues.New ();
-    GSErrCode err = ACAPI_Favorite_Get (&favorite);
+    GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     if (err != NoError) {
         return err;
     }
@@ -25306,7 +25306,7 @@ GSErrCode SectionDefaultsWithFavorite::ApplyFavorite (const GS::ObjectState& dat
     API_Favorite favorite;
     favorite.name = favoriteName;
     favorite.memo.New ();
-    err = ACAPI_Favorite_Get (&favorite);
+    err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     if (err == NoError) {
         API_Element mask;
         ACAPI_ELEMENT_MASK_SETFULL (mask);
@@ -28228,7 +28228,7 @@ GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API
     favorite.classifications.New ();
     favorite.elemCategoryValues.New ();
 
-    GSErrCode err = ACAPI_Favorite_Get (&favorite);
+    GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     const auto disposeFavoriteMemos = [&] () {
         ACAPI_DisposeElemMemoHdls (&favorite.memo.Get ());
     };

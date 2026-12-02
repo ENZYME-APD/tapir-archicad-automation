@@ -11497,7 +11497,7 @@ void ScanFavorites (const ReindexJob& job, bool apply, ReferenceScan& scan)
                     }
                 }
             });
-            if (ACAPI_Favorite_Get (&favorite) != NoError) {
+            if (GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite) != NoError) {
                 continue;
             }
             API_Element mask = {};
@@ -11547,7 +11547,7 @@ void ScanFavorites (const ReindexJob& job, bool apply, ReferenceScan& scan)
                         }
                     }
                 });
-                if (ACAPI_Favorite_Get (&check) == NoError) {
+                if (GetFavoriteRefusingAnalyticalSupportsAndLoads (check) == NoError) {
                     API_Element checkMask = {};
                     ACAPI_ELEMENT_MASK_CLEAR (checkMask);
                     if (RewriteElementFields (check.element, checkMask, job) || (memoMask != 0 && check.memo.HasValue () && RewriteMemo (check.element, check.memo.Get (), job))) {
@@ -12212,7 +12212,7 @@ GSErrCode GetFavoriteWithSubElements (API_Favorite& favorite)
 {
     favorite.memo.New ();
     favorite.subElements.New ();   // a curtain wall's frame and panel classes, a stair's structures and markers
-    return ACAPI_Favorite_Get (&favorite);
+    return GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
 }
 
 void DisposeFavoriteMemosOfScan (API_Favorite& favorite)
@@ -12930,7 +12930,7 @@ StructureUsage CollectStructureUsageInProject (const GS::Array<API_DatabaseInfo>
                     }
                 }
             });
-            if (ACAPI_Favorite_Get (&favorite) != NoError) {
+            if (GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite) != NoError) {
                 continue;
             }
             CollectStructureUsage (favorite.element, favorite.memo.HasValue () ? favorite.memo.GetPtr () : nullptr, usage);
@@ -13320,7 +13320,7 @@ GS::Array<SettingsReferences> CollectFavoriteReferences ()
                     }
                 }
             });
-            if (ACAPI_Favorite_Get (&favorite) != NoError) {
+            if (GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite) != NoError) {
                 continue;
             }
             const API_ElemTypeID favoriteTypeID = GetElemTypeId (favorite.element.header);

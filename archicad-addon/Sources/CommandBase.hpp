@@ -525,6 +525,18 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
     const GS::Array<GS::ObjectState>& polygonArcs,
     const GS::Array<GS::ObjectState>& holes);
 
+// ACAPI_Favorite_Get, except that it refuses an Analytical Support, Point Load, Edge (Line) Load or
+// Surface Load Favorite with APIERR_REFUSEDCMD without asking Archicad. Archicad 29 ends while it hands
+// out their settings as an API_Element, and nothing can catch it (#3289): for a support it throws
+// (AMIO::AM2AMIO_AnalyticalSupportSettings) and aborts, as in #1704 through
+// Favorite::GetOldElementDefault; for a load it dereferences a null pointer (AMElem::Load::GetDrawIndex).
+// Analytical Link Favorites read fine. APIERR_REFUSEDCMD is what Archicad itself answers for a Drawing
+// Favorite, so callers that skip a refused Favorite or fall back on the Favorite manager
+// (GetFavoriteDetails) do the same for these. Only from Archicad 29, where the Favorite manager gives a
+// Favorite's type without building its settings; before, it is ACAPI_Favorite_Get. Every caller of
+// ACAPI_Favorite_Get goes through it. Defined in FavoritesCommands.cpp.
+GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite);
+
 // Pushes the named favorite into the tool defaults of expectedTypeId, so a subsequent
 // ACAPI_Element_GetDefaults returns the favorite's settings as the baseline for a new
 // element. Mirrors ApplyFavoritesToElementDefaultsCommand: the element state plus the
