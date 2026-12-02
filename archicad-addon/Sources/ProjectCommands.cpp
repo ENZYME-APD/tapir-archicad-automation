@@ -3807,7 +3807,7 @@ GS::Optional<GS::UniString> OpenProjectCommand::GetInputParametersSchema () cons
         "properties": {
             "projectFilePath": {
                 "type": "string",
-                "description": "The target project file to open."
+                "description": "The target project file to open, a .pln or a .pla. Opening a .pla shows Archicad's dialog for the archive's library parts, which someone has to answer."
             }
         },
         "additionalProperties": false,
@@ -4216,7 +4216,7 @@ GS::Optional<GS::UniString> SaveProjectAsArchiveCommand::GetInputParametersSchem
         "properties": {
             "archiveFilePath": {
                 "type": "string",
-                "description": "Absolute path of the .pla archive to write. An existing file is overwritten, unless overwrite is false. The archive becomes the open project, as Save As does."
+                "description": "Absolute path of the .pla archive to write. An existing file is overwritten, unless overwrite is false. A Teamwork project stays open as the shared project (tried in Archicad 27); whether a solo project switches to the archive, as Save As does, is not checked."
             },
             "overwrite": {
                 "type": "boolean",
@@ -4224,7 +4224,7 @@ GS::Optional<GS::UniString> SaveProjectAsArchiveCommand::GetInputParametersSchem
             },
             "includeLibraryParts": {
                 "type": "boolean",
-                "description": "Optional, true by default. Whether the library parts the project uses go into the archive, which makes the archive usable as a linked library of another project."
+                "description": "Optional, true by default. Whether the full library goes into the archive, which makes the archive usable as a linked library of another project. With false the archive is much smaller, and in Archicad 27 it still held every library part placed in the project."
             },
             "includeProperties": {
                 "type": "boolean",
