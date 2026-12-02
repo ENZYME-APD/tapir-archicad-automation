@@ -86,7 +86,7 @@ GSErrCode RegisterCommand (CommandGroup& group, const GS::UniString& version, co
         command->GetRawResponseSchema ())
     );
 
-    GSErrCode err = ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler (command.Pass ());
+    GSErrCode err = InstallArchicadSchemaCommand (command.Pass ());
     if (err != NoError) {
         // Initialize only ORs the results together, so without this line nothing tells which
         // command failed. A failed registration can make Archicad crash later, at the first
@@ -1102,7 +1102,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<SetMarkerParametersOfElementsCommand> (
             elementCommands, "1.7.1",
-            "Sets the given GDL parameters of the marker of the given Window, Door and Change Marker elements (the marker head of a Change Marker). The element's own settings and the other marker parameters are left as they are."
+            "Sets the given GDL parameters of the marker of the given Window, Door and Change Marker elements (the marker head of a Change Marker). The element's own settings and the other marker parameters are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file."
         );
         err |= RegisterCommand<GetURLReferencesOfElementsCommand> (
             elementCommands, "1.8.0",
@@ -1134,7 +1134,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<SetMarkerLibraryPartOfElementsCommand> (
             elementCommands, "2.0.0",
-            "Changes which library part the marker of the given Window and Door elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. A Window or Door without a marker gets one, with this library part and the other marker settings of the tool's defaults; an error is returned when Archicad does not add it. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are."
+            "Changes which library part the marker of the given Window and Door elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. A Window or Door without a marker gets one, with this library part and the other marker settings of the tool's defaults; an error is returned when Archicad does not add it. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file."
         );
         err |= RegisterCommand<RunParameterScriptOfElementsCommand> (
             elementCommands, "1.7.3",

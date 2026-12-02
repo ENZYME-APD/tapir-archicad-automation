@@ -50,6 +50,10 @@ import runner_windows  # noqa: E402
 
 MACOS = sys.platform == "darwin"
 host = runner_macos if MACOS else runner_windows  # this computer's side: Archicads, add-on list, token store
+# Said after any error about an Archicad on the runner's own desktop, where the tester can't see it;
+# the window watches for it and offers to show that desktop.
+HIDDEN_HINT = (" It is on the runner's own desktop, where you can't see it: click 'Show Archicad' in the runner's "
+               "window (or run 'show') to answer it there.")
 # The window runs under pythonw, which has no console: without this, every console program it starts
 # (powershell, netstat) opens a terminal window of its own, every few seconds while Archicad starts.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -382,7 +386,9 @@ def project_is_scratch(send: Callable[..., dict], spec: dict) -> tuple[bool, str
     """Checks may only run in an untitled project without the element types they could disturb."""
     info = send("GetProjectInfo", {}, DEFAULT_TIMEOUT)
     if not info.get("isUntitled"):
-        return False, "the open project is not untitled; checks only run in an empty, unsaved project"
+        name = info.get("projectName") or "?"
+        return False, (f"the open project '{name}' is saved, so it is not untitled; open a new, empty project "
+                       "(File > New) and don't save it. Checks and the benchmark only run in one")
     for element_type in spec.get("requiresEmpty", ["Wall", "Slab", "Stair", "Roof", "Zone"]):
         found = send("GetElementsByType", {"elementType": element_type}, DEFAULT_TIMEOUT).get("elements", [])
         if found:
@@ -715,7 +721,7 @@ class Installation:
 
     def where(self) -> str:
         """Where to answer a dialog: the runner's desktop is never shown on its own."""
-        return " It is on the runner's own desktop: 'show' takes you there." if self.hidden() else ""
+        return HIDDEN_HINT if self.hidden() else ""
 
     def start(self, control: Control = NO_CONTROL) -> Tapir:
         exe = self.ac["archicadExe"]
@@ -746,10 +752,10 @@ class Installation:
         if not wait_for(ready, self.ac.get("startTimeout", 300), 5, control):
             raise RuntimeError(f"Archicad {self.ac['version']} did not answer with Tapir loaded within "
                                f"{self.ac.get('startTimeout', 300)} s; it may be waiting at a dialog (project recovery, "
-                               "licence, update). Answer it, quit Archicad, then 'restore' puts your add-on back." + self.where())
+                               "licence, update). Answer it, quit Archicad, then click 'Put my add-on back' (or run 'restore')." + self.where())
         if "port" not in found:
             raise RuntimeError(f"Archicad {self.ac['version']} shows a dialog ('{found['title']}') instead of answering "
-                               "with Tapir loaded. Answer it, quit Archicad, then 'restore' puts your add-on back. If it "
+                               "with Tapir loaded. Answer it, quit Archicad, then click 'Put my add-on back' (or run 'restore'). If it "
                                "says some add-ons could not be loaded, see #1150 (set \"addonFile\")." + self.where())
         tapir = Tapir(found["port"])
         running = archicad_version(tapir)
@@ -758,15 +764,35 @@ class Installation:
                                "ports follow the start order - start only one Archicad while the runner works")
         return tapir
 
-    def quit(self, tapir: Tapir, control: Control = NO_CONTROL) -> None:
-        """Asks Archicad to quit and waits; never kills it (a dialog may need a human). Only Stop
-        now (close_now) closes it by force."""
+    def shown(self) -> str:
+        """What the dialogs of the Archicad this test started say, for the report; "" when it shows none."""
         try:
-            tapir("QuitArchicad", {}, 30)
-        except TapirError:
-            pass
-        if not wait_for(lambda: not archicad_running(self.ac["archicadExe"]), self.ac.get("quitTimeout", 180), 5, control):
-            raise RuntimeError(f"Archicad {self.ac['version']} did not quit; close it by hand, then run 'restore'." + self.where())
+            said = host.dialogs(self.started(), text=True)
+        except (OSError, AttributeError):  # AttributeError: no ctypes.windll off Windows
+            return ""
+        return "; Archicad shows " + "; ".join(f"'{d}'" for d in said) if said else ""
+
+    def quit(self, tapir: Tapir, control: Control = NO_CONTROL) -> str | None:
+        """Asks the Archicad this test started to quit and waits; an Archicad the tester runs
+        besides it is never waited for. One that shows a dialog, or has not quit after
+        'quitTimeout', is closed by force (its untitled project is never saved): what the dialog
+        said is returned for the report, so nobody has to answer it on the runner's desktop.
+        Returns None when Archicad quit."""
+        shown = self.shown()
+        if not shown:
+            try:
+                tapir("QuitArchicad", {}, 30)
+            except TapirError:
+                pass
+            if wait_for(lambda: not self.started(), self.ac.get("quitTimeout", 180), 5, control):
+                return None
+            shown = self.shown()
+        for pid in self.started():
+            kill_process(pid)
+        if not wait_for(lambda: not self.started(), 30, 1, control):
+            raise RuntimeError(f"Archicad {self.ac['version']} did not quit{shown}; close it by hand, then click "
+                               "'Put my add-on back' (or run 'restore')." + self.where())
+        return f"Archicad {self.ac['version']} did not quit{shown}; the runner closed it by force"
 
 
     def started(self) -> set[int]:
@@ -857,15 +883,19 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
         try:
             rows, version = run_checks(tapir, checks, control)
         except TapirError as exc:
-            rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False, "detail": str(exc)})
+            # An Archicad that stops answering mid-run is most often showing a dialog.
+            rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False,
+                         "detail": str(exc) + (install.shown() or "; Archicad may be showing a dialog")})
         if not archicad_running(exe):
             rows.append({"check": "Archicad", "step": "-", "what": "crash", "ok": False,
                          "detail": "Archicad closed during the checks" + (" (crash report open)" if crash_reporter_running(exe, reporters) else "")})
         else:
             try:
                 control.report(phase="quitting")
-                install.quit(tapir, control)
-                if crash_reporter_running(exe, reporters):  # reported, not scored: some setups crash on every quit
+                forced = install.quit(tapir, control)
+                if forced:  # a failed result, not an error: what Archicad showed is the finding
+                    rows.append({"check": "Archicad", "step": "-", "what": "quit", "ok": False, "detail": forced})
+                elif crash_reporter_running(exe, reporters):  # reported, not scored: some setups crash on every quit
                     rows.append({"check": "Archicad", "step": "-", "what": "quit", "ok": None,
                                  "detail": "warning: Archicad crashed while quitting (crash report open)"})
             except Stopped:
@@ -888,10 +918,12 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
 # --- GitHub ----------------------------------------------------------------------------------
 
 # --- is this runner up to date? ------------------------------------------------------------------
-# Testers download the runner once (the website's TapirTestRunner.zip, or a ZIP of the repository);
-# it never updates itself. At start it compares its own Python files with main's (by the id git gives
-# a file's content, which GitHub's contents listing shows) and, when they differ, says so. It
-# downloads and runs nothing.
+# Testers download the runner once (the website's TapirTestRunner.zip, or a ZIP of the repository).
+# At start it compares its own Python files with main's (by the id git gives a file's content, which
+# GitHub's contents listing shows) and, when they differ, the window shows 'Update the runner'. Only
+# when the tester clicks it does the runner download main's changed files, checking each against that
+# id before it writes any (update_runner); it never updates itself on its own, and a git checkout is
+# left to git.
 
 RUNNER_DIR = Path(__file__).resolve().parent
 RUNNER_FOLDER = "tools/community-test-runner"
@@ -1002,6 +1034,13 @@ def request_build(cfg: dict, number: int) -> str:
     if state["state"] == "waiting":
         return f"the build of #{number} waits for a maintainer to approve it (a first-time contributor's pull request)"
     fork = fork_owner(cfg, pull)
+    if state["state"] == "none" and state["run"] is not None:
+        # A finished, successful run without an add-on for this system: either its add-on has expired
+        # (build again) or the change needed none (the build gate skipped it; a new run would skip too).
+        artifacts = gh._request(f"actions/runs/{state['run']}/artifacts")["artifacts"]
+        if not any(a["name"].startswith("Tapir Add-On AC") for a in artifacts):  # expired ones count: it did build
+            return (f"#{number} needs no add-on build: its build check built none, as its change does not touch "
+                    "the add-on, so a new build would build none either")
     if state["state"] == "none" and fork:
         return f"#{number} comes from {fork}'s fork: a push to it or a maintainer starts its build"
     try:

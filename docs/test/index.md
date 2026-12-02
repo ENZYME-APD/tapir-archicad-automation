@@ -89,6 +89,9 @@ A list of the changes waiting on GitHub at the top, a row of buttons, and a log 
 Most problems are a question Archicad asks, which the runner can't answer for you.
 
 - **Nothing seems to happen.** Read the last line of the log. *0 marked 'needs-test'* means there is nothing to test yet; you can still select a row and click *Test selected*. *Archicad 30 is open* means the tests wait until you close it.
+- **You can't see Archicad, but Task Manager shows it running.** The runner starts Archicad on a desktop of its own, so it never covers your work. When Archicad stops there at a question, the runner asks whether to show it; you can also click *Show Archicad*. Answer or close it there, click *Back to my desktop*, then *Put my add-on back*. If you'd rather see Archicad all the time, click *Settings* and answer `n` to *Start Archicad on a desktop of its own*.
+- **You closed Archicad in Task Manager.** That's fine: click *Put my add-on back* afterwards, so your own Tapir loads next time.
+- **The benchmark says the project is not untitled.** It only runs in a new, empty project: open Archicad, choose *File > New*, and don't save it. The project's name in your language (*Untitled*, *Ohne Titel*, …) doesn't matter.
 - **Archicad asks a question when the runner starts it**, for example *Project Recovery* after a crash, or a licence message. Answer it yourself, close Archicad, then click *Put my add-on back*.
 - **The log says "did not quit" or "stopped".** Close Archicad yourself without saving the untitled project, then click *Put my add-on back*.
 - **Archicad crashed.** Send the crash report if you like, then click *Put my add-on back*. The result on GitHub notes the crash.

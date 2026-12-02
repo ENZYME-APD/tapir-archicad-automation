@@ -94,6 +94,8 @@ print(run_tapir_command('GetAddOnVersion'))
 
 Graphisoft's [`archicad` package](https://pypi.org/project/archicad/) sends the same commands and finds the port by itself, if you prefer it. Put your script in a [local folder](https://archicad-api.com/start/#marketplace) to run it from the Tapir palette.
 
+For bigger scripts, use [`multiconn_archicad`](https://github.com/SzamosiMate/multiconn_archicad), Tapir's official Python client: a method for every Tapir and official command, parameters checked before they are sent, typed answers, and several Archicads at once. Install it with `pip install multiconn_archicad`.
+
 [All commands, with schemas and examples](https://archicad-api.com/archicad-addon/)
 
 ## Use it from Grasshopper
