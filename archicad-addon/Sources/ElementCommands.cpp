@@ -9415,6 +9415,20 @@ static GS::Optional<GS::ObjectState> GetFailedExecutionResultIfNotEditable (cons
     return GS::NoValue;
 }
 
+// Whether the element is in the floor plan database (model elements and the 2D elements drawn
+// on the floor plan). False when its database cannot be determined.
+static bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid)
+{
+    API_DatabaseInfo elemDb = {};
+    if (ACAPI_Database_GetContainingDatabase (&elemGuid, &elemDb) != NoError) {
+        return false;
+    }
+    if (ACAPI_Window_GetDatabaseInfo (&elemDb) != NoError) {
+        return false;
+    }
+    return elemDb.typeID == APIWind_FloorPlanID;
+}
+
 static GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy)
 {
     GS::Array<API_Neig> elementsToEdit = { API_Neig (elemGuid) };
@@ -9454,6 +9468,21 @@ static GS::ObjectState EditElementsOneByOne (const GS::ObjectState& parameters,
     ElementChangeReporter changeReporter;
 
     ACAPI_CallUndoableCommand (undoStepName, [&]() -> GSErrCode {
+        // ACAPI_Element_Edit reports NoError and leaves an element of the floor plan untouched
+        // while another database is current, e.g. a Text of the floor plan while an elevation
+        // window is active (#3232). So, as the creation commands do (#2956,
+        // SwitchCurrentDatabaseToFloorPlan), the CURRENT DATABASE - not the visible window - is
+        // switched to the floor plan for the edit of a floor plan element, switched back before
+        // an element of another database, and put back on every exit path. From the floor plan
+        // nothing is touched.
+        API_DatabaseInfo startingDatabase = {};
+        bool floorPlanSwitched = false;
+        const GS::OnExit restoreDatabase ([&] () {
+            if (floorPlanSwitched) {
+                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+            }
+        });
+
         for (const GS::ObjectState& item : items) {
             const GS::ObjectState* elementId = item.Get ("elementId");
             if (elementId == nullptr) {
@@ -9472,6 +9501,20 @@ static GS::ObjectState EditElementsOneByOne (const GS::ObjectState& parameters,
 
             bool copy = false;
             item.Get ("copy", copy);
+
+            if (IsElementInFloorPlanDatabase (elemGuid)) {
+                if (!floorPlanSwitched) {
+                    const GSErrCode switchErr = SwitchCurrentDatabaseToFloorPlan (startingDatabase, floorPlanSwitched);
+                    if (switchErr != NoError) {
+                        executionResults (CreateFailedExecutionResult (switchErr,
+                            GS::UniString::Printf ("The element was not %s, because the floor plan database, which contains it, could not be activated. Activate the floor plan and run the command again.", operation)));
+                        continue;
+                    }
+                }
+            } else if (floorPlanSwitched) {
+                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+                floorPlanSwitched = false;
+            }
 
             const GS::Optional<GS::ObjectState> notEditableResult = GetFailedExecutionResultIfNotEditable (elemGuid, operation);
             if (notEditableResult.HasValue ()) {
