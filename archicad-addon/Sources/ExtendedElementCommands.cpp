@@ -9768,7 +9768,10 @@ GS::Optional<GS::ObjectState> CreateBeamsCommand::SetTypeSpecificParameters (API
                 segment.circleBased = circleBased;
             }
             if (profileIdOs != nullptr) {
+                // A profiled cross section, as ModifyBeams and segments[].geometry.profileId write it:
+                // without APISect_Poly the new segment kept the basic cross section (#3085).
                 segment.modelElemStructureType = API_ProfileStructure;
+                segment.profileType = APISect_Poly;
                 segment.profileAttr = GetAttributeIndexFromGuid (API_ProfileID, GetGuidFromObjectState (*profileIdOs));
                 segment.circleBased = false;
             } else if (buildingMaterialIdOs != nullptr) {

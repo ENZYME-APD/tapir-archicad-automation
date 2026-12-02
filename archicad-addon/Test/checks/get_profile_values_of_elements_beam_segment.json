@@ -91,6 +91,17 @@
       "expect": [ { "path": "elements[0].elementId.guid", "exists": true } ]
     },
     {
+      "id": "CreateBeams gave the segment the profile",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${pb}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments", "len": 1 },
+        { "path": "detailsOfElements[0].details.segments[0].geometry.structureType", "eq": "Profile", "name": "the segment is a Profile segment" },
+        { "path": "detailsOfElements[0].details.segments[0].geometry.profileId.attributeId.guid", "eq": "${p}", "name": "the segment has the profile attribute" }
+      ]
+    },
+    {
       "id": "read the profile values",
       "command": "GetProfileValuesOfElements",
       "creates": false,
