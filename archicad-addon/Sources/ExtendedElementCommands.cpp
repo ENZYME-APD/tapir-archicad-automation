@@ -26466,7 +26466,7 @@ static GS::Optional<GS::UniString> KeepCreatedSectionNameIdAndDepth (const API_G
     if (nMain != 2) {
         return GS::UniString ("Archicad did not keep the given 'depth' of this staggered section line.");
     }
-    return ChangeSectionLines (guid, GS::Optional<API_Coord> (), GS::Optional<API_Coord> (), depth, err);
+    return ChangeSectionLines (guid, GS::Optional<API_Coord> (), GS::Optional<API_Coord> (), GS::Optional<GS::Array<API_Coord>> (), depth, err);
 }
 
 ModifySectionsCommand::ModifySectionsCommand () :
