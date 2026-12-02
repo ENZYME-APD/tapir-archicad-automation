@@ -25839,6 +25839,32 @@ static void PlaceSectionDepthLine (const GS::Array<API_Coord>& mainCoords, doubl
     depthCoords[1] = { beg.x + ux * last + nx * depth, beg.y + uy * last + ny * depth };
 }
 
+static GS::Optional<GS::UniString> KeepCreatedSectionNameIdAndDepth (const API_Guid& guid,
+                                                                     const GS::Optional<GS::UniString>& name,
+                                                                     const GS::Optional<GS::UniString>& id,
+                                                                     const GS::Optional<double>& depth,
+                                                                     GSErrCode& err);
+
+// Archicad keeps the depth line of a Section or an Elevation only with the horizontal range Limited
+// (#2838); with the Infinite range of the tool defaults it made the marker with its default depth
+// (#3249). So a given depth makes the new marker's range Limited, unless the item's details set
+// another range, which contradicts it and is refused before anything is made.
+static GS::Optional<GS::UniString> LimitHorizontalRangeForDepth (const GS::Optional<double>& depth, const GS::ObjectState* details, API_SectionSegment& segment)
+{
+    if (!depth.HasValue ()) {
+        return {};
+    }
+    GS::UniString range;
+    if (details == nullptr || !details->Get ("horizontalRange", range)) {
+        segment.horizRange = APIHorRange_Limited;
+        return {};
+    }
+    if (segment.horizRange != APIHorRange_Limited) {
+        return GS::UniString ("'depth' only applies when the horizontal range is Limited, but details.horizontalRange is ") + range + ". Leave 'depth' out, or set horizontalRange to Limited.";
+    }
+    return {};
+}
+
 CreateSectionsCommand::CreateSectionsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -25867,9 +25893,9 @@ GS::Optional<GS::UniString> CreateSectionsCommand::GetInputParametersSchema () c
                             "items": { "$ref": "#/Coordinate2D" },
                             "minItems": 2
                         },
-                        "depth": { "type": "number", "description": "The distance of the depth line from the first segment of the section line, on the left of its start to end direction, which is the direction the section looks in. The depth line is straight and as wide as the whole section line. Default is 1." },
-                        "name": { "type": "string" },
-                        "id": { "type": "string", "description": "The reference ID shown in the section marker and in the Project Map. A '/' splits it between the start and the end marker. Without it the section takes the ID of the Section tool defaults, or none with a favoriteName, as a Section favorite carries no ID." },
+                        "depth": { "type": "number", "description": "The distance of the depth line from the first segment of the section line, on the left of its start to end direction, which is the direction the section looks in. The depth line is straight and as wide as the whole section line. A depth only applies with the horizontal range Limited, so a given depth makes the section's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no section is made. Without it the section keeps the horizontal range of the Section tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own." },
+                        "name": { "type": "string", "description": "The name shown in the Project Map. A given name that Archicad does not keep fails the item, and no section is made." },
+                        "id": { "type": "string", "description": "The reference ID shown in the section marker and in the Project Map. A '/' splits it between the start and the end marker. Without it the section takes the ID of the Section tool defaults (or the next automatic ID), or none with a favoriteName, as a Section favorite carries no ID. A given ID that Archicad does not keep fails the item, and no section is made." },
                         "favoriteName": {
                             "type": "string",
                             "description": "Optional name of a Section favorite to base the new section on, marker included. Its settings are applied first, then the explicitly given fields override them. The Section tool defaults are restored afterwards."
@@ -25975,18 +26001,25 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
                 element.header.floorInd = floorIndex;
             }
 
+            GS::Optional<GS::UniString> requestedName;
             GS::UniString name;
             if (data.Get ("name", name)) {
-                GS::ucscpy (element.cutPlane.segment.cutPlName, name.ToUStr ().Get ());
+                CopySectionString (element.cutPlane.segment.cutPlName, name);
+                requestedName = name;
             }
 
+            GS::Optional<GS::UniString> requestedId;
             GS::UniString id;
             if (data.Get ("id", id)) {
                 CopySectionString (element.cutPlane.segment.cutPlIdStr, id);
+                requestedId = id;
             }
 
+            GS::Optional<double> requestedDepth;
             double depth = 1.0;
-            data.Get ("depth", depth);
+            if (data.Get ("depth", depth)) {
+                requestedDepth = depth;
+            }
 
             const UInt32 nMain = static_cast<UInt32> (mainCoords.GetSize ());
             element.cutPlane.segment.nMainCoord = nMain;
@@ -26016,10 +26049,20 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
                     continue;
                 }
             }
+            const GS::Optional<GS::UniString> rangeError = LimitHorizontalRangeForDepth (requestedDepth, details, element.cutPlane.segment);
+            if (rangeError.HasValue ()) {
+                elements.Push (CreateErrorResponse (APIERR_BADPARS, rangeError.Get ()));
+                continue;
+            }
 
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
                 elements.Push (CreateErrorResponse (err, "Failed to create section."));
+                continue;
+            }
+            const GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
+            if (notKept.HasValue ()) {
+                elements.Push (CreateErrorResponse (err != NoError ? err : APIERR_GENERAL, notKept.Get () + " The section was not finished, " + DeleteUnfinishedElement (element.header.guid) + "."));
                 continue;
             }
             elements.Push (CreateElementIdObjectState (element.header.guid));
@@ -26253,6 +26296,122 @@ static GS::Optional<GS::UniString> ChangeSectionLines (const API_Guid& guid,
     return {};
 }
 
+// Checks the name, the reference ID and the depth a CreateSections or CreateElevations item gave
+// on the element ACAPI_Element_CreateExt has just made, and sets the ones it did not keep. In a
+// project with sections already in it, Archicad 29 made the section with the name and the next
+// automatic ID of the Section tool defaults and its default depth instead (#3249), while
+// ModifySections set the same name and ID on it. So the name and the ID are set again the way
+// ModifySections sets them (ACAPI_Element_ChangeParameters), and the depth with ChangeSectionLines,
+// which only applies it with the horizontal range Limited. Each is read back; a value that is still
+// not kept is returned as an error, with err set.
+static GS::Optional<GS::UniString> KeepCreatedSectionNameIdAndDepth (const API_Guid& guid,
+                                                                     const GS::Optional<GS::UniString>& name,
+                                                                     const GS::Optional<GS::UniString>& id,
+                                                                     const GS::Optional<double>& depth,
+                                                                     GSErrCode& err)
+{
+    API_Element created = {};
+    created.header.guid = guid;
+    err = ACAPI_Element_Get (&created);
+    if (err != NoError) {
+        return GS::UniString ("Failed to read the new element back.");
+    }
+    const bool isElevation = GetElemTypeId (created.header) == API_ElevationID;
+
+    if (name.HasValue () || id.HasValue ()) {
+        API_Element wanted = created;
+        API_SectionSegment& wantedSegment = isElevation ? wanted.elevation.segment : wanted.cutPlane.segment;
+        const API_SectionSegment& createdSegment = isElevation ? created.elevation.segment : created.cutPlane.segment;
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        bool missed = false;
+        if (name.HasValue ()) {
+            CopySectionString (wantedSegment.cutPlName, name.Get ());
+            if (GS::UniString (wantedSegment.cutPlName) != GS::UniString (createdSegment.cutPlName)) {
+                missed = true;
+                if (isElevation) {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_ElevationType, segment.cutPlName);
+                } else {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_CutPlaneType, segment.cutPlName);
+                }
+            }
+        }
+        if (id.HasValue ()) {
+            CopySectionString (wantedSegment.cutPlIdStr, id.Get ());
+            if (GS::UniString (wantedSegment.cutPlIdStr) != GS::UniString (createdSegment.cutPlIdStr)) {
+                missed = true;
+                if (isElevation) {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_ElevationType, segment.cutPlIdStr);
+                } else {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_CutPlaneType, segment.cutPlIdStr);
+                }
+            }
+        }
+        if (missed) {
+            err = ACAPI_Element_ChangeParameters ({ guid }, &wanted, nullptr, &mask);
+            if (err != NoError) {
+                return GS::UniString ("Archicad did not keep the given name or ID when it made the element, and refused to set them afterwards.");
+            }
+            API_Element changed = {};
+            changed.header.guid = guid;
+            err = ACAPI_Element_Get (&changed);
+            if (err != NoError) {
+                return GS::UniString ("Failed to read the new element back after setting its name and ID.");
+            }
+            const API_SectionSegment& changedSegment = isElevation ? changed.elevation.segment : changed.cutPlane.segment;
+            if ((name.HasValue () && GS::UniString (changedSegment.cutPlName) != GS::UniString (wantedSegment.cutPlName)) ||
+                (id.HasValue () && GS::UniString (changedSegment.cutPlIdStr) != GS::UniString (wantedSegment.cutPlIdStr))) {
+                err = APIERR_REFUSEDPAR;
+                return GS::UniString ("Archicad did not apply the given name or ID.");
+            }
+        }
+    }
+
+    if (!depth.HasValue ()) {
+        err = NoError;
+        return {};
+    }
+
+    const API_SectionSegment& segment = isElevation ? created.elevation.segment : created.cutPlane.segment;
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    err = ACAPI_Element_GetMemo (guid, &memo, APIMemoMask_SectionMainCoords | APIMemoMask_SectionDepthCoords);
+    if (err != NoError) {
+        return GS::UniString ("Failed to read the lines of the new element back.");
+    }
+    const auto pointCount = [] (API_Coord* coords, UInt32 count) -> UInt32 {
+        if (coords == nullptr) {
+            return 0;
+        }
+        const UInt32 allocated = static_cast<UInt32> (BMGetPtrSize (reinterpret_cast<GSPtr> (coords)) / sizeof (API_Coord));
+        return count < allocated ? count : allocated;
+    };
+    const UInt32 nMain = pointCount (memo.sectionSegmentMainCoords, segment.nMainCoord);
+    const UInt32 nDepth = pointCount (memo.sectionSegmentDepthCoords, segment.nDepthCoord);
+    if (nMain >= 2 && nDepth >= 1) {
+        const API_Coord& beg = memo.sectionSegmentMainCoords[0];
+        const API_Coord& end = memo.sectionSegmentMainCoords[1];
+        const double dx = end.x - beg.x;
+        const double dy = end.y - beg.y;
+        if (sqrt (dx * dx + dy * dy) > 1e-9 &&
+            fabs (SectionLeftDistance (beg, end, memo.sectionSegmentDepthCoords[0]) - depth.Get ()) <= 1e-5) {
+            err = NoError;
+            return {};
+        }
+    }
+
+    // Archicad keeps the depth line only with the horizontal range Limited (#2838).
+    err = APIERR_REFUSEDPAR;
+    if (segment.horizRange != APIHorRange_Limited) {
+        return GS::UniString ("Archicad did not keep the given 'depth': it only applies when the horizontal range is Limited, and this one's horizontalRange is ") +
+            (segment.horizRange == APIHorRange_ZeroDepth ? "ZeroDepth" : "Infinite") + ". Give \"details\": { \"horizontalRange\": \"Limited\" } with it, or leave 'depth' out.";
+    }
+    if (nMain != 2) {
+        return GS::UniString ("Archicad did not keep the given 'depth' of this staggered section line.");
+    }
+    return ChangeSectionLines (guid, GS::Optional<API_Coord> (), GS::Optional<API_Coord> (), depth, err);
+}
+
 ModifySectionsCommand::ModifySectionsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -26482,9 +26641,9 @@ GS::Optional<GS::UniString> CreateElevationsCommand::GetInputParametersSchema ()
                     "properties": {
                         "startCoordinate": { "$ref": "#/Coordinate2D" },
                         "endCoordinate": { "$ref": "#/Coordinate2D" },
-                        "depth": { "type": "number" },
-                        "name": { "type": "string" },
-                        "id": { "type": "string", "description": "The reference ID shown in the elevation marker and in the Project Map. Without it the elevation takes the ID of the Elevation tool defaults." },
+                        "depth": { "type": "number", "description": "The distance of the depth line from the elevation line, on the left of its start to end direction. A depth only applies with the horizontal range Limited, so a given depth makes the elevation's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no elevation is made. Without it the elevation keeps the horizontal range of the Elevation tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own." },
+                        "name": { "type": "string", "description": "The name shown in the Project Map. A given name that Archicad does not keep fails the item, and no elevation is made." },
+                        "id": { "type": "string", "description": "The reference ID shown in the elevation marker and in the Project Map. Without it the elevation takes the ID of the Elevation tool defaults. A given ID that Archicad does not keep fails the item, and no elevation is made." },
                         "floorIndex": { "type": "integer" },
                         "details": { "$ref": "#/SectionElevationSettableDetails" }
                     },
@@ -26555,14 +26714,18 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
                 element.header.floorInd = floorIndex;
             }
 
+            GS::Optional<GS::UniString> requestedName;
             GS::UniString name;
             if (data.Get ("name", name)) {
                 CopySectionString (element.elevation.segment.cutPlName, name);
+                requestedName = name;
             }
 
+            GS::Optional<GS::UniString> requestedId;
             GS::UniString id;
             if (data.Get ("id", id)) {
                 CopySectionString (element.elevation.segment.cutPlIdStr, id);
+                requestedId = id;
             }
 
             const double dx = endCoord.x - startCoord.x;
@@ -26573,8 +26736,11 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
                 continue;
             }
 
+            GS::Optional<double> requestedDepth;
             double depth = 1.0;
-            data.Get ("depth", depth);
+            if (data.Get ("depth", depth)) {
+                requestedDepth = depth;
+            }
 
             const double nx = -dy / lineLength;
             const double ny = dx / lineLength;
@@ -26608,10 +26774,20 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
                     continue;
                 }
             }
+            const GS::Optional<GS::UniString> rangeError = LimitHorizontalRangeForDepth (requestedDepth, details, element.elevation.segment);
+            if (rangeError.HasValue ()) {
+                elements.Push (CreateErrorResponse (APIERR_BADPARS, rangeError.Get ()));
+                continue;
+            }
 
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
                 elements.Push (CreateErrorResponse (err, "Failed to create elevation."));
+                continue;
+            }
+            const GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
+            if (notKept.HasValue ()) {
+                elements.Push (CreateErrorResponse (err != NoError ? err : APIERR_GENERAL, notKept.Get () + " The elevation was not finished, " + DeleteUnfinishedElement (element.header.guid) + "."));
                 continue;
             }
             elements.Push (CreateElementIdObjectState (element.header.guid));
