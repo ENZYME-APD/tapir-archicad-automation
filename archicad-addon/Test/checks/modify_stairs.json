@@ -89,6 +89,7 @@
     {
       "id": "a bad story visibility is refused by the schema",
       "command": "ModifyStairs",
+      "allowEnvelopeError": true,
       "creates": false,
       "params": {
         "stairsWithDetails": [
@@ -96,7 +97,8 @@
         ]
       },
       "expect": [
-        { "path": "error.code", "exists": true, "name": "refused" }
+        { "path": "__envelopeError__.code", "eq": 4002, "name": "refused by the input schema: storyVisibility EveryOtherStory is not in the enum" },
+        { "path": "executionResults", "exists": false, "name": "the command did not run" }
       ]
     }
   ]

@@ -5746,14 +5746,13 @@
             },
             "z": {
                 "type": "number",
-                "description": "Z value of the coordinate."
+                "description": "Z value of the coordinate. 0 when left out."
             }
         },
         "additionalProperties": false,
         "required": [
             "x",
-            "y",
-            "z"
+            "y"
         ]
     },
     "CoordinateSystem3D": {
@@ -6596,10 +6595,31 @@
         ]
     },
     "NavigatorItemIdOrDatabaseIdAndWindowType": {
-        "description": "Identifies the window to change to. Either a navigatorItemId on its own (the navigator item's saved view settings are applied), or a windowType optionally narrowed to a specific databaseId, or a databaseId on its own (its window type is resolved automatically).",
-        "oneOf": [
+        "description": "Identifies the window to change to. Either a navigatorItemId (the navigator item's saved view settings are applied; a windowType, databaseId or storyIndex given with it is ignored), or a windowType optionally narrowed to a specific databaseId, or a databaseId on its own (its window type is resolved automatically).",
+        "anyOf": [
             {
-                "$ref": "#/NavigatorItemIdArrayItem"
+                "type": "object",
+                "properties": {
+                    "navigatorItemId": {
+                        "$ref": "#/NavigatorItemId"
+                    },
+                    "windowType": {
+                        "$ref": "#/WindowType",
+                        "description": "Ignored when navigatorItemId is given."
+                    },
+                    "databaseId": {
+                        "$ref": "#/DatabaseId",
+                        "description": "Ignored when navigatorItemId is given."
+                    },
+                    "storyIndex": {
+                        "type": "integer",
+                        "description": "Ignored when navigatorItemId is given."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "navigatorItemId"
+                ]
             },
             {
                 "$ref": "#/DatabaseIdAndWindowType"
