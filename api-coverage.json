@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-02 19:47 UTC",
+ "generatedAt": "2026-12-02 21:04 UTC",
  "versions": [
   25,
   26,
@@ -9346,11 +9346,20 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3291,
+     "title": "Favorites: don't end Archicad 29 on Analytical Support and Load Favorites"
+    },
+    {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
     }
    ],
-   "issues": []
+   "issues": [
+    {
+     "number": 3289,
+     "title": "GetFavoriteDetails and the other Favorite reads end Archicad 29 on Analytical Support and Load Favorites"
+    }
+   ]
   },
   {
    "id": "ACAPI_Favorite_GetNum",
@@ -26684,6 +26693,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3291,
+     "title": "Favorites: don't end Archicad 29 on Analytical Support and Load Favorites"
+    },
+    {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
     }
@@ -27124,6 +27137,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3291,
+     "title": "Favorites: don't end Archicad 29 on Analytical Support and Load Favorites"
+    },
+    {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
     }
@@ -27298,6 +27315,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3291,
+     "title": "Favorites: don't end Archicad 29 on Analytical Support and Load Favorites"
+    },
     {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
@@ -30909,6 +30930,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    },
+    {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
     },
@@ -31336,7 +31361,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -32001,7 +32031,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -35630,7 +35665,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -35734,7 +35774,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -35755,7 +35800,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -38421,7 +38471,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -38458,7 +38513,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -38609,7 +38669,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -38628,7 +38693,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -38647,7 +38717,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -43092,7 +43167,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -43206,7 +43286,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -43225,7 +43310,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -43492,7 +43582,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -43510,7 +43605,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -44013,6 +44113,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    },
+    {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
     },
@@ -44156,7 +44260,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -44232,7 +44341,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -44268,7 +44382,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -44285,7 +44404,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -44302,7 +44426,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
@@ -47141,6 +47270,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    },
+    {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
     },
@@ -48193,7 +48326,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3292,
+     "title": "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"
+    }
+   ],
    "issues": []
   },
   {
