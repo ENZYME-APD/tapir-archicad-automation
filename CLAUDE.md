@@ -63,7 +63,8 @@ archicad-addon/          C++ Archicad Add-On
   Workflows/             Scripts combining several commands into a task or tool
   Test/                  test_examples.py runs Scripts/ (regression tests, goldens in
                          ExpectedOutputs/) and smoke-tests Examples against TestProject.pla;
-                         Scripts/manual/ are tests run by hand
+                         Scripts/manual/ are tests run by hand; FieldAudit/ measures in a live
+                         Archicad whether a written element field takes effect (#3227)
   Installer/             Cross-platform end-user installer (tapir_installer.py, PyInstaller-packaged in CI)
   README.md
 grasshopper-plugin/      C# Grasshopper plugin (.NET, produces .gha), packaged via Yak
@@ -78,6 +79,8 @@ docs/                    Generated docs (archicad-addon command reference),
                          field-coverage/ page of the element field coverage,
                          limits/ page of what the Archicad API cannot do (hand-written),
                          community/ and about/ pages (growth chart, momentum, origin story),
+                         test/ page, the testers' guide to the community test runner (GUIDE.md
+                         in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
                          commands.md, <page>/index.md, sitemap.xml, robots.txt; generated,
                          never hand-edited); .nojekyll, so Pages serves the files as they are
@@ -96,6 +99,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          field_coverage_rules.json),
                          Archicad version list reader and updater (devkits.py),
                          Community page data (generate_community_data.py),
+                         the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py) and
                          Scripts page catalogue (generate_catalogue.py),
                          site copies for AI assistants (generate_llm_files.py),
@@ -211,6 +215,28 @@ by hand.
    release regenerates them automatically; run it yourself to update them earlier.
 7. Bump the version consistently (see Versioning below) when releasing.
 
+### Command design: expose what the API call gives, and fail when it can't
+
+New and changed commands follow these three rules (#3114); the review checks them:
+
+1. **Ids for another command are complete.** A command that returns ids meant to be passed to
+   another command returns every id that command needs, e.g. an edge's own id from `edgeIDs`
+   next to the vertex id (#3034), or the `databaseId` of the element's database.
+2. **Optional API parameters are accepted.** When the Archicad API call behind a command takes
+   an optional parameter or setting a user can set in the GUI, the command accepts it too, with
+   the API's default when it is left out: a `databaseId` for the 2D creation commands, so a
+   worksheet, detail or layout need not be opened first (#1776); the witness point location
+   `API_DimBase.loc` of `CreateAssociativeDimensions`, which otherwise sat at the middle of the
+   edge (#1814); `favoriteName`, `layerIndex` and `id` of `CreateMorphs`, like the other creation
+   commands (#1817); and data Archicad keeps for the element, such as a stair's boundaries and
+   walking lines in its memo for `GetDetailsOfElements` (#2935).
+3. **No success when nothing happened.** When Archicad refuses or ignores a request (an error
+   code, or a read-back that shows no change), the command returns an error item that says so,
+   not success: `ModifyStairs` with `inputDirection: Inverse` left the stair `Upward` (#2940), and
+   `RenameNavigatorItem` on a publisher set's root item kept the set's name (#3051). When the
+   API has no way to do it at all, the error says so, and the limits page gets a row (see
+   *Conventions & tips for changes*).
+
 ## Building the Add-On
 
 Requires **CMake ≥ 3.17**, **Python** (for DevKit download + resource compilation),
@@ -264,7 +290,8 @@ python test_examples.py
   [tools/community-test-runner/](tools/community-test-runner/) (JSON checks in
   `archicad-addon/Test/checks/`). Use its `--brief` output (`prs`, `test … --brief --no-post`,
   `trial … --brief`, `check --brief`) rather than reading reports or its source; its skill is
-  `tools/community-test-runner/claude-skill/tapir-pr-test/SKILL.md`. Runners test what is
+  `tools/community-test-runner/claude-skill/tapir-pr-test/SKILL.md`; testers set it up with the
+  website's guide, <https://archicad-api.com/test/> (`docs/test/index.html`). Runners test what is
   labelled `needs-test`: a person sets it on a PR, and the bot PR steward sets it by itself on a
   bot PR with a check once its builds are green, so testers' runners install those bot builds
   without a person looking first (see `claude_bot_pr_steward.yml` under CI).
@@ -484,7 +511,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `workflow_dispatch` with an `issue_number` runs it on that issue. Its header
   documents the security bounds and the repository rulesets they rely on.
 - `claude_pr_review.yml` — the PR review bot. Reviews on open/push and re-reviews on
-  any human PR comment, without re-posting open findings, and resolves the threads it
+  any human PR comment, and on a community test result that failed (a `tapir-test:` comment
+  with FAIL and something scored; a PASS starts none): it then names the cause of each
+  failing check and blocks when the change or its check must change, which on a bot PR
+  starts the steward's fix round. It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
   drafts; a manual dispatch with `pr_number` can review a draft. On the issue bot's PRs it
   also records its verdict as the `claude-review` commit status (set by a job
@@ -558,7 +588,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   the API refuses on its first turn fails in its "Stop on a refused run" step
   with the error in its job summary; the hourly `retry` job of
   `claude_issue_triage.yml` starts refused issue fixes again (`CLAUDE_RETRY_BATCH`
-  per hour, `CLAUDE_RETRY=false` turns it off), and the steward neither counts
+  per hour, `CLAUDE_RETRY=false` turns it off), and a fix run that stopped on a GitHub
+  API or runner error in a step before the model (#3161) at most 3 times, each at least
+  6 hours after its last failure, and the steward neither counts
   failed review or fix runs as rounds nor starts one within 50 minutes of a
   failure, nor a review within 50 minutes of one that recorded no verdict on
   the same head (`BOT_PR_MAX_EMPTY_REVIEWS`, default 8, such reviews hand the
@@ -638,7 +670,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   DevKit evidence, in `tools/field_coverage_rules.json`; the share of fields with a key
   leaves them and the read-only fields out. A rule never outranks a key: a field code names
   counts as having one, and the generator warns about a rule that matches nothing. Never add
-  a rule for a setting a user makes, only to raise the number.
+  a rule for a setting a user makes, only to raise the number. When
+  `archicad-addon/Test/FieldAudit/results/field-round-trip.json` is in the repository (a person's run of the
+  field round trip audit on a live Archicad, #3227), the generator joins its results to the fields
+  (`measured`: through the type's own command and through `SetElementFields`), and the page and summary show
+  the share of the measured fields that took effect, never of all fields; commit a new run of the audit there
+  to update it.
 - `site_data.yml` — daily, by hand and on pushes to `main` that change
   `marketplace/`, `tools/check_marketplace.py` or `tools/generate_catalogue.py`:
   `tools/generate_community_data.py` counts,
@@ -655,7 +692,13 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   marketplace scripts, read by `docs/scripts/scripts.js` and the site's live
   script count) to the same branch with `tools/generate_catalogue.py`, which needs
   the full history for each version's commit, URL and SHA-256; a push run writes
-  only that and leaves `community.json` as it is. Daily and by hand it also writes
+  only that (and `TapirTestRunner.zip`, below) and leaves `community.json` as it is. Every run also
+  writes `TapirTestRunner.zip` with `tools/package_test_runner.py`: the files of
+  `tools/community-test-runner/` without its tests, plus a `VERSION` file (the date and commit of the
+  runner's last change, which the runner shows and names under each result), the download the
+  testers' guide (`docs/test/`) links to; it is the same bytes for the same files, and it is never attached to a release (the
+  releases are what Windows and virus scanners judge Tapir by). Pushes to `main` that change the
+  runner start it too. Daily and by hand it also writes
   `user-map.json` with `tools/generate_user_map.py`: the towns people name on Discord
   (the /where slash command of tools/discord-where/, answers to the location question in #welcome-and-rules, and "I'm from ..." anywhere),
   placed with OpenStreetMap's Nominatim and counted per town, never a name or a message,
@@ -690,6 +733,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   checks as done elsewhere.
 - Cross-platform: code must compile on both Windows and macOS; resources are compiled
   via `Tools/CompileResources.py`.
+- A file a tool writes (never by hand) is listed in [.gitattributes](.gitattributes) as
+  `linguist-generated`, so GitHub collapses it in pull request diffs and leaves it out of the
+  language statistics. Add a new generator's output there.
 - A change to a website page or stylesheet under `docs/` follows
   [branding/WEBSITE_STYLE.md](branding/WEBSITE_STYLE.md): the looks and modes every page must keep
   working, the colour, type and spacing scales, the page structure, the components, numbering,

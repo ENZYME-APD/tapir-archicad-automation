@@ -277,8 +277,8 @@
                 "$ref": "#/MEPConnectionStyle"
             },
             "rigidSegments": {
-                "$ref": "#/Elements",
-                "description": "The rigid segments (the straight duct, pipe or cable carrier pieces) of the routing segment."
+                "$ref": "#/MEPRouteParts",
+                "description": "The rigid segments (the straight duct, pipe or cable carrier pieces) of the routing segment, with where their drawn ends are."
             }
         },
         "additionalProperties": false,
@@ -288,6 +288,34 @@
             "crossSectionHeight",
             "crossSectionShape"
         ]
+    },
+    "MEPRoutePart": {
+        "type": "object",
+        "description": "A rigid segment, elbow or transition of an MEP route, with the centres of its two drawn ends: the positions of its two ports (as GetMEPPorts gives them), ordered along the route. They show where the part is drawn, which can differ from the route's polyline.",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "beginPosition": {
+                "$ref": "#/Coordinate3D",
+                "description": "The centre of the end towards the start of the route. Not present when the part does not have two ports."
+            },
+            "endPosition": {
+                "$ref": "#/Coordinate3D",
+                "description": "The centre of the end towards the end of the route. Not present when the part does not have two ports."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
+    },
+    "MEPRouteParts": {
+        "type": "array",
+        "description": "Rigid segments, elbows or transitions of an MEP route, each with where its drawn ends are.",
+        "items": {
+            "$ref": "#/MEPRoutePart"
+        }
     },
     "MEPRoutingNodeDetails": {
         "type": "object",
@@ -315,12 +343,12 @@
                 "$ref": "#/MEPPreferredTransitionPlacement"
             },
             "elbows": {
-                "$ref": "#/Elements",
-                "description": "The elbows (bends in Archicad 28) at this node."
+                "$ref": "#/MEPRouteParts",
+                "description": "The elbows (bends in Archicad 28) at this node, with where their drawn ends are."
             },
             "transitions": {
-                "$ref": "#/Elements",
-                "description": "The transitions at this node."
+                "$ref": "#/MEPRouteParts",
+                "description": "The transitions at this node, with where their drawn ends are."
             }
         },
         "additionalProperties": false,
@@ -4099,12 +4127,7 @@
         "description": "The component area method of a profile skin (Profile Manager): the line or circle the skin's area is projected onto. None: no projection shape. Line: the line from lineBegin to lineEnd. Circle: the circle with center and radius. Coordinates are those of GetProfiles' skins[].outlineCoords.",
         "properties": {
             "type": {
-                "type": "string",
-                "enum": [
-                    "None",
-                    "Line",
-                    "Circle"
-                ]
+                "$ref": "#/ProfileAreaMethodType"
             },
             "lineBegin": {
                 "$ref": "#/Coordinate2D",
@@ -4179,12 +4202,7 @@
                 "description": "The edge of the skin, the same position as in GetProfiles' skins[].edges."
             },
             "direction": {
-                "type": "string",
-                "enum": [
-                    "Left",
-                    "Right"
-                ],
-                "description": "Which way Archicad moves the edge for a growing value, as it stores it. CreateProfiles works it out from the shape when it is omitted."
+                "$ref": "#/ProfileModifierEdgeDirection"
             }
         },
         "additionalProperties": false,
@@ -4198,21 +4216,7 @@
         "description": "One end of an offset modifier's dimension. Fixed: a point (position). Vertex: a vertex of a skin (skinId, vertexIndex: a position in GetProfiles' skins[].outlineCoords, 1 or more). Edge: an edge of a skin (skinId, edgeIndex, as in ProfileModifierEdge), measured perpendicular to it. The other types follow the profile's bounding box corners or stretch zone limits and need nothing else.",
         "properties": {
             "type": {
-                "type": "string",
-                "enum": [
-                    "Fixed",
-                    "Vertex",
-                    "Edge",
-                    "BoundingBoxUpperLeft",
-                    "BoundingBoxUpperRight",
-                    "BoundingBoxLowerLeft",
-                    "BoundingBoxLowerRight",
-                    "StretchZoneLeft",
-                    "StretchZoneRight",
-                    "StretchZoneBottom",
-                    "StretchZoneTop",
-                    "Undefined"
-                ]
+                "$ref": "#/ProfileModifierAnchorType"
             },
             "position": {
                 "$ref": "#/Coordinate2D",
@@ -4291,6 +4295,10 @@
             "modifiersIncludeStretch": {
                 "type": "boolean",
                 "description": "True when profileModifiers were measured on the stretched profile, so a modifier whose dimension crosses a stretch zone includes the stretch; false when they were measured on the element's original (unstretched) profile, without the stretch. Absent when neither profile carries modifiers."
+            },
+            "measuredOnProfileAttribute": {
+                "type": "boolean",
+                "description": "True when Archicad returned no profile of this beam or column segment, or one without its profile attribute and modifiers, so width, height and profileModifiers were measured on the profile attribute itself, as GetProfiles measures them: they leave out the segment's own size and stretch (its nominal size is in GetDetailsOfElements). Absent otherwise."
             }
         },
         "additionalProperties": false,
@@ -5195,8 +5203,7 @@
                 "type": "array",
                 "description": "The sizes (widths of the columns or heights of the rows) of the pattern unit in meters, in order from the start of the segment or from the bottom. The unit is repeated to fill the segment.",
                 "items": {
-                    "type": "number",
-                    "minimum": 0.0, "exclusiveMinimum": true
+                    "$ref": "#/CurtainWallPatternSize"
                 },
                 "minItems": 1
             },
@@ -5210,8 +5217,7 @@
                 "type": "array",
                 "description": "Zero-based indices of the columns/rows of the pattern unit that 'BestDivision' may stretch. When omitted, all of them are flexible. Ignored by 'FixedSizes'.",
                 "items": {
-                    "type": "integer",
-                    "minimum": 0
+                    "$ref": "#/CurtainWallFlexibleIndex"
                 }
             }
         },
@@ -5778,8 +5784,7 @@
         "description": "How a shell edge is cut.",
         "properties": {
             "trimType": {
-                "type": "string",
-                "enum": ["Vertical", "Perpendicular", "Horizontal", "CustomAngle"],
+                "$ref": "#/EdgeTrimTypeUpdate",
                 "description": "Vertical, Perpendicular or Horizontal to the shell, or at 'angle' (CustomAngle)."
             },
             "angle": {
@@ -5797,9 +5802,7 @@
         "description": "How an edge of a roof's polygon (a single-plane roof's outline or a multi-plane roof's contour) is cut (the edge's cut in the roof's Custom Edge Settings).",
         "properties": {
             "trimType": {
-                "type": "string",
-                "enum": ["Vertical", "Perpendicular", "Horizontal", "CustomAngle", "AlignWithCut"],
-                "description": "Vertical, Perpendicular to the roof plane, Horizontal, or at 'angle' (CustomAngle). AlignWithCut is only reported, for shell edges; it cannot be written to a roof."
+                "$ref": "#/RoofEdgeTrimType"
             },
             "angle": {
                 "type": "number",
@@ -5813,9 +5816,7 @@
         "description": "The Edge Angle of a slab edge (Geometry and Positioning panel of Slab Settings): vertical, or at a custom angle.",
         "properties": {
             "trimType": {
-                "type": "string",
-                "enum": ["Vertical", "Perpendicular", "Horizontal", "CustomAngle", "AlignWithCut"],
-                "description": "Vertical (the default, perpendicular to the slab), or at 'angle' (CustomAngle). ModifySlabs writes only these two; the others are only reported, should Archicad store one on a slab."
+                "$ref": "#/SlabEdgeTrimType"
             },
             "angle": {
                 "type": "number",
@@ -7902,7 +7903,7 @@
     },
     "AssociativeWitnessPoint": {
         "type": "object",
-        "description": "A witness point of a dimension. Give elementId (with line, inIndex, special, nodeType, nodeStatus and nodeId as needed) for a point associated with an element, or only coordinate for a static point that is not associated with any element, like a point added by hand on empty space. elementId together with coordinate gives an associative point at that location on the element. Points on wall faces (line true) only work on a dimension whose direction is perpendicular to the faces: Archicad rejects or removes a dimension that is even slightly oblique to them (#2505).",
+        "description": "A witness point of a dimension. Give elementId (with line, inIndex, special, nodeType, nodeStatus and nodeId as needed, or on a polygon element vertexIndex instead of inIndex and nodeId) for a point associated with an element, or only coordinate for a static point that is not associated with any element, like a point added by hand on empty space. elementId together with coordinate gives an associative point at that location on the element. Points on wall faces (line true) only work on a dimension whose direction is perpendicular to the faces: Archicad rejects or removes a dimension that is even slightly oblique to them (#2505).",
         "properties": {
             "elementId": {
                 "$ref": "#/ElementId"
@@ -7913,11 +7914,11 @@
             },
             "line": {
                 "type": "boolean",
-                "description": "True for a point on an edge of the element rather than on a node (API_Base line), e.g. on a wall face or on an edge of a slab. On a polygon edge (a Slab, Zone, Roof, Mesh or Fill) give coordinate too, a point on that edge: without it Archicad places the point at (0, 0), and the command reports an error instead of creating the dimension (#3004)."
+                "description": "True for a point on an edge of the element rather than on a node (API_Base line), e.g. on a wall face or on an edge of a slab. On a polygon edge (a Slab, Zone, Roof, Mesh, Fill or Polyline) give coordinate too, a point on that edge, or vertexIndex, which puts the point in the middle of a straight edge: without either Archicad places the point at (0, 0), and the command reports an error instead of creating the dimension (#3004, #633)."
             },
             "inIndex": {
                 "type": "integer",
-                "description": "Subindex of the element's node (API_Base inIndex). On a polygon element (a Slab, for example) the 1-based index of the vertex among all the coordinates of the element's polygon, as GetPolygonVertexIdsOfElements returns it; with line true it is the edge from that vertex to the next. Always give it together with nodeId there: the vertexId of that vertex, or with line true the edgeId of that edge."
+                "description": "Subindex of the element's node (API_Base inIndex). On a polygon element (a Slab, for example) the 1-based index of the vertex among all the coordinates of the element's polygon, as GetPolygonVertexIdsOfElements returns it; with line true it is the edge from that vertex to the next. Always give it together with nodeId there: the vertexId of that vertex, also with line true."
             },
             "special": {
                 "type": "integer"
@@ -7931,7 +7932,17 @@
             "nodeId": {
                 "type": "number",
                 "minimum": 0.0,
-                "description": "Polygon vertex or edge ID (API_Base node_id), for elements with a polygon: the vertexId of the vertex at inIndex, or with line true the edgeId of the edge that starts at inIndex, as GetPolygonVertexIdsOfElements returns them. It is the ID Archicad keeps for the vertex or edge, not its position in the polygon: on an edited slab it can be any number, and an edge's ID differs from the ID of its start vertex (#3034). With a nodeId that is not the ID of the vertex or edge at inIndex, or without inIndex, Archicad does not attach the point to the element, and the command reports an error instead of creating the dimension (#3004)."
+                "description": "Polygon vertex ID (API_Base node_id), for elements with a polygon: the vertexId of the vertex at inIndex, as GetPolygonVertexIdsOfElements returns it, also with line true, where inIndex is the start point of the edge (the DevKit documents node_id as the polygon vertex id, not the edgeId, #633). It is the ID Archicad keeps for the vertex, not its position in the polygon: on an edited slab it can be any number. With a nodeId that is not the vertexId of the point at inIndex, or without inIndex, Archicad does not attach the point to the element, and the command reports an error instead of creating the dimension (#3004)."
+            },
+            "vertexIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Instead of inIndex and nodeId: the 0-based position of a vertex in a contour of the element's polygon (contourIndex, the outline by default), for a Slab, Roof, Mesh, Fill or Polyline. It counts the vertices in the order of polygonOutline in GetDetailsOfElements, starting at 0 with its first point, as GetPolygonVertexIdsOfElements lists the points of the contour; the closing point that repeats the first vertex is not counted. The command looks up the inIndex and the vertex ID (nodeId) itself; a polygon without vertex IDs (a Polyline, for example) gets nodeId 0. Not on a Zone: the Archicad API gives no vertex IDs for a zone's polygon and Archicad 30 did not attach a zone point by its inIndex alone, so vertexIndex on a Zone is an error (https://archicad-api.com/limits/). With line true it is the edge from this vertex to the next one, which the command refers to by the vertexId of this vertex; without a coordinate the point is put in the middle of a straight edge (an arc edge needs coordinate). A vertexIndex out of range, or on an element without a polygon, is an error. Not together with inIndex or nodeId (#633)."
+            },
+            "contourIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The contour vertexIndex counts in: 0 (the default) for the outline, 1 and up for the holes in the order of holes in GetDetailsOfElements, as the contours of GetPolygonVertexIdsOfElements. Only with vertexIndex."
             }
         },
         "additionalProperties": false
@@ -8473,27 +8484,7 @@
                 "type": "array",
                 "description": "The packages this package depends on.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the package."
-                        },
-                        "packageId": {
-                            "type": "string",
-                            "description": "The GUID of the package."
-                        },
-                        "version": {
-                            "type": "integer",
-                            "description": "The version of the package that is needed."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "packageId",
-                        "version"
-                    ]
+                    "$ref": "#/LibraryPackageDependency"
                 }
             }
         },
@@ -13983,6 +13974,14 @@
                 "$ref": "#/AttributeId",
                 "description": "Present when the cross section uses a custom extruded profile rather than a building material."
             },
+            "begCut": {
+                "$ref": "#/BeamEndCut",
+                "description": "The cut at the start (begCoordinate) of the beam."
+            },
+            "endCut": {
+                "$ref": "#/BeamEndCut",
+                "description": "The cut at the end (endCoordinate) of the beam."
+            },
             "segments": {
                 "type": "array",
                 "description": "The surfaces and the geometry (cross section, taper and length) of each segment of the beam, in the order of the beam's segments (segmentIndex of a BeamSegment).",
@@ -14002,6 +14001,453 @@
             "arcAngle",
             "verticalCurveHeight"
         ]
+    },
+    "CurtainWallPatternSize": {
+        "type": "number",
+        "minimum": 0.0,
+        "exclusiveMinimum": true
+    },
+    "CurtainWallFlexibleIndex": {
+        "type": "integer",
+        "minimum": 0
+    },
+    "ShellClass": {
+        "type": "string",
+        "enum": [
+            "Extruded",
+            "Revolved",
+            "Ruled"
+        ]
+    },
+    "RoofPivotEdge": {
+        "type": "object",
+        "properties": {
+            "levels": {
+                "type": "array",
+                "description": "The roof plane of the edge on each level, from the pivot polygon upwards.",
+                "items": {
+                    "$ref": "#/RoofPivotEdgeLevel"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "levels"
+        ]
+    },
+    "RoofPivotEdgeLevel": {
+        "type": "object",
+        "properties": {
+            "angle": {
+                "type": "number",
+                "description": "Angle of the plane to the XY plane."
+            },
+            "eavesOverhang": {
+                "type": "number",
+                "description": "Extension of the eaves outside the pivot polygon."
+            },
+            "angleType": {
+                "$ref": "#/RoofPivotEdgeAngleType"
+            },
+            "topMaterialId": {
+                "$ref": "#/AttributeId",
+                "description": "The plane's own top surface (Custom Plane Settings). Omitted when it names no surface."
+            },
+            "bottomMaterialId": {
+                "$ref": "#/AttributeId",
+                "description": "The plane's own bottom surface (Custom Plane Settings). Omitted when it names no surface."
+            },
+            "coverFillId": {
+                "$ref": "#/AttributeId",
+                "description": "The plane's own cover fill (Custom Plane Settings). Omitted when it names no fill."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "angle",
+            "eavesOverhang",
+            "angleType"
+        ]
+    },
+    "RoofPivotEdgeAngleType": {
+        "type": "string",
+        "enum": [
+            "Sloped",
+            "Gable"
+        ],
+        "description": "Gable for a vertical gable plane, Sloped otherwise."
+    },
+    "ShellBaseCutBodyType": {
+        "type": "string",
+        "enum": [
+            "Editable",
+            "ContoursDown",
+            "PivotLinesDown",
+            "UpwardsExtrusion",
+            "DownwardsExtrusion"
+        ],
+        "description": "How a roof or shell body is extended for connections with other elements (API_ShellBaseType::cutBodyType, the Trimming Body on the Model panel)."
+    },
+    "RoofPivotEdgeLevelUpdate": {
+        "type": "object",
+        "properties": {
+            "angle": {
+                "type": "number",
+                "description": "Angle of the plane to the XY plane."
+            },
+            "eavesOverhang": {
+                "type": "number",
+                "description": "Extension of the eaves outside the pivot polygon."
+            },
+            "angleType": {
+                "$ref": "#/RoofPivotEdgeAngleType"
+            },
+            "topMaterialId": {
+                "$ref": "#/AttributeId",
+                "description": "The plane's own top surface (Custom Plane Settings). The roof is read back after the change, and the item fails if Archicad did not apply it (CreateRoofs then does not create the roof)."
+            },
+            "bottomMaterialId": {
+                "$ref": "#/AttributeId",
+                "description": "The plane's own bottom surface (Custom Plane Settings). Read back like topMaterialId."
+            },
+            "coverFillId": {
+                "$ref": "#/AttributeId",
+                "description": "The plane's own cover fill (Custom Plane Settings). Read back like topMaterialId."
+            }
+        },
+        "additionalProperties": false
+    },
+    "RoofPivotLineUpdate": {
+        "type": "object",
+        "description": "Single-plane roofs only: the line the plane rises from. The ends are named begCoordinate and endCoordinate as in CreateRoofs, or begin and end as GetDetailsOfElements reports them.",
+        "properties": {
+            "begCoordinate": {
+                "$ref": "#/Coordinate2D"
+            },
+            "endCoordinate": {
+                "$ref": "#/Coordinate2D"
+            },
+            "begin": {
+                "$ref": "#/Coordinate2D"
+            },
+            "end": {
+                "$ref": "#/Coordinate2D"
+            }
+        },
+        "additionalProperties": false
+    },
+    "RoofEdgeTrimType": {
+        "type": "string",
+        "enum": [
+            "Vertical",
+            "Perpendicular",
+            "Horizontal",
+            "CustomAngle",
+            "AlignWithCut"
+        ],
+        "description": "Vertical, Perpendicular to the roof plane, Horizontal, or at 'angle' (CustomAngle). AlignWithCut is only reported, for shell edges; it cannot be written to a roof."
+    },
+    "EdgeTrimTypeUpdate": {
+        "type": "string",
+        "enum": [
+            "Vertical",
+            "Perpendicular",
+            "Horizontal",
+            "CustomAngle"
+        ],
+        "description": "The trim direction of a roof or shell edge: Vertical, Perpendicular to its plane, Horizontal, or at angle (CustomAngle)."
+    },
+    "SkylightAnchorPoint": {
+        "type": "string",
+        "enum": [
+            "BottomCenter",
+            "BottomLeft",
+            "BottomRight",
+            "TopCenter",
+            "TopLeft",
+            "TopRight"
+        ],
+        "description": "Which point of the skylight anchorPosition places (API_SkylightType::anchorPoint)."
+    },
+    "SkylightFixMode": {
+        "type": "string",
+        "enum": [
+            "Horizontal",
+            "Vertical"
+        ],
+        "description": "What the skylight keeps when the angle or the height of its owner changes (API_SkylightType::fixMode)."
+    },
+    "CurtainWallFrameContourUpdate": {
+        "type": "object",
+        "description": "The contour of the frame, as GetDetailsOfElements returns it. Only the given keys are changed.",
+        "properties": {
+            "a1": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "Contour width inside."
+            },
+            "a2": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "Contour width outside."
+            },
+            "b1": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "Contour length inside."
+            },
+            "b2": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "Contour length outside."
+            }
+        },
+        "additionalProperties": false
+    },
+    "ColumnVeneerType": {
+        "type": "string",
+        "enum": [
+            "Core",
+            "Finish",
+            "Other"
+        ]
+    },
+    "ProfileModifierRename": {
+        "type": "object",
+        "properties": {
+            "modifierId": {
+                "type": "string",
+                "description": "The modifier, from GetProfiles' profileModifiers[].modifierId."
+            },
+            "name": {
+                "type": "string",
+                "description": "The new name, unique in the Profile."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "modifierId",
+            "name"
+        ]
+    },
+    "ProfileModifierCreationData": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The modifier's name, unique in the Profile."
+            },
+            "edges": {
+                "type": "array",
+                "description": "The edges the modifier moves, at least one.",
+                "items": {
+                    "$ref": "#/ProfileModifierEdge"
+                }
+            },
+            "begin": {
+                "$ref": "#/ProfileModifierAnchor",
+                "description": "The anchor the modifier's dimension starts at, usually a Fixed point or a Vertex that does not move."
+            },
+            "end": {
+                "$ref": "#/ProfileModifierAnchor",
+                "description": "The anchor the modifier's dimension ends at, usually an Edge anchor on one of the moved edges."
+            },
+            "projectionAngle": {
+                "type": "number",
+                "description": "The direction, in radians from the x axis, to measure the dimension along, e.g. 0 for a horizontal offset. Omit to measure it along its nominal direction."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "edges",
+            "begin",
+            "end"
+        ]
+    },
+    "ProfileStretchZonesData": {
+        "type": "object",
+        "description": "Sets or removes the stretch zones of the Profile (Profile Manager > Modifiers: Horizontal Stretch and Vertical Stretch), so a wall, beam or column using it can change its width or height. A Profile with a horizontal zone is widthStretchable, one with a vertical zone heightStretchable. Applied last, so the coordinates are those of the final geometry, as GetProfiles reports them in skins[].outlineCoords and stretchZones. A zone that is neither given nor removed is kept as it is (copied from sourceAttributeId, or preserved when overwriting).",
+        "properties": {
+            "horizontal": {
+                "$ref": "#/ProfileStretchZone",
+                "description": "The horizontal stretch zone (width): the x range of the profile that stretches when the element's width differs from the profile's."
+            },
+            "vertical": {
+                "$ref": "#/ProfileStretchZone",
+                "description": "The vertical stretch zone (height): the y range of the profile that stretches when the element's height differs from the profile's."
+            },
+            "removeHorizontal": {
+                "type": "boolean",
+                "description": "Removes the horizontal stretch zone, so the width is fixed. Cannot be given together with horizontal."
+            },
+            "removeVertical": {
+                "type": "boolean",
+                "description": "Removes the vertical stretch zone, so the height is fixed. Cannot be given together with vertical."
+            }
+        },
+        "additionalProperties": false
+    },
+    "RoofContourPolygonUpdate": {
+        "type": "object",
+        "description": "Multi-plane roofs only: the roof's contour (the finished outline of the eaves, as Edit Roof Contour in Archicad changes it), written without moving the pivot polygon. Switches the roof's overhang to Manual (overhangType of GetDetailsOfElements). Takes the contour as GetDetailsOfElements returns it in polygonOutline, polygonArcs and holes. The edges of the new contour that lie on an edge of the old one keep its side surface and edge type. After writing, the roof is read back, and the item fails when Archicad did not keep the overhang Manual or the contour does not have the given points and holes. Cannot be combined with polygonOutline, holes (the holes of the pivot polygon), pivotEdges, eavesOverhang or edgeTrims (send the trims of the new contour in a second call).",
+        "properties": {
+            "polygonOutline": {
+                "type": "array",
+                "description": "The plan (x, y) coordinates of the contour's outline.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                },
+                "minItems": 3
+            },
+            "polygonArcs": {
+                "type": "array",
+                "description": "The arcs of the contour's outline.",
+                "items": {
+                    "$ref": "#/PolyArc"
+                }
+            },
+            "holes": {
+                "$ref": "#/Holes2D"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "polygonOutline"
+        ]
+    },
+    "AssemblySegmentLengthType": {
+        "type": "string",
+        "enum": [
+            "Fixed",
+            "Proportional",
+            "Unknown"
+        ],
+        "description": "Fixed: the segment is fixedLength long. Proportional: the segment takes lengthProportion of the length the fixed segments leave. Unknown is only returned, for a scheme Archicad reports as neither; the commands that write a length (AssemblySegmentLengthModification) accept only Fixed or Proportional."
+    },
+    "CurtainWallAccessoryCategory": {
+        "type": "string",
+        "enum": [
+            "System",
+            "Custom"
+        ],
+        "description": "Whether the accessory is a system accessory or a custom one (API_CWAccessoryType::category)."
+    },
+    "CurtainWallJunctionCategory": {
+        "type": "string",
+        "enum": [
+            "System",
+            "Custom"
+        ],
+        "description": "Whether the junction is a system junction or a custom one (API_CWJunctionType::category)."
+    },
+    "ProfileAreaMethodType": {
+        "type": "string",
+        "enum": [
+            "None",
+            "Line",
+            "Circle"
+        ]
+    },
+    "ProfileModifierAnchorType": {
+        "type": "string",
+        "enum": [
+            "Fixed",
+            "Vertex",
+            "Edge",
+            "BoundingBoxUpperLeft",
+            "BoundingBoxUpperRight",
+            "BoundingBoxLowerLeft",
+            "BoundingBoxLowerRight",
+            "StretchZoneLeft",
+            "StretchZoneRight",
+            "StretchZoneBottom",
+            "StretchZoneTop",
+            "Undefined"
+        ]
+    },
+    "ProfileModifierEdgeDirection": {
+        "type": "string",
+        "enum": [
+            "Left",
+            "Right"
+        ],
+        "description": "Which way Archicad moves the edge for a growing value, as it stores it. CreateProfiles works it out from the shape when it is omitted."
+    },
+    "RoofOverhangType": {
+        "type": "string",
+        "enum": [
+            "Offset",
+            "Manual"
+        ],
+        "description": "Multi-plane: how the roof's contour is made (API_PolyRoofData::overHangType, the Overhang of Roof Settings). Offset: from the pivot polygon and the eaves overhangs, which ModifyRoofs' eavesOverhang sets. Manual: the contour was edited on its own (Edit Roof Contour in Archicad, or ModifyRoofs' contourPolygon), and polygonOutline is that contour."
+    },
+    "RoofSegmentType": {
+        "type": "string",
+        "enum": [
+            "SegmentsByCircle",
+            "SegmentsByArc"
+        ],
+        "description": "Multi-plane roofs only: how the curved edges of the pivot polygon (polygonArcs) are resolved into planes, as GetDetailsOfElements reports it. SegmentsByCircle cuts a whole circle into segmentsByCircle segments and uses as many as the arc covers; SegmentsByArc cuts each arc into segmentsByArc segments. Written to the roof and to every edge of its pivot polygon; the roof is read back and the item fails when Archicad did not apply it. Cannot be combined with contourPolygon, as none of segmentsByArc and segmentsByCircle can."
+    },
+    "RoofCutBodyTypeUpdate": {
+        "type": "string",
+        "enum": [
+            "ContoursDown",
+            "PivotLinesDown"
+        ],
+        "description": "The Trimming Body of the roof (Model panel of Roof Settings): Contours Down or Pivot Lines Down. GetDetailsOfElements reports it as cutBodyType."
+    },
+    "ShellSegmentType": {
+        "type": "string",
+        "enum": [
+            "ByCircle",
+            "ByArc"
+        ],
+        "description": "Revolved only: how the curve is resolved into segments, by the segments of a full circle (segmentsByCircle) or of the revolution arc (segmentsByArc)."
+    },
+    "SlabEdgeTrimType": {
+        "type": "string",
+        "enum": [
+            "Vertical",
+            "Perpendicular",
+            "Horizontal",
+            "CustomAngle",
+            "AlignWithCut"
+        ],
+        "description": "Vertical (the default, perpendicular to the slab), or at 'angle' (CustomAngle). ModifySlabs writes only these two; the others are only reported, should Archicad store one on a slab."
+    },
+    "ZoneBoundaryMethod": {
+        "type": "string",
+        "description": "How an automatic zone found its boundary: ReferenceLine when it is surrounded by the reference lines of the walls, InnerEdge when by their inner edges (side lines). A ReferenceLine zone's polygon is expected to differ from the inner faces of its walls, and only such a zone uses polygonDisplay. Read only; only present when isManual is false.",
+        "enum": [
+            "ReferenceLine",
+            "InnerEdge"
+        ]
+    },
+    "ShellMorphingRule": {
+        "type": "string",
+        "enum": [
+            "Paired",
+            "Smooth"
+        ],
+        "description": "Ruled only: how the two profiles are joined, segment by segment (Paired) or smoothly."
+    },
+    "ShellCutBodyTypeUpdate": {
+        "type": "string",
+        "enum": [
+            "UpwardsExtrusion",
+            "DownwardsExtrusion"
+        ],
+        "description": "The Trimming Body of the shell (Model panel of Shell Settings): Upward Extrusion or Downward Extrusion. GetDetailsOfElements reports it as cutBodyType. An Editable trimming body cannot be set yet."
+    },
+    "AssemblySegmentLengthTypeInput": {
+        "type": "string",
+        "enum": [
+            "Fixed",
+            "Proportional"
+        ],
+        "description": "Fixed: the segment is fixedLength long. Proportional: the segment takes lengthProportion of the length the fixed segments leave."
     },
     "RoofDetails": {
         "type": "object",
@@ -14062,9 +14508,8 @@
                 "description": "The stories the roof's cover fill is shown on (API_ShellBaseType::visibilityFill)."
             },
             "cutBodyType": {
-                "type": "string",
-                "enum": [ "Editable", "ContoursDown", "PivotLinesDown", "UpwardsExtrusion", "DownwardsExtrusion" ],
-                "description": "How the roof's body is extended for connections with other elements (API_ShellBaseType::cutBodyType, the Trimming Body on the Model panel of Roof Settings). A roof uses ContoursDown or PivotLinesDown, which ModifyRoofs sets."
+                "$ref": "#/ShellBaseCutBodyType",
+                "description": "A roof uses ContoursDown or PivotLinesDown; ModifyRoofs sets these values."
             },
             "cutFillPen": {
                 "$ref": "#/OverriddenPen"
@@ -14112,9 +14557,7 @@
                 "description": "Multi-plane: the eaves overhang beyond the pivot polygon."
             },
             "overhangType": {
-                "type": "string",
-                "enum": [ "Offset", "Manual" ],
-                "description": "Multi-plane: how the roof's contour is made (API_PolyRoofData::overHangType, the Overhang of Roof Settings). Offset: from the pivot polygon and the eaves overhangs, which ModifyRoofs' eavesOverhang sets. Manual: the contour was edited on its own (Edit Roof Contour in Archicad, or ModifyRoofs' contourPolygon), and polygonOutline is that contour."
+                "$ref": "#/RoofOverhangType"
             },
             "levels": {
                 "type": "array",
@@ -14138,8 +14581,7 @@
                 }
             },
             "segmentType": {
-                "type": "string",
-                "enum": [ "SegmentsByCircle", "SegmentsByArc" ],
+                "$ref": "#/RoofSegmentType",
                 "description": "Multi-plane: how the curved edges of the pivot polygon are resolved into planes. SegmentsByCircle cuts a whole circle into segmentsByCircle segments and uses as many as the arc covers; SegmentsByArc cuts each arc into segmentsByArc segments."
             },
             "segmentsByArc": {
@@ -14195,28 +14637,7 @@
                 "type": "array",
                 "description": "Multi-plane roofs only: the roof planes of each edge of the pivot polygon. Item i belongs to the edge from vertex i to vertex i + 1 of pivotPolygonOutline; for a pivot polygon with holes, the edges of each hole follow, contour by contour.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "levels": {
-                            "type": "array",
-                            "description": "The roof plane of the edge on each level, from the pivot polygon upwards.",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "angle": { "type": "number", "description": "Angle of the plane to the XY plane." },
-                                    "eavesOverhang": { "type": "number", "description": "Extension of the eaves outside the pivot polygon." },
-                                    "angleType": { "type": "string", "enum": [ "Sloped", "Gable" ], "description": "Gable for a vertical gable plane, Sloped otherwise." },
-                                    "topMaterialId": { "$ref": "#/AttributeId", "description": "The plane's own top surface (Custom Plane Settings). Omitted when it names no surface." },
-                                    "bottomMaterialId": { "$ref": "#/AttributeId", "description": "The plane's own bottom surface (Custom Plane Settings). Omitted when it names no surface." },
-                                    "coverFillId": { "$ref": "#/AttributeId", "description": "The plane's own cover fill (Custom Plane Settings). Omitted when it names no fill." }
-                                },
-                                "additionalProperties": false,
-                                "required": [ "angle", "eavesOverhang", "angleType" ]
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [ "levels" ]
+                    "$ref": "#/RoofPivotEdge"
                 }
             }
         },
@@ -14257,8 +14678,7 @@
         "type": "object",
         "properties": {
             "shellClass": {
-                "type": "string",
-                "enum": [ "Extruded", "Revolved", "Ruled" ]
+                "$ref": "#/ShellClass"
             },
             "structureType": {
                 "$ref": "#/ShellStructureType"
@@ -14315,9 +14735,8 @@
                 "description": "The stories the shell's cover fill is shown on (API_ShellBaseType::visibilityFill)."
             },
             "cutBodyType": {
-                "type": "string",
-                "enum": [ "Editable", "ContoursDown", "PivotLinesDown", "UpwardsExtrusion", "DownwardsExtrusion" ],
-                "description": "How the body is extended for connections (Model panel). A shell uses Editable, UpwardsExtrusion or DownwardsExtrusion; ModifyShells sets UpwardsExtrusion or DownwardsExtrusion."
+                "$ref": "#/ShellBaseCutBodyType",
+                "description": "A shell uses Editable, UpwardsExtrusion or DownwardsExtrusion; ModifyShells sets UpwardsExtrusion or DownwardsExtrusion."
             },
             "cutFillPen": {
                 "$ref": "#/OverriddenPen"
@@ -14388,9 +14807,7 @@
                 "description": "Revolved only: shear of the revolution, in radians; pi/2 is no shear."
             },
             "segmentType": {
-                "type": "string",
-                "enum": [ "ByCircle", "ByArc" ],
-                "description": "Revolved only: how the curve is resolved into segments, by the segments of a full circle (segmentsByCircle) or of the revolution arc (segmentsByArc)."
+                "$ref": "#/ShellSegmentType"
             },
             "segmentsByCircle": {
                 "type": "integer",
@@ -14417,9 +14834,7 @@
                 "description": "Ruled only: the plane of secondProfile, in base plane coordinates (API_RuledShellData::plane2), as CreateShells takes it."
             },
             "morphingRule": {
-                "type": "string",
-                "enum": [ "Paired", "Smooth" ],
-                "description": "Ruled only: how the two profiles are joined, segment by segment (Paired) or smoothly."
+                "$ref": "#/ShellMorphingRule"
             },
             "extrusionStart": {
                 "$ref": "#/Coordinate3D",
@@ -14758,6 +15173,29 @@
             "bottomOffset"
         ]
     },
+    "BeamEndCut": {
+        "type": "object",
+        "description": "The cut at one end of a beam (the Beam Settings' end cut): horizontal, vertical, or at a custom angle, for example a 45 degree cut tip.",
+        "properties": {
+            "cutType": {
+                "type": "string",
+                "enum": [
+                    "Horizontal",
+                    "Vertical",
+                    "Custom"
+                ],
+                "description": "Horizontal or Vertical cut the end along that plane; Custom cuts it at customAngle."
+            },
+            "customAngle": {
+                "type": "number",
+                "description": "The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam whose end you cut by hand in Archicad to see which angle gives which cut."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "cutType"
+        ]
+    },
     "BeamSegmentSurfaces": {
         "type": "object",
         "description": "The surfaces of a beam segment, and its geometry when read.",
@@ -14805,8 +15243,7 @@
         "description": "The veneer of a column segment. A thickness of 0 means no veneer. When writing, only the given fields change.",
         "properties": {
             "type": {
-                "type": "string",
-                "enum": [ "Core", "Finish", "Other" ]
+                "$ref": "#/ColumnVeneerType"
             },
             "thickness": {
                 "type": "number",
@@ -14825,9 +15262,7 @@
         "description": "How the length of a segment of a beam or column is set (its segment scheme): a fixed length, or a proportion of the length the fixed segments leave. Both values are returned; Archicad uses the one of the lengthType.",
         "properties": {
             "lengthType": {
-                "type": "string",
-                "enum": [ "Fixed", "Proportional", "Unknown" ],
-                "description": "Fixed: the segment is fixedLength long. Proportional: the segment takes lengthProportion of the length the fixed segments leave. Unknown is only returned, for a scheme Archicad reports as neither; the commands that write a length (AssemblySegmentLengthModification) accept only Fixed or Proportional."
+                "$ref": "#/AssemblySegmentLengthType"
             },
             "fixedLength": {
                 "type": "number",
@@ -14962,9 +15397,7 @@
         "description": "The length scheme to write to a segment of a beam or column, in the shape of AssemblySegmentLength. Only the given fields change; Archicad uses the value of the lengthType.",
         "properties": {
             "lengthType": {
-                "type": "string",
-                "enum": [ "Fixed", "Proportional" ],
-                "description": "Fixed: the segment is fixedLength long. Proportional: the segment takes lengthProportion of the length the fixed segments leave."
+                "$ref": "#/AssemblySegmentLengthTypeInput"
             },
             "fixedLength": {
                 "type": "number",
@@ -15040,7 +15473,7 @@
             },
             "length": {
                 "$ref": "#/AssemblySegmentLengthModification",
-                "description": "The length scheme of this segment. Refused when Archicad returns no scheme for the segment."
+                "description": "The length scheme of this segment. Refused when Archicad returns no scheme for the segment. The lengths are read back after the write and written once more when Archicad stored others; the item fails, naming the stored lengths, when it still keeps others (proportions count by their share of the Proportional segments)."
             }
         },
         "additionalProperties": false
@@ -15767,13 +16200,11 @@
                 "description": "Global XY coordinates of the skylight's anchor point."
             },
             "anchorPoint": {
-                "type": "string",
-                "enum": ["BottomCenter", "BottomLeft", "BottomRight", "TopCenter", "TopLeft", "TopRight"],
+                "$ref": "#/SkylightAnchorPoint",
                 "description": "Which point of the skylight anchorPosition places."
             },
             "fixMode": {
-                "type": "string",
-                "enum": ["Horizontal", "Vertical"],
+                "$ref": "#/SkylightFixMode",
                 "description": "What the skylight keeps when the angle or the height of its owner changes."
             },
             "anchorLevel": {
@@ -16277,12 +16708,7 @@
                 "description": "The reference point an automatic zone was placed from (the referencePosition of CreateZones); the zone is found around it when zones are updated. Only present when isManual is false."
             },
             "boundaryMethod": {
-                "type": "string",
-                "description": "How an automatic zone found its boundary: ReferenceLine when it is surrounded by the reference lines of the walls, InnerEdge when by their inner edges (side lines). A ReferenceLine zone's polygon is expected to differ from the inner faces of its walls, and only such a zone uses polygonDisplay. Read only; only present when isManual is false.",
-                "enum": [
-                    "ReferenceLine",
-                    "InnerEdge"
-                ]
+                "$ref": "#/ZoneBoundaryMethod"
             },
             "polygonOutline": {
                 "type": "array",
@@ -17492,9 +17918,7 @@
         "description": "A junction of a curtain wall: a GDL object Archicad places where frames and panels meet (API_CWJunctionType). Its parameters are read by GetGDLParametersOfElements and its library part by the libraryPartUnId field.",
         "properties": {
             "category": {
-                "type": "string",
-                "enum": [ "System", "Custom" ],
-                "description": "Whether the junction is a system junction or a custom one (API_CWJunctionType::category)."
+                "$ref": "#/CurtainWallJunctionCategory"
             },
             "flipped": {
                 "type": "boolean",
@@ -17527,9 +17951,7 @@
         "description": "An accessory of a curtain wall: a GDL object Archicad joins to a frame (API_CWAccessoryType). Its parameters are read by GetGDLParametersOfElements and its library part by the libraryPartUnId field.",
         "properties": {
             "category": {
-                "type": "string",
-                "enum": [ "System", "Custom" ],
-                "description": "Whether the accessory is a system accessory or a custom one (API_CWAccessoryType::category)."
+                "$ref": "#/CurtainWallAccessoryCategory"
             },
             "flipped": {
                 "type": "boolean",
@@ -20872,7 +21294,7 @@
             },
             "mainCoordinates": {
                 "type": "array",
-                "description": "The points of the section or elevation line, from start to end. More than two for a broken section line. Empty when the line cannot be read.",
+                "description": "The points of the section or elevation line, from start to end (mainCoordinates of CreateSections). More than two for a staggered section line. Empty when the line cannot be read.",
                 "items": {
                     "$ref": "#/Coordinate2D"
                 }
@@ -21331,6 +21753,18 @@
                 "$ref": "#/PictureDetails"
             },
             {
+                "$ref": "#/MEPRoutingElementDetails"
+            },
+            {
+                "$ref": "#/MEPRoutingSegmentDetails"
+            },
+            {
+                "$ref": "#/MEPRoutingNodeDetails"
+            },
+            {
+                "$ref": "#/MEPElementDetails"
+            },
+            {
                 "$ref": "#/NotYetSupportedElementTypeDetails"
             }
         ]
@@ -21562,7 +21996,8 @@
             },
             "levelAngle": {
                 "type": "number",
-                "minimum": 0.0, "exclusiveMinimum": true
+                "minimum": 0.0,
+                "exclusiveMinimum": true
             },
             "height": {
                 "type": "number",
@@ -21570,7 +22005,8 @@
             },
             "angle": {
                 "type": "number",
-                "minimum": 0.0, "exclusiveMinimum": true,
+                "minimum": 0.0,
+                "exclusiveMinimum": true,
                 "description": "The same as levelAngle, as GetDetailsOfElements reads it."
             }
         },
@@ -21614,16 +22050,7 @@
                 "type": "array",
                 "description": "The roof plane of the edge on each level, from the pivot polygon upwards; at most as many as the roof has levels.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "angle": { "type": "number", "description": "Angle of the plane to the XY plane." },
-                        "eavesOverhang": { "type": "number", "description": "Extension of the eaves outside the pivot polygon." },
-                        "angleType": { "type": "string", "enum": [ "Sloped", "Gable" ], "description": "Gable for a vertical gable plane, Sloped otherwise." },
-                        "topMaterialId": { "$ref": "#/AttributeId", "description": "The plane's own top surface (Custom Plane Settings). The roof is read back after the change, and the item fails if Archicad did not apply it (CreateRoofs then does not create the roof)." },
-                        "bottomMaterialId": { "$ref": "#/AttributeId", "description": "The plane's own bottom surface (Custom Plane Settings). Read back like topMaterialId." },
-                        "coverFillId": { "$ref": "#/AttributeId", "description": "The plane's own cover fill (Custom Plane Settings). Read back like topMaterialId." }
-                    },
-                    "additionalProperties": false
+                    "$ref": "#/RoofPivotEdgeLevelUpdate"
                 }
             }
         },
@@ -23505,9 +23932,63 @@
         },
         "additionalProperties": false,
         "oneOf": [
-            { "required": [ "index" ] },
-            { "required": [ "name" ] },
-            { "required": [ "unId" ] }
+            {
+                "required": [
+                    "index"
+                ]
+            },
+            {
+                "required": [
+                    "name"
+                ]
+            },
+            {
+                "required": [
+                    "unId"
+                ]
+            }
+        ]
+    },
+    "LibraryPartNameIndexOrGuid": {
+        "type": "object",
+        "description": "A loaded library part, given by one of name, index or guid.",
+        "oneOf": [
+            {
+                "$ref": "#/LibraryPartByName"
+            },
+            {
+                "$ref": "#/LibraryPartByIndex"
+            },
+            {
+                "$ref": "#/LibraryPartByGuid"
+            }
+        ]
+    },
+    "ZoneStampOfDefaults": {
+        "type": "object",
+        "description": "The zone stamp (library part) of the Zone tool defaults, which every new Zone starts from.",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "description": "The library part index of the zone stamp."
+            },
+            "isMissing": {
+                "type": "boolean",
+                "description": "True when the zone stamp is not in the loaded libraries (it cannot be read, or its definition is missing). Archicad then refuses to create Zones, so CreateZones fails until SetZoneStampOfDefaults gives the defaults a loaded zone stamp."
+            },
+            "name": {
+                "type": "string",
+                "description": "The name of the zone stamp. Absent when the library part cannot be read."
+            },
+            "guid": {
+                "type": "string",
+                "description": "The main guid of the zone stamp. Absent when the library part cannot be read."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index",
+            "isMissing"
         ]
     },
     "ElementsWithExecutionResults": {
@@ -26284,7 +26765,7 @@
             },
             "crossSectionWidth": {
                 "type": "number",
-                "description": "Optional cross section width applied to all segments."
+                "description": "Optional cross section width applied to all segments. For a circular segment (Piping, or Ventilation with a circular shape) it must be a diameter of the segment preference table (preferenceTableId if given, otherwise the table of the routing tool default), within 0.5 mm: the row with that diameter gives the segment its crossSectionReferenceId. A width that no row has, or a crossSectionReferenceId of another row, fails the item and nothing is placed; the error lists the table's diameters."
             },
             "crossSectionHeight": {
                 "type": "number",
@@ -26296,7 +26777,7 @@
             },
             "crossSectionReferenceId": {
                 "type": "integer",
-                "description": "Optional cross section reference id of the segment preference table (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table of the current routing tool default."
+                "description": "Optional cross section reference id of the segment preference table (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table of the current routing tool default. For a circular segment, a reference id that no valid row of a circular table has fails the item and nothing is placed; the error lists the table's diameters and reference ids."
             },
             "preferenceTableId": {
                 "$ref": "#/Guid",
@@ -26426,7 +26907,7 @@
             },
             "crossSectionWidth": {
                 "type": "number",
-                "description": "New cross section width applied to all segments."
+                "description": "New cross section width applied to all segments. For a circular segment (Piping, or Ventilation with a circular shape) it must be a diameter of the segment preference table (preferenceTableId if given, otherwise the table the segment uses), within 0.5 mm: the row with that diameter gives the segment its crossSectionReferenceId. A width that no row has, or a crossSectionReferenceId of another row, fails the item and nothing is changed; the error lists the table's diameters."
             },
             "crossSectionHeight": {
                 "type": "number",
@@ -26438,7 +26919,7 @@
             },
             "crossSectionReferenceId": {
                 "type": "integer",
-                "description": "New cross section reference id of the segment preference table applied to all segments (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table the segments already use."
+                "description": "New cross section reference id of the segment preference table applied to all segments (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table the segments already use. For a circular segment, a reference id that no valid row of a circular table has fails the item and nothing is changed; the error lists the table's diameters and reference ids."
             },
             "preferenceTableId": {
                 "$ref": "#/Guid",
@@ -26503,6 +26984,10 @@
                 "items": {
                     "$ref": "#/Coordinate3D"
                 }
+            },
+            "floorIndex": {
+                "type": "integer",
+                "description": "New home story index (as returned by GetStories) of the routing element and all its parts. The nodes stay where they are (after nodePositions, when both are given): only the story the route belongs to and its offset from it change. A story that does not exist fails the item, and nothing is changed."
             }
         },
         "additionalProperties": false,
@@ -26556,7 +27041,7 @@
         "properties": {
             "routingElementId": {
                 "$ref": "#/ElementId",
-                "description": "The routing element to connect to. When connecting two routes, the first or last node of the 'connectToId' route must lie exactly on this route (on its centerline, not within a tolerance). For a tee, this is the main route, which is split and gets the branch element."
+                "description": "The routing element to connect to. When connecting two routes, the first or last node of the 'connectToId' route must lie exactly on this route (on its centerline, not within a tolerance). To merge two routes end to end, an end node of the 'connectToId' route that lies within 1e-6 m of an end node of this route is first moved exactly onto it, since read-back coordinates are rounded to 9 decimals and so cannot be copied exactly; without it Archicad split this route into a zero-length piece and added a tee. For a tee, this is the main route, which is split and gets the branch element."
             },
             "connectToId": {
                 "$ref": "#/ElementId",
@@ -28713,63 +29198,7 @@
                 "type": "array",
                 "description": "Optional. The parameters of the library part besides A and B, in the order they appear in the settings dialog. Only simple (non-array) parameters can be defined.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The GDL variable name of the parameter (at most 31 characters)."
-                        },
-                        "type": {
-                            "type": "string",
-                            "description": "The type of the parameter, named as GetGDLParametersOfElements reports it.",
-                            "enum": [
-                                "Integer",
-                                "Length",
-                                "Angle",
-                                "RealNumber",
-                                "LightSwitch",
-                                "RGBColor",
-                                "Intensity",
-                                "LineType",
-                                "Material",
-                                "FillPattern",
-                                "PenColor",
-                                "String",
-                                "Boolean",
-                                "Separator",
-                                "Title",
-                                "BuildingMaterial",
-                                "Profile"
-                            ]
-                        },
-                        "value": {
-                            "description": "Optional. The default value: a number for the numeric and attribute index types, a string for String and Title, true or false for Boolean, 'On' or 'Off' for LightSwitch.",
-                            "oneOf": [
-                                {
-                                    "type": "number"
-                                },
-                                {
-                                    "type": "string"
-                                },
-                                {
-                                    "type": "boolean"
-                                }
-                            ]
-                        },
-                        "description": {
-                            "type": "string",
-                            "description": "Optional. The display name of the parameter in the settings dialog."
-                        },
-                        "isHidden": {
-                            "type": "boolean",
-                            "description": "Optional. When true, the parameter is hidden from the settings dialog. False by default."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "type"
-                    ]
+                    "$ref": "#/LibraryPartParameterData"
                 }
             }
         },
@@ -28831,15 +29260,7 @@
                 "description": "The type of the library part. For GDL objects it is the type of the tool that places it: 'Window', 'Door', 'Skylight', 'Lamp', 'Room', 'Label' or 'Object' (wall ends are placed by the Window or Door tool, so they are 'Window' or 'Door')."
             },
             "type": {
-                "type": "string",
-                "enum": [
-                    "Object",
-                    "Image",
-                    "Text",
-                    "BinaryListCrit",
-                    "Other"
-                ],
-                "description": "The kind of the library part file, not its type (see typeId): a GDL object, an image, a text file, a binary list criteria file or other. Available from Archicad 28; missing when Archicad cannot find the file by its fileName."
+                "$ref": "#/AvailableLibraryPartType"
             }
         }
     },
@@ -28872,30 +29293,7 @@
         "type": "object",
         "properties": {
             "library": {
-                "type": "object",
-                "properties": {
-                    "displayName": {
-                        "type": "string"
-                    },
-                    "path": {
-                        "type": "string"
-                    },
-                    "isEmbedded": {
-                        "type": "boolean"
-                    },
-                    "isBuiltIn": {
-                        "type": "boolean"
-                    },
-                    "isPackage": {
-                        "type": "boolean"
-                    },
-                    "isLocal": {
-                        "type": "boolean"
-                    },
-                    "isMissing": {
-                        "type": "boolean"
-                    }
-                }
+                "$ref": "#/LibraryPartLocation"
             },
             "libraryTreePath": {
                 "type": "array",
@@ -28905,15 +29303,7 @@
                 }
             },
             "error": {
-                "type": "object",
-                "properties": {
-                    "code": {
-                        "type": "integer"
-                    },
-                    "message": {
-                        "type": "string"
-                    }
-                }
+                "$ref": "#/LibraryLookupError"
             }
         }
     },
@@ -29083,6 +29473,793 @@
             }
         ]
     },
+    "ElementLibraryPartChange": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "libraryPart": {
+                "$ref": "#/LibraryPartNameIndexOrGuid",
+                "description": "The new library part, given by one of name, index or guid. It has to be a placeable library part of the element's type in the loaded libraries; a wall end (a Window whose library part is a Wall End part) only takes another Wall End part."
+            },
+            "keepParameters": {
+                "type": "boolean",
+                "description": "Copies the values of the element's GDL parameters to the parameters of the new library part that have the same name, type and array dimensions; the other parameters get the new part's defaults. Default: true."
+            },
+            "keepSize": {
+                "type": "boolean",
+                "description": "Keeps the size (A and B) of the element; when false, the element gets the new part's default size. Default: true."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "libraryPart"
+        ],
+        "description": "A library part replacement for one element."
+    },
+    "LibraryPartByName": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the library part, as GetAvailableLibraryParts returns it in documentName."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
+        ],
+        "description": "A library part selected by its name."
+    },
+    "LibraryPartByGuid": {
+        "type": "object",
+        "properties": {
+            "guid": {
+                "type": "string",
+                "description": "The main guid of the library part, as GetAvailableLibraryParts returns it in guid."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "guid"
+        ],
+        "description": "A library part selected by its unique identifier."
+    },
+    "CreatedLibraryPart": {
+        "type": "object",
+        "description": "The new library part, in the same form as in GetAvailableLibraryParts.",
+        "properties": {
+            "guid": {
+                "type": "string"
+            },
+            "index": {
+                "type": "integer"
+            },
+            "documentName": {
+                "type": "string"
+            },
+            "fileName": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "guid",
+            "index",
+            "documentName",
+            "fileName"
+        ]
+    },
+    "LibraryPartParameterData": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The GDL variable name of the parameter (at most 31 characters)."
+            },
+            "type": {
+                "$ref": "#/LibraryPartParameterType"
+            },
+            "value": {
+                "description": "Optional. The default value: a number for the numeric and attribute index types, a string for String and Title, true or false for Boolean, 'On' or 'Off' for LightSwitch.",
+                "oneOf": [
+                    {
+                        "type": "number"
+                    },
+                    {
+                        "type": "string"
+                    },
+                    {
+                        "type": "boolean"
+                    }
+                ]
+            },
+            "description": {
+                "type": "string",
+                "description": "Optional. The display name of the parameter in the settings dialog."
+            },
+            "isHidden": {
+                "type": "boolean",
+                "description": "Optional. When true, the parameter is hidden from the settings dialog. False by default."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "type"
+        ],
+        "description": "A parameter of a new library part."
+    },
+    "LibraryPartParameterType": {
+        "type": "string",
+        "description": "The type of the parameter, named as GetGDLParametersOfElements reports it.",
+        "enum": [
+            "Integer",
+            "Length",
+            "Angle",
+            "RealNumber",
+            "LightSwitch",
+            "RGBColor",
+            "Intensity",
+            "LineType",
+            "Material",
+            "FillPattern",
+            "PenColor",
+            "String",
+            "Boolean",
+            "Separator",
+            "Title",
+            "BuildingMaterial",
+            "Profile"
+        ]
+    },
+    "AvailableLibraryPartType": {
+        "type": "string",
+        "enum": [
+            "Object",
+            "Image",
+            "Text",
+            "BinaryListCrit",
+            "Other"
+        ],
+        "description": "The kind of the library part file, not its type (see typeId): a GDL object, an image, a text file, a binary list criteria file or other. Available from Archicad 28; missing when Archicad cannot find the file by its fileName."
+    },
+    "LibraryPartTransformation": {
+        "type": "object",
+        "description": "The transformation chain of the library part instance: placement at location, rotation by angle, then scaling by xRatio and yRatio in the rotated coordinate system.",
+        "properties": {
+            "location": {
+                "$ref": "#/Coordinate2D",
+                "description": "The location of the referenced library part on the floor plan."
+            },
+            "angle": {
+                "type": "number",
+                "description": "The rotation angle in radians."
+            },
+            "xRatio": {
+                "type": "number",
+                "description": "The scaling along the rotated x axis."
+            },
+            "yRatio": {
+                "type": "number",
+                "description": "The scaling along the rotated y axis."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "location",
+            "angle",
+            "xRatio",
+            "yRatio"
+        ]
+    },
+    "LibraryPackageDependency": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the package."
+            },
+            "packageId": {
+                "type": "string",
+                "description": "The GUID of the package."
+            },
+            "version": {
+                "type": "integer",
+                "description": "The version of the package that is needed."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "packageId",
+            "version"
+        ],
+        "description": "A library package required by another package."
+    },
+    "LibraryPartGDLParameterQuery": {
+        "type": "object",
+        "properties": {
+            "libraryPartName": {
+                "type": "string",
+                "description": "The name of the library part, the same name CreateObjects, CreateLamps, CreateWindows and CreateDoors take as libraryPartName. The file name with its .gsm extension, as GetAvailableLibraryParts returns it and SetLibraryPartParameters takes it, is accepted too."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "libraryPartName"
+        ],
+        "description": "A library part whose default GDL parameters are requested."
+    },
+    "GDLDate": {
+        "type": "object",
+        "description": "The date GDL scripts see.",
+        "properties": {
+            "year": {
+                "type": "integer"
+            },
+            "month": {
+                "type": "integer",
+                "description": "1 to 12. Archicad can also report 0, which SetGDLDate accepts back.",
+                "minimum": 0,
+                "maximum": 12
+            },
+            "day": {
+                "type": "integer",
+                "description": "1 to 31. Archicad can also report 0, which SetGDLDate accepts back.",
+                "minimum": 0,
+                "maximum": 31
+            },
+            "hour": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23
+            },
+            "minute": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 59
+            },
+            "second": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 59
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "year",
+            "month",
+            "day",
+            "hour",
+            "minute",
+            "second"
+        ]
+    },
+    "ElementGDLParameterData": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string"
+            },
+            "value": {
+                "description": "A number or a boolean for a numeric parameter, a string for a String or Title parameter."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "value"
+        ],
+        "description": "A GDL parameter value used when placing a library part instance."
+    },
+    "LibraryPartGDLParameters": {
+        "type": "object",
+        "properties": {
+            "libPart": {
+                "$ref": "#/LibPartDetails",
+                "description": "The library part found by the name. Absent when it could not be read."
+            },
+            "parameters": {
+                "type": "array",
+                "description": "The GDL parameters of the library part with their default values as stored in the library part (its Parameter Script is not run). The description of each parameter is the displayName of the same entry.",
+                "items": {
+                    "$ref": "#/LibraryPartStoredGDLParameter"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "parameters"
+        ],
+        "description": "The default GDL parameters returned for one library part."
+    },
+    "LibraryPartStoredGDLParameter": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the parameter."
+            },
+            "displayName": {
+                "type": "string",
+                "description": "The display name (description) of the parameter."
+            },
+            "index": {
+                "type": "integer",
+                "description": "The index of the parameter."
+            },
+            "type": {
+                "type": "string",
+                "description": "The type of the parameter."
+            },
+            "dimension1": {
+                "type": "integer",
+                "description": "The 1st dimension of array (in case of array value)."
+            },
+            "dimension2": {
+                "type": "integer",
+                "description": "The 2nd dimension of array (in case of array value)."
+            },
+            "value": {
+                "description": "The default value of the parameter. An array value is a flat list of dimension1 x dimension2 items, as GetGDLParametersOfElements returns it. Absent for a Dictionary parameter."
+            },
+            "valueDescription": {
+                "type": "string",
+                "description": "The value description for numeric parameter."
+            },
+            "itemDescriptions": {
+                "type": "array",
+                "description": "Per-item text labels for an array-type parameter, one per array element in dim1xdim2 order. Only present when the library part defines them.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "flags": {
+                "type": "array",
+                "description": "The flags of the parameter.",
+                "items": {
+                    "type": "string",
+                    "enum": [
+                        "Hidden",
+                        "HiddenFromScript",
+                        "Disabled",
+                        "Child",
+                        "Unique",
+                        "Fixed",
+                        "BoldName",
+                        "Open"
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "displayName",
+            "index",
+            "type",
+            "flags"
+        ],
+        "description": "A stored default GDL parameter of a library part."
+    },
+    "LibraryPart2DPrimitive": {
+        "type": "object",
+        "properties": {
+            "type": {
+                "$ref": "#/LibraryPart2DPrimitiveType"
+            },
+            "begCoordinate": {
+                "$ref": "#/Coordinate2D",
+                "description": "The start point of a Line."
+            },
+            "endCoordinate": {
+                "$ref": "#/Coordinate2D",
+                "description": "The end point of a Line."
+            },
+            "origin": {
+                "$ref": "#/Coordinate2D",
+                "description": "The center of an Arc."
+            },
+            "radius": {
+                "type": "number",
+                "description": "The radius of an Arc."
+            },
+            "begAngle": {
+                "type": "number",
+                "description": "The start angle of an Arc, in radians."
+            },
+            "endAngle": {
+                "type": "number",
+                "description": "The end angle of an Arc, in radians."
+            },
+            "isWhole": {
+                "type": "boolean",
+                "description": "Whether an Arc is a full circle."
+            },
+            "isFill": {
+                "type": "boolean",
+                "description": "Whether a Polygon is the outline of a fill."
+            },
+            "coordinates": {
+                "type": "array",
+                "description": "The outline of a Polygon.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                }
+            },
+            "holes": {
+                "type": "array",
+                "description": "The holes of a Polygon.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "coordinates": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/Coordinate2D"
+                            }
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "coordinates"
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "type"
+        ]
+    },
+    "LibraryPart2DPrimitiveType": {
+        "type": "string",
+        "enum": [
+            "Line",
+            "Arc",
+            "Polygon"
+        ]
+    },
+    "LibraryPartParameterValuesByName": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
+        ]
+    },
+    "LibraryPartScriptQueryByName": {
+        "type": "object",
+        "properties": {
+            "libraryPartName": {
+                "type": "string",
+                "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "libraryPartName"
+        ]
+    },
+    "LibraryPartScriptQueryByElement": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId",
+                "description": "An object, lamp, window, door, skylight, zone or curtain wall frame, panel, junction or accessory; the library part it is placed from is read."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
+    },
+    "LibraryPartTypeDetails": {
+        "properties": {
+            "index": {
+                "type": "integer",
+                "description": "The current index of the library part. It may change when the libraries are reloaded."
+            },
+            "name": {
+                "type": "string",
+                "description": "The name of the library part."
+            },
+            "fileName": {
+                "type": "string",
+                "description": "The file name of the library part."
+            },
+            "unId": {
+                "type": "string",
+                "description": "The full unique ID (main and revision GUID) of the library part."
+            },
+            "parentUnId": {
+                "type": "string",
+                "description": "The full unique ID of the direct parent subtype of the library part."
+            },
+            "typeId": {
+                "$ref": "#/LibraryPartType"
+            },
+            "isPlaceable": {
+                "type": "boolean"
+            },
+            "isTemplate": {
+                "type": "boolean"
+            },
+            "objectDetails": {
+                "$ref": "#/LibraryPartObjectDetails"
+            },
+            "doorWindowDetails": {
+                "$ref": "#/LibraryPartDoorWindowDetails"
+            },
+            "creatorElementType": {
+                "$ref": "#/ElementType",
+                "description": "The type of the element the library part is placed as (its creator tool). Missing when Archicad does not report one."
+            },
+            "creatorVariation": {
+                "type": "string",
+                "description": "The four character variation ID of the creator tool, when it is not the generic variation."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index",
+            "name",
+            "fileName",
+            "unId",
+            "parentUnId",
+            "typeId",
+            "isPlaceable",
+            "isTemplate"
+        ]
+    },
+    "LibraryPartSubtypeCheck": {
+        "properties": {
+            "unId": {
+                "type": "string",
+                "description": "The full unique ID of the checked library part."
+            },
+            "isSubtypeOf": {
+                "type": "boolean",
+                "description": "True if the ancestor is anywhere up the subtype hierarchy of the library part. False for the ancestor itself: a library part is not a subtype of itself."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "unId",
+            "isSubtypeOf"
+        ],
+        "description": "The result of checking a library part against a subtype."
+    },
+    "LibraryLookupError": {
+        "type": "object",
+        "properties": {
+            "code": {
+                "type": "integer"
+            },
+            "message": {
+                "type": "string"
+            }
+        }
+    },
+    "LibraryPartLocation": {
+        "type": "object",
+        "properties": {
+            "displayName": {
+                "type": "string"
+            },
+            "path": {
+                "type": "string"
+            },
+            "isEmbedded": {
+                "type": "boolean"
+            },
+            "isBuiltIn": {
+                "type": "boolean"
+            },
+            "isPackage": {
+                "type": "boolean"
+            },
+            "isLocal": {
+                "type": "boolean"
+            },
+            "isMissing": {
+                "type": "boolean"
+            }
+        }
+    },
+    "LibraryPartLibraryDetails": {
+        "type": "object",
+        "description": "The library containing the library part.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the library."
+            },
+            "localizedName": {
+                "type": "string",
+                "description": "The localized name of the library, when it has one. Archicad 29 or newer."
+            },
+            "path": {
+                "type": "string",
+                "description": "The location of the library."
+            },
+            "isServer": {
+                "type": "boolean",
+                "description": "True if it is a Teamwork server library."
+            },
+            "twServerPath": {
+                "type": "string",
+                "description": "The path of the library on the Teamwork server. Only for server libraries."
+            },
+            "twServerUrl": {
+                "type": "string",
+                "description": "The URL of the Teamwork server. Only for server libraries."
+            }
+        },
+        "additionalProperties": false
+    },
+    "LibraryPartObjectScriptAvailability": {
+        "type": "object",
+        "description": "The availability of the scripts of a library part.",
+        "properties": {
+            "interface": {
+                "type": "string"
+            },
+            "forwardMigration": {
+                "type": "string"
+            },
+            "backwardMigration": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false
+    },
+    "LibraryPartParameterValue": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the parameter."
+            },
+            "type": {
+                "$ref": "#/LibraryPartParameterValueType"
+            },
+            "dimension1": {
+                "type": "integer",
+                "description": "The 1st dimension of an array parameter."
+            },
+            "dimension2": {
+                "type": "integer",
+                "description": "The 2nd dimension of an array parameter, 1 for a one-dimensional array."
+            },
+            "value": {
+                "description": "The default value of the parameter: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. Angles are in radians. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer."
+            },
+            "description": {
+                "type": "string",
+                "description": "The description of the parameter, the text shown for it in the settings dialog. Missing when Archicad gives no description for it."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "type",
+            "value"
+        ]
+    },
+    "LibraryPartParameterValueType": {
+        "type": "string",
+        "enum": [
+            "Integer",
+            "Length",
+            "Angle",
+            "RealNumber",
+            "LightSwitch",
+            "RGBColor",
+            "Intensity",
+            "LineType",
+            "Material",
+            "FillPattern",
+            "PenColor",
+            "String",
+            "Boolean",
+            "BuildingMaterial",
+            "Profile"
+        ],
+        "description": "The type of the parameter."
+    },
+    "LibraryPartPickerElementType": {
+        "type": "string",
+        "enum": [
+            "Object",
+            "Lamp",
+            "Window",
+            "Door"
+        ],
+        "description": "Whose settings dialog to open: the Object, Lamp, Window or Door tool's."
+    },
+    "LibraryPartSaveLocationType": {
+        "type": "string",
+        "enum": [
+            "Object",
+            "Door",
+            "Window"
+        ],
+        "description": "Which Save Library Part dialog to open."
+    },
+    "LibraryPartSectionUpdate": {
+        "type": "object",
+        "properties": {
+            "type": {
+                "$ref": "#/LibraryPartSectionUpdateType"
+            },
+            "subIdent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 65535,
+                "description": "The secondary identifier of the section, for a library part with more sections of the same type. Default value is 0."
+            },
+            "text": {
+                "type": "string",
+                "description": "The new content of the section."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "type",
+            "text"
+        ],
+        "description": "A library part section to write or remove."
+    },
+    "LibraryPartSectionUpdateType": {
+        "type": "string",
+        "enum": [
+            "MasterScript",
+            "2DScript",
+            "3DScript",
+            "ParameterScript",
+            "UIScript",
+            "Comment",
+            "Keywords",
+            "Copyright"
+        ],
+        "description": "The type of the text section."
+    },
+    "LibraryPartSection": {
+        "type": "object",
+        "properties": {
+            "sectionType": {
+                "type": "string",
+                "description": "The four-character code of the section type, as GetLibraryPartSection takes it."
+            },
+            "subIdent": {
+                "type": "integer",
+                "description": "The sub-identifier that tells apart sections of the same type."
+            },
+            "size": {
+                "type": "integer",
+                "description": "The size of the section content in bytes. Missing when Archicad could not read the section, for example a protected one without its password."
+            },
+            "isText": {
+                "type": "boolean",
+                "description": "True when Archicad returns the section as text (scripts, comments), which GetLibraryPartSection reads. Binary sections, such as previews, are only listed. Missing when Archicad could not read the section."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "sectionType",
+            "subIdent"
+        ],
+        "description": "A section read from a library part."
+    },
     "LibraryPartDetails": {
         "type": "object",
         "properties": {
@@ -29137,35 +30314,7 @@
                 ]
             },
             "library": {
-                "type": "object",
-                "description": "The library containing the library part.",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "description": "The name of the library."
-                    },
-                    "localizedName": {
-                        "type": "string",
-                        "description": "The localized name of the library, when it has one. Archicad 29 or newer."
-                    },
-                    "path": {
-                        "type": "string",
-                        "description": "The location of the library."
-                    },
-                    "isServer": {
-                        "type": "boolean",
-                        "description": "True if it is a Teamwork server library."
-                    },
-                    "twServerPath": {
-                        "type": "string",
-                        "description": "The path of the library on the Teamwork server. Only for server libraries."
-                    },
-                    "twServerUrl": {
-                        "type": "string",
-                        "description": "The URL of the Teamwork server. Only for server libraries."
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/LibraryPartLibraryDetails"
             },
             "gsmObject": {
                 "type": "object",
@@ -29241,20 +30390,8 @@
                         ]
                     },
                     "scripts": {
-                        "type": "object",
-                        "description": "The scripts of the library part. Only when includeScripts is true. A script is omitted when the library part has none or it cannot be read, e.g. without the right password.",
-                        "properties": {
-                            "interface": {
-                                "type": "string"
-                            },
-                            "forwardMigration": {
-                                "type": "string"
-                            },
-                            "backwardMigration": {
-                                "type": "string"
-                            }
-                        },
-                        "additionalProperties": false
+                        "$ref": "#/LibraryPartObjectScriptAvailability",
+                        "description": "Only when includeScripts is true. A script is omitted when the library part has none or it cannot be read, e.g. without the right password."
                     }
                 },
                 "additionalProperties": false,
@@ -29396,30 +30533,7 @@
                 "type": "array",
                 "description": "The sections of the library part, in the order Archicad lists them.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "sectionType": {
-                            "type": "string",
-                            "description": "The four-character code of the section type, as GetLibraryPartSection takes it."
-                        },
-                        "subIdent": {
-                            "type": "integer",
-                            "description": "The sub-identifier that tells apart sections of the same type."
-                        },
-                        "size": {
-                            "type": "integer",
-                            "description": "The size of the section content in bytes. Missing when Archicad could not read the section, for example a protected one without its password."
-                        },
-                        "isText": {
-                            "type": "boolean",
-                            "description": "True when Archicad returns the section as text (scripts, comments), which GetLibraryPartSection reads. Binary sections, such as previews, are only listed. Missing when Archicad could not read the section."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "sectionType",
-                        "subIdent"
-                    ]
+                    "$ref": "#/LibraryPartSection"
                 }
             }
         },
@@ -29792,55 +30906,7 @@
         "type": "array",
         "description": "The parameters of the library part with their default values, in the format of GetGDLParametersOfElements. Separators, titles and dictionary parameters have no value here and are left out.",
         "items": {
-            "type": "object",
-            "properties": {
-                "name": {
-                    "type": "string",
-                    "description": "The name of the parameter."
-                },
-                "type": {
-                    "type": "string",
-                    "enum": [
-                        "Integer",
-                        "Length",
-                        "Angle",
-                        "RealNumber",
-                        "LightSwitch",
-                        "RGBColor",
-                        "Intensity",
-                        "LineType",
-                        "Material",
-                        "FillPattern",
-                        "PenColor",
-                        "String",
-                        "Boolean",
-                        "BuildingMaterial",
-                        "Profile"
-                    ],
-                    "description": "The type of the parameter."
-                },
-                "dimension1": {
-                    "type": "integer",
-                    "description": "The 1st dimension of an array parameter."
-                },
-                "dimension2": {
-                    "type": "integer",
-                    "description": "The 2nd dimension of an array parameter, 1 for a one-dimensional array."
-                },
-                "value": {
-                    "description": "The default value of the parameter: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. Angles are in radians. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer."
-                },
-                "description": {
-                    "type": "string",
-                    "description": "The description of the parameter, the text shown for it in the settings dialog. Missing when Archicad gives no description for it."
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "name",
-                "type",
-                "value"
-            ]
+            "$ref": "#/LibraryPartParameterValue"
         }
     },
     "LibraryPartParameterValues": {
@@ -36575,33 +37641,7 @@
         "type": "object",
         "properties": {
             "transformation": {
-                "type": "object",
-                "description": "The transformation chain of the library part instance: placement at location, rotation by angle, then scaling by xRatio and yRatio in the rotated coordinate system.",
-                "properties": {
-                    "location": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "The location of the referenced library part on the floor plan."
-                    },
-                    "angle": {
-                        "type": "number",
-                        "description": "The rotation angle in radians."
-                    },
-                    "xRatio": {
-                        "type": "number",
-                        "description": "The scaling along the rotated x axis."
-                    },
-                    "yRatio": {
-                        "type": "number",
-                        "description": "The scaling along the rotated y axis."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "location",
-                    "angle",
-                    "xRatio",
-                    "yRatio"
-                ]
+                "$ref": "#/LibraryPartTransformation"
             }
         },
         "additionalProperties": false,
@@ -37263,12 +38303,12 @@
             },
             "winderStepNumBackward": {
                 "type": "integer",
-                "description": "Optional, 1 by default. The number of winder steps before a Winder turn (Number of Winder Steps backward).",
+                "description": "Optional, 1 by default. The number of winder steps before a Winder turn (Number of Winder Steps backward), used when numOfWindersType is Fixed. With Fixed, Archicad often refuses a stair with fewer than 2 winder steps on a side (#3152): give 2 or more on both sides.",
                 "minimum": 0
             },
             "winderStepNumForward": {
                 "type": "integer",
-                "description": "Optional, 1 by default. The number of winder steps after a Winder turn (Number of Winder Steps forward).",
+                "description": "Optional, 1 by default. The number of winder steps after a Winder turn (Number of Winder Steps forward), used when numOfWindersType is Fixed. With Fixed, Archicad often refuses a stair with fewer than 2 winder steps on a side (#3152): give 2 or more on both sides.",
                 "minimum": 0
             },
             "numOfWindersType": {
@@ -37291,6 +38331,10 @@
                 "type": "integer",
                 "description": "Optional, 2 by default. The number of steps on a DividedLanding turn when dividedLandingNumOfWindersType is Fixed (Fixed Number of Goings).",
                 "minimum": 0
+            },
+            "symmetricalLandingOffset": {
+                "type": "boolean",
+                "description": "Optional, false by default. Whether the lead edge offset and the trail edge offset of the landing of this turn are linked (Lead Edge Offset and Trail Edge Offset are linked)."
             }
         },
         "additionalProperties": false,
@@ -37458,6 +38502,10 @@
             "dividedLandingFixedNumOfSteps": {
                 "type": "integer",
                 "description": "The number of steps on a DividedLanding turn whose division method is Fixed."
+            },
+            "symmetricalLandingOffset": {
+                "type": "boolean",
+                "description": "Whether the lead edge offset and the trail edge offset of the landing of this turn are linked."
             }
         },
         "additionalProperties": false,

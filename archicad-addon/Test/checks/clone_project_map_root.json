@@ -1,0 +1,69 @@
+{
+  "title": "CloneProjectMapItemToViewMap and CreateViewsInViewMap refuse the hidden root of the Project Map as source, after such a clone Archicad 30 quit",
+  "minTapir": "2.0.3",
+  "steps": [
+    {
+      "id": "the hidden root of the Project Map",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorMapId": "ProjectMap" },
+      "save": { "projectMapRoot": "navigatorItemTree.navigatorItemId.guid" }
+    },
+    {
+      "id": "a folder in the project folder of the View Map",
+      "command": "CreateViewMapFolder",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderName": "Tapir check clone Project Map root" },
+      "save": { "folder": "navigatorItemId.guid" }
+    },
+    {
+      "id": "[CloneProjectMapItemToViewMap of the Project Map root]",
+      "command": "CloneProjectMapItemToViewMap",
+      "creates": false,
+      "params": {
+        "viewsData": [
+          { "navigatorItemId": { "guid": "${projectMapRoot}" }, "parentNavigatorItemId": { "guid": "${folder}" } }
+        ]
+      },
+      "expect": [
+        { "path": "navigatorItems[0].error.message", "contains": "hidden root of the Project Map", "name": "refused" }
+      ]
+    },
+    {
+      "id": "[CreateViewsInViewMap of the Project Map root]",
+      "command": "CreateViewsInViewMap",
+      "creates": false,
+      "params": {
+        "viewsData": [
+          { "navigatorItemId": { "guid": "${projectMapRoot}" }, "parentNavigatorItemId": { "guid": "${folder}" } }
+        ]
+      },
+      "expect": [
+        { "path": "navigatorItems[0].error.message", "contains": "hidden root of the Project Map", "name": "refused" }
+      ]
+    },
+    {
+      "id": "nothing was put in the folder",
+      "command": "GetNavigatorParentItems",
+      "creates": false,
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${folder}" } } ] },
+      "expect": [
+        { "path": "parentItems[0].type", "exists": true, "name": "the folder is still there" }
+      ]
+    },
+    {
+      "id": "Archicad still answers",
+      "command": "GetProjectInfo",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "isUntitled", "eq": true }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${folder}" } } ] } }
+  ]
+}

@@ -1908,6 +1908,7 @@ GS::String GetClassificationItemVisibilityCommand::GetName () const
     return "GetClassificationItemVisibility";
 }
 
+// The oneOf alternatives are written out, never a bare "$ref" (#1911, #3210).
 GS::Optional<GS::UniString> GetClassificationItemVisibilityCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -1920,13 +1921,41 @@ GS::Optional<GS::UniString> GetClassificationItemVisibilityCommand::GetInputPara
                     "type": "object",
                     "oneOf": [
                         {
-                            "$ref": "#/ElementIdArrayItem"
+                            "type": "object",
+                            "properties": {
+                                "elementId": {
+                                    "$ref": "#/ElementId"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "elementId"
+                            ]
                         },
                         {
-                            "$ref": "#/ClassificationVisibilityToolDefault"
+                            "type": "object",
+                            "properties": {
+                                "elementType": {
+                                    "$ref": "#/ElementType",
+                                    "description": "The tool default of this element type is checked."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "elementType"
+                            ]
                         },
                         {
-                            "$ref": "#/AttributeIdArrayItem"
+                            "type": "object",
+                            "properties": {
+                                "attributeId": {
+                                    "$ref": "#/AttributeId"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "attributeId"
+                            ]
                         }
                     ]
                 },

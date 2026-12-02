@@ -8492,7 +8492,7 @@ GS::Optional<GS::UniString> CreateProfilesCommand::GetInputParametersSchema () c
         "properties": {
             "profileDataArray": {
                 "type": "array",
-                "description" : "Array of data to create new Profiles.",
+                "description": "Array of data to create new Profiles.",
                 "items": {
                     "type": "object",
                     "description": "Data to create or modify a Profile. Its geometry (the cross-section shape) comes from sourceAttributeId (an existing Profile's geometry, copied), from newSkins (AC27+ only, caller-supplied polygon geometry), or both combined. When creating a brand-new Profile (overwriteExisting false, or true but no existing match), at least one of the two must be given. When overwriteExisting targets an existing Profile, both are optional - the existing Profile's own current geometry is preserved by default (e.g. to change only wallType, or to add newSkins on top of the unchanged existing shape). skinOverrides and newSkins' edgeOverrides target skins/edges by the identifiers/indices GetProfiles reports.",
@@ -8587,7 +8587,9 @@ GS::Optional<GS::UniString> CreateProfilesCommand::GetInputParametersSchema () c
                                     }
                                 },
                                 "additionalProperties": false,
-                                "required": ["skinId"]
+                                "required": [
+                                    "skinId"
+                                ]
                             }
                         },
                         "moveVertices": {
@@ -8628,7 +8630,9 @@ GS::Optional<GS::UniString> CreateProfilesCommand::GetInputParametersSchema () c
                                     }
                                 },
                                 "additionalProperties": false,
-                                "required": ["vector"]
+                                "required": [
+                                    "vector"
+                                ]
                             }
                         },
                         "newSkins": {
@@ -8654,77 +8658,18 @@ GS::Optional<GS::UniString> CreateProfilesCommand::GetInputParametersSchema () c
                             "type": "array",
                             "description": "Adds offset modifiers (Profile Manager, Modifiers) to the Profile, read back with GetProfiles' profileModifiers. Applied after skinOverrides, moveVertices and newSkins, so edges and anchors refer to the final shape; their skinIds come from GetProfiles, so a Profile built from newSkins gets its modifiers in a second CreateProfiles call with overwriteExisting. A modifier's value is the distance its dimension measures on the shape: draw the shape so it measures the default value you want. Archicad has no function to delete one modifier: to remove modifiers, rebuild the Profile with replaceSkins (which drops them all) and add the ones to keep again.",
                             "items": {
-                                "type": "object",
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "description": "The modifier's name, unique in the Profile."
-                                    },
-                                    "edges": {
-                                        "type": "array",
-                                        "description": "The edges the modifier moves, at least one.",
-                                        "items": {
-                                            "$ref": "#/ProfileModifierEdge"
-                                        }
-                                    },
-                                    "begin": {
-                                        "$ref": "#/ProfileModifierAnchor",
-                                        "description": "The anchor the modifier's dimension starts at, usually a Fixed point or a Vertex that does not move."
-                                    },
-                                    "end": {
-                                        "$ref": "#/ProfileModifierAnchor",
-                                        "description": "The anchor the modifier's dimension ends at, usually an Edge anchor on one of the moved edges."
-                                    },
-                                    "projectionAngle": {
-                                        "type": "number",
-                                        "description": "The direction, in radians from the x axis, to measure the dimension along, e.g. 0 for a horizontal offset. Omit to measure it along its nominal direction."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": ["name", "edges", "begin", "end"]
+                                "$ref": "#/ProfileModifierCreationData"
                             }
                         },
                         "renameProfileModifiers": {
                             "type": "array",
                             "description": "Renames offset modifiers of the Profile. Applied before newProfileModifiers.",
                             "items": {
-                                "type": "object",
-                                "properties": {
-                                    "modifierId": {
-                                        "type": "string",
-                                        "description": "The modifier, from GetProfiles' profileModifiers[].modifierId."
-                                    },
-                                    "name": {
-                                        "type": "string",
-                                        "description": "The new name, unique in the Profile."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": ["modifierId", "name"]
+                                "$ref": "#/ProfileModifierRename"
                             }
                         },
                         "stretchZones": {
-                            "type": "object",
-                            "description": "Sets or removes the stretch zones of the Profile (Profile Manager > Modifiers: Horizontal Stretch and Vertical Stretch), so a wall, beam or column using it can change its width or height. A Profile with a horizontal zone is widthStretchable, one with a vertical zone heightStretchable. Applied last, so the coordinates are those of the final geometry, as GetProfiles reports them in skins[].outlineCoords and stretchZones. A zone that is neither given nor removed is kept as it is (copied from sourceAttributeId, or preserved when overwriting).",
-                            "properties": {
-                                "horizontal": {
-                                    "$ref": "#/ProfileStretchZone",
-                                    "description": "The horizontal stretch zone (width): the x range of the profile that stretches when the element's width differs from the profile's."
-                                },
-                                "vertical": {
-                                    "$ref": "#/ProfileStretchZone",
-                                    "description": "The vertical stretch zone (height): the y range of the profile that stretches when the element's height differs from the profile's."
-                                },
-                                "removeHorizontal": {
-                                    "type": "boolean",
-                                    "description": "Removes the horizontal stretch zone, so the width is fixed. Cannot be given together with horizontal."
-                                },
-                                "removeVertical": {
-                                    "type": "boolean",
-                                    "description": "Removes the vertical stretch zone, so the height is fixed. Cannot be given together with vertical."
-                                }
-                            },
-                            "additionalProperties": false
+                            "$ref": "#/ProfileStretchZonesData"
                         },
                         "nominalSize": {
                             "$ref": "#/ProfileNominalSize",
@@ -8739,7 +8684,7 @@ GS::Optional<GS::UniString> CreateProfilesCommand::GetInputParametersSchema () c
                         }
                     },
                     "additionalProperties": false,
-                    "required" : [
+                    "required": [
                         "name"
                     ]
                 }
@@ -14706,8 +14651,9 @@ GS::ObjectState DuplicateAttributesCommand::Execute (const GS::ObjectState& para
 // both. The size is measured on the stretched profile, else on the original one. Archicad may
 // return a stretched profile without the offset modifiers of the original (#3085); the modifiers
 // are then measured on the element's original (unstretched) profile, and modifiersIncludeStretch
-// says which one they come from.
-static GS::ObjectState GetElementProfileValue (const ProfileVectorImage* stretchedProfile, const ProfileVectorImage* originalProfile, const API_AttributeIndex& profileAttr, Int32 segmentIndex)
+// says which one they come from. measuredOnProfileAttribute is set when Archicad returned no profile
+// of the element at all and originalProfile is the geometry of the profile attribute itself.
+static GS::ObjectState GetElementProfileValue (const ProfileVectorImage* stretchedProfile, const ProfileVectorImage* originalProfile, const API_AttributeIndex& profileAttr, Int32 segmentIndex, bool measuredOnProfileAttribute = false)
 {
     const ProfileVectorImage& sizeProfile = stretchedProfile != nullptr ? *stretchedProfile : *originalProfile;
 
@@ -14722,6 +14668,9 @@ static GS::ObjectState GetElementProfileValue (const ProfileVectorImage* stretch
     const Box2DData bounds = sizeProfile.GetBuildingBounds ();
     profile.Add ("width", bounds.xMax - bounds.xMin);
     profile.Add ("height", bounds.yMax - bounds.yMin);
+    if (measuredOnProfileAttribute) {
+        profile.Add ("measuredOnProfileAttribute", true);
+    }
 
     const ProfileVectorImage* modifiersProfile = nullptr;
     if (stretchedProfile != nullptr && !stretchedProfile->GetParameterTable ().IsEmpty ()) {
@@ -14859,9 +14808,13 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
                 const GSSize segmentIndex = static_cast<GSSize> (segmentProfile.segmentIndex);
                 API_AttributeIndex profileAttr = APIInvalidAttributeIndex;
                 if (segmentIndex < nSegments) {
-                    profileAttr = isBeam
-                        ? memo.beamSegments[segmentIndex].assemblySegmentData.profileAttr
-                        : memo.columnSegments[segmentIndex].assemblySegmentData.profileAttr;
+                    const API_AssemblySegmentData& segmentData = isBeam ? memo.beamSegments[segmentIndex].assemblySegmentData : memo.columnSegments[segmentIndex].assemblySegmentData;
+                    // Only Profile segments get an item; Archicad may also return the cross section
+                    // of a basic segment here (#3085).
+                    if (segmentData.modelElemStructureType != API_ProfileStructure) {
+                        continue;
+                    }
+                    profileAttr = segmentData.profileAttr;
                 }
                 profiles.Push (GetElementProfileValue (segmentProfile.stretchedProfile, segmentProfile.customOrigProfile, profileAttr, static_cast<Int32> (segmentProfile.segmentIndex)));
             }
@@ -14884,6 +14837,45 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
                         : memo.columnSegments[profileSegment].assemblySegmentData.profileAttr;
                     profiles.Push (GetElementProfileValue (memo.stretchedProfile, memo.customOrigProfile, profileAttr, static_cast<Int32> (profileSegment)));
                 }
+            }
+            // The segment profiles are optional in the memo, and Archicad 29 returns none for some
+            // custom-profile beams, also without the element's own profile memos (#3085), or one without
+            // the profile attribute and its modifiers. Every Profile segment still without an item, or
+            // whose item has neither a profileId nor a modifier, is measured on its profile attribute
+            // instead, so it is not left out; an item with a profileId or a modifier is kept as it is.
+            for (GSSize i = 0; i < nSegments; ++i) {
+                const API_AssemblySegmentData& segmentData = isBeam ? memo.beamSegments[i].assemblySegmentData : memo.columnSegments[i].assemblySegmentData;
+                if (segmentData.modelElemStructureType != API_ProfileStructure || !IsPositiveAttributeIndex (segmentData.profileAttr)) {
+                    continue;
+                }
+                UIndex itemIndex = MaxUIndex;
+                for (UIndex p = 0; p < profiles.GetSize (); ++p) {
+                    Int32 itemSegment = -1;
+                    if (profiles[p].Get ("segmentIndex", itemSegment) && itemSegment == static_cast<Int32> (i)) {
+                        itemIndex = p;
+                        break;
+                    }
+                }
+                if (itemIndex != MaxUIndex) {
+                    GS::Array<GS::ObjectState> itemModifiers;
+                    profiles[itemIndex].Get ("profileModifiers", itemModifiers);
+                    if (profiles[itemIndex].Contains ("profileId") || !itemModifiers.IsEmpty ()) {
+                        continue;
+                    }
+                }
+                API_AttributeDefExt attributeDefs = {};
+                if (ACAPI_Attribute_GetDefExt (API_ProfileID, segmentData.profileAttr, &attributeDefs) != NoError) {
+                    continue;
+                }
+                if (attributeDefs.profile_vectorImageItems != nullptr) {
+                    GS::ObjectState attributeItem = GetElementProfileValue (nullptr, attributeDefs.profile_vectorImageItems, segmentData.profileAttr, static_cast<Int32> (i), true);
+                    if (itemIndex != MaxUIndex) {
+                        profiles[itemIndex] = attributeItem;
+                    } else {
+                        profiles.Push (attributeItem);
+                    }
+                }
+                ACAPI_DisposeAttrDefsHdlsExt (&attributeDefs);
             }
         }
 

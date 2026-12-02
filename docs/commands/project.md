@@ -103,9 +103,7 @@ Group: Project Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `projectInfoFields` (array of object, required): The fields of the Project Info groups to rename, each with its new name. Fixed (built-in) fields cannot be renamed.
-  - `projectInfoFieldId` (ProjectInfoFieldId, required)
-  - `name` (string, required): The new name of the field. It must not be used by another field.
+- `projectInfoFields` (array of ProjectInfoFieldRename, required): The fields of the Project Info groups to rename, each with its new name. Fixed (built-in) fields cannot be renamed.
 
 Returns:
 
@@ -123,10 +121,7 @@ Group: Project Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `projectInfoFields` (array of object, required): The fields of the Project Info groups to move, in the order the moves are made. A subfield of a calculated field cannot be moved on its own, it moves with its parent field.
-  - `projectInfoFieldId` (ProjectInfoFieldId, required)
-  - `projectInfoGroupId` (ProjectInfoGroupId, required): The group to move the field to. To reorder a field within its group, give its current group.
-  - `beforeProjectInfoFieldId` (ProjectInfoFieldId): The field of the target group to move the field before. When omitted, the field is moved to the end of the group.
+- `projectInfoFields` (array of ProjectInfoFieldMove, required): The fields of the Project Info groups to move, in the order the moves are made. A subfield of a calculated field cannot be moved on its own, it moves with its parent field.
 
 Returns:
 
@@ -280,7 +275,7 @@ Group: Project Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/ar
 Parameters:
 
 - `storyIndex` (integer, required): The index of an existing story (see GetStories) next to which the new story is inserted.
-- `position` (string ("Above", "Below"), required): Whether the new story is inserted directly above or directly below the story of storyIndex.
+- `position` (StoryInsertionPosition, required)
 - `name` (string): The name of the new story. Default is an empty name.
 - `height` (number): The height of the new story, greater than zero. Default is the height of the story of storyIndex.
 - `dispOnSections` (boolean): Whether the level line of the new story appears on sections and elevations. Default is what Archicad gives a new story.
@@ -527,8 +522,7 @@ Group: Project Commands. Added in Tapir 1.7.1. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `hotlinkNodes` (array of object, required): The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does.
-  - `hotlinkNodeId` (HotlinkNodeId, required)
+- `hotlinkNodes` (array of HotlinkNodeReference, required): The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does.
 
 Returns:
 
@@ -546,9 +540,7 @@ Group: Project Commands. Added in Tapir 1.7.1. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `hotlinkNodes` (array of object, required): The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks on the same nodes to re-read the content from the new file.
-  - `hotlinkNodeId` (HotlinkNodeId, required)
-  - `sourceLocation` (string, required): Absolute path of the new module source file (.mod or .pln).
+- `hotlinkNodes` (array of HotlinkNodeChange, required): The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks on the same nodes to re-read the content from the new file.
 
 Returns:
 
@@ -566,8 +558,7 @@ Group: Project Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `hotlinkNodes` (array of object, required): The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).
-  - `hotlinkNodeId` (HotlinkNodeId, required)
+- `hotlinkNodes` (array of HotlinkNodeReference, required): The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).
 
 Returns:
 
@@ -585,8 +576,7 @@ Group: Project Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `hotlinkNodes` (array of object, required): The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node is removed together with its placed instances and their elements, as the Hotlink Manager's Delete does; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).
-  - `hotlinkNodeId` (HotlinkNodeId, required)
+- `hotlinkNodes` (array of HotlinkNodeReference, required): The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node is removed together with its placed instances and their elements, as the Hotlink Manager's Delete does; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).
 
 Returns:
 
@@ -900,10 +890,7 @@ Parameters:
 
 Returns:
 
-- `dimensionStandards` (array of object, required)
-  - `index` (integer, required): The 1-based index of the dimension standard.
-  - `name` (string, required): The name of the dimension standard, as the dimensionStyle of GetViewSettings and SetViewSettings.
-  - `settings` (object, required)
+- `dimensionStandards` (array of DimensionStandard, required)
 
 Grasshopper: `GetDimensionStandardsComponent`
 
@@ -961,46 +948,51 @@ Example: [archicad-addon/Examples/Project/SetLast3DDefaultLevels.py](https://git
 
 ### GetProjectPreferences
 
-Gets pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the calculation units, the zones and the reference levels, and the Floor Plan Cut Plane Settings. Further pages may follow.
+Gets pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the calculation units, the calculation rules (conditional element rules and insulation and air fills), the zones, the reference levels, the legacy settings, the layouts settings and the data safety settings (the temporary folder), the Floor Plan Cut Plane Settings, and the Imaging and Calculation page of the Work Environment.
 
 Group: Project Commands. Added in Tapir 1.7.3. Docs: https://archicad-api.com/archicad-addon/#GetProjectPreferences
 
 Parameters:
 
-- `preferenceTypes` (array of string ("WorkingUnits", "Dimensions", "CalculationUnits", "Zones", "ReferenceLevels", "FloorPlanCutPlane")): The preference pages to get. Every page when missing.
+- `preferenceTypes` (array of ProjectPreferenceType): The preference pages to get. Every page when missing.
 
 Returns:
 
-- `workingUnits` (object): The Working Units page: the units and the number of decimals the model's lengths, areas, volumes and angles are shown with.
-  - `length` (object, required)
-  - `area` (object, required)
-  - `volume` (object, required)
-  - `angle` (object, required)
-- `dimensions` (object): The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.
-  - `dimensionStandardIndex` (integer, required): The index of the dimension standard the page follows.
-  - `linear` (object, required): The format of the linear dimensions.
-  - `angle` (object, required): The format of the angle dimensions.
-  - `radial` (object, required): The format of the radial dimensions.
-  - `level` (object, required): The format of the level dimensions.
-  - `elevation` (object, required): The format of the elevation dimensions.
-  - `doorWindow` (object, required): The format of the door, window and skylight dimensions.
-  - `parapet` (object, required): The format of the sill height (parapet) dimensions.
-  - `area` (object, required): The format of the area values the dimensions show (area calculations).
-- `calculationUnits` (object): The Calculation Units page: the units, the number of decimals and the extra accuracy of the values in element lists and schedules. GetCalculationUnits answers the same page.
-  - `length` (object, required)
-  - `area` (object, required)
-  - `volume` (object, required)
-  - `angle` (object, required)
-- `zones` (object): The Zones page: the reduction of the calculated zone area under a low ceiling. The wall inset (niche) sizes of the page are not available through the API.
-  - `lowCeilingAreaReduction` (object, required): Up to three ceiling height limits split a zone into height ranges; the area of each range is reduced by its own percent in the calculated area of the zone.
-- `referenceLevels` (object): The Reference Levels page: two named levels that elevations can be measured from, besides Project Zero and the stories.
-  - `level1` (object, required): The first reference level.
-  - `level2` (object, required): The second reference level.
-- `floorPlanCutPlane` (object): The Floor Plan Cut Plane Settings (Document > Floor Plan Cut Plane): where the floor plan cuts the model and which range of it the floor plan shows.
-  - `cutPlaneHeight` (number, required): The height of the cut plane from the current story in meters.
-  - `topLevel` (object, required): The top of the floor plan range: elements are shown up to this level.
-  - `bottomLevel` (object, required): The bottom of the floor plan range: elements are shown down to this level.
-  - `absoluteDisplayLimit` (number, required): The absolute display limit from Project Zero in meters: elements set to show on the floor plan down to the absolute display limit are shown down to this level.
+- `workingUnits` (WorkingUnitPreferences)
+- `dimensions` (DimensionPreferences)
+- `calculationUnits` (CalculationUnitPreferences)
+- `zones` (ZonePreferences)
+- `referenceLevels` (ProjectReferenceLevels)
+- `floorPlanCutPlane` (FloorPlanCutPlanePreferences)
+- `legacy` (object): The Legacy page: settings kept for compatibility with projects made in earlier Archicad versions.
+  - `columnIntersectionPriority` (integer, required): The priority of columns when they intersect other elements, as set on the page.
+  - `aboveHomeStoryLineTypeId` (AttributeId, required): The line type of construction elements shown above their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements.
+  - `belowHomeStoryLineTypeId` (AttributeId, required): The line type of construction elements shown below their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements.
+  - `roofContourDisplay` (string ("AllVisibleContours", "OnlyTheTopSurface"), required): How roofs are shown: with all their visible contours, or only with their top surface (the earlier way).
+  - `useLegacyIntersections` (boolean, required): Use the legacy intersection and surface methods for model elements.
+  - `hideZonesOnSections` (boolean, required): Hide zones on sections.
+- `imagingAndCalculation` (object): The Imaging and Calculation page of the Work Environment (Options > Work Environment), not of the Project Preferences: these settings belong to the user's Archicad, not to the project.
+  - `autoRebuild3D` (boolean, required): Rebuild the 3D window whenever it is brought to the front.
+  - `activate3DOnChange` (boolean, required): Bring the 3D window to the front whenever the 3D projection settings or the rendering mode change.
+  - `keepZoomedSection` (boolean, required): Keep the magnified detail of a section window when it is rebuilt.
+  - `showProgressWindow` (boolean, required): Show the 3D progress window.
+  - `interruptOnError` (boolean, required): Interrupt imaging processes with error messages.
+  - `progressSounds` (boolean, required): Play sounds for 3D processes.
+  - `generate3DReport` (boolean, required): Write the 3D report.
+  - `reportLevel` (string ("No", "Brief", "Short", "Detailed", "Full"), required): The level of detail of the 3D report.
+  - `selectedElementsListing` (string ("ShowAlert", "ListAll", "UseFilters"), required): How selected elements are listed: ShowAlert asks each time, ListAll lists every selected element, UseFilters applies the filters set for the listing.
+- `layouts` (object): The Layouts page.
+  - `masterItemsColor` (ColorRGB, required): The color master items are shown in on layouts, when useOwnMasterItemsColor is false.
+  - `useOwnMasterItemsColor` (boolean, required): Show the master items in their own colors instead of masterItemsColor.
+  - `adjustDrawingFrameToViewZoom` (boolean, required): When a model view is placed onto a layout, fit its drawing frame to the zoomed area of the view.
+- `dataSafety` (object): The Data Safety page. Read only: Archicad does not let add-ons change it, so SetProjectPreferences has no dataSafety page.
+  - `temporaryFolder` (string, required): The path of the folder Archicad keeps its temporary files in; empty when Archicad gives none.
+- `calculationRules` (object): The Calculation Rules page: the conditional rules that leave small holes out of element quantities, and the fills counted as insulation and air in walls, roofs and shells. A list given to SetProjectPreferences replaces the whole list on the page.
+  - `elementRules` (array of object, required): The conditional element rules. Each rule ignores the holes smaller than its holeLimit in a quantity (propertyType) of the given element types.
+  - `wallInsulationFills` (AttributeIds, required): The fills counted as insulation in walls.
+  - `wallAirFills` (AttributeIds, required): The fills counted as air in walls.
+  - `roofInsulationFills` (AttributeIds, required): The fills counted as insulation in roofs.
+  - `shellInsulationFills` (AttributeIds, required): The fills counted as insulation in shells.
 
 Grasshopper: `GetProjectPreferencesComponent`
 
@@ -1008,42 +1000,45 @@ Example: [archicad-addon/Examples/Project/GetProjectPreferences.py](https://gith
 
 ### SetProjectPreferences
 
-Changes pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the calculation units, the zones and the reference levels, and the Floor Plan Cut Plane Settings. Only the given fields change, the rest of each page keeps its value. In Teamwork the PreferencesDialog lockable object set has to be reserved first (ReserveLockableObjectSet). Available from Archicad 27.
+Changes pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the calculation units, the calculation rules, the zones, the reference levels, the legacy settings and the layouts settings, the Floor Plan Cut Plane Settings, and the Imaging and Calculation page of the Work Environment. The data safety page is read only. Only the given fields change, the rest of each page keeps its value. In Teamwork the PreferencesDialog lockable object set has to be reserved first (ReserveLockableObjectSet). Available from Archicad 27.
 
 Group: Project Commands. Added in Tapir 1.7.3. Docs: https://archicad-api.com/archicad-addon/#SetProjectPreferences
 
 Parameters:
 
-- `workingUnits` (object): The Working Units page: the units and the number of decimals the model's lengths, areas, volumes and angles are shown with.
-  - `length` (object)
-  - `area` (object)
-  - `volume` (object)
-  - `angle` (object)
-- `dimensions` (object): The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.
-  - `dimensionStandardIndex` (integer): The index of the dimension standard the page follows.
-  - `linear` (object): The format of the linear dimensions.
-  - `angle` (object): The format of the angle dimensions.
-  - `radial` (object): The format of the radial dimensions.
-  - `level` (object): The format of the level dimensions.
-  - `elevation` (object): The format of the elevation dimensions.
-  - `doorWindow` (object): The format of the door, window and skylight dimensions.
-  - `parapet` (object): The format of the sill height (parapet) dimensions.
-  - `area` (object): The format of the area values the dimensions show (area calculations).
-- `calculationUnits` (object): The Calculation Units page: the units, the number of decimals and the extra accuracy of the values in element lists and schedules. GetCalculationUnits answers the same page.
-  - `length` (object)
-  - `area` (object)
-  - `volume` (object)
-  - `angle` (object)
-- `zones` (object): The Zones page: the reduction of the calculated zone area under a low ceiling. The wall inset (niche) sizes of the page are not available through the API.
-  - `lowCeilingAreaReduction` (object): Up to three ceiling height limits split a zone into height ranges; the area of each range is reduced by its own percent in the calculated area of the zone.
-- `referenceLevels` (object): The Reference Levels page: two named levels that elevations can be measured from, besides Project Zero and the stories.
-  - `level1` (object): The first reference level.
-  - `level2` (object): The second reference level.
-- `floorPlanCutPlane` (object): The Floor Plan Cut Plane Settings (Document > Floor Plan Cut Plane): where the floor plan cuts the model and which range of it the floor plan shows.
-  - `cutPlaneHeight` (number): The height of the cut plane from the current story in meters.
-  - `topLevel` (object): The top of the floor plan range: elements are shown up to this level.
-  - `bottomLevel` (object): The bottom of the floor plan range: elements are shown down to this level.
-  - `absoluteDisplayLimit` (number): The absolute display limit from Project Zero in meters: elements set to show on the floor plan down to the absolute display limit are shown down to this level.
+- `workingUnits` (WorkingUnitPreferencesUpdate)
+- `dimensions` (DimensionPreferencesUpdate)
+- `calculationUnits` (CalculationUnitPreferencesUpdate)
+- `zones` (ZonePreferencesUpdate)
+- `referenceLevels` (ProjectReferenceLevelsUpdate)
+- `floorPlanCutPlane` (FloorPlanCutPlanePreferencesUpdate)
+- `legacy` (object): The Legacy page: settings kept for compatibility with projects made in earlier Archicad versions.
+  - `columnIntersectionPriority` (integer): The priority of columns when they intersect other elements, as set on the page.
+  - `aboveHomeStoryLineTypeId` (AttributeId): The line type of construction elements shown above their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements.
+  - `belowHomeStoryLineTypeId` (AttributeId): The line type of construction elements shown below their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements.
+  - `roofContourDisplay` (string ("AllVisibleContours", "OnlyTheTopSurface")): How roofs are shown: with all their visible contours, or only with their top surface (the earlier way).
+  - `useLegacyIntersections` (boolean): Use the legacy intersection and surface methods for model elements.
+  - `hideZonesOnSections` (boolean): Hide zones on sections.
+- `imagingAndCalculation` (object): The Imaging and Calculation page of the Work Environment (Options > Work Environment), not of the Project Preferences: these settings belong to the user's Archicad, not to the project.
+  - `autoRebuild3D` (boolean): Rebuild the 3D window whenever it is brought to the front.
+  - `activate3DOnChange` (boolean): Bring the 3D window to the front whenever the 3D projection settings or the rendering mode change.
+  - `keepZoomedSection` (boolean): Keep the magnified detail of a section window when it is rebuilt.
+  - `showProgressWindow` (boolean): Show the 3D progress window.
+  - `interruptOnError` (boolean): Interrupt imaging processes with error messages.
+  - `progressSounds` (boolean): Play sounds for 3D processes.
+  - `generate3DReport` (boolean): Write the 3D report.
+  - `reportLevel` (string ("No", "Brief", "Short", "Detailed", "Full")): The level of detail of the 3D report.
+  - `selectedElementsListing` (string ("ShowAlert", "ListAll", "UseFilters")): How selected elements are listed: ShowAlert asks each time, ListAll lists every selected element, UseFilters applies the filters set for the listing.
+- `layouts` (object): The Layouts page.
+  - `masterItemsColor` (ColorRGB): The color master items are shown in on layouts, when useOwnMasterItemsColor is false.
+  - `useOwnMasterItemsColor` (boolean): Show the master items in their own colors instead of masterItemsColor.
+  - `adjustDrawingFrameToViewZoom` (boolean): When a model view is placed onto a layout, fit its drawing frame to the zoomed area of the view.
+- `calculationRules` (object): The Calculation Rules page: the conditional rules that leave small holes out of element quantities, and the fills counted as insulation and air in walls, roofs and shells. A list given to SetProjectPreferences replaces the whole list on the page.
+  - `elementRules` (array of object): The conditional element rules. Each rule ignores the holes smaller than its holeLimit in a quantity (propertyType) of the given element types.
+  - `wallInsulationFills` (AttributeIds): The fills counted as insulation in walls.
+  - `wallAirFills` (AttributeIds): The fills counted as air in walls.
+  - `roofInsulationFills` (AttributeIds): The fills counted as insulation in roofs.
+  - `shellInsulationFills` (AttributeIds): The fills counted as insulation in shells.
 
 Returns:
 
@@ -1053,6 +1048,10 @@ Returns:
 - `zones` (ExecutionResult)
 - `referenceLevels` (ExecutionResult)
 - `floorPlanCutPlane` (ExecutionResult)
+- `legacy` (ExecutionResult)
+- `imagingAndCalculation` (ExecutionResult)
+- `layouts` (ExecutionResult)
+- `calculationRules` (ExecutionResult)
 
 Grasshopper: `SetProjectPreferencesComponent`
 
@@ -1379,18 +1378,12 @@ Group: Project Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `names` (array of object, required): The words or phrases to look up in the open project, for example taken from a user's question.
-  - `name` (string, required): The word or phrase.
-  - `kind` (NameKind): The kind of item the word names. When it is left out, every kind is searched.
+- `names` (array of NameToResolve, required): The words or phrases to look up in the open project, for example taken from a user's question.
 - `maxCloseMatches` (integer): The most close matches returned for one word, best first. The default is 5.
 
 Returns:
 
-- `results` (array of object, required): One result for each of the given names, in the same order.
-  - `name` (string, required): The given word or phrase.
-  - `status` (string ("found", "closeMatches", "notFound"), required): found: an item of the project has exactly this name (see found). closeMatches: no item has exactly this name, but some are close (see closeMatches). notFound: nothing in the project is close to it; the project has no such item, so it must not be guessed.
-  - `found` (array of NameMatch, required): The items named exactly so (the same characters), with match 'exact'. More than one when items of different kinds, or several stories, have the name.
-  - `closeMatches` (array of NameMatch, required): When nothing is named exactly so: the nearest items, best first. Empty when the status is found or notFound.
+- `results` (array of ResolvedName, required): One result for each of the given names, in the same order.
 
 Grasshopper: `ResolveNamesComponent`
 
@@ -1421,6 +1414,15 @@ array of ElementIdOrError: A list of element identifiers or errors.
 
 object: The identifier of an element.
 - `guid` (Guid, required)
+
+### AttributeIds
+
+array of AttributeIdArrayItem: A list of attributes.
+
+### AttributeIdArrayItem
+
+object
+- `attributeId` (AttributeId, required)
 
 ### AttributeId
 
@@ -1485,6 +1487,56 @@ object
 - `projectInfoGroupId` (ProjectInfoGroupId, required)
 - `beforeProjectInfoGroupId` (ProjectInfoGroupId): The group to move the group before. When omitted, the group is moved to the end of the group list.
 
+### HotlinkNodeChange
+
+object: Changes to one hotlink node.
+- `hotlinkNodeId` (HotlinkNodeId, required)
+- `sourceLocation` (string, required): Absolute path of the new module source file (.mod or .pln).
+
+### HotlinkNodeReference
+
+object: A reference to one hotlink node.
+- `hotlinkNodeId` (HotlinkNodeId, required)
+
+### HotlinkSourceStatus
+
+string ("AuthCanceld", "SourceMissing", "SourceAvailable", "SourceNotAccessible", "SourceIncompatible", "SourceOffline"): The API_HotlinkSourceStatus value without its prefix (AuthCanceld is spelled as in the API).
+
+### ProjectInfoFieldMove
+
+object
+- `projectInfoFieldId` (ProjectInfoFieldId, required)
+- `projectInfoGroupId` (ProjectInfoGroupId, required): The group to move the field to. To reorder a field within its group, give its current group.
+- `beforeProjectInfoFieldId` (ProjectInfoFieldId): The field of the target group to move the field before. When omitted, the field is moved to the end of the group.
+
+### ProjectInfoFieldRename
+
+object
+- `projectInfoFieldId` (ProjectInfoFieldId, required)
+- `name` (string, required): The new name of the field. It must not be used by another field.
+
+### ResolvedName
+
+object: The lookup result for one requested name.
+- `name` (string, required): The given word or phrase.
+- `status` (NameResolutionStatus, required)
+- `found` (array of NameMatch, required): The items named exactly so (the same characters), with match 'exact'. More than one when items of different kinds, or several stories, have the name.
+- `closeMatches` (array of NameMatch, required): When nothing is named exactly so: the nearest items, best first. Empty when the status is found or notFound.
+
+### NameResolutionStatus
+
+string ("found", "closeMatches", "notFound"): found: an item of the project has exactly this name (see found). closeMatches: no item has exactly this name, but some are close (see closeMatches). notFound: nothing in the project is close to it; the project has no such item, so it must not be guessed.
+
+### NameToResolve
+
+object: A name and the kind of project item to look it up among.
+- `name` (string, required): The word or phrase.
+- `kind` (NameKind): The kind of item the word names. When it is left out, every kind is searched.
+
+### StoryInsertionPosition
+
+string ("Above", "Below"): Whether the new story is inserted directly above or directly below the story of storyIndex.
+
 ### HotlinkSourceReference
 
 object
@@ -1493,13 +1545,13 @@ object
 ### HotlinkSourceStatusResult
 
 object
-- `status` (string ("AuthCanceld", "SourceMissing", "SourceAvailable", "SourceNotAccessible", "SourceIncompatible", "SourceOffline"), required): The API_HotlinkSourceStatus value without its prefix (AuthCanceld is spelled as in the API).
+- `status` (HotlinkSourceStatus, required)
 
 ### UnitValueConversionData
 
 object
 - `value` (number, required): The value to convert, in meters, square meters, cubic meters or radians, matching the kind of the preference.
-- `preference` (string ("WorkModel", "WorkLayout", "WorkAngle", "DimLinear", "DimAngle", "DimRadial", "DimLevel", "DimElevation", "DimDoorWindow", "DimParapet", "DimArea", "CalcLength", ...), required): The Project Preference whose unit and rounding are applied: WorkModel, WorkLayout and WorkAngle are the Working Units; the Dim ones are the Dimensions (DimDoorWindow the door, window and skylight dimensions, DimParapet the sill height, DimArea the area calculations); the Calc ones are the Calculation Units & Rules.
+- `preference` (UnitValuePreference, required)
 
 ### ConvertedUnitValue
 
@@ -1718,6 +1770,22 @@ object: The identifier of a property group.
 object: The identifier of a property.
 - `guid` (Guid, required)
 
+### PropertyType
+
+string ("StaticBuiltIn", "DynamicBuiltIn", "Custom")
+
+### PropertyCollectionType
+
+string ("Undefined", "Single", "List", "SingleChoiceEnumeration", "MultipleChoiceEnumeration")
+
+### PropertyValueType
+
+string ("Undefined", "Integer", "Real", "String", "Boolean", "Guid")
+
+### PropertyMeasureType
+
+string ("Undefined", "Default", "Length", "Area", "Volume", "Angle")
+
 ### ClassificationSystemId
 
 object: The identifier of a classification system.
@@ -1752,6 +1820,10 @@ CreatedProjectInfoField or ErrorItem: A created project info field or an error.
 ### CreatedProjectInfoFieldsOrErrors
 
 array of CreatedProjectInfoFieldOrError: A list of created project info fields or errors, one per requested field.
+
+### UnitValuePreference
+
+string ("WorkModel", "WorkLayout", "WorkAngle", "DimLinear", "DimAngle", "DimRadial", "DimLevel", "DimElevation", "DimDoorWindow", "DimParapet", "DimArea", "CalcLength", ...): The Project Preference whose unit and rounding are applied: WorkModel, WorkLayout and WorkAngle are the Working Units; the Dim ones are the Dimensions (DimDoorWindow the door, window and skylight dimensions, DimParapet the sill height, DimArea the area calculations); the Calc ones are the Calculation Units & Rules.
 
 ### Zoom
 
@@ -1952,6 +2024,317 @@ object
 - `proxyElementId` (ElementId, required): The proxy element in the current project.
 - `sourceElementId` (ElementId, required): The element in the hotlink's source file the proxy was made from.
 
+### ProjectPreferenceType
+
+string ("WorkingUnits", "Dimensions", "CalculationUnits", "Zones", "ReferenceLevels", "FloorPlanCutPlane", "Legacy", "ImagingAndCalculation", "Layouts", "DataSafety", "CalculationRules")
+
+### WorkingUnitPreferences
+
+object: The Working Units page: the units and the number of decimals the model's lengths, areas, volumes and angles are shown with.
+- `length` (WorkingUnitLengthFormat, required)
+- `area` (WorkingUnitAreaFormat, required)
+- `volume` (WorkingUnitVolumeFormat, required)
+- `angle` (AngleUnitFormat, required)
+
+### WorkingUnitLengthFormat
+
+object
+- `unit` (LengthType, required)
+- `decimals` (integer, required): Number of decimals to display for length values.
+- `roundInch` (integer, required): Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64.
+
+### WorkingUnitAreaFormat
+
+object
+- `unit` (AreaType, required)
+- `decimals` (integer, required): Number of decimals to display for area values.
+
+### WorkingUnitVolumeFormat
+
+object
+- `unit` (VolumeType, required)
+- `decimals` (integer, required): Number of decimals to display for volume values.
+
+### CalculationUnitPreferences
+
+object: The Calculation Units page: the units, the number of decimals and the extra accuracy of the values in element lists and schedules. GetCalculationUnits answers the same page.
+- `length` (CalculationUnitLengthFormat, required)
+- `area` (CalculationUnitAreaFormat, required)
+- `volume` (CalculationUnitVolumeFormat, required)
+- `angle` (AngleUnitFormat, required)
+
+### CalculationUnitLengthFormat
+
+object
+- `unit` (LengthType, required)
+- `accuracy` (AccuracyType, required)
+- `decimals` (integer, required): Number of decimals to display for length values.
+
+### DimensionPreferences
+
+object: The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.
+- `dimensionStandardIndex` (integer, required): The index of the dimension standard the page follows.
+- `linear` (LengthDimensionFormat, required): The format of the linear dimensions.
+- `angle` (AngleDimensionFormat, required)
+- `radial` (LengthDimensionFormat, required): The format of the radial dimensions.
+- `level` (LengthDimensionFormat, required): The format of the level dimensions.
+- `elevation` (LengthDimensionFormat, required): The format of the elevation dimensions.
+- `doorWindow` (LengthDimensionFormat, required): The format of the door, window and skylight dimensions.
+- `parapet` (LengthDimensionFormat, required): The format of the sill height (parapet) dimensions.
+- `area` (AreaDimensionFormat, required)
+
+### LengthDimensionFormat
+
+object: The display format of a length dimension.
+- `unit` (LengthType, required)
+- `decimals` (integer, required): Number of decimals to display.
+- `roundInch` (integer, required): Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64.
+- `accuracy` (AccuracyType, required)
+- `showZeroWhole` (boolean, required): Show the zero before the decimal point of values below one.
+- `showZeroInch` (boolean, required): Show zero inches in feet and inches values.
+- `hideZeroDecimals` (boolean, required): Hide the zero decimals at the end of the values.
+
+### AngleDimensionFormat
+
+object: The format of the angle dimensions.
+- `unit` (AngleType, required)
+- `decimals` (integer, required): Number of decimals to display.
+- `hideZeroDecimals` (boolean, required): Hide the zero decimals at the end of the values.
+
+### AreaDimensionFormat
+
+object: The format of the area values the dimensions show (area calculations).
+- `unit` (AreaType, required)
+- `decimals` (integer, required): Number of decimals to display.
+- `hideZeroDecimals` (boolean, required): Hide the zero decimals at the end of the values.
+
+### WorkingUnitPreferencesUpdate
+
+object: The Working Units page: the units and the number of decimals the model's lengths, areas, volumes and angles are shown with.
+- `length` (WorkingUnitLengthFormatUpdate)
+- `area` (WorkingUnitAreaFormatUpdate)
+- `volume` (WorkingUnitVolumeFormatUpdate)
+- `angle` (AngleUnitFormatUpdate)
+
+### WorkingUnitLengthFormatUpdate
+
+object
+- `unit` (LengthType)
+- `decimals` (integer): Number of decimals to display for length values.
+- `roundInch` (integer): Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64.
+
+### WorkingUnitAreaFormatUpdate
+
+object
+- `unit` (AreaType)
+- `decimals` (integer): Number of decimals to display for area values.
+
+### WorkingUnitVolumeFormatUpdate
+
+object
+- `unit` (VolumeType)
+- `decimals` (integer): Number of decimals to display for volume values.
+
+### AngleUnitFormatUpdate
+
+object
+- `unit` (AngleType)
+- `decimals` (integer): Number of decimals to display for angle values.
+- `accuracy` (integer): Accuracy for angle values.
+
+### CalculationUnitPreferencesUpdate
+
+object: The Calculation Units page: the units, the number of decimals and the extra accuracy of the values in element lists and schedules. GetCalculationUnits answers the same page.
+- `length` (CalculationUnitLengthFormatUpdate)
+- `area` (CalculationUnitAreaFormatUpdate)
+- `volume` (CalculationUnitVolumeFormatUpdate)
+- `angle` (AngleUnitFormatUpdate)
+
+### CalculationUnitLengthFormatUpdate
+
+object
+- `unit` (LengthType)
+- `accuracy` (AccuracyType)
+- `decimals` (integer): Number of decimals to display for length values.
+
+### CalculationUnitAreaFormatUpdate
+
+object
+- `unit` (AreaType)
+- `accuracy` (AccuracyType)
+- `decimals` (integer): Number of decimals to display for area values.
+
+### CalculationUnitVolumeFormatUpdate
+
+object
+- `unit` (VolumeType)
+- `accuracy` (AccuracyType)
+- `decimals` (integer): Number of decimals to display for volume values.
+
+### DimensionPreferencesUpdate
+
+object: The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.
+- `dimensionStandardIndex` (integer): The index of the dimension standard the page follows.
+- `linear` (LengthDimensionFormatUpdate): The format of the linear dimensions.
+- `angle` (AngleDimensionFormatUpdate)
+- `radial` (LengthDimensionFormatUpdate): The format of the radial dimensions.
+- `level` (LengthDimensionFormatUpdate): The format of the level dimensions.
+- `elevation` (LengthDimensionFormatUpdate): The format of the elevation dimensions.
+- `doorWindow` (LengthDimensionFormatUpdate): The format of the door, window and skylight dimensions.
+- `parapet` (LengthDimensionFormatUpdate): The format of the sill height (parapet) dimensions.
+- `area` (AreaDimensionFormatUpdate)
+
+### LengthDimensionFormatUpdate
+
+object: Partial changes to the display format of a length dimension.
+- `unit` (LengthType)
+- `decimals` (integer): Number of decimals to display.
+- `roundInch` (integer): Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64.
+- `accuracy` (AccuracyType)
+- `showZeroWhole` (boolean): Show the zero before the decimal point of values below one.
+- `showZeroInch` (boolean): Show zero inches in feet and inches values.
+- `hideZeroDecimals` (boolean): Hide the zero decimals at the end of the values.
+
+### AngleDimensionFormatUpdate
+
+object: The format of the angle dimensions.
+- `unit` (AngleType)
+- `decimals` (integer): Number of decimals to display.
+- `hideZeroDecimals` (boolean): Hide the zero decimals at the end of the values.
+
+### AreaDimensionFormatUpdate
+
+object: The format of the area values the dimensions show (area calculations).
+- `unit` (AreaType)
+- `decimals` (integer): Number of decimals to display.
+- `hideZeroDecimals` (boolean): Hide the zero decimals at the end of the values.
+
+### DimensionStandard
+
+object: A dimension standard of the project, as listed in Options > Project Preferences > Dimensions.
+- `index` (integer, required): The 1-based index of the dimension standard.
+- `name` (string, required): The name of the dimension standard, as the dimensionStyle of GetViewSettings and SetViewSettings.
+- `settings` (DimensionStandardSettings, required)
+
+### DimensionStandardSettings
+
+object
+- `linear` (StandardLengthDimensionFormat, required)
+- `angle` (StandardAngleDimensionFormat, required)
+- `radial` (StandardLengthDimensionFormat, required)
+- `level` (StandardLengthDimensionFormat, required)
+- `elevation` (StandardLengthDimensionFormat, required)
+- `doorWindow` (StandardLengthDimensionFormat, required)
+- `parapet` (StandardLengthDimensionFormat, required)
+- `area` (AreaDimensionFormat, required)
+
+### StandardLengthDimensionFormat
+
+object
+- `unit` (LengthType, required)
+- `decimals` (integer, required): Number of decimals displayed.
+- `showSmall5` (integer, required): The extra accuracy (small 5) setting of the displayed values, 0 when off, as Archicad stores it.
+- `roundInch` (integer, required): Rounding of fractional inches.
+- `showZeroWhole` (boolean, required): Whether a zero whole part is displayed.
+- `showZeroInch` (integer, required): Whether zero inches are displayed, as Archicad stores it.
+- `hideZeroDecimals` (boolean, required): Whether trailing zero decimals are hidden.
+
+### StandardAngleDimensionFormat
+
+object
+- `unit` (AngleType, required)
+- `decimals` (integer, required): Number of decimals displayed.
+- `accuracy` (integer, required): Accuracy of the angle values.
+- `hideZeroDecimals` (boolean, required): Whether trailing zero decimals are hidden.
+
+### ZonePreferences
+
+object: The Zones page: the reduction of the calculated zone area under a low ceiling. The wall inset (niche) sizes of the page are not available through the API.
+- `lowCeilingAreaReduction` (LowCeilingAreaReduction, required)
+
+### LowCeilingAreaReduction
+
+object: Up to three ceiling height limits split a zone into height ranges; the area of each range is reduced by its own percent in the calculated area of the zone.
+- `activeHeightLimits` (integer, required): How many of the three height limits are in use: 0 (no reduction) to 3.
+- `heightLimits` (array of ZoneHeightLimit, required): The three height limits, each with the reduction of the area under it (and above the previous limit); the first activeHeightLimits of them are in use. In SetProjectPreferences the given items change the limits of the same index.
+- `reductionPercentAboveHeightLimits` (number, required): The reduction of the area above the highest height limit, in percent.
+
+### ZoneHeightLimit
+
+object
+- `height` (number, required): The ceiling height limit in meters.
+- `reductionPercent` (number, required): The reduction of the area under this limit, in percent.
+
+### ZonePreferencesUpdate
+
+object: The Zones page: the reduction of the calculated zone area under a low ceiling. The wall inset (niche) sizes of the page are not available through the API.
+- `lowCeilingAreaReduction` (LowCeilingAreaReductionUpdate)
+
+### LowCeilingAreaReductionUpdate
+
+object: Up to three ceiling height limits split a zone into height ranges; the area of each range is reduced by its own percent in the calculated area of the zone.
+- `activeHeightLimits` (integer): How many of the three height limits are in use: 0 (no reduction) to 3.
+- `heightLimits` (array of ZoneHeightLimitUpdate): The three height limits, each with the reduction of the area under it (and above the previous limit); the first activeHeightLimits of them are in use. In SetProjectPreferences the given items change the limits of the same index.
+- `reductionPercentAboveHeightLimits` (number): The reduction of the area above the highest height limit, in percent.
+
+### ZoneHeightLimitUpdate
+
+object
+- `height` (number): The ceiling height limit in meters.
+- `reductionPercent` (number): The reduction of the area under this limit, in percent.
+
+### FloorPlanCutPlanePreferences
+
+object: The Floor Plan Cut Plane Settings (Document > Floor Plan Cut Plane): where the floor plan cuts the model and which range of it the floor plan shows.
+- `cutPlaneHeight` (number, required): The height of the cut plane from the current story in meters.
+- `topLevel` (FloorPlanCutPlaneLevel, required): The top of the floor plan range: elements are shown up to this level.
+- `bottomLevel` (FloorPlanCutPlaneLevel, required): The bottom of the floor plan range: elements are shown down to this level.
+- `absoluteDisplayLimit` (number, required): The absolute display limit from Project Zero in meters: elements set to show on the floor plan down to the absolute display limit are shown down to this level.
+
+### FloorPlanCutPlaneLevel
+
+object: A floor plan display limit measured from a relative story.
+- `relativeStory` (integer, required): The story the level is measured from, relative to the current story: 0 is the current story, 1 the story above it, -1 the story below it.
+- `offset` (number, required): The offset of the level from that story in meters.
+
+### FloorPlanCutPlanePreferencesUpdate
+
+object: The Floor Plan Cut Plane Settings (Document > Floor Plan Cut Plane): where the floor plan cuts the model and which range of it the floor plan shows.
+- `cutPlaneHeight` (number): The height of the cut plane from the current story in meters.
+- `topLevel` (FloorPlanCutPlaneLevelUpdate): The top of the floor plan range: elements are shown up to this level.
+- `bottomLevel` (FloorPlanCutPlaneLevelUpdate): The bottom of the floor plan range: elements are shown down to this level.
+- `absoluteDisplayLimit` (number): The absolute display limit from Project Zero in meters: elements set to show on the floor plan down to the absolute display limit are shown down to this level.
+
+### FloorPlanCutPlaneLevelUpdate
+
+object: Partial changes to a floor plan display limit measured from a relative story.
+- `relativeStory` (integer): The story the level is measured from, relative to the current story: 0 is the current story, 1 the story above it, -1 the story below it.
+- `offset` (number): The offset of the level from that story in meters.
+
+### ProjectReferenceLevels
+
+object: The Reference Levels page: two named levels that elevations can be measured from, besides Project Zero and the stories.
+- `level1` (ProjectReferenceLevel, required): The first reference level.
+- `level2` (ProjectReferenceLevel, required): The second reference level.
+
+### ProjectReferenceLevel
+
+object: A named reference level measured from Project Zero.
+- `name` (string, required): The name of the reference level, e.g. Sea Level.
+- `elevation` (number, required): The elevation of the reference level from Project Zero in meters.
+
+### ProjectReferenceLevelsUpdate
+
+object: The Reference Levels page: two named levels that elevations can be measured from, besides Project Zero and the stories.
+- `level1` (ProjectReferenceLevelUpdate): The first reference level.
+- `level2` (ProjectReferenceLevelUpdate): The second reference level.
+
+### ProjectReferenceLevelUpdate
+
+object: Partial changes to a named reference level measured from Project Zero.
+- `name` (string): The name of the reference level, e.g. Sea Level.
+- `elevation` (number): The elevation of the reference level from Project Zero in meters.
+
 ### AngleUnitFormat
 
 object
@@ -1992,10 +2375,10 @@ object: An item of the project that a name matches, as ResolveNames returns it.
 - `propertyId` (PropertyId): The property, as GetPropertyValuesOfElements and SetPropertyValuesOfElements take it. Only for a property.
 - `propertyGroupId` (PropertyGroupId): The group of the property. Only for a property.
 - `propertyGroupName` (string): The name of the group of the property. Only for a property.
-- `propertyType` (string ("StaticBuiltIn", "DynamicBuiltIn", "Custom")): Whether the property is built in or custom. Only for a property.
-- `propertyCollectionType` (string ("Undefined", "Single", "List", "SingleChoiceEnumeration", "MultipleChoiceEnumeration")): Whether the property holds one value, a list, or one or more choices of a list of options. Only for a property.
-- `propertyValueType` (string ("Undefined", "Integer", "Real", "String", "Boolean", "Guid")): The type of the values of the property. Only for a property.
-- `propertyMeasureType` (string ("Undefined", "Default", "Length", "Area", "Volume", "Angle")): What a number value of the property measures. Only for a property; left out for the attribute index types of some built-in properties.
+- `propertyType` (PropertyType): Whether the property is built in or custom. Only for a property.
+- `propertyCollectionType` (PropertyCollectionType): Whether the property holds one value, a list, or one or more choices of a list of options. Only for a property.
+- `propertyValueType` (PropertyValueType): The type of the values of the property. Only for a property.
+- `propertyMeasureType` (PropertyMeasureType): What a number value of the property measures. Only for a property; left out for the attribute index types of some built-in properties.
 - `propertyIsEditable` (boolean): Whether the value of the property can be set. Only for a property.
 - `availability` (ClassificationItemIds): The classification items the property is available for: an element has the property only when it is classified as one of them. Only for a custom property; built-in properties have no such list.
 - `classificationSystemId` (ClassificationSystemId): The classification system, or the system of the classification item. Only for a classification.

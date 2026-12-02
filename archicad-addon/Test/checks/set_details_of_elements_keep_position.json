@@ -1,0 +1,71 @@
+{
+  "title": "SetDetailsOfElements with keepPosition changes the home story of a wall and keeps its height in the model (#3161)",
+  "minTapir": "2.0.2",
+  "steps": [
+    {
+      "id": "two walls on story 0",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 840, "y": 800 }, "endCoordinate": { "x": 843, "y": 800 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2, "floorIndex": 0 },
+          { "begCoordinate": { "x": 840, "y": 802 }, "endCoordinate": { "x": 843, "y": 802 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2, "floorIndex": 0 }
+        ]
+      },
+      "save": {
+        "kept": "elements[0].elementId.guid",
+        "moved": "elements[1].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 2 }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "keepPosition without floorIndex is refused",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${kept}" }, "details": { "keepPosition": true } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "floorIndex", "name": "names floorIndex" }
+      ]
+    },
+    {
+      "id": "story 1, one wall with keepPosition and one without",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${kept}" }, "details": { "floorIndex": 1, "keepPosition": true } },
+          { "elementId": { "guid": "${moved}" }, "details": { "floorIndex": 1 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true },
+        { "path": "executionResults[1].success", "eq": true }
+      ]
+    },
+    {
+      "id": "read both walls",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${kept}" } },
+          { "elementId": { "guid": "${moved}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].floorIndex", "eq": 1, "name": "keepPosition wall is on story 1" },
+        { "path": "detailsOfElements[0].details.zCoordinate", "approx": 0.0, "name": "keepPosition wall still has its bottom at 0" },
+        { "path": "detailsOfElements[0].details.height", "approx": 2.5, "name": "keepPosition wall keeps its height" },
+        { "path": "detailsOfElements[1].floorIndex", "eq": 1, "name": "other wall is on story 1" },
+        { "path": "detailsOfElements[1].details.zCoordinate", "gt": 0.1, "name": "without keepPosition the wall moved up with the story" }
+      ]
+    }
+  ]
+}

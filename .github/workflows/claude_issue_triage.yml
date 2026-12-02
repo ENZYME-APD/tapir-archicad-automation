@@ -1085,45 +1085,79 @@ jobs:
       REPO: ${{ github.repository }}
       BATCH: ${{ vars.CLAUDE_RETRY_BATCH || '3' }}
     steps:
-      - name: Start the refused fix runs again
+      # Two kinds of failed fix runs are started again. A refused run (the usage
+      # limit, #977) is started again within the hour. A run that stopped in a step
+      # before the model, on a GitHub API or runner error such as the 504 that left
+      # #3161 without an answer, is started again at most 3 times in three days,
+      # each at least 6 hours after its last failure, so an outage of GitHub has
+      # time to end.
+      - name: Start the refused and the interrupted fix runs again
         run: |
           set -euo pipefail
           case "$BATCH" in ''|*[!0-9]*) BATCH=3 ;; esac
           since=$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ)
           dayAgo=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          sixHoursAgo=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          MAX_INTERRUPTED_RETRIES=3
           # The runs of the last three days that belong to an issue (run-name
           # "Issue #<n>: ..."), with the issue number.
           runs=$(gh api --paginate "repos/$REPO/actions/workflows/claude_issue_triage.yml/runs?created=%3E%3D$since&per_page=100" \
             --jq '.workflow_runs[] | select(.display_title | test("^Issue #[0-9]+:"))
                   | {id, status, conclusion, created_at, issue: (.display_title | capture("^Issue #(?<n>[0-9]+):").n | tonumber)}' \
             | jq -s '.')
-          # The failed ones whose fix job stopped before the model did anything.
+          # The failed ones whose fix job stopped before the model did anything:
+          # refused by the model, or interrupted in a step before it.
           refused='[]'
+          interrupted='[]'
           for id in $(jq -r '.[] | select(.conclusion == "failure") | .id' <<<"$runs"); do
-            if gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" \
-                 --jq '.jobs[] | select(.name == "fix") | .steps[]? | select((.name == "Stop on a refused run" or .name == "Wait for a model slot") and .conclusion == "failure") | .name' \
-                 | grep -q .; then
+            # A refused run also fails "Write the fix" before "Stop on a refused run",
+            # so the refused steps are looked for among all failed steps, and only the
+            # first failed step decides whether the run was interrupted before the model.
+            # A failed lookup (a 504 of GitHub's API) skips this run, not the whole sweep.
+            failedSteps=$(gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" \
+                 --jq '.jobs[] | select(.name == "fix") | .steps[]? | select(.conclusion == "failure") | .name') \
+              || { echo "::warning::could not read the jobs of run $id"; continue; }
+            if grep -qxE 'Stop on a refused run|Wait for a model slot' <<<"$failedSteps"; then
               refused=$(jq --argjson id "$id" '. + [$id]' <<<"$refused")
+            elif head -n 1 <<<"$failedSteps" | grep -qxE "Count the split parts|Checkout repository|Download the DevKit headers|Name the issue's author"; then
+              interrupted=$(jq --argjson id "$id" '. + [$id]' <<<"$interrupted")
             fi
           done
           echo "Refused fix runs in the last three days: $(jq length <<<"$refused")"
+          echo "Fix runs interrupted before the model in the last three days: $(jq length <<<"$interrupted")"
+          retryable=$(jq -s 'add' <<<"$refused $interrupted")
 
           started=0
-          for issue in $(jq -r --argjson refused "$refused" \
-              '[.[] | select(.id as $id | $refused | index($id))] | group_by(.issue) | map(max_by(.created_at)) | sort_by(.created_at)[] | .issue' <<<"$runs"); do
+          for issue in $(jq -r --argjson retryable "$retryable" \
+              '[.[] | select(.id as $id | $retryable | index($id))] | group_by(.issue) | map(max_by(.created_at)) | sort_by(.created_at)[] | .issue' <<<"$runs"); do
             if [ "$started" -ge "$BATCH" ]; then
               echo "The rest waits for the next hour (started $BATCH)."
               break
             fi
-            last=$(jq -r --argjson n "$issue" --argjson refused "$refused" \
-              '[.[] | select(.issue == $n and (.id as $id | $refused | index($id)))] | max_by(.created_at) | .created_at' <<<"$runs")
+            lastRun=$(jq -c --argjson n "$issue" --argjson retryable "$retryable" \
+              '[.[] | select(.issue == $n and (.id as $id | $retryable | index($id)))] | max_by(.created_at)' <<<"$runs")
+            last=$(jq -r '.created_at' <<<"$lastRun")
             if jq -e --argjson n "$issue" 'any(.[]; .issue == $n and .status != "completed")' <<<"$runs" >/dev/null; then
               echo "#$issue: a run is queued or in progress"; continue
             fi
-            failures=$(jq --argjson n "$issue" --argjson refused "$refused" --arg t "$dayAgo" \
-              '[.[] | select(.issue == $n and .created_at >= $t and (.id as $id | $refused | index($id)))] | length' <<<"$runs")
-            if [ "$failures" -ge 5 ]; then
-              echo "#$issue: $failures refused runs within a day - left alone for now"; continue
+            if jq -e --argjson interrupted "$interrupted" '.id as $id | $interrupted | index($id)' <<<"$lastRun" >/dev/null; then
+              # Interrupted before the model: at most 3 retries, 6 hours apart.
+              interruptions=$(jq --argjson n "$issue" --argjson interrupted "$interrupted" \
+                '[.[] | select(.issue == $n and (.id as $id | $interrupted | index($id)))] | length' <<<"$runs")
+              if [ "$interruptions" -gt "$MAX_INTERRUPTED_RETRIES" ]; then
+                echo "::warning::#$issue: its fix run was interrupted $interruptions times in three days, its 3 retries are used - not started again, see its runs"; continue
+              fi
+              if [[ "$last" > "$sixHoursAgo" ]]; then
+                echo "#$issue: interrupted at $last, waits until 6 hours after that"; continue
+              fi
+              kind="interrupted before the model, retry $interruptions of $MAX_INTERRUPTED_RETRIES"
+            else
+              failures=$(jq --argjson n "$issue" --argjson refused "$refused" --arg t "$dayAgo" \
+                '[.[] | select(.issue == $n and .created_at >= $t and (.id as $id | $refused | index($id)))] | length' <<<"$runs")
+              if [ "$failures" -ge 5 ]; then
+                echo "#$issue: $failures refused runs within a day - left alone for now"; continue
+              fi
+              kind="refused"
             fi
             info=$(gh api "repos/$REPO/issues/$issue" --jq '{state, pr: (.pull_request != null)}')
             if ! jq -e '.state == "open" and (.pr | not)' <<<"$info" >/dev/null; then
@@ -1138,7 +1172,7 @@ jobs:
               echo "#$issue: the bot has answered since"; continue
             fi
             if gh workflow run claude_issue_triage.yml --repo "$REPO" --ref main -f issue_number="$issue"; then
-              echo "#$issue: started again (its run of $last was refused)"
+              echo "#$issue: started again (its run of $last was $kind)"
               started=$((started + 1))
             else
               echo "::warning::could not start it for #$issue"

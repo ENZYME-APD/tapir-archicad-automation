@@ -3737,17 +3737,17 @@ GS::Optional<GS::UniString> CloneProjectMapItemToViewMapCommand::GetInputParamet
         "properties": {
             "viewsData": {
                 "type": "array",
-                "description": "Array of views to clone from the Project Map to the View Map.",
+                "description": "Array of Project Map items to clone to the View Map: viewpoints, which give views, or folders, which give clone folders.",
                 "items": {
                     "type": "object",
                     "properties": {
                         "navigatorItemId": {
                             "$ref": "#/NavigatorItemId",
-                            "description": "Navigator item ID of the Project Map viewpoint to clone."
+                            "description": "Navigator item ID of the Project Map item to clone. A viewpoint (a story, section, 3D view, ...) gives a view. A folder (the stories group, the sections group, ...) gives a clone folder, whose views Archicad keeps in step with the Project Map folder (a new story gets its view)."
                         },
                         "parentNavigatorItemId": {
                             "$ref": "#/NavigatorItemId",
-                            "description": "Navigator item ID of the View Map folder to place the clone in. Required - Archicad's CloneProjectMapItemToViewMap API leaves a clone created directly at the View Map root in a broken state (it cannot be deleted or moved afterwards, by API or by hand), so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target."
+                            "description": "Navigator item ID of the View Map folder to place the clone in. Required - Archicad's CloneProjectMapItemToViewMap API leaves a clone created directly at the View Map root in a broken state (it cannot be deleted or moved afterwards, by API or by hand), so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target. MoveNavigatorItem refuses to move a clone to the root later for the same reason."
                         }
                     },
                     "additionalProperties": false,
@@ -3790,6 +3790,19 @@ static bool IsViewMapRootGuid (const API_Guid& guid)
     return ACAPI_Navigator_GetNavigatorSet (&viewMapSet, &idx) == NoError && guid == viewMapSet.rootGuid;
 }
 
+// The hidden root of the Project Map (the rootGuid of its API_NavigatorSet, an
+// API_FolderNavItem above the project item) is no viewpoint and no group:
+// ACAPI_Navigator_CloneProjectMapItemToViewMap clones it into the View Map as one item
+// holding the whole Project Map, and Archicad 30 (build 3001) quit after such a clone.
+// Shared by CloneProjectMapItemToViewMapCommand and CreateViewsInViewMapCommand.
+static bool IsProjectMapRootGuid (const API_Guid& guid)
+{
+    API_NavigatorSet projectMapSet = {};
+    projectMapSet.mapId = API_ProjectMap;
+    Int32 idx = 0;
+    return ACAPI_Navigator_GetNavigatorSet (&projectMapSet, &idx) == NoError && guid == projectMapSet.rootGuid;
+}
+
 GS::ObjectState CloneProjectMapItemToViewMapCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> viewsData;
@@ -3824,6 +3837,11 @@ GS::ObjectState CloneProjectMapItemToViewMapCommand::Execute (const GS::ObjectSt
         }
         if (IsViewMapRootGuid (parentGuid)) {
             navigatorItems (CreateErrorResponse (APIERR_BADPARS, "parentNavigatorItemId is the View Map root itself. Cloning directly onto it is refused because Archicad's API leaves such a clone impossible to delete or move afterwards - target a real folder instead."));
+            continue;
+        }
+
+        if (IsProjectMapRootGuid (sourceGuid)) {
+            navigatorItems (CreateErrorResponse (APIERR_BADPARS, "navigatorItemId is the hidden root of the Project Map. Cloning it is refused: it would put the whole Project Map into the View Map as one item, which has no use, and Archicad 30 quit after such a clone. Clone a group of the Project Map (stories, sections, ...), a folder or a viewpoint instead."));
             continue;
         }
 
@@ -3946,6 +3964,11 @@ GS::ObjectState CreateViewsInViewMapCommand::Execute (const GS::ObjectState& par
             sourceView.sourceGuid != APINULLGuid) {
             sourceIsView = true;
             sourceGuid   = sourceView.sourceGuid;
+        }
+
+        if (IsProjectMapRootGuid (sourceGuid)) {
+            navigatorItems (CreateErrorResponse (APIERR_BADPARS, "navigatorItemId is the hidden root of the Project Map. Cloning it is refused: it would put the whole Project Map into the View Map as one item, which has no use, and Archicad 30 quit after such a clone. Clone a group of the Project Map (stories, sections, ...), a folder or a viewpoint instead."));
+            continue;
         }
 
         // Step 1: clone from Project Map (only reliable way to create a
@@ -4216,7 +4239,7 @@ GS::Optional<GS::UniString> MoveNavigatorItemCommand::GetInputParametersSchema (
             "navigatorItemIdToMove": { "$ref": "#/NavigatorItemId" },
             "parentNavigatorItemId": {
                 "$ref": "#/NavigatorItemId",
-                "description": "The new parent of the item. It can be the item's current parent, to change the order of the items in it."
+                "description": "The new parent of the item. It can be the item's current parent, to change the order of the items in it. The View Map root (navigatorItemTree.navigatorItemId of GetNavigatorItemTree, the hidden item above the project folder at the top of the View Map) is refused for an item that is in a folder, because Archicad leaves an item moved from a folder onto it (a view, a clone folder or a folder) impossible to move or delete afterwards. Move items into the project folder or another folder instead."
             },
             "previousNavigatorItemId": {
                 "$ref": "#/NavigatorItemId",
@@ -4266,6 +4289,34 @@ GS::ObjectState MoveNavigatorItemCommand::Execute (const GS::ObjectState& parame
     API_NavigatorMapID  mapId = API_PublicViewMap;
     GS::Array<API_Guid> childGuidsBefore;
     const bool alreadyInParent = GetChildrenContaining (parentApiGuid, sourceApiGuid, mapId, childGuidsBefore);
+
+    // The View Map root (the rootGuid of the View Map set, the hidden item above the
+    // project folder the Navigator shows at the top) holds only that project folder.
+    // Archicad moves an item from a folder onto it and answers NoError, but the item is
+    // then stuck there: ACAPI_Navigator_SetNavigatorItemPosition fails for it and
+    // ACAPI_Navigator_DeleteNavigatorView refuses it, by API and by hand. Checked on
+    // Archicad 27 and 30 with a clone folder of the stories group and a folder, and on
+    // Archicad 27 with a view too. It is the state of #658, reached by a move instead of a
+    // creation. An item already on the root can still be reordered there.
+    if (!alreadyInParent && IsViewMapRootGuid (parentApiGuid)) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "parentNavigatorItemId is the View Map root, the hidden item above the project folder. Archicad leaves an item moved from a folder onto it impossible to move or delete afterwards, so it is not moved. Move it into the project folder or another View Map folder instead.");
+    }
+
+    // Without previousNavigatorItemId an item moved within its own parent goes to the end of
+    // it. Archicad leaves it in place, and the move out to a temporary parent and back in
+    // puts it first, not last (checked on Archicad 27 and 30), so the end is asked for as
+    // "after the current last child". The read-back then checks that position too, instead
+    // of only that the item is in the parent. An item that is already last is left alone:
+    // moving it anyway took it off the end.
+    if (prevOS == nullptr && alreadyInParent && !childGuidsBefore.IsEmpty ()) {
+        if (childGuidsBefore.GetLast () == sourceApiGuid) {
+            return CreateSuccessfulExecutionResult ();
+        }
+        prevApiGuid     = childGuidsBefore.GetLast ();
+        prevGuidStorage = APIGuid2GSGuid (prevApiGuid);
+        prevGuidPtr     = &prevGuidStorage;
+        prevApiGuidPtr  = &prevApiGuid;
+    }
 
     // Checked before anything is moved, so that a wrong previousNavigatorItemId does not
     // leave the item in another folder
@@ -4373,7 +4424,7 @@ GS::Optional<GS::UniString> RenameNavigatorItemCommand::GetInputParametersSchema
             },
             "newId": {
                 "type": "string",
-                "description": "The new ID of the item. On a layout it is the custom layout number (customLayoutNumbering is switched on); on a Project Map section, elevation, interior elevation, detail or worksheet it is the reference ID of the element behind the item; on any other item it is the custom ID of the navigator item (customUiId becomes true)."
+                "description": "The new ID of the item. On a layout it is the custom layout number (customLayoutNumbering is switched on); on a Project Map section, elevation, interior elevation, detail or worksheet it is the reference ID of the element behind the item; on any other item, a Project Map folder (Archicad 30) included, it is the custom ID of the navigator item (customUiId becomes true)."
             },
             "customName": {
                 "type": "boolean",
@@ -4558,6 +4609,16 @@ static bool IsProjectMapItem (const API_Guid& guid)
     return ContainsNavigatorItem (rootItem, API_ProjectMap, guid);
 }
 
+// True when guid is the hidden root item of the Project Map (the rootGuid of its
+// API_NavigatorSet), an API_FolderNavItem above the project item.
+static bool IsProjectMapRoot (const API_Guid& guid)
+{
+    API_NavigatorSet projectMapSet = {};
+    projectMapSet.mapId = API_ProjectMap;
+    Int32 idx = 0;
+    return ACAPI_Navigator_GetNavigatorSet (&projectMapSet, &idx) == NoError && projectMapSet.rootGuid == guid;
+}
+
 // True when guid is the root item of a publisher set (the rootGuid of its API_NavigatorSet).
 static bool IsPublisherSetRoot (const API_Guid& guid)
 {
@@ -4734,8 +4795,12 @@ GS::ObjectState RenameNavigatorItemCommand::Execute (const GS::ObjectState& para
     // elevations, details and worksheets are elements first, and their Project Map
     // viewpoint only mirrors the name and ID stored on the element, so for them the
     // element behind the viewpoint is renamed instead (#466, #755). It is found
-    // through the viewpoint's database, which links back to it. Every other Project
-    // Map item is refused here.
+    // through the viewpoint's database, which links back to it. A folder of the Project
+    // Map (Archicad 30 lets users make folders for sections, elevations, interior
+    // elevations, worksheets, details and 3D documents) is an API_FolderNavItem without
+    // an element behind it, and ACAPI_Navigator_ChangeNavigatorItem does rename it: the
+    // Navigator shows the new name and so do its clone folders in the View Map (checked
+    // on Archicad 30 build 3001). Every other Project Map item is refused here.
     // A publisher set is named by its API_NavigatorSet, which the API only reads
     // (ACAPI_Navigator_GetNavigatorSet; there is no function that changes a set).
     // ACAPI_Navigator_ChangeNavigatorItem on the set's root item returns NoError and the
@@ -4754,9 +4819,10 @@ GS::ObjectState RenameNavigatorItemCommand::Execute (const GS::ObjectState& para
                                      !resetCustomName &&
                                      ACAPI_Window_GetDatabaseInfo (&dbInfo) == NoError &&
                                      dbInfo.linkedElement != APINULLGuid;
-    if (isProjectMapItem && !renameLinkedElement) {
+    const bool isProjectMapFolder = isProjectMapItem && navItem.itemType == API_FolderNavItem && !IsProjectMapRoot (guid);
+    if (isProjectMapItem && !renameLinkedElement && !isProjectMapFolder) {
         return CreateFailedExecutionResult (APIERR_REFUSEDPAR,
-            "The name and the ID of this Project Map item cannot be changed (only those of sections, elevations, interior elevations, details and worksheets can). Rename its view in the View Map instead.");
+            "The name and the ID of this Project Map item cannot be changed (only those of sections, elevations, interior elevations, details, worksheets and folders can). Rename its view in the View Map instead.");
     }
 
     if (hasNewName) {

@@ -9,11 +9,11 @@
       "stopOnFail": true,
       "params": { "navigatorMapId": "ProjectMap" },
       "save": {
-        "storyGroup": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid",
-        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+        "storyGroup": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid",
+        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
       },
       "expect": [
-        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "StoryItem", "name": "first item of the first Project Map group is a story" }
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "StoryItem", "name": "first item of the first group of the project is a story" }
       ]
     },
     {
@@ -132,41 +132,18 @@
       ]
     },
     {
-      "id": "View Map root",
-      "command": "GetNavigatorItemTree",
-      "creates": false,
-      "params": { "navigatorMapId": "PublicViewMap" },
-      "save": {
-        "viewRoot": "navigatorItemTree.navigatorItemId.guid",
-        "viewFirst": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid"
-      }
-    },
-    {
-      "id": "outer folder second in the View Map",
-      "command": "MoveNavigatorItem",
-      "creates": false,
-      "params": {
-        "navigatorItemIdToMove": { "guid": "${outer}" },
-        "parentNavigatorItemId": { "guid": "${viewRoot}" },
-        "previousNavigatorItemId": { "guid": "${viewFirst}" }
-      },
-      "expect": [
-        { "path": "success", "eq": true }
-      ]
-    },
-    {
       "id": "read the order",
       "command": "GetNavigatorItemTree",
       "creates": false,
       "params": { "navigatorMapId": "PublicViewMap", "includeChildCount": true },
       "expect": [
-        { "path": "navigatorItemTree.children[1].navigatorItem.name", "eq": "Tapir check reorder outer", "name": "outer folder second at the root" },
-        { "path": "navigatorItemTree.children[1].navigatorItem.childCount", "eq": 1, "name": "nothing left behind in the outer folder" },
-        { "path": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.childCount", "eq": 3, "name": "three items in the folder" },
-        { "path": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.name", "ne": "Tapir check view 1", "name": "first is not view 1" },
-        { "path": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.name", "ne": "Tapir check view 2", "name": "first is not view 2, so it is the clone folder" },
-        { "path": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.children[1].navigatorItem.name", "eq": "Tapir check view 2", "name": "view 2 second" },
-        { "path": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.children[2].navigatorItem.name", "eq": "Tapir check view 1", "name": "view 1 third" }
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.name", "eq": "Tapir check reorder outer", "name": "outer folder first in the project folder" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.childCount", "eq": 1, "name": "nothing left behind in the outer folder" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.childCount", "eq": 3, "name": "three items in the folder" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.name", "ne": "Tapir check view 1", "name": "first is not view 1" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.name", "ne": "Tapir check view 2", "name": "first is not view 2, so it is the clone folder" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.children[1].navigatorItem.name", "eq": "Tapir check view 2", "name": "view 2 second" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.children[2].navigatorItem.name", "eq": "Tapir check view 1", "name": "view 1 third" }
       ]
     }
   ],

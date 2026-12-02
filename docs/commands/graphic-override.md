@@ -121,6 +121,13 @@ object: Identifier.
 
 string: A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.
 
+### ColorRGB
+
+object: RGB color.
+- `red` (number, required): Red value between 0.0 and 1.0
+- `green` (number, required): Green value between 0.0 and 1.0
+- `blue` (number, required): Blue value between 0.0 and 1.0
+
 ### Error
 
 object: The details of an error.
@@ -138,7 +145,4 @@ object: A value the active graphic override combination may replace. 'overridden
 - `overridden` (boolean, required)
 - `attributeId` (AttributeId)
 - `penIndex` (integer)
-- `color` (object)
-  - `red` (number, required)
-  - `green` (number, required)
-  - `blue` (number, required)
+- `color` (ColorRGB)

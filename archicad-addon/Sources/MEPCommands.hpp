@@ -2,6 +2,23 @@
 
 #include "CommandBase.hpp"
 
+#include <optional>
+#include <vector>
+
+#ifdef ServerMainVers_2800
+// The parts that carry the 3D model of a routing element (its rigid segments, elbows - bends in
+// Archicad 28 - and transitions) or of a routing segment (its rigid segments). Empty for any other
+// element: those carry their own 3D model.
+std::vector<API_Guid> GetMEPRouteBodyPartGuids (const API_Guid& elemGuid);
+
+// The details GetDetailsOfElements gives an MEP element: a routing element (MEPRoutingElementDetails),
+// routing segment (MEPRoutingSegmentDetails) or routing node (MEPRoutingNodeDetails) as
+// GetMEPRoutingElements gives them, any other MEP element as GetMEPElementDetails does
+// (MEPElementDetails). An error response when they cannot be read, nothing for an element that is not
+// an MEP element.
+std::optional<GS::ObjectState> GetDetailsOfMEPElement (const API_Elem_Head& header);
+#endif
+
 class GetMEPElementsCommand : public CommandBase
 {
 public:
