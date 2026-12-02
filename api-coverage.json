@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-02 11:24 UTC",
+ "generatedAt": "2026-12-02 12:19 UTC",
  "versions": [
   25,
   26,
@@ -6915,7 +6915,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3268,
+     "title": "SetMarkerParametersOfElements, SetMarkerLibraryPartOfElements: refuse an element of a hotlinked module"
+    }
+   ],
    "issues": [
     {
      "number": 3014,
@@ -7831,6 +7836,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3268,
+     "title": "SetMarkerParametersOfElements, SetMarkerLibraryPartOfElements: refuse an element of a hotlinked module"
+    },
     {
      "number": 3191,
      "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
