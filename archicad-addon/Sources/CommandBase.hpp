@@ -50,6 +50,38 @@ private:
     mutable GS::Optional<GS::UniString> mSchemaDefinitions;
 };
 
+// What Archicad gets for a command (RegisterCommand installs it): the command itself, but with the
+// "$ref"s of its input schema written the way Archicad resolves them (see ToArchicadSchemaReferences
+// in SchemaDefinitions.hpp). Without it Archicad accepts any value for a part of an input that is a
+// "$ref". The docs and GetCommands keep reading the command's own schemas.
+class ArchicadSchemaCommand : public API_AddOnCommand
+{
+public:
+    explicit ArchicadSchemaCommand (GS::Owner<CommandBase> command);
+
+    virtual GS::String GetName () const override;
+    virtual GS::String GetNamespace () const override;
+    virtual GS::Optional<GS::UniString> GetSchemaDefinitions () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetResponseSchema () const override;
+    virtual API_AddOnCommandExecutionPolicy GetExecutionPolicy () const override;
+#ifdef ServerMainVers_2600
+    virtual bool IsProcessWindowVisible () const override;
+#endif
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+    virtual void OnResponseValidationFailed (const GS::ObjectState& response) const override;
+
+private:
+    GS::Owner<CommandBase> mCommand;
+    mutable std::once_flag mInputParametersSchemaOnce;
+    mutable GS::Optional<GS::UniString> mInputParametersSchema;
+};
+
+// Installs the command for Archicad, wrapped in ArchicadSchemaCommand. Not a template, so the
+// wrapping is compiled once, not once per command: RegisterCommand is instantiated for every
+// command in one file, and MSVC refuses that file with C1128 (too many sections) otherwise.
+GSErrCode InstallArchicadSchemaCommand (GS::Owner<CommandBase> command);
+
 GS::ObjectState CreateErrorResponse (GSErrCode errorCode, const GS::UniString& errorMessage);
 GS::ObjectState CreateFailedExecutionResult (GSErrCode errorCode, const GS::UniString& errorMessage);
 // The FailedExecutionResult shape for an error already built with CreateErrorResponse.
@@ -192,6 +224,8 @@ bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& coordinates, const
 void AddBeamHolesFromMemo (const API_Guid& elemGuid, GS::ObjectState& os, const GS::String& holesFieldName);
 void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
+GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCutData& cut);
+void AddBeamEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 GS::UniString AnchorIdToString (API_AnchorID anchorId);
 API_AnchorID AnchorIdFromString (const GS::UniString& str, API_AnchorID defaultValue = APIAnc_MM);
 GS::UniString WallReferenceLineLocationToString (API_WallReferenceLineLocationID location);

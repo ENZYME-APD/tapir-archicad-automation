@@ -1,0 +1,133 @@
+{
+  "title": "ModifySections moves the first and the last point of a staggered section line along their own segment, or every point with mainCoordinates, keeping the depth line (#3237); a slanted or a wrong-sized line is refused",
+  "minTapir": "2.0.3",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a 4-point staggered section, depth 5, horizontal range Limited",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          {
+            "mainCoordinates": [ { "x": 800.0, "y": 800.0 }, { "x": 804.0, "y": 800.0 }, { "x": 804.0, "y": 802.0 }, { "x": 808.0, "y": 802.0 } ],
+            "depth": 5.0,
+            "name": "TapirCheck staggered move",
+            "id": "TS-1",
+            "details": { "horizontalRange": "Limited" }
+          }
+        ]
+      },
+      "save": { "s1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "staggered section created" }
+      ]
+    },
+    {
+      "id": "lengthen both ends: start 1.2 m back along the first segment, end 1.5 m on along the last",
+      "command": "ModifySections",
+      "creates": false,
+      "params": {
+        "sectionsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "startCoordinate": { "x": 798.8, "y": 800.0 }, "endCoordinate": { "x": 809.5, "y": 802.0 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "staggered line moved, not refused" }
+      ]
+    },
+    {
+      "id": "ends moved, breaks and depth kept",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.mainCoordinates", "len": 4, "name": "still 4 points" },
+        { "path": "detailsOfElements[0].details.mainCoordinates[0].x", "approx": 798.8, "tol": 1e-6, "name": "start moved" },
+        { "path": "detailsOfElements[0].details.mainCoordinates[0].y", "approx": 800.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.mainCoordinates[1].x", "approx": 804.0, "tol": 1e-6, "name": "first break kept" },
+        { "path": "detailsOfElements[0].details.mainCoordinates[2].y", "approx": 802.0, "tol": 1e-6, "name": "second break kept" },
+        { "path": "detailsOfElements[0].details.mainCoordinates[3].x", "approx": 809.5, "tol": 1e-6, "name": "end moved" },
+        { "path": "detailsOfElements[0].details.mainCoordinates[3].y", "approx": 802.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.depth", "approx": 5.0, "tol": 1e-5, "name": "depth kept" },
+        { "path": "detailsOfElements[0].details.viewDirection.y", "approx": 1.0, "tol": 1e-6, "name": "still looks the same way" },
+        { "path": "detailsOfElements[0].details.idStr", "eq": "TS-1", "name": "ID kept" }
+      ]
+    },
+    {
+      "id": "every point with mainCoordinates (moves the breaks) and depth 4",
+      "command": "ModifySections",
+      "creates": false,
+      "params": {
+        "sectionsWithDetails": [
+          {
+            "elementId": { "guid": "${s1}" },
+            "mainCoordinates": [ { "x": 798.0, "y": 800.0 }, { "x": 803.0, "y": 800.0 }, { "x": 803.0, "y": 803.0 }, { "x": 810.0, "y": 803.0 } ],
+            "depth": 4.0
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "the new points and depth read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.mainCoordinates", "len": 4 },
+        { "path": "detailsOfElements[0].details.mainCoordinates[0].x", "approx": 798.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.mainCoordinates[1].x", "approx": 803.0, "tol": 1e-6, "name": "first break moved" },
+        { "path": "detailsOfElements[0].details.mainCoordinates[2].y", "approx": 803.0, "tol": 1e-6, "name": "second break moved" },
+        { "path": "detailsOfElements[0].details.mainCoordinates[3].x", "approx": 810.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.mainCoordinates[3].y", "approx": 803.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.depth", "approx": 4.0, "tol": 1e-5, "name": "new depth" }
+      ]
+    },
+    {
+      "id": "bad input, item by item: a start off its segment, too few points, both forms",
+      "command": "ModifySections",
+      "creates": false,
+      "params": {
+        "sectionsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "startCoordinate": { "x": 798.0, "y": 799.0 } },
+          { "elementId": { "guid": "${s1}" }, "mainCoordinates": [ { "x": 798.0, "y": 800.0 }, { "x": 810.0, "y": 800.0 } ] },
+          {
+            "elementId": { "guid": "${s1}" },
+            "startCoordinate": { "x": 797.0, "y": 800.0 },
+            "mainCoordinates": [ { "x": 797.0, "y": 800.0 }, { "x": 803.0, "y": 800.0 }, { "x": 803.0, "y": 803.0 }, { "x": 810.0, "y": 803.0 } ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false },
+        { "path": "executionResults[0].error.message", "contains": "right angle", "name": "a start off the first segment refused" },
+        { "path": "executionResults[1].success", "eq": false },
+        { "path": "executionResults[1].error.message", "contains": "breaks", "name": "a different number of points refused" },
+        { "path": "executionResults[2].success", "eq": false },
+        { "path": "executionResults[2].error.message", "contains": "not both", "name": "both forms refused" }
+      ]
+    },
+    {
+      "id": "the line is unchanged by the refusals",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.mainCoordinates", "len": 4 },
+        { "path": "detailsOfElements[0].details.mainCoordinates[0].x", "approx": 798.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.mainCoordinates[0].y", "approx": 800.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.depth", "approx": 4.0, "tol": 1e-5 }
+      ]
+    }
+  ]
+}

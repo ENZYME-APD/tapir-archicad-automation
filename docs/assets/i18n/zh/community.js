@@ -73,8 +73,8 @@
         '在项目的副本中，重复之前出错的操作。',
     'Say on the pull request whether it works and fixes your case. Afterwards, put your installed Tapir back the same way.':
         '在 pull request 上说明它是否有效、是否解决了你的问题。之后，用同样的方法恢复你原来安装的 Tapir。',
-    'Testing often? The <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/GUIDE.md">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and needs Python and a GitHub account.':
-        '经常测试？<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/GUIDE.md">community test runner</a> 会在你的 Archicad 关闭时，用它测试未合并的 pull request，不动你安装的 Tapir，并发布结果。它在 Windows 上运行，需要 Python 和 GitHub 账号。',
+    'Testing often? The <a href="../test/">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and needs Python and a GitHub account.':
+        '经常测试？<a href="../test/">community test runner</a> 会在你的 Archicad 关闭时，用它测试未合并的 pull request，不动你安装的 Tapir，并发布结果。它在 Windows 上运行，需要 Python 和 GitHub 账号。',
 
     // Momentum (community.js fills in the numbers)
     '{sign}{diff} in {days} days': '{days} 天内 {sign}{diff}',

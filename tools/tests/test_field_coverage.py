@@ -215,6 +215,45 @@ class FieldCoverageTest (unittest.TestCase):
         self.assertEqual (sum (total.values ()), len (ROWS))
         self.assertIn ('API_WallType', summary)
 
+    def test_measured_results_are_joined_by_struct_and_path (self):
+        """The audit's results (#3227) join the static estimate field by field; a skipped probe measured
+        nothing and is left out, and the share is of the fields that were written, not of all fields."""
+        audit = {'archicad': '30 3001', 'probes': [
+            {'pass': 'typed', 'struct': 'API_WallType', 'path': 'thickness', 'fields': ['thickness'], 'result': 'applied',
+             'command': 'ModifyWalls', 'key': 'thickness'},
+            {'pass': 'typed', 'struct': 'API_WallType', 'path': 'height', 'fields': ['height'], 'result': 'no effect',
+             'command': 'ModifyWalls', 'key': 'height', 'silent': True},
+            {'pass': 'typed', 'struct': 'API_WallType', 'path': 'contPen', 'fields': ['contPen'], 'result': 'skipped'},
+            {'pass': 'generic', 'struct': 'API_WallType', 'path': 'thickness', 'result': 'applied'},
+            {'pass': 'generic', 'struct': 'API_WallType', 'path': 'contPen', 'result': 'refused'},
+            {'pass': 'generic', 'struct': 'API_WallType', 'path': 'sequence', 'result': 'skipped'},
+        ]}
+        with tempfile.TemporaryDirectory () as tmp:
+            root = pathlib.Path (tmp)
+            (root / 'Support' / 'Inc').mkdir (parents=True)
+            (root / 'Support' / 'Inc' / 'APIdefs_Elements.h').write_text (HEADER, encoding='utf-8')
+            sources = root / 'Sources'
+            sources.mkdir ()
+            (sources / 'ElementFieldTable.cpp').write_text (table (ROWS), encoding='utf-8')
+            (root / 'audit.json').write_text (json.dumps (audit), encoding='utf-8')
+            measured, measured_on = fc.read_measured (root / 'audit.json')
+            self.assertEqual (fc.read_measured (root / 'missing.json'), ({}, None))
+            types = fc.build (root / 'Support', sources, 30, measured=measured)
+            fc.write_outputs (types, 30, root / 'out', generated_at='now', measured_on=measured_on)
+            output = json.loads ((root / 'out' / 'field-coverage.json').read_text (encoding='utf-8'))
+            summary = (root / 'out' / 'field-coverage-summary.md').read_text (encoding='utf-8')
+            page = (root / 'out' / 'field-coverage.md').read_text (encoding='utf-8')
+        wall = {f['path']: f for t in output['types'] if t['struct'] == 'API_WallType' for f in t['fields']}
+        self.assertEqual (wall['thickness']['measured'], {'typed': {'result': 'applied', 'command': 'ModifyWalls', 'key': 'thickness'},
+                                                          'generic': 'applied'})
+        self.assertTrue (wall['height']['measured']['typed']['silent'])
+        self.assertEqual (wall['contPen']['measured'], {'generic': 'refused'})
+        self.assertNotIn ('measured', wall['sequence'])
+        self.assertEqual (output['measuredOn'], '30 3001')
+        self.assertEqual (output['measured'], {'typed': 2, 'typedApplied': 1, 'typedSilent': 1, 'generic': 2, 'genericApplied': 1})
+        self.assertIn ('of the 2 fields written through their own key, 1 took effect (50 %) and 1 silently did not', summary)
+        self.assertIn ('measured: no effect through ModifyWalls (silent: success without a warning)', page)
+
 
     def rules (self, *entries):
         """Rules as read_rules returns them: (struct, paths, reason) each."""

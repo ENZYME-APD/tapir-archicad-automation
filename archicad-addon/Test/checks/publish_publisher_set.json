@@ -38,6 +38,7 @@
     {
       "id": "selectedNavigatorItemIds as plain guids instead of navigatorItemId objects",
       "command": "PublishPublisherSet",
+      "allowEnvelopeError": true,
       "creates": false,
       "params": {
         "publisherSetName": "Tapir check 2801 no such set",
@@ -48,11 +49,7 @@
         ]
       },
       "expect": [
-        {
-          "path": "error.message",
-          "contains": "navigatorItemId",
-          "name": "the error says items must be {navigatorItemId: {guid}}"
-        }
+        { "path": "__envelopeError__.code", "eq": 4002, "name": "refused by the input schema: items must be {navigatorItemId: {guid}}" }
       ]
     }
   ]

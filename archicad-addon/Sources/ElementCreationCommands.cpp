@@ -100,6 +100,7 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
         }
     }
     GSErrCode databaseErr = NoError;
+    GS::UniString databaseRefusal;
 
     // Model elements that only live on the floor plan (and in the 3D window) cannot be created
     // while a 2D database is current: from a 3D Document, ACAPI_Element_Create refused
@@ -146,6 +147,17 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
                 ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
             }
         });
+
+        // A type that cannot be placed in the target database is refused here, before anything is
+        // created: Archicad put a level dimension asked for in a section or 3D Document on the floor
+        // plan and answered success (#3250).
+        API_DatabaseInfo targetDatabase = {};
+        if (ACAPI_Database_GetCurrentDatabase (&targetDatabase) == NoError) {
+            databaseRefusal = GetDatabaseRefusal (targetDatabase);
+            if (!databaseRefusal.IsEmpty ()) {
+                return NoError;
+            }
+        }
 
         API_Element element = {};
         API_ElementMemo memo = {};
@@ -323,6 +335,9 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
 
     if (databaseErr != NoError) {
         return CreateErrorResponse (databaseErr, "Failed to switch to the database given by databaseId, so nothing was created. A worksheet or detail whose window was never opened can be opened once with ChangeWindow by its databaseId.");
+    }
+    if (!databaseRefusal.IsEmpty ()) {
+        return CreateErrorResponse (APIERR_BADDATABASE, databaseRefusal);
     }
     return response;
 }
@@ -5634,7 +5649,7 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetInputParametersSchema () con
                         },
                         "begCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). Only the leader line's begin moves; the label's text or symbol stays where it is."
+                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). Only the leader line's begin moves; the label's text or symbol stays where it is. A label without a leader line sits at this point, so there the whole label moves to it."
                         },
                         "midCoordinate": {
                             "$ref": "#/Coordinate2D",
@@ -5665,6 +5680,63 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetRawResponseSchema () const
         "additionalProperties": false,
         "required": ["executionResults"]
     })";
+}
+
+static void ShiftLabel (API_LabelType& label, double dx, double dy, API_Element* mask)
+{
+    label.begC.x += dx;
+    label.begC.y += dy;
+    label.midC.x += dx;
+    label.midC.y += dy;
+    label.endC.x += dx;
+    label.endC.y += dy;
+    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, begC);
+    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, midC);
+    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, endC);
+    if (label.labelClass == APILblClass_Text) {
+        label.u.text.loc.x += dx;
+        label.u.text.loc.y += dy;
+        ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.text.loc);
+    } else {
+        label.u.symbol.pos.x += dx;
+        label.u.symbol.pos.y += dy;
+        ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.pos);
+    }
+}
+
+// A label without a leader line sits at its begin point, but Archicad places it from its text or
+// symbol position and lays the hidden leader line out again from there: moving all three
+// coordinates of such a label by one offset left it off by its own end - begin vector (#3234).
+// The label is read back and, when its begin point is not the one asked for, the whole label is
+// moved by the difference, which Archicad keeps; a begin point it still does not take is an error.
+static GS::Optional<GS::UniString> PlaceLabelWithoutLeaderLineAtBegC (const API_Guid& labelGuid, const API_Coord& wantedBegC)
+{
+    const double tolerance = 1e-6;
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        API_Element placed = {};
+        placed.header.guid = labelGuid;
+        if (ACAPI_Element_Get (&placed) != NoError) {
+            return GS::UniString ("The label could not be read back after the change.");
+        }
+        if (placed.label.hasLeaderLine) {
+            return GS::NoValue;
+        }
+        const double dx = wantedBegC.x - placed.label.begC.x;
+        const double dy = wantedBegC.y - placed.label.begC.y;
+        if (std::fabs (dx) <= tolerance && std::fabs (dy) <= tolerance) {
+            return GS::NoValue;
+        }
+        if (attempt == 1) {
+            break;
+        }
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        ShiftLabel (placed.label, dx, dy, &mask);
+        if (ACAPI_Element_Change (&placed, &mask, nullptr, 0, true) != NoError) {
+            break;
+        }
+    }
+    return GS::UniString ("Archicad did not place the label (without a leader line) at the given begCoordinate.");
 }
 
 GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -5841,6 +5913,13 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
             }
             if (err == NoError) {
                 changeReporter.MarkChanged (element.header.guid);
+            }
+            if (err == NoError && begCOS != nullptr) {
+                const GS::Optional<GS::UniString> placeErr = PlaceLabelWithoutLeaderLineAtBegC (element.header.guid, Get2DCoordinateFromObjectState (*begCOS));
+                if (placeErr.HasValue ()) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *placeErr));
+                    continue;
+                }
             }
             executionResults (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, "Failed to modify the Label."));
         }
@@ -6245,6 +6324,59 @@ CreateRailingsCommand::CreateRailingsCommand () :
 // of the request. A call whose items all stay on the active story runs exactly as before.
 GS::ObjectState CreateRailingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
 {
+    const GS::ObjectState response = CreateOnTheirStories (parameters, processControl);
+
+    // No success when nothing was created (#3206): ACAPI_Element_Create answered NoError for a
+    // railing of a favorite whose posts, rails and panels were not loaded, and the project then
+    // had no such railing. So every railing the response names is read back once the undoable
+    // commands are over, and an item whose railing cannot be read answers an error instead.
+    GS::Array<GS::ObjectState> elements;
+    if (!response.Get ("elements", elements)) {
+        return response;
+    }
+    GS::ObjectState checkedResponse;
+    const auto& checkedElements = checkedResponse.AddList<GS::ObjectState> ("elements");
+    for (const GS::ObjectState& item : elements) {
+        const GS::ObjectState* elementId = item.Get ("elementId");
+        if (elementId == nullptr) {
+            checkedElements (item);
+            continue;
+        }
+        const API_Guid railingGuid = GetGuidFromObjectState (*elementId);
+        if (IsRailingInProject (railingGuid)) {
+            checkedElements (item);
+            continue;
+        }
+
+        // A railing whose header can still be read but whose element cannot is deleted, so the
+        // error never leaves an unreadable railing behind that the response does not name.
+        GS::UniString outcome = "so it was not created";
+        API_Elem_Head header = {};
+        if (LoadElementHeaderByGuid (railingGuid, header)) {
+            ACAPI_CallUndoableCommand ("Create Railing", [&] () -> GSErrCode {
+                outcome = DeleteUnfinishedElement (railingGuid);
+                return NoError;
+            });
+        }
+        checkedElements (CreateErrorResponse (APIERR_GENERAL,
+            "Archicad answered that it created the Railing, but the new Railing cannot be read back from the project, " + outcome +
+            ". A usual cause is a favorite or template whose posts, rails, handrails or panels are library parts that are not loaded in the project: load them, or use another favorite."));
+    }
+    return checkedResponse;
+}
+
+bool IsRailingInProject (const API_Guid& railingGuid)
+{
+    if (railingGuid == APINULLGuid || !DoesElementExist (railingGuid, API_RailingID)) {
+        return false;
+    }
+    API_Element element = {};
+    element.header.guid = railingGuid;
+    return ACAPI_Element_Get (&element) == NoError;
+}
+
+GS::ObjectState CreateRailingsCommand::CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
+{
     GS::Array<GS::ObjectState> railingsData;
     parameters.Get (arrayFieldName, railingsData);
 
@@ -6457,8 +6589,9 @@ static GS::Optional<GS::ObjectState> ApplyRailingTemplate (const GS::ObjectState
 
         // The new railing keeps the story link of the tool defaults (the template's would place it relative to the
         // story it was created from), and takes the template's layer, bottom offset and home story. The renovation
-        // status is in the element header, which the tool defaults do not take over, so it is copied as well; without
-        // it the new railing got the renovation status of the tool defaults (#3146).
+        // status is in the element header, which the tool defaults do not take over, so it is copied as well; but
+        // ACAPI_Element_Create still gives a railing the tool defaults' status, so AfterCreateWithReason sets the
+        // template's on the new railing (#3146).
         element.railing.linkToSettings = previousDefaults.railing.linkToSettings;
         element.railing.bottomOffset = templ.railing.bottomOffset;
         element.header.layer = templ.header.layer;
@@ -6467,6 +6600,58 @@ static GS::Optional<GS::ObjectState> ApplyRailingTemplate (const GS::ObjectState
         element.header.renovationFilterGuid = templ.header.renovationFilterGuid;
     }
     return {};
+}
+
+// ApplyRailingTemplate copies the template's renovation status into the header, but ACAPI_Element_Create
+// gives a railing the renovation status of the Railing tool defaults whatever the header says (confirmed live
+// in AC29 after #3150, while the same copy works for curtain walls). So, as RecreateRailings carries the
+// element categories over, the template's Renovation Status and Renovation Filter category values are set on
+// the new railing after it was created and read back; a value Archicad did not keep fails the item, and the
+// base class deletes the new railing again.
+GSErrCode CreateRailingsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    const GS::ObjectState* templateId = parameters.Get ("templateElementId");
+    if (templateId == nullptr) {
+        return NoError;
+    }
+    const API_Guid templateGuid = GetGuidFromObjectState (*templateId);
+
+    GS::Array<API_ElemCategory> categories;
+    GSErrCode err = TAPIR_GetElementCategories (categories);
+    if (err != NoError) {
+        failureReason = "the element categories could not be read, so the renovation status of templateElementId could not be taken over";
+        return err;
+    }
+    for (const API_ElemCategory& category : categories) {
+        if (category.categoryID != API_ElemCategory_RenovationStatus && category.categoryID != API_ElemCategory_RenovationFilter) {
+            continue;
+        }
+        const char* categoryName = category.categoryID == API_ElemCategory_RenovationStatus ? "renovation status" : "renovation filter";
+
+        // A category the template has no value in is left as the tool defaults gave it.
+        API_ElemCategoryValue templateValue = {};
+        if (TAPIR_Element_GetCategoryValue (templateGuid, category, templateValue) != NoError || templateValue.guid == APINULLGuid) {
+            continue;
+        }
+        API_ElemCategoryValue newValue = {};
+        if (TAPIR_Element_GetCategoryValue (newElementGuid, category, newValue) == NoError && newValue.guid == templateValue.guid) {
+            continue;
+        }
+
+        templateValue.category = category;
+        err = TAPIR_Element_SetCategoryValue (newElementGuid, templateValue);
+        if (err != NoError) {
+            failureReason = "the " + GS::UniString (categoryName) + " of templateElementId could not be set on the new railing";
+            return err;
+        }
+        newValue = {};
+        err = TAPIR_Element_GetCategoryValue (newElementGuid, category, newValue);
+        if (err != NoError || newValue.guid != templateValue.guid) {
+            failureReason = "Archicad did not keep the " + GS::UniString (categoryName) + " of templateElementId on the new railing";
+            return err != NoError ? err : APIERR_GENERAL;
+        }
+    }
+    return NoError;
 }
 
 GS::Optional<GS::ObjectState> CreateRailingsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const
@@ -9584,7 +9769,7 @@ GS::Optional<GS::UniString> CreateLevelDimensionsCommand::GetInputParametersSche
     "properties": {
         "levelDimensionsData": {
             "type": "array",
-            "description": "Array of data to create Level Dimensions (the Level Dimension tool of the floor plan).",
+            "description": "Array of data to create Level Dimensions (the Level Dimension tool). They are created in the current database (the floor plan, or the worksheet or detail whose window is active; from the 3D window on the floor plan), or in the one given by databaseId. Archicad has no Level Dimensions in sections, elevations, interior elevations, 3D Documents and layouts: with one of those current or given, nothing is created and the call fails.",
             "items": {
                 "type": "object",
                 "description": "The parameters of the new Level Dimension.",
@@ -9623,6 +9808,10 @@ GS::Optional<GS::UniString> CreateLevelDimensionsCommand::GetInputParametersSche
                     "position"
                 ]
             }
+        },
+        "databaseId": {
+            "$ref": "#/DatabaseId",
+            "description": "Optional database to create the elements in: the floor plan, a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, or it is a database without Level Dimensions (a section, an elevation, a 3D Document, a layout), nothing is created and the call fails."
         }
     },
     "additionalProperties": false,
@@ -9697,6 +9886,23 @@ GS::UniString CreateLevelDimensionsCommand::GetSettingsNotKept (const API_Elemen
         return " (the new level dimension could not be read back)";
     }
     return GetLevelDimensionTextBoxesNotKept (parameters, requestedElement.levelDimension, created.levelDimension);
+}
+
+// The Level Dimension tool works in the floor plan, worksheets and details only (Archicad Help). In a
+// section or a 3D Document Archicad created the dimension on the floor plan and answered success
+// (#3250), so those databases are refused. From the 3D window it is created on the floor plan, as
+// the other model elements are.
+GS::UniString CreateLevelDimensionsCommand::GetDatabaseRefusal (const API_DatabaseInfo& database) const
+{
+    switch (database.typeID) {
+        case APIWind_FloorPlanID:
+        case APIWind_3DModelID:
+        case APIWind_WorksheetID:
+        case APIWind_DetailID:
+            return {};
+        default:
+            return "Level Dimensions can only be placed in the floor plan, a worksheet or a detail, not in the database given by databaseId or the active window (e.g. a section, an elevation, a 3D Document or a layout), so nothing was created. Give the databaseId of the floor plan, a worksheet or a detail (see GetDatabases), or activate one of them.";
+    }
 }
 
 CreateAngleDimensionsCommand::CreateAngleDimensionsCommand () :

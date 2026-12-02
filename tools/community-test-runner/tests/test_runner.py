@@ -193,6 +193,7 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertFalse(rows[0]["ok"])
         self.assertIn("not untitled", rows[0]["detail"])
+        self.assertIn("File > New", rows[0]["detail"])  # says how to get a project it runs in
 
     def test_skips_checks_for_newer_tapir(self):
         rows, _ = r.run_checks(FakeArchicad(version="1.5.9"), [c for c in CHECKS if "story_index" in c.name])
