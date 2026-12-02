@@ -4,7 +4,7 @@
 cd "$(dirname "$0")" || exit 1
 
 PY=""
-for candidate in python3 /Library/Frameworks/Python.framework/Versions/Current/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3; do
+for candidate in /Library/Frameworks/Python.framework/Versions/Current/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3 python3; do
     if command -v "$candidate" >/dev/null 2>&1 &&
        "$candidate" -c "import sys, tkinter; sys.exit(0 if sys.version_info >= (3, 10) else 1)" >/dev/null 2>&1; then
         PY="$candidate"
