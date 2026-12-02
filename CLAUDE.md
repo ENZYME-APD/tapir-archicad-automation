@@ -685,8 +685,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   the full history for each version's commit, URL and SHA-256; a push run writes
   only that (and `TapirTestRunner.zip`, below) and leaves `community.json` as it is. Every run also
   writes `TapirTestRunner.zip` with `tools/package_test_runner.py`: the files of
-  `tools/community-test-runner/` without its tests, the download the testers' guide (`docs/test/`)
-  links to; it is the same bytes for the same files, and it is never attached to a release (the
+  `tools/community-test-runner/` without its tests, plus a `VERSION` file (the date and commit of the
+  runner's last change, which the runner shows and names under each result), the download the
+  testers' guide (`docs/test/`) links to; it is the same bytes for the same files, and it is never attached to a release (the
   releases are what Windows and virus scanners judge Tapir by). Pushes to `main` that change the
   runner start it too. Daily and by hand it also writes
   `user-map.json` with `tools/generate_user_map.py`: the towns people name on Discord

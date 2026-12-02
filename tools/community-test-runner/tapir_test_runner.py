@@ -55,6 +55,32 @@ host = runner_macos if MACOS else runner_windows  # this computer's side: Archic
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 RESULT_MARKER = "tapir-test:"
+VERSION_FILE = Path(__file__).with_name("VERSION")  # written into the website's zip by tools/package_test_runner.py
+_version: list[str] = []
+
+
+def runner_version() -> str:
+    """This runner's version: the date and commit of its last change, e.g. "2026-12-02 (98019b9)".
+    The website's zip carries it in VERSION; a git checkout reads it from git; otherwise "unknown"."""
+    if not _version:
+        text = ""
+        try:
+            text = VERSION_FILE.read_text(encoding="utf-8").strip()
+        except OSError:
+            try:
+                out = subprocess.run(["git", "log", "-1", "--format=%cs %H", "--", "."], cwd=VERSION_FILE.parent,
+                                     capture_output=True, text=True, timeout=30, creationflags=NO_WINDOW)
+                date, _, commit = out.stdout.strip().partition(" ")
+                text = f"{date} ({commit[:7]})" if out.returncode == 0 and commit else ""
+            except (OSError, subprocess.SubprocessError):
+                pass
+        _version.append(text or "unknown")
+    return _version[0]
+
+
+def posted_by() -> str:
+    """The last line of a posted result: names the runner's version, so a result shows which runner made it."""
+    return f"<sub>Posted by the Tapir community test runner {runner_version()} (checks are JSON data from this pull request).</sub>"
 DEFAULT_TIMEOUT = 60.0
 PORTS = range(19723, 19744)  # Archicad's JSON server takes the first free one, in start order
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -419,7 +445,7 @@ def report(rows: list[dict], ac_version: str, tapir_version: str, sha: str) -> s
         mark = "skipped" if r["ok"] is None else ("pass" if r["ok"] else "**FAIL**")
         detail = str(r["detail"]).replace("|", "\\|")
         lines.append(f"| {r['check']} | {r['step']} | `{r['what']}` | {mark} | {detail} |")
-    lines += ["", "<sub>Posted by the Tapir community test runner (checks are JSON data from this pull request).</sub>"]
+    lines += ["", posted_by()]
     return "\n".join(lines)
 
 
@@ -444,7 +470,7 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
     failures = [r for r in rows if r["ok"] is False]
     note = (f"The full report has {len(rows)} rows, more than GitHub allows in one comment, so the passing rows "
             "are left out. The runner's `trial` with this pull request's build shows them all.")
-    foot = ["", "<sub>Posted by the Tapir community test runner (checks are JSON data from this pull request).</sub>"]
+    foot = ["", posted_by()]
     head = [first, "", note, ""] + summary
     table = ["", "**Failures**", "", "| check | step | expectation | detail |", "|---|---|---|---|"] if failures else []
     used = len("\n".join(head + table + foot)) + 200
@@ -1163,6 +1189,7 @@ def local_checks() -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--version", action="version", version=f"Tapir community test runner {runner_version()}")
     sub = parser.add_subparsers(dest="mode", required=True)
 
     def with_config(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
