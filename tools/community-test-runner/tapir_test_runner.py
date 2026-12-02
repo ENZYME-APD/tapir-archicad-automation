@@ -50,6 +50,10 @@ import runner_windows  # noqa: E402
 
 MACOS = sys.platform == "darwin"
 host = runner_macos if MACOS else runner_windows  # this computer's side: Archicads, add-on list, token store
+# Said after any error about an Archicad on the runner's own desktop, where the tester can't see it;
+# the window watches for it and offers to show that desktop.
+HIDDEN_HINT = (" It is on the runner's own desktop, where you can't see it: click 'Show Archicad' in the runner's "
+               "window (or run 'show') to answer it there.")
 # The window runs under pythonw, which has no console: without this, every console program it starts
 # (powershell, netstat) opens a terminal window of its own, every few seconds while Archicad starts.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -382,7 +386,9 @@ def project_is_scratch(send: Callable[..., dict], spec: dict) -> tuple[bool, str
     """Checks may only run in an untitled project without the element types they could disturb."""
     info = send("GetProjectInfo", {}, DEFAULT_TIMEOUT)
     if not info.get("isUntitled"):
-        return False, "the open project is not untitled; checks only run in an empty, unsaved project"
+        name = info.get("projectName") or "?"
+        return False, (f"the open project '{name}' is saved, so it is not untitled; open a new, empty project "
+                       "(File > New) and don't save it. Checks and the benchmark only run in one")
     for element_type in spec.get("requiresEmpty", ["Wall", "Slab", "Stair", "Roof", "Zone"]):
         found = send("GetElementsByType", {"elementType": element_type}, DEFAULT_TIMEOUT).get("elements", [])
         if found:
@@ -715,7 +721,7 @@ class Installation:
 
     def where(self) -> str:
         """Where to answer a dialog: the runner's desktop is never shown on its own."""
-        return " It is on the runner's own desktop: 'show' takes you there." if self.hidden() else ""
+        return HIDDEN_HINT if self.hidden() else ""
 
     def start(self, control: Control = NO_CONTROL) -> Tapir:
         exe = self.ac["archicadExe"]
@@ -746,10 +752,10 @@ class Installation:
         if not wait_for(ready, self.ac.get("startTimeout", 300), 5, control):
             raise RuntimeError(f"Archicad {self.ac['version']} did not answer with Tapir loaded within "
                                f"{self.ac.get('startTimeout', 300)} s; it may be waiting at a dialog (project recovery, "
-                               "licence, update). Answer it, quit Archicad, then 'restore' puts your add-on back." + self.where())
+                               "licence, update). Answer it, quit Archicad, then click 'Put my add-on back' (or run 'restore')." + self.where())
         if "port" not in found:
             raise RuntimeError(f"Archicad {self.ac['version']} shows a dialog ('{found['title']}') instead of answering "
-                               "with Tapir loaded. Answer it, quit Archicad, then 'restore' puts your add-on back. If it "
+                               "with Tapir loaded. Answer it, quit Archicad, then click 'Put my add-on back' (or run 'restore'). If it "
                                "says some add-ons could not be loaded, see #1150 (set \"addonFile\")." + self.where())
         tapir = Tapir(found["port"])
         running = archicad_version(tapir)
@@ -766,7 +772,7 @@ class Installation:
         except TapirError:
             pass
         if not wait_for(lambda: not archicad_running(self.ac["archicadExe"]), self.ac.get("quitTimeout", 180), 5, control):
-            raise RuntimeError(f"Archicad {self.ac['version']} did not quit; close it by hand, then run 'restore'." + self.where())
+            raise RuntimeError(f"Archicad {self.ac['version']} did not quit; close it by hand, then click 'Put my add-on back' (or run 'restore')." + self.where())
 
 
     def started(self) -> set[int]:
@@ -857,7 +863,9 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
         try:
             rows, version = run_checks(tapir, checks, control)
         except TapirError as exc:
-            rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False, "detail": str(exc)})
+            # An Archicad that stops answering mid-run is most often showing a dialog.
+            rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False,
+                         "detail": str(exc) + ("; Archicad may be showing a dialog." + install.where() if install.hidden() else "")})
         if not archicad_running(exe):
             rows.append({"check": "Archicad", "step": "-", "what": "crash", "ok": False,
                          "detail": "Archicad closed during the checks" + (" (crash report open)" if crash_reporter_running(exe, reporters) else "")})
