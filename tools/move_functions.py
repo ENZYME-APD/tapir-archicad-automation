@@ -438,36 +438,52 @@ def Touched (root, hunks):
 
 
 def Port (root, hunks):
-    """Applies each hunk where its old text is now; returns (applied, skipped, failed) messages."""
+    """Applies each hunk where its old text is now; returns (applied, skipped, failed) messages.
+    Writes only C++ files under archicad-addon/Sources/. A hunk whose new text is already in its own
+    file (git merged it) is skipped; one whose new text is elsewhere while its old text is also found
+    is ambiguous and reported, never applied to a copy."""
     applied, skipped, failed = [], [], []
+    sources = (root / SOURCES).resolve ()
     files = SourceFiles (root)
     for h in hunks:
         where = f'{h.path} (old line {h.oldStart})'
+        own = root / h.path
         if Path (h.path).suffix not in SOURCE_SUFFIXES:
             skipped.append (f'{where}: not a C++ file, left to git')
             continue
-        candidates = [root / h.path] + [f for f in files if f != root / h.path]
-        hits = []
-        done = False
-        for f in candidates:
+        if not own.resolve ().is_relative_to (sources):
+            skipped.append (f'{where}: outside {SOURCES}, left to git')
+            continue
+        if not h.old.strip ():
+            skipped.append (f'{where}: adds a new file or only lines without context, left to git')
+            continue
+        if h.new != h.old and own.exists () and h.new in own.read_text (encoding='utf-8'):
+            skipped.append (f'{where}: already applied')
+            continue
+        hits, newElsewhere = [], []
+        for f in [own] + [f for f in files if f != own]:
             if not f.exists ():
                 continue
             text = f.read_text (encoding='utf-8')
-            count = text.count (h.old) if h.old else 0
+            count = text.count (h.old)
             if count:
                 hits.append ((f, count))
-            if h.new and h.new != h.old and h.new in text and not count:
-                done = True
-        if done and not hits:
-            skipped.append (f'{where}: already applied')
+            if h.new != h.old and h.new in text:
+                newElsewhere.append (f)
+        found = ', '.join (str (f.relative_to (root)) for f, _ in hits)
+        if newElsewhere and not hits:
+            skipped.append (f'{where}: already applied, in ' + ', '.join (str (f.relative_to (root)) for f in newElsewhere))
+            continue
+        if newElsewhere:
+            failed.append (f'{where}: already applied in {newElsewhere[0].relative_to (root)}, and its old text is also in {found}: check by hand')
             continue
         if len (hits) != 1 or hits[0][1] != 1:
-            failed.append (f'{where}: old text found {sum (c for _, c in hits)} times' + (' (in ' + ', '.join (str (f) for f, _ in hits) + ')' if hits else ''))
+            failed.append (f'{where}: old text found {sum (c for _, c in hits)} times' + (f' (in {found})' if hits else ''))
             continue
         f = hits[0][0]
         text = f.read_text (encoding='utf-8')
         f.write_text (text.replace (h.old, h.new, 1), encoding='utf-8', newline='')
-        applied.append (f'{where} -> {f.relative_to (root) if f.is_relative_to (root) else f}')
+        applied.append (f'{where} -> {f.relative_to (root)}')
     return applied, skipped, failed
 
 

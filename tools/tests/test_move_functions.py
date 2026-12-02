@@ -169,6 +169,33 @@ class DiffTest (unittest.TestCase):
         applied, skipped, failed = mf.Port (self.root, mf.ReadDiff (self.DIFF))
         self.assertEqual ((applied, len (skipped), failed), ([], 1, []))  # a second run changes nothing
 
+    def test_port_never_applies_a_merged_hunk_to_a_copy_elsewhere (self):
+        # The review of #3286: git already merged the hunk; an identical old block in another file
+        # must not be edited as well.
+        foo = self.sources / 'Foo.cpp'
+        foo.write_text (SOURCE.replace ("const char open = '{';", "const char open = '[';"), encoding='utf-8')
+        copy = self.sources / 'Copy.cpp'
+        copy.write_text ("void Other ()\n{\n    const char open = '{';\n    const char32_t upper = U'A';\n}\n", encoding='utf-8')
+        before = copy.read_text (encoding='utf-8')
+        applied, skipped, failed = mf.Port (self.root, mf.ReadDiff (self.DIFF.replace ('@@ -18,3 +18,3 @@ GS::ObjectState FooCommand::Execute\n {\n', '@@ -18,2 +18,2 @@\n')))
+        self.assertEqual ((applied, len (skipped), failed), ([], 1, []))
+        self.assertEqual (copy.read_text (encoding='utf-8'), before)
+
+    def test_port_reports_a_hunk_applied_elsewhere_whose_old_text_is_also_left (self):
+        mf.Move (self.sources / 'Foo.cpp', self.sources / 'Elements' / 'Foo2.cpp', ['FooCommand::Execute'])
+        moved = self.sources / 'Elements' / 'Foo2.cpp'
+        moved.write_text (moved.read_text (encoding='utf-8').replace ("'{'", "'['"), encoding='utf-8')
+        (self.sources / 'Copy.cpp').write_text ("void Other ()\n{\n    const char open = '{';\n    const char32_t upper = U'A';\n}\n", encoding='utf-8')
+        diff = self.DIFF.replace ('@@ -18,3 +18,3 @@ GS::ObjectState FooCommand::Execute\n {\n', '@@ -18,2 +18,2 @@\n')
+        applied, skipped, failed = mf.Port (self.root, mf.ReadDiff (diff))
+        self.assertEqual ((applied, skipped, len (failed)), ([], [], 1))
+
+    def test_port_writes_nothing_outside_the_sources (self):
+        diff = self.DIFF.replace ('archicad-addon/Sources/Foo.cpp', 'tools/Foo.cpp')
+        applied, skipped, failed = mf.Port (self.root, mf.ReadDiff (diff))
+        self.assertEqual ((applied, failed), ([], []))
+        self.assertIn ('outside', skipped[0])
+
     def test_port_reports_a_hunk_it_cannot_place (self):
         (self.sources / 'Foo.cpp').write_text (SOURCE.replace ("U'A'", "U'B'"), encoding='utf-8')
         applied, skipped, failed = mf.Port (self.root, mf.ReadDiff (self.DIFF))
