@@ -41,6 +41,15 @@ class NewerArchicadTest(unittest.TestCase):
 
 
 class TestPullTest(unittest.TestCase):
+    def setUp(self):
+        self.state = tempfile.TemporaryDirectory()
+        self.patch = mock.patch.object(r.host, "state_dir", return_value=Path(self.state.name))
+        self.patch.start()
+
+    def tearDown(self):
+        self.patch.stop()
+        self.state.cleanup()
+
     def gh(self, paths):
         gh = mock.Mock()
         gh.already_reported.return_value = False
@@ -69,6 +78,29 @@ class TestPullTest(unittest.TestCase):
         self.assertEqual(result["state"], "skipped")
         self.assertIn("needs Tapir 9.0.0", result["text"])
         gh.comment.assert_not_called()
+
+    def test_a_commit_with_nothing_to_test_is_tried_once(self):
+        # The review of #3274: without a posted result, every pass started Archicad on it again.
+        rows = [{"check": "c", "step": "-", "what": "minTapir", "ok": None, "detail": "skipped: needs Tapir 9.0.0, running 2.0.3"}]
+        with tempfile.TemporaryDirectory() as tmp:
+            gh = self.gh(checks(tmp, None))
+            with mock.patch.object(r, "fork_owner", return_value=None), \
+                    mock.patch.object(r, "run_installed", return_value=(rows, "2.0.3", "26 GER")) as run:
+                r.test_pull(gh, {}, PULL, AC26, "me", True)
+                again = r.test_pull(gh, {}, PULL, AC26, "me", True)
+                other = r.test_pull(gh, {}, PULL, {"version": "27", "archicadExe": "x"}, "me", True)
+                retested = r.test_pull(gh, {}, PULL, AC26, "me", True, retest=True)
+        self.assertEqual(run.call_count, 3)  # first, Archicad 27, and the explicit retest
+        self.assertEqual(again["state"], "skipped")
+        self.assertIn("nothing to test in 9309c21", again["text"])
+        self.assertEqual(other["state"], "skipped")  # also nothing scored there, but it ran
+        self.assertEqual(retested["state"], "skipped")
+
+    def test_the_memory_keeps_the_newest_commits(self):
+        for i in range(r.UNTESTED_KEEP + 5):
+            r.remember_untested(f"sha{i}", "26", "why")
+        self.assertIsNone(r.remembered_untested("sha0", "26"))
+        self.assertEqual(r.remembered_untested(f"sha{r.UNTESTED_KEEP + 4}", "26"), "why")
 
     def test_a_scored_result_is_still_posted(self):
         rows = [{"check": "c", "step": "s", "what": "w", "ok": False, "detail": "d"}]
