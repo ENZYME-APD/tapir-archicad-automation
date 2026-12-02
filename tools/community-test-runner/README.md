@@ -5,7 +5,7 @@ the pull request. It needs Archicad, Python 3.10+ and a GitHub account. No Claud
 the checks are plain JSON, run against the Tapir API. Claude Code can drive it too, cheaply
 (see [For Claude Code](#for-claude-code)).
 
-**New to this? Read [GUIDE.md](GUIDE.md)**: a step-by-step guide without the command line
+**New to this? Read the guide on the website, [Help test Tapir](https://archicad-api.com/test/)**: a step-by-step guide without the command line
 (install Python, download, double-click `Start Tapir Test Runner.bat`).
 
 ## Quick start
@@ -232,6 +232,11 @@ The runner installs native code from a pull request. Hence:
 - the token is kept in Windows Credential Manager for your Windows user (on macOS in your login
   keychain); `TAPIR_RUNNER_TOKEN` still overrides it;
 - use a separate user account for the runner if you can.
+- it never updates itself. At start (the window, `prs`, `test`, `once`, `poll`) it compares its own
+  Python files with `main`'s, through GitHub's listing of this folder, and says when a newer runner is
+  there; downloading it is left to the tester (the website's guide, step 2, links to
+  `TapirTestRunner.zip`, which `site_data.yml` packs from `main` with `tools/package_test_runner.py`). A git checkout is not
+  checked: git shows what changed.
 
 ## Verified so far (Windows)
 

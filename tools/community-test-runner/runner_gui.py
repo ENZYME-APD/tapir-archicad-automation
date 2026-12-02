@@ -21,6 +21,7 @@ import tapir_test_runner as r
 
 # The Tapir icon (docs/assets/favicon.svg at 64 pixels) for the window, instead of Tk's feather (#2735).
 ICON_FILE = Path(__file__).with_name("tapir_icon.png")
+GUIDE_URL = "https://archicad-api.com/test/"
 
 
 def set_tapir_icon(root: tk.Misc):
@@ -94,6 +95,7 @@ class RunnerWindow:
         self.log_box.pack(fill="both", padx=10, pady=(0, 10))
         self.log("Close Archicad to let tests run; your own Tapir is put back after every test.")
         self.refresh()
+        self.check_runner_version()
         root.after(200, self.pump)
 
     # --- the worker ------------------------------------------------------------------------------
@@ -206,6 +208,15 @@ class RunnerWindow:
             text += f". {', '.join(open_)} is open: tests wait until you close it"
         return text + "."
 
+    def check_runner_version(self) -> None:
+        """Says in the log when main has a newer runner (r.runner_update_notice); next to the
+        worker, so it never holds up a test, and silent when GitHub cannot be asked."""
+        def job():
+            notice = r.runner_update_notice(self.cfg)
+            if notice:
+                self.events.put(("log", notice))
+        threading.Thread(target=job, daemon=True).start()
+
     def refresh(self) -> None:
         def job():
             self.rows = self.read_rows()
@@ -247,7 +258,7 @@ class RunnerWindow:
 
     def help(self) -> None:
         # GitHub shows the guide formatted; a local .md often opens as plain text in Notepad
-        webbrowser.open(f"https://github.com/{self.cfg['repo']}/blob/main/tools/community-test-runner/GUIDE.md")
+        webbrowser.open(GUIDE_URL)
 
     def open_selected(self) -> None:
         for number in self.table.selection():

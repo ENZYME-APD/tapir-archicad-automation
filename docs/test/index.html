@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" data-copy="Copy" data-copied="Copied" data-i18n-pages="test">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n>Help test Tapir in your own Archicad | Tapir</title>
+<meta name="description" data-i18n-attrs="content" content="Set up the Tapir test runner on Windows: it tries new Tapir features and fixes in your own Archicad while it is closed, puts your Tapir back and posts the result on GitHub.">
+<link rel="canonical" href="https://archicad-api.com/test/">
+<!-- search engines: the page's place in the site, as the crumb above its heading shows it -->
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tapir", "item": "https://archicad-api.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Community", "item": "https://archicad-api.com/community/" },
+        { "@type": "ListItem", "position": 3, "name": "Help test", "item": "https://archicad-api.com/test/" }
+    ]
+}
+</script>
+<!-- link-preview: the preview of a link to this page shared on Discord, WhatsApp and the like -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tapir">
+<meta property="og:title" content="Help test Tapir in your own Archicad | Tapir">
+<meta property="og:description" content="Set up the Tapir test runner on Windows: it tries new Tapir features and fixes in your own Archicad while it is closed, puts your Tapir back and posts the result on GitHub.">
+<meta property="og:url" content="https://archicad-api.com/test/">
+<meta name="twitter:card" content="summary">
+<!-- site-assets -->
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#11161D" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', x = t === 'contrast', s = d.style === 'legacy' && !x, a = !x && (d.accent === 'blue' || d.accent === 'purple' || d.accent === 'orange') ? d.accent : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = x ? ['#FFFFFF', '#FFFFFF'] : s ? ['#2D3A30', '#2D3A30'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = s && !f ? ['font-legacy', 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,500;1,9..144,700&display=swap'] : f === 'readable' ? ['font-readable', 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap'] : null; if (s) h.setAttribute ('data-style', 'legacy'); if (t) h.setAttribute ('data-theme', t); if (a) h.setAttribute ('data-accent', a); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
+<script>try { var l = /[?&]lang=([A-Za-z]{2})(?:[&#]|$)/.exec (location.search); l = l ? l[1].toLowerCase () : localStorage.getItem ('tapir-lang') || (navigator.language || '').slice (0, 2).toLowerCase (); if (l && l !== 'en') { document.documentElement.setAttribute ('data-i18n-loading', ''); setTimeout (function () { document.documentElement.removeAttribute ('data-i18n-loading'); }, 2000); } } catch (e) {}</script>
+<script src="../assets/site.js" defer></script>
+<link rel="stylesheet" href="../assets/motion.css"><script src="../assets/motion.js" defer></script>
+<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : h.getAttribute ('data-style') === 'legacy' ? '900 56px Fraunces' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-legacy') || document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
+<!-- /site-assets -->
+</head>
+<body>
+<!-- site-header -->
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+    <div class="wrap nav">
+        <a class="brand" href="../"><img src="../assets/tapir_mark_cream.svg" alt="" width="30" height="30"><img class="brand-tile" src="../assets/tapir_mark_moss.svg" alt="" width="30" height="30">Tapir</a>
+        <nav class="site-nav" aria-label="Site"><ul>
+            <li><a href="../start/">Get started</a></li>
+            <li><a href="../docs/">Docs</a></li>
+            <li><a href="../scripts/">Scripts</a></li>
+            <li><a href="../scripts/share/">Share</a></li>
+            <li><a href="../community/" aria-current="true">Community</a></li>
+            <li><a href="../about/">About</a></li>
+        </ul></nav>
+        <div class="right">
+            <button class="toggle display-button" id="display-button" type="button" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.5h7M13 4.5h1M2 11.5h1M7 11.5h7"/><circle cx="11" cy="4.5" r="2"/><circle cx="5" cy="11.5" r="2"/></g></svg><span class="visually-hidden">Display</span></button>
+            <a class="btn btn-primary btn-sm" href="../start/#install">Download</a>
+        </div>
+    </div>
+</header>
+<!-- /site-header -->
+
+<main id="main">
+    <div class="page-head">
+        <div class="wrap">
+            <p class="crumb" data-i18n><a href="../">Tapir</a> / <a href="../community/">Community</a> / Help test</p>
+            <h1 data-i18n>Help test <em>Tapir.</em></h1>
+            <p data-i18n>The Tapir test runner tries new features and fixes in your own Archicad, by itself, and tells the developers whether they work. You don't need to know programming, and setting it up takes about 15 minutes, once.</p>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section aria-labelledby="what">
+            <div class="sec-head">
+                <h2 id="what" data-i18n>What it does on your <em>computer.</em></h2>
+                <p data-i18n>It only works while Archicad is closed, and it never opens your own projects.</p>
+            </div>
+            <div class="flow flow-4">
+                <div data-i18n><b>Closed</b><strong>Only while Archicad is closed</strong><span>It never touches an Archicad you have open, so it never gets in the way of your work.</span></div>
+                <div data-i18n><b>Empty</b><strong>A new, empty project</strong><span>It starts Archicad with an untitled project, tries the new Tapir version for a minute or two and closes Archicad again.</span></div>
+                <div data-i18n><b>Restored</b><strong>Your Tapir put back</strong><span>Afterwards your own Tapir is back exactly as it was. Nothing in your Archicad installation changes.</span></div>
+                <div data-i18n><b>Public</b><strong>Results on GitHub</strong><span>It posts each result, pass or fail, on GitHub under your name, so the developers see it.</span></div>
+            </div>
+            <div class="prose gap-top">
+                <h3 data-i18n>What you need</h3>
+                <ul>
+                    <li data-i18n>Windows 10 or 11.</li>
+                    <li data-i18n>Archicad 26 or newer, any versions you have installed.</li>
+                    <li data-i18n>A free <a href="https://github.com/signup">GitHub account</a>.</li>
+                    <li data-i18n>Python, a free program the runner is written in. Step 1 installs it.</li>
+                </ul>
+                <p class="callout" data-i18n>
+                    <strong class="callout-label"><span aria-hidden="true">&#9888;</span> Good to know</strong>
+                    The runner installs Tapir versions that are still being tested, built from public pull requests. If you can, use it under a Windows user of its own, not the one your live projects are open under.
+                </p>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Set it up</span><i></i></div>
+        <section aria-labelledby="setup">
+            <div class="sec-head">
+                <h2 id="setup" data-i18n>Set it <em>up.</em></h2>
+                <p data-i18n>Three steps, once. After that, one double-click opens the runner.</p>
+            </div>
+            <ol class="timeline">
+                <li>
+                    <span class="n" aria-hidden="true">1</span>
+                    <div class="body">
+                        <h3 id="python" data-i18n>Install Python</h3>
+                        <p data-i18n>Go to <a href="https://www.python.org/downloads/windows/">python.org</a>, click the top <em>Download Python 3.x</em> button and open the downloaded file. On its first screen, tick <em>Add python.exe to PATH</em> at the bottom: this matters. Click <em>Install Now</em>, and close it when it says <em>Setup was successful</em>.</p>
+                        <p data-i18n>Already have Python 3.10 or newer? Skip this step.</p>
+                    </div>
+                </li>
+                <li>
+                    <span class="n" aria-hidden="true">2</span>
+                    <div class="body">
+                        <h3 id="download" data-i18n>Download the test runner</h3>
+                        <p data-i18n>Download the runner, right-click the ZIP and choose <em>Extract All…</em>, and pick a place you will find again, for example your <em>Documents</em> folder.</p>
+                        <div class="ctas">
+                            <a class="btn btn-primary" href="https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/site-data/TapirTestRunner.zip" data-i18n>Download the test runner</a>
+                        </div>
+                        <p data-i18n>The runner is also in Tapir's <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/archive/refs/heads/main.zip">source code</a>, as the folder <code>tools/community-test-runner</code>.</p>
+                    </div>
+                </li>
+                <li>
+                    <span class="n" aria-hidden="true">3</span>
+                    <div class="body">
+                        <h3 id="start" data-i18n>Start it</h3>
+                        <p data-i18n>Double-click <code>Start Tapir Test Runner.bat</code> in that folder. If Windows shows <em>Windows protected your PC</em>, click <em>More info</em>, then <em>Run anyway</em>: Windows shows this for any file downloaded from the internet that is not from the Store.</p>
+                        <p data-i18n>A black window asks a few questions. Press Enter to accept the suggestion shown in square brackets:</p>
+                        <ul>
+                            <li data-i18n><strong>Archicad versions:</strong> press Enter to test every Archicad it found, or type the ones you want, for example <code>29,30</code>.</li>
+                            <li data-i18n><strong>GitHub token:</strong> press Enter to open the GitHub page and sign in. Type <code>Tapir test runner</code> as the note, choose an expiration (90 days is fine), leave only <em>public_repo</em> ticked and click <em>Generate token</em>. Copy the code that starts with <code>ghp_</code>, right-click in the black window to paste it and press Enter. Nothing appears while you paste; that is normal.</li>
+                            <li data-i18n><strong>Forks:</strong> press Enter.</li>
+                            <li data-i18n><strong>Start with Windows:</strong> type <code>y</code> if the runner should open by itself when you log on, so it tests whenever your computer is on and Archicad is closed.</li>
+                            <li data-i18n><strong>Claude Code skill:</strong> press Enter. That one is for developers.</li>
+                        </ul>
+                        <p data-i18n>Then the runner's window opens. From now on, double-clicking <code>Start Tapir Test Runner.bat</code> opens it directly.</p>
+                    </div>
+                </li>
+            </ol>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Use it</span><i></i></div>
+        <section aria-labelledby="use">
+            <div class="sec-head">
+                <h2 id="use" data-i18n>Using the <em>window.</em></h2>
+                <p data-i18n>A list of the changes waiting on GitHub at the top, a row of buttons, and a log at the bottom that says what is happening.</p>
+            </div>
+            <div class="two">
+                <div class="prose">
+                    <h3 data-i18n>The list and the buttons</h3>
+                    <ul>
+                        <li data-i18n><strong>The list</strong> shows the changes (<em>pull requests</em>) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can't test; that's fine.</li>
+                        <li data-i18n><strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that.</li>
+                        <li data-i18n><strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.</li>
+                        <li data-i18n><strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.</li>
+                        <li data-i18n><strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.</li>
+                    </ul>
+                    <p class="callout" data-i18n>
+                        <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Close Archicad</strong>
+                        Tests only run while Archicad is closed. While it is open, the log says <em>AC30 is open - skipped</em>, on purpose.
+                    </p>
+                </div>
+                <div class="prose">
+                    <h3 data-i18n>Reading the results</h3>
+                    <ul>
+                        <li data-i18n><code>#1088 AC30 PASS 12/12</code>: every check passed in Archicad 30.</li>
+                        <li data-i18n><code>#1088 AC30 FAIL 10/12</code>: two checks failed, listed below it. That is useful for the developers, not a problem on your side.</li>
+                        <li data-i18n><code>skipped: no finished AC30 build</code>: GitHub has not finished building the change for every Archicad version yet. It is tested in a later round.</li>
+                        <li data-i18n><code>skipped: no check files</code>: the change has no checks yet.</li>
+                        <li data-i18n><code>skipped: already reported</code>: you already tested this exact version.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>If something goes wrong</span><i></i></div>
+        <section aria-labelledby="problems">
+            <div class="sec-head">
+                <h2 id="problems" data-i18n>If something goes <em>wrong.</em></h2>
+                <p data-i18n>Most problems are a question Archicad asks, which the runner can't answer for you.</p>
+            </div>
+            <div class="prose">
+                <ul>
+                    <li data-i18n><strong>Nothing seems to happen.</strong> Read the last line of the log. <em>0 marked 'needs-test'</em> means there is nothing to test yet; you can still select a row and click <em>Test selected</em>. <em>Archicad 30 is open</em> means the tests wait until you close it.</li>
+                    <li data-i18n><strong>Archicad asks a question when the runner starts it</strong>, for example <em>Project Recovery</em> after a crash, or a licence message. Answer it yourself, close Archicad, then click <em>Put my add-on back</em>.</li>
+                    <li data-i18n><strong>The log says "did not quit" or "stopped".</strong> Close Archicad yourself without saving the untitled project, then click <em>Put my add-on back</em>.</li>
+                    <li data-i18n><strong>Archicad crashed.</strong> Send the crash report if you like, then click <em>Put my add-on back</em>. The result on GitHub notes the crash.</li>
+                    <li data-i18n><strong>Your own Tapir is missing in Archicad.</strong> Close Archicad and click <em>Put my add-on back</em>. This always works, even after a power cut.</li>
+                    <li data-i18n><strong>"GitHub's request limit is used up" or "no GitHub token".</strong> Click <em>Settings</em> and paste a new token: tokens expire after the time you chose.</li>
+                    <li data-i18n><strong>The black window closes at once or says Python was not found.</strong> Do step 1 again with <em>Add python.exe to PATH</em> ticked.</li>
+                </ul>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Update or remove it</span><i></i></div>
+        <section aria-labelledby="update">
+            <h2 id="update" class="visually-hidden" data-i18n>Update or remove it</h2>
+            <div class="two">
+                <div class="prose">
+                    <h3 data-i18n>Updating</h3>
+                    <p data-i18n>When the runner on GitHub is newer than yours, the runner says so in its log when it starts. Download it again (step 2) and extract it over the old folder. Your answers and your token are kept.</p>
+                </div>
+                <div class="prose">
+                    <h3 data-i18n>Removing it</h3>
+                    <ol>
+                        <li data-i18n>Close Archicad and the runner's window.</li>
+                        <li data-i18n>Open the runner's folder, click the address bar, type <code>cmd</code> and press Enter.</li>
+                        <li data-i18n>Type <code>python tapir_test_runner.py uninstall</code> and press Enter. It puts your Tapir back and removes the token, the logon task and the runner's files.</li>
+                        <li data-i18n>Delete the folder, and delete the token on <a href="https://github.com/settings/tokens">GitHub</a>.</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Next step</span><i></i></div>
+        <section>
+            <div class="teaser dark">
+                <span class="tagline" data-i18n>Questions?</span>
+                <h3 id="test-next-step" data-i18n>Ask on Discord</h3>
+                <p data-i18n>Testers, developers and the maintainers answer there. Or open an issue on GitHub.</p>
+                <div class="ctas">
+                    <a class="btn btn-primary btn-sm" href="https://discord.gg/NAnSennmpY" data-i18n>Join Discord</a>
+                    <a class="btn btn-ghost btn-sm" href="https://github.com/ENZYME-APD/tapir-archicad-automation/pulls?q=is%3Aopen+label%3Aneeds-test" data-i18n>See what needs testing</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<!-- site-footer -->
+<footer class="site-footer">
+    <div class="wrap">
+        <div class="tblock">
+            <div>
+                <span class="lab">Project</span>
+                <span class="proj">Tapir</span>
+                <p class="note">Open-source automation for Archicad. 100% free and open source (MIT). Maintained by Enzyme APD and the community.</p>
+                <p class="note">Contact: <span class="nowrap">tapir@weareenzyme.com</span></p>
+            </div>
+            <div>
+                <span class="lab">Product</span>
+                <ul>
+                    <li><a href="../start/">Get started</a></li>
+                    <li><a href="../scripts/">Scripts</a></li>
+                    <li><a href="../scripts/share/">Share a script</a></li>
+                    <li><a href="../grasshopper/">Grasshopper</a></li>
+                    <li><a href="../ai/">Tapir and AI</a></li>
+                </ul>
+            </div>
+            <div>
+                <span class="lab">Docs</span>
+                <ul>
+                    <li><a href="../docs/">All docs</a></li>
+                    <li><a href="../archicad-addon/">Commands</a></li>
+                    <li><a href="../api-coverage/">API coverage</a></li>
+                    <li><a href="../gh-coverage/">Grasshopper coverage</a></li>
+                    <li><a href="../limits/">API limits</a></li>
+                </ul>
+            </div>
+            <div>
+                <span class="lab">Community</span>
+                <ul>
+                    <li><a href="https://discord.gg/NAnSennmpY">Discord</a></li>
+                    <li><a href="https://github.com/ENZYME-APD/tapir-archicad-automation">GitHub</a></li>
+                    <li><a href="../tutorials/">Tutorials</a></li>
+                    <li><a href="../community/#bots">How fixes happen</a></li>
+                    <li><a href="../roadmap/">Roadmap</a></li>
+                    <li><a href="../about/">About Tapir</a></li>
+                </ul>
+            </div>
+            <div>
+                <div class="rev" data-live="release" hidden>
+                    <span class="lab">Revision</span>
+                    <a class="val" href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest" data-live-value="release"></a>
+                </div>
+                <span class="lab">Licence</span>
+                <a class="val" href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/LICENSE">MIT</a>
+            </div>
+        </div>
+        <p class="fine">Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.</p>
+    </div>
+</footer>
+<!-- /site-footer -->
+</body>
+</html>
