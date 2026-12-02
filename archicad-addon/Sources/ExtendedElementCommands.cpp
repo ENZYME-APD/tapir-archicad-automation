@@ -25548,6 +25548,43 @@ static GS::Optional<GS::UniString> ApplySectionElevationSettableDetails (const G
     return {};
 }
 
+// Checks that no two neighbouring points of a section line are on each other, and that every segment
+// is at a right angle to the one before it, as Archicad breaks a staggered section line at right
+// angles only. fromList tells whether the points were given as 'mainCoordinates'; otherwise they
+// came from startCoordinate and endCoordinate (with the inner points of a staggered line kept).
+static GS::Optional<GS::UniString> CheckSectionLineShape (const GS::Array<API_Coord>& coords, bool fromList)
+{
+    for (UIndex i = 1; i < coords.GetSize (); ++i) {
+        const double dx = coords[i].x - coords[i - 1].x;
+        const double dy = coords[i].y - coords[i - 1].y;
+        if (sqrt (dx * dx + dy * dy) < 1e-6) {
+            if (fromList) {
+                return GS::UniString::Printf ("Points %u and %u of 'mainCoordinates' are too close.", static_cast<unsigned int> (i - 1), static_cast<unsigned int> (i));
+            }
+            if (coords.GetSize () == 2) {
+                return GS::UniString ("Start and end coordinates are too close.");
+            }
+            return GS::UniString::Printf ("Points %u and %u of the staggered section line are too close: the new %s is on the point next to it.",
+                static_cast<unsigned int> (i - 1), static_cast<unsigned int> (i), i == 1 ? "startCoordinate" : "endCoordinate");
+        }
+    }
+    for (UIndex i = 2; i < coords.GetSize (); ++i) {
+        const double ax = coords[i - 1].x - coords[i - 2].x;
+        const double ay = coords[i - 1].y - coords[i - 2].y;
+        const double bx = coords[i].x - coords[i - 1].x;
+        const double by = coords[i].y - coords[i - 1].y;
+        const double cosine = (ax * bx + ay * by) / (sqrt (ax * ax + ay * ay) * sqrt (bx * bx + by * by));
+        if (fabs (cosine) > 1e-3) {
+            if (fromList) {
+                return GS::UniString::Printf ("Segment %u of 'mainCoordinates' (points %u to %u) is not at a right angle to the segment before it: Archicad breaks a staggered section line at right angles only.",
+                    static_cast<unsigned int> (i - 1), static_cast<unsigned int> (i - 1), static_cast<unsigned int> (i));
+            }
+            return GS::UniString ("On a staggered section line, startCoordinate and endCoordinate can only move along the line of the first and the last segment: Archicad breaks a staggered section line at right angles only. Give 'mainCoordinates' to move the breaks too.");
+        }
+    }
+    return {};
+}
+
 // The points of the section line of one CreateSections item: startCoordinate and endCoordinate, or
 // mainCoordinates (a staggered line when more than two). Archicad breaks a staggered section line at
 // right angles only, so every segment must be at a right angle to the one before it, and the line
@@ -25577,25 +25614,9 @@ static GS::Optional<GS::UniString> GetSectionMainCoordinates (const GS::ObjectSt
         return GS::UniString ("Missing required 'startCoordinate' and 'endCoordinate', or 'mainCoordinates'.");
     }
 
-    for (UIndex i = 1; i < coords.GetSize (); ++i) {
-        const double dx = coords[i].x - coords[i - 1].x;
-        const double dy = coords[i].y - coords[i - 1].y;
-        if (sqrt (dx * dx + dy * dy) < 1e-6) {
-            return hasMain
-                ? GS::UniString::Printf ("Points %u and %u of 'mainCoordinates' are too close.", static_cast<unsigned int> (i - 1), static_cast<unsigned int> (i))
-                : GS::UniString ("Start and end coordinates are too close.");
-        }
-    }
-    for (UIndex i = 2; i < coords.GetSize (); ++i) {
-        const double ax = coords[i - 1].x - coords[i - 2].x;
-        const double ay = coords[i - 1].y - coords[i - 2].y;
-        const double bx = coords[i].x - coords[i - 1].x;
-        const double by = coords[i].y - coords[i - 1].y;
-        const double cosine = (ax * bx + ay * by) / (sqrt (ax * ax + ay * ay) * sqrt (bx * bx + by * by));
-        if (fabs (cosine) > 1e-3) {
-            return GS::UniString::Printf ("Segment %u of 'mainCoordinates' (points %u to %u) is not at a right angle to the segment before it: Archicad breaks a staggered section line at right angles only.",
-                static_cast<unsigned int> (i - 1), static_cast<unsigned int> (i - 1), static_cast<unsigned int> (i));
-        }
+    const GS::Optional<GS::UniString> shapeError = CheckSectionLineShape (coords, hasMain);
+    if (shapeError.HasValue ()) {
+        return shapeError;
     }
     if (coords.GetSize () % 2 != 0) {
         return GS::UniString::Printf ("'mainCoordinates' has %u points: a staggered section line starts and ends on a main segment, so it needs an even number of points (2, 4, 6 and so on).",
@@ -25845,8 +25866,10 @@ static double SectionLeftDistance (const API_Coord& beg, const API_Coord& end, c
     return (dx * (point.y - beg.y) - dy * (point.x - beg.x)) / length;
 }
 
-// Moves the section line of a straight Section or Elevation (2 main points) to newBeg -> newEnd,
-// and its depth line to depth from it (or to the distance it had), on the side it was. The point
+// Moves the section line of a Section or Elevation: its first and last point to requestedBeg and
+// requestedEnd (the inner points of a staggered line stay), or every point to requestedMain, which
+// has as many points as the line. Its depth line goes to depth from the first segment (or to the
+// distance it had), on the side it was. The point
 // counts stay the same, so the memo read from the element is changed in place and written with
 // ACAPI_Element_Change, the way the DevKit's Do_CutPlane_Or_Elevation_Edit_Coords (Element_Test)
 // changes the coordinates of both types. A depth that change did not apply is then written with
@@ -25856,6 +25879,7 @@ static double SectionLeftDistance (const API_Coord& beg, const API_Coord& end, c
 static GS::Optional<GS::UniString> ChangeSectionLines (const API_Guid& guid,
                                                        const GS::Optional<API_Coord>& requestedBeg,
                                                        const GS::Optional<API_Coord>& requestedEnd,
+                                                       const GS::Optional<GS::Array<API_Coord>>& requestedMain,
                                                        const GS::Optional<double>& requestedDepth,
                                                        GSErrCode& err)
 {
@@ -25889,8 +25913,12 @@ static GS::Optional<GS::UniString> ChangeSectionLines (const API_Guid& guid,
     const UInt32 nDepth = pointCount (memo.sectionSegmentDepthCoords, segment.nDepthCoord);
 
     err = APIERR_BADPARS;
-    if (nMain != 2) {
-        return GS::UniString ("Only a straight marker (one section line of 2 points) can be moved; this one is staggered or has no section line.");
+    if (nMain < 2) {
+        return GS::UniString ("The element has no section line to move.");
+    }
+    if (requestedMain.HasValue () && requestedMain.Get ().GetSize () != nMain) {
+        return GS::UniString::Printf ("'mainCoordinates' has %u points, but the section line has %u: give one new point for each point of the line (the number of breaks cannot be changed).",
+            static_cast<unsigned int> (requestedMain.Get ().GetSize ()), static_cast<unsigned int> (nMain));
     }
     if (requestedDepth.HasValue () && (nDepth < 1 || nDepth > 2)) {
         return GS::UniString ("The element has no depth line to move, so 'depth' cannot be set.");
@@ -25908,30 +25936,57 @@ static GS::Optional<GS::UniString> ChangeSectionLines (const API_Guid& guid,
     // With a Limited range the depth line keeps its distance when the section line moves.
     const bool keepDepthLine = depthIsLimited && nDepth >= 1 && nDepth <= 2;
 
-    const API_Coord oldBeg = memo.sectionSegmentMainCoords[0];
-    const API_Coord oldEnd = memo.sectionSegmentMainCoords[1];
-    const API_Coord newBeg = requestedBeg.HasValue () ? requestedBeg.Get () : oldBeg;
-    const API_Coord newEnd = requestedEnd.HasValue () ? requestedEnd.Get () : oldEnd;
-    const double ndx = newEnd.x - newBeg.x;
-    const double ndy = newEnd.y - newBeg.y;
-    if (sqrt (ndx * ndx + ndy * ndy) < 1e-6) {
-        return GS::UniString ("Start and end coordinates are too close.");
+    // A staggered line (more than 2 points) keeps its inner points unless mainCoordinates is given,
+    // so startCoordinate and endCoordinate move its ends along the first and the last segment.
+    GS::Array<API_Coord> newMain;
+    if (requestedMain.HasValue ()) {
+        newMain = requestedMain.Get ();
+    } else {
+        for (UInt32 i = 0; i < nMain; ++i) {
+            newMain.Push (memo.sectionSegmentMainCoords[i]);
+        }
+        if (requestedBeg.HasValue ()) {
+            newMain[0] = requestedBeg.Get ();
+        }
+        if (requestedEnd.HasValue ()) {
+            newMain[nMain - 1] = requestedEnd.Get ();
+        }
+    }
+    const GS::Optional<GS::UniString> shapeError = CheckSectionLineShape (newMain, requestedMain.HasValue ());
+    if (shapeError.HasValue ()) {
+        return shapeError;
     }
 
-    // The distances are measured before any point is moved.
+    // The distances are measured from the first segment (the whole line when straight), before any
+    // point is moved.
+    const API_Coord oldBeg = memo.sectionSegmentMainCoords[0];
+    const API_Coord oldNext = memo.sectionSegmentMainCoords[1];
+    const API_Coord newBeg = newMain[0];
+    const API_Coord newNext = newMain[1];
     double depthDistance = 0.0;
     if (nDepth >= 1 && nDepth <= 2) {
-        depthDistance = SectionLeftDistance (oldBeg, oldEnd, memo.sectionSegmentDepthCoords[0]);
+        depthDistance = SectionLeftDistance (oldBeg, oldNext, memo.sectionSegmentDepthCoords[0]);
         if (requestedDepth.HasValue ()) {
             depthDistance = (depthDistance < 0.0 ? -1.0 : 1.0) * requestedDepth.Get ();
         }
     }
     // The distant area line is left where it is: Archicad 29 refused the section line with it
     // moved in the memo (APIERR_BADPARS), and no mask here writes it.
-    memo.sectionSegmentMainCoords[0] = newBeg;
-    memo.sectionSegmentMainCoords[1] = newEnd;
+    for (UInt32 i = 0; i < nMain; ++i) {
+        memo.sectionSegmentMainCoords[i] = newMain[i];
+    }
     if (nDepth >= 1 && nDepth <= 2) {
-        PlaceSectionParallelLine (memo.sectionSegmentDepthCoords, nDepth, newBeg, newEnd, depthDistance);
+        if (nMain == 2) {
+            PlaceSectionParallelLine (memo.sectionSegmentDepthCoords, nDepth, newBeg, newNext, depthDistance);
+        } else {
+            // A staggered line's depth line is straight, parallel to its first segment and as wide
+            // as the whole line, as CreateSections places it.
+            API_Coord depthCoords[2] = {};
+            PlaceSectionDepthLine (newMain, depthDistance, depthCoords);
+            for (UInt32 i = 0; i < nDepth; ++i) {
+                memo.sectionSegmentDepthCoords[i] = depthCoords[i];
+            }
+        }
     }
 
     constexpr double tolerance = 1e-5;
@@ -25940,9 +25995,9 @@ static GS::Optional<GS::UniString> ChangeSectionLines (const API_Guid& guid,
     };
     const auto depthApplied = [&] (const API_ElementMemo& read) {
         return pointCount (read.sectionSegmentDepthCoords, 1) == 1 &&
-            fabs (SectionLeftDistance (newBeg, newEnd, read.sectionSegmentDepthCoords[0]) - depthDistance) <= tolerance;
+            fabs (SectionLeftDistance (newBeg, newNext, read.sectionSegmentDepthCoords[0]) - depthDistance) <= tolerance;
     };
-    const bool lineMoved = requestedBeg.HasValue () || requestedEnd.HasValue ();
+    const bool lineMoved = requestedBeg.HasValue () || requestedEnd.HasValue () || requestedMain.HasValue ();
 
     // A Limited marker's section line and depth line are written together: Archicad 29 refused
     // the section line alone (APIERR_BADPARS) while the stored depth line no longer fitted it.
@@ -25958,7 +26013,7 @@ static GS::Optional<GS::UniString> ChangeSectionLines (const API_Guid& guid,
             err = ACAPI_Element_Change (&element, nullptr, &memo, APIMemoMask_SectionMainCoords, true);
         }
         if (err != NoError) {
-            return GS::UniString ("Archicad refused the new start and end coordinates.");
+            return GS::UniString ("Archicad refused the new points of the section line.");
         }
 
         API_ElementMemo changed = {};
@@ -25968,9 +26023,12 @@ static GS::Optional<GS::UniString> ChangeSectionLines (const API_Guid& guid,
             return GS::UniString ("Failed to read the lines back after the change.");
         }
         err = APIERR_REFUSEDPAR;
-        if (pointCount (changed.sectionSegmentMainCoords, 2) != 2 ||
-            !same (changed.sectionSegmentMainCoords[0], newBeg) || !same (changed.sectionSegmentMainCoords[1], newEnd)) {
-            return GS::UniString ("Archicad did not apply the new start and end coordinates.");
+        bool mainApplied = pointCount (changed.sectionSegmentMainCoords, nMain) == nMain;
+        for (UInt32 i = 0; mainApplied && i < nMain; ++i) {
+            mainApplied = same (changed.sectionSegmentMainCoords[i], newMain[i]);
+        }
+        if (!mainApplied) {
+            return GS::UniString ("Archicad did not apply the new points of the section line.");
         }
         if (!keepDepthLine || depthApplied (changed)) {
             err = NoError;
@@ -26029,8 +26087,14 @@ GS::Optional<GS::UniString> ModifySectionsCommand::GetInputParametersSchema () c
                         "elementId": { "$ref": "#/ElementId", "description": "A Section or an Elevation." },
                         "name": { "type": "string", "description": "The new name, shown in the Project Map." },
                         "id": { "type": "string", "description": "The new reference ID, shown in the marker and in the Project Map. A '/' splits it between the start and the end marker." },
-                        "startCoordinate": { "$ref": "#/Coordinate2D", "description": "The new start point of the section line. Only a straight marker (a section line of 2 points, as CreateSections and CreateElevations make) can be moved. The depth line and the marked distant area line keep their distance from it." },
-                        "endCoordinate": { "$ref": "#/Coordinate2D", "description": "The new end point of the section line, as startCoordinate. The view looks to the side the depth line was on." },
+                        "startCoordinate": { "$ref": "#/Coordinate2D", "description": "The new start point (first point) of the section line. On a staggered line the other points stay, so the start can only move along the line of the first segment, which must stay at a right angle to the next one. The depth line keeps its distance from the first segment and stays as wide as the whole line." },
+                        "endCoordinate": { "$ref": "#/Coordinate2D", "description": "The new end point (last point) of the section line, as startCoordinate: on a staggered line it can only move along the line of the last segment. The view looks to the side the depth line was on." },
+                        "mainCoordinates": {
+                            "type": "array",
+                            "description": "Every point of the section line, from start to end, instead of startCoordinate and endCoordinate, as GetDetailsOfElements reads them as mainCoordinates. It must have as many points as the line has (the number of breaks of a staggered line cannot be changed), and each segment must be at a right angle to the one before it.",
+                            "items": { "$ref": "#/Coordinate2D" },
+                            "minItems": 2
+                        },
                         "depth": { "type": "number", "minimum": 0, "exclusiveMinimum": true, "description": "The new distance of the depth line from the section line, on the side it is on. GetDetailsOfElements reads it back as depth. Only applies when the element's horizontalRange is Limited (SetSectionsAndElevationsDetails); refused otherwise." }
                     },
                     "additionalProperties": false,
@@ -26076,13 +26140,27 @@ GS::ObjectState ModifySectionsCommand::Execute (const GS::ObjectState& parameter
             if (item.Get ("endCoordinate") != nullptr) {
                 endCoordinate = Get2DCoordinateFromObjectState (*item.Get ("endCoordinate"));
             }
+            GS::Optional<GS::Array<API_Coord>> mainCoordinates;
+            if (item.Contains ("mainCoordinates")) {
+                if (startCoordinate.HasValue () || endCoordinate.HasValue ()) {
+                    results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "Give either 'startCoordinate' and 'endCoordinate', or 'mainCoordinates', not both."));
+                    continue;
+                }
+                GS::Array<GS::ObjectState> points;
+                item.Get ("mainCoordinates", points);
+                GS::Array<API_Coord> coords;
+                for (const GS::ObjectState& point : points) {
+                    coords.Push (Get2DCoordinateFromObjectState (point));
+                }
+                mainCoordinates = coords;
+            }
             double depthValue = 0.0;
             if (item.Get ("depth", depthValue)) {
                 depth = depthValue;
             }
-            const bool hasLines = startCoordinate.HasValue () || endCoordinate.HasValue () || depth.HasValue ();
+            const bool hasLines = startCoordinate.HasValue () || endCoordinate.HasValue () || mainCoordinates.HasValue () || depth.HasValue ();
             if (!hasName && !hasId && !hasLines) {
-                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "Nothing to change: give 'name', 'id', 'startCoordinate', 'endCoordinate' or 'depth'."));
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "Nothing to change: give 'name', 'id', 'startCoordinate', 'endCoordinate', 'mainCoordinates' or 'depth'."));
                 continue;
             }
 
@@ -26152,7 +26230,7 @@ GS::ObjectState ModifySectionsCommand::Execute (const GS::ObjectState& parameter
             // The lines first: a marker that cannot be moved fails the item before its name or ID
             // is changed. ChangeSectionLines reads its change back itself.
             if (hasLines) {
-                const GS::Optional<GS::UniString> linesError = ChangeSectionLines (element.header.guid, startCoordinate, endCoordinate, depth, err);
+                const GS::Optional<GS::UniString> linesError = ChangeSectionLines (element.header.guid, startCoordinate, endCoordinate, mainCoordinates, depth, err);
                 if (linesError.HasValue ()) {
                     results.Push (CreateFailedExecutionResult (err, linesError.Get () + (hasName || hasId ? " The name and the ID were not changed either." : "")));
                     continue;
