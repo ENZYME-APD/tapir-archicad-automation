@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-02 18:16 UTC",
+ "generatedAt": "2026-12-02 18:32 UTC",
  "versions": [
   25,
   26,
@@ -258,12 +258,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3230,
-     "title": "Update checks and scripts for #2520 schema validation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25275,10 +25270,6 @@
     {
      "number": 3259,
      "title": "ModifyShells: write 'holes' given alone or with 'contour' (#2431)"
-    },
-    {
-     "number": 3230,
-     "title": "Update checks and scripts for #2520 schema validation"
     },
     {
      "number": 3129,
