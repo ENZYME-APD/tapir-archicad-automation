@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-02 03:38 UTC",
+ "generatedAt": "2026-12-02 06:34 UTC",
  "counts": {
   "done": 789,
   "open": 46,
@@ -5294,7 +5294,7 @@
    "id": "CreateBeams",
    "group": "Element Commands",
    "version": "1.4.0",
-   "brief": "Creates Beam elements based on the given parameters. Takes the same cut fill pens, cover fill and holes as ModifyBeams, besides the position, shape, slant and cross section; settings not given come from the Beam tool defaults or the favorite. Both commands take the same segments array, which sets the cross section, taper, length and surfaces of single segments. Not written by either command: the cut fill pens before Archicad 27.",
+   "brief": "Creates Beam elements based on the given parameters. Takes the same cut fill pens, cover fill and holes as ModifyBeams, besides the position, shape, slant and cross section; settings not given come from the Beam tool defaults or the favorite. Both commands take the same segments array, which sets the cross section, taper, length and surfaces of single segments, and the same begCut and endCut, the cut at each end of the beam (horizontal, vertical or at a custom angle), which are read back. Not written by either command: the cut fill pens before Archicad 27.",
    "status": "done",
    "reason": "",
    "components": [
@@ -5308,7 +5308,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 27,
+   "parameterCount": 29,
    "coveredParameters": [
     "beamsData",
     "beamsData.anchorPoint",
@@ -5337,6 +5337,8 @@
     "beamsData.zCoordinate"
    ],
    "missingParameters": [
+    "beamsData.begCut",
+    "beamsData.endCut",
     "beamsData.segmentCount",
     "beamsData.segments"
    ],
@@ -6520,7 +6522,7 @@
    "id": "ModifyAssociativeDimensions",
    "group": "Element Commands",
    "version": "2.0.0",
-   "brief": "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. The dimension is read back, and a setting Archicad did not keep fails the item. Not written: the witness points, the dimension line position and direction (use MoveElements).",
+   "brief": "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. witnessPointCoordinates moves single static witness points (not attached to an element), while the other points of the chain stay. The dimension is read back, and a setting Archicad did not keep fails the item. Not written: the witness points attached to elements, the dimension line position and direction (use MoveElements).",
    "status": "done",
    "reason": "",
    "components": [
@@ -6530,7 +6532,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 25,
+   "parameterCount": 28,
    "coveredParameters": [
     "dimensionsWithDetails",
     "dimensionsWithDetails.appearance",
@@ -6558,6 +6560,9 @@
     "dimensionsWithDetails.textPlacement",
     "dimensionsWithDetails.textStyle",
     "dimensionsWithDetails.witnessExtensionLine",
+    "dimensionsWithDetails.witnessPointCoordinates",
+    "dimensionsWithDetails.witnessPointCoordinates.coordinate",
+    "dimensionsWithDetails.witnessPointCoordinates.index",
     "dimensionsWithDetails.witnessPointTexts"
    ],
    "pullRequests": [],
@@ -7553,7 +7558,7 @@
    "id": "ModifyBeams",
    "group": "Element Commands",
    "version": "1.4.0",
-   "brief": "Modifies Beam elements based on the given parameters. CreateBeams takes the same cut fill pens, cover fill and holes, and the same absolute zCoordinate of the reference line (with an optional floorIndex), and the same segments array, which changes the cross section, taper, length and the left, top, right, bottom, ends and extrusion surfaces of single segments (the surfaces in the shape GetDetailsOfElements returns them) and leaves the others as they are. Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, display option, view depth, uncut and overhead projection modes, whether the contour lines and the reference axis are shown, and the pens and line types of the cut contour, uncut, overhead, hidden and reference lines; each is read back after the change, and one Archicad did not take fails the item. verticalCurveHeight, beamShape, isWidthAndHeightLinked and circleBased are read back too: one Archicad did not apply (a curve height on a beam that is not VerticallyCurved, HorizontallyCurved without a non-zero arcAngle, the two cross section flags on a beam with a custom profile) leaves the item a success with a warning naming the field, the value sent and read back and the condition. Not written: the cut fill pens before Archicad 27.",
+   "brief": "Modifies Beam elements based on the given parameters. CreateBeams takes the same cut fill pens, cover fill and holes, and the same absolute zCoordinate of the reference line (with an optional floorIndex), and the same segments array, which changes the cross section, taper, length and the left, top, right, bottom, ends and extrusion surfaces of single segments (the surfaces in the shape GetDetailsOfElements returns them) and leaves the others as they are, and the same begCut and endCut, the cut at each end of the beam (horizontal, vertical or at a custom angle), read back after the change: one Archicad did not keep fails the item. Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, display option, view depth, uncut and overhead projection modes, whether the contour lines and the reference axis are shown, and the pens and line types of the cut contour, uncut, overhead, hidden and reference lines; each is read back after the change, and one Archicad did not take fails the item. verticalCurveHeight, beamShape, isWidthAndHeightLinked and circleBased are read back too: one Archicad did not apply (a curve height on a beam that is not VerticallyCurved, HorizontallyCurved without a non-zero arcAngle, the two cross section flags on a beam with a custom profile) leaves the item a success with a warning naming the field, the value sent and read back and the condition. Not written: the cut fill pens before Archicad 27.",
    "status": "done",
    "reason": "",
    "components": [
@@ -7567,7 +7572,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 45,
+   "parameterCount": 47,
    "coveredParameters": [
     "beamsWithDetails",
     "beamsWithDetails.anchorPoint",
@@ -7599,11 +7604,13 @@
    "missingParameters": [
     "beamsWithDetails.aboveViewLinePen",
     "beamsWithDetails.aboveViewLineTypeId",
+    "beamsWithDetails.begCut",
     "beamsWithDetails.belowViewLinePen",
     "beamsWithDetails.belowViewLineTypeId",
     "beamsWithDetails.cutContourLinePen",
     "beamsWithDetails.cutContourLineTypeId",
     "beamsWithDetails.displayOption",
+    "beamsWithDetails.endCut",
     "beamsWithDetails.hiddenLinePen",
     "beamsWithDetails.hiddenLineTypeId",
     "beamsWithDetails.isAutoOnStoryVisibility",
@@ -16767,7 +16774,7 @@
    "id": "ModifySections",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "brief": "Changes the name and the reference ID of Section and Elevation elements, which the Project Map and the markers show, and moves their section line (startCoordinate, endCoordinate) and depth line (depth, only with the horizontal range Limited, which SetSectionsAndElevationsDetails sets). GetDetailsOfElements reads them back as name, idStr, startCoordinate, endCoordinate and depth.",
+   "brief": "Changes the name and the reference ID of Section and Elevation elements, which the Project Map and the markers show, and moves their section line (startCoordinate, endCoordinate, which move the ends of a staggered line along its first and last segment, or every point with mainCoordinates) and depth line (depth, only with the horizontal range Limited, which SetSectionsAndElevationsDetails sets). GetDetailsOfElements reads them back as name, idStr, startCoordinate, endCoordinate and depth.",
    "status": "done",
    "reason": "",
    "components": [
@@ -16777,7 +16784,7 @@
     }
    ],
    "parameters": "partial",
-   "parameterCount": 7,
+   "parameterCount": 8,
    "coveredParameters": [
     "sectionsWithDetails",
     "sectionsWithDetails.depth",
@@ -16787,6 +16794,7 @@
     "sectionsWithDetails.name"
    ],
    "missingParameters": [
+    "sectionsWithDetails.mainCoordinates",
     "sectionsWithDetails.startCoordinate"
    ],
    "pullRequests": [],
