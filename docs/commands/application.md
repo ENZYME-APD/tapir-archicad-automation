@@ -32,11 +32,7 @@ Parameters: none.
 
 Returns:
 
-- `commands` (array of object, required): Every command of the Tapir Add-On, in the order of the command reference.
-  - `name` (string, required): The name of the command.
-  - `group` (string, required): The name of the command group, e.g. "Application Commands".
-  - `version` (string, required): The Tapir version the command was introduced in, in the form of "1.1.1".
-  - `description` (string, required): The description of the command, as in the command reference.
+- `commands` (array of TapirCommandDescription, required): Every command of the Tapir Add-On, in the order of the command reference.
 
 Grasshopper: `GetCommandsComponent`
 
@@ -585,27 +581,21 @@ Group: Application Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.co
 Parameters:
 
 - `message` (string, required): The text of the notification bubble.
-- `icon` (string ("none", "information", "warning", "error")): The icon shown in the bubble. Default: information.
+- `icon` (NotificationBubbleIconInput)
 - `timeoutMilliseconds` (integer): How long the bubble stays, in milliseconds. Default: Archicad's default, 1000 (1 second).
 - `coordinate` (Coordinate3D): The model coordinate in the current database (meters) where the bubble is shown, converted like ModelToScreen does: in a 3D window it is projected with the current camera, in other windows z is disregarded. Do not give it together with screenPoint. When neither is given, the bubble is shown at the center of the current view in 2D windows and at the project's local origin otherwise.
-- `screenPoint` (object): The pixel position local to the current Archicad view window (not global desktop coordinates) where the bubble is shown, e.g. a point returned by ModelToScreen. Do not give it together with coordinate.
-  - `h` (integer, required): Horizontal pixel position from the left edge of the view window.
-  - `v` (integer, required): Vertical pixel position from the top edge of the view window.
-- `offset` (object): Moves the bubble from its position by this many pixels.
-  - `h` (integer, required): Horizontal offset in pixels, positive to the right.
-  - `v` (integer, required): Vertical offset in pixels, positive downwards.
-- `largeIcon` (string ("information", "warning", "error")): The icon shown instead of icon when the "Use large alert cues" option is on in Work Environment. Not set by default.
+- `screenPoint` (NotificationBubbleScreenPoint)
+- `offset` (NotificationBubbleOffsetInput)
+- `largeIcon` (NotificationBubbleLargeIconInput)
 - `redrawCountLimit` (integer): Shows the bubble at most this many times. After that it does not appear again, for any later ShowNotificationBubble call, until the user runs the 'Enable all informational messages' command in Archicad. Not set by default.
 - `disabled` (boolean): True turns the bubble off instead of showing it: it does not appear again, for any later ShowNotificationBubble call, until the user runs the 'Enable all informational messages' command in Archicad. False (the default) changes nothing.
 
 Returns:
 
 - `text` (string): The text of the bubble. Missing when it has none.
-- `icon` (string ("none", "information", "warning", "error", "other"), required): The icon of the bubble.
-- `largeIcon` (string ("none", "information", "warning", "error", "other"), required): The icon shown when the "Use large alert cues" option is on in Work Environment.
-- `offset` (object, required): The offset of the bubble from its position, in pixels.
-  - `h` (integer, required)
-  - `v` (integer, required)
+- `icon` (NotificationBubbleIcon, required)
+- `largeIcon` (NotificationBubbleIcon, required): The icon shown when the "Use large alert cues" option is on in Work Environment.
+- `offset` (NotificationBubbleOffset, required)
 - `timeoutMilliseconds` (integer, required): How long the bubble stays, in milliseconds.
 - `redrawCountLimit` (integer): How many times the bubble is shown at most. Missing when it has no limit.
 
@@ -870,6 +860,48 @@ object
 - `h` (integer, required): Horizontal pixel position from the left edge of the view window.
 - `v` (integer, required): Vertical pixel position from the top edge of the view window.
 
+### NotificationBubbleIconInput
+
+string ("none", "information", "warning", "error"): The icon shown in the bubble. Default: information.
+
+### NotificationBubbleLargeIconInput
+
+string ("information", "warning", "error"): The icon shown instead of icon when the "Use large alert cues" option is on in Work Environment. Not set by default.
+
+### NotificationBubbleOffsetInput
+
+object: Moves the bubble from its position by this many pixels.
+- `h` (integer, required): Horizontal offset in pixels, positive to the right.
+- `v` (integer, required): Vertical offset in pixels, positive downwards.
+
+### NotificationBubbleIcon
+
+string ("none", "information", "warning", "error", "other"): The icon of the bubble.
+
+### NotificationBubbleOffset
+
+object: The offset of the bubble from its position, in pixels.
+- `h` (integer, required)
+- `v` (integer, required)
+
+### NotificationBubbleScreenPoint
+
+object: The pixel position local to the current Archicad view window (not global desktop coordinates) where the bubble is shown, e.g. a point returned by ModelToScreen. Do not give it together with coordinate.
+- `h` (integer, required): Horizontal pixel position from the left edge of the view window.
+- `v` (integer, required): Vertical pixel position from the top edge of the view window.
+
+### InputConstraintType
+
+string ("X", "Y", "Z", "Angle", "Distance"): What is fixed: X = the X coordinate, Y = the Y coordinate, Z = the Z coordinate (3D window), Angle = the direction from the reference point (the cursor moves along a line), Distance = the distance from the reference point (the cursor moves along a circle).
+
+### TapirCommandDescription
+
+object: The description and schemas of a Tapir command.
+- `name` (string, required): The name of the command.
+- `group` (string, required): The name of the command group, e.g. "Application Commands".
+- `version` (string, required): The Tapir version the command was introduced in, in the form of "1.1.1".
+- `description` (string, required): The description of the command, as in the command reference.
+
 ### Guid
 
 string: A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.
@@ -895,7 +927,7 @@ string ("Wall", "WallOn", "Column", "ColumnOn", "Beam", "BeamOn", "Window", "Win
 ### InputConstraint
 
 object: Archicad's drawing constraint for the clicks of a Get...FromUser command: the cursor can only move along it, as when a coordinate is locked in the Tracker. It is dissolved when the command returns, also on Escape and on errors.
-- `type` (string ("X", "Y", "Z", "Angle", "Distance"), required): What is fixed: X = the X coordinate, Y = the Y coordinate, Z = the Z coordinate (3D window), Angle = the direction from the reference point (the cursor moves along a line), Distance = the distance from the reference point (the cursor moves along a circle).
+- `type` (InputConstraintType, required)
 - `value` (number, required): The fixed value: a coordinate or distance in meters, or for Angle an angle in radians, counterclockwise from the X axis.
 - `fromLastPoint` (boolean): If true, the value is measured from the last clicked point (Archicad's local origin), otherwise from the project origin.
 
@@ -956,7 +988,10 @@ NavigatorItemIdArrayItem or DatabaseIdAndWindowType: Identifies the window to ch
 
 ### DatabaseIdAndWindowType
 
-DatabaseByWindowType or DatabaseById
+any or any: Selects a database by window type or ID. Both may be supplied.
+- `windowType` (WindowType)
+- `databaseId` (DatabaseId): The database to activate. When windowType is omitted, the window type is taken from the database; when both are given, they must match.
+- `storyIndex` (integer): Story index to activate. Only valid when windowType is 'FloorPlan'. As returned by GetStories.
 
 ### NavigatorItemIdArrayItem
 
@@ -1002,20 +1037,6 @@ array of SpecialFolderPathOrError: A list of special folder paths or errors.
 ### PrinterPrintArea
 
 string ("currentView", "entireDrawing", "marquee", "unknown"): The area Archicad prints, as set in the print settings. 'unknown' for a value this add-on does not name.
-
-### DatabaseByWindowType
-
-object: Selects a database by window type; a database ID may also be supplied.
-- `windowType` (WindowType, required)
-- `databaseId` (DatabaseId): The database to activate. When windowType is omitted, the window type is taken from the database; when both are given, they must match.
-- `storyIndex` (integer): Story index to activate. Only valid when windowType is 'FloorPlan'. As returned by GetStories.
-
-### DatabaseById
-
-object: Selects a database by ID; a window type may also be supplied.
-- `windowType` (WindowType)
-- `databaseId` (DatabaseId, required): The database to activate. When windowType is omitted, the window type is taken from the database; when both are given, they must match.
-- `storyIndex` (integer): Story index to activate. Only valid when windowType is 'FloorPlan'. As returned by GetStories.
 
 ### ContainingDatabase
 

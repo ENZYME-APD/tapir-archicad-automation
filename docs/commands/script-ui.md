@@ -83,7 +83,7 @@ Group: Script UI Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `elementType` (string ("Object", "Lamp", "Window", "Door")): Whose settings dialog to open: the Object, Lamp, Window or Door tool's. Without a subtypeUnID the dialog lists the library parts of that tool. Object by default.
+- `elementType` (LibraryPartPickerElementType): Without a subtypeUnID the dialog lists the library parts of that tool. Object by default.
 - `subtypeUnID` (string): Limits the dialog to the library parts of this subtype: the unique ID of the subtype library part, its main and revision GUID in the form {main}-{revision}.
 
 Returns:
@@ -162,7 +162,7 @@ Group: Script UI Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 Parameters:
 
 - `defaultPath` (string): The location (library folder and file name) the dialog starts from. Default: <libraryPartType>.gsm in the embedded library of the project.
-- `libraryPartType` (string ("Object", "Door", "Window")): Which Save Library Part dialog to open. Default: Object.
+- `libraryPartType` (LibraryPartSaveLocationType): Default: Object.
 - `browseForFolder` (boolean): Lets the user save outside the embedded library. Default: false.
 - `title` (string): The title of the dialog. Default: Archicad's own title.
 
@@ -224,7 +224,7 @@ Group: Script UI Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `attributeType` (string ("Layer", "BuildingMaterial", "Composite", "Profile", "Surface", "Fill", "Line"), required): The type of the attribute to pick. Fill and Line need Archicad 27 or newer. Composite lists the composites only.
+- `attributeType` (PickableAttributeType, required): The type of the attribute to pick. Fill and Line need Archicad 27 or newer. Composite lists the composites only.
 - `attributeId` (AttributeId): The attribute selected when the dialog opens. Without it the picker starts empty and OK is enabled once the user has picked an attribute.
 - `title` (string): The title of the dialog. Default: Pick Attribute.
 
@@ -246,7 +246,7 @@ Group: Script UI Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `attributeType` (string ("Layer", "BuildingMaterial", "Composite", "Profile", "Surface", "Fill", "Line"), required): The type of the attributes whose folders the picker lists. Fill and Line need Archicad 27 or newer.
+- `attributeType` (PickableAttributeType, required)
 - `title` (string): The title of the dialog. Default: Pick Attribute Folder.
 
 Returns:
@@ -272,10 +272,20 @@ object: An attribute folder, identified by the type of the attributes it holds a
 - `attributeType` (AttributeType, required)
 - `path` (array of string, required): The names of the folders from the root folder down to this folder, the root folder itself not included. An empty array is the root folder.
 
+### PickableAttributeType
+
+string ("Layer", "BuildingMaterial", "Composite", "Profile", "Surface", "Fill", "Line"): The type of the attributes whose folders the picker lists. Fill and Line need Archicad 27 or newer.
+
 ### AttributeId
 
 object: The identifier of an attribute.
 - `guid` (Guid, required)
+
+### ScriptUIShown
+
+object
+- `success` (boolean (true), required)
+- `uiId` (integer, required): The window the page is shown in (1 to 8). Pass it to GetScriptUIResult, or to a later ShowScriptUI to replace the page.
 
 ### Guid
 
@@ -327,3 +337,11 @@ object: A GDL parameter as it is stored with a marker or a Favorite, read withou
 
 object: The identifier of a navigator item.
 - `guid` (Guid, required)
+
+### LibraryPartPickerElementType
+
+string ("Object", "Lamp", "Window", "Door"): Whose settings dialog to open: the Object, Lamp, Window or Door tool's.
+
+### LibraryPartSaveLocationType
+
+string ("Object", "Door", "Window"): Which Save Library Part dialog to open.

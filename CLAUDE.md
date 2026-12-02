@@ -56,7 +56,8 @@ archicad-addon/          C++ Archicad Add-On
   Workflows/             Scripts combining several commands into a task or tool
   Test/                  test_examples.py runs Scripts/ (regression tests, goldens in
                          ExpectedOutputs/) and smoke-tests Examples against TestProject.pla;
-                         Scripts/manual/ are tests run by hand
+                         Scripts/manual/ are tests run by hand; FieldAudit/ measures in a live
+                         Archicad whether a written element field takes effect (#3227)
   Installer/             Cross-platform end-user installer (tapir_installer.py, PyInstaller-packaged in CI)
   README.md
 grasshopper-plugin/      C# Grasshopper plugin (.NET, produces .gha), packaged via Yak
@@ -203,6 +204,28 @@ by hand.
    needed; same output as the `GenerateDocumentation` developer command). The weekly
    release regenerates them automatically; run it yourself to update them earlier.
 7. Bump the version consistently (see Versioning below) when releasing.
+
+### Command design: expose what the API call gives, and fail when it can't
+
+New and changed commands follow these three rules (#3114); the review checks them:
+
+1. **Ids for another command are complete.** A command that returns ids meant to be passed to
+   another command returns every id that command needs, e.g. an edge's own id from `edgeIDs`
+   next to the vertex id (#3034), or the `databaseId` of the element's database.
+2. **Optional API parameters are accepted.** When the Archicad API call behind a command takes
+   an optional parameter or setting a user can set in the GUI, the command accepts it too, with
+   the API's default when it is left out: a `databaseId` for the 2D creation commands, so a
+   worksheet, detail or layout need not be opened first (#1776); the witness point location
+   `API_DimBase.loc` of `CreateAssociativeDimensions`, which otherwise sat at the middle of the
+   edge (#1814); `favoriteName`, `layerIndex` and `id` of `CreateMorphs`, like the other creation
+   commands (#1817); and data Archicad keeps for the element, such as a stair's boundaries and
+   walking lines in its memo for `GetDetailsOfElements` (#2935).
+3. **No success when nothing happened.** When Archicad refuses or ignores a request (an error
+   code, or a read-back that shows no change), the command returns an error item that says so,
+   not success: `ModifyStairs` with `inputDirection: Inverse` left the stair `Upward` (#2940), and
+   `RenameNavigatorItem` on a publisher set's root item kept the set's name (#3051). When the
+   API has no way to do it at all, the error says so, and the limits page gets a row (see
+   *Conventions & tips for changes*).
 
 ## Building the Add-On
 
@@ -552,7 +575,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   the API refuses on its first turn fails in its "Stop on a refused run" step
   with the error in its job summary; the hourly `retry` job of
   `claude_issue_triage.yml` starts refused issue fixes again (`CLAUDE_RETRY_BATCH`
-  per hour, `CLAUDE_RETRY=false` turns it off), and the steward neither counts
+  per hour, `CLAUDE_RETRY=false` turns it off), and a fix run that stopped on a GitHub
+  API or runner error in a step before the model (#3161) at most 3 times, each at least
+  6 hours after its last failure, and the steward neither counts
   failed review or fix runs as rounds nor starts one within 50 minutes of a
   failure, nor a review within 50 minutes of one that recorded no verdict on
   the same head (`BOT_PR_MAX_EMPTY_REVIEWS`, default 8, such reviews hand the
@@ -632,7 +657,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   DevKit evidence, in `tools/field_coverage_rules.json`; the share of fields with a key
   leaves them and the read-only fields out. A rule never outranks a key: a field code names
   counts as having one, and the generator warns about a rule that matches nothing. Never add
-  a rule for a setting a user makes, only to raise the number.
+  a rule for a setting a user makes, only to raise the number. When
+  `archicad-addon/Test/FieldAudit/results/field-round-trip.json` is in the repository (a person's run of the
+  field round trip audit on a live Archicad, #3227), the generator joins its results to the fields
+  (`measured`: through the type's own command and through `SetElementFields`), and the page and summary show
+  the share of the measured fields that took effect, never of all fields; commit a new run of the audit there
+  to update it.
 - `site_data.yml` — daily, by hand and on pushes to `main` that change
   `marketplace/`, `tools/check_marketplace.py` or `tools/generate_catalogue.py`:
   `tools/generate_community_data.py` counts,
@@ -684,6 +714,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   checks as done elsewhere.
 - Cross-platform: code must compile on both Windows and macOS; resources are compiled
   via `Tools/CompileResources.py`.
+- A file a tool writes (never by hand) is listed in [.gitattributes](.gitattributes) as
+  `linguist-generated`, so GitHub collapses it in pull request diffs and leaves it out of the
+  language statistics. Add a new generator's output there.
 - A change to a website page or stylesheet under `docs/` follows
   [branding/WEBSITE_STYLE.md](branding/WEBSITE_STYLE.md): the looks and modes every page must keep
   working, the colour, type and spacing scales, the page structure, the components, numbering,

@@ -5171,6 +5171,10 @@ GS::Optional<GS::UniString> SetDetailsOfElementsCommand::GetInputParametersSchem
                                 "floorIndex": {
                                     "type": "number"
                                 },
+                                "keepPosition": {
+                                    "type": "boolean",
+                                    "description": "Optional, only with floorIndex. When true, the element keeps its place in the model when its home story changes: it is moved back vertically by the level difference of the two stories (as MoveElements would), and the Openings (Opening tool) cut into it get their anchor altitude changed so they stay at the same height. Doors, windows and skylights follow their wall or roof. Default is false: the element keeps its height above its home story and moves with it."
+                                },
                                 "layerIndex": {
                                     "type": "number"
                                 },
@@ -5404,6 +5408,41 @@ static bool GetIndexValue (const GS::ObjectState& os, const char* fieldName, Int
     return false;
 }
 
+// The memo of a polyline with one contour, used by SetDetailsOfElements and SplitElements: a dummy
+// (-1, 0) point at index 0, then the points, one vertex ID per point. vertexIDs[0] must hold the
+// largest vertex ID of the shape (not be left at 0): without it Archicad answers APIERR_BADPOLY
+// even when the points are written back unchanged. Sets poly only when every handle was allocated.
+static bool BuildPolyLineMemo (const GS::Array<GS::ObjectState>& coordinates, const GS::Array<GS::ObjectState>& arcs, API_Polygon& poly, API_ElementMemo& memo)
+{
+    const GS::Array<API_PolyArc> polyArcs = GetPolyArcs (arcs, 1);
+    const Int32 nCoords = (Int32) coordinates.GetSize ();
+    memo.coords    = reinterpret_cast<API_Coord**>   (BMAllocateHandle ((nCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+    memo.pends     = reinterpret_cast<Int32**>       (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
+    memo.parcs     = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (polyArcs.GetSize () * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
+    memo.vertexIDs = reinterpret_cast<UInt32**>      (BMAllocateHandle ((nCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
+    if (memo.coords == nullptr || memo.pends == nullptr || memo.vertexIDs == nullptr) {
+        return false;
+    }
+    (*memo.coords)[0] = { -1.0, 0.0 };
+    (*memo.vertexIDs)[0] = (UInt32) nCoords;
+    for (Int32 i = 0; i < nCoords; ++i) {
+        (*memo.coords)[i + 1] = Get2DCoordinateFromObjectState (coordinates[i]);
+        (*memo.vertexIDs)[i + 1] = (UInt32) (i + 1);
+    }
+    (*memo.pends)[0] = 0;
+    (*memo.pends)[1] = nCoords;
+    if (memo.parcs != nullptr) {
+        Int32 iArc = 0;
+        for (const API_PolyArc& a : polyArcs) {
+            (*memo.parcs)[iArc++] = a;
+        }
+    }
+    poly.nCoords = nCoords;
+    poly.nSubPolys = 1;
+    poly.nArcs = (Int32) polyArcs.GetSize ();
+    return true;
+}
+
 // The Drawing settings of Pens and Colors and of the anchor (#2230) a SetDetailsOfElements call
 // gave. ACAPI_Element_Change can return NoError and keep a value it does not take (as it does
 // with drawingScale, #1476), so they are read back and a value not taken is named.
@@ -5546,6 +5585,9 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
         }
     }
 
+    // The story levels, for keepPosition.
+    const Stories stories = GetStories ();
+
     ACAPI_CallUndoableCommand ("SetDetailsOfElementsCommand", [&]() {
         for (const GS::ObjectState& elementWithDetails : sortedElements) {
             const GS::ObjectState* elementId = elementWithDetails.Get ("elementId");
@@ -5583,6 +5625,14 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 requestedFloorIndex = elem.header.floorInd;
                 hasElementChanges = true;
             }
+            bool keepPosition = false;
+            details->Get ("keepPosition", keepPosition);
+            if (keepPosition && !requestedFloorIndex.HasValue ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "keepPosition is only used together with floorIndex; nothing of the element was changed."));
+                continue;
+            }
+            // keepPosition (#3161): the element is moved back by this after its home story changed.
+            const bool moveBackToPosition = keepPosition && *requestedFloorIndex != currentHead.floorInd;
             Int32 layerIndex;
             if (GetIndexValue (*details, "layerIndex", layerIndex)) {
                 elem.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
@@ -5769,19 +5819,30 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     case API_DrawingID: {
                         GS::Array<GS::ObjectState> clipCoords;
                         if (typeSpecificDetails->Get ("clipPolygon", clipCoords) && clipCoords.GetSize () >= 3) {
-                            Int32 nUnique = (Int32) clipCoords.GetSize ();
-                            if (nUnique > 1) {
-                                API_Coord first = Get2DCoordinateFromObjectState (clipCoords.GetFirst ());
-                                API_Coord last  = Get2DCoordinateFromObjectState (clipCoords.GetLast ());
-                                if (first.x == last.x && first.y == last.y)
-                                    --nUnique;
-                            }
+                            // Drop the closing vertex when the caller already repeated the first point at the end.
+                            const API_Coord first = Get2DCoordinateFromObjectState (clipCoords.GetFirst ());
+                            const API_Coord last  = Get2DCoordinateFromObjectState (clipCoords.GetLast ());
+                            if (first.x == last.x && first.y == last.y)
+                                clipCoords.Pop ();
+                            const Int32 nUnique = (Int32) clipCoords.GetSize ();
                             elem.drawing.isCutWithFrame    = true;
                             elem.drawing.poly.nSubPolys    = 1;
                             elem.drawing.poly.nCoords      = nUnique + 1; // +1 for closing vertex
                             elem.drawing.poly.nArcs        = 0;
                             ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, isCutWithFrame);
                             ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, poly);
+                            // Memo polygon convention: coords[1..nUnique] are the vertices, coords[nUnique+1]
+                            // repeats coords[1], coords[0] is unused.
+                            clipMemo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nUnique + 2) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+                            clipMemo.pends  = reinterpret_cast<Int32**>     (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
+                            if (clipMemo.coords != nullptr && clipMemo.pends != nullptr) {
+                                for (Int32 i = 0; i < nUnique; ++i)
+                                    (*clipMemo.coords)[i + 1] = Get2DCoordinateFromObjectState (clipCoords[i]);
+                                (*clipMemo.coords)[nUnique + 1] = (*clipMemo.coords)[1]; // closing vertex
+                                (*clipMemo.pends)[1] = nUnique + 1;
+                                memoMask = APIMemoMask_Polygon;
+                                hasMemoChanges = true;
+                            }
                         } else if (typeSpecificDetails->Get ("isCutWithFrame", elem.drawing.isCutWithFrame)) {
                             // No clipPolygon supplied: only the flag itself is changed. false clears
                             // cropping and restores the full extent (#651); true re-enables whatever
@@ -6065,65 +6126,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 hasElementChanges = true;
             }
 
-            if (typeSpecificDetails != nullptr && GetElemTypeId (elem.header) == API_DrawingID) {
-                GS::Array<GS::ObjectState> clipCoords;
-                if (typeSpecificDetails->Get ("clipPolygon", clipCoords) && clipCoords.GetSize () >= 3) {
-                    // Drop explicit closing vertex if caller already duplicated first point at the end
-                    if (clipCoords.GetSize () > 1) {
-                        API_Coord first = Get2DCoordinateFromObjectState (clipCoords.GetFirst ());
-                        API_Coord last  = Get2DCoordinateFromObjectState (clipCoords.GetLast ());
-                        if (first.x == last.x && first.y == last.y)
-                            clipCoords.Pop ();
-                    }
-                    const Int32 nUnique = clipCoords.GetSize ();
-                    // AC polygon convention: coords[1..nUnique] = vertices, coords[nUnique+1] = closing duplicate of coords[1]
-                    // Handle size = nUnique+2 (index 0 unused, 1..nUnique vertices, nUnique+1 closing)
-                    clipMemo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nUnique + 2) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
-                    clipMemo.pends  = reinterpret_cast<Int32**>     (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
-                    if (clipMemo.coords != nullptr && clipMemo.pends != nullptr) {
-                        for (Int32 i = 0; i < nUnique; ++i)
-                            (*clipMemo.coords)[i + 1] = Get2DCoordinateFromObjectState (clipCoords[i]);
-                        (*clipMemo.coords)[nUnique + 1] = (*clipMemo.coords)[1]; // closing vertex
-                        (*clipMemo.pends)[1] = nUnique + 1;
-                        memoMask = APIMemoMask_Polygon;
-                        hasMemoChanges = true;
-                    }
-                }
-            } else if (typeSpecificDetails != nullptr && GetElemTypeId (elem.header) == API_PolyLineID) {
-                // vertexIDs[0] must hold the MAX vertex ID used across the shape (not be left at
-                // 0/uninitialized) - confirmed via a real ACAPI_Element_Create usage example
-                // (Graphisoft community forum). This was the missing piece in every earlier
-                // from-scratch attempt, which is why they all failed with APIERR_BADPOLY even for
-                // an identity write - nothing to do with mask bits, GetMemo-seeding, or the
-                // coords[0]=(-1,0) sentinel (which was already correct).
+            if (typeSpecificDetails != nullptr && GetElemTypeId (elem.header) == API_PolyLineID) {
                 GS::Array<GS::ObjectState> coordinates;
                 if (typeSpecificDetails->Get ("coordinates", coordinates) && coordinates.GetSize () >= 2) {
                     GS::Array<GS::ObjectState> arcs;
                     typeSpecificDetails->Get ("arcs", arcs);
-                    const GS::Array<API_PolyArc> polyArcs = GetPolyArcs (arcs, 1);
-
-                    const Int32 nCoords = (Int32) coordinates.GetSize ();
-                    clipMemo.coords    = reinterpret_cast<API_Coord**>   (BMAllocateHandle ((nCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
-                    clipMemo.pends     = reinterpret_cast<Int32**>       (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
-                    clipMemo.parcs     = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (polyArcs.GetSize () * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
-                    clipMemo.vertexIDs = reinterpret_cast<UInt32**>      (BMAllocateHandle ((nCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
-                    if (clipMemo.coords != nullptr && clipMemo.pends != nullptr && clipMemo.vertexIDs != nullptr) {
-                        (*clipMemo.coords)[0] = { -1.0, 0.0 }; // open-polyline dummy coord
-                        (*clipMemo.vertexIDs)[0] = (UInt32) nCoords; // max vertex ID used
-                        for (Int32 i = 0; i < nCoords; ++i) {
-                            (*clipMemo.coords)[i + 1] = Get2DCoordinateFromObjectState (coordinates[i]);
-                            (*clipMemo.vertexIDs)[i + 1] = (UInt32) (i + 1);
-                        }
-                        (*clipMemo.pends)[0] = 0;
-                        (*clipMemo.pends)[1] = nCoords;
-                        if (clipMemo.parcs != nullptr) {
-                            Int32 iArc = 0;
-                            for (const API_PolyArc& a : polyArcs)
-                                (*clipMemo.parcs)[iArc++] = a;
-                        }
-                        elem.polyLine.poly.nCoords   = nCoords;
-                        elem.polyLine.poly.nSubPolys = 1;
-                        elem.polyLine.poly.nArcs     = (Int32) polyArcs.GetSize ();
+                    if (BuildPolyLineMemo (coordinates, arcs, elem.polyLine.poly, clipMemo)) {
                         ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, poly);
                         memoMask = APIMemoMask_Polygon;
                         hasMemoChanges = true;
@@ -6282,6 +6290,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 }
             }
 
+            // Read before the story changes: the Openings cut into the element move with it.
+            GS::Array<OpeningAnchorLevel> openingAnchorLevels;
+            if (moveBackToPosition) {
+                openingAnchorLevels = GetOpeningAnchorLevelsOfParent (elem.header.guid, stories);
+            }
+
             constexpr bool withDel = true;
             if (hasElementChanges || hasMemoChanges) {
                 err = ACAPI_Element_Change (&elem, &mask,
@@ -6347,7 +6361,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     }
                 } else if (drwIndexTarget == 0 && IsResetOrderReliable (elem.header)) {
                     ACAPI_Grouping_Tool (guids, APITool_ResetOrder, nullptr);
-                } else if (drwIndexTarget != 0 || !IsResetOrderReliable (elem.header)) {
+                } else {
                     const short resolvedTarget = (drwIndexTarget == 0) ? (short) GetDefaultDrwIndex (elem.header) : drwIndexTarget;
                     ApplyDrawIndexStrategy (guids, elem.header, (Int32) resolvedTarget, (Int32) elem.header.drwIndex);
                 }
@@ -6373,6 +6387,41 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 if (!notApplied.IsEmpty ()) {
                     executionResults (CreateFailedExecutionResult (APIERR_GENERAL, notApplied));
                     continue;
+                }
+            }
+            if (moveBackToPosition) {
+                // Archicad keeps an element's height above its home story, so a new story moves it
+                // by the level difference. It is dragged back by that (as MoveElements does, which
+                // keeps the new story), and the Openings cut into it, which a drag of the element
+                // leaves where they are, get their anchor altitude back (#3161).
+                const double levelDifference = GetZPos (currentHead.floorInd, 0.0, stories) - GetZPos (*requestedFloorIndex, 0.0, stories);
+                if (std::fabs (levelDifference) > 1e-9) {
+                    GS::Array<API_Neig> elementsToEdit = { API_Neig (elem.header.guid) };
+                    API_EditPars editPars = {};
+                    editPars.typeID = APIEdit_Drag;
+                    editPars.endC.x = 0.0;
+                    editPars.endC.y = 0.0;
+                    editPars.endC.z = levelDifference;
+                    editPars.withDelete = true;
+                    err = ACAPI_Element_Edit (&elementsToEdit, editPars);
+                    if (err != NoError) {
+                        executionResults (CreateFailedExecutionResult (err, GS::UniString::Printf (
+                            "The home story was changed to %d, but the element could not be moved back by %g to keep its position. The other details given were applied.",
+                            static_cast<int> (*requestedFloorIndex), levelDifference)));
+                        continue;
+                    }
+                    const GS::UniString storyNotKept = DescribeHeaderNotApplied (elem.header, requestedFloorIndex, GS::NoValue);
+                    if (!storyNotKept.IsEmpty ()) {
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
+                            "The element was moved back to keep its position, but its home story did not stay the requested one: " + storyNotKept));
+                        continue;
+                    }
+                    const GS::UniString openingsNotKept = RestoreOpeningAnchorLevels (openingAnchorLevels, stories);
+                    if (!openingsNotKept.IsEmpty ()) {
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
+                            "The home story was changed and the element kept its position, but " + openingsNotKept + "."));
+                        continue;
+                    }
                 }
             }
             if (requestedDrawingSettings.HasValue ()) {
@@ -6538,8 +6587,7 @@ GS::ObjectState GetSelectedElementsCommand::Execute (const GS::ObjectState& /*pa
         return response;
     }
 
-    GS::Array<API_Guid> selElemGuids;
-    for (API_Neig& selectedNeig : selectedNeigs) {
+    for (const API_Neig& selectedNeig : selectedNeigs) {
         elementsList (CreateElementIdObjectState (GetParentElemOfSectElem (selectedNeig.guid)));
     }
 
@@ -9367,6 +9415,20 @@ static GS::Optional<GS::ObjectState> GetFailedExecutionResultIfNotEditable (cons
     return GS::NoValue;
 }
 
+// Whether the element is in the floor plan database (model elements and the 2D elements drawn
+// on the floor plan). False when its database cannot be determined.
+static bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid)
+{
+    API_DatabaseInfo elemDb = {};
+    if (ACAPI_Database_GetContainingDatabase (&elemGuid, &elemDb) != NoError) {
+        return false;
+    }
+    if (ACAPI_Window_GetDatabaseInfo (&elemDb) != NoError) {
+        return false;
+    }
+    return elemDb.typeID == APIWind_FloorPlanID;
+}
+
 static GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy)
 {
     GS::Array<API_Neig> elementsToEdit = { API_Neig (elemGuid) };
@@ -9406,6 +9468,21 @@ static GS::ObjectState EditElementsOneByOne (const GS::ObjectState& parameters,
     ElementChangeReporter changeReporter;
 
     ACAPI_CallUndoableCommand (undoStepName, [&]() -> GSErrCode {
+        // ACAPI_Element_Edit reports NoError and leaves an element of the floor plan untouched
+        // while another database is current, e.g. a Text of the floor plan while an elevation
+        // window is active (#3232). So, as the creation commands do (#2956,
+        // SwitchCurrentDatabaseToFloorPlan), the CURRENT DATABASE - not the visible window - is
+        // switched to the floor plan for the edit of a floor plan element, switched back before
+        // an element of another database, and put back on every exit path. From the floor plan
+        // nothing is touched.
+        API_DatabaseInfo startingDatabase = {};
+        bool floorPlanSwitched = false;
+        const GS::OnExit restoreDatabase ([&] () {
+            if (floorPlanSwitched) {
+                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+            }
+        });
+
         for (const GS::ObjectState& item : items) {
             const GS::ObjectState* elementId = item.Get ("elementId");
             if (elementId == nullptr) {
@@ -9424,6 +9501,20 @@ static GS::ObjectState EditElementsOneByOne (const GS::ObjectState& parameters,
 
             bool copy = false;
             item.Get ("copy", copy);
+
+            if (IsElementInFloorPlanDatabase (elemGuid)) {
+                if (!floorPlanSwitched) {
+                    const GSErrCode switchErr = SwitchCurrentDatabaseToFloorPlan (startingDatabase, floorPlanSwitched);
+                    if (switchErr != NoError) {
+                        executionResults (CreateFailedExecutionResult (switchErr,
+                            GS::UniString::Printf ("The element was not %s, because the floor plan database, which contains it, could not be activated. Activate the floor plan and run the command again.", operation)));
+                        continue;
+                    }
+                }
+            } else if (floorPlanSwitched) {
+                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+                floorPlanSwitched = false;
+            }
 
             const GS::Optional<GS::ObjectState> notEditableResult = GetFailedExecutionResultIfNotEditable (elemGuid, operation);
             if (notEditableResult.HasValue ()) {
@@ -10356,8 +10447,9 @@ static GS::Optional<GS::UniString> GetSplitRefusal (const API_Element& element, 
 
 // Sets the part of the element from 'from' to 'to' (both on its reference line), t0 and t1
 // being their parameters along the original reference line. keepBegin and keepEnd tell
-// whether the part keeps the begin or the end of the original (its line arrows).
-static GSErrCode ChangeToSplitPart (API_Element element, const API_Coord& from, const API_Coord& to, double t0, double t1, bool keepBegin, bool keepEnd)
+// whether the part keeps the begin or the end of the original (its line arrows). The geometry
+// fields of element are overwritten; its header is left as it is.
+static GSErrCode ChangeToSplitPart (API_Element& element, const API_Coord& from, const API_Coord& to, double t0, double t1, bool keepBegin, bool keepEnd)
 {
     API_Element mask;
     ACAPI_ELEMENT_MASK_CLEAR (mask);
@@ -10737,39 +10829,6 @@ static void GetSplitContourObjectStates (const SplitContour& contour, bool close
     }
 }
 
-// Writes the points of a polyline as SetDetailsOfElements does: a dummy (-1, 0) point at index 0,
-// one vertex ID per point and the largest of them at index 0.
-static bool BuildSplitPolyLineMemo (const GS::Array<GS::ObjectState>& coordinates, const GS::Array<GS::ObjectState>& arcs, API_Polygon& poly, API_ElementMemo& memo)
-{
-    const GS::Array<API_PolyArc> polyArcs = GetPolyArcs (arcs, 1);
-    const Int32 nCoords = (Int32) coordinates.GetSize ();
-    memo.coords    = reinterpret_cast<API_Coord**>   (BMAllocateHandle ((nCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
-    memo.pends     = reinterpret_cast<Int32**>       (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
-    memo.parcs     = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (polyArcs.GetSize () * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
-    memo.vertexIDs = reinterpret_cast<UInt32**>      (BMAllocateHandle ((nCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
-    if (memo.coords == nullptr || memo.pends == nullptr || memo.vertexIDs == nullptr) {
-        return false;
-    }
-    (*memo.coords)[0] = { -1.0, 0.0 };
-    (*memo.vertexIDs)[0] = (UInt32) nCoords;
-    for (Int32 i = 0; i < nCoords; ++i) {
-        (*memo.coords)[i + 1] = Get2DCoordinateFromObjectState (coordinates[i]);
-        (*memo.vertexIDs)[i + 1] = (UInt32) (i + 1);
-    }
-    (*memo.pends)[0] = 0;
-    (*memo.pends)[1] = nCoords;
-    if (memo.parcs != nullptr) {
-        Int32 iArc = 0;
-        for (const API_PolyArc& a : polyArcs) {
-            (*memo.parcs)[iArc++] = a;
-        }
-    }
-    poly.nCoords = nCoords;
-    poly.nSubPolys = 1;
-    poly.nArcs = (Int32) polyArcs.GetSize ();
-    return true;
-}
-
 // Gives one part to the element: its outline and holes, or its polyline points. Each type is
 // changed the way its Modify command (ModifySlabs, ModifyMeshes, SetDetailsOfElements for fills
 // and polylines) changes it.
@@ -10842,7 +10901,7 @@ static GSErrCode SetSplitPartGeometry (const API_Guid& elemGuid, const SplitPart
                 built = BuildHatchPolygonMemo (coords, arcs, holes, element.hatch.poly, memo);
                 ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, poly);
             } else {
-                built = BuildSplitPolyLineMemo (coords, arcs, element.polyLine.poly, memo);
+                built = BuildPolyLineMemo (coords, arcs, element.polyLine.poly, memo);
                 ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, poly);
             }
             if (!built) {
@@ -11411,9 +11470,9 @@ GS::ObjectState FilterElementsCommand::Execute (const GS::ObjectState& parameter
 
     GS::Array<GS::ObjectState> hotlinkIdStates;
     parameters.Get ("hotlinkIds", hotlinkIdStates);
-    GS::Array<API_Guid> hotlinkIds;
+    GS::HashSet<API_Guid> hotlinkIds;
     for (const GS::ObjectState& hotlinkIdState : hotlinkIdStates) {
-        hotlinkIds.Push (GetGuidFromObjectState (hotlinkIdState));
+        hotlinkIds.Add (GetGuidFromObjectState (hotlinkIdState));
     }
 
     // The header based criteria (layer, home story, type, hotlink) are checked only when at least one of them is given.
@@ -15307,9 +15366,8 @@ static GSErrCode CollectTextureCoordinates (const API_Elem_Head& elemHead, GS::A
                 polygons (CreateErrorResponse (err, "Failed to get the first edge of the face."));
                 continue;
             }
-            const Int32 vertexIndex = pedg > 0 ? component.edge.vert1 : component.edge.vert2;
             component.header.typeID = API_VertID;
-            component.header.index = vertexIndex > 0 ? vertexIndex : -vertexIndex;
+            component.header.index = pedg > 0 ? component.edge.vert1 : component.edge.vert2;
             err = ACAPI_ModelAccess_GetComponent (&component);
             if (err != NoError) {
                 polygons (CreateErrorResponse (err, "Failed to get the first vertex of the face."));
@@ -16415,6 +16473,8 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
         struct NamedDefinition {
             API_PropertyDefinition definition;
             GS::UniString groupName;
+            GS::UniString nameLower;
+            GS::UniString groupNameLower;
         };
         GS::Array<NamedDefinition> allDefinitions;
         bool definitionsLoaded = false;
@@ -16439,8 +16499,9 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
                     for (const API_PropertyGroup& grp : groups) {
                         GS::Array<API_PropertyDefinition> defs;
                         ACAPI_Property_GetPropertyDefinitions (grp.guid, defs);
+                        const GS::UniString grpNameLower = GetLowerCasedString (grp.name);
                         for (const API_PropertyDefinition& def : defs) {
-                            allDefinitions.Push ({ def, grp.name });
+                            allDefinitions.Push ({ def, grp.name, GetLowerCasedString (def.name), grpNameLower });
                         }
                     }
                     definitionsLoaded = true;
@@ -16452,8 +16513,7 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
                 const GS::UniString groupNameLower = GetLowerCasedString (groupName);
                 GS::Array<const NamedDefinition*> matches;
                 for (const NamedDefinition& nd : allDefinitions) {
-                    if (GetLowerCasedString (nd.definition.name) == propNameLower &&
-                        (!hasGroupName || GetLowerCasedString (nd.groupName) == groupNameLower)) {
+                    if (nd.nameLower == propNameLower && (!hasGroupName || nd.groupNameLower == groupNameLower)) {
                         matches.Push (&nd);
                     }
                 }
