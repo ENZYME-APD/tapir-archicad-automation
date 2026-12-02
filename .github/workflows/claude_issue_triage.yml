@@ -32,6 +32,13 @@ name: Claude Issue Triage
 # requests get tried in Archicad before they are merged; see the steward's
 # header for exactly when the label is set.
 #
+# The fix job may also run three scripts of tools/ (which it cannot edit), with
+# `python3 -I` so nothing in the working tree is imported: move_functions.py,
+# which moves C++ definitions verbatim for the refactor of #3214 and refuses to
+# write anything but C++ files under archicad-addon/Sources/, and the read-only
+# check_examples.py and code_size.py; and read any pull request's diff
+# (`gh pr diff`), to leave the code open pull requests change alone.
+#
 # What does NOT bound it, and must be set in the repository settings before
 # this is merged: the tool allowlist is NOT a security boundary on its own.
 # Edit and Write are denied under .git/, .github/, archicad-addon/Tools/ and
@@ -500,7 +507,7 @@ jobs:
           claude_args: |
             --max-turns 120
             --model ${{ inputs.escalate && (vars.CLAUDE_ESCALATION_MODEL || 'best') || (vars.CLAUDE_MODEL || 'opus') }}
-            --allowedTools "Read,Grep,Glob,Edit,Write,Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin claude/*),Bash(git push -u origin claude/*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git fetch origin:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh issue view ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue comment ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue close ${{ github.event.issue.number || inputs.issue_number }} --reason:*)"
+            --allowedTools "Read,Grep,Glob,Edit,Write,Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin claude/*),Bash(git push -u origin claude/*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git fetch origin:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(python3 -I tools/move_functions.py:*),Bash(python3 -I tools/check_examples.py),Bash(python3 -I tools/code_size.py:*),Bash(gh issue view ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue comment ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue close ${{ github.event.issue.number || inputs.issue_number }} --reason:*)"
             --disallowedTools "Edit(./.git/**),Edit(./.github/**),Edit(./archicad-addon/Tools/**),Edit(./tools/**)"
 
       # Its turn count is also what the escalate job reads: 0 when the model

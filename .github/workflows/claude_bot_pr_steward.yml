@@ -806,7 +806,11 @@ jobs:
               cannot both survive, run `git merge --abort` and say so in your
               comment (outcome `merge-blocked`). Builds and findings from
               before the merge may be stale - judge them against the merged
-              code.
+              code. When main has moved definitions this pull request
+              changes to other files (the refactor of #3214), take main's
+              side of those conflicts and carry this pull request's change
+              along with `gh pr diff ${{ inputs.pr_number }} | python3 -I tools/move_functions.py
+              port -`, before you commit the merge.
             - A command this pull request registers in AddOnMain.cpp must use
               the version in tools/package_info.json on main - the pull
               request may predate a release, so update an older one.
@@ -874,7 +878,7 @@ jobs:
           claude_args: |
             --max-turns 120
             --model ${{ inputs.escalate && (vars.CLAUDE_ESCALATION_MODEL || 'best') || (vars.CLAUDE_MODEL || 'opus') }}
-            --allowedTools "${{ format('Read,Grep,Glob,Edit,Write,Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git fetch origin:*),Bash(git merge origin/main),Bash(git merge --abort),Bash(git push origin {0}),Bash(gh pr view {1}:*),Bash(gh pr diff {1}:*),Bash(gh pr comment {1}:*)', steps.pr.outputs.branch, inputs.pr_number) }}"
+            --allowedTools "${{ format('Read,Grep,Glob,Edit,Write,Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git fetch origin:*),Bash(git merge origin/main),Bash(git merge --abort),Bash(python3 -I tools/move_functions.py:*),Bash(python3 -I tools/check_examples.py),Bash(python3 -I tools/code_size.py:*),Bash(git push origin {0}),Bash(gh pr view {1}:*),Bash(gh pr diff {1}:*),Bash(gh pr comment {1}:*)', steps.pr.outputs.branch, inputs.pr_number) }}"
             --disallowedTools "Edit(./.git/**),Edit(./.github/**),Edit(./archicad-addon/Tools/**),Edit(./archicad-addon/Installer/**),Edit(./tools/**)"
 
       # What the run came to, in the job summary: the result message of its

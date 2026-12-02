@@ -76,6 +76,110 @@ jobs:
       id: gate
       uses: ./.github/actions/build-gate
 
+  # The refactor guard (#3214). A pull request that says it is a refactor - labelled `refactor`,
+  # or a part of a refactor issue ("Part <k> of <N> of #<n>" in its body, <n> in the
+  # REFACTOR_ISSUES repository variable, default 3214) - must leave every command's expanded
+  # input and response schema as it is: tools/check_schema_refinement.py, the comparison
+  # schema_refinement.yml runs, fails it on any difference. Any other pull request that changes
+  # the add-on gets the comparison as a report only, since adding a command or a field is a
+  # change. The job summary also shows the add-on's C++ lines per command before and after
+  # (tools/code_size.py), so a pull request that grows the code is seen. Skipped on pushes to
+  # main and when the build is skipped (nothing under archicad-addon/Sources changed).
+  schema_compare:
+    needs: changes
+    if: github.event_name != 'push' && needs.changes.outputs.build != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+    - name: Checkout repo
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    # The pull request's base and head, and whether it is a refactor. A workflow_dispatch (the
+    # bot PR steward's) has no pull request in its event, so it is looked up by branch.
+    - name: Find the pull request
+      id: pr
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        EVENT_NUMBER: ${{ github.event.pull_request.number }}
+        BRANCH: ${{ github.ref_name }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        REFACTOR_ISSUES: ${{ vars.REFACTOR_ISSUES || '3214' }}
+      run: |
+        python3 - <<'PY'
+        import json, os, re, subprocess
+        def api (path):
+            return json.loads (subprocess.run (['gh', 'api', path], capture_output=True, text=True, check=True).stdout)
+        repo, number = os.environ['REPO'], os.environ['EVENT_NUMBER']
+        if not number:
+            owner = repo.split ('/')[0]
+            found = api (f"repos/{repo}/pulls?state=open&head={owner}:{os.environ['BRANCH']}")
+            number = str (found[0]['number']) if found else ''
+        out = {'number': number, 'head': os.environ['HEAD_SHA'], 'base': '', 'strict': 'false'}
+        if number:
+            pull = api (f'repos/{repo}/pulls/{number}')
+            out['base'] = pull['base']['sha']
+            labels = {label['name'] for label in pull['labels']}
+            issues = {x.strip () for x in os.environ['REFACTOR_ISSUES'].split (',') if x.strip ()}
+            parts = set (re.findall (r'Part \d+ of \d+ of #(\d+)', pull.get ('body') or ''))
+            out['strict'] = 'true' if 'refactor' in labels or parts & issues else 'false'
+        else:
+            out['base'] = subprocess.run (['git', 'merge-base', 'origin/main', out['head']], capture_output=True, text=True, check=True).stdout.strip ()
+        for key, value in out.items ():
+            assert re.fullmatch (r'[0-9a-f]{40}|\d*|true|false', value), (key, value)
+        with open (os.environ['GITHUB_OUTPUT'], 'a') as f:
+            f.write (''.join (f'{k}={v}\n' for k, v in out.items ()))
+        print (out)
+        PY
+    - name: C++ lines per command
+      env:
+        BASE: ${{ steps.pr.outputs.base }}
+        HEAD: ${{ steps.pr.outputs.head }}
+      run: |
+        { echo "### Size of the add-on's C++ (#3214)"; echo; python3 tools/code_size.py "$BASE" "$HEAD"; echo; } >> "$GITHUB_STEP_SUMMARY"
+    - name: Compare the expanded schemas with the base
+      id: compare
+      continue-on-error: true
+      env:
+        BASE: ${{ steps.pr.outputs.base }}
+        HEAD: ${{ steps.pr.outputs.head }}
+      run: python3 tools/check_schema_refinement.py --base "$BASE" --head "$HEAD" --out schema-report.json
+    - name: Report, and fail a refactor that changes a schema
+      env:
+        STRICT: ${{ steps.pr.outputs.strict }}
+        OUTCOME: ${{ steps.compare.outcome }}
+      run: |
+        python3 - <<'PY'
+        import json, os, sys
+        strict = os.environ['STRICT'] == 'true'
+        summary = open (os.environ['GITHUB_STEP_SUMMARY'], 'a')
+        summary.write ('### Expanded schemas against the base\n\n')
+        try:
+            report = json.load (open ('schema-report.json'))
+        except (OSError, ValueError):
+            summary.write ('The comparison did not run to the end; see the step above.\n')
+            sys.exit (1 if strict else 0)
+        changes = report['structural_differences']
+        added = report['added_definitions']
+        if not changes:
+            summary.write (f"No command's schema changed ({report['commands']} commands).")
+        else:
+            summary.write (f'{len (changes)} difference(s):\n\n```\n' + '\n'.join (changes[:60]) + ('\n...' if len (changes) > 60 else '') + '\n```\n')
+        if added:
+            summary.write (f"\n\nNew shared definitions: {', '.join (added[:30])}\n")
+        if strict and changes:
+            print ('::error::This pull request is a refactor (#3214) but changes what commands accept or return; see the job summary.')
+            sys.exit (1)
+        PY
+
   # The Archicad versions to build, from archicad-addon/devkits.json (the one
   # list of supported versions; tools/devkits.py validates it).
   devkits:
