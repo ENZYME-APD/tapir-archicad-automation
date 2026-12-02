@@ -2388,6 +2388,21 @@ GS::Optional<GS::UniString> SetMarkerParametersOfElementsCommand::GetRawResponse
     })";
 }
 
+// An element of a hotlinked module cannot be changed in the host project: Archicad refuses the
+// change and ACAPI_Element_ChangeExt only answers a general error. So the setters refuse it first,
+// before the marker is looked at, with a message that says why and where to change it. Reading its
+// marker works as for any opening.
+static GSErrCode RefuseElementFromHotlink (const API_Guid& elemGuid, GS::UniString& errMessage)
+{
+    API_Elem_Head header = {};
+    header.guid = elemGuid;
+    if (ACAPI_Element_GetHeader (&header) != NoError || header.hotlinkGuid == APINULLGuid) {
+        return NoError;
+    }
+    errMessage = GS::UniString::Printf ("Element with guid %T comes from a hotlinked module, so its marker cannot be changed in this project; change it in the module's source file and update the hotlink.", APIGuidToString (elemGuid).ToPrintf ());
+    return APIERR_BADPARS;
+}
+
 GS::ObjectState SetMarkerParametersOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementsWithMarkerParameters;
@@ -2425,7 +2440,10 @@ GS::ObjectState SetMarkerParametersOfElementsCommand::Execute (const GS::ObjectS
             });
 
             GS::UniString errMessage;
-            GSErrCode err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage, true);
+            GSErrCode err = RefuseElementFromHotlink (elemGuid, errMessage);
+            if (err == NoError) {
+                err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage, true);
+            }
 
             for (const GS::ObjectState& parameter : markerParameters) {
                 if (err != NoError) {
@@ -2794,7 +2812,10 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
 
             GS::UniString errMessage;
             bool hasMarker = false;
-            GSErrCode err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage, false, &hasMarker);
+            GSErrCode err = RefuseElementFromHotlink (elemGuid, errMessage);
+            if (err == NoError) {
+                err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage, false, &hasMarker);
+            }
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, errMessage));
                 continue;
