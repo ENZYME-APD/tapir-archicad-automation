@@ -38258,12 +38258,12 @@
             },
             "winderStepNumBackward": {
                 "type": "integer",
-                "description": "Optional, 1 by default. The number of winder steps before a Winder turn (Number of Winder Steps backward).",
+                "description": "Optional, 1 by default. The number of winder steps before a Winder turn (Number of Winder Steps backward), used when numOfWindersType is Fixed. With Fixed, Archicad often refuses a stair with fewer than 2 winder steps on a side (#3152): give 2 or more on both sides.",
                 "minimum": 0
             },
             "winderStepNumForward": {
                 "type": "integer",
-                "description": "Optional, 1 by default. The number of winder steps after a Winder turn (Number of Winder Steps forward).",
+                "description": "Optional, 1 by default. The number of winder steps after a Winder turn (Number of Winder Steps forward), used when numOfWindersType is Fixed. With Fixed, Archicad often refuses a stair with fewer than 2 winder steps on a side (#3152): give 2 or more on both sides.",
                 "minimum": 0
             },
             "numOfWindersType": {
@@ -38286,6 +38286,10 @@
                 "type": "integer",
                 "description": "Optional, 2 by default. The number of steps on a DividedLanding turn when dividedLandingNumOfWindersType is Fixed (Fixed Number of Goings).",
                 "minimum": 0
+            },
+            "symmetricalLandingOffset": {
+                "type": "boolean",
+                "description": "Optional, false by default. Whether the lead edge offset and the trail edge offset of the landing of this turn are linked (Lead Edge Offset and Trail Edge Offset are linked)."
             }
         },
         "additionalProperties": false,
@@ -38453,6 +38457,10 @@
             "dividedLandingFixedNumOfSteps": {
                 "type": "integer",
                 "description": "The number of steps on a DividedLanding turn whose division method is Fixed."
+            },
+            "symmetricalLandingOffset": {
+                "type": "boolean",
+                "description": "Whether the lead edge offset and the trail edge offset of the landing of this turn are linked."
             }
         },
         "additionalProperties": false,

@@ -1210,6 +1210,7 @@ static void AddStairBaseLineSegmentsFromMemo (const API_StairPolylineData& baseL
             vertexOs.Add ("winderStepNumForward", static_cast<Int32> (vertex.winderStepNumForward));
             AddStairVertexWinderEnums (vertex, vertexOs);
             vertexOs.Add ("dividedLandingFixedNumOfSteps", static_cast<Int32> (vertex.dividedLandingFixedNumOfSteps));
+            vertexOs.Add ("symmetricalLandingOffset", vertex.symmetricalLandingOffset);
             vertices (vertexOs);
         }
     }
