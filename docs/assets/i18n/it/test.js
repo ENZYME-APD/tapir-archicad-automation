@@ -45,9 +45,10 @@
         'Vai su <a href="https://www.python.org/downloads/windows/">python.org</a>, fai clic sul pulsante in alto <em>Download Python 3.x</em> e apri il file scaricato. Nella prima schermata, spunta in basso <em>Add python.exe to PATH</em>: è importante. Fai clic su <em>Install Now</em> e chiudi la finestra quando dice <em>Setup was successful</em>.',
     'Already have Python 3.10 or newer? Skip this step.': 'Hai già Python 3.10 o successivo? Salta questo passo.',
     'Download the test runner': 'Scarica il test runner',
-    'The runner comes with Tapir\'s source code. Download it as a ZIP, right-click the ZIP and choose <em>Extract All…</em>, and pick a place you will find again, for example your <em>Documents</em> folder. The runner is the folder <code>tools/community-test-runner</code> in it.':
-        'Il runner è incluso nel codice sorgente di Tapir. Scaricalo come ZIP, fai clic destro sullo ZIP, scegli <em>Extract All…</em> (Estrai tutto) e indica un posto dove lo ritroverai, per esempio la cartella <em>Documenti</em>. Il runner è la cartella <code>tools/community-test-runner</code> al suo interno.',
-    'Download the ZIP': 'Scarica lo ZIP',
+    'Download the runner, right-click the ZIP and choose <em>Extract All…</em>, and pick a place you will find again, for example your <em>Documents</em> folder.':
+        'Scarica il runner, fai clic destro sullo ZIP, scegli <em>Extract All…</em> (Estrai tutto) e indica un posto dove lo ritroverai, per esempio la cartella <em>Documenti</em>.',
+    'The runner is also in Tapir\'s <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/archive/refs/heads/main.zip">source code</a>, as the folder <code>tools/community-test-runner</code>.':
+        'Il runner è anche nel <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/archive/refs/heads/main.zip">codice sorgente</a> di Tapir, come cartella <code>tools/community-test-runner</code>.',
     'Start it': 'Avvialo',
     'Double-click <code>Start Tapir Test Runner.bat</code> in that folder. If Windows shows <em>Windows protected your PC</em>, click <em>More info</em>, then <em>Run anyway</em>: Windows shows this for any file downloaded from the internet that is not from the Store.':
         'Fai doppio clic su <code>Start Tapir Test Runner.bat</code> in quella cartella. Se Windows mostra <em>Windows protected your PC</em> (Windows ha protetto il PC), fai clic su <em>More info</em> (Ulteriori informazioni), poi su <em>Run anyway</em> (Esegui comunque): Windows lo mostra per qualsiasi file scaricato da internet che non provenga dallo Store.',
@@ -118,12 +119,12 @@
     // Update or remove it
     'Update or remove it': 'Aggiornare o rimuovere',
     'Updating': 'Aggiornare',
-    'When the runner on GitHub is newer than yours, the runner says so in its log when it starts. Download the ZIP again (step 2) and extract it over the old folder. Your answers and your token are kept.':
-        'Quando il runner su GitHub è più recente del tuo, il runner lo dice nel suo log all\'avvio. Scarica di nuovo lo ZIP (passo 2) ed estrailo sopra la vecchia cartella. Le tue risposte e il tuo token restano.',
+    'When the runner on GitHub is newer than yours, the runner says so in its log when it starts. Download it again (step 2) and extract it over the old folder. Your answers and your token are kept.':
+        'Quando il runner su GitHub è più recente del tuo, il runner lo dice nel suo log all\'avvio. Scaricalo di nuovo (passo 2) ed estrailo sopra la vecchia cartella. Le tue risposte e il tuo token restano.',
     'Removing it': 'Rimuoverlo',
     'Close Archicad and the runner\'s window.': 'Chiudi Archicad e la finestra del runner.',
-    'Open the <code>community-test-runner</code> folder, click the address bar, type <code>cmd</code> and press Enter.':
-        'Apri la cartella <code>community-test-runner</code>, fai clic sulla barra degli indirizzi, scrivi <code>cmd</code> e premi Invio.',
+    'Open the runner\'s folder, click the address bar, type <code>cmd</code> and press Enter.':
+        'Apri la cartella del runner, fai clic sulla barra degli indirizzi, scrivi <code>cmd</code> e premi Invio.',
     'Type <code>python tapir_test_runner.py uninstall</code> and press Enter. It puts your Tapir back and removes the token, the logon task and the runner\'s files.':
         'Scrivi <code>python tapir_test_runner.py uninstall</code> e premi Invio. Rimette a posto il tuo Tapir e rimuove il token, l\'attività di accesso e i file del runner.',
     'Delete the folder, and delete the token on <a href="https://github.com/settings/tokens">GitHub</a>.':

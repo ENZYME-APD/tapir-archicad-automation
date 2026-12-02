@@ -92,6 +92,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          field_coverage_rules.json),
                          Archicad version list reader and updater (devkits.py),
                          Community page data (generate_community_data.py),
+                         the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py) and
                          Scripts page catalogue (generate_catalogue.py),
                          site copies for AI assistants (generate_llm_files.py),
@@ -682,7 +683,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   marketplace scripts, read by `docs/scripts/scripts.js` and the site's live
   script count) to the same branch with `tools/generate_catalogue.py`, which needs
   the full history for each version's commit, URL and SHA-256; a push run writes
-  only that and leaves `community.json` as it is. Daily and by hand it also writes
+  only that (and `TapirTestRunner.zip`, below) and leaves `community.json` as it is. Every run also
+  writes `TapirTestRunner.zip` with `tools/package_test_runner.py`: the files of
+  `tools/community-test-runner/` without its tests, the download the testers' guide (`docs/test/`)
+  links to; it is the same bytes for the same files, and it is never attached to a release (the
+  releases are what Windows and virus scanners judge Tapir by). Pushes to `main` that change the
+  runner start it too. Daily and by hand it also writes
   `user-map.json` with `tools/generate_user_map.py`: the towns people name on Discord
   (the /where slash command of tools/discord-where/, answers to the location question in #welcome-and-rules, and "I'm from ..." anywhere),
   placed with OpenStreetMap's Nominatim and counted per town, never a name or a message,

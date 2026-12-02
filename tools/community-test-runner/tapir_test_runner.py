@@ -680,9 +680,10 @@ def run_installed(ac: dict, build: Path, checks: list[Path]) -> tuple[list[dict]
 # --- GitHub ----------------------------------------------------------------------------------
 
 # --- is this runner up to date? ------------------------------------------------------------------
-# Testers download the runner as a ZIP of the repository, once; it never updates itself. At start it
-# compares its own Python files with main's (by the id git gives a file's content, which GitHub's
-# contents listing shows) and, when they differ, says so. It downloads and runs nothing.
+# Testers download the runner once (the website's TapirTestRunner.zip, or a ZIP of the repository);
+# it never updates itself. At start it compares its own Python files with main's (by the id git gives
+# a file's content, which GitHub's contents listing shows) and, when they differ, says so. It
+# downloads and runs nothing.
 
 RUNNER_DIR = Path(__file__).resolve().parent
 RUNNER_FOLDER = "tools/community-test-runner"
@@ -724,7 +725,7 @@ def runner_update_notice(cfg: dict, folder: Path = RUNNER_DIR) -> str | None:
     if not changed:
         return None
     return ("A newer version of this test runner is on GitHub (" + ", ".join(changed) + " changed). "
-            f"Download the ZIP again and extract it over this folder: {UPDATE_PAGE}")
+            f"Download it again and extract it over this folder: {UPDATE_PAGE}")
 
 
 class GitHub:

@@ -234,7 +234,8 @@ The runner installs native code from a pull request. Hence:
 - use a separate user account for the runner if you can.
 - it never updates itself. At start (the window, `prs`, `test`, `once`, `poll`) it compares its own
   Python files with `main`'s, through GitHub's listing of this folder, and says when a newer runner is
-  there; downloading it is left to the tester (the website's guide, step 2). A git checkout is not
+  there; downloading it is left to the tester (the website's guide, step 2, links to
+  `TapirTestRunner.zip`, which `site_data.yml` packs from `main` with `tools/package_test_runner.py`). A git checkout is not
   checked: git shows what changed.
 
 ## Verified so far (Windows)

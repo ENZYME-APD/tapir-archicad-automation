@@ -1448,9 +1448,11 @@ Already have Python 3.10 or newer? Skip this step.
 
 #### Download the test runner
 
-The runner comes with Tapir's source code. Download it as a ZIP, right-click the ZIP and choose *Extract All…*, and pick a place you will find again, for example your *Documents* folder. The runner is the folder `tools/community-test-runner` in it.
+Download the runner, right-click the ZIP and choose *Extract All…*, and pick a place you will find again, for example your *Documents* folder.
 
-[Download the ZIP](https://github.com/ENZYME-APD/tapir-archicad-automation/archive/refs/heads/main.zip)
+[Download the test runner](https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/site-data/TapirTestRunner.zip)
+
+The runner is also in Tapir's [source code](https://github.com/ENZYME-APD/tapir-archicad-automation/archive/refs/heads/main.zip), as the folder `tools/community-test-runner`.
 
 #### Start it
 
@@ -1504,12 +1506,12 @@ Most problems are a question Archicad asks, which the runner can't answer for yo
 
 #### Updating
 
-When the runner on GitHub is newer than yours, the runner says so in its log when it starts. Download the ZIP again (step 2) and extract it over the old folder. Your answers and your token are kept.
+When the runner on GitHub is newer than yours, the runner says so in its log when it starts. Download it again (step 2) and extract it over the old folder. Your answers and your token are kept.
 
 #### Removing it
 
 1. Close Archicad and the runner's window.
-2. Open the `community-test-runner` folder, click the address bar, type `cmd` and press Enter.
+2. Open the runner's folder, click the address bar, type `cmd` and press Enter.
 3. Type `python tapir_test_runner.py uninstall` and press Enter. It puts your Tapir back and removes the token, the logon task and the runner's files.
 4. Delete the folder, and delete the token on [GitHub](https://github.com/settings/tokens).
 
