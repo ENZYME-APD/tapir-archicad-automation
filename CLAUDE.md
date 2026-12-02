@@ -763,7 +763,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
     the build check fails it if a schema changes.
   - When `main` moved a definition an open pull request changes, take `main`'s side of the
     conflict and carry the change along with `gh pr diff <n> | python3 -I tools/move_functions.py
-    port -` (the steward does this for bot pull requests).
+    port -` (the steward does this for bot pull requests). The bots run copies of these scripts
+    taken from the workflow's own commit (`$RUNNER_TEMP/tapir-tools/`), never the working tree's.
 - When a bot or a person finds that the DevKit has no function for something people ask
   for, add a row to [docs/limits/index.html](docs/limits/index.html) ("What the Archicad API
   can't do") in the same pull request: what people want, the status, what to do instead, the
