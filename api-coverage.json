@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-01 22:05 UTC",
+ "generatedAt": "2026-12-02 00:32 UTC",
  "versions": [
   25,
   26,
@@ -4928,6 +4928,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3254,
+     "title": "CreateLevelDimensions: optional databaseId; refuse sections, elevations, 3D Documents and layouts"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -5817,6 +5821,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3255,
+     "title": "CreateSections/CreateElevations: keep the given name, ID and depth"
+    },
+    {
+     "number": 3253,
+     "title": "DeleteElements names the elements deleted with their host; ModifyRailings says when a railing follows its host edge"
+    },
     {
      "number": 3247,
      "title": "Beams: read and write the end cuts (begCut, endCut)"
@@ -7044,7 +7056,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3255,
+     "title": "CreateSections/CreateElevations: keep the given name, ID and depth"
+    }
+   ],
    "issues": []
   },
   {
@@ -7109,6 +7126,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3255,
+     "title": "CreateSections/CreateElevations: keep the given name, ID and depth"
+    },
     {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
@@ -7362,6 +7383,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3255,
+     "title": "CreateSections/CreateElevations: keep the given name, ID and depth"
+    },
     {
      "number": 3247,
      "title": "Beams: read and write the end cuts (begCut, endCut)"
@@ -7710,7 +7735,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3253,
+     "title": "DeleteElements names the elements deleted with their host; ModifyRailings says when a railing follows its host edge"
+    }
+   ],
    "issues": []
   },
   {
@@ -7943,6 +7973,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3255,
+     "title": "CreateSections/CreateElevations: keep the given name, ID and depth"
+    },
+    {
+     "number": 3253,
+     "title": "DeleteElements names the elements deleted with their host; ModifyRailings says when a railing follows its host edge"
+    },
     {
      "number": 3247,
      "title": "Beams: read and write the end cuts (begCut, endCut)"
@@ -13706,7 +13744,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3257,
+     "title": "RenameNavigatorItem: rename the folders of the Project Map (Archicad 30)"
+    }
+   ],
    "issues": []
   },
   {
@@ -13826,7 +13869,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3258,
+     "title": "CloneProjectMapItemToViewMap, CreateViewsInViewMap: refuse the hidden root of the Project Map"
+    }
+   ],
    "issues": []
   },
   {
@@ -13941,7 +13989,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3252,
+     "title": "MoveNavigatorItem: refuse to move an item from a folder onto the View Map root"
+    }
+   ],
    "issues": []
   },
   {
@@ -14192,7 +14245,16 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3258,
+     "title": "CloneProjectMapItemToViewMap, CreateViewsInViewMap: refuse the hidden root of the Project Map"
+    },
+    {
+     "number": 3257,
+     "title": "RenameNavigatorItem: rename the folders of the Project Map (Archicad 30)"
+    }
+   ],
    "issues": []
   },
   {
@@ -14571,7 +14633,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3252,
+     "title": "MoveNavigatorItem: refuse to move an item from a folder onto the View Map root"
+    }
+   ],
    "issues": []
   },
   {
@@ -25323,6 +25390,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3255,
+     "title": "CreateSections/CreateElevations: keep the given name, ID and depth"
+    },
+    {
      "number": 3247,
      "title": "Beams: read and write the end cuts (begCut, endCut)"
     },
@@ -30990,6 +31061,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3253,
+     "title": "DeleteElements names the elements deleted with their host; ModifyRailings says when a railing follows its host edge"
+    },
     {
      "number": 3212,
      "title": "GetProfileValuesOfElements: return custom-profile beam segments when Archicad gives no segment profile"
@@ -37453,6 +37528,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3255,
+     "title": "CreateSections/CreateElevations: keep the given name, ID and depth"
+    },
     {
      "number": 3247,
      "title": "Beams: read and write the end cuts (begCut, endCut)"
@@ -44138,6 +44217,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3253,
+     "title": "DeleteElements names the elements deleted with their host; ModifyRailings says when a railing follows its host edge"
+    },
+    {
      "number": 3212,
      "title": "GetProfileValuesOfElements: return custom-profile beam segments when Archicad gives no segment profile"
     },
@@ -47269,6 +47352,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3253,
+     "title": "DeleteElements names the elements deleted with their host; ModifyRailings says when a railing follows its host edge"
+    },
     {
      "number": 3212,
      "title": "GetProfileValuesOfElements: return custom-profile beam segments when Archicad gives no segment profile"
