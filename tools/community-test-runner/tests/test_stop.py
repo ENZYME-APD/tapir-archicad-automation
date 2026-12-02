@@ -154,6 +154,41 @@ class RunInstalledTest(unittest.TestCase):
         self.assertIn("closed by force", str(stopped.exception))
         restore.assert_called_once()
 
+    def test_stop_now_while_archicad_quits_closes_it_by_force(self):
+        # The review of #3267: a Stopped raised in quit() was taken for a failed quit.
+        control = r.Control()
+        state = {"running": False, "closed": 0}
+
+        def start(self, control_):
+            state["running"] = True
+            return mock.Mock(return_value={})
+
+        def quit_(self, tapir, control_):
+            control_.stop_now()  # pressed while it waits for Archicad to quit
+            r.wait_for(lambda: False, 180, 5, control_)
+
+        def close_now(self, tapir):
+            state["running"], state["closed"] = False, state["closed"] + 1
+            return "Archicad was closed by force"
+        with mock.patch.object(r, "crash_reporters", return_value=set()), \
+                mock.patch.object(r, "crash_reporter_running", return_value=False), \
+                mock.patch.object(r, "archicad_running", side_effect=lambda exe: state["running"]), \
+                mock.patch.object(r, "archicad_label", return_value="26 INT"), \
+                mock.patch.object(r, "run_checks", return_value=([], "2.0.3")), \
+                mock.patch.object(r.Installation, "__init__", lambda self, ac, addon_list=None: setattr(self, "ac", ac)), \
+                mock.patch.object(r.Installation, "install"), \
+                mock.patch.object(r.Installation, "start", start), \
+                mock.patch.object(r.Installation, "quit", quit_), \
+                mock.patch.object(r.Installation, "close_now", close_now), \
+                mock.patch.object(r.Installation, "restore") as restore:
+            with self.assertRaises(r.Stopped):
+                r.run_installed({"version": "26", "archicadExe": "Archicad.exe"}, Path("b.apx"), [], control)
+        self.assertEqual(state["closed"], 1)
+        restore.assert_called_once()
+
+    def test_stopped_is_no_runtime_error(self):
+        self.assertFalse(issubclass(r.Stopped, RuntimeError))
+
     def test_run_pass_stops_the_pass_and_posts_nothing(self):
         pulls = [{"number": n, "title": "t", "head": {"sha": "abc1234"}} for n in (1, 2)]
         tested = []

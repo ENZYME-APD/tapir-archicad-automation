@@ -65,8 +65,9 @@ DEFAULTS = {"repo": "ENZYME-APD/tapir-archicad-automation", "label": "needs-test
 
 # --- Tapir connection ---------------------------------------------------------------------
 
-class Stopped(RuntimeError):
-    """The tester pressed Stop now: the test ends at the next safe point, nothing is posted."""
+class Stopped(Exception):
+    """The tester pressed Stop now: the test ends at the next safe point, nothing is posted.
+    Not a RuntimeError, so no handler of a failed step, start or quit can take it for one."""
 
 
 class Control:
@@ -765,6 +766,8 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
                 if crash_reporter_running(exe, reporters):  # reported, not scored: some setups crash on every quit
                     rows.append({"check": "Archicad", "step": "-", "what": "quit", "ok": None,
                                  "detail": "warning: Archicad crashed while quitting (crash report open)"})
+            except Stopped:
+                raise  # Stop now while Archicad quits: closed by force below, not a failed quit
             except RuntimeError as exc:
                 rows.append({"check": "Archicad", "step": "-", "what": "quit", "ok": False, "detail": str(exc)})
                 raise RuntimeError(report(rows, label, version, "local")) from exc
