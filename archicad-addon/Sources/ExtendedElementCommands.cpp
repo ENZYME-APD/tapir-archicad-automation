@@ -3609,9 +3609,10 @@ GS::Optional<GS::UniString> BuildSectionAssociativeDimensionPoints (
 // lie at the same position, within 1 mm: their Y for an Elevation dimension, which marks each point's
 // level, else their position along the dimension's direction. Without it an Elevation dimension draws
 // one marker on top of another for every point at the same level (both ends of a slab, or the top of
-// a slab and the bottom of the one stacked on it). keptPoints gets the input points to keep, in the
-// order Archicad stored them, matched by their element and node, so the dimension can be created
-// again with them; it is left empty when every point is kept.
+// a slab and the bottom of the one stacked on it). keptPoints gets the points to keep, in the order
+// Archicad stored them (each the input point it was made from, or the stored point when none matches
+// it exactly), so the dimension can be created again with them; it is left empty when every point is
+// kept.
 static GS::Optional<GS::UniString> KeepSectionDimensionWitnessPoints (
     const API_Guid& dimensionGuid,
     const GS::Array<AssociativeDimensionPoint>& points,
@@ -3635,8 +3636,12 @@ static GS::Optional<GS::UniString> KeepSectionDimensionWitnessPoints (
     }
     const UIndex nDimElems = static_cast<UIndex> (BMhGetSize (reinterpret_cast<GSHandle> (memo.dimElems)) / sizeof (API_DimElem));
 
-    // Each stored point is paired with the input point it was made from.
-    GS::Array<UIndex> inputIndices;
+    // The point each stored point is made again from: the input point it was made from when one
+    // matches it exactly, else the stored point itself. Archicad changes some node fields of a
+    // section witness point when it stores it (#3261, tested in Archicad), so an exact match is
+    // not always found; the stored fields are Archicad's own description of the point, so giving
+    // them back makes the same point without pairing it with an input point.
+    GS::Array<AssociativeDimensionPoint> storedPoints;
     GS::Array<bool> used;
     for (UIndex i = 0; i < points.GetSize (); ++i) {
         used.Push (false);
@@ -3663,11 +3668,28 @@ static GS::Optional<GS::UniString> KeepSectionDimensionWitnessPoints (
                 found = j;
             }
         }
-        if (!found.HasValue ()) {
-            return GS::UniString ("Archicad stored a witness point the command did not give, so the points to keep could not be chosen.");
+        if (found.HasValue ()) {
+            used[found.Get ()] = true;
+            storedPoints.Push (points[found.Get ()]);
+            continue;
         }
-        used[found.Get ()] = true;
-        inputIndices.Push (found.Get ());
+        AssociativeDimensionPoint storedPoint;
+        storedPoint.elementGuid = dimElem.base.base.guid;
+        storedPoint.isStatic = dimElem.base.base.guid == APINULLGuid;
+#ifdef ServerMainVers_2600
+        storedPoint.elementType = storedPoint.isStatic ? API_ZombieElemID : GetElemTypeId (dimElem.base.base.type);
+#else
+        storedPoint.elementType = storedPoint.isStatic ? API_ZombieElemID : GetElemTypeId (dimElem.base.base.typeID);
+#endif
+        storedPoint.hasCoordinate = true;
+        storedPoint.coordinate = dimElem.base.loc;
+        storedPoint.line = dimElem.base.base.line;
+        storedPoint.inIndex = dimElem.base.base.inIndex;
+        storedPoint.special = dimElem.base.base.special;
+        storedPoint.nodeType = dimElem.base.base.node_typ;
+        storedPoint.nodeStatus = dimElem.base.base.node_status;
+        storedPoint.nodeId = dimElem.base.base.node_id;
+        storedPoints.Push (storedPoint);
     }
 
     const double tolerance = 0.001;
@@ -3724,7 +3746,7 @@ static GS::Optional<GS::UniString> KeepSectionDimensionWitnessPoints (
     }
     for (UIndex i = 0; i < nDimElems; ++i) {
         if (keep[i]) {
-            keptPoints.Push (points[inputIndices[i]]);
+            keptPoints.Push (storedPoints[i]);
         }
     }
     return {};
