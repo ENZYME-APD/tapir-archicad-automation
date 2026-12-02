@@ -266,7 +266,7 @@ def activate(pids: set[int]) -> None:
             pass
 
 
-def dialogs(pids: set[int]) -> list[str]:
+def dialogs(pids: set[int], text: bool = False) -> list[str]:
     """Titles of the dialogs these processes show. Not known on macOS yet: a start that waits at one runs
     into 'startTimeout'."""
     return []
