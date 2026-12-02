@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-02 16:54 UTC",
+ "generatedAt": "2026-12-02 18:16 UTC",
  "versions": [
   25,
   26,
@@ -262,10 +262,6 @@
     {
      "number": 3230,
      "title": "Update checks and scripts for #2520 schema validation"
-    },
-    {
-     "number": 2520,
-     "title": "Input schemas: hand Archicad the $refs in the form it resolves, so shared definitions are validated"
     }
    ],
    "issues": []
@@ -25303,10 +25299,6 @@
     {
      "number": 2550,
      "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
-    },
-    {
-     "number": 2520,
-     "title": "Input schemas: hand Archicad the $refs in the form it resolves, so shared definitions are validated"
     }
    ],
    "issues": []
