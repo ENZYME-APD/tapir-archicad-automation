@@ -117,7 +117,8 @@
         "levelDimensionsData": [ { "position": { "x": 1330.0, "y": 5.0 }, "level": 1.0, "floorIndex": 0 } ]
       },
       "expect": [
-        { "path": "success", "eq": false, "name": "refused, not created on the floor plan" },
+        { "path": "error.code", "exists": true, "name": "refused with an error item" },
+        { "path": "elements", "exists": false, "name": "nothing created on the floor plan" },
         { "path": "error.message", "contains": "floor plan, a worksheet or a detail", "name": "says where Level Dimensions can be placed" }
       ]
     },
@@ -138,7 +139,8 @@
         "levelDimensionsData": [ { "position": { "x": 1330.0, "y": 5.0 }, "level": 1.0, "floorIndex": 0 } ]
       },
       "expect": [
-        { "path": "success", "eq": false, "name": "refused, not created on the floor plan (#3250)" },
+        { "path": "error.code", "exists": true, "name": "refused with an error item (#3250)" },
+        { "path": "elements", "exists": false, "name": "nothing created on the floor plan (#3250)" },
         { "path": "error.message", "contains": "floor plan, a worksheet or a detail" }
       ]
     },
