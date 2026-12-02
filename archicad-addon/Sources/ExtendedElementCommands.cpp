@@ -5069,7 +5069,7 @@ const char* ShellBaseFloorPlanAndSectionSchemaProperties = R"(
                         "contourLineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the element's uncut contour." },
                         "aboveViewLinePen": { "type": "integer", "description": "Pen used when \"Overhead All\" is selected from the \"Floor Plan Display\" popup." },
                         "aboveViewLineTypeId": { "$ref": "#/AttributeId", "description": "Line type used when \"Overhead All\" is selected from the \"Floor Plan Display\" popup." },
-                        "floorFill": { "$ref": "#/ShellBaseFloorFill", "description": "The cover fill of the element in the floor plan. Only the given fields change. The element is read back: a field of the orientation Archicad did not apply (on a Roof it resets the origin, #3233) makes the item's result fail and is named in it; the other details given are applied." })";
+                        "floorFill": { "$ref": "#/ShellBaseFloorFill", "description": "The cover fill of the element in the floor plan. Only the given fields change. A given orientation origin unsnaps the fill from the project origin (a Global fill becomes Rotated unless a type is given). The element is read back: a field of the orientation Archicad did not apply makes the item's result fail and is named in it (#3233); the other details given are applied." })";
 
 // Merges the given fields into a story visibility, so omitted fields keep their values.
 void MergeStoryVisibility (const GS::ObjectState& os, API_StoryVisibility& visibility)
@@ -5176,7 +5176,8 @@ static GS::Optional<GS::UniString> GetUnappliedShellBaseFillOrientation (const A
     if (requested.type != actual.type) {
         add ("type (it stayed " + HatchOrientationTypeToString (actual.type) + ")");
     }
-    if (!IsSame2DCoordinate (requested.origo, actual.origo)) {
+    // A Global fill follows the project origin, so its origin is not compared.
+    if (requested.type != API_HatchGlobal && !IsSame2DCoordinate (requested.origo, actual.origo)) {
         add (GS::UniString::Printf ("origin (it stayed %g, %g)", actual.origo.x, actual.origo.y));
     }
     const std::pair<const char*, std::pair<double, double>> values[] = {
@@ -5394,8 +5395,9 @@ GS::Optional<GS::UniString> ApplyShellBaseFloorPlanAndSection (API_ShellBaseType
         }
         GS::ObjectState orientationOs;
         if (floorFillOs.Get ("orientation", orientationOs)) {
-            // Merged into the current orientation, so omitted fields keep their values (#662).
-            base.hatchOrientation = GetHatchOrientationFromObjectState (orientationOs, base.hatchOrientation);
+            // Merged into the current orientation, so omitted fields keep their values (#662); a given
+            // origin clears the GlobalOrigo flag, which makes Archicad ignore the origin (#3233).
+            ApplyHatchFillOrientation (orientationOs, base.hatchOrientation);
             TAPIR_MASK_SET_HATCH_ORIENTATION (mask, ElemType, shellBase.hatchOrientation);
         }
         changed = true;
