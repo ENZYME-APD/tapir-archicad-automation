@@ -1,5 +1,5 @@
 {
-  "title": "Reading every Favorite of the template does not abort Archicad (analytical supports, #1704)",
+  "title": "Reading every Favorite of the template does not abort Archicad (analytical supports and loads, #3289)",
   "minTapir": "2.0.3",
   "minArchicad": "29",
   "steps": [

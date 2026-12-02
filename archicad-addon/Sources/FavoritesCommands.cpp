@@ -376,14 +376,18 @@ static GSErrCode GetFolderPathOfFavorite (const ACAPI::Favorite::Favorite& favor
 }
 #endif
 
-GSErrCode GetFavoriteRefusingAnalyticalSupports (API_Favorite& favorite)
+GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite)
 {
 #ifdef ServerMainVers_2900
     const auto source = ACAPI::Favorite::GetFavoriteManager ().GetFavoriteByName (favorite.name);
     if (source.IsOk ()) {
         const auto elemType = source.Unwrap ().GetElementType ();
-        if (elemType.IsOk () && elemType.Unwrap ().classID == API_AnalyticalSupportID) {
-            return APIERR_REFUSEDCMD;
+        if (elemType.IsOk ()) {
+            const API_Guid& classID = elemType.Unwrap ().classID;
+            if (classID == API_AnalyticalSupportID || classID == API_AnalyticalPointLoadID ||
+                classID == API_AnalyticalEdgeLoadID || classID == API_AnalyticalSurfaceLoadID) {
+                return APIERR_REFUSEDCMD;
+            }
         }
     }
 #endif
@@ -520,7 +524,7 @@ GS::ObjectState GetFavoriteDetailsCommand::Execute (const GS::ObjectState& param
         favorite.classifications.New ();
         favorite.elemCategoryValues.New ();
 
-        GSErrCode err = GetFavoriteRefusingAnalyticalSupports (favorite);
+        GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
         if (err == APIERR_REFUSEDCMD) {
             err = GetFavoriteWithoutElementSettings (favorite, err);
         }
@@ -644,7 +648,7 @@ GS::ObjectState ApplyFavoritesToElementDefaultsCommand::Execute (const GS::Objec
         for (const GS::UniString& favoriteName : favorites) {
             favorite.name = favoriteName;
 
-            GSErrCode err = GetFavoriteRefusingAnalyticalSupports (favorite);
+            GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
             bool hasElementSettings = true;
             if (err == APIERR_REFUSEDCMD) {
                 err = GetFavoriteWithoutElementSettings (favorite, err);
@@ -2082,7 +2086,7 @@ static GSErrCode GetFavoriteToApply (const GS::UniString& favoriteName, API_Favo
     favorite.elemCategoryValues.New ();
     favorite.name = favoriteName;
 
-    const GSErrCode err = GetFavoriteRefusingAnalyticalSupports (favorite);
+    const GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     if (err == NoError) {
         return NoError;
     }
@@ -3705,7 +3709,7 @@ GS::ObjectState GetFavoriteSettingsCommand::Execute (const GS::ObjectState& para
             }
         });
 
-        GSErrCode err = GetFavoriteRefusingAnalyticalSupports (favorite);
+        GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
         if (err == APIERR_REFUSEDCMD) {
             err = GetFavoriteWithoutElementSettings (favorite, err);
         }
