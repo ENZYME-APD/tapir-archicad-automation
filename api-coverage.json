@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-02 22:01 UTC",
+ "generatedAt": "2026-12-02 22:13 UTC",
  "versions": [
   25,
   26,
@@ -9346,20 +9346,11 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3291,
-     "title": "Favorites: don't end Archicad 29 on Analytical Support and Load Favorites"
-    },
-    {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
     }
    ],
-   "issues": [
-    {
-     "number": 3289,
-     "title": "GetFavoriteDetails and the other Favorite reads end Archicad 29 on Analytical Support and Load Favorites"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_Favorite_GetNum",
@@ -26672,10 +26663,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3291,
-     "title": "Favorites: don't end Archicad 29 on Analytical Support and Load Favorites"
-    },
-    {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
     }
@@ -27116,10 +27103,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3291,
-     "title": "Favorites: don't end Archicad 29 on Analytical Support and Load Favorites"
-    },
-    {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
     }
@@ -27294,10 +27277,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3291,
-     "title": "Favorites: don't end Archicad 29 on Analytical Support and Load Favorites"
-    },
     {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"

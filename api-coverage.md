@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 66 | 66 |  |  |  |  | 9 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 100 % | 1447 | 1447 |  |  |  |  | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-02 22:01 UTC.
+Archicad 25–30 DevKits; updated 2026-12-02 22:13 UTC.
 
 | | Status |
 |---|---|
@@ -1031,7 +1031,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Favorite_Create` – Creates a new Favorites entry based on the given element.
 - ✅ `ACAPI_Favorite_Delete` – Deletes a Favorites entry.
 - ✅ `ACAPI_Favorite_Export` – Exports the Favorites in the plan into a Favorites file or folder.
-- ✅ `ACAPI_Favorite_Get` – Loads the parameters of the given favorite. — [#3291](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3291 "Favorites: don't end Archicad 29 on Analytical Support and Load Favorites"), [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings"), [#3289](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3289 "GetFavoriteDetails and the other Favorite reads end Archicad 29 on Analytical Support and Load Favorites")
+- ✅ `ACAPI_Favorite_Get` – Loads the parameters of the given favorite. — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
 - ✅ `ACAPI_Favorite_GetNum` – Returns the names and indexes of the contents of the Favorites list, along with the amount of entries, for a given type and variation.
 - ✅ `ACAPI_Favorite_GetPreviewImage` – Returns the favorite preview image.
 - ✅ `ACAPI_Favorite_Import` – Imports the contents of a Favorites file or folder into the plan.
@@ -2526,7 +2526,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Favorite::Favorite::GetElemCategoryValues` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetElementDefault` <sub>AC29–30</sub> — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
 - ✅ `ACAPI::Favorite::Favorite::GetElementMarker` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::Favorite::GetElementType` <sub>AC29–30</sub> — [#3291](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3291 "Favorites: don't end Archicad 29 on Analytical Support and Load Favorites"), [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
+- ✅ `ACAPI::Favorite::Favorite::GetElementType` <sub>AC29–30</sub> — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
 - ✅ `ACAPI::Favorite::Favorite::GetMemo` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetMemoMarker` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetName` <sub>AC29–30</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
@@ -2551,7 +2551,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Favorite::FavoriteManager::ExportFavorites` <sub>AC29–30</sub> — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
 - ✅ `ACAPI::Favorite::FavoriteManager::ExportFavoritesToLegacyPRF` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteManager::GetAllFavorites` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::FavoriteManager::GetFavoriteByName` <sub>AC29–30</sub> — [#3291](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3291 "Favorites: don't end Archicad 29 on Analytical Support and Load Favorites"), [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
+- ✅ `ACAPI::Favorite::FavoriteManager::GetFavoriteByName` <sub>AC29–30</sub> — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
 - ✅ `ACAPI::Favorite::FavoriteManager::GetFavoritesByElementType` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteManager::GetRootFolder` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteManager::ImportAllFavorites` <sub>AC29–30</sub>
@@ -2561,7 +2561,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Favorite::FavoriteManager::MoveFolder` <sub>AC29–30</sub>
 - ⛔ `ACAPI::Favorite::FavoriteManager::RenameFavorite` <sub>AC29–30</sub> *(RenameFavorites stays on the C API on purpose (8dbbe7b9))*
 - ✅ `ACAPI::Favorite::FavoriteManager::RenameFolder` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::GetFavoriteManager` <sub>AC29–30</sub> — [#3291](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3291 "Favorites: don't end Archicad 29 on Analytical Support and Load Favorites"), [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
+- ✅ `ACAPI::Favorite::GetFavoriteManager` <sub>AC29–30</sub> — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
 - ✅ `ACAPI::FindViewByGuid` <sub>AC27</sub>
 - ✅ `ACAPI::GetCEIPProjectID` <sub>AC29–30</sub>
 - ➖ `ACAPI::GetModelCheckManager` <sub>AC29–30</sub> *(registering add-on model checks, not commands: an add-on registers its own check methods, which Archicad calls back while it runs a model check)*
