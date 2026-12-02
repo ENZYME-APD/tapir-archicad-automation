@@ -1210,6 +1210,7 @@ static void AddStairBaseLineSegmentsFromMemo (const API_StairPolylineData& baseL
             vertexOs.Add ("winderStepNumForward", static_cast<Int32> (vertex.winderStepNumForward));
             AddStairVertexWinderEnums (vertex, vertexOs);
             vertexOs.Add ("dividedLandingFixedNumOfSteps", static_cast<Int32> (vertex.dividedLandingFixedNumOfSteps));
+            vertexOs.Add ("symmetricalLandingOffset", vertex.symmetricalLandingOffset);
             vertices (vertexOs);
         }
     }
@@ -3879,6 +3880,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     elem.beam.coverFillTransformationType, elem.beam.coverFillTransformation));
                 AddBeamHolesFromMemo (elem.header.guid, typeSpecificDetails, "holes");
                 AddBeamSectionFromMemo (elem.header.guid, typeSpecificDetails);
+                AddBeamEndCutsFromMemo (elem.header.guid, typeSpecificDetails);
                 AddBeamSegmentSurfacesFromMemo (elem.header.guid, typeSpecificDetails);
             } break;
 
@@ -9415,6 +9417,20 @@ static GS::Optional<GS::ObjectState> GetFailedExecutionResultIfNotEditable (cons
     return GS::NoValue;
 }
 
+// Whether the element is in the floor plan database (model elements and the 2D elements drawn
+// on the floor plan). False when its database cannot be determined.
+static bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid)
+{
+    API_DatabaseInfo elemDb = {};
+    if (ACAPI_Database_GetContainingDatabase (&elemGuid, &elemDb) != NoError) {
+        return false;
+    }
+    if (ACAPI_Window_GetDatabaseInfo (&elemDb) != NoError) {
+        return false;
+    }
+    return elemDb.typeID == APIWind_FloorPlanID;
+}
+
 static GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy)
 {
     GS::Array<API_Neig> elementsToEdit = { API_Neig (elemGuid) };
@@ -9454,6 +9470,21 @@ static GS::ObjectState EditElementsOneByOne (const GS::ObjectState& parameters,
     ElementChangeReporter changeReporter;
 
     ACAPI_CallUndoableCommand (undoStepName, [&]() -> GSErrCode {
+        // ACAPI_Element_Edit reports NoError and leaves an element of the floor plan untouched
+        // while another database is current, e.g. a Text of the floor plan while an elevation
+        // window is active (#3232). So, as the creation commands do (#2956,
+        // SwitchCurrentDatabaseToFloorPlan), the CURRENT DATABASE - not the visible window - is
+        // switched to the floor plan for the edit of a floor plan element, switched back before
+        // an element of another database, and put back on every exit path. From the floor plan
+        // nothing is touched.
+        API_DatabaseInfo startingDatabase = {};
+        bool floorPlanSwitched = false;
+        const GS::OnExit restoreDatabase ([&] () {
+            if (floorPlanSwitched) {
+                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+            }
+        });
+
         for (const GS::ObjectState& item : items) {
             const GS::ObjectState* elementId = item.Get ("elementId");
             if (elementId == nullptr) {
@@ -9472,6 +9503,20 @@ static GS::ObjectState EditElementsOneByOne (const GS::ObjectState& parameters,
 
             bool copy = false;
             item.Get ("copy", copy);
+
+            if (IsElementInFloorPlanDatabase (elemGuid)) {
+                if (!floorPlanSwitched) {
+                    const GSErrCode switchErr = SwitchCurrentDatabaseToFloorPlan (startingDatabase, floorPlanSwitched);
+                    if (switchErr != NoError) {
+                        executionResults (CreateFailedExecutionResult (switchErr,
+                            GS::UniString::Printf ("The element was not %s, because the floor plan database, which contains it, could not be activated. Activate the floor plan and run the command again.", operation)));
+                        continue;
+                    }
+                }
+            } else if (floorPlanSwitched) {
+                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+                floorPlanSwitched = false;
+            }
 
             const GS::Optional<GS::ObjectState> notEditableResult = GetFailedExecutionResultIfNotEditable (elemGuid, operation);
             if (notEditableResult.HasValue ()) {
@@ -12892,12 +12937,12 @@ GS::Optional<GS::UniString> GetPolygonVertexIdsOfElementsCommand::GetRawResponse
                                                         "vertexId": {
                                                             "type": "integer",
                                                             "minimum": 0,
-                                                            "description": "The vertex ID Archicad stores for the point (API_ElementMemo vertexIDs). It is kept when vertices are inserted or deleted, so it does not follow the order of the points. Give it as the nodeId of a witness point of CreateAssociativeDimensions on this vertex (line false)."
+                                                            "description": "The vertex ID Archicad stores for the point (API_ElementMemo vertexIDs). It is kept when vertices are inserted or deleted, so it does not follow the order of the points. Give it as the nodeId of a witness point of CreateAssociativeDimensions on this vertex, or with line true on the edge from this point to the next one."
                                                         },
                                                         "edgeId": {
                                                             "type": "integer",
                                                             "minimum": 0,
-                                                            "description": "The edge ID Archicad stores for the edge from this point to the next one (API_ElementMemo edgeIDs). Like vertexId it is kept when the polygon is edited, and on an edited polygon it differs from vertexId. Give it as the nodeId of a witness point of CreateAssociativeDimensions on this edge (line true, inIndex of this point). Missing on the closing point of a contour, which starts no edge, and for elements whose memo has no edge IDs (#3034)."
+                                                            "description": "The edge ID Archicad stores for the edge from this point to the next one (API_ElementMemo edgeIDs). Like vertexId it is kept when the polygon is edited, and on an edited polygon it differs from vertexId. It is not the nodeId of a witness point of CreateAssociativeDimensions on this edge: that is the vertexId of this point, with line true and the inIndex of this point (#633). Missing on the closing point of a contour, which starts no edge, and for elements whose memo has no edge IDs (#3034)."
                                                         }
                                                     },
                                                     "additionalProperties": false,
@@ -12970,9 +13015,10 @@ GS::ObjectState GetPolygonVertexIdsOfElementsCommand::Execute (const GS::ObjectS
         // vertices (vertexIDs[0] holds the largest vertex ID), pends[k] is the index of the closing
         // point of contour k, which repeats the contour's first point. A witness point refers to a
         // vertex by its index in coords (inIndex) and by its vertex ID (node_id) together (#3004).
-        // An edge (line true) is referred to by the index of its start point and by its edge ID:
-        // edgeIDs[i] belongs to the edge from coords[i] to coords[i + 1], so the closing point of
-        // each contour carries none, as for edgeTrims and sideMaterials (#3034).
+        // An edge (line true) is referred to by the index and the vertex ID of its start point, as
+        // API_Base documents node_id as the polygon vertex id (#633). edgeIDs[i] belongs to the edge
+        // from coords[i] to coords[i + 1], so the closing point of each contour carries none, as for
+        // edgeTrims and sideMaterials (#3034).
         const Int32 nCoords = memo.coords == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.coords)) / sizeof (API_Coord)) - 1;
         const Int32 nVertexIds = memo.vertexIDs == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.vertexIDs)) / sizeof (UInt32)) - 1;
         const Int32 nEdgeIds = memo.edgeIDs == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.edgeIDs)) / sizeof (UInt32)) - 1;
@@ -14066,6 +14112,10 @@ GS::Optional<GS::UniString> DeleteElementsCommand::GetRawResponseSchema () const
             "executionResults": {
                 "$ref": "#/DeletionExecutionResults",
                 "description": "One result for each input element, in the order of the input. On a dry run an element that passes every check made before deleting (it exists, its layer is not locked, it is editable) gets wouldDelete; Archicad can still refuse an element that passes them."
+            },
+            "deletedDependentElements": {
+                "$ref": "#/Elements",
+                "description": "The elements that were not in the input but Archicad deleted together with the input elements, because they belong to one of them: the railings associated with the edge of a deleted slab, roof, wall or stair (their nodes read isStatic false in GetDetailsOfElements), the doors, windows and openings of a deleted wall or slab, and the skylights of a deleted roof. Only these element types are looked for. Given only when Archicad deleted such an element, so never on a dry run, which deletes nothing."
             }
         },
         "additionalProperties": false,
@@ -14144,6 +14194,33 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
         }
     }
 
+    // Archicad deletes some elements together with the element they belong to: the railings
+    // placed on the edge of a slab, roof, wall or stair (their nodes have isStatic false), the
+    // doors, windows and openings of a wall or slab, the skylights of a roof (#3248). The API
+    // gives no link from a host to them, so the elements of these types in each database the
+    // call deletes in are listed before the deletion, and those of them that are gone after it
+    // and were not asked for are reported as deletedDependentElements.
+    GS::HashSet<API_Guid> requestedGuids;
+    for (const API_Guid& elemGuid : elemGuids) {
+        requestedGuids.Add (elemGuid);
+    }
+    const auto listDependentCandidates = [&] () {
+        GS::Array<API_Guid> candidates;
+        for (const API_ElemTypeID typeId : { API_RailingID, API_DoorID, API_WindowID, API_SkylightID, API_OpeningID }) {
+            GS::Array<API_Guid> guidsOfType;
+            if (ACAPI_Element_GetElemList (typeId, &guidsOfType) != NoError) {
+                continue;
+            }
+            for (const API_Guid& guid : guidsOfType) {
+                if (!requestedGuids.Contains (guid)) {
+                    candidates.Push (guid);
+                }
+            }
+        }
+        return candidates;
+    };
+    GS::Array<API_Guid> deletedDependentGuids;
+
     GSErrCode deleteErr = NoError;
     if (!zoneGuids.IsEmpty () || !databaseIdsOfOtherGuids.IsEmpty ()) {
         CallUndoableCommandUnlessDryRun (dryRun, "DeleteElementsCommand", [&]() {
@@ -14154,9 +14231,16 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
             for (const API_Guid& databaseId : databaseIdsOfOtherGuids) {
                 const GS::Array<API_Guid>& otherGuids = otherGuidsByDatabaseId[databaseId];
                 changeToContainingDatabase (otherGuids.GetFirst ());
+                const GS::Array<API_Guid> candidates = listDependentCandidates ();
                 const GSErrCode otherErr = ACAPI_Element_Delete (otherGuids);
                 if (deleteErr == NoError) {
                     deleteErr = otherErr;
+                }
+                for (const API_Guid& candidate : candidates) {
+                    API_Elem_Head candidateHead = {};
+                    if (!LoadElementHeaderByGuid (candidate, candidateHead)) {
+                        deletedDependentGuids.Push (candidate);
+                    }
                 }
             }
 
@@ -14204,6 +14288,13 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
             executionResults (CreateDryRunExecutionResult ("wouldDelete"));
         } else {
             executionResults (CreateFailedExecutionResult (deleteErr != NoError ? deleteErr : APIERR_GENERAL, "Failed to delete the element."));
+        }
+    }
+
+    if (!dryRun && !deletedDependentGuids.IsEmpty ()) {
+        const auto& deletedDependentElements = response.AddList<GS::ObjectState> ("deletedDependentElements");
+        for (const API_Guid& guid : deletedDependentGuids) {
+            deletedDependentElements (CreateElementIdObjectState (guid));
         }
     }
 

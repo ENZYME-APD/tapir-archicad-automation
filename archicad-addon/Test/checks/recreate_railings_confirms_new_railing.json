@@ -1,0 +1,99 @@
+{
+  "title": "CreateRailings and RecreateRailings only answer a railing that is in the project, and RecreateRailings deletes the old one only after the new one is confirmed (#3206)",
+  "minTapir": "2.0.1",
+  "steps": [
+    {
+      "id": "two straight railings, each with an Element ID",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 620.0, "y": 640.0 }, { "x": 624.0, "y": 640.0 } ], "floorIndex": 0, "height": 1.1, "id": "CHK-3206-A" },
+          { "coordinates": [ { "x": 620.0, "y": 645.0 }, { "x": 624.0, "y": 645.0 } ], "floorIndex": 0, "height": 1.1, "id": "CHK-3206-B" }
+        ]
+      },
+      "save": { "a": "elements[0].elementId.guid", "b": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "first railing created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "second railing created" }
+      ]
+    },
+    {
+      "id": "the answered railings are in the project",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${a}" } }, { "elementId": { "guid": "${b}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].id", "eq": "CHK-3206-A", "name": "the first answered GUID is a railing in the project" },
+        { "path": "detailsOfElements[1].id", "eq": "CHK-3206-B", "name": "the second answered GUID is a railing in the project" }
+      ]
+    },
+    {
+      "id": "recreate both, the second with an elevation per node",
+      "command": "RecreateRailings",
+      "params": {
+        "railings": [
+          { "elementId": { "guid": "${a}" }, "coordinates": [ { "x": 620.0, "y": 640.0 }, { "x": 624.0, "y": 640.0 }, { "x": 624.0, "y": 643.0 } ] },
+          { "elementId": { "guid": "${b}" }, "polylineCoordinates": [ { "x": 620.0, "y": 645.0, "z": 0.0 }, { "x": 624.0, "y": 645.0, "z": 0.5 } ] }
+        ]
+      },
+      "save": { "newA": "results[0].elementId.guid", "newB": "results[1].elementId.guid" },
+      "expect": [
+        { "path": "results[0].elementId.guid", "exists": true, "name": "first railing recreated" },
+        { "path": "results[0].oldElementId.guid", "eq": "${a}", "name": "the first old railing is named" },
+        { "path": "results[1].elementId.guid", "exists": true, "name": "second railing recreated" },
+        { "path": "results[1].oldElementId.guid", "eq": "${b}", "name": "the second old railing is named" }
+      ]
+    },
+    {
+      "id": "the new railings are in the project with the old Element IDs",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${newA}" } }, { "elementId": { "guid": "${newB}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].id", "eq": "CHK-3206-A", "name": "the first new GUID is a railing in the project and keeps its Element ID" },
+        { "path": "detailsOfElements[0].details.referenceLine", "len": 3, "name": "the first new railing has three nodes" },
+        { "path": "detailsOfElements[1].id", "eq": "CHK-3206-B", "name": "the second new GUID is a railing in the project and keeps its Element ID" },
+        { "path": "detailsOfElements[1].details.referenceLine", "len": 2, "name": "the second new railing has two nodes" }
+      ]
+    },
+    {
+      "id": "the old railings are gone",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${a}" } }, { "elementId": { "guid": "${b}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].error.code", "exists": true, "name": "the first old railing was deleted" },
+        { "path": "detailsOfElements[1].error.code", "exists": true, "name": "the second old railing was deleted" }
+      ]
+    },
+    {
+      "id": "recreate the first one again, and a railing that no longer exists",
+      "command": "RecreateRailings",
+      "params": {
+        "railings": [
+          { "elementId": { "guid": "${newA}" }, "coordinates": [ { "x": 620.0, "y": 640.0 }, { "x": 626.0, "y": 640.0 } ] },
+          { "elementId": { "guid": "${a}" }, "coordinates": [ { "x": 620.0, "y": 650.0 }, { "x": 624.0, "y": 650.0 } ] }
+        ]
+      },
+      "save": { "newA2": "results[0].elementId.guid" },
+      "expect": [
+        { "path": "results[0].elementId.guid", "exists": true, "name": "recreated a second time" },
+        { "path": "results[1].error.code", "exists": true, "name": "a deleted railing answers an error, not a GUID" }
+      ]
+    },
+    {
+      "id": "the railing recreated a second time",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${newA2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].id", "eq": "CHK-3206-A", "name": "in the project, with the Element ID" },
+        { "path": "detailsOfElements[0].details.referenceLine[1].x", "approx": 626.0, "name": "on the new reference line" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${newA2}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${newB}" } } ] } }
+  ]
+}

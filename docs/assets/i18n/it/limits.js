@@ -122,12 +122,16 @@
         'Impostateli nelle View Settings della vista in Archicad. Il piano di taglio della pianta del progetto si può impostare con <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.',
     'Tell a clone folder of the View Map from a normal folder':
         'Distinguere una cartella clone della View Map da una cartella normale',
-    'Give the clone folders a name or ID of their own and find them by it in <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>.':
-        'Date alle cartelle clone un nome o un ID proprio e trovatele in base a questo in <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>.',
+    'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
+        'Leggete la View Map con <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: una cartella clone è un elemento di tipo <code>UndefinedItem</code> che ha un <code>sourceNavigatorItemId</code>, la cartella della Project Map che clona. Le cartelle normali sono <code>FolderItem</code>. Archicad non ha un indicatore per questo, quindi la regola deriva da ciò che Archicad restituisce, non dall’API.',
     'Change the settings of an existing Layout Book subset (prefix, numbering style, start at, ...)':
         'Cambiare le impostazioni di un sottoinsieme esistente del Layout Book (prefisso, stile di numerazione, inizia da, ...)',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
         'Leggete il sottoinsieme con <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create un sottoinsieme con le nuove impostazioni con <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> e spostateci i layout con <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. Il vecchio sottoinsieme, ormai vuoto, si elimina in Archicad.',
+    'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
+        'Creare una cartella nella Project Map o spostarvi una sezione, un prospetto, un foglio di lavoro o un dettaglio (Archicad 30)',
+    'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':
+        'Create le cartelle e spostate i punti di vista nel Navigatore di Archicad. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> le legge (tipo <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> le rinomina e <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> le clona nella View Map.',
 
     // Project and files
     'Project and files': 'Progetto e file',
