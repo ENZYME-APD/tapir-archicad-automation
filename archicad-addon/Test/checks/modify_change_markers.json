@@ -210,7 +210,7 @@
       ]
     },
     {
-      "id": "an unknown marker component is refused (Archicad 29 passes it to the command, which refuses it)",
+      "id": "an unknown marker component is refused",
       "command": "ModifyChangeMarkers",
       "allowEnvelopeError": true,
       "creates": false,
