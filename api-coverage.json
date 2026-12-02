@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-02 00:32 UTC",
+ "generatedAt": "2026-12-02 03:38 UTC",
  "versions": [
   25,
   26,
@@ -4799,10 +4799,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3240,
-     "title": "MoveElements (and Rotate/Mirror/Elevate): move floor plan elements while an elevation window is active"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -4898,12 +4894,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3240,
-     "title": "MoveElements (and Rotate/Mirror/Elevate): move floor plan elements while an elevation window is active"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7084,10 +7075,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3213,
-     "title": "CreateRailings: give a railing made from templateElementId the template's renovation status"
-    },
-    {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
     },
@@ -7267,12 +7254,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3240,
-     "title": "MoveElements (and Rotate/Mirror/Elevate): move floor plan elements while an elevation window is active"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -13744,12 +13726,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3257,
-     "title": "RenameNavigatorItem: rename the folders of the Project Map (Archicad 30)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -13869,12 +13846,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3258,
-     "title": "CloneProjectMapItemToViewMap, CreateViewsInViewMap: refuse the hidden root of the Project Map"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -13989,12 +13961,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3252,
-     "title": "MoveNavigatorItem: refuse to move an item from a folder onto the View Map root"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -14245,16 +14212,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3258,
-     "title": "CloneProjectMapItemToViewMap, CreateViewsInViewMap: refuse the hidden root of the Project Map"
-    },
-    {
-     "number": 3257,
-     "title": "RenameNavigatorItem: rename the folders of the Project Map (Archicad 30)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -14633,12 +14591,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3252,
-     "title": "MoveNavigatorItem: refuse to move an item from a folder onto the View Map root"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -20158,10 +20111,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3240,
-     "title": "MoveElements (and Rotate/Mirror/Elevate): move floor plan elements while an elevation window is active"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -25389,6 +25338,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3260,
+     "title": "Stairs: symmetricalLandingOffset per turn, and a clearer error for a Fixed winder count of 1 (#3152)"
+    },
     {
      "number": 3255,
      "title": "CreateSections/CreateElevations: keep the given name, ID and depth"
@@ -31061,6 +31014,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3260,
+     "title": "Stairs: symmetricalLandingOffset per turn, and a clearer error for a Fixed winder count of 1 (#3152)"
+    },
     {
      "number": 3253,
      "title": "DeleteElements names the elements deleted with their host; ModifyRailings says when a railing follows its host edge"
@@ -37529,6 +37486,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3260,
+     "title": "Stairs: symmetricalLandingOffset per turn, and a clearer error for a Fixed winder count of 1 (#3152)"
+    },
+    {
      "number": 3255,
      "title": "CreateSections/CreateElevations: keep the given name, ID and depth"
     },
@@ -37547,10 +37508,6 @@
     {
      "number": 3241,
      "title": "ModifyRoofs, ModifyShells: report a cover fill orientation Archicad did not apply"
-    },
-    {
-     "number": 3213,
-     "title": "CreateRailings: give a railing made from templateElementId the template's renovation status"
     },
     {
      "number": 3212,
@@ -44217,6 +44174,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3260,
+     "title": "Stairs: symmetricalLandingOffset per turn, and a clearer error for a Fixed winder count of 1 (#3152)"
+    },
+    {
      "number": 3253,
      "title": "DeleteElements names the elements deleted with their host; ModifyRailings says when a railing follows its host edge"
     },
@@ -47352,6 +47313,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3260,
+     "title": "Stairs: symmetricalLandingOffset per turn, and a clearer error for a Fixed winder count of 1 (#3152)"
+    },
     {
      "number": 3253,
      "title": "DeleteElements names the elements deleted with their host; ModifyRailings says when a railing follows its host edge"
