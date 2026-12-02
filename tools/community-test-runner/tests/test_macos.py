@@ -212,5 +212,17 @@ class BundleTest(unittest.TestCase):
         self.assertEqual((bundle / "Contents" / "MacOS" / "TapirAddOn_AC29_Mac").read_bytes(), b"build")
 
 
+
+class LaunchAgentTest(unittest.TestCase):
+    def test_opens_the_window_at_login(self):
+        import runner_setup
+        script = Path("/Users/t/tapir/tools/community-test-runner/tapir_test_runner.py")
+        plist = runner_setup.launch_agent_plist("/usr/local/bin/python3", script, Path("/Users/t/.local/share/TapirRunner/runner.json"))
+        self.assertEqual(plist["ProgramArguments"], ["/usr/local/bin/python3", str(script), "gui", "--config",
+                                                     "/Users/t/.local/share/TapirRunner/runner.json"])
+        self.assertTrue(plist["RunAtLoad"])
+        self.assertEqual(plist["Label"], "com.enzyme-apd.tapir-test-runner")
+        self.assertEqual(plistlib.loads(plistlib.dumps(plist)), plist)
+
 if __name__ == "__main__":
     unittest.main()

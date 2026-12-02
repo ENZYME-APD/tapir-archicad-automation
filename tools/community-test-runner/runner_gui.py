@@ -7,6 +7,7 @@ the one action that uses an open Archicad, and only when its project is empty an
 from __future__ import annotations
 
 import queue
+import shlex
 import subprocess
 import sys
 import threading
@@ -22,6 +23,11 @@ import tapir_test_runner as r
 # The Tapir icon (docs/assets/favicon.svg at 64 pixels) for the window, instead of Tk's feather (#2735).
 ICON_FILE = Path(__file__).with_name("tapir_icon.png")
 GUIDE_URL = "https://archicad-api.com/test/"
+
+
+def applescript_string(text: str) -> str:
+    """text as an AppleScript string literal."""
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def set_tapir_icon(root: tk.Misc):
@@ -464,8 +470,13 @@ class RunnerWindow:
         python = Path(sys.executable)
         if python.name.lower() == "pythonw.exe":  # pythonw has no console to answer in
             python = python.with_name("python.exe")
-        subprocess.Popen([str(python), str(Path(r.__file__).resolve()), "setup", "--config", self.cfg["_path"]],
-                         creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+        command = [str(python), str(Path(r.__file__).resolve()), "setup", "--config", self.cfg["_path"]]
+        if r.MACOS:  # a window started from Finder has no terminal: setup gets one in Terminal
+            line = " ".join(shlex.quote(part) for part in command)
+            subprocess.Popen(["osascript", "-e", 'tell application "Terminal" to activate',
+                              "-e", f'tell application "Terminal" to do script {applescript_string(line)}'])
+        else:
+            subprocess.Popen(command, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
         self.log("Settings opened in a new window. Close and reopen this window afterwards to use them.")
 
     def help(self) -> None:

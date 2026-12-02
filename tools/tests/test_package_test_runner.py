@@ -67,9 +67,19 @@ class PackageTestRunnerTest (unittest.TestCase):
     def test_the_real_runner_folder_has_what_the_guide_starts (self):
         files = package_test_runner.RunnerFiles (package_test_runner.RUNNER_DIR)
         self.assertIn ('Start Tapir Test Runner.bat', files)
+        self.assertIn ('Start Tapir Test Runner.command', files)
         self.assertIn ('tapir_test_runner.py', files)
         self.assertIn ('runner_gui.py', files)
         self.assertFalse ([f for f in files if f.startswith ('tests/')])
+
+    def test_the_macos_launcher_is_executable_in_the_zip (self):
+        with tempfile.TemporaryDirectory () as folder:
+            out = os.path.join (folder, 'runner.zip')
+            package_test_runner.WriteZip (package_test_runner.RUNNER_DIR, out)
+            with zipfile.ZipFile (out) as archive:
+                modes = {i.filename: (i.external_attr >> 16) & 0o777 for i in archive.infolist ()}
+        self.assertEqual (modes['Start Tapir Test Runner.command'], 0o755)
+        self.assertEqual (modes['tapir_test_runner.py'], 0o644)
 
 
 if __name__ == '__main__':
