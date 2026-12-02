@@ -10659,6 +10659,34 @@ GS::UniString CreateStairsCommand::GetCreateFailureContext (const API_Element& r
         context += GS::UniString (", turns [") + turns + "]";
     }
     context += ".";
+    // A Winder turn with a Fixed number of winders and only 1 winder step on a side was refused in
+    // most of the reporter's tests on Archicad 29 (#3152), while 2 or more on both sides worked. The
+    // API names no rule for it, and a U stair with Fixed 1/2 was created, so it is not refused
+    // beforehand; the error points at it.
+    GS::UniString fewWinders;
+    for (UIndex i = 0; i < baseLineVertices.GetSize (); ++i) {
+        const GS::ObjectState& vertex = baseLineVertices[i];
+        GS::UniString turnType;
+        GS::UniString numOfWindersType;
+        if (!vertex.Get ("turnType", turnType) || turnType != "Winder" || !vertex.Get ("numOfWindersType", numOfWindersType) || numOfWindersType != "Fixed") {
+            continue;
+        }
+        Int32 backward = 1;
+        Int32 forward = 1;
+        vertex.Get ("winderStepNumBackward", backward);
+        vertex.Get ("winderStepNumForward", forward);
+        if (backward < 2 || forward < 2) {
+            if (!fewWinders.IsEmpty ()) {
+                fewWinders += ", ";
+            }
+            fewWinders += GS::UniString::Printf ("baseLineVertices[%u] has %d/%d", static_cast<unsigned int> (i), static_cast<int> (backward), static_cast<int> (forward));
+        }
+    }
+    if (!fewWinders.IsEmpty ()) {
+        context += " A Winder turn with numOfWindersType Fixed often fails with fewer than 2 winder steps on a side (";
+        context += fewWinders;
+        context += " backward/forward; a count left out is 1): try winderStepNumBackward and winderStepNumForward of 2 or more, or numOfWindersType Minimum.";
+    }
     if (parameters.Contains ("walkingLineOffset") && (stair.walkingLinePosition == APILP_Left || stair.walkingLinePosition == APILP_Right)) {
         context += " A walking line close to a side of the flight can leave no room for the winders or the landing of a turn: try a walkingLineOffset nearer the middle of the flight, or leave it out.";
     }
@@ -10701,6 +10729,7 @@ struct StairVertexWinderSettings {
     API_StairInnerWidthOffsetTypeID innerWidthOffsetType = APIIWO_Min;
     API_StairDLWinderNumTypeID      dividedLandingNumOfWindersType = APIDWN_Optimal;
     Int32                           dividedLandingFixedNumOfSteps = 2;
+    bool                            symmetricalLandingOffset = false;
 };
 
 static GS::Optional<GS::UniString> GetStairVertexWinderSettings (const GS::ObjectState& vertex, StairVertexWinderSettings& settings)
@@ -10741,6 +10770,9 @@ static GS::Optional<GS::UniString> GetStairVertexWinderSettings (const GS::Objec
         else if (str == "Fixed")   { settings.dividedLandingNumOfWindersType = APIDWN_Fix; }
         else if (str == "Uniform") { settings.dividedLandingNumOfWindersType = APIDWN_Uniform; }
         else { return GS::UniString ("Invalid dividedLandingNumOfWindersType in baseLineVertices: it must be Maximum, Optimal, Fixed or Uniform."); }
+    }
+    if (vertex.Contains ("symmetricalLandingOffset") && !vertex.Get ("symmetricalLandingOffset", settings.symmetricalLandingOffset)) {
+        return GS::UniString ("Invalid symmetricalLandingOffset in baseLineVertices: it must be true or false.");
     }
     return {};
 }
@@ -10967,6 +10999,7 @@ GS::Optional<GS::ObjectState> CreateStairsCommand::SetTypeSpecificParameters (AP
             vertex.dividedLandingNumOfWindersType = winder.dividedLandingNumOfWindersType;
             vertex.dividedLandingFixedNumOfSteps = winder.dividedLandingFixedNumOfSteps;
             vertex.winderType = winder.winderType;
+            vertex.symmetricalLandingOffset = winder.symmetricalLandingOffset;
             if (i >= 1 && hasVertices) {
                 vertex.turnType = turnTypes[i - 1];
                 auto startOffset = GetOptionalDouble (baseLineVertices[i - 1], "minLandingStartEdgeOffset");
