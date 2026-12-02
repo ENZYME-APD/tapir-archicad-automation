@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-02 15:55 UTC",
+ "generatedAt": "2026-12-02 16:16 UTC",
  "versions": [
   25,
   26,
@@ -6915,12 +6915,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3268,
-     "title": "SetMarkerParametersOfElements, SetMarkerLibraryPartOfElements: refuse an element of a hotlinked module"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
     {
      "number": 3014,
@@ -7840,10 +7835,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3268,
-     "title": "SetMarkerParametersOfElements, SetMarkerLibraryPartOfElements: refuse an element of a hotlinked module"
-    },
     {
      "number": 3191,
      "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
@@ -25302,10 +25293,6 @@
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
     },
     {
-     "number": 2755,
-     "title": "Refuse unknown keys inside shared schema definitions ($ref), for every command"
-    },
-    {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
     },
@@ -30677,12 +30664,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 2755,
-     "title": "Refuse unknown keys inside shared schema definitions ($ref), for every command"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31083,12 +31065,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 2755,
-     "title": "Refuse unknown keys inside shared schema definitions ($ref), for every command"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37417,10 +37394,6 @@
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
     },
     {
-     "number": 2755,
-     "title": "Refuse unknown keys inside shared schema definitions ($ref), for every command"
-    },
-    {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
     },
@@ -38117,12 +38090,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 2755,
-     "title": "Refuse unknown keys inside shared schema definitions ($ref), for every command"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38253,12 +38221,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 2755,
-     "title": "Refuse unknown keys inside shared schema definitions ($ref), for every command"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -47450,12 +47413,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 2755,
-     "title": "Refuse unknown keys inside shared schema definitions ($ref), for every command"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
