@@ -162,6 +162,19 @@ class AddOnListTest(unittest.TestCase):
                "  TCP    127.0.0.1:19723        127.0.0.1:63357        WARTEND         45264\n")
         self.assertEqual(r.listening_ports(out, {45264}), {19723, 19725})
 
+    def test_powershell_and_netstat_open_no_window(self):
+        # Under pythonw (the runner's window) each would flash a terminal, every few seconds while Archicad starts.
+        done = unittest.mock.Mock(stdout="")
+        with unittest.mock.patch.object(r, "MACOS", False), \
+             unittest.mock.patch.object(r.subprocess, "run", return_value=done) as run, \
+             unittest.mock.patch.object(r, "archicad_pids", return_value={45264}):
+            r.processes()
+            r.ports_of("Archicad.exe")
+        self.assertEqual([c.args[0][0] for c in run.call_args_list], ["powershell", "netstat"])
+        self.assertTrue(all(c.kwargs.get("creationflags") == r.NO_WINDOW for c in run.call_args_list))
+        if os.name == "nt":
+            self.assertEqual(r.NO_WINDOW, r.subprocess.CREATE_NO_WINDOW)
+
     @unittest.skipUnless(os.name == "nt", "a Windows path")
     def test_urls_round_trip(self):
         path = Path(r"C:\Users\A B\Tapir #1\TapirAddOn_AC30_Win.apx")

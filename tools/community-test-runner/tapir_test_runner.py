@@ -48,6 +48,9 @@ import runner_windows  # noqa: E402
 
 MACOS = sys.platform == "darwin"
 host = runner_macos if MACOS else runner_windows  # this computer's side: Archicads, add-on list, token store
+# The window runs under pythonw, which has no console: without this, every console program it starts
+# (powershell, netstat) opens a terminal window of its own, every few seconds while Archicad starts.
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 RESULT_MARKER = "tapir-test:"
 DEFAULT_TIMEOUT = 60.0
@@ -439,7 +442,8 @@ def processes() -> dict[int, str]:
         return host.processes()
     out = subprocess.run(["powershell", "-NoProfile", "-Command",
                           "Get-Process -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.Id)|$($_.Path)\" }"],
-                         capture_output=True, text=True, encoding="oem", errors="replace", timeout=60).stdout
+                         capture_output=True, text=True, encoding="oem", errors="replace", timeout=60,
+                         creationflags=NO_WINDOW).stdout
     found = {}
     for line in out.splitlines():
         pid, _, path = line.strip().partition("|")
@@ -481,7 +485,7 @@ def ports_of(exe: str) -> set[int]:
     # Console programs write in the OEM code page ("netstat" localizes its column names, e.g. "État"),
     # which the default ANSI decoding fails on.
     out = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True, encoding="oem",
-                         errors="replace", timeout=60).stdout
+                         errors="replace", timeout=60, creationflags=NO_WINDOW).stdout
     return listening_ports(out, pids)
 
 
