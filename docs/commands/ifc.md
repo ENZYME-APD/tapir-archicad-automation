@@ -370,6 +370,34 @@ object
 - `name` (string, required): The name of the translator, as the IFC Translators dialog shows it.
 - `preview` (boolean, required): Whether this is the first item of Archicad's translator list, which the Archicad API documents as the preview translator (the one the IFC properties of elements are previewed with). No API identifies the preview translator otherwise, and in some projects the IFC Translators dialog shows another translator as the preview one.
 
+### IFCClassificationSource
+
+object: The classification (IfcClassification) the reference belongs to.
+- `name` (string, required): The name of the classification.
+- `source` (string): The source of the classification. Missing when it has no value.
+- `edition` (string): The edition of the classification. Missing when it has no value.
+- `editionDate` (string): The edition date of the classification. Missing when it has no value.
+- `description` (string): The description of the classification. Missing when it has no value.
+- `location` (string): The location of the classification, for example a URL. Missing when it has no value.
+
+### IFCClassificationReferenceSource
+
+string ("preview", "local"): Where the reference comes from: preview (mapped by the preview IFC export translator) or local (stored on the element). Missing in Archicad 25, 26 and 27, where the storedOnly input chooses between the stored references and all of them.
+
+### IFCClassificationSourceReference
+
+object: The classification (IfcClassification) the reference belongs to.
+- `name` (string, required): The name of the classification.
+
+### IFCClassificationSourceData
+
+object: The classification (IfcClassification) the reference belongs to.
+- `name` (string, required): The name of the classification.
+- `edition` (string): The edition of the classification. Default: empty.
+- `editionDate` (string): The edition date of the classification. Default: empty.
+- `description` (string): The description of the classification. Default: empty.
+- `location` (string): The location of the classification, for example a URL. Default: empty.
+
 ### ElementIFCProperty
 
 object: The details of an IFC property value of an element.
@@ -465,14 +493,8 @@ object: An IFC classification reference (IfcClassificationReference) of an eleme
 - `description` (string): The description of the classification reference. Given from Archicad 29.
 - `sort` (string): The sort key of the classification reference (its Sort attribute). Given from Archicad 29, missing when it has no value.
 - `relAssociatesClassificationName` (string): The name of the IfcRelAssociatesClassification relationship that links the reference to the element. Given from Archicad 28, missing when it is empty.
-- `referencedSource` (object, required): The classification (IfcClassification) the reference belongs to.
-  - `name` (string, required): The name of the classification.
-  - `source` (string): The source of the classification. Missing when it has no value.
-  - `edition` (string): The edition of the classification. Missing when it has no value.
-  - `editionDate` (string): The edition date of the classification. Missing when it has no value.
-  - `description` (string): The description of the classification. Missing when it has no value.
-  - `location` (string): The location of the classification, for example a URL. Missing when it has no value.
-- `source` (string ("preview", "local")): Where the reference comes from: preview (mapped by the preview IFC export translator) or local (stored on the element). Missing in Archicad 25, 26 and 27, where the storedOnly input chooses between the stored references and all of them.
+- `referencedSource` (IFCClassificationSource, required)
+- `source` (IFCClassificationReferenceSource)
 
 ### ElementIFCClassificationReferences
 
@@ -508,19 +530,13 @@ object
 - `identification` (string): The identification of the classification reference, for example a classification code. Default: empty.
 - `name` (string): The name of the classification reference. Default: empty.
 - `location` (string): The location of the classification reference, for example a URL. Default: empty.
-- `referencedSource` (object, required): The classification (IfcClassification) the reference belongs to.
-  - `name` (string, required): The name of the classification.
-  - `edition` (string): The edition of the classification. Default: empty.
-  - `editionDate` (string): The edition date of the classification. Default: empty.
-  - `description` (string): The description of the classification. Default: empty.
-  - `location` (string): The location of the classification, for example a URL. Default: empty.
+- `referencedSource` (IFCClassificationSourceData, required)
 
 ### ElementIFCClassificationReferenceRemoval
 
 object
 - `elementId` (ElementId, required)
-- `referencedSource` (object, required): The classification (IfcClassification) the reference belongs to.
-  - `name` (string, required): The name of the classification.
+- `referencedSource` (IFCClassificationSourceReference, required)
 - `identification` (string): The identification of the classification reference to remove. When it is not given, every stored reference of the classification is removed from the element.
 
 ### IFCSpatialStructureOfElement

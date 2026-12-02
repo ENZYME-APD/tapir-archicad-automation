@@ -5634,7 +5634,7 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetInputParametersSchema () con
                         },
                         "begCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). Only the leader line's begin moves; the label's text or symbol stays where it is."
+                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). Only the leader line's begin moves; the label's text or symbol stays where it is. A label without a leader line sits at this point, so there the whole label moves to it."
                         },
                         "midCoordinate": {
                             "$ref": "#/Coordinate2D",
@@ -5665,6 +5665,63 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetRawResponseSchema () const
         "additionalProperties": false,
         "required": ["executionResults"]
     })";
+}
+
+static void ShiftLabel (API_LabelType& label, double dx, double dy, API_Element* mask)
+{
+    label.begC.x += dx;
+    label.begC.y += dy;
+    label.midC.x += dx;
+    label.midC.y += dy;
+    label.endC.x += dx;
+    label.endC.y += dy;
+    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, begC);
+    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, midC);
+    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, endC);
+    if (label.labelClass == APILblClass_Text) {
+        label.u.text.loc.x += dx;
+        label.u.text.loc.y += dy;
+        ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.text.loc);
+    } else {
+        label.u.symbol.pos.x += dx;
+        label.u.symbol.pos.y += dy;
+        ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.pos);
+    }
+}
+
+// A label without a leader line sits at its begin point, but Archicad places it from its text or
+// symbol position and lays the hidden leader line out again from there: moving all three
+// coordinates of such a label by one offset left it off by its own end - begin vector (#3234).
+// The label is read back and, when its begin point is not the one asked for, the whole label is
+// moved by the difference, which Archicad keeps; a begin point it still does not take is an error.
+static GS::Optional<GS::UniString> PlaceLabelWithoutLeaderLineAtBegC (const API_Guid& labelGuid, const API_Coord& wantedBegC)
+{
+    const double tolerance = 1e-6;
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        API_Element placed = {};
+        placed.header.guid = labelGuid;
+        if (ACAPI_Element_Get (&placed) != NoError) {
+            return GS::UniString ("The label could not be read back after the change.");
+        }
+        if (placed.label.hasLeaderLine) {
+            return GS::NoValue;
+        }
+        const double dx = wantedBegC.x - placed.label.begC.x;
+        const double dy = wantedBegC.y - placed.label.begC.y;
+        if (std::fabs (dx) <= tolerance && std::fabs (dy) <= tolerance) {
+            return GS::NoValue;
+        }
+        if (attempt == 1) {
+            break;
+        }
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        ShiftLabel (placed.label, dx, dy, &mask);
+        if (ACAPI_Element_Change (&placed, &mask, nullptr, 0, true) != NoError) {
+            break;
+        }
+    }
+    return GS::UniString ("Archicad did not place the label (without a leader line) at the given begCoordinate.");
 }
 
 GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -5841,6 +5898,13 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
             }
             if (err == NoError) {
                 changeReporter.MarkChanged (element.header.guid);
+            }
+            if (err == NoError && begCOS != nullptr) {
+                const GS::Optional<GS::UniString> placeErr = PlaceLabelWithoutLeaderLineAtBegC (element.header.guid, Get2DCoordinateFromObjectState (*begCOS));
+                if (placeErr.HasValue ()) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *placeErr));
+                    continue;
+                }
             }
             executionResults (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, "Failed to modify the Label."));
         }
@@ -6245,6 +6309,59 @@ CreateRailingsCommand::CreateRailingsCommand () :
 // of the request. A call whose items all stay on the active story runs exactly as before.
 GS::ObjectState CreateRailingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
 {
+    const GS::ObjectState response = CreateOnTheirStories (parameters, processControl);
+
+    // No success when nothing was created (#3206): ACAPI_Element_Create answered NoError for a
+    // railing of a favorite whose posts, rails and panels were not loaded, and the project then
+    // had no such railing. So every railing the response names is read back once the undoable
+    // commands are over, and an item whose railing cannot be read answers an error instead.
+    GS::Array<GS::ObjectState> elements;
+    if (!response.Get ("elements", elements)) {
+        return response;
+    }
+    GS::ObjectState checkedResponse;
+    const auto& checkedElements = checkedResponse.AddList<GS::ObjectState> ("elements");
+    for (const GS::ObjectState& item : elements) {
+        const GS::ObjectState* elementId = item.Get ("elementId");
+        if (elementId == nullptr) {
+            checkedElements (item);
+            continue;
+        }
+        const API_Guid railingGuid = GetGuidFromObjectState (*elementId);
+        if (IsRailingInProject (railingGuid)) {
+            checkedElements (item);
+            continue;
+        }
+
+        // A railing whose header can still be read but whose element cannot is deleted, so the
+        // error never leaves an unreadable railing behind that the response does not name.
+        GS::UniString outcome = "so it was not created";
+        API_Elem_Head header = {};
+        if (LoadElementHeaderByGuid (railingGuid, header)) {
+            ACAPI_CallUndoableCommand ("Create Railing", [&] () -> GSErrCode {
+                outcome = DeleteUnfinishedElement (railingGuid);
+                return NoError;
+            });
+        }
+        checkedElements (CreateErrorResponse (APIERR_GENERAL,
+            "Archicad answered that it created the Railing, but the new Railing cannot be read back from the project, " + outcome +
+            ". A usual cause is a favorite or template whose posts, rails, handrails or panels are library parts that are not loaded in the project: load them, or use another favorite."));
+    }
+    return checkedResponse;
+}
+
+bool IsRailingInProject (const API_Guid& railingGuid)
+{
+    if (railingGuid == APINULLGuid || !DoesElementExist (railingGuid, API_RailingID)) {
+        return false;
+    }
+    API_Element element = {};
+    element.header.guid = railingGuid;
+    return ACAPI_Element_Get (&element) == NoError;
+}
+
+GS::ObjectState CreateRailingsCommand::CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
+{
     GS::Array<GS::ObjectState> railingsData;
     parameters.Get (arrayFieldName, railingsData);
 
@@ -6457,8 +6574,9 @@ static GS::Optional<GS::ObjectState> ApplyRailingTemplate (const GS::ObjectState
 
         // The new railing keeps the story link of the tool defaults (the template's would place it relative to the
         // story it was created from), and takes the template's layer, bottom offset and home story. The renovation
-        // status is in the element header, which the tool defaults do not take over, so it is copied as well; without
-        // it the new railing got the renovation status of the tool defaults (#3146).
+        // status is in the element header, which the tool defaults do not take over, so it is copied as well; but
+        // ACAPI_Element_Create still gives a railing the tool defaults' status, so AfterCreateWithReason sets the
+        // template's on the new railing (#3146).
         element.railing.linkToSettings = previousDefaults.railing.linkToSettings;
         element.railing.bottomOffset = templ.railing.bottomOffset;
         element.header.layer = templ.header.layer;
@@ -6467,6 +6585,58 @@ static GS::Optional<GS::ObjectState> ApplyRailingTemplate (const GS::ObjectState
         element.header.renovationFilterGuid = templ.header.renovationFilterGuid;
     }
     return {};
+}
+
+// ApplyRailingTemplate copies the template's renovation status into the header, but ACAPI_Element_Create
+// gives a railing the renovation status of the Railing tool defaults whatever the header says (confirmed live
+// in AC29 after #3150, while the same copy works for curtain walls). So, as RecreateRailings carries the
+// element categories over, the template's Renovation Status and Renovation Filter category values are set on
+// the new railing after it was created and read back; a value Archicad did not keep fails the item, and the
+// base class deletes the new railing again.
+GSErrCode CreateRailingsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    const GS::ObjectState* templateId = parameters.Get ("templateElementId");
+    if (templateId == nullptr) {
+        return NoError;
+    }
+    const API_Guid templateGuid = GetGuidFromObjectState (*templateId);
+
+    GS::Array<API_ElemCategory> categories;
+    GSErrCode err = TAPIR_GetElementCategories (categories);
+    if (err != NoError) {
+        failureReason = "the element categories could not be read, so the renovation status of templateElementId could not be taken over";
+        return err;
+    }
+    for (const API_ElemCategory& category : categories) {
+        if (category.categoryID != API_ElemCategory_RenovationStatus && category.categoryID != API_ElemCategory_RenovationFilter) {
+            continue;
+        }
+        const char* categoryName = category.categoryID == API_ElemCategory_RenovationStatus ? "renovation status" : "renovation filter";
+
+        // A category the template has no value in is left as the tool defaults gave it.
+        API_ElemCategoryValue templateValue = {};
+        if (TAPIR_Element_GetCategoryValue (templateGuid, category, templateValue) != NoError || templateValue.guid == APINULLGuid) {
+            continue;
+        }
+        API_ElemCategoryValue newValue = {};
+        if (TAPIR_Element_GetCategoryValue (newElementGuid, category, newValue) == NoError && newValue.guid == templateValue.guid) {
+            continue;
+        }
+
+        templateValue.category = category;
+        err = TAPIR_Element_SetCategoryValue (newElementGuid, templateValue);
+        if (err != NoError) {
+            failureReason = "the " + GS::UniString (categoryName) + " of templateElementId could not be set on the new railing";
+            return err;
+        }
+        newValue = {};
+        err = TAPIR_Element_GetCategoryValue (newElementGuid, category, newValue);
+        if (err != NoError || newValue.guid != templateValue.guid) {
+            failureReason = "Archicad did not keep the " + GS::UniString (categoryName) + " of templateElementId on the new railing";
+            return err != NoError ? err : APIERR_GENERAL;
+        }
+    }
+    return NoError;
 }
 
 GS::Optional<GS::ObjectState> CreateRailingsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const
@@ -6747,15 +6917,19 @@ GS::Optional<GS::UniString> CreateCurtainWallsCommand::GetInputParametersSchema 
 }
 
 template <typename T>
-static void ReplaceCWPatternArray (T*& array, const GS::Array<T>& values)
+static bool ReplaceCWPatternArray (T*& array, const GS::Array<T>& values)
 {
     if (array != nullptr) {
         BMpKill (reinterpret_cast<GSPtr*> (&array));
     }
     array = reinterpret_cast<T*> (BMpAllClear (values.GetSize () * sizeof (T)));
+    if (array == nullptr) {
+        return false;
+    }
     for (UIndex i = 0; i < values.GetSize (); ++i) {
         array[i] = values[i];
     }
+    return true;
 }
 
 // Rewrites the column (primary) or row (secondary) pattern of the segment from the "sizes",
@@ -6829,10 +7003,16 @@ GS::Optional<GS::UniString> ApplyCurtainWallPattern (const GS::ObjectState& patt
         }
     }
 
-    ReplaceCWPatternArray (pattern.pattern, sizes);
+    if (!ReplaceCWPatternArray (pattern.pattern, sizes)) {
+        pattern.nPattern = 0;
+        return GS::UniString (fieldName) + ": failed to allocate the pattern.";
+    }
     pattern.nPattern = nPattern;
     pattern.endWithID = nPattern - 1;
-    ReplaceCWPatternArray (pattern.flexibleIDs, flexibleIDs);
+    if (!ReplaceCWPatternArray (pattern.flexibleIDs, flexibleIDs)) {
+        pattern.nFlexibleIDs = 0;
+        return GS::UniString (fieldName) + ": failed to allocate the pattern.";
+    }
     pattern.nFlexibleIDs = flexibleIDs.GetSize ();
     pattern.nDivisions = 1;
 
@@ -6879,6 +7059,9 @@ GS::Optional<GS::UniString> ApplyCurtainWallPatternCells (const GS::Array<GS::Ob
     }
 
     auto newCells = reinterpret_cast<API_CWSegmentPatternCellData*> (BMpAllClear (nCells * sizeof (API_CWSegmentPatternCellData)));
+    if (newCells == nullptr) {
+        return GS::UniString ("Failed to allocate the pattern cells.");
+    }
     for (UInt32 i = 0; i < nCells; ++i) {
         newCells[i] = (nDefaultCells == nCells) ? memo.cWSegPatternCells[i] : templateCell;
     }
@@ -7171,6 +7354,9 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
         BMKillHandle (reinterpret_cast<GSHandle*> (&memo.parcs));
     }
     memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+    if (memo.coords == nullptr) {
+        return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the reference line of the curtain wall.");
+    }
     for (UIndex i = 0; i < nCoords; ++i) {
         const API_Coord c = Get2DCoordinateFromObjectState (coordinates[i]);
         (*memo.coords)[i + 1] = slanted ? API_Coord { (c.x - begC.x) * dirX + (c.y - begC.y) * dirY, 0.0 } : c;
@@ -7326,6 +7512,9 @@ static GSErrCode SetParagraph (API_ParagraphType** paragraph, UInt32 parNum, Int
 		(*paragraph)[parNum].eolPos = reinterpret_cast<Int32*> (BMpAllClear (numOfeolPos * sizeof (Int32)));
 	}
 
+	if ((*paragraph)[parNum].tab == nullptr || (*paragraph)[parNum].run == nullptr || (numOfeolPos > 0 && (*paragraph)[parNum].eolPos == nullptr))
+		return APIERR_MEMFULL;
+
 	return NoError;
 }
 
@@ -7412,6 +7601,9 @@ static void BuildTextParagraphs (API_ElementMemo& memo, API_TextType& textData, 
     const UInt32 numOfParagraphs = paragraphRanges.GetSize ();
     textData.nLine = static_cast<Int32> (numOfParagraphs);
     memo.paragraphs = reinterpret_cast<API_ParagraphType**> (BMhAllClear (numOfParagraphs * sizeof (API_ParagraphType)));
+    if (memo.paragraphs == nullptr) {
+        return;
+    }
 
     for (UInt32 p = 0; p < numOfParagraphs; ++p) {
         const Int32 paragraphFrom = paragraphRanges[p].from;
@@ -7443,7 +7635,9 @@ static void BuildTextParagraphs (API_ElementMemo& memo, API_TextType& textData, 
             continue;
         }
 
-        SetParagraph (memo.paragraphs, p, paragraphFrom, paragraphRanges[p].range, 1, static_cast<Int32> (parts.GetSize ()), 1);
+        if (SetParagraph (memo.paragraphs, p, paragraphFrom, paragraphRanges[p].range, 1, static_cast<Int32> (parts.GetSize ()), 1) != NoError) {
+            continue;
+        }
         API_ParagraphType& paragraph = (*memo.paragraphs)[p];
         paragraph.just = textData.just;
         paragraph.firstIndent = 0.0;
@@ -8005,24 +8199,22 @@ static GS::UniString GetTextContentFromMemo (const API_ElementMemo& memo)
 // The content read with the autotext flag off, in which an autotext reads as its "<KEY>" instead
 // of its value (the flag CreateElementsCommandBase also turns off, so a key given in the content
 // of CreateTexts/CreateLabels is placed as an autotext). The flag is restored right after the
-// read. Nothing is returned when the flag cannot be read or switched.
-static GS::Optional<GS::UniString> GetRawTextContent (const API_Guid& elemGuid)
+// read. Nothing is returned when the flag cannot be read or switched. contentAsRead is the content
+// the caller read with the current flag: when the flag is already off, that is the raw content.
+static GS::Optional<GS::UniString> GetRawTextContent (const API_Guid& elemGuid, const GS::UniString& contentAsRead)
 {
     bool savedAutoTextFlag = false;
     if (ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag) != NoError) {
         return {};
     }
-    if (savedAutoTextFlag) {
-        bool keysAutoTextFlag = false;
-        if (ACAPI_AutoText_ChangeAutoTextFlag (&keysAutoTextFlag) != NoError) {
-            return {};
-        }
+    if (!savedAutoTextFlag) {
+        return contentAsRead;
     }
-    const GS::OnExit flagGuard ([&savedAutoTextFlag] () {
-        if (savedAutoTextFlag) {
-            ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag);
-        }
-    });
+    bool keysAutoTextFlag = false;
+    if (ACAPI_AutoText_ChangeAutoTextFlag (&keysAutoTextFlag) != NoError) {
+        return {};
+    }
+    const GS::OnExit flagGuard ([&savedAutoTextFlag] () { ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag); });
 
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
@@ -8076,15 +8268,11 @@ static void AddTextLines (GS::ObjectState& os, const API_ElementMemo& memo, cons
     for (UIndex i = 0; i < starts.GetSize (); ++i) {
         UIndex start = starts[i];
         UIndex end = (i + 1 < starts.GetSize ()) ? starts[i + 1] : contentLength;
-        if (i > 0) {
-            if (start < end && content[start] == '\r') {
-                ++start;
-            }
-            if (start < end && content[start] == '\n') {
-                ++start;
-            }
+        // content comes from GetTextContentFromMemo, which has turned every '\r' into '\n'.
+        if (i > 0 && start < end && content[start] == '\n') {
+            ++start;
         }
-        while (end > start && (content[end - 1] == '\n' || content[end - 1] == '\r')) {
+        while (end > start && content[end - 1] == '\n') {
             --end;
         }
         startList (static_cast<Int32> (start));
@@ -8103,7 +8291,7 @@ GSErrCode AddTextContent (GS::ObjectState& os, const API_Guid& elemGuid)
 
     const GS::UniString content = GetTextContentFromMemo (memo);
     os.Add ("text", content);
-    const GS::Optional<GS::UniString> rawContent = GetRawTextContent (elemGuid);
+    const GS::Optional<GS::UniString> rawContent = GetRawTextContent (elemGuid, content);
     if (rawContent.HasValue ()) {
         os.Add ("rawText", *rawContent);
     }
@@ -10545,9 +10733,12 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
             }
 
             executionResults (CreateSuccessfulExecutionResult ());
+            changeReporter.MarkChanged (element.header.guid);
         }
         return NoError;
     });
+
+    changeReporter.Report ();
 
     return response;
 }

@@ -102,24 +102,7 @@
    "outputSchema": {
     "oneOf": [
      {
-      "type": "object",
-      "properties": {
-       "success": {
-        "type": "boolean",
-        "enum": [
-         true
-        ]
-       },
-       "uiId": {
-        "type": "integer",
-        "description": "The window the page is shown in (1 to 8). Pass it to GetScriptUIResult, or to a later ShowScriptUI to replace the page."
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "success",
-       "uiId"
-      ]
+      "$ref": "#/ScriptUIShown"
      },
      {
       "$ref": "#/FailedExecutionResult"
@@ -244,14 +227,8 @@
     "type": "object",
     "properties": {
      "elementType": {
-      "type": "string",
-      "enum": [
-       "Object",
-       "Lamp",
-       "Window",
-       "Door"
-      ],
-      "description": "Whose settings dialog to open: the Object, Lamp, Window or Door tool's. Without a subtypeUnID the dialog lists the library parts of that tool. Object by default."
+      "$ref": "#/LibraryPartPickerElementType",
+      "description": "Without a subtypeUnID the dialog lists the library parts of that tool. Object by default."
      },
      "subtypeUnID": {
       "type": "string",
@@ -440,13 +417,8 @@
       "description": "The location (library folder and file name) the dialog starts from. Default: <libraryPartType>.gsm in the embedded library of the project."
      },
      "libraryPartType": {
-      "type": "string",
-      "enum": [
-       "Object",
-       "Door",
-       "Window"
-      ],
-      "description": "Which Save Library Part dialog to open. Default: Object."
+      "$ref": "#/LibraryPartSaveLocationType",
+      "description": "Default: Object."
      },
      "browseForFolder": {
       "type": "boolean",
@@ -594,17 +566,8 @@
     "type": "object",
     "properties": {
      "attributeType": {
-      "type": "string",
-      "description": "The type of the attribute to pick. Fill and Line need Archicad 27 or newer. Composite lists the composites only.",
-      "enum": [
-       "Layer",
-       "BuildingMaterial",
-       "Composite",
-       "Profile",
-       "Surface",
-       "Fill",
-       "Line"
-      ]
+      "$ref": "#/PickableAttributeType",
+      "description": "The type of the attribute to pick. Fill and Line need Archicad 27 or newer. Composite lists the composites only."
      },
      "attributeId": {
       "$ref": "#/AttributeId",
@@ -661,17 +624,7 @@
     "type": "object",
     "properties": {
      "attributeType": {
-      "type": "string",
-      "description": "The type of the attributes whose folders the picker lists. Fill and Line need Archicad 27 or newer.",
-      "enum": [
-       "Layer",
-       "BuildingMaterial",
-       "Composite",
-       "Profile",
-       "Surface",
-       "Fill",
-       "Line"
-      ]
+      "$ref": "#/PickableAttributeType"
      },
      "title": {
       "type": "string",
@@ -752,6 +705,19 @@
     "path"
    ]
   },
+  "PickableAttributeType": {
+   "type": "string",
+   "description": "The type of the attributes whose folders the picker lists. Fill and Line need Archicad 27 or newer.",
+   "enum": [
+    "Layer",
+    "BuildingMaterial",
+    "Composite",
+    "Profile",
+    "Surface",
+    "Fill",
+    "Line"
+   ]
+  },
   "AttributeId": {
    "type": "object",
    "description": "The identifier of an attribute.",
@@ -763,6 +729,26 @@
    "additionalProperties": false,
    "required": [
     "guid"
+   ]
+  },
+  "ScriptUIShown": {
+   "type": "object",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    },
+    "uiId": {
+     "type": "integer",
+     "description": "The window the page is shown in (1 to 8). Pass it to GetScriptUIResult, or to a later ShowScriptUI to replace the page."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "uiId"
    ]
   },
   "Guid": {
@@ -1001,6 +987,25 @@
    "required": [
     "guid"
    ]
+  },
+  "LibraryPartPickerElementType": {
+   "type": "string",
+   "enum": [
+    "Object",
+    "Lamp",
+    "Window",
+    "Door"
+   ],
+   "description": "Whose settings dialog to open: the Object, Lamp, Window or Door tool's."
+  },
+  "LibraryPartSaveLocationType": {
+   "type": "string",
+   "enum": [
+    "Object",
+    "Door",
+    "Window"
+   ],
+   "description": "Which Save Library Part dialog to open."
   }
  }
 }

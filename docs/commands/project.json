@@ -237,22 +237,7 @@
       "type": "array",
       "description": "The fields of the Project Info groups to rename, each with its new name. Fixed (built-in) fields cannot be renamed.",
       "items": {
-       "type": "object",
-       "properties": {
-        "projectInfoFieldId": {
-         "$ref": "#/ProjectInfoFieldId"
-        },
-        "name": {
-         "type": "string",
-         "description": "The new name of the field. It must not be used by another field.",
-         "minLength": 1
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "projectInfoFieldId",
-        "name"
-       ]
+       "$ref": "#/ProjectInfoFieldRename"
       },
       "minItems": 1
      }
@@ -297,25 +282,7 @@
       "type": "array",
       "description": "The fields of the Project Info groups to move, in the order the moves are made. A subfield of a calculated field cannot be moved on its own, it moves with its parent field.",
       "items": {
-       "type": "object",
-       "properties": {
-        "projectInfoFieldId": {
-         "$ref": "#/ProjectInfoFieldId"
-        },
-        "projectInfoGroupId": {
-         "$ref": "#/ProjectInfoGroupId",
-         "description": "The group to move the field to. To reorder a field within its group, give its current group."
-        },
-        "beforeProjectInfoFieldId": {
-         "$ref": "#/ProjectInfoFieldId",
-         "description": "The field of the target group to move the field before. When omitted, the field is moved to the end of the group."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "projectInfoFieldId",
-        "projectInfoGroupId"
-       ]
+       "$ref": "#/ProjectInfoFieldMove"
       },
       "minItems": 1
      }
@@ -713,12 +680,7 @@
       "description": "The index of an existing story (see GetStories) next to which the new story is inserted."
      },
      "position": {
-      "type": "string",
-      "description": "Whether the new story is inserted directly above or directly below the story of storyIndex.",
-      "enum": [
-       "Above",
-       "Below"
-      ]
+      "$ref": "#/StoryInsertionPosition"
      },
      "name": {
       "type": "string",
@@ -727,7 +689,8 @@
      "height": {
       "type": "number",
       "description": "The height of the new story, greater than zero. Default is the height of the story of storyIndex.",
-      "exclusiveMinimum": 0
+      "minimum": 0,
+      "exclusiveMinimum": true
      },
      "dispOnSections": {
       "type": "boolean",
@@ -849,7 +812,8 @@
      "height": {
       "type": "number",
       "description": "The new height of the story, greater than zero. As in Archicad's Story Settings dialog, every story above moves up or down with the top of this story and keeps its height.",
-      "exclusiveMinimum": 0
+      "minimum": 0,
+      "exclusiveMinimum": true
      },
      "dispOnSections": {
       "type": "boolean",
@@ -1418,16 +1382,7 @@
       "type": "array",
       "description": "The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does.",
       "items": {
-       "type": "object",
-       "properties": {
-        "hotlinkNodeId": {
-         "$ref": "#/HotlinkNodeId"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "hotlinkNodeId"
-       ]
+       "$ref": "#/HotlinkNodeReference"
       }
      }
     },
@@ -1471,21 +1426,7 @@
       "type": "array",
       "description": "The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks on the same nodes to re-read the content from the new file.",
       "items": {
-       "type": "object",
-       "properties": {
-        "hotlinkNodeId": {
-         "$ref": "#/HotlinkNodeId"
-        },
-        "sourceLocation": {
-         "type": "string",
-         "description": "Absolute path of the new module source file (.mod or .pln)."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "hotlinkNodeId",
-        "sourceLocation"
-       ]
+       "$ref": "#/HotlinkNodeChange"
       }
      }
     },
@@ -1529,16 +1470,7 @@
       "type": "array",
       "description": "The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
       "items": {
-       "type": "object",
-       "properties": {
-        "hotlinkNodeId": {
-         "$ref": "#/HotlinkNodeId"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "hotlinkNodeId"
-       ]
+       "$ref": "#/HotlinkNodeReference"
       }
      }
     },
@@ -1582,16 +1514,7 @@
       "type": "array",
       "description": "The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node is removed together with its placed instances and their elements, as the Hotlink Manager's Delete does; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
       "items": {
-       "type": "object",
-       "properties": {
-        "hotlinkNodeId": {
-         "$ref": "#/HotlinkNodeId"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "hotlinkNodeId"
-       ]
+       "$ref": "#/HotlinkNodeReference"
       }
      }
     },
@@ -2404,341 +2327,7 @@
      "dimensionStandards": {
       "type": "array",
       "items": {
-       "type": "object",
-       "description": "A dimension standard of the project, as listed in Options > Project Preferences > Dimensions.",
-       "properties": {
-        "index": {
-         "type": "integer",
-         "description": "The 1-based index of the dimension standard."
-        },
-        "name": {
-         "type": "string",
-         "description": "The name of the dimension standard, as the dimensionStyle of GetViewSettings and SetViewSettings."
-        },
-        "settings": {
-         "type": "object",
-         "properties": {
-          "linear": {
-           "type": "object",
-           "properties": {
-            "unit": {
-             "$ref": "#/LengthType"
-            },
-            "decimals": {
-             "type": "integer",
-             "description": "Number of decimals displayed."
-            },
-            "showSmall5": {
-             "type": "integer",
-             "description": "The extra accuracy (small 5) setting of the displayed values, 0 when off, as Archicad stores it."
-            },
-            "roundInch": {
-             "type": "integer",
-             "description": "Rounding of fractional inches."
-            },
-            "showZeroWhole": {
-             "type": "boolean",
-             "description": "Whether a zero whole part is displayed."
-            },
-            "showZeroInch": {
-             "type": "integer",
-             "description": "Whether zero inches are displayed, as Archicad stores it."
-            },
-            "hideZeroDecimals": {
-             "type": "boolean",
-             "description": "Whether trailing zero decimals are hidden."
-            }
-           },
-           "additionalProperties": false,
-           "required": [
-            "unit",
-            "decimals",
-            "showSmall5",
-            "roundInch",
-            "showZeroWhole",
-            "showZeroInch",
-            "hideZeroDecimals"
-           ]
-          },
-          "angle": {
-           "type": "object",
-           "properties": {
-            "unit": {
-             "$ref": "#/AngleType"
-            },
-            "decimals": {
-             "type": "integer",
-             "description": "Number of decimals displayed."
-            },
-            "accuracy": {
-             "type": "integer",
-             "description": "Accuracy of the angle values."
-            },
-            "hideZeroDecimals": {
-             "type": "boolean",
-             "description": "Whether trailing zero decimals are hidden."
-            }
-           },
-           "additionalProperties": false,
-           "required": [
-            "unit",
-            "decimals",
-            "accuracy",
-            "hideZeroDecimals"
-           ]
-          },
-          "radial": {
-           "type": "object",
-           "properties": {
-            "unit": {
-             "$ref": "#/LengthType"
-            },
-            "decimals": {
-             "type": "integer",
-             "description": "Number of decimals displayed."
-            },
-            "showSmall5": {
-             "type": "integer",
-             "description": "The extra accuracy (small 5) setting of the displayed values, 0 when off, as Archicad stores it."
-            },
-            "roundInch": {
-             "type": "integer",
-             "description": "Rounding of fractional inches."
-            },
-            "showZeroWhole": {
-             "type": "boolean",
-             "description": "Whether a zero whole part is displayed."
-            },
-            "showZeroInch": {
-             "type": "integer",
-             "description": "Whether zero inches are displayed, as Archicad stores it."
-            },
-            "hideZeroDecimals": {
-             "type": "boolean",
-             "description": "Whether trailing zero decimals are hidden."
-            }
-           },
-           "additionalProperties": false,
-           "required": [
-            "unit",
-            "decimals",
-            "showSmall5",
-            "roundInch",
-            "showZeroWhole",
-            "showZeroInch",
-            "hideZeroDecimals"
-           ]
-          },
-          "level": {
-           "type": "object",
-           "properties": {
-            "unit": {
-             "$ref": "#/LengthType"
-            },
-            "decimals": {
-             "type": "integer",
-             "description": "Number of decimals displayed."
-            },
-            "showSmall5": {
-             "type": "integer",
-             "description": "The extra accuracy (small 5) setting of the displayed values, 0 when off, as Archicad stores it."
-            },
-            "roundInch": {
-             "type": "integer",
-             "description": "Rounding of fractional inches."
-            },
-            "showZeroWhole": {
-             "type": "boolean",
-             "description": "Whether a zero whole part is displayed."
-            },
-            "showZeroInch": {
-             "type": "integer",
-             "description": "Whether zero inches are displayed, as Archicad stores it."
-            },
-            "hideZeroDecimals": {
-             "type": "boolean",
-             "description": "Whether trailing zero decimals are hidden."
-            }
-           },
-           "additionalProperties": false,
-           "required": [
-            "unit",
-            "decimals",
-            "showSmall5",
-            "roundInch",
-            "showZeroWhole",
-            "showZeroInch",
-            "hideZeroDecimals"
-           ]
-          },
-          "elevation": {
-           "type": "object",
-           "properties": {
-            "unit": {
-             "$ref": "#/LengthType"
-            },
-            "decimals": {
-             "type": "integer",
-             "description": "Number of decimals displayed."
-            },
-            "showSmall5": {
-             "type": "integer",
-             "description": "The extra accuracy (small 5) setting of the displayed values, 0 when off, as Archicad stores it."
-            },
-            "roundInch": {
-             "type": "integer",
-             "description": "Rounding of fractional inches."
-            },
-            "showZeroWhole": {
-             "type": "boolean",
-             "description": "Whether a zero whole part is displayed."
-            },
-            "showZeroInch": {
-             "type": "integer",
-             "description": "Whether zero inches are displayed, as Archicad stores it."
-            },
-            "hideZeroDecimals": {
-             "type": "boolean",
-             "description": "Whether trailing zero decimals are hidden."
-            }
-           },
-           "additionalProperties": false,
-           "required": [
-            "unit",
-            "decimals",
-            "showSmall5",
-            "roundInch",
-            "showZeroWhole",
-            "showZeroInch",
-            "hideZeroDecimals"
-           ]
-          },
-          "doorWindow": {
-           "type": "object",
-           "properties": {
-            "unit": {
-             "$ref": "#/LengthType"
-            },
-            "decimals": {
-             "type": "integer",
-             "description": "Number of decimals displayed."
-            },
-            "showSmall5": {
-             "type": "integer",
-             "description": "The extra accuracy (small 5) setting of the displayed values, 0 when off, as Archicad stores it."
-            },
-            "roundInch": {
-             "type": "integer",
-             "description": "Rounding of fractional inches."
-            },
-            "showZeroWhole": {
-             "type": "boolean",
-             "description": "Whether a zero whole part is displayed."
-            },
-            "showZeroInch": {
-             "type": "integer",
-             "description": "Whether zero inches are displayed, as Archicad stores it."
-            },
-            "hideZeroDecimals": {
-             "type": "boolean",
-             "description": "Whether trailing zero decimals are hidden."
-            }
-           },
-           "additionalProperties": false,
-           "required": [
-            "unit",
-            "decimals",
-            "showSmall5",
-            "roundInch",
-            "showZeroWhole",
-            "showZeroInch",
-            "hideZeroDecimals"
-           ]
-          },
-          "parapet": {
-           "type": "object",
-           "properties": {
-            "unit": {
-             "$ref": "#/LengthType"
-            },
-            "decimals": {
-             "type": "integer",
-             "description": "Number of decimals displayed."
-            },
-            "showSmall5": {
-             "type": "integer",
-             "description": "The extra accuracy (small 5) setting of the displayed values, 0 when off, as Archicad stores it."
-            },
-            "roundInch": {
-             "type": "integer",
-             "description": "Rounding of fractional inches."
-            },
-            "showZeroWhole": {
-             "type": "boolean",
-             "description": "Whether a zero whole part is displayed."
-            },
-            "showZeroInch": {
-             "type": "integer",
-             "description": "Whether zero inches are displayed, as Archicad stores it."
-            },
-            "hideZeroDecimals": {
-             "type": "boolean",
-             "description": "Whether trailing zero decimals are hidden."
-            }
-           },
-           "additionalProperties": false,
-           "required": [
-            "unit",
-            "decimals",
-            "showSmall5",
-            "roundInch",
-            "showZeroWhole",
-            "showZeroInch",
-            "hideZeroDecimals"
-           ]
-          },
-          "area": {
-           "type": "object",
-           "properties": {
-            "unit": {
-             "$ref": "#/AreaType"
-            },
-            "decimals": {
-             "type": "integer",
-             "description": "Number of decimals displayed."
-            },
-            "hideZeroDecimals": {
-             "type": "boolean",
-             "description": "Whether trailing zero decimals are hidden."
-            }
-           },
-           "additionalProperties": false,
-           "required": [
-            "unit",
-            "decimals",
-            "hideZeroDecimals"
-           ]
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "linear",
-          "angle",
-          "radial",
-          "level",
-          "elevation",
-          "doorWindow",
-          "parapet",
-          "area"
-         ]
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "index",
-        "name",
-        "settings"
-       ]
+       "$ref": "#/DimensionStandard"
       }
      }
     },
@@ -2886,7 +2475,7 @@
    "name": "GetProjectPreferences",
    "group": "Project Commands",
    "version": "1.7.3",
-   "description": "Gets pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the calculation units, the zones and the reference levels, and the Floor Plan Cut Plane Settings. Further pages may follow.",
+   "description": "Gets pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the calculation units, the calculation rules (conditional element rules and insulation and air fills), the zones, the reference levels, the legacy settings, the layouts settings and the data safety settings (the temporary folder), the Floor Plan Cut Plane Settings, and the Imaging and Calculation page of the Work Environment.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2894,15 +2483,7 @@
       "type": "array",
       "description": "The preference pages to get. Every page when missing.",
       "items": {
-       "type": "string",
-       "enum": [
-        "WorkingUnits",
-        "Dimensions",
-        "CalculationUnits",
-        "Zones",
-        "ReferenceLevels",
-        "FloorPlanCutPlane"
-       ]
+       "$ref": "#/ProjectPreferenceType"
       },
       "minItems": 1
      }
@@ -2915,674 +2496,242 @@
     "description": "The pages asked for, by name.",
     "properties": {
      "workingUnits": {
-      "type": "object",
-      "description": "The Working Units page: the units and the number of decimals the model's lengths, areas, volumes and angles are shown with.",
-      "properties": {
-       "length": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for length values."
-         },
-         "roundInch": {
-          "type": "integer",
-          "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "decimals",
-         "roundInch"
-        ]
-       },
-       "area": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/AreaType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for area values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "decimals"
-        ]
-       },
-       "volume": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/VolumeType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for volume values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "decimals"
-        ]
-       },
-       "angle": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/AngleType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for angle values."
-         },
-         "accuracy": {
-          "type": "integer",
-          "description": "Accuracy for angle values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "decimals",
-         "accuracy"
-        ]
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "length",
-       "area",
-       "volume",
-       "angle"
-      ]
+      "$ref": "#/WorkingUnitPreferences"
      },
      "dimensions": {
-      "type": "object",
-      "description": "The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.",
-      "properties": {
-       "dimensionStandardIndex": {
-        "type": "integer",
-        "description": "The index of the dimension standard the page follows."
-       },
-       "linear": {
-        "type": "object",
-        "description": "The format of the linear dimensions.",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "roundInch": {
-          "type": "integer",
-          "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "showZeroWhole": {
-          "type": "boolean",
-          "description": "Show the zero before the decimal point of values below one."
-         },
-         "showZeroInch": {
-          "type": "boolean",
-          "description": "Show zero inches in feet and inches values."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "decimals",
-         "roundInch",
-         "accuracy",
-         "showZeroWhole",
-         "showZeroInch",
-         "hideZeroDecimals"
-        ]
-       },
-       "angle": {
-        "type": "object",
-        "description": "The format of the angle dimensions.",
-        "properties": {
-         "unit": {
-          "$ref": "#/AngleType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "decimals",
-         "hideZeroDecimals"
-        ]
-       },
-       "radial": {
-        "type": "object",
-        "description": "The format of the radial dimensions.",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "roundInch": {
-          "type": "integer",
-          "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "showZeroWhole": {
-          "type": "boolean",
-          "description": "Show the zero before the decimal point of values below one."
-         },
-         "showZeroInch": {
-          "type": "boolean",
-          "description": "Show zero inches in feet and inches values."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "decimals",
-         "roundInch",
-         "accuracy",
-         "showZeroWhole",
-         "showZeroInch",
-         "hideZeroDecimals"
-        ]
-       },
-       "level": {
-        "type": "object",
-        "description": "The format of the level dimensions.",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "roundInch": {
-          "type": "integer",
-          "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "showZeroWhole": {
-          "type": "boolean",
-          "description": "Show the zero before the decimal point of values below one."
-         },
-         "showZeroInch": {
-          "type": "boolean",
-          "description": "Show zero inches in feet and inches values."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "decimals",
-         "roundInch",
-         "accuracy",
-         "showZeroWhole",
-         "showZeroInch",
-         "hideZeroDecimals"
-        ]
-       },
-       "elevation": {
-        "type": "object",
-        "description": "The format of the elevation dimensions.",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "roundInch": {
-          "type": "integer",
-          "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "showZeroWhole": {
-          "type": "boolean",
-          "description": "Show the zero before the decimal point of values below one."
-         },
-         "showZeroInch": {
-          "type": "boolean",
-          "description": "Show zero inches in feet and inches values."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "decimals",
-         "roundInch",
-         "accuracy",
-         "showZeroWhole",
-         "showZeroInch",
-         "hideZeroDecimals"
-        ]
-       },
-       "doorWindow": {
-        "type": "object",
-        "description": "The format of the door, window and skylight dimensions.",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "roundInch": {
-          "type": "integer",
-          "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "showZeroWhole": {
-          "type": "boolean",
-          "description": "Show the zero before the decimal point of values below one."
-         },
-         "showZeroInch": {
-          "type": "boolean",
-          "description": "Show zero inches in feet and inches values."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "decimals",
-         "roundInch",
-         "accuracy",
-         "showZeroWhole",
-         "showZeroInch",
-         "hideZeroDecimals"
-        ]
-       },
-       "parapet": {
-        "type": "object",
-        "description": "The format of the sill height (parapet) dimensions.",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "roundInch": {
-          "type": "integer",
-          "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "showZeroWhole": {
-          "type": "boolean",
-          "description": "Show the zero before the decimal point of values below one."
-         },
-         "showZeroInch": {
-          "type": "boolean",
-          "description": "Show zero inches in feet and inches values."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "decimals",
-         "roundInch",
-         "accuracy",
-         "showZeroWhole",
-         "showZeroInch",
-         "hideZeroDecimals"
-        ]
-       },
-       "area": {
-        "type": "object",
-        "description": "The format of the area values the dimensions show (area calculations).",
-        "properties": {
-         "unit": {
-          "$ref": "#/AreaType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "decimals",
-         "hideZeroDecimals"
-        ]
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "dimensionStandardIndex",
-       "linear",
-       "angle",
-       "radial",
-       "level",
-       "elevation",
-       "doorWindow",
-       "parapet",
-       "area"
-      ]
+      "$ref": "#/DimensionPreferences"
      },
      "calculationUnits": {
-      "type": "object",
-      "description": "The Calculation Units page: the units, the number of decimals and the extra accuracy of the values in element lists and schedules. GetCalculationUnits answers the same page.",
-      "properties": {
-       "length": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for length values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "accuracy",
-         "decimals"
-        ]
-       },
-       "area": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/AreaType"
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for area values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "accuracy",
-         "decimals"
-        ]
-       },
-       "volume": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/VolumeType"
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for volume values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "accuracy",
-         "decimals"
-        ]
-       },
-       "angle": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/AngleType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for angle values."
-         },
-         "accuracy": {
-          "type": "integer",
-          "description": "Accuracy for angle values."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "unit",
-         "decimals",
-         "accuracy"
-        ]
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "length",
-       "area",
-       "volume",
-       "angle"
-      ]
+      "$ref": "#/CalculationUnitPreferences"
      },
      "zones": {
-      "type": "object",
-      "description": "The Zones page: the reduction of the calculated zone area under a low ceiling. The wall inset (niche) sizes of the page are not available through the API.",
-      "properties": {
-       "lowCeilingAreaReduction": {
-        "type": "object",
-        "description": "Up to three ceiling height limits split a zone into height ranges; the area of each range is reduced by its own percent in the calculated area of the zone.",
-        "properties": {
-         "activeHeightLimits": {
-          "type": "integer",
-          "description": "How many of the three height limits are in use: 0 (no reduction) to 3."
-         },
-         "heightLimits": {
-          "type": "array",
-          "description": "The three height limits, each with the reduction of the area under it (and above the previous limit); the first activeHeightLimits of them are in use. In SetProjectPreferences the given items change the limits of the same index.",
-          "items": {
-           "type": "object",
-           "properties": {
-            "height": {
-             "type": "number",
-             "description": "The ceiling height limit in meters."
-            },
-            "reductionPercent": {
-             "type": "number",
-             "description": "The reduction of the area under this limit, in percent."
-            }
-           },
-           "additionalProperties": false,
-           "required": [
-            "height",
-            "reductionPercent"
-           ]
-          },
-          "minItems": 3,
-          "maxItems": 3
-         },
-         "reductionPercentAboveHeightLimits": {
-          "type": "number",
-          "description": "The reduction of the area above the highest height limit, in percent."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "activeHeightLimits",
-         "heightLimits",
-         "reductionPercentAboveHeightLimits"
-        ]
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "lowCeilingAreaReduction"
-      ]
+      "$ref": "#/ZonePreferences"
      },
      "referenceLevels": {
-      "type": "object",
-      "description": "The Reference Levels page: two named levels that elevations can be measured from, besides Project Zero and the stories.",
-      "properties": {
-       "level1": {
-        "type": "object",
-        "description": "The first reference level.",
-        "properties": {
-         "name": {
-          "type": "string",
-          "description": "The name of the reference level, e.g. Sea Level."
-         },
-         "elevation": {
-          "type": "number",
-          "description": "The elevation of the reference level from Project Zero in meters."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "name",
-         "elevation"
-        ]
-       },
-       "level2": {
-        "type": "object",
-        "description": "The second reference level.",
-        "properties": {
-         "name": {
-          "type": "string",
-          "description": "The name of the reference level, e.g. Sea Level."
-         },
-         "elevation": {
-          "type": "number",
-          "description": "The elevation of the reference level from Project Zero in meters."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "name",
-         "elevation"
-        ]
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "level1",
-       "level2"
-      ]
+      "$ref": "#/ProjectReferenceLevels"
      },
      "floorPlanCutPlane": {
+      "$ref": "#/FloorPlanCutPlanePreferences"
+     },
+     "legacy": {
       "type": "object",
-      "description": "The Floor Plan Cut Plane Settings (Document > Floor Plan Cut Plane): where the floor plan cuts the model and which range of it the floor plan shows.",
+      "description": "The Legacy page: settings kept for compatibility with projects made in earlier Archicad versions.",
       "properties": {
-       "cutPlaneHeight": {
-        "type": "number",
-        "description": "The height of the cut plane from the current story in meters."
+       "columnIntersectionPriority": {
+        "type": "integer",
+        "description": "The priority of columns when they intersect other elements, as set on the page."
        },
-       "topLevel": {
-        "type": "object",
-        "description": "The top of the floor plan range: elements are shown up to this level.",
-        "properties": {
-         "relativeStory": {
-          "type": "integer",
-          "description": "The story the level is measured from, relative to the current story: 0 is the current story, 1 the story above it, -1 the story below it."
-         },
-         "offset": {
-          "type": "number",
-          "description": "The offset of the level from that story in meters."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "relativeStory",
-         "offset"
+       "aboveHomeStoryLineTypeId": {
+        "$ref": "#/AttributeId",
+        "description": "The line type of construction elements shown above their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
+       },
+       "belowHomeStoryLineTypeId": {
+        "$ref": "#/AttributeId",
+        "description": "The line type of construction elements shown below their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
+       },
+       "roofContourDisplay": {
+        "type": "string",
+        "description": "How roofs are shown: with all their visible contours, or only with their top surface (the earlier way).",
+        "enum": [
+         "AllVisibleContours",
+         "OnlyTheTopSurface"
         ]
        },
-       "bottomLevel": {
-        "type": "object",
-        "description": "The bottom of the floor plan range: elements are shown down to this level.",
-        "properties": {
-         "relativeStory": {
-          "type": "integer",
-          "description": "The story the level is measured from, relative to the current story: 0 is the current story, 1 the story above it, -1 the story below it."
-         },
-         "offset": {
-          "type": "number",
-          "description": "The offset of the level from that story in meters."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "relativeStory",
-         "offset"
-        ]
+       "useLegacyIntersections": {
+        "type": "boolean",
+        "description": "Use the legacy intersection and surface methods for model elements."
        },
-       "absoluteDisplayLimit": {
-        "type": "number",
-        "description": "The absolute display limit from Project Zero in meters: elements set to show on the floor plan down to the absolute display limit are shown down to this level."
+       "hideZonesOnSections": {
+        "type": "boolean",
+        "description": "Hide zones on sections."
        }
       },
       "additionalProperties": false,
       "required": [
-       "cutPlaneHeight",
-       "topLevel",
-       "bottomLevel",
-       "absoluteDisplayLimit"
+       "columnIntersectionPriority",
+       "aboveHomeStoryLineTypeId",
+       "belowHomeStoryLineTypeId",
+       "roofContourDisplay",
+       "useLegacyIntersections",
+       "hideZonesOnSections"
+      ]
+     },
+     "imagingAndCalculation": {
+      "type": "object",
+      "description": "The Imaging and Calculation page of the Work Environment (Options > Work Environment), not of the Project Preferences: these settings belong to the user's Archicad, not to the project.",
+      "properties": {
+       "autoRebuild3D": {
+        "type": "boolean",
+        "description": "Rebuild the 3D window whenever it is brought to the front."
+       },
+       "activate3DOnChange": {
+        "type": "boolean",
+        "description": "Bring the 3D window to the front whenever the 3D projection settings or the rendering mode change."
+       },
+       "keepZoomedSection": {
+        "type": "boolean",
+        "description": "Keep the magnified detail of a section window when it is rebuilt."
+       },
+       "showProgressWindow": {
+        "type": "boolean",
+        "description": "Show the 3D progress window."
+       },
+       "interruptOnError": {
+        "type": "boolean",
+        "description": "Interrupt imaging processes with error messages."
+       },
+       "progressSounds": {
+        "type": "boolean",
+        "description": "Play sounds for 3D processes."
+       },
+       "generate3DReport": {
+        "type": "boolean",
+        "description": "Write the 3D report."
+       },
+       "reportLevel": {
+        "type": "string",
+        "description": "The level of detail of the 3D report.",
+        "enum": [
+         "No",
+         "Brief",
+         "Short",
+         "Detailed",
+         "Full"
+        ]
+       },
+       "selectedElementsListing": {
+        "type": "string",
+        "description": "How selected elements are listed: ShowAlert asks each time, ListAll lists every selected element, UseFilters applies the filters set for the listing.",
+        "enum": [
+         "ShowAlert",
+         "ListAll",
+         "UseFilters"
+        ]
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "autoRebuild3D",
+       "activate3DOnChange",
+       "keepZoomedSection",
+       "showProgressWindow",
+       "interruptOnError",
+       "progressSounds",
+       "generate3DReport",
+       "reportLevel",
+       "selectedElementsListing"
+      ]
+     },
+     "layouts": {
+      "type": "object",
+      "description": "The Layouts page.",
+      "properties": {
+       "masterItemsColor": {
+        "$ref": "#/ColorRGB",
+        "description": "The color master items are shown in on layouts, when useOwnMasterItemsColor is false."
+       },
+       "useOwnMasterItemsColor": {
+        "type": "boolean",
+        "description": "Show the master items in their own colors instead of masterItemsColor."
+       },
+       "adjustDrawingFrameToViewZoom": {
+        "type": "boolean",
+        "description": "When a model view is placed onto a layout, fit its drawing frame to the zoomed area of the view."
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "masterItemsColor",
+       "useOwnMasterItemsColor",
+       "adjustDrawingFrameToViewZoom"
+      ]
+     },
+     "dataSafety": {
+      "type": "object",
+      "description": "The Data Safety page. Read only: Archicad does not let add-ons change it, so SetProjectPreferences has no dataSafety page.",
+      "properties": {
+       "temporaryFolder": {
+        "type": "string",
+        "description": "The path of the folder Archicad keeps its temporary files in; empty when Archicad gives none."
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "temporaryFolder"
+      ]
+     },
+     "calculationRules": {
+      "type": "object",
+      "description": "The Calculation Rules page: the conditional rules that leave small holes out of element quantities, and the fills counted as insulation and air in walls, roofs and shells. A list given to SetProjectPreferences replaces the whole list on the page.",
+      "properties": {
+       "elementRules": {
+        "type": "array",
+        "description": "The conditional element rules. Each rule ignores the holes smaller than its holeLimit in a quantity (propertyType) of the given element types.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "propertyType": {
+           "type": "string",
+           "description": "The quantity the rule applies to. Volume rules can apply to walls, slabs, roofs, shells and beams, Surface rules to walls, slabs, roofs and shells, Length rules to walls only.",
+           "enum": [
+            "Volume",
+            "Surface",
+            "Length"
+           ]
+          },
+          "holeLimit": {
+           "type": "number",
+           "description": "The hole size limit: holes smaller than this are ignored in the quantity. In SI units, as Archicad stores it.",
+           "minimum": 0
+          },
+          "elementTypes": {
+           "type": "array",
+           "description": "The element types the rule applies to.",
+           "items": {
+            "type": "string",
+            "enum": [
+             "Wall",
+             "Slab",
+             "Roof",
+             "Shell",
+             "Beam"
+            ]
+           },
+           "minItems": 1
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "propertyType",
+          "holeLimit",
+          "elementTypes"
+         ]
+        }
+       },
+       "wallInsulationFills": {
+        "$ref": "#/AttributeIds",
+        "description": "The fills counted as insulation in walls."
+       },
+       "wallAirFills": {
+        "$ref": "#/AttributeIds",
+        "description": "The fills counted as air in walls."
+       },
+       "roofInsulationFills": {
+        "$ref": "#/AttributeIds",
+        "description": "The fills counted as insulation in roofs."
+       },
+       "shellInsulationFills": {
+        "$ref": "#/AttributeIds",
+        "description": "The fills counted as insulation in shells."
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "elementRules",
+       "wallInsulationFills",
+       "wallAirFills",
+       "roofInsulationFills",
+       "shellInsulationFills"
       ]
      }
     },
@@ -3604,542 +2753,204 @@
    "name": "SetProjectPreferences",
    "group": "Project Commands",
    "version": "1.7.3",
-   "description": "Changes pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the calculation units, the zones and the reference levels, and the Floor Plan Cut Plane Settings. Only the given fields change, the rest of each page keeps its value. In Teamwork the PreferencesDialog lockable object set has to be reserved first (ReserveLockableObjectSet). Available from Archicad 27.",
+   "description": "Changes pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the calculation units, the calculation rules, the zones, the reference levels, the legacy settings and the layouts settings, the Floor Plan Cut Plane Settings, and the Imaging and Calculation page of the Work Environment. The data safety page is read only. Only the given fields change, the rest of each page keeps its value. In Teamwork the PreferencesDialog lockable object set has to be reserved first (ReserveLockableObjectSet). Available from Archicad 27.",
    "inputSchema": {
     "type": "object",
     "description": "The pages to change, by name. Only the given fields of a page change, the rest keeps its value. In Teamwork the PreferencesDialog lockable object set has to be reserved first (ReserveLockableObjectSet).",
     "properties": {
      "workingUnits": {
-      "type": "object",
-      "description": "The Working Units page: the units and the number of decimals the model's lengths, areas, volumes and angles are shown with.",
-      "properties": {
-       "length": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for length values."
-         },
-         "roundInch": {
-          "type": "integer",
-          "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       },
-       "area": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/AreaType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for area values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       },
-       "volume": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/VolumeType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for volume values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       },
-       "angle": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/AngleType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for angle values."
-         },
-         "accuracy": {
-          "type": "integer",
-          "description": "Accuracy for angle values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       }
-      },
-      "additionalProperties": false,
-      "required": []
+      "$ref": "#/WorkingUnitPreferencesUpdate"
      },
      "dimensions": {
-      "type": "object",
-      "description": "The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.",
-      "properties": {
-       "dimensionStandardIndex": {
-        "type": "integer",
-        "description": "The index of the dimension standard the page follows."
-       },
-       "linear": {
-        "type": "object",
-        "description": "The format of the linear dimensions.",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "roundInch": {
-          "type": "integer",
-          "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "showZeroWhole": {
-          "type": "boolean",
-          "description": "Show the zero before the decimal point of values below one."
-         },
-         "showZeroInch": {
-          "type": "boolean",
-          "description": "Show zero inches in feet and inches values."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       },
-       "angle": {
-        "type": "object",
-        "description": "The format of the angle dimensions.",
-        "properties": {
-         "unit": {
-          "$ref": "#/AngleType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       },
-       "radial": {
-        "type": "object",
-        "description": "The format of the radial dimensions.",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "roundInch": {
-          "type": "integer",
-          "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "showZeroWhole": {
-          "type": "boolean",
-          "description": "Show the zero before the decimal point of values below one."
-         },
-         "showZeroInch": {
-          "type": "boolean",
-          "description": "Show zero inches in feet and inches values."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       },
-       "level": {
-        "type": "object",
-        "description": "The format of the level dimensions.",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "roundInch": {
-          "type": "integer",
-          "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "showZeroWhole": {
-          "type": "boolean",
-          "description": "Show the zero before the decimal point of values below one."
-         },
-         "showZeroInch": {
-          "type": "boolean",
-          "description": "Show zero inches in feet and inches values."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       },
-       "elevation": {
-        "type": "object",
-        "description": "The format of the elevation dimensions.",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "roundInch": {
-          "type": "integer",
-          "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "showZeroWhole": {
-          "type": "boolean",
-          "description": "Show the zero before the decimal point of values below one."
-         },
-         "showZeroInch": {
-          "type": "boolean",
-          "description": "Show zero inches in feet and inches values."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       },
-       "doorWindow": {
-        "type": "object",
-        "description": "The format of the door, window and skylight dimensions.",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "roundInch": {
-          "type": "integer",
-          "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "showZeroWhole": {
-          "type": "boolean",
-          "description": "Show the zero before the decimal point of values below one."
-         },
-         "showZeroInch": {
-          "type": "boolean",
-          "description": "Show zero inches in feet and inches values."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       },
-       "parapet": {
-        "type": "object",
-        "description": "The format of the sill height (parapet) dimensions.",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "roundInch": {
-          "type": "integer",
-          "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "showZeroWhole": {
-          "type": "boolean",
-          "description": "Show the zero before the decimal point of values below one."
-         },
-         "showZeroInch": {
-          "type": "boolean",
-          "description": "Show zero inches in feet and inches values."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       },
-       "area": {
-        "type": "object",
-        "description": "The format of the area values the dimensions show (area calculations).",
-        "properties": {
-         "unit": {
-          "$ref": "#/AreaType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display."
-         },
-         "hideZeroDecimals": {
-          "type": "boolean",
-          "description": "Hide the zero decimals at the end of the values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       }
-      },
-      "additionalProperties": false,
-      "required": []
+      "$ref": "#/DimensionPreferencesUpdate"
      },
      "calculationUnits": {
-      "type": "object",
-      "description": "The Calculation Units page: the units, the number of decimals and the extra accuracy of the values in element lists and schedules. GetCalculationUnits answers the same page.",
-      "properties": {
-       "length": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/LengthType"
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for length values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       },
-       "area": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/AreaType"
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for area values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       },
-       "volume": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/VolumeType"
-         },
-         "accuracy": {
-          "$ref": "#/AccuracyType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for volume values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       },
-       "angle": {
-        "type": "object",
-        "properties": {
-         "unit": {
-          "$ref": "#/AngleType"
-         },
-         "decimals": {
-          "type": "integer",
-          "description": "Number of decimals to display for angle values."
-         },
-         "accuracy": {
-          "type": "integer",
-          "description": "Accuracy for angle values."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       }
-      },
-      "additionalProperties": false,
-      "required": []
+      "$ref": "#/CalculationUnitPreferencesUpdate"
      },
      "zones": {
-      "type": "object",
-      "description": "The Zones page: the reduction of the calculated zone area under a low ceiling. The wall inset (niche) sizes of the page are not available through the API.",
-      "properties": {
-       "lowCeilingAreaReduction": {
-        "type": "object",
-        "description": "Up to three ceiling height limits split a zone into height ranges; the area of each range is reduced by its own percent in the calculated area of the zone.",
-        "properties": {
-         "activeHeightLimits": {
-          "type": "integer",
-          "description": "How many of the three height limits are in use: 0 (no reduction) to 3."
-         },
-         "heightLimits": {
-          "type": "array",
-          "description": "The three height limits, each with the reduction of the area under it (and above the previous limit); the first activeHeightLimits of them are in use. In SetProjectPreferences the given items change the limits of the same index.",
-          "items": {
-           "type": "object",
-           "properties": {
-            "height": {
-             "type": "number",
-             "description": "The ceiling height limit in meters."
-            },
-            "reductionPercent": {
-             "type": "number",
-             "description": "The reduction of the area under this limit, in percent."
-            }
-           },
-           "additionalProperties": false,
-           "required": []
-          },
-          "minItems": 1,
-          "maxItems": 3
-         },
-         "reductionPercentAboveHeightLimits": {
-          "type": "number",
-          "description": "The reduction of the area above the highest height limit, in percent."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
-       }
-      },
-      "additionalProperties": false,
-      "required": []
+      "$ref": "#/ZonePreferencesUpdate"
      },
      "referenceLevels": {
+      "$ref": "#/ProjectReferenceLevelsUpdate"
+     },
+     "floorPlanCutPlane": {
+      "$ref": "#/FloorPlanCutPlanePreferencesUpdate"
+     },
+     "legacy": {
       "type": "object",
-      "description": "The Reference Levels page: two named levels that elevations can be measured from, besides Project Zero and the stories.",
+      "description": "The Legacy page: settings kept for compatibility with projects made in earlier Archicad versions.",
       "properties": {
-       "level1": {
-        "type": "object",
-        "description": "The first reference level.",
-        "properties": {
-         "name": {
-          "type": "string",
-          "description": "The name of the reference level, e.g. Sea Level."
-         },
-         "elevation": {
-          "type": "number",
-          "description": "The elevation of the reference level from Project Zero in meters."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
+       "columnIntersectionPriority": {
+        "type": "integer",
+        "description": "The priority of columns when they intersect other elements, as set on the page."
        },
-       "level2": {
-        "type": "object",
-        "description": "The second reference level.",
-        "properties": {
-         "name": {
-          "type": "string",
-          "description": "The name of the reference level, e.g. Sea Level."
-         },
-         "elevation": {
-          "type": "number",
-          "description": "The elevation of the reference level from Project Zero in meters."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
+       "aboveHomeStoryLineTypeId": {
+        "$ref": "#/AttributeId",
+        "description": "The line type of construction elements shown above their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
+       },
+       "belowHomeStoryLineTypeId": {
+        "$ref": "#/AttributeId",
+        "description": "The line type of construction elements shown below their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
+       },
+       "roofContourDisplay": {
+        "type": "string",
+        "description": "How roofs are shown: with all their visible contours, or only with their top surface (the earlier way).",
+        "enum": [
+         "AllVisibleContours",
+         "OnlyTheTopSurface"
+        ]
+       },
+       "useLegacyIntersections": {
+        "type": "boolean",
+        "description": "Use the legacy intersection and surface methods for model elements."
+       },
+       "hideZonesOnSections": {
+        "type": "boolean",
+        "description": "Hide zones on sections."
        }
       },
       "additionalProperties": false,
       "required": []
      },
-     "floorPlanCutPlane": {
+     "imagingAndCalculation": {
       "type": "object",
-      "description": "The Floor Plan Cut Plane Settings (Document > Floor Plan Cut Plane): where the floor plan cuts the model and which range of it the floor plan shows.",
+      "description": "The Imaging and Calculation page of the Work Environment (Options > Work Environment), not of the Project Preferences: these settings belong to the user's Archicad, not to the project.",
       "properties": {
-       "cutPlaneHeight": {
-        "type": "number",
-        "description": "The height of the cut plane from the current story in meters."
+       "autoRebuild3D": {
+        "type": "boolean",
+        "description": "Rebuild the 3D window whenever it is brought to the front."
        },
-       "topLevel": {
-        "type": "object",
-        "description": "The top of the floor plan range: elements are shown up to this level.",
-        "properties": {
-         "relativeStory": {
-          "type": "integer",
-          "description": "The story the level is measured from, relative to the current story: 0 is the current story, 1 the story above it, -1 the story below it."
+       "activate3DOnChange": {
+        "type": "boolean",
+        "description": "Bring the 3D window to the front whenever the 3D projection settings or the rendering mode change."
+       },
+       "keepZoomedSection": {
+        "type": "boolean",
+        "description": "Keep the magnified detail of a section window when it is rebuilt."
+       },
+       "showProgressWindow": {
+        "type": "boolean",
+        "description": "Show the 3D progress window."
+       },
+       "interruptOnError": {
+        "type": "boolean",
+        "description": "Interrupt imaging processes with error messages."
+       },
+       "progressSounds": {
+        "type": "boolean",
+        "description": "Play sounds for 3D processes."
+       },
+       "generate3DReport": {
+        "type": "boolean",
+        "description": "Write the 3D report."
+       },
+       "reportLevel": {
+        "type": "string",
+        "description": "The level of detail of the 3D report.",
+        "enum": [
+         "No",
+         "Brief",
+         "Short",
+         "Detailed",
+         "Full"
+        ]
+       },
+       "selectedElementsListing": {
+        "type": "string",
+        "description": "How selected elements are listed: ShowAlert asks each time, ListAll lists every selected element, UseFilters applies the filters set for the listing.",
+        "enum": [
+         "ShowAlert",
+         "ListAll",
+         "UseFilters"
+        ]
+       }
+      },
+      "additionalProperties": false,
+      "required": []
+     },
+     "layouts": {
+      "type": "object",
+      "description": "The Layouts page.",
+      "properties": {
+       "masterItemsColor": {
+        "$ref": "#/ColorRGB",
+        "description": "The color master items are shown in on layouts, when useOwnMasterItemsColor is false."
+       },
+       "useOwnMasterItemsColor": {
+        "type": "boolean",
+        "description": "Show the master items in their own colors instead of masterItemsColor."
+       },
+       "adjustDrawingFrameToViewZoom": {
+        "type": "boolean",
+        "description": "When a model view is placed onto a layout, fit its drawing frame to the zoomed area of the view."
+       }
+      },
+      "additionalProperties": false,
+      "required": []
+     },
+     "calculationRules": {
+      "type": "object",
+      "description": "The Calculation Rules page: the conditional rules that leave small holes out of element quantities, and the fills counted as insulation and air in walls, roofs and shells. A list given to SetProjectPreferences replaces the whole list on the page.",
+      "properties": {
+       "elementRules": {
+        "type": "array",
+        "description": "The conditional element rules. Each rule ignores the holes smaller than its holeLimit in a quantity (propertyType) of the given element types.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "propertyType": {
+           "type": "string",
+           "description": "The quantity the rule applies to. Volume rules can apply to walls, slabs, roofs, shells and beams, Surface rules to walls, slabs, roofs and shells, Length rules to walls only.",
+           "enum": [
+            "Volume",
+            "Surface",
+            "Length"
+           ]
+          },
+          "holeLimit": {
+           "type": "number",
+           "description": "The hole size limit: holes smaller than this are ignored in the quantity. In SI units, as Archicad stores it.",
+           "minimum": 0
+          },
+          "elementTypes": {
+           "type": "array",
+           "description": "The element types the rule applies to.",
+           "items": {
+            "type": "string",
+            "enum": [
+             "Wall",
+             "Slab",
+             "Roof",
+             "Shell",
+             "Beam"
+            ]
+           },
+           "minItems": 1
+          }
          },
-         "offset": {
-          "type": "number",
-          "description": "The offset of the level from that story in meters."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
+         "additionalProperties": false,
+         "required": [
+          "propertyType",
+          "holeLimit",
+          "elementTypes"
+         ]
+        }
        },
-       "bottomLevel": {
-        "type": "object",
-        "description": "The bottom of the floor plan range: elements are shown down to this level.",
-        "properties": {
-         "relativeStory": {
-          "type": "integer",
-          "description": "The story the level is measured from, relative to the current story: 0 is the current story, 1 the story above it, -1 the story below it."
-         },
-         "offset": {
-          "type": "number",
-          "description": "The offset of the level from that story in meters."
-         }
-        },
-        "additionalProperties": false,
-        "required": []
+       "wallInsulationFills": {
+        "$ref": "#/AttributeIds",
+        "description": "The fills counted as insulation in walls."
        },
-       "absoluteDisplayLimit": {
-        "type": "number",
-        "description": "The absolute display limit from Project Zero in meters: elements set to show on the floor plan down to the absolute display limit are shown down to this level."
+       "wallAirFills": {
+        "$ref": "#/AttributeIds",
+        "description": "The fills counted as air in walls."
+       },
+       "roofInsulationFills": {
+        "$ref": "#/AttributeIds",
+        "description": "The fills counted as insulation in roofs."
+       },
+       "shellInsulationFills": {
+        "$ref": "#/AttributeIds",
+        "description": "The fills counted as insulation in shells."
        }
       },
       "additionalProperties": false,
@@ -4169,6 +2980,18 @@
       "$ref": "#/ExecutionResult"
      },
      "floorPlanCutPlane": {
+      "$ref": "#/ExecutionResult"
+     },
+     "legacy": {
+      "$ref": "#/ExecutionResult"
+     },
+     "imagingAndCalculation": {
+      "$ref": "#/ExecutionResult"
+     },
+     "layouts": {
+      "$ref": "#/ExecutionResult"
+     },
+     "calculationRules": {
       "$ref": "#/ExecutionResult"
      }
     },
@@ -5007,22 +3830,7 @@
       "type": "array",
       "description": "The words or phrases to look up in the open project, for example taken from a user's question.",
       "items": {
-       "type": "object",
-       "properties": {
-        "name": {
-         "type": "string",
-         "description": "The word or phrase.",
-         "minLength": 1
-        },
-        "kind": {
-         "$ref": "#/NameKind",
-         "description": "The kind of item the word names. When it is left out, every kind is searched."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "name"
-       ]
+       "$ref": "#/NameToResolve"
       },
       "minItems": 1
      },
@@ -5045,43 +3853,7 @@
       "type": "array",
       "description": "One result for each of the given names, in the same order.",
       "items": {
-       "type": "object",
-       "properties": {
-        "name": {
-         "type": "string",
-         "description": "The given word or phrase."
-        },
-        "status": {
-         "type": "string",
-         "description": "found: an item of the project has exactly this name (see found). closeMatches: no item has exactly this name, but some are close (see closeMatches). notFound: nothing in the project is close to it; the project has no such item, so it must not be guessed.",
-         "enum": [
-          "found",
-          "closeMatches",
-          "notFound"
-         ]
-        },
-        "found": {
-         "type": "array",
-         "description": "The items named exactly so (the same characters), with match 'exact'. More than one when items of different kinds, or several stories, have the name.",
-         "items": {
-          "$ref": "#/NameMatch"
-         }
-        },
-        "closeMatches": {
-         "type": "array",
-         "description": "When nothing is named exactly so: the nearest items, best first. Empty when the status is found or notFound.",
-         "items": {
-          "$ref": "#/NameMatch"
-         }
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "name",
-        "status",
-        "found",
-        "closeMatches"
-       ]
+       "$ref": "#/ResolvedName"
       }
      }
     },
@@ -5152,6 +3924,25 @@
    "additionalProperties": false,
    "required": [
     "guid"
+   ]
+  },
+  "AttributeIds": {
+   "type": "array",
+   "description": "A list of attributes.",
+   "items": {
+    "$ref": "#/AttributeIdArrayItem"
+   }
+  },
+  "AttributeIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId"
    ]
   },
   "AttributeId": {
@@ -5345,6 +4136,158 @@
     "projectInfoGroupId"
    ]
   },
+  "HotlinkNodeChange": {
+   "type": "object",
+   "properties": {
+    "hotlinkNodeId": {
+     "$ref": "#/HotlinkNodeId"
+    },
+    "sourceLocation": {
+     "type": "string",
+     "description": "Absolute path of the new module source file (.mod or .pln)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "hotlinkNodeId",
+    "sourceLocation"
+   ],
+   "description": "Changes to one hotlink node."
+  },
+  "HotlinkNodeReference": {
+   "type": "object",
+   "properties": {
+    "hotlinkNodeId": {
+     "$ref": "#/HotlinkNodeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "hotlinkNodeId"
+   ],
+   "description": "A reference to one hotlink node."
+  },
+  "HotlinkSourceStatus": {
+   "type": "string",
+   "enum": [
+    "AuthCanceld",
+    "SourceMissing",
+    "SourceAvailable",
+    "SourceNotAccessible",
+    "SourceIncompatible",
+    "SourceOffline"
+   ],
+   "description": "The API_HotlinkSourceStatus value without its prefix (AuthCanceld is spelled as in the API)."
+  },
+  "ProjectInfoFieldMove": {
+   "type": "object",
+   "properties": {
+    "projectInfoFieldId": {
+     "$ref": "#/ProjectInfoFieldId"
+    },
+    "projectInfoGroupId": {
+     "$ref": "#/ProjectInfoGroupId",
+     "description": "The group to move the field to. To reorder a field within its group, give its current group."
+    },
+    "beforeProjectInfoFieldId": {
+     "$ref": "#/ProjectInfoFieldId",
+     "description": "The field of the target group to move the field before. When omitted, the field is moved to the end of the group."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectInfoFieldId",
+    "projectInfoGroupId"
+   ]
+  },
+  "ProjectInfoFieldRename": {
+   "type": "object",
+   "properties": {
+    "projectInfoFieldId": {
+     "$ref": "#/ProjectInfoFieldId"
+    },
+    "name": {
+     "type": "string",
+     "description": "The new name of the field. It must not be used by another field.",
+     "minLength": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectInfoFieldId",
+    "name"
+   ]
+  },
+  "ResolvedName": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The given word or phrase."
+    },
+    "status": {
+     "$ref": "#/NameResolutionStatus"
+    },
+    "found": {
+     "type": "array",
+     "description": "The items named exactly so (the same characters), with match 'exact'. More than one when items of different kinds, or several stories, have the name.",
+     "items": {
+      "$ref": "#/NameMatch"
+     }
+    },
+    "closeMatches": {
+     "type": "array",
+     "description": "When nothing is named exactly so: the nearest items, best first. Empty when the status is found or notFound.",
+     "items": {
+      "$ref": "#/NameMatch"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "status",
+    "found",
+    "closeMatches"
+   ],
+   "description": "The lookup result for one requested name."
+  },
+  "NameResolutionStatus": {
+   "type": "string",
+   "description": "found: an item of the project has exactly this name (see found). closeMatches: no item has exactly this name, but some are close (see closeMatches). notFound: nothing in the project is close to it; the project has no such item, so it must not be guessed.",
+   "enum": [
+    "found",
+    "closeMatches",
+    "notFound"
+   ]
+  },
+  "NameToResolve": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The word or phrase.",
+     "minLength": 1
+    },
+    "kind": {
+     "$ref": "#/NameKind",
+     "description": "The kind of item the word names. When it is left out, every kind is searched."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "description": "A name and the kind of project item to look it up among."
+  },
+  "StoryInsertionPosition": {
+   "type": "string",
+   "description": "Whether the new story is inserted directly above or directly below the story of storyIndex.",
+   "enum": [
+    "Above",
+    "Below"
+   ]
+  },
   "HotlinkSourceReference": {
    "type": "object",
    "properties": {
@@ -5362,16 +4305,7 @@
    "type": "object",
    "properties": {
     "status": {
-     "type": "string",
-     "enum": [
-      "AuthCanceld",
-      "SourceMissing",
-      "SourceAvailable",
-      "SourceNotAccessible",
-      "SourceIncompatible",
-      "SourceOffline"
-     ],
-     "description": "The API_HotlinkSourceStatus value without its prefix (AuthCanceld is spelled as in the API)."
+     "$ref": "#/HotlinkSourceStatus"
     }
    },
    "additionalProperties": false,
@@ -5387,25 +4321,7 @@
      "description": "The value to convert, in meters, square meters, cubic meters or radians, matching the kind of the preference."
     },
     "preference": {
-     "type": "string",
-     "description": "The Project Preference whose unit and rounding are applied: WorkModel, WorkLayout and WorkAngle are the Working Units; the Dim ones are the Dimensions (DimDoorWindow the door, window and skylight dimensions, DimParapet the sill height, DimArea the area calculations); the Calc ones are the Calculation Units & Rules.",
-     "enum": [
-      "WorkModel",
-      "WorkLayout",
-      "WorkAngle",
-      "DimLinear",
-      "DimAngle",
-      "DimRadial",
-      "DimLevel",
-      "DimElevation",
-      "DimDoorWindow",
-      "DimParapet",
-      "DimArea",
-      "CalcLength",
-      "CalcArea",
-      "CalcVolume",
-      "CalcAngle"
-     ]
+     "$ref": "#/UnitValuePreference"
     }
    },
    "additionalProperties": false,
@@ -6108,6 +5024,46 @@
     "guid"
    ]
   },
+  "PropertyType": {
+   "type": "string",
+   "enum": [
+    "StaticBuiltIn",
+    "DynamicBuiltIn",
+    "Custom"
+   ]
+  },
+  "PropertyCollectionType": {
+   "type": "string",
+   "enum": [
+    "Undefined",
+    "Single",
+    "List",
+    "SingleChoiceEnumeration",
+    "MultipleChoiceEnumeration"
+   ]
+  },
+  "PropertyValueType": {
+   "type": "string",
+   "enum": [
+    "Undefined",
+    "Integer",
+    "Real",
+    "String",
+    "Boolean",
+    "Guid"
+   ]
+  },
+  "PropertyMeasureType": {
+   "type": "string",
+   "enum": [
+    "Undefined",
+    "Default",
+    "Length",
+    "Area",
+    "Volume",
+    "Angle"
+   ]
+  },
   "ClassificationSystemId": {
    "type": "object",
    "description": "The identifier of a classification system.",
@@ -6190,6 +5146,27 @@
    "items": {
     "$ref": "#/CreatedProjectInfoFieldOrError"
    }
+  },
+  "UnitValuePreference": {
+   "type": "string",
+   "description": "The Project Preference whose unit and rounding are applied: WorkModel, WorkLayout and WorkAngle are the Working Units; the Dim ones are the Dimensions (DimDoorWindow the door, window and skylight dimensions, DimParapet the sill height, DimArea the area calculations); the Calc ones are the Calculation Units & Rules.",
+   "enum": [
+    "WorkModel",
+    "WorkLayout",
+    "WorkAngle",
+    "DimLinear",
+    "DimAngle",
+    "DimRadial",
+    "DimLevel",
+    "DimElevation",
+    "DimDoorWindow",
+    "DimParapet",
+    "DimArea",
+    "CalcLength",
+    "CalcArea",
+    "CalcVolume",
+    "CalcAngle"
+   ]
   },
   "Zoom": {
    "type": "object",
@@ -6831,6 +5808,959 @@
     "sourceElementId"
    ]
   },
+  "ProjectPreferenceType": {
+   "type": "string",
+   "enum": [
+    "WorkingUnits",
+    "Dimensions",
+    "CalculationUnits",
+    "Zones",
+    "ReferenceLevels",
+    "FloorPlanCutPlane",
+    "Legacy",
+    "ImagingAndCalculation",
+    "Layouts",
+    "DataSafety",
+    "CalculationRules"
+   ]
+  },
+  "WorkingUnitPreferences": {
+   "type": "object",
+   "description": "The Working Units page: the units and the number of decimals the model's lengths, areas, volumes and angles are shown with.",
+   "properties": {
+    "length": {
+     "$ref": "#/WorkingUnitLengthFormat"
+    },
+    "area": {
+     "$ref": "#/WorkingUnitAreaFormat"
+    },
+    "volume": {
+     "$ref": "#/WorkingUnitVolumeFormat"
+    },
+    "angle": {
+     "$ref": "#/AngleUnitFormat"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "length",
+    "area",
+    "volume",
+    "angle"
+   ]
+  },
+  "WorkingUnitLengthFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/LengthType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for length values."
+    },
+    "roundInch": {
+     "type": "integer",
+     "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals",
+    "roundInch"
+   ]
+  },
+  "WorkingUnitAreaFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/AreaType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for area values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals"
+   ]
+  },
+  "WorkingUnitVolumeFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/VolumeType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for volume values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals"
+   ]
+  },
+  "CalculationUnitPreferences": {
+   "type": "object",
+   "description": "The Calculation Units page: the units, the number of decimals and the extra accuracy of the values in element lists and schedules. GetCalculationUnits answers the same page.",
+   "properties": {
+    "length": {
+     "$ref": "#/CalculationUnitLengthFormat"
+    },
+    "area": {
+     "$ref": "#/CalculationUnitAreaFormat"
+    },
+    "volume": {
+     "$ref": "#/CalculationUnitVolumeFormat"
+    },
+    "angle": {
+     "$ref": "#/AngleUnitFormat"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "length",
+    "area",
+    "volume",
+    "angle"
+   ]
+  },
+  "CalculationUnitLengthFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/LengthType"
+    },
+    "accuracy": {
+     "$ref": "#/AccuracyType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for length values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "accuracy",
+    "decimals"
+   ]
+  },
+  "DimensionPreferences": {
+   "type": "object",
+   "description": "The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.",
+   "properties": {
+    "dimensionStandardIndex": {
+     "type": "integer",
+     "description": "The index of the dimension standard the page follows."
+    },
+    "linear": {
+     "$ref": "#/LengthDimensionFormat",
+     "description": "The format of the linear dimensions."
+    },
+    "angle": {
+     "$ref": "#/AngleDimensionFormat"
+    },
+    "radial": {
+     "$ref": "#/LengthDimensionFormat",
+     "description": "The format of the radial dimensions."
+    },
+    "level": {
+     "$ref": "#/LengthDimensionFormat",
+     "description": "The format of the level dimensions."
+    },
+    "elevation": {
+     "$ref": "#/LengthDimensionFormat",
+     "description": "The format of the elevation dimensions."
+    },
+    "doorWindow": {
+     "$ref": "#/LengthDimensionFormat",
+     "description": "The format of the door, window and skylight dimensions."
+    },
+    "parapet": {
+     "$ref": "#/LengthDimensionFormat",
+     "description": "The format of the sill height (parapet) dimensions."
+    },
+    "area": {
+     "$ref": "#/AreaDimensionFormat"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "dimensionStandardIndex",
+    "linear",
+    "angle",
+    "radial",
+    "level",
+    "elevation",
+    "doorWindow",
+    "parapet",
+    "area"
+   ]
+  },
+  "LengthDimensionFormat": {
+   "type": "object",
+   "description": "The display format of a length dimension.",
+   "properties": {
+    "unit": {
+     "$ref": "#/LengthType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display."
+    },
+    "roundInch": {
+     "type": "integer",
+     "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
+    },
+    "accuracy": {
+     "$ref": "#/AccuracyType"
+    },
+    "showZeroWhole": {
+     "type": "boolean",
+     "description": "Show the zero before the decimal point of values below one."
+    },
+    "showZeroInch": {
+     "type": "boolean",
+     "description": "Show zero inches in feet and inches values."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Hide the zero decimals at the end of the values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals",
+    "roundInch",
+    "accuracy",
+    "showZeroWhole",
+    "showZeroInch",
+    "hideZeroDecimals"
+   ]
+  },
+  "AngleDimensionFormat": {
+   "type": "object",
+   "description": "The format of the angle dimensions.",
+   "properties": {
+    "unit": {
+     "$ref": "#/AngleType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Hide the zero decimals at the end of the values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals",
+    "hideZeroDecimals"
+   ]
+  },
+  "AreaDimensionFormat": {
+   "type": "object",
+   "description": "The format of the area values the dimensions show (area calculations).",
+   "properties": {
+    "unit": {
+     "$ref": "#/AreaType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Hide the zero decimals at the end of the values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals",
+    "hideZeroDecimals"
+   ]
+  },
+  "WorkingUnitPreferencesUpdate": {
+   "type": "object",
+   "description": "The Working Units page: the units and the number of decimals the model's lengths, areas, volumes and angles are shown with.",
+   "properties": {
+    "length": {
+     "$ref": "#/WorkingUnitLengthFormatUpdate"
+    },
+    "area": {
+     "$ref": "#/WorkingUnitAreaFormatUpdate"
+    },
+    "volume": {
+     "$ref": "#/WorkingUnitVolumeFormatUpdate"
+    },
+    "angle": {
+     "$ref": "#/AngleUnitFormatUpdate"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "WorkingUnitLengthFormatUpdate": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/LengthType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for length values."
+    },
+    "roundInch": {
+     "type": "integer",
+     "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "WorkingUnitAreaFormatUpdate": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/AreaType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for area values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "WorkingUnitVolumeFormatUpdate": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/VolumeType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for volume values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "AngleUnitFormatUpdate": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/AngleType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for angle values."
+    },
+    "accuracy": {
+     "type": "integer",
+     "description": "Accuracy for angle values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "CalculationUnitPreferencesUpdate": {
+   "type": "object",
+   "description": "The Calculation Units page: the units, the number of decimals and the extra accuracy of the values in element lists and schedules. GetCalculationUnits answers the same page.",
+   "properties": {
+    "length": {
+     "$ref": "#/CalculationUnitLengthFormatUpdate"
+    },
+    "area": {
+     "$ref": "#/CalculationUnitAreaFormatUpdate"
+    },
+    "volume": {
+     "$ref": "#/CalculationUnitVolumeFormatUpdate"
+    },
+    "angle": {
+     "$ref": "#/AngleUnitFormatUpdate"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "CalculationUnitLengthFormatUpdate": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/LengthType"
+    },
+    "accuracy": {
+     "$ref": "#/AccuracyType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for length values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "CalculationUnitAreaFormatUpdate": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/AreaType"
+    },
+    "accuracy": {
+     "$ref": "#/AccuracyType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for area values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "CalculationUnitVolumeFormatUpdate": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/VolumeType"
+    },
+    "accuracy": {
+     "$ref": "#/AccuracyType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for volume values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "DimensionPreferencesUpdate": {
+   "type": "object",
+   "description": "The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.",
+   "properties": {
+    "dimensionStandardIndex": {
+     "type": "integer",
+     "description": "The index of the dimension standard the page follows."
+    },
+    "linear": {
+     "$ref": "#/LengthDimensionFormatUpdate",
+     "description": "The format of the linear dimensions."
+    },
+    "angle": {
+     "$ref": "#/AngleDimensionFormatUpdate"
+    },
+    "radial": {
+     "$ref": "#/LengthDimensionFormatUpdate",
+     "description": "The format of the radial dimensions."
+    },
+    "level": {
+     "$ref": "#/LengthDimensionFormatUpdate",
+     "description": "The format of the level dimensions."
+    },
+    "elevation": {
+     "$ref": "#/LengthDimensionFormatUpdate",
+     "description": "The format of the elevation dimensions."
+    },
+    "doorWindow": {
+     "$ref": "#/LengthDimensionFormatUpdate",
+     "description": "The format of the door, window and skylight dimensions."
+    },
+    "parapet": {
+     "$ref": "#/LengthDimensionFormatUpdate",
+     "description": "The format of the sill height (parapet) dimensions."
+    },
+    "area": {
+     "$ref": "#/AreaDimensionFormatUpdate"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "LengthDimensionFormatUpdate": {
+   "type": "object",
+   "description": "Partial changes to the display format of a length dimension.",
+   "properties": {
+    "unit": {
+     "$ref": "#/LengthType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display."
+    },
+    "roundInch": {
+     "type": "integer",
+     "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
+    },
+    "accuracy": {
+     "$ref": "#/AccuracyType"
+    },
+    "showZeroWhole": {
+     "type": "boolean",
+     "description": "Show the zero before the decimal point of values below one."
+    },
+    "showZeroInch": {
+     "type": "boolean",
+     "description": "Show zero inches in feet and inches values."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Hide the zero decimals at the end of the values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "AngleDimensionFormatUpdate": {
+   "type": "object",
+   "description": "The format of the angle dimensions.",
+   "properties": {
+    "unit": {
+     "$ref": "#/AngleType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Hide the zero decimals at the end of the values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "AreaDimensionFormatUpdate": {
+   "type": "object",
+   "description": "The format of the area values the dimensions show (area calculations).",
+   "properties": {
+    "unit": {
+     "$ref": "#/AreaType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Hide the zero decimals at the end of the values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "DimensionStandard": {
+   "type": "object",
+   "description": "A dimension standard of the project, as listed in Options > Project Preferences > Dimensions.",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "description": "The 1-based index of the dimension standard."
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the dimension standard, as the dimensionStyle of GetViewSettings and SetViewSettings."
+    },
+    "settings": {
+     "$ref": "#/DimensionStandardSettings"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index",
+    "name",
+    "settings"
+   ]
+  },
+  "DimensionStandardSettings": {
+   "type": "object",
+   "properties": {
+    "linear": {
+     "$ref": "#/StandardLengthDimensionFormat"
+    },
+    "angle": {
+     "$ref": "#/StandardAngleDimensionFormat"
+    },
+    "radial": {
+     "$ref": "#/StandardLengthDimensionFormat"
+    },
+    "level": {
+     "$ref": "#/StandardLengthDimensionFormat"
+    },
+    "elevation": {
+     "$ref": "#/StandardLengthDimensionFormat"
+    },
+    "doorWindow": {
+     "$ref": "#/StandardLengthDimensionFormat"
+    },
+    "parapet": {
+     "$ref": "#/StandardLengthDimensionFormat"
+    },
+    "area": {
+     "$ref": "#/AreaDimensionFormat"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "linear",
+    "angle",
+    "radial",
+    "level",
+    "elevation",
+    "doorWindow",
+    "parapet",
+    "area"
+   ]
+  },
+  "StandardLengthDimensionFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/LengthType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals displayed."
+    },
+    "showSmall5": {
+     "type": "integer",
+     "description": "The extra accuracy (small 5) setting of the displayed values, 0 when off, as Archicad stores it."
+    },
+    "roundInch": {
+     "type": "integer",
+     "description": "Rounding of fractional inches."
+    },
+    "showZeroWhole": {
+     "type": "boolean",
+     "description": "Whether a zero whole part is displayed."
+    },
+    "showZeroInch": {
+     "type": "integer",
+     "description": "Whether zero inches are displayed, as Archicad stores it."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Whether trailing zero decimals are hidden."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals",
+    "showSmall5",
+    "roundInch",
+    "showZeroWhole",
+    "showZeroInch",
+    "hideZeroDecimals"
+   ]
+  },
+  "StandardAngleDimensionFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/AngleType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals displayed."
+    },
+    "accuracy": {
+     "type": "integer",
+     "description": "Accuracy of the angle values."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Whether trailing zero decimals are hidden."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals",
+    "accuracy",
+    "hideZeroDecimals"
+   ]
+  },
+  "ZonePreferences": {
+   "type": "object",
+   "description": "The Zones page: the reduction of the calculated zone area under a low ceiling. The wall inset (niche) sizes of the page are not available through the API.",
+   "properties": {
+    "lowCeilingAreaReduction": {
+     "$ref": "#/LowCeilingAreaReduction"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "lowCeilingAreaReduction"
+   ]
+  },
+  "LowCeilingAreaReduction": {
+   "type": "object",
+   "description": "Up to three ceiling height limits split a zone into height ranges; the area of each range is reduced by its own percent in the calculated area of the zone.",
+   "properties": {
+    "activeHeightLimits": {
+     "type": "integer",
+     "description": "How many of the three height limits are in use: 0 (no reduction) to 3."
+    },
+    "heightLimits": {
+     "type": "array",
+     "description": "The three height limits, each with the reduction of the area under it (and above the previous limit); the first activeHeightLimits of them are in use. In SetProjectPreferences the given items change the limits of the same index.",
+     "items": {
+      "$ref": "#/ZoneHeightLimit"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "reductionPercentAboveHeightLimits": {
+     "type": "number",
+     "description": "The reduction of the area above the highest height limit, in percent."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "activeHeightLimits",
+    "heightLimits",
+    "reductionPercentAboveHeightLimits"
+   ]
+  },
+  "ZoneHeightLimit": {
+   "type": "object",
+   "properties": {
+    "height": {
+     "type": "number",
+     "description": "The ceiling height limit in meters."
+    },
+    "reductionPercent": {
+     "type": "number",
+     "description": "The reduction of the area under this limit, in percent."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "height",
+    "reductionPercent"
+   ]
+  },
+  "ZonePreferencesUpdate": {
+   "type": "object",
+   "description": "The Zones page: the reduction of the calculated zone area under a low ceiling. The wall inset (niche) sizes of the page are not available through the API.",
+   "properties": {
+    "lowCeilingAreaReduction": {
+     "$ref": "#/LowCeilingAreaReductionUpdate"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "LowCeilingAreaReductionUpdate": {
+   "type": "object",
+   "description": "Up to three ceiling height limits split a zone into height ranges; the area of each range is reduced by its own percent in the calculated area of the zone.",
+   "properties": {
+    "activeHeightLimits": {
+     "type": "integer",
+     "description": "How many of the three height limits are in use: 0 (no reduction) to 3."
+    },
+    "heightLimits": {
+     "type": "array",
+     "description": "The three height limits, each with the reduction of the area under it (and above the previous limit); the first activeHeightLimits of them are in use. In SetProjectPreferences the given items change the limits of the same index.",
+     "items": {
+      "$ref": "#/ZoneHeightLimitUpdate"
+     },
+     "minItems": 1,
+     "maxItems": 3
+    },
+    "reductionPercentAboveHeightLimits": {
+     "type": "number",
+     "description": "The reduction of the area above the highest height limit, in percent."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ZoneHeightLimitUpdate": {
+   "type": "object",
+   "properties": {
+    "height": {
+     "type": "number",
+     "description": "The ceiling height limit in meters."
+    },
+    "reductionPercent": {
+     "type": "number",
+     "description": "The reduction of the area under this limit, in percent."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "FloorPlanCutPlanePreferences": {
+   "type": "object",
+   "description": "The Floor Plan Cut Plane Settings (Document > Floor Plan Cut Plane): where the floor plan cuts the model and which range of it the floor plan shows.",
+   "properties": {
+    "cutPlaneHeight": {
+     "type": "number",
+     "description": "The height of the cut plane from the current story in meters."
+    },
+    "topLevel": {
+     "$ref": "#/FloorPlanCutPlaneLevel",
+     "description": "The top of the floor plan range: elements are shown up to this level."
+    },
+    "bottomLevel": {
+     "$ref": "#/FloorPlanCutPlaneLevel",
+     "description": "The bottom of the floor plan range: elements are shown down to this level."
+    },
+    "absoluteDisplayLimit": {
+     "type": "number",
+     "description": "The absolute display limit from Project Zero in meters: elements set to show on the floor plan down to the absolute display limit are shown down to this level."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "cutPlaneHeight",
+    "topLevel",
+    "bottomLevel",
+    "absoluteDisplayLimit"
+   ]
+  },
+  "FloorPlanCutPlaneLevel": {
+   "type": "object",
+   "description": "A floor plan display limit measured from a relative story.",
+   "properties": {
+    "relativeStory": {
+     "type": "integer",
+     "description": "The story the level is measured from, relative to the current story: 0 is the current story, 1 the story above it, -1 the story below it."
+    },
+    "offset": {
+     "type": "number",
+     "description": "The offset of the level from that story in meters."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "relativeStory",
+    "offset"
+   ]
+  },
+  "FloorPlanCutPlanePreferencesUpdate": {
+   "type": "object",
+   "description": "The Floor Plan Cut Plane Settings (Document > Floor Plan Cut Plane): where the floor plan cuts the model and which range of it the floor plan shows.",
+   "properties": {
+    "cutPlaneHeight": {
+     "type": "number",
+     "description": "The height of the cut plane from the current story in meters."
+    },
+    "topLevel": {
+     "$ref": "#/FloorPlanCutPlaneLevelUpdate",
+     "description": "The top of the floor plan range: elements are shown up to this level."
+    },
+    "bottomLevel": {
+     "$ref": "#/FloorPlanCutPlaneLevelUpdate",
+     "description": "The bottom of the floor plan range: elements are shown down to this level."
+    },
+    "absoluteDisplayLimit": {
+     "type": "number",
+     "description": "The absolute display limit from Project Zero in meters: elements set to show on the floor plan down to the absolute display limit are shown down to this level."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "FloorPlanCutPlaneLevelUpdate": {
+   "type": "object",
+   "description": "Partial changes to a floor plan display limit measured from a relative story.",
+   "properties": {
+    "relativeStory": {
+     "type": "integer",
+     "description": "The story the level is measured from, relative to the current story: 0 is the current story, 1 the story above it, -1 the story below it."
+    },
+    "offset": {
+     "type": "number",
+     "description": "The offset of the level from that story in meters."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ProjectReferenceLevels": {
+   "type": "object",
+   "description": "The Reference Levels page: two named levels that elevations can be measured from, besides Project Zero and the stories.",
+   "properties": {
+    "level1": {
+     "$ref": "#/ProjectReferenceLevel",
+     "description": "The first reference level."
+    },
+    "level2": {
+     "$ref": "#/ProjectReferenceLevel",
+     "description": "The second reference level."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "level1",
+    "level2"
+   ]
+  },
+  "ProjectReferenceLevel": {
+   "type": "object",
+   "description": "A named reference level measured from Project Zero.",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the reference level, e.g. Sea Level."
+    },
+    "elevation": {
+     "type": "number",
+     "description": "The elevation of the reference level from Project Zero in meters."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "elevation"
+   ]
+  },
+  "ProjectReferenceLevelsUpdate": {
+   "type": "object",
+   "description": "The Reference Levels page: two named levels that elevations can be measured from, besides Project Zero and the stories.",
+   "properties": {
+    "level1": {
+     "$ref": "#/ProjectReferenceLevelUpdate",
+     "description": "The first reference level."
+    },
+    "level2": {
+     "$ref": "#/ProjectReferenceLevelUpdate",
+     "description": "The second reference level."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ProjectReferenceLevelUpdate": {
+   "type": "object",
+   "description": "Partial changes to a named reference level measured from Project Zero.",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the reference level, e.g. Sea Level."
+    },
+    "elevation": {
+     "type": "number",
+     "description": "The elevation of the reference level from Project Zero in meters."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
   "AngleUnitFormat": {
    "type": "object",
    "properties": {
@@ -6971,48 +6901,20 @@
      "description": "The name of the group of the property. Only for a property."
     },
     "propertyType": {
-     "type": "string",
-     "description": "Whether the property is built in or custom. Only for a property.",
-     "enum": [
-      "StaticBuiltIn",
-      "DynamicBuiltIn",
-      "Custom"
-     ]
+     "$ref": "#/PropertyType",
+     "description": "Whether the property is built in or custom. Only for a property."
     },
     "propertyCollectionType": {
-     "type": "string",
-     "description": "Whether the property holds one value, a list, or one or more choices of a list of options. Only for a property.",
-     "enum": [
-      "Undefined",
-      "Single",
-      "List",
-      "SingleChoiceEnumeration",
-      "MultipleChoiceEnumeration"
-     ]
+     "$ref": "#/PropertyCollectionType",
+     "description": "Whether the property holds one value, a list, or one or more choices of a list of options. Only for a property."
     },
     "propertyValueType": {
-     "type": "string",
-     "description": "The type of the values of the property. Only for a property.",
-     "enum": [
-      "Undefined",
-      "Integer",
-      "Real",
-      "String",
-      "Boolean",
-      "Guid"
-     ]
+     "$ref": "#/PropertyValueType",
+     "description": "The type of the values of the property. Only for a property."
     },
     "propertyMeasureType": {
-     "type": "string",
-     "description": "What a number value of the property measures. Only for a property; left out for the attribute index types of some built-in properties.",
-     "enum": [
-      "Undefined",
-      "Default",
-      "Length",
-      "Area",
-      "Volume",
-      "Angle"
-     ]
+     "$ref": "#/PropertyMeasureType",
+     "description": "What a number value of the property measures. Only for a property; left out for the attribute index types of some built-in properties."
     },
     "propertyIsEditable": {
      "type": "boolean",

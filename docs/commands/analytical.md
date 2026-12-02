@@ -145,7 +145,7 @@ Parameters:
 
 Returns:
 
-- `memberTypesOfElements` (array of object or ErrorItem, required): The analytical member type of each element, in the order of the input, as the Complementary Project (the structural analysis project exchanged with Archicad) gives it: Unknown for every element when the project has none. An element that does not exist, or whose type cannot be got, is represented by an error object.
+- `memberTypesOfElements` (array of AnalyticalMemberTypeResult or ErrorItem, required): The analytical member type of each element, in the order of the input, as the Complementary Project (the structural analysis project exchanged with Archicad) gives it: Unknown for every element when the project has none. An element that does not exist, or whose type cannot be got, is represented by an error object.
 
 Grasshopper: `GetAnalyticalMemberTypesOfElementsComponent`
 
@@ -384,7 +384,7 @@ Parameters:
 
 Returns:
 
-- `releases` (array of object or ErrorItem, required): The release of each element, in the order of the input. An element the release cannot be got for is represented by an error object.
+- `releases` (array of AnalyticalReleaseResult or ErrorItem, required): The release of each element, in the order of the input. An element the release cannot be got for is represented by an error object.
 
 Grasshopper: `GetAnalyticalReleasesComponent`
 
@@ -456,7 +456,7 @@ Parameters:
 
 Returns:
 
-- `localCoordinateSystems` (array of object or ErrorItem, required): The local coordinate system of each member part, in the order of the input. A member part the coordinate system cannot be got for is represented by an error object.
+- `localCoordinateSystems` (array of AnalyticalMemberCoordinateSystem or ErrorItem, required): The local coordinate system of each member part, in the order of the input. A member part the coordinate system cannot be got for is represented by an error object.
 
 Grasshopper: `GetLCSOfAnalyticalMembersComponent`
 
@@ -475,7 +475,7 @@ Parameters:
 
 Returns:
 
-- `geometries` (array of object or object or ErrorItem, required): The node or curve of each member part, in the order of the input. A member part the geometry cannot be got for, a surface among them, is represented by an error object.
+- `geometries` (array of AnalyticalMemberPartNode or AnalyticalMemberPartCurve or ErrorItem, required): The node or curve of each member part, in the order of the input. A member part the geometry cannot be got for, a surface among them, is represented by an error object.
 
 Grasshopper: `GetAnalyticalMemberPartGeometriesComponent`
 
@@ -568,7 +568,7 @@ Parameters:
 
 Returns:
 
-- `links` (array of object or ErrorItem, required): The link the API returns for each element after the conversion, in the order of the input. An element that cannot be converted is represented by an error object.
+- `links` (array of ConvertedAnalyticalLink or ErrorItem, required): The link the API returns for each element after the conversion, in the order of the input. An element that cannot be converted is represented by an error object.
 
 Grasshopper: `ConvertAnalyticalLinksToNonShortestComponent`
 
@@ -601,7 +601,7 @@ Group: Analytical Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com
 
 Parameters:
 
-- `loads` (array of object or object or object, required): The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load needs the curve and a surface load the contour it is applied on, in customData.
+- `loads` (array of AnalyticalPointLoadData or AnalyticalEdgeLoadData or AnalyticalSurfaceLoadData, required): The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load needs the curve and a surface load the contour it is applied on, in customData.
 
 Returns:
 
@@ -700,6 +700,53 @@ SuccessfulExecutionResult or FailedExecutionResult: The result of the execution.
 ### ExecutionResults
 
 array of ExecutionResult: A list of execution results.
+
+### ConvertedAnalyticalLink
+
+object
+- `link` (AnalyticalLink, required)
+
+### AnalyticalPointLoadData
+
+object
+- `pointLoad` (AnalyticalPointLoad, required)
+
+### AnalyticalEdgeLoadData
+
+object
+- `edgeLoad` (AnalyticalEdgeLoad, required)
+- `customData` (AnalyticalEdgeLoadCustomData, required)
+
+### AnalyticalSurfaceLoadData
+
+object
+- `surfaceLoad` (AnalyticalSurfaceLoad, required)
+- `customData` (AnalyticalSurfaceLoadCustomData, required)
+
+### AnalyticalMemberPartNode
+
+object
+- `node` (AnalyticalNode, required)
+
+### AnalyticalMemberPartCurve
+
+object
+- `curve` (AnalyticalCurve, required)
+
+### AnalyticalMemberTypeResult
+
+object
+- `memberType` (AnalyticalMemberType, required)
+
+### AnalyticalReleaseResult
+
+object
+- `release` (AnalyticalRelease, required)
+
+### AnalyticalMemberCoordinateSystem
+
+object
+- `localCoordinateSystem` (AnalyticalCoordinateSystem, required)
 
 ### AnalyticalLoadGroupData
 
@@ -819,8 +866,7 @@ object
 
 object
 - `pointLoad` (AnalyticalPointLoad, required)
-- `geometry` (object, required)
-  - `coordinate` (Coordinate3D, required)
+- `geometry` (AnalyticalPointLoadGeometry, required)
 
 ### ElementFromAnalyticalMemberData
 
@@ -841,7 +887,7 @@ object
 object: The variation a Structural Analytical Model is generated for. Its fields depend on the Archicad version: amVariationGuid from Archicad 27, renovationFilterGuid and layerConnectionClassIds before.
 - `amVariationGuid` (GuidId): The identifier of the analytical model variation. Archicad 27 and newer.
 - `renovationFilterGuid` (GuidId): The identifier of the renovation filter of the variation. Archicad 25 and 26.
-- `layerConnectionClassIds` (array of integer or object): The connection classes of the layers. Archicad 25: a list of integers. Archicad 26: one object per layer, with the layer's attribute index and its connection class.
+- `layerConnectionClassIds` (array of integer or AnalyticalLayerConnectionClass): The connection classes of the layers. Archicad 25: a list of integers. Archicad 26: one object per layer, with the layer's attribute index and its connection class.
 
 ### AnalyticalMemberType
 
@@ -850,7 +896,7 @@ string ("Unknown", "Beam", "Column", "Roof", "Slab", "Wall"): The analytical mem
 ### AnalyticalVisibilitySettings
 
 object: The visibility settings of the Structural Analytical Model. Archicad 26 and newer.
-- `visibilityMode` (string ("AnalyticalModelOnly", "AnalyticalModelWithinEntireModel")): Whether only the analytical model is shown or the analytical model within the entire model.
+- `visibilityMode` (AnalyticalVisibilityMode)
 - `isAnalyticalModelVisible` (boolean)
 - `areMembersTransparent` (boolean)
 - `areSymbolsTransparent` (boolean)
@@ -859,7 +905,7 @@ object: The visibility settings of the Structural Analytical Model. Archicad 26 
 - `areCrossSectionsVisible` (boolean)
 - `areCoordinationProfilesVisible` (boolean)
 - `areLocalCoordSystemsVisible` (boolean)
-- `loadVisibilityMode` (string ("FilterByActive", "HideAll", "ShowAll")): Which loads are shown: filtered by the active settings, none or all.
+- `loadVisibilityMode` (AnalyticalLoadVisibilityMode)
 
 ### AnalyticalLoadGroupType
 
@@ -940,24 +986,279 @@ object: A node of the Structural Analytical Model.
 ### AnalyticalCurve
 
 object: A curve of the Structural Analytical Model.
-- `type` (string ("Line", "Arc", "Spline", "Bezier", "Ellipse")): The type of the curve. Bezier exists from Archicad 26.
+- `type` (AnalyticalCurveType)
 - `begNode` (AnalyticalNode, required)
 - `endNode` (AnalyticalNode, required)
 - `midCoords` (array of Coordinate3D, required): The points between the start and the end of the curve.
 
+### AnalyticalCrossSectionType
+
+string ("Rectangle", "Circle", "Attribute", "Custom")
+
+### AnalyticalProfileParameter
+
+object
+- `parameterId` (GuidId, required)
+- `value` (number, required)
+
+### AnalyticalCrossSectionAlignment
+
+string ("TopLeft", "Top", "TopRight", "Left", "Center", "Right", "BottomLeft", "Bottom", "BottomRight", "None"): The alignment of the cross section. Archicad 26 and newer.
+
+### AnalyticalCurveType
+
+string ("Line", "Arc", "Spline", "Bezier", "Ellipse"): The type of the curve. Bezier exists from Archicad 26.
+
+### AnalyticalCurveMemberFEMType
+
+string ("Standard", "AxialForceOnly", "CompressionOnly", "TensionOnly")
+
+### AnalyticalVaryingSegment
+
+object
+- `begProfile` (AnalyticalCrossSection, required)
+- `endProfile` (AnalyticalCrossSection): Only for a tapered segment.
+- `span` (number, required)
+
+### AnalyticalEdgeLoadSettings
+
+object
+- `loadCaseId` (GuidId, required): The load case the load belongs to.
+- `loadForceType` (AnalyticalLoadForceType, required)
+- `loadDistributionType` (AnalyticalLoadDistributionType, required)
+- `coordinateSystemType` (AnalyticalCoordSysDirection, required)
+- `startValue` (Coordinate3D, required)
+- `endValue` (Coordinate3D, required)
+
+### AnalyticalLoadDistributionType
+
+string ("Uniform", "Trapezoid"): Whether the load is the same along the edge or changes from the start value to the end value.
+
+### AnalyticalExportMappingItem
+
+object
+- `partId` (AnalyticalInternalMemberPartId, required)
+- `elemPartIds` (array of AnalyticalElementPartId, required)
+
+### AnalyticalElementPartId
+
+object
+- `memberGuid` (GuidId, required)
+- `contourIndex` (integer, required)
+- `edgeOrVertexIndex` (integer, required)
+
+### AnalyticalLinkSettings
+
+object
+- `geometry` (AnalyticalLinkGeometryType, required)
+- `type` (AnalyticalLinkType, required)
+- `rigidSettings` (AnalyticalRigidLinkSettings, required)
+- `springSettings` (AnalyticalSpringLinkSettings, required)
+
+### AnalyticalLinkGeometryType
+
+string ("Link1D", "Link2D")
+
+### AnalyticalLinkType
+
+string ("Rigid", "Spring")
+
+### AnalyticalRigidLinkSettings
+
+object
+- `startConnectionType` (AnalyticalLinkConnectionType, required)
+- `endConnectionType` (AnalyticalLinkConnectionType, required)
+
+### AnalyticalLinkConnectionType
+
+string ("RigidConnection", "HingeConnection"): The connection type at an end of an analytical rigid link.
+
+### AnalyticalSpringLinkSettings
+
+object
+- `direction` (AnalyticalCoordSysDirection, required)
+- `translation` (AnalyticalSpringTranslation, required)
+- `rotation` (AnalyticalSpringRotation, required)
+
+### AnalyticalSpringTranslation
+
+object
+- `kxType` (AnalyticalRigidityType, required)
+- `kxValue` (number)
+- `kyType` (AnalyticalRigidityType, required)
+- `kyValue` (number)
+- `kzType` (AnalyticalRigidityType, required)
+- `kzValue` (number)
+- `resistanceFx` (boolean)
+- `fxValue` (number)
+- `resistanceFy` (boolean)
+- `fyValue` (number)
+- `resistanceFz` (boolean)
+- `fzValue` (number)
+
+### AnalyticalSpringRotation
+
+object
+- `kxxType` (AnalyticalRigidityType, required)
+- `kxxValue` (number)
+- `kyyType` (AnalyticalRigidityType, required)
+- `kyyValue` (number)
+- `kzzType` (AnalyticalRigidityType, required)
+- `kzzValue` (number)
+- `resistanceMx` (boolean)
+- `mxValue` (number)
+- `resistanceMy` (boolean)
+- `myValue` (number)
+- `resistanceMz` (boolean)
+- `mzValue` (number)
+
+### AnalyticalMemberPartRefType
+
+string ("BegVertex", "EndVertex", "CustomVertex", "Edge", "RatioEdge", "Surface", "CustomSurface", "CustomEdge")
+
+### AnalyticalCustomVertexData
+
+object: The point of a CustomVertex.
+- `customVertexCoord` (Coordinate3D)
+
+### AnalyticalRatioEdgeData
+
+object: The part of the edge of a RatioEdge.
+- `ratioStart` (number)
+- `ratioEnd` (number)
+
+### AnalyticalLayerConnectionClass
+
+object
+- `layerIndex` (integer, required): The attribute index of the layer.
+- `connectionClassId` (integer, required): The connection class of the layer.
+
+### AnalyticalPointLoadSettings
+
+object
+- `loadCaseId` (GuidId, required): The load case the load belongs to.
+- `loadForceType` (AnalyticalLoadForceType, required)
+- `coordinateSystemType` (AnalyticalCoordSysDirection, required)
+- `xValue` (number, required)
+- `yValue` (number, required)
+- `zValue` (number, required)
+
+### AnalyticalReleaseDescription
+
+object
+- `ux` (AnalyticalRigidityType, required)
+- `stiffnessX` (number)
+- `uy` (AnalyticalRigidityType, required)
+- `stiffnessY` (number)
+- `uz` (AnalyticalRigidityType, required)
+- `stiffnessZ` (number)
+- `fix` (AnalyticalRigidityType, required)
+- `stiffnessFix` (number)
+- `fiy` (AnalyticalRigidityType, required)
+- `stiffnessFiy` (number)
+- `fiz` (AnalyticalRigidityType, required)
+- `stiffnessFiz` (number)
+- `amPartRef` (AnalyticalMemberPartRef, required)
+
+### AnalyticalSupportSettings
+
+object
+- `supportType` (AnalyticalSupportType, required)
+- `supportValues` (AnalyticalSupportValues, required)
+- `coordinateSystem` (AnalyticalCoordSysDirection, required)
+
+### AnalyticalSupportType
+
+string ("SimplePoint", "SingleLine", "Surface")
+
+### AnalyticalSupportValues
+
+object: The rigidity and the value of the three translations and the three rotations.
+- `xType` (AnalyticalRigidityType, required)
+- `xValue` (number)
+- `yType` (AnalyticalRigidityType, required)
+- `yValue` (number)
+- `zType` (AnalyticalRigidityType, required)
+- `zValue` (number)
+- `rxType` (AnalyticalRigidityType, required)
+- `rxValue` (number)
+- `ryType` (AnalyticalRigidityType, required)
+- `ryValue` (number)
+- `rzType` (AnalyticalRigidityType, required)
+- `rzValue` (number)
+
+### AnalyticalSurfaceLoadSettings
+
+object
+- `loadCaseId` (GuidId, required): The load case the load belongs to.
+- `coordinateSystemType` (AnalyticalCoordSysDirection, required)
+- `xValue` (number, required)
+- `yValue` (number, required)
+- `zValue` (number, required)
+
+### AnalyticalSurface
+
+object
+- `surfaceType` (AnalyticalSurfaceType)
+- `planeSurface` (AnalyticalPlaneSurface)
+- `cylinderSurface` (AnalyticalCylinderSurface)
+
+### AnalyticalSurfaceType
+
+string ("Plane", "Cylinder")
+
+### AnalyticalPlaneSurface
+
+object
+- `basePoint` (Coordinate3D)
+- `normalVector` (Coordinate3D)
+
+### AnalyticalCylinderSurface
+
+object
+- `basePoint` (Coordinate3D)
+- `axisDirection` (Coordinate3D)
+- `referenceRay` (Coordinate3D)
+
+### AnalyticalHoleContour
+
+object
+- `contour` (array of AnalyticalCurve, required)
+
+### AnalyticalSurfaceMemberFEMType
+
+string ("Plate", "Wall", "Shell")
+
+### AnalyticalVisibilityMode
+
+string ("AnalyticalModelOnly", "AnalyticalModelWithinEntireModel"): Whether only the analytical model is shown or the analytical model within the entire model.
+
+### AnalyticalLoadVisibilityMode
+
+string ("FilterByActive", "HideAll", "ShowAll"): Which loads are shown: filtered by the active settings, none or all.
+
+### AnalyticalPointLoadGeometry
+
+object
+- `coordinate` (Coordinate3D, required)
+
+### AnalyticalImportMapping
+
+object
+- `elemPartId` (AnalyticalElementPartId, required)
+- `memberPartRef` (AnalyticalMemberPartRef, required)
+
 ### AnalyticalCrossSection
 
 object: The cross section of a curve member. The profile image of Archicad 26 and newer is not returned.
-- `crossSectionType` (string ("Rectangle", "Circle", "Attribute", "Custom"))
+- `crossSectionType` (AnalyticalCrossSectionType)
 - `width` (number)
 - `height` (number)
 - `veneerThickness` (number)
 - `profileAttrIndex` (integer): The attribute index of the profile.
 - `materialAttrIndices` (array of integer): The attribute indices of the materials of the cross section.
-- `profileParameters` (array of object): The parameters of the profile.
-  - `parameterId` (GuidId, required)
-  - `value` (number, required)
-- `alignment` (string ("TopLeft", "Top", "TopRight", "Left", "Center", "Right", "BottomLeft", "Bottom", "BottomRight", "None")): The alignment of the cross section. Archicad 26 and newer.
+- `profileParameters` (array of AnalyticalProfileParameter): The parameters of the profile.
+- `alignment` (AnalyticalCrossSectionAlignment)
 
 ### AnalyticalCurveMember
 
@@ -973,24 +1274,17 @@ object: A curve member (beam, column) of the Structural Analytical Model.
 - `ez` (number)
 - `ezVector` (Coordinate3D)
 - `layerAttrIndex` (integer): The attribute index of the layer.
-- `FEMType` (string ("Standard", "AxialForceOnly", "CompressionOnly", "TensionOnly"))
-- `varyingSegmentList` (array of object): The segments of a member with varying cross section. Archicad 26 and newer.
-  - `begProfile` (AnalyticalCrossSection, required)
-  - `endProfile` (AnalyticalCrossSection): Only for a tapered segment.
-  - `span` (number, required)
+- `FEMType` (AnalyticalCurveMemberFEMType)
+- `varyingSegmentList` (array of AnalyticalVaryingSegment): The segments of a member with varying cross section. Archicad 26 and newer.
 
 ### AnalyticalSurfaceMember
 
 object: A surface member (wall, slab, roof) or a segment of one of the Structural Analytical Model.
 - `analyticalMemberType` (AnalyticalMemberType)
 - `elemGuid` (GuidId)
-- `surface` (object)
-  - `surfaceType` (string ("Plane", "Cylinder"))
-  - `planeSurface` (object)
-  - `cylinderSurface` (object)
+- `surface` (AnalyticalSurface)
 - `contour` (array of AnalyticalCurve): The curves of the outer contour.
-- `holeContours` (array of object): The contours of the holes.
-  - `contour` (array of AnalyticalCurve, required)
+- `holeContours` (array of AnalyticalHoleContour): The contours of the holes.
 - `internalNodes` (array of AnalyticalNode)
 - `thickness` (number)
 - `lcsXVector` (Coordinate3D): The X axis of the local coordinate system. Archicad 26 and newer.
@@ -998,7 +1292,7 @@ object: A surface member (wall, slab, roof) or a segment of one of the Structura
 - `ezVector` (Coordinate3D)
 - `materialAttrIndex` (integer): The attribute index of the material.
 - `layerAttrIndex` (integer): The attribute index of the layer.
-- `FEMType` (string ("Plate", "Wall", "Shell"))
+- `FEMType` (AnalyticalSurfaceMemberFEMType)
 - `groupId` (GuidId)
 
 ### AnalyticalMemberConnections
@@ -1015,9 +1309,7 @@ object: Identifies a part of an analytical member by its contour, edge or vertex
 ### AnalyticalExportMappingTable
 
 object
-- `items` (array of object, required)
-  - `partId` (AnalyticalInternalMemberPartId, required)
-  - `elemPartIds` (array of object, required)
+- `items` (array of AnalyticalExportMappingItem, required)
 
 ### AnalyticalExportIdMapping
 
@@ -1029,13 +1321,10 @@ object: Maps the edges and vertices of a surface member to the parts of the expo
 
 object: A reference to a part (vertex, edge or surface) of an analytical member. partId, customVertexData and ratioEdgeData are zero when left out.
 - `elemGuid` (GuidId, required): The element of the analytical member.
-- `partRefType` (string ("BegVertex", "EndVertex", "CustomVertex", "Edge", "RatioEdge", "Surface", "CustomSurface", "CustomEdge"), required)
+- `partRefType` (AnalyticalMemberPartRefType, required)
 - `partId` (AnalyticalInternalMemberPartId)
-- `customVertexData` (object): The point of a CustomVertex.
-  - `customVertexCoord` (Coordinate3D)
-- `ratioEdgeData` (object): The part of the edge of a RatioEdge.
-  - `ratioStart` (number)
-  - `ratioEnd` (number)
+- `customVertexData` (AnalyticalCustomVertexData)
+- `ratioEdgeData` (AnalyticalRatioEdgeData)
 
 ### AnalyticalRigidityType
 
@@ -1045,20 +1334,7 @@ string ("Free", "Rigid", "Custom", "RigidCompressionOnly", "RigidTensionOnly", "
 
 object: The release of an analytical member.
 - `guid` (GuidId, required): The identifier of the release.
-- `releaseDescriptions` (array of object, required): The releases of the member parts. Each needs all six rigidities; a stiffness left out is 0.
-  - `ux` (AnalyticalRigidityType, required)
-  - `stiffnessX` (number)
-  - `uy` (AnalyticalRigidityType, required)
-  - `stiffnessY` (number)
-  - `uz` (AnalyticalRigidityType, required)
-  - `stiffnessZ` (number)
-  - `fix` (AnalyticalRigidityType, required)
-  - `stiffnessFix` (number)
-  - `fiy` (AnalyticalRigidityType, required)
-  - `stiffnessFiy` (number)
-  - `fiz` (AnalyticalRigidityType, required)
-  - `stiffnessFiz` (number)
-  - `amPartRef` (AnalyticalMemberPartRef, required)
+- `releaseDescriptions` (array of AnalyticalReleaseDescription, required): The releases of the member parts. Each needs all six rigidities; a stiffness left out is 0.
 
 ### AnalyticalCoordinateSystem
 
@@ -1073,10 +1349,7 @@ string ("Global", "Local"): Whether the values are in the global or in the local
 ### AnalyticalSupport
 
 object: An analytical support: its settings and the member part it supports. Every rigidity type is required; a value left out is 0.
-- `supportSettings` (object, required)
-  - `supportType` (string ("SimplePoint", "SingleLine", "Surface"), required)
-  - `supportValues` (object, required): The rigidity and the value of the three translations and the three rotations.
-  - `coordinateSystem` (AnalyticalCoordSysDirection, required)
+- `supportSettings` (AnalyticalSupportSettings, required)
 - `supportedMemberPartRef` (AnalyticalMemberPartRef, required)
 
 ### AnalyticalSupportGeometry
@@ -1089,11 +1362,7 @@ object: The geometry of an analytical support in a Structural Analytical Model.
 ### AnalyticalLink
 
 object: An analytical link: its settings and the member parts it connects. The rigid and the spring settings are both required, whichever type the link has. Every rigidity type is required; a value left out is 0 and a resistance left out is false.
-- `linkSettings` (object, required)
-  - `geometry` (string ("Link1D", "Link2D"), required)
-  - `type` (string ("Rigid", "Spring"), required)
-  - `rigidSettings` (object, required)
-  - `springSettings` (object, required)
+- `linkSettings` (AnalyticalLinkSettings, required)
 - `startElementPartRef` (AnalyticalMemberPartRef, required)
 - `endElementPartRef` (AnalyticalMemberPartRef, required)
 
@@ -1112,36 +1381,19 @@ string ("Force", "Moment"): Whether the load is a force or a moment.
 ### AnalyticalPointLoad
 
 object: An analytical point load: its settings and the member part it loads.
-- `loadSettings` (object, required)
-  - `loadCaseId` (GuidId, required): The load case the load belongs to.
-  - `loadForceType` (AnalyticalLoadForceType, required)
-  - `coordinateSystemType` (AnalyticalCoordSysDirection, required)
-  - `xValue` (number, required)
-  - `yValue` (number, required)
-  - `zValue` (number, required)
+- `loadSettings` (AnalyticalPointLoadSettings, required)
 - `loadedMemberPartRef` (AnalyticalMemberPartRef, required)
 
 ### AnalyticalEdgeLoad
 
 object: An analytical edge load: its settings and the member part it loads.
-- `loadSettings` (object, required)
-  - `loadCaseId` (GuidId, required): The load case the load belongs to.
-  - `loadForceType` (AnalyticalLoadForceType, required)
-  - `loadDistributionType` (string ("Uniform", "Trapezoid"), required): Whether the load is the same along the edge or changes from the start value to the end value.
-  - `coordinateSystemType` (AnalyticalCoordSysDirection, required)
-  - `startValue` (Coordinate3D, required)
-  - `endValue` (Coordinate3D, required)
+- `loadSettings` (AnalyticalEdgeLoadSettings, required)
 - `loadedMemberPartRef` (AnalyticalMemberPartRef, required)
 
 ### AnalyticalSurfaceLoad
 
 object: An analytical surface load: its settings and the member part it loads.
-- `loadSettings` (object, required)
-  - `loadCaseId` (GuidId, required): The load case the load belongs to.
-  - `coordinateSystemType` (AnalyticalCoordSysDirection, required)
-  - `xValue` (number, required)
-  - `yValue` (number, required)
-  - `zValue` (number, required)
+- `loadSettings` (AnalyticalSurfaceLoadSettings, required)
 - `loadedMemberPartRef` (AnalyticalMemberPartRef, required)
 
 ### AnalyticalEdgeLoadCustomData
@@ -1157,9 +1409,7 @@ object: The contour of an analytical surface load. CreateAnalyticalLoads needs a
 ### AnalyticalImportMappingTable
 
 object
-- `items` (array of object, required)
-  - `elemPartId` (object, required)
-  - `memberPartRef` (AnalyticalMemberPartRef, required)
+- `items` (array of AnalyticalImportMapping, required)
 
 ### AnalyticalImportIdMapping
 

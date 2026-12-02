@@ -76,7 +76,7 @@
    "name": "GetMEPRoutingElements",
    "group": "MEP Commands",
    "version": "1.5.6",
-   "description": "Retrieves the details of the given MEP routing elements: domain, MEP system, offset from the home story, branch preference table, the ports logically connected at the route's beginning and end, the floor plan display settings (cut plane position, floor plan display option, show projection and on-story visibility, from Archicad 29), route polyline, segments with cross section data (shape, size, preference table and reference id), begin and end nodes, anchor, reference line offsets, wall thickness, flange size, connection style, insulation thickness and rigid segments, and nodes with their incoming and outgoing segments, preferred transition placement, elbows and transitions, and the node positions with the key ModifyMEPRoutingElements writes them with. Available from Archicad 28.",
+   "description": "Retrieves the details of the given MEP routing elements: domain, MEP system, offset from the home story, branch preference table, the ports logically connected at the route's beginning and end, the floor plan display settings (cut plane position, floor plan display option, show projection and on-story visibility, from Archicad 29), route polyline, segments with cross section data (shape, size, preference table and reference id), begin and end nodes, anchor, reference line offsets, wall thickness, flange size, connection style, insulation thickness and rigid segments, and nodes with their incoming and outgoing segments, preferred transition placement, elbows and transitions, and the node positions with the key ModifyMEPRoutingElements writes them with. Each rigid segment, elbow and transition comes with the centres of its two drawn ends (beginPosition and endPosition: the positions of its ports, ordered along the route), which show where it is drawn even where that is off the polyline. Available from Archicad 28.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -294,7 +294,7 @@
    "name": "ModifyMEPRoutingElements",
    "group": "MEP Commands",
    "version": "1.5.6",
-   "description": "Modifies the given MEP routing elements: MEP system, branch preference table, floor plan display settings (cut plane position, floor plan display option, show projection and on-story visibility, from Archicad 29), cross section data (shape, size, preference table and reference id), anchor, reference line offsets, wall thickness, flange size and connection style of all segments, preferred transition placement of all nodes, insulation thickness of the whole route (segments, elbows and transitions), and node positions. Available from Archicad 28.",
+   "description": "Modifies the given MEP routing elements: MEP system, branch preference table, floor plan display settings (cut plane position, floor plan display option, show projection and on-story visibility, from Archicad 29), cross section data (shape, size, preference table and reference id), anchor, reference line offsets, wall thickness, flange size and connection style of all segments, preferred transition placement of all nodes, insulation thickness of the whole route (segments, elbows and transitions), node positions, and the home story of the route and its parts (floorIndex), keeping the nodes where they are. Available from Archicad 28.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -346,33 +346,7 @@
       "type": "array",
       "description": "The routing elements to rebuild. Each is deleted and placed again. Every segment, node and fitting gets a new guid (see guidMap); labels, dimensions and other things attached to them are not carried over. Use ModifyMEPRoutingElements nodePositions instead when the node count stays the same: it keeps every guid.",
       "items": {
-       "type": "object",
-       "properties": {
-        "routingElementId": {
-         "$ref": "#/ElementId",
-         "description": "The routing element (duct, pipe or cable carrier route) to rebuild."
-        },
-        "nodeCoordinates": {
-         "type": "array",
-         "description": "The new corner points of the route, at least 2, absolute like the polyline GetMEPRoutingElements returns. Fewer or more points than the route has nodes remove or add nodes. Omitted: the route's current polyline.",
-         "items": {
-          "$ref": "#/Coordinate3D"
-         },
-         "minItems": 2
-        },
-        "removeCollinearNodes": {
-         "type": "boolean",
-         "description": "Leaves out every inner node that lies on the straight line between its neighbours (within 1 mm), as Purge Unused MEP Nodes does, and every node on top of the previous one. Default false."
-        },
-        "resetCustomSegments": {
-         "type": "boolean",
-         "description": "True gives every segment and node the route's uncustomized settings, as Reset Custom Segments does. False (default) gives each new segment the size and settings of the old segment it lies along most (within 1 mm), and each new node those of the old node at its position; a segment along no old segment takes the settings of its nearest neighbour along the route (the one before it first), and nodes without an old counterpart take the route's uncustomized settings."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "routingElementId"
-       ]
+       "$ref": "#/MEPRoutingElementRebuildData"
       }
      }
     },
@@ -390,58 +364,7 @@
       "items": {
        "oneOf": [
         {
-         "type": "object",
-         "description": "The rebuilt routing element.",
-         "properties": {
-          "elementId": {
-           "$ref": "#/ElementId",
-           "description": "The rebuilt route: its old guid when Archicad let it keep it, else a new one."
-          },
-          "guidMap": {
-           "type": "array",
-           "description": "The parts of the old route paired with those of the rebuilt one, which all have new guids: a segment with the old segment it lies along most (its rigid segments by order when both segments have the same ends), a node with the old node at its position (its elbows and transitions by order). Every old and every new part is listed once or more; an old segment that two new segments lie along is listed with each.",
-           "items": {
-            "type": "object",
-            "properties": {
-             "kind": {
-              "type": "string",
-              "enum": [
-               "Segment",
-               "RigidSegment",
-               "Node",
-               "Elbow",
-               "Transition"
-              ],
-              "description": "The kind of part. Elbows are called bends in Archicad 28."
-             },
-             "oldGuid": {
-              "$ref": "#/Guid",
-              "description": "The guid of the part of the old route. Left out for a new part without an old counterpart."
-             },
-             "newGuid": {
-              "$ref": "#/Guid",
-              "description": "The guid of the part of the rebuilt route. Left out for an old part without a new counterpart."
-             }
-            },
-            "additionalProperties": false,
-            "required": [
-             "kind"
-            ]
-           }
-          },
-          "warnings": {
-           "type": "array",
-           "description": "What was not carried over: a setting of a segment or node, the layer, home story, renovation status, element ID, a classification, the property values or a connection of the route, and the new segments that lie along old segments of different sizes. Left out when everything was carried over.",
-           "items": {
-            "type": "string"
-           }
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "elementId",
-          "guidMap"
-         ]
+         "$ref": "#/RebuiltMEPRoutingElement"
         },
         {
          "$ref": "#/ErrorItem"
@@ -737,8 +660,7 @@
       "type": "array",
       "description": "Reference ids to delete from the reference set of the Piping or Ventilation domain.",
       "items": {
-       "type": "integer",
-       "minimum": 0
+       "$ref": "#/MEPReferenceId"
       }
      },
      "anglesToAdd": {
@@ -770,16 +692,7 @@
       "items": {
        "oneOf": [
         {
-         "type": "object",
-         "properties": {
-          "guid": {
-           "type": "string"
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "guid"
-         ]
+         "$ref": "#/MEPAddedPreferenceTableId"
         },
         {
          "$ref": "#/FailedExecutionResult"
@@ -2005,20 +1918,7 @@
      "wiringTypesToAdd": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "name": {
-         "type": "string"
-        },
-        "crossSectionalArea": {
-         "type": "number"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "name",
-        "crossSectionalArea"
-       ]
+       "$ref": "#/ElectricalWiringType"
       }
      },
      "wiringTypesToRemove": {
@@ -2031,20 +1931,7 @@
      "loadClassificationsToAdd": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "name": {
-         "type": "string"
-        },
-        "demandFactor": {
-         "type": "number"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "name",
-        "demandFactor"
-       ]
+       "$ref": "#/ElectricalLoadClassification"
       }
      },
      "loadClassificationsToRemove": {
@@ -2161,17 +2048,8 @@
       "description": "Archicad 27 only: the name of the table."
      },
      "sizes": {
-      "type": "object",
-      "description": "Archicad 27 only: the number of rows of each shape.",
-      "properties": {
-       "Circular": {
-        "type": "integer"
-       },
-       "Rectangular": {
-        "type": "integer"
-       }
-      },
-      "additionalProperties": false
+      "$ref": "#/MEPPreferenceTableSizes",
+      "description": "Archicad 27 only: the number of rows of each shape."
      },
      "rows": {
       "type": "array",
@@ -2599,8 +2477,8 @@
      "$ref": "#/MEPConnectionStyle"
     },
     "rigidSegments": {
-     "$ref": "#/Elements",
-     "description": "The rigid segments (the straight duct, pipe or cable carrier pieces) of the routing segment."
+     "$ref": "#/MEPRouteParts",
+     "description": "The rigid segments (the straight duct, pipe or cable carrier pieces) of the routing segment, with where their drawn ends are."
     }
    },
    "additionalProperties": false,
@@ -2610,6 +2488,34 @@
     "crossSectionHeight",
     "crossSectionShape"
    ]
+  },
+  "MEPRoutePart": {
+   "type": "object",
+   "description": "A rigid segment, elbow or transition of an MEP route, with the centres of its two drawn ends: the positions of its two ports (as GetMEPPorts gives them), ordered along the route. They show where the part is drawn, which can differ from the route's polyline.",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "beginPosition": {
+     "$ref": "#/Coordinate3D",
+     "description": "The centre of the end towards the start of the route. Not present when the part does not have two ports."
+    },
+    "endPosition": {
+     "$ref": "#/Coordinate3D",
+     "description": "The centre of the end towards the end of the route. Not present when the part does not have two ports."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "MEPRouteParts": {
+   "type": "array",
+   "description": "Rigid segments, elbows or transitions of an MEP route, each with where its drawn ends are.",
+   "items": {
+    "$ref": "#/MEPRoutePart"
+   }
   },
   "MEPRoutingNodeDetails": {
    "type": "object",
@@ -2637,12 +2543,12 @@
      "$ref": "#/MEPPreferredTransitionPlacement"
     },
     "elbows": {
-     "$ref": "#/Elements",
-     "description": "The elbows (bends in Archicad 28) at this node."
+     "$ref": "#/MEPRouteParts",
+     "description": "The elbows (bends in Archicad 28) at this node, with where their drawn ends are."
     },
     "transitions": {
-     "$ref": "#/Elements",
-     "description": "The transitions at this node."
+     "$ref": "#/MEPRouteParts",
+     "description": "The transitions at this node, with where their drawn ends are."
     }
    },
    "additionalProperties": false,
@@ -2873,36 +2779,7 @@
    "type": "array",
    "description": "The geometry of a polyline MEP flexible segment: its line and spline parts in order, which alternate and connect at their ends. Available from Archicad 28.",
    "items": {
-    "type": "object",
-    "properties": {
-     "type": {
-      "type": "string",
-      "description": "A straight line from 'begin' to 'end', or a spline through 'controlPoints'.",
-      "enum": [
-       "Line",
-       "Spline"
-      ]
-     },
-     "begin": {
-      "$ref": "#/Coordinate3D",
-      "description": "The beginning of a line part."
-     },
-     "end": {
-      "$ref": "#/Coordinate3D",
-      "description": "The end of a line part."
-     },
-     "controlPoints": {
-      "type": "array",
-      "description": "The control points of a spline part.",
-      "items": {
-       "$ref": "#/Coordinate3D"
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "type"
-    ]
+    "$ref": "#/MEPFlexibleSegmentPolylinePart"
    },
    "minItems": 1
   },
@@ -3618,19 +3495,7 @@
      "type": "array",
      "description": "Rows to add to a rectangular duct or cable carrier segment table, after the other changes. Adding rows to the other tables is not supported yet.",
      "items": {
-      "type": "object",
-      "properties": {
-       "value": {
-        "type": "number"
-       },
-       "description": {
-        "type": "string"
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "value"
-      ]
+      "$ref": "#/MEPNewValuePreferenceRow"
      }
     }
    },
@@ -3850,23 +3715,7 @@
     "rows": {
      "type": "array",
      "items": {
-      "type": "object",
-      "properties": {
-       "index": {
-        "$ref": "#/MEPPreferenceRowIndex"
-       },
-       "value": {
-        "type": "number",
-        "description": "The size of the row."
-       },
-       "description": {
-        "type": "string"
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "value"
-      ]
+      "$ref": "#/MEPValuePreferenceRow"
      }
     }
    },
@@ -4208,20 +4057,7 @@
      "type": "array",
      "description": "The reference ids of the set in the same order as referenceIds, each with whether it is defined.",
      "items": {
-      "type": "object",
-      "properties": {
-       "referenceId": {
-        "type": "integer"
-       },
-       "isDefined": {
-        "type": "boolean",
-        "description": "Whether the reference id is defined in the set."
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "referenceId"
-      ]
+      "$ref": "#/MEPReferenceIdDetails"
      }
     }
    },
@@ -4252,20 +4088,7 @@
      "type": "array",
      "description": "The angles of the set in the same order as angles, each with whether it is defined.",
      "items": {
-      "type": "object",
-      "properties": {
-       "angle": {
-        "type": "number"
-       },
-       "isDefined": {
-        "type": "boolean",
-        "description": "Whether the angle is defined in the set."
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "angle"
-      ]
+      "$ref": "#/MEPAngleDetails"
      }
     }
    },
@@ -4291,38 +4114,7 @@
     "rows": {
      "type": "array",
      "items": {
-      "type": "object",
-      "properties": {
-       "index": {
-        "$ref": "#/MEPPreferenceRowIndex"
-       },
-       "referenceId": {
-        "type": "integer"
-       },
-       "angle": {
-        "type": "number",
-        "description": "In degrees. Available from Archicad 29."
-       },
-       "diameter": {
-        "type": "number"
-       },
-       "radius": {
-        "type": "number"
-       },
-       "description": {
-        "type": "string"
-       },
-       "isValid": {
-        "type": "boolean",
-        "description": "Whether the row is valid."
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "referenceId",
-       "diameter",
-       "radius"
-      ]
+      "$ref": "#/MEPElbowPreferenceTableRow"
      }
     }
    },
@@ -4349,54 +4141,7 @@
     "rows": {
      "type": "array",
      "items": {
-      "type": "object",
-      "properties": {
-       "index": {
-        "$ref": "#/MEPPreferenceRowIndex"
-       },
-       "mainAxisReferenceId": {
-        "type": "integer"
-       },
-       "branchAxisReferenceId": {
-        "type": "integer"
-       },
-       "branchAxisAngle": {
-        "type": "number",
-        "description": "In degrees. Available from Archicad 29."
-       },
-       "mainAxisDiameter": {
-        "type": "number"
-       },
-       "branchAxisDiameter": {
-        "type": "number"
-       },
-       "length": {
-        "type": "number"
-       },
-       "branchOffset": {
-        "type": "number"
-       },
-       "connectionLength": {
-        "type": "number"
-       },
-       "description": {
-        "type": "string"
-       },
-       "isValid": {
-        "type": "boolean",
-        "description": "Whether the row is valid."
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "mainAxisReferenceId",
-       "branchAxisReferenceId",
-       "mainAxisDiameter",
-       "branchAxisDiameter",
-       "length",
-       "branchOffset",
-       "connectionLength"
-      ]
+      "$ref": "#/MEPBranchPreferenceTableRow"
      }
     }
    },
@@ -4423,46 +4168,7 @@
     "rows": {
      "type": "array",
      "items": {
-      "type": "object",
-      "properties": {
-       "index": {
-        "$ref": "#/MEPPreferenceRowIndex"
-       },
-       "beginReferenceId": {
-        "type": "integer"
-       },
-       "endReferenceId": {
-        "type": "integer"
-       },
-       "beginDiameter": {
-        "type": "number"
-       },
-       "endDiameter": {
-        "type": "number"
-       },
-       "length": {
-        "type": "number",
-        "description": "Piping only."
-       },
-       "angle": {
-        "type": "number",
-        "description": "In degrees. Ventilation only."
-       },
-       "description": {
-        "type": "string"
-       },
-       "isValid": {
-        "type": "boolean",
-        "description": "Whether the row is valid."
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "beginReferenceId",
-       "endReferenceId",
-       "beginDiameter",
-       "endDiameter"
-      ]
+      "$ref": "#/MEPTransitionPreferenceTableRow"
      }
     }
    },
@@ -4580,16 +4286,7 @@
    "type": "object",
    "oneOf": [
     {
-     "type": "object",
-     "properties": {
-      "systemGroupId": {
-       "$ref": "#/MEPSystemGroupId"
-      }
-     },
-     "additionalProperties": false,
-     "required": [
-      "systemGroupId"
-     ]
+     "$ref": "#/MEPSystemGroupIdArrayItem"
     },
     {
      "$ref": "#/ErrorItem"
@@ -4600,16 +4297,7 @@
    "type": "object",
    "oneOf": [
     {
-     "type": "object",
-     "properties": {
-      "physicalSystemId": {
-       "$ref": "#/MEPPhysicalSystemId"
-      }
-     },
-     "additionalProperties": false,
-     "required": [
-      "physicalSystemId"
-     ]
+     "$ref": "#/MEPPhysicalSystemIdArrayItem"
     },
     {
      "$ref": "#/ErrorItem"
@@ -4740,7 +4428,7 @@
     },
     "crossSectionWidth": {
      "type": "number",
-     "description": "Optional cross section width applied to all segments."
+     "description": "Optional cross section width applied to all segments. For a circular segment (Piping, or Ventilation with a circular shape) it must be a diameter of the segment preference table (preferenceTableId if given, otherwise the table of the routing tool default), within 0.5 mm: the row with that diameter gives the segment its crossSectionReferenceId. A width that no row has, or a crossSectionReferenceId of another row, fails the item and nothing is placed; the error lists the table's diameters."
     },
     "crossSectionHeight": {
      "type": "number",
@@ -4752,7 +4440,7 @@
     },
     "crossSectionReferenceId": {
      "type": "integer",
-     "description": "Optional cross section reference id of the segment preference table (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table of the current routing tool default."
+     "description": "Optional cross section reference id of the segment preference table (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table of the current routing tool default. For a circular segment, a reference id that no valid row of a circular table has fails the item and nothing is placed; the error lists the table's diameters and reference ids."
     },
     "preferenceTableId": {
      "$ref": "#/Guid",
@@ -4771,42 +4459,7 @@
      "description": "Optional home story index (as returned by GetStories) of the routing element and all its parts. The node coordinates stay absolute: the route is placed at them, then moved to this home story. Without it, Archicad picks the home story, which follows the active story. A story that does not exist gives an error for the item, and nothing is placed."
     },
     "defaults": {
-     "type": "object",
-     "description": "Optional changes to the routing tool default of the domain before the route is placed. Only what is placed changes, not the routing tool's settings. A value that cannot be set gives an error for the item, and nothing is placed.",
-     "properties": {
-      "routingNode": {
-       "type": "object",
-       "description": "The routing node default: the elbows and transitions placed at the nodes of the route. Available from Archicad 29.",
-       "properties": {
-        "elbow": {
-         "type": "object",
-         "properties": {
-          "preferenceTableId": {
-           "$ref": "#/Guid",
-           "description": "The guid of an elbow preference table of the domain (see GetMEPPreferenceTables with includeFittingTables)."
-          },
-          "factorRadius": {
-           "type": "number",
-           "description": "The radius factor of the elbows placed at the nodes."
-          }
-         },
-         "additionalProperties": false
-        },
-        "transition": {
-         "type": "object",
-         "properties": {
-          "preferenceTableId": {
-           "$ref": "#/Guid",
-           "description": "The guid of a transition preference table of the domain (see GetMEPPreferenceTables with includeFittingTables)."
-          }
-         },
-         "additionalProperties": false
-        }
-       },
-       "additionalProperties": false
-      }
-     },
-     "additionalProperties": false
+     "$ref": "#/MEPRoutingElementDefaults"
     }
    },
    "additionalProperties": false,
@@ -4897,19 +4550,7 @@
      "description": "Optional home story index (as returned by GetStories). The position stays absolute: the element is placed at it, then moved to this home story. Without it, Archicad picks the home story, which follows the active story. A story that does not exist gives an error for the item, and nothing is placed."
     },
     "defaults": {
-     "type": "object",
-     "description": "Optional changes to the tool default before the element is placed. Only what is placed changes, not the tool's settings. A value that cannot be set gives an error for the item, and nothing is placed.",
-     "properties": {
-      "insulationThickness": {
-       "type": "number",
-       "description": "The insulation thickness in meters."
-      },
-      "removeInsulation": {
-       "type": "boolean",
-       "description": "If true, the element is placed without insulation. Cannot be combined with insulationThickness."
-      }
-     },
-     "additionalProperties": false
+     "$ref": "#/MEPElementDefaults"
     }
    },
    "additionalProperties": false,
@@ -4929,7 +4570,7 @@
     },
     "crossSectionWidth": {
      "type": "number",
-     "description": "New cross section width applied to all segments."
+     "description": "New cross section width applied to all segments. For a circular segment (Piping, or Ventilation with a circular shape) it must be a diameter of the segment preference table (preferenceTableId if given, otherwise the table the segment uses), within 0.5 mm: the row with that diameter gives the segment its crossSectionReferenceId. A width that no row has, or a crossSectionReferenceId of another row, fails the item and nothing is changed; the error lists the table's diameters."
     },
     "crossSectionHeight": {
      "type": "number",
@@ -4941,7 +4582,7 @@
     },
     "crossSectionReferenceId": {
      "type": "integer",
-     "description": "New cross section reference id of the segment preference table applied to all segments (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table the segments already use."
+     "description": "New cross section reference id of the segment preference table applied to all segments (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table the segments already use. For a circular segment, a reference id that no valid row of a circular table has fails the item and nothing is changed; the error lists the table's diameters and reference ids."
     },
     "preferenceTableId": {
      "$ref": "#/Guid",
@@ -5006,6 +4647,10 @@
      "items": {
       "$ref": "#/Coordinate3D"
      }
+    },
+    "floorIndex": {
+     "type": "integer",
+     "description": "New home story index (as returned by GetStories) of the routing element and all its parts. The nodes stay where they are (after nodePositions, when both are given): only the story the route belongs to and its offset from it change. A story that does not exist fails the item, and nothing is changed."
     }
    },
    "additionalProperties": false,
@@ -5059,7 +4704,7 @@
    "properties": {
     "routingElementId": {
      "$ref": "#/ElementId",
-     "description": "The routing element to connect to. When connecting two routes, the first or last node of the 'connectToId' route must lie exactly on this route (on its centerline, not within a tolerance). For a tee, this is the main route, which is split and gets the branch element."
+     "description": "The routing element to connect to. When connecting two routes, the first or last node of the 'connectToId' route must lie exactly on this route (on its centerline, not within a tolerance). To merge two routes end to end, an end node of the 'connectToId' route that lies within 1e-6 m of an end node of this route is first moved exactly onto it, since read-back coordinates are rounded to 9 decimals and so cannot be copied exactly; without it Archicad split this route into a zero-length piece and added a tee. For a tee, this is the main route, which is split and gets the branch element."
     },
     "connectToId": {
      "$ref": "#/ElementId",
@@ -5627,7 +5272,8 @@
     "length": {
      "type": "number",
      "description": "Optional length of the take-off in meters, set after placing it; must be positive. The length of the Take-Off tool when not given.",
-     "exclusiveMinimum": 0
+     "minimum": 0,
+     "exclusiveMinimum": true
     },
     "defaults": {
      "type": "object",
@@ -5734,12 +5380,7 @@
      "type": "number"
     },
     "connectionStyle": {
-     "type": "string",
-     "enum": [
-      "SimpleBody",
-      "Flanged",
-      "Welded"
-     ]
+     "$ref": "#/MEPConnectionStyle"
     }
    },
    "additionalProperties": false,
@@ -5785,11 +5426,7 @@
    "description": "The routing node default parameters of a routing element (RoutingElement::GetRoutingNodeDefaultParameters). The elbow is given from Archicad 29.",
    "properties": {
     "preferredTransitionPlacement": {
-     "type": "string",
-     "enum": [
-      "SmallToLarge",
-      "LargeToSmall"
-     ]
+     "$ref": "#/MEPPreferredTransitionPlacement"
     },
     "elbow": {
      "$ref": "#/MEPElbowParameters"
@@ -5825,12 +5462,7 @@
      "$ref": "#/ElementId"
     },
     "type": {
-     "type": "string",
-     "enum": [
-      "RoutingElement",
-      "RoutingNode",
-      "RoutingSegment"
-     ]
+     "$ref": "#/MEPRoutingParameterElementType"
     },
     "routingNodeParameters": {
      "$ref": "#/MEPRoutingNodeParameters"
@@ -5860,7 +5492,7 @@
    "properties": {
     "preferenceTableId": {
      "$ref": "#/Guid",
-     "description": "A transition preference table, as returned by GetMEPPreferenceTables."
+     "description": "A transition preference table of the routing domain, as returned by GetMEPPreferenceTables with includeFittingTables."
     }
    },
    "additionalProperties": false,
@@ -5896,29 +5528,10 @@
    "description": "The routing node default parameters of a routing element (RoutingElement::Modifier::SetRoutingNodeDefaultParameters). Archicad 29 or newer.",
    "properties": {
     "elbow": {
-     "type": "object",
-     "properties": {
-      "factorRadius": {
-       "type": "number"
-      },
-      "preferenceTableId": {
-       "$ref": "#/Guid",
-       "description": "An elbow preference table, as returned by GetMEPPreferenceTables."
-      }
-     },
-     "additionalProperties": false,
-     "required": []
+     "$ref": "#/MEPElbowParameters"
     },
     "transition": {
-     "type": "object",
-     "properties": {
-      "preferenceTableId": {
-       "$ref": "#/Guid",
-       "description": "A transition preference table, as returned by GetMEPPreferenceTables."
-      }
-     },
-     "additionalProperties": false,
-     "required": []
+     "$ref": "#/MEPTransitionDefaults"
     }
    },
    "additionalProperties": false,
@@ -5949,17 +5562,469 @@
     "elementId"
    ]
   },
+  "MEPBranchPreferenceTableRow": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "$ref": "#/MEPPreferenceRowIndex"
+    },
+    "mainAxisReferenceId": {
+     "type": "integer"
+    },
+    "branchAxisReferenceId": {
+     "type": "integer"
+    },
+    "branchAxisAngle": {
+     "type": "number",
+     "description": "In degrees. Available from Archicad 29."
+    },
+    "mainAxisDiameter": {
+     "type": "number"
+    },
+    "branchAxisDiameter": {
+     "type": "number"
+    },
+    "length": {
+     "type": "number"
+    },
+    "branchOffset": {
+     "type": "number"
+    },
+    "connectionLength": {
+     "type": "number"
+    },
+    "description": {
+     "type": "string"
+    },
+    "isValid": {
+     "type": "boolean",
+     "description": "Whether the row is valid."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "mainAxisReferenceId",
+    "branchAxisReferenceId",
+    "mainAxisDiameter",
+    "branchAxisDiameter",
+    "length",
+    "branchOffset",
+    "connectionLength"
+   ],
+   "description": "A row of an MEP branch preference table."
+  },
+  "MEPElbowPreferenceTableRow": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "$ref": "#/MEPPreferenceRowIndex"
+    },
+    "referenceId": {
+     "type": "integer"
+    },
+    "angle": {
+     "type": "number",
+     "description": "In degrees. Available from Archicad 29."
+    },
+    "diameter": {
+     "type": "number"
+    },
+    "radius": {
+     "type": "number"
+    },
+    "description": {
+     "type": "string"
+    },
+    "isValid": {
+     "type": "boolean",
+     "description": "Whether the row is valid."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "referenceId",
+    "diameter",
+    "radius"
+   ],
+   "description": "A row of an MEP elbow preference table."
+  },
+  "MEPTransitionPreferenceTableRow": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "$ref": "#/MEPPreferenceRowIndex"
+    },
+    "beginReferenceId": {
+     "type": "integer"
+    },
+    "endReferenceId": {
+     "type": "integer"
+    },
+    "beginDiameter": {
+     "type": "number"
+    },
+    "endDiameter": {
+     "type": "number"
+    },
+    "length": {
+     "type": "number",
+     "description": "Piping only."
+    },
+    "angle": {
+     "type": "number",
+     "description": "In degrees. Ventilation only."
+    },
+    "description": {
+     "type": "string"
+    },
+    "isValid": {
+     "type": "boolean",
+     "description": "Whether the row is valid."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "beginReferenceId",
+    "endReferenceId",
+    "beginDiameter",
+    "endDiameter"
+   ],
+   "description": "A row of an MEP transition preference table."
+  },
+  "MEPSystemGroupIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "systemGroupId": {
+     "$ref": "#/MEPSystemGroupId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "systemGroupId"
+   ]
+  },
+  "MEPPreferenceRowShape": {
+   "type": "string",
+   "description": "Archicad 27 only: the shape whose list of values the row is in.",
+   "enum": [
+    "Circular",
+    "Rectangular"
+   ]
+  },
+  "MEPPreferenceTableContainerDetails": {
+   "type": "object",
+   "properties": {
+    "tableId": {
+     "$ref": "#/MEPPreferenceTableId",
+     "description": "The id of a preference table, for the tableId of the preference table row commands."
+    },
+    "name": {
+     "type": "string"
+    },
+    "exists": {
+     "type": "boolean"
+    },
+    "sizes": {
+     "$ref": "#/MEPPreferenceTableSizes"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tableId",
+    "name",
+    "exists",
+    "sizes"
+   ]
+  },
+  "MEPPreferenceTableSizes": {
+   "type": "object",
+   "description": "The number of rows of each shape.",
+   "properties": {
+    "Circular": {
+     "type": "integer"
+    },
+    "Rectangular": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false
+  },
+  "MEPRoutingParameterElementType": {
+   "type": "string",
+   "enum": [
+    "RoutingElement",
+    "RoutingNode",
+    "RoutingSegment"
+   ]
+  },
+  "MEPAngleDetails": {
+   "type": "object",
+   "properties": {
+    "angle": {
+     "type": "number"
+    },
+    "isDefined": {
+     "type": "boolean",
+     "description": "Whether the angle is defined in the set."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "angle"
+   ]
+  },
+  "MEPElementDefaults": {
+   "type": "object",
+   "description": "Optional changes to the tool default before the element is placed. Only what is placed changes, not the tool's settings. A value that cannot be set gives an error for the item, and nothing is placed.",
+   "properties": {
+    "insulationThickness": {
+     "type": "number",
+     "description": "The insulation thickness in meters."
+    },
+    "removeInsulation": {
+     "type": "boolean",
+     "description": "If true, the element is placed without insulation. Cannot be combined with insulationThickness."
+    }
+   },
+   "additionalProperties": false
+  },
+  "MEPNewValuePreferenceRow": {
+   "type": "object",
+   "properties": {
+    "value": {
+     "type": "number"
+    },
+    "description": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "value"
+   ],
+   "description": "A value row to add to an MEP preference table."
+  },
+  "MEPReferenceIdDetails": {
+   "type": "object",
+   "properties": {
+    "referenceId": {
+     "type": "integer"
+    },
+    "isDefined": {
+     "type": "boolean",
+     "description": "Whether the reference id is defined in the set."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "referenceId"
+   ]
+  },
+  "MEPRoutingElementDefaults": {
+   "type": "object",
+   "description": "Optional changes to the routing tool default of the domain before the route is placed. Only what is placed changes, not the routing tool's settings. A value that cannot be set gives an error for the item, and nothing is placed.",
+   "properties": {
+    "routingNode": {
+     "$ref": "#/MEPRoutingNodeDefaults"
+    }
+   },
+   "additionalProperties": false
+  },
+  "MEPRoutingNodeDefaults": {
+   "type": "object",
+   "description": "The routing node default: the elbows and transitions placed at the nodes of the route. Available from Archicad 29.",
+   "properties": {
+    "elbow": {
+     "$ref": "#/MEPElbowDefaults"
+    },
+    "transition": {
+     "$ref": "#/MEPTransitionDefaults"
+    }
+   },
+   "additionalProperties": false
+  },
+  "MEPElbowDefaults": {
+   "type": "object",
+   "properties": {
+    "preferenceTableId": {
+     "$ref": "#/Guid",
+     "description": "The guid of an elbow preference table of the domain (see GetMEPPreferenceTables with includeFittingTables)."
+    },
+    "factorRadius": {
+     "type": "number",
+     "description": "The radius factor of the elbows placed at the nodes."
+    }
+   },
+   "additionalProperties": false
+  },
+  "MEPValuePreferenceRow": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "$ref": "#/MEPPreferenceRowIndex"
+    },
+    "value": {
+     "type": "number",
+     "description": "The size of the row."
+    },
+    "description": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "value"
+   ],
+   "description": "A value row of an MEP preference table."
+  },
+  "MEPAddedPreferenceTableId": {
+   "type": "object",
+   "properties": {
+    "guid": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "MEPReferenceId": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "MEPFlexibleSegmentPolylinePart": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "$ref": "#/MEPFlexibleSegmentPolylinePartType"
+    },
+    "begin": {
+     "$ref": "#/Coordinate3D",
+     "description": "The beginning of a line part."
+    },
+    "end": {
+     "$ref": "#/Coordinate3D",
+     "description": "The end of a line part."
+    },
+    "controlPoints": {
+     "type": "array",
+     "description": "The control points of a spline part.",
+     "items": {
+      "$ref": "#/Coordinate3D"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type"
+   ]
+  },
+  "MEPFlexibleSegmentPolylinePartType": {
+   "type": "string",
+   "description": "A straight line from 'begin' to 'end', or a spline through 'controlPoints'.",
+   "enum": [
+    "Line",
+    "Spline"
+   ]
+  },
+  "MEPRoutingElementRebuildData": {
+   "type": "object",
+   "properties": {
+    "routingElementId": {
+     "$ref": "#/ElementId",
+     "description": "The routing element (duct, pipe or cable carrier route) to rebuild."
+    },
+    "nodeCoordinates": {
+     "type": "array",
+     "description": "The new corner points of the route, at least 2, absolute like the polyline GetMEPRoutingElements returns. Fewer or more points than the route has nodes remove or add nodes. Omitted: the route's current polyline.",
+     "items": {
+      "$ref": "#/Coordinate3D"
+     },
+     "minItems": 2
+    },
+    "removeCollinearNodes": {
+     "type": "boolean",
+     "description": "Leaves out every inner node that lies on the straight line between its neighbours (within 1 mm), as Purge Unused MEP Nodes does, and every node on top of the previous one. Default false."
+    },
+    "resetCustomSegments": {
+     "type": "boolean",
+     "description": "True gives every segment and node the route's uncustomized settings, as Reset Custom Segments does. False (default) gives each new segment the size and settings of the old segment it lies along most (within 1 mm), and each new node those of the old node at its position; a segment along no old segment takes the settings of its nearest neighbour along the route (the one before it first), and nodes without an old counterpart take the route's uncustomized settings."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "routingElementId"
+   ],
+   "description": "Rebuild settings for one MEP routing element."
+  },
+  "RebuiltMEPRoutingElement": {
+   "type": "object",
+   "description": "The rebuilt routing element.",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId",
+     "description": "The rebuilt route: its old guid when Archicad let it keep it, else a new one."
+    },
+    "guidMap": {
+     "type": "array",
+     "description": "The parts of the old route paired with those of the rebuilt one, which all have new guids: a segment with the old segment it lies along most (its rigid segments by order when both segments have the same ends), a node with the old node at its position (its elbows and transitions by order). Every old and every new part is listed once or more; an old segment that two new segments lie along is listed with each.",
+     "items": {
+      "$ref": "#/MEPRoutingRebuildGuidMapItem"
+     }
+    },
+    "warnings": {
+     "type": "array",
+     "description": "What was not carried over: a setting of a segment or node, the layer, home story, renovation status, element ID, a classification, the property values or a connection of the route, and the new segments that lie along old segments of different sizes. Left out when everything was carried over.",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "guidMap"
+   ]
+  },
+  "MEPRoutingRebuildGuidMapItem": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "$ref": "#/MEPRoutingRebuildGuidKind"
+    },
+    "oldGuid": {
+     "$ref": "#/Guid",
+     "description": "The guid of the part of the old route. Left out for a new part without an old counterpart."
+    },
+    "newGuid": {
+     "$ref": "#/Guid",
+     "description": "The guid of the part of the rebuilt route. Left out for an old part without a new counterpart."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ],
+   "description": "An old-to-new identifier mapping for a rebuilt routing part."
+  },
+  "MEPRoutingRebuildGuidKind": {
+   "type": "string",
+   "enum": [
+    "Segment",
+    "RigidSegment",
+    "Node",
+    "Elbow",
+    "Transition"
+   ],
+   "description": "The kind of part. Elbows are called bends in Archicad 28."
+  },
   "MEPPreferenceRowKey": {
    "type": "object",
    "description": "The key of a row. Segment tables: referenceId. Elbow tables: referenceId and angle. Branch tables: mainAxisReferenceId, branchAxisReferenceId and branchAxisAngle. Transition tables: beginReferenceId and endReferenceId. The angles are as GetMEPPreferenceTables returns them; Archicad 28 finds the rows by their reference ids only and rejects a key with an angle. Archicad 27: shape and index (AddMEPPreferenceTableRows: shape only).",
    "properties": {
     "shape": {
-     "type": "string",
-     "description": "Archicad 27 only: the shape whose list of values the row is in.",
-     "enum": [
-      "Circular",
-      "Rectangular"
-     ]
+     "$ref": "#/MEPPreferenceRowShape"
     },
     "index": {
      "type": "integer",
@@ -6159,39 +6224,7 @@
     "tables": {
      "type": "array",
      "items": {
-      "type": "object",
-      "properties": {
-       "tableId": {
-        "$ref": "#/MEPPreferenceTableId",
-        "description": "The id of a preference table, for the tableId of the preference table row commands."
-       },
-       "name": {
-        "type": "string"
-       },
-       "exists": {
-        "type": "boolean"
-       },
-       "sizes": {
-        "type": "object",
-        "description": "The number of rows of each shape.",
-        "properties": {
-         "Circular": {
-          "type": "integer"
-         },
-         "Rectangular": {
-          "type": "integer"
-         }
-        },
-        "additionalProperties": false
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "tableId",
-       "name",
-       "exists",
-       "sizes"
-      ]
+      "$ref": "#/MEPPreferenceTableContainerDetails"
      }
     }
    },

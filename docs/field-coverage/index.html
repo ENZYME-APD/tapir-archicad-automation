@@ -74,7 +74,7 @@
 <div class="layout">
 <nav class="sidebar" id="sidebar" aria-label="Sections"></nav>
 <main id="main">
-    <p class="muted" data-i18n>Every field of every element type of the Archicad API (<code>API_WallType.thickness</code>, <code>API_RoofType.shellBase.topMat</code>, …), and whether code of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> writes or reads it by name, so that a command most likely has a key of its own for it. The rest a script reaches only through <a href="../archicad-addon/#GetElementFields"><code>GetElementFields</code></a> and <a href="../archicad-addon/#SetElementFields"><code>SetElementFields</code></a>, on Archicad 29 and 30. This is a static estimate from the code, updated with every push to main: "written" does not prove that a command takes the field as input. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.</p>
+    <p class="muted" data-i18n>Every field of every element type of the Archicad API (<code>API_WallType.thickness</code>, <code>API_RoofType.shellBase.topMat</code>, …), and whether code of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> writes or reads it by name, so that a command most likely has a key of its own for it. The rest a script reaches only through <a href="../archicad-addon/#GetElementFields"><code>GetElementFields</code></a> and <a href="../archicad-addon/#SetElementFields"><code>SetElementFields</code></a>, on Archicad 29 and 30. This is a static estimate from the code, updated with every push to main, not a test: "key, written" means some code writes the field by name, not that the command applies the value. A command can still answer success and leave the value as it was (#3054), so 100 % here means "has a key", not "takes effect". The <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/archicad-addon/Test/FieldAudit">field round trip audit</a> measures that in a running Archicad. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.</p>
 
     <section aria-labelledby="overview-title" id="overview">
         <div class="sec-head ref">
@@ -102,6 +102,7 @@
         </div>
         <div class="scroll"><table id="types"></table></div>
         <div class="table-actions"><button type="button" class="linkbutton" id="types-more" hidden></button></div>
+        <div id="measured" hidden></div>
     </section>
 
     <div class="sec-head ref">
@@ -186,8 +187,8 @@ const REPO = 'https://github.com/ENZYME-APD/tapir-archicad-automation';
 // written is the ramp's strongest step, read the next one, generic only the open track, not needed (a rule in
 // tools/field_coverage_rules.json) skipped, read only N/A.
 const STATUSES = [
-    ['key, written', 'Written', 'a command writes it', 'done', true],
-    ['key, read', 'Read', 'a command reads it, none writes it', 'merged', true],
+    ['key, written', 'Written', 'code writes it by name (not proof that it takes effect)', 'done', true],
+    ['key, read', 'Read', 'code reads it by name, none writes it', 'merged', true],
     ['generic only', 'Generic', 'only through GetElementFields and SetElementFields', 'open', true],
     ['not needed', 'Not needed', 'needs no key: ruled out by a maintainer, with the reason', 'skipped', false],
     ['read only', 'Read only', 'read only: Archicad computes it', 'na', false],
@@ -226,6 +227,41 @@ function tally (fields) {
     counts.keyed = counts['key, written'] + counts['key, read'];
     counts.percent = counts.applicable ? Math.floor (100 * counts.keyed / counts.applicable) : 0;
     return counts;
+}
+
+// The measured results of archicad-addon/Test/FieldAudit (#3227), when the data has them: written through the
+// type's own command (typed) and through SetElementFields (generic). The share is of the fields that were
+// written, not of all fields: most fields with a key have no probe yet.
+const TOOK_EFFECT = ['applied', 'conditional'];
+
+function measuredTally (fields) {
+    const m = { typed: 0, typedApplied: 0, typedSilent: 0, generic: 0, genericApplied: 0 };
+    for (const field of fields) {
+        const r = field.measured;
+        if (!r) continue;
+        if (r.typed) {
+            m.typed++;
+            if (TOOK_EFFECT.includes (r.typed.result)) m.typedApplied++;
+            if (r.typed.silent) m.typedSilent++;
+        }
+        if (r.generic) {
+            m.generic++;
+            if (TOOK_EFFECT.includes (r.generic)) m.genericApplied++;
+        }
+    }
+    return m;
+}
+
+// A measured result as a pill: green when the value took effect, the open track when it did not, and the
+// ochre outline when the command answered success without a warning (rule 3 of Command design).
+function measuredPill (label, result, detail) {
+    const cls = TOOK_EFFECT.includes (result) ? 'done' : detail && detail.silent ? 'p-partial' : 'open';
+    let text = `${label}: ${result}`;
+    if (detail && detail.silent) text += ', silent';
+    const title = detail ? `Measured on Archicad ${data.measuredOn}: ${result} through ${detail.command || 'its command'}` +
+        (detail.condition ? ` with ${detail.condition}` : '') + (detail.silent ? ', answered success without a warning' : '')
+        : `Measured on Archicad ${data.measuredOn}: ${result} through SetElementFields`;
+    return el ('span', { class: 'pill status', title }, swatch (cls), text);
 }
 
 function bar (counts, large) {
@@ -271,9 +307,10 @@ function renderOverview () {
     const counts = tally (all);
     document.getElementById ('hero-percent').textContent = counts.percent + ' %';
     document.getElementById ('hero-caption').replaceChildren (
-        `of the ${counts.applicable.toLocaleString ()} writable or readable fields of ${data.types.length} element types have a command key of their own (${counts.keyed.toLocaleString ()}). `,
+        `of the ${counts.applicable.toLocaleString ()} writable or readable fields of ${data.types.length} element types have a command key of their own (${counts.keyed.toLocaleString ()}), estimated from the code: a key does not prove that the value takes effect. `,
         `${counts['read only'].toLocaleString ()} more are read only` + (counts['not needed'] ? ` and ${counts['not needed'].toLocaleString ()} need no key` : '') +
         `. Fields of the Archicad ${data.devkit} DevKit, updated ${data.generatedAt}.`);
+    renderMeasured (all);
     const tiles = document.getElementById ('tiles');
     tiles.replaceChildren (...STATUSES.map (([status, , label, cls]) => {
         const tile = el ('button', { type: 'button', class: 'tile', 'data-status': status, 'aria-pressed': 'false', title: 'Show only: ' + label },
@@ -292,6 +329,25 @@ function renderOverview () {
     renderTypeTable ();
 }
 
+// The measured results under the table of element types, with the people whose notes led to the audit; hidden
+// when the data has no measured run.
+function renderMeasured (fields) {
+    const block = document.getElementById ('measured');
+    block.hidden = !data.measuredOn;
+    if (!data.measuredOn) return;
+    const m = measuredTally (fields);
+    const person = (login, name) => el ('a', { href: 'https://github.com/' + login }, name ? `${name} ` : '', el ('span', { text: '@' + login }));
+    block.replaceChildren (
+        el ('h3', { class: 'ref-sub', id: 'measured-title', text: 'Measured in Archicad' }),
+        el ('p', {}, `The `, el ('a', { href: REPO + '/tree/main/archicad-addon/Test/FieldAudit', text: 'field round trip audit' }),
+            ` writes each field in a running Archicad and reads it back. On Archicad ${data.measuredOn}, of the ` +
+            `${m.typed.toLocaleString ()} fields written through their own key, ${m.typedApplied.toLocaleString ()} took effect and ` +
+            `${m.typedSilent.toLocaleString ()} silently did not; through SetElementFields, ${m.genericApplied.toLocaleString ()} of ` +
+            `${m.generic.toLocaleString ()} took effect. The other fields are not measured yet. Each field in the checklist shows its results.`),
+        el ('p', { class: 'muted' }, 'Thanks to ', person ('MathiasJon', 'Mathias Jonathan'), ' and ', person ('cmartif'),
+            ', whose notes led to it.'));
+}
+
 function typeStats () {
     return data.types.map (t => ({ type: t, name: shortName (t.struct), counts: tally (t.fields) }));
 }
@@ -306,15 +362,24 @@ function renderTypeTable () {
     types.sort (sorters[typeSort]);
     const shown = showAllTypes ? types : types.slice (0, TYPES_SHOWN);
     const table = document.getElementById ('types');
-    table.replaceChildren (el ('thead', {}, el ('tr', {}, el ('th', { text: 'Element type' }), el ('th', { class: 'num', text: 'With a key' }),
-        el ('th', { text: 'Progress' }), el ('th', { class: 'num', text: 'Generic only' }))));
+    const head = el ('tr', {}, el ('th', { text: 'Element type' }), el ('th', { class: 'num', text: 'With a key' }),
+        el ('th', { text: 'Progress' }), el ('th', { class: 'num', text: 'Generic only' }));
+    if (data.measuredOn) head.append (el ('th', { class: 'num', text: 'Measured', title: `Fields written through their own key on Archicad ${data.measuredOn} that took effect` }));
+    table.replaceChildren (el ('thead', {}, head));
     const body = el ('tbody');
     for (const t of shown) {
         const button = el ('button', { type: 'button', class: 'linkbutton', title: t.type.struct, text: t.name });
         button.addEventListener ('click', () => showType (t.type.struct));
-        body.append (el ('tr', {}, el ('td', {}, button),
+        const row = el ('tr', {}, el ('td', {}, button),
             el ('td', { class: 'num' }, `${t.counts.percent} %`, el ('span', { class: 'sub', text: `${t.counts.keyed} of ${t.counts.applicable}` })),
-            el ('td', { class: 'barcell' }, bar (t.counts)), el ('td', { class: 'num', text: String (t.counts['generic only']) })));
+            el ('td', { class: 'barcell' }, bar (t.counts)), el ('td', { class: 'num', text: String (t.counts['generic only']) }));
+        if (data.measuredOn) {
+            const m = measuredTally (t.type.fields);
+            row.append (m.typed
+                ? el ('td', { class: 'num' }, `${m.typedApplied} of ${m.typed}`, el ('span', { class: 'sub', text: m.typedSilent ? `${m.typedSilent} silent` : 'took effect' }))
+                : el ('td', { class: 'num muted', text: '–' }));
+        }
+        body.append (row);
     }
     table.append (body);
     const more = document.getElementById ('types-more');
@@ -350,6 +415,10 @@ function fieldRow (type, field) {
     if (field.variant) li.append (' – only when the element uses ', el ('code', { text: field.variant }));
     if (field.reason) li.append (' ', el ('em', { class: 'muted', text: '(not needed: ' + field.reason + ')' }));
     if (field.status === 'generic only') li.append (' · ', requestLink (type, field));
+    if (field.measured && data.measuredOn) {
+        if (field.measured.typed) li.append (' ', measuredPill ('own key', field.measured.typed.result, field.measured.typed));
+        if (field.measured.generic) li.append (' ', measuredPill ('SetElementFields', field.measured.generic));
+    }
     return li;
 }
 

@@ -27,7 +27,7 @@ Example: [archicad-addon/Examples/MEP/GetMEPElements.py](https://github.com/ENZY
 
 ### GetMEPRoutingElements
 
-Retrieves the details of the given MEP routing elements: domain, MEP system, offset from the home story, branch preference table, the ports logically connected at the route's beginning and end, the floor plan display settings (cut plane position, floor plan display option, show projection and on-story visibility, from Archicad 29), route polyline, segments with cross section data (shape, size, preference table and reference id), begin and end nodes, anchor, reference line offsets, wall thickness, flange size, connection style, insulation thickness and rigid segments, and nodes with their incoming and outgoing segments, preferred transition placement, elbows and transitions, and the node positions with the key ModifyMEPRoutingElements writes them with. Available from Archicad 28.
+Retrieves the details of the given MEP routing elements: domain, MEP system, offset from the home story, branch preference table, the ports logically connected at the route's beginning and end, the floor plan display settings (cut plane position, floor plan display option, show projection and on-story visibility, from Archicad 29), route polyline, segments with cross section data (shape, size, preference table and reference id), begin and end nodes, anchor, reference line offsets, wall thickness, flange size, connection style, insulation thickness and rigid segments, and nodes with their incoming and outgoing segments, preferred transition placement, elbows and transitions, and the node positions with the key ModifyMEPRoutingElements writes them with. Each rigid segment, elbow and transition comes with the centres of its two drawn ends (beginPosition and endPosition: the positions of its ports, ordered along the route), which show where it is drawn even where that is off the polyline. Available from Archicad 28.
 
 Group: MEP Commands. Added in Tapir 1.5.6. Docs: https://archicad-api.com/archicad-addon/#GetMEPRoutingElements
 
@@ -118,7 +118,7 @@ Example: [archicad-addon/Examples/MEP/CreateMEPElements.py](https://github.com/E
 
 ### ModifyMEPRoutingElements
 
-Modifies the given MEP routing elements: MEP system, branch preference table, floor plan display settings (cut plane position, floor plan display option, show projection and on-story visibility, from Archicad 29), cross section data (shape, size, preference table and reference id), anchor, reference line offsets, wall thickness, flange size and connection style of all segments, preferred transition placement of all nodes, insulation thickness of the whole route (segments, elbows and transitions), and node positions. Available from Archicad 28.
+Modifies the given MEP routing elements: MEP system, branch preference table, floor plan display settings (cut plane position, floor plan display option, show projection and on-story visibility, from Archicad 29), cross section data (shape, size, preference table and reference id), anchor, reference line offsets, wall thickness, flange size and connection style of all segments, preferred transition placement of all nodes, insulation thickness of the whole route (segments, elbows and transitions), node positions, and the home story of the route and its parts (floorIndex), keeping the nodes where they are. Available from Archicad 28.
 
 Group: MEP Commands. Added in Tapir 1.5.6. Docs: https://archicad-api.com/archicad-addon/#ModifyMEPRoutingElements
 
@@ -142,15 +142,11 @@ Group: MEP Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archic
 
 Parameters:
 
-- `routingElements` (array of object, required): The routing elements to rebuild. Each is deleted and placed again. Every segment, node and fitting gets a new guid (see guidMap); labels, dimensions and other things attached to them are not carried over. Use ModifyMEPRoutingElements nodePositions instead when the node count stays the same: it keeps every guid.
-  - `routingElementId` (ElementId, required): The routing element (duct, pipe or cable carrier route) to rebuild.
-  - `nodeCoordinates` (array of Coordinate3D): The new corner points of the route, at least 2, absolute like the polyline GetMEPRoutingElements returns. Fewer or more points than the route has nodes remove or add nodes. Omitted: the route's current polyline.
-  - `removeCollinearNodes` (boolean): Leaves out every inner node that lies on the straight line between its neighbours (within 1 mm), as Purge Unused MEP Nodes does, and every node on top of the previous one. Default false.
-  - `resetCustomSegments` (boolean): True gives every segment and node the route's uncustomized settings, as Reset Custom Segments does. False (default) gives each new segment the size and settings of the old segment it lies along most (within 1 mm), and each new node those of the old node at its position; a segment along no old segment takes the settings of its nearest neighbour along the route (the one before it first), and nodes without an old counterpart take the route's uncustomized settings.
+- `routingElements` (array of MEPRoutingElementRebuildData, required): The routing elements to rebuild. Each is deleted and placed again. Every segment, node and fitting gets a new guid (see guidMap); labels, dimensions and other things attached to them are not carried over. Use ModifyMEPRoutingElements nodePositions instead when the node count stays the same: it keeps every guid.
 
 Returns:
 
-- `elements` (array of object or ErrorItem, required): One item for each given routing element, in order.
+- `elements` (array of RebuiltMEPRoutingElement or ErrorItem, required): One item for each given routing element, in order.
 
 Example: [archicad-addon/Examples/MEP/RebuildMEPRoutingElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/RebuildMEPRoutingElements.py): Adds a node to a pipe route, then leaves out a node where it goes straight on, with RebuildMEPRoutingElements. Creates a temporary pipe route, rebuilds it twice, reads it back and deletes it. Requires Archicad 28 or later. Every segment, node and fitting gets a new guid (see guidMap in the response); labels, dimensions and other things attached to them are not carried over. Use ModifyMEPRoutingElements nodePositions instead when the node count stays the same: it keeps every guid. The route keeps its guid when Archicad allows it (else the response gives the new one), and each new segment keeps the size and settings of the old segment it lies along. Not kept: the element IDs, classifications, property values and own renovation status of single parts, and the route's design option; the item's warnings list anything else not carried over. A route that ends at a tee or has a take-off is refused, since Archicad deletes those with the route.
 
@@ -246,13 +242,13 @@ Parameters:
 - `tablesToAdd` (array of MEPPreferenceTableAddition): New tables to add to the domain, before the other changes.
 - `tables` (array of MEPPreferenceTableChange): The tables of the domain to change, in the shape GetMEPPreferenceTables returns them. Each table is changed in one undoable step.
 - `tablesToDelete` (array of string): The guids of the tables of the domain to delete, after the other table changes.
-- `referenceIdsToDelete` (array of integer): Reference ids to delete from the reference set of the Piping or Ventilation domain.
+- `referenceIdsToDelete` (array of MEPReferenceId): Reference ids to delete from the reference set of the Piping or Ventilation domain.
 - `anglesToAdd` (array of number): Angles in degrees, between 1 and 90, to add to the angle set of the Piping or Ventilation domain, so that elbow and branch rows can have them. They are added before the tables are changed. Available from Archicad 29.
 - `anglesToDelete` (array of number): Angles to delete from the angle set of the Piping or Ventilation domain, as GetMEPPreferenceTables returns them. Available from Archicad 29.
 
 Returns:
 
-- `addedTables` (array of object or FailedExecutionResult, required): One item for each item of tablesToAdd: the guid of the new table, or the error.
+- `addedTables` (array of MEPAddedPreferenceTableId or FailedExecutionResult, required): One item for each item of tablesToAdd: the guid of the new table, or the error.
 - `tables` (ExecutionResults, required): One result for each item of tables.
 - `deletedTables` (ExecutionResults, required): One result for each item of tablesToDelete.
 - `referenceSet` (ExecutionResult): Only when referenceIdsToDelete is given.
@@ -744,13 +740,9 @@ Parameters:
 - `voltage` (number)
 - `clearWiringTypes` (boolean): If true, every wiring type is removed before wiringTypesToAdd is applied; wiringTypesToRemove is then not needed and is ignored.
 - `clearLoadClassifications` (boolean): If true, every load classification is removed before loadClassificationsToAdd is applied; loadClassificationsToRemove is then not needed and is ignored.
-- `wiringTypesToAdd` (array of object)
-  - `name` (string, required)
-  - `crossSectionalArea` (number, required)
+- `wiringTypesToAdd` (array of ElectricalWiringType)
 - `wiringTypesToRemove` (array of string): The names of the wiring types to remove.
-- `loadClassificationsToAdd` (array of object)
-  - `name` (string, required)
-  - `demandFactor` (number, required)
+- `loadClassificationsToAdd` (array of ElectricalLoadClassification)
 - `loadClassificationsToRemove` (array of string): The names of the load classifications to remove.
 
 
@@ -794,9 +786,7 @@ Returns:
 
 - `exists` (boolean, required): Whether the table exists.
 - `name` (string): Archicad 27 only: the name of the table.
-- `sizes` (object): Archicad 27 only: the number of rows of each shape.
-  - `Circular` (integer)
-  - `Rectangular` (integer)
+- `sizes` (MEPPreferenceTableSizes): Archicad 27 only: the number of rows of each shape.
 - `rows` (array of MEPPreferenceRowDetails or ErrorItem, required): The rows in the order of the keys.
 
 Grasshopper: `GetMEPPreferenceTableRowsComponent`
@@ -938,7 +928,18 @@ object: The details of an MEP routing segment.
 - `flangeSize` (number): The flange size of the segment (width for Ventilation, diameter for Piping). It is used only when the connection style is Flanged; Archicad 29 also returns it for other styles.
 - `insulationThickness` (number): The insulation thickness of the rigid segments of the segment. Only present when they are insulated (never for cable carriers).
 - `connectionStyle` (MEPConnectionStyle)
-- `rigidSegments` (Elements): The rigid segments (the straight duct, pipe or cable carrier pieces) of the routing segment.
+- `rigidSegments` (MEPRouteParts): The rigid segments (the straight duct, pipe or cable carrier pieces) of the routing segment, with where their drawn ends are.
+
+### MEPRoutePart
+
+object: A rigid segment, elbow or transition of an MEP route, with the centres of its two drawn ends: the positions of its two ports (as GetMEPPorts gives them), ordered along the route. They show where the part is drawn, which can differ from the route's polyline.
+- `elementId` (ElementId, required)
+- `beginPosition` (Coordinate3D): The centre of the end towards the start of the route. Not present when the part does not have two ports.
+- `endPosition` (Coordinate3D): The centre of the end towards the end of the route. Not present when the part does not have two ports.
+
+### MEPRouteParts
+
+array of MEPRoutePart: Rigid segments, elbows or transitions of an MEP route, each with where its drawn ends are.
 
 ### MEPRoutingNodeDetails
 
@@ -949,8 +950,8 @@ object: The details of an MEP routing node.
 - `incomingSegmentId` (ElementId): The routing segment ending at this node. Not present at the beginning of the route.
 - `outgoingSegmentId` (ElementId): The routing segment starting at this node. Not present at the end of the route.
 - `preferredTransitionPlacement` (MEPPreferredTransitionPlacement)
-- `elbows` (Elements): The elbows (bends in Archicad 28) at this node.
-- `transitions` (Elements): The transitions at this node.
+- `elbows` (MEPRouteParts): The elbows (bends in Archicad 28) at this node, with where their drawn ends are.
+- `transitions` (MEPRouteParts): The transitions at this node, with where their drawn ends are.
 
 ### MEPRoutingElementDetails
 
@@ -1018,7 +1019,7 @@ array of MEPElementPortsOrError: A list of MEP element ports or errors.
 
 ### MEPFlexibleSegmentPolyline
 
-array of object: The geometry of a polyline MEP flexible segment: its line and spline parts in order, which alternate and connect at their ends. Available from Archicad 28.
+array of MEPFlexibleSegmentPolylinePart: The geometry of a polyline MEP flexible segment: its line and spline parts in order, which alternate and connect at their ends. Available from Archicad 28.
 
 ### MEPConnectionResult
 
@@ -1228,9 +1229,7 @@ object: Changes one preference table, in the shape GetMEPPreferenceTables return
 - `minimumSegmentationLength` (number): Segment tables only; the maximum is kept when not given. Available from Archicad 29.
 - `maximumSegmentationLength` (number): Segment tables only; the minimum is kept when not given. Available from Archicad 29.
 - `rows` (array of MEPPreferenceRowChange): The rows to change or delete, each at most once. All indices refer to the table before this call.
-- `newRows` (array of object): Rows to add to a rectangular duct or cable carrier segment table, after the other changes. Adding rows to the other tables is not supported yet.
-  - `value` (number, required)
-  - `description` (string)
+- `newRows` (array of MEPNewValuePreferenceRow): Rows to add to a rectangular duct or cable carrier segment table, after the other changes. Adding rows to the other tables is not supported yet.
 
 ### MEPComponentType
 
@@ -1298,10 +1297,7 @@ object: A rectangular duct or cable carrier segment preference table: a list of 
 - `useIndividualSegmentLengths` (boolean): Whether the table uses individual segmentation lengths. Available from Archicad 29.
 - `minimumSegmentationLength` (number): Available from Archicad 29.
 - `maximumSegmentationLength` (number): Available from Archicad 29.
-- `rows` (array of object, required)
-  - `index` (MEPPreferenceRowIndex)
-  - `value` (number, required): The size of the row.
-  - `description` (string)
+- `rows` (array of MEPValuePreferenceRow, required)
 
 ### MEPOrientation
 
@@ -1392,9 +1388,7 @@ object: The reference ids (nominal sizes) that the preference tables of a domain
 - `name` (string, required)
 - `isEditable` (boolean): Whether the set can be edited.
 - `referenceIds` (array of integer, required)
-- `referenceIdDetails` (array of object): The reference ids of the set in the same order as referenceIds, each with whether it is defined.
-  - `referenceId` (integer, required)
-  - `isDefined` (boolean): Whether the reference id is defined in the set.
+- `referenceIdDetails` (array of MEPReferenceIdDetails): The reference ids of the set in the same order as referenceIds, each with whether it is defined.
 
 ### MEPAngleSet
 
@@ -1402,9 +1396,7 @@ object: The angles (in degrees) that the elbow and branch preference tables of a
 - `name` (string, required)
 - `isEditable` (boolean): Whether the set can be edited.
 - `angles` (array of number, required)
-- `angleDetails` (array of object): The angles of the set in the same order as angles, each with whether it is defined.
-  - `angle` (number, required)
-  - `isDefined` (boolean): Whether the angle is defined in the set.
+- `angleDetails` (array of MEPAngleDetails): The angles of the set in the same order as angles, each with whether it is defined.
 
 ### MEPElbowPreferenceTable
 
@@ -1412,14 +1404,7 @@ object
 - `guid` (string, required)
 - `name` (string, required)
 - `isEditable` (boolean): Whether the table can be edited.
-- `rows` (array of object, required)
-  - `index` (MEPPreferenceRowIndex)
-  - `referenceId` (integer, required)
-  - `angle` (number): In degrees. Available from Archicad 29.
-  - `diameter` (number, required)
-  - `radius` (number, required)
-  - `description` (string)
-  - `isValid` (boolean): Whether the row is valid.
+- `rows` (array of MEPElbowPreferenceTableRow, required)
 
 ### MEPBranchPreferenceTable
 
@@ -1427,18 +1412,7 @@ object
 - `guid` (string, required)
 - `name` (string, required)
 - `isEditable` (boolean): Whether the table can be edited.
-- `rows` (array of object, required)
-  - `index` (MEPPreferenceRowIndex)
-  - `mainAxisReferenceId` (integer, required)
-  - `branchAxisReferenceId` (integer, required)
-  - `branchAxisAngle` (number): In degrees. Available from Archicad 29.
-  - `mainAxisDiameter` (number, required)
-  - `branchAxisDiameter` (number, required)
-  - `length` (number, required)
-  - `branchOffset` (number, required)
-  - `connectionLength` (number, required)
-  - `description` (string)
-  - `isValid` (boolean): Whether the row is valid.
+- `rows` (array of MEPBranchPreferenceTableRow, required)
 
 ### MEPTransitionPreferenceTable
 
@@ -1446,16 +1420,7 @@ object
 - `guid` (string, required)
 - `name` (string, required)
 - `isEditable` (boolean): Whether the table can be edited.
-- `rows` (array of object, required)
-  - `index` (MEPPreferenceRowIndex)
-  - `beginReferenceId` (integer, required)
-  - `endReferenceId` (integer, required)
-  - `beginDiameter` (number, required)
-  - `endDiameter` (number, required)
-  - `length` (number): Piping only.
-  - `angle` (number): In degrees. Ventilation only.
-  - `description` (string)
-  - `isValid` (boolean): Whether the row is valid.
+- `rows` (array of MEPTransitionPreferenceTableRow, required)
 
 ### MEPSystemGroupId
 
@@ -1494,11 +1459,11 @@ MEPSystemGroupDetails or ErrorItem
 
 ### MEPSystemGroupIdOrError
 
-object or ErrorItem
+MEPSystemGroupIdArrayItem or ErrorItem
 
 ### MEPPhysicalSystemIdOrError
 
-object or ErrorItem
+MEPPhysicalSystemIdArrayItem or ErrorItem
 
 ### MEPElementDetails
 
@@ -1533,16 +1498,15 @@ object
 object
 - `domain` (MEPDomain, required)
 - `nodeCoordinates` (array of Coordinate3D, required): The corner points of the route polyline.
-- `crossSectionWidth` (number): Optional cross section width applied to all segments.
+- `crossSectionWidth` (number): Optional cross section width applied to all segments. For a circular segment (Piping, or Ventilation with a circular shape) it must be a diameter of the segment preference table (preferenceTableId if given, otherwise the table of the routing tool default), within 0.5 mm: the row with that diameter gives the segment its crossSectionReferenceId. A width that no row has, or a crossSectionReferenceId of another row, fails the item and nothing is placed; the error lists the table's diameters.
 - `crossSectionHeight` (number): Optional cross section height applied to all segments.
 - `crossSectionShape` (MEPCrossSectionShape): Optional; applied to all segments.
-- `crossSectionReferenceId` (integer): Optional cross section reference id of the segment preference table (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table of the current routing tool default.
+- `crossSectionReferenceId` (integer): Optional cross section reference id of the segment preference table (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table of the current routing tool default. For a circular segment, a reference id that no valid row of a circular table has fails the item and nothing is placed; the error lists the table's diameters and reference ids.
 - `preferenceTableId` (Guid): Optional guid of the segment preference table (see GetMEPPreferenceTables) applied to all segments. Not applicable to the CableCarrier domain.
 - `mepSystemId` (AttributeId): Optional MEP system attribute.
 - `layerIndex` (integer): Optional layer attribute index of the routing element and all its parts (routing segments, rigid segments, elbows and transitions). Only a positive index takes effect; otherwise the routing tool default layer is used. A layer that does not exist or is locked gives an error for the item, and nothing is placed.
 - `floorIndex` (integer): Optional home story index (as returned by GetStories) of the routing element and all its parts. The node coordinates stay absolute: the route is placed at them, then moved to this home story. Without it, Archicad picks the home story, which follows the active story. A story that does not exist gives an error for the item, and nothing is placed.
-- `defaults` (object): Optional changes to the routing tool default of the domain before the route is placed. Only what is placed changes, not the routing tool's settings. A value that cannot be set gives an error for the item, and nothing is placed.
-  - `routingNode` (object): The routing node default: the elbows and transitions placed at the nodes of the route. Available from Archicad 29.
+- `defaults` (MEPRoutingElementDefaults)
 
 ### MEPPortCreationData
 
@@ -1568,19 +1532,17 @@ object
 - `orientationDirection` (Coordinate3D): Optional direction vector of the orientation. Defaults to (1, 0, 0).
 - `orientationRotation` (Coordinate3D): Optional rotation vector of the orientation. Defaults to (0, 1, 0).
 - `floorIndex` (integer): Optional home story index (as returned by GetStories). The position stays absolute: the element is placed at it, then moved to this home story. Without it, Archicad picks the home story, which follows the active story. A story that does not exist gives an error for the item, and nothing is placed.
-- `defaults` (object): Optional changes to the tool default before the element is placed. Only what is placed changes, not the tool's settings. A value that cannot be set gives an error for the item, and nothing is placed.
-  - `insulationThickness` (number): The insulation thickness in meters.
-  - `removeInsulation` (boolean): If true, the element is placed without insulation. Cannot be combined with insulationThickness.
+- `defaults` (MEPElementDefaults)
 
 ### MEPRoutingElementModificationData
 
 object
 - `elementId` (ElementId, required)
 - `mepSystemId` (AttributeId)
-- `crossSectionWidth` (number): New cross section width applied to all segments.
+- `crossSectionWidth` (number): New cross section width applied to all segments. For a circular segment (Piping, or Ventilation with a circular shape) it must be a diameter of the segment preference table (preferenceTableId if given, otherwise the table the segment uses), within 0.5 mm: the row with that diameter gives the segment its crossSectionReferenceId. A width that no row has, or a crossSectionReferenceId of another row, fails the item and nothing is changed; the error lists the table's diameters.
 - `crossSectionHeight` (number): New cross section height applied to all segments.
 - `crossSectionShape` (MEPCrossSectionShape): The new shape is applied to all segments.
-- `crossSectionReferenceId` (integer): New cross section reference id of the segment preference table applied to all segments (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table the segments already use.
+- `crossSectionReferenceId` (integer): New cross section reference id of the segment preference table applied to all segments (used for circular cross sections). Resolved against preferenceTableId if given, otherwise against the table the segments already use. For a circular segment, a reference id that no valid row of a circular table has fails the item and nothing is changed; the error lists the table's diameters and reference ids.
 - `preferenceTableId` (Guid): New segment preference table (guid as returned by GetMEPPreferenceTables) applied to all segments. Not applicable to the CableCarrier domain.
 - `branchPreferenceTableId` (Guid): New branch preference table (guid as returned by GetMEPPreferenceTables) of the routing element.
 - `anchor` (MEPRoutingAnchor): Applied to all segments of the routing element.
@@ -1596,6 +1558,7 @@ object
 - `showProjection` (MEPShowProjection): New show projection setting of the routing element. Available from Archicad 29.
 - `onStoryVisibility` (MEPOnStoryVisibility): New on-story visibility of the routing element. Available from Archicad 29.
 - `nodePositions` (array of Coordinate3D): New positions of the routing nodes. The size must match the number of nodes of the route. A first or last node that is connected to a tee (Branch) must keep its position (within 1 mm): moving a route end away from its tee can crash Archicad, and no command moves a tee, so such an item is refused and nothing of it is changed. GetMEPRoutingElements reads them back with the same key.
+- `floorIndex` (integer): New home story index (as returned by GetStories) of the routing element and all its parts. The nodes stay where they are (after nodePositions, when both are given): only the story the route belongs to and its offset from it change. A story that does not exist fails the item, and nothing is changed.
 
 ### MEPPortModificationData
 
@@ -1612,7 +1575,7 @@ object
 ### MEPConnectionData
 
 object
-- `routingElementId` (ElementId, required): The routing element to connect to. When connecting two routes, the first or last node of the 'connectToId' route must lie exactly on this route (on its centerline, not within a tolerance). For a tee, this is the main route, which is split and gets the branch element.
+- `routingElementId` (ElementId, required): The routing element to connect to. When connecting two routes, the first or last node of the 'connectToId' route must lie exactly on this route (on its centerline, not within a tolerance). To merge two routes end to end, an end node of the 'connectToId' route that lies within 1e-6 m of an end node of this route is first moved exactly onto it, since read-back coordinates are rounded to 9 decimals and so cannot be copied exactly; without it Archicad split this route into a zero-length piece and added a tee. For a tee, this is the main route, which is split and gets the branch element.
 - `connectToId` (ElementId, required): The MEP element or routing element connected to 'routingElementId'. For a tee, this is the branch route, whose first or last node lies on the main route. Two routes must have the same domain and MEP system; an MEP element's port must match the route in domain and MEP system, lie on its first or last node and point in the opposite direction.
 
 ### MEPPortPair
@@ -1826,7 +1789,7 @@ object: The routing segment default parameters of the routing element (RoutingEl
 - `referenceLineOffsetY` (number)
 - `wallThickness` (number)
 - `flangeSize` (number)
-- `connectionStyle` (string ("SimpleBody", "Flanged", "Welded"))
+- `connectionStyle` (MEPConnectionStyle)
 
 ### MEPElbowParameters
 
@@ -1845,7 +1808,7 @@ object: Transition parameters. preferenceTableId is given from Archicad 29.
 ### MEPRoutingNodeParameters
 
 object: The routing node default parameters of a routing element (RoutingElement::GetRoutingNodeDefaultParameters). The elbow is given from Archicad 29.
-- `preferredTransitionPlacement` (string ("SmallToLarge", "LargeToSmall"))
+- `preferredTransitionPlacement` (MEPPreferredTransitionPlacement)
 - `elbow` (MEPElbowParameters)
 - `transition` (MEPTransitionParameters)
 
@@ -1860,7 +1823,7 @@ object: The rigid segment default parameters of a routing segment (RoutingSegmen
 
 object
 - `elementId` (ElementId, required)
-- `type` (string ("RoutingElement", "RoutingNode", "RoutingSegment"), required)
+- `type` (MEPRoutingParameterElementType, required)
 - `routingNodeParameters` (MEPRoutingNodeParameters)
 - `routingSegmentParameters` (MEPRoutingSegmentParameters)
 - `elbowParameters` (MEPElbowParameters)
@@ -1870,7 +1833,7 @@ object
 ### MEPTransitionDefaults
 
 object: The transition parameters of a routing node (RoutingNode::Modifier::SetTransitionDefaultParameters). Archicad 29 or newer.
-- `preferenceTableId` (Guid): A transition preference table, as returned by GetMEPPreferenceTables.
+- `preferenceTableId` (Guid): A transition preference table of the routing domain, as returned by GetMEPPreferenceTables with includeFittingTables.
 
 ### MEPRoutingSegmentDefaults
 
@@ -1884,11 +1847,8 @@ object: The routing segment default parameters of a routing element (RoutingElem
 ### MEPRoutingNodeParametersUpdate
 
 object: The routing node default parameters of a routing element (RoutingElement::Modifier::SetRoutingNodeDefaultParameters). Archicad 29 or newer.
-- `elbow` (object)
-  - `factorRadius` (number)
-  - `preferenceTableId` (Guid): An elbow preference table, as returned by GetMEPPreferenceTables.
-- `transition` (object)
-  - `preferenceTableId` (Guid): A transition preference table, as returned by GetMEPPreferenceTables.
+- `elbow` (MEPElbowParameters)
+- `transition` (MEPTransitionDefaults)
 
 ### ElementMEPRoutingParameters
 
@@ -1899,10 +1859,171 @@ object
 - `elbowParameters` (MEPElbowParameters): The elbow parameters of a routing node (RoutingNode::Modifier::SetElbowDefaultParameters). Archicad 29 or newer.
 - `transitionParameters` (MEPTransitionDefaults)
 
+### MEPBranchPreferenceTableRow
+
+object: A row of an MEP branch preference table.
+- `index` (MEPPreferenceRowIndex)
+- `mainAxisReferenceId` (integer, required)
+- `branchAxisReferenceId` (integer, required)
+- `branchAxisAngle` (number): In degrees. Available from Archicad 29.
+- `mainAxisDiameter` (number, required)
+- `branchAxisDiameter` (number, required)
+- `length` (number, required)
+- `branchOffset` (number, required)
+- `connectionLength` (number, required)
+- `description` (string)
+- `isValid` (boolean): Whether the row is valid.
+
+### MEPElbowPreferenceTableRow
+
+object: A row of an MEP elbow preference table.
+- `index` (MEPPreferenceRowIndex)
+- `referenceId` (integer, required)
+- `angle` (number): In degrees. Available from Archicad 29.
+- `diameter` (number, required)
+- `radius` (number, required)
+- `description` (string)
+- `isValid` (boolean): Whether the row is valid.
+
+### MEPTransitionPreferenceTableRow
+
+object: A row of an MEP transition preference table.
+- `index` (MEPPreferenceRowIndex)
+- `beginReferenceId` (integer, required)
+- `endReferenceId` (integer, required)
+- `beginDiameter` (number, required)
+- `endDiameter` (number, required)
+- `length` (number): Piping only.
+- `angle` (number): In degrees. Ventilation only.
+- `description` (string)
+- `isValid` (boolean): Whether the row is valid.
+
+### MEPSystemGroupIdArrayItem
+
+object
+- `systemGroupId` (MEPSystemGroupId, required)
+
+### MEPPreferenceRowShape
+
+string ("Circular", "Rectangular"): Archicad 27 only: the shape whose list of values the row is in.
+
+### MEPPreferenceTableContainerDetails
+
+object
+- `tableId` (MEPPreferenceTableId, required): The id of a preference table, for the tableId of the preference table row commands.
+- `name` (string, required)
+- `exists` (boolean, required)
+- `sizes` (MEPPreferenceTableSizes, required)
+
+### MEPPreferenceTableSizes
+
+object: The number of rows of each shape.
+- `Circular` (integer)
+- `Rectangular` (integer)
+
+### MEPRoutingParameterElementType
+
+string ("RoutingElement", "RoutingNode", "RoutingSegment")
+
+### MEPAngleDetails
+
+object
+- `angle` (number, required)
+- `isDefined` (boolean): Whether the angle is defined in the set.
+
+### MEPElementDefaults
+
+object: Optional changes to the tool default before the element is placed. Only what is placed changes, not the tool's settings. A value that cannot be set gives an error for the item, and nothing is placed.
+- `insulationThickness` (number): The insulation thickness in meters.
+- `removeInsulation` (boolean): If true, the element is placed without insulation. Cannot be combined with insulationThickness.
+
+### MEPNewValuePreferenceRow
+
+object: A value row to add to an MEP preference table.
+- `value` (number, required)
+- `description` (string)
+
+### MEPReferenceIdDetails
+
+object
+- `referenceId` (integer, required)
+- `isDefined` (boolean): Whether the reference id is defined in the set.
+
+### MEPRoutingElementDefaults
+
+object: Optional changes to the routing tool default of the domain before the route is placed. Only what is placed changes, not the routing tool's settings. A value that cannot be set gives an error for the item, and nothing is placed.
+- `routingNode` (MEPRoutingNodeDefaults)
+
+### MEPRoutingNodeDefaults
+
+object: The routing node default: the elbows and transitions placed at the nodes of the route. Available from Archicad 29.
+- `elbow` (MEPElbowDefaults)
+- `transition` (MEPTransitionDefaults)
+
+### MEPElbowDefaults
+
+object
+- `preferenceTableId` (Guid): The guid of an elbow preference table of the domain (see GetMEPPreferenceTables with includeFittingTables).
+- `factorRadius` (number): The radius factor of the elbows placed at the nodes.
+
+### MEPValuePreferenceRow
+
+object: A value row of an MEP preference table.
+- `index` (MEPPreferenceRowIndex)
+- `value` (number, required): The size of the row.
+- `description` (string)
+
+### MEPAddedPreferenceTableId
+
+object
+- `guid` (string, required)
+
+### MEPReferenceId
+
+integer
+
+### MEPFlexibleSegmentPolylinePart
+
+object
+- `type` (MEPFlexibleSegmentPolylinePartType, required)
+- `begin` (Coordinate3D): The beginning of a line part.
+- `end` (Coordinate3D): The end of a line part.
+- `controlPoints` (array of Coordinate3D): The control points of a spline part.
+
+### MEPFlexibleSegmentPolylinePartType
+
+string ("Line", "Spline"): A straight line from 'begin' to 'end', or a spline through 'controlPoints'.
+
+### MEPRoutingElementRebuildData
+
+object: Rebuild settings for one MEP routing element.
+- `routingElementId` (ElementId, required): The routing element (duct, pipe or cable carrier route) to rebuild.
+- `nodeCoordinates` (array of Coordinate3D): The new corner points of the route, at least 2, absolute like the polyline GetMEPRoutingElements returns. Fewer or more points than the route has nodes remove or add nodes. Omitted: the route's current polyline.
+- `removeCollinearNodes` (boolean): Leaves out every inner node that lies on the straight line between its neighbours (within 1 mm), as Purge Unused MEP Nodes does, and every node on top of the previous one. Default false.
+- `resetCustomSegments` (boolean): True gives every segment and node the route's uncustomized settings, as Reset Custom Segments does. False (default) gives each new segment the size and settings of the old segment it lies along most (within 1 mm), and each new node those of the old node at its position; a segment along no old segment takes the settings of its nearest neighbour along the route (the one before it first), and nodes without an old counterpart take the route's uncustomized settings.
+
+### RebuiltMEPRoutingElement
+
+object: The rebuilt routing element.
+- `elementId` (ElementId, required): The rebuilt route: its old guid when Archicad let it keep it, else a new one.
+- `guidMap` (array of MEPRoutingRebuildGuidMapItem, required): The parts of the old route paired with those of the rebuilt one, which all have new guids: a segment with the old segment it lies along most (its rigid segments by order when both segments have the same ends), a node with the old node at its position (its elbows and transitions by order). Every old and every new part is listed once or more; an old segment that two new segments lie along is listed with each.
+- `warnings` (array of string): What was not carried over: a setting of a segment or node, the layer, home story, renovation status, element ID, a classification, the property values or a connection of the route, and the new segments that lie along old segments of different sizes. Left out when everything was carried over.
+
+### MEPRoutingRebuildGuidMapItem
+
+object: An old-to-new identifier mapping for a rebuilt routing part.
+- `kind` (MEPRoutingRebuildGuidKind, required)
+- `oldGuid` (Guid): The guid of the part of the old route. Left out for a new part without an old counterpart.
+- `newGuid` (Guid): The guid of the part of the rebuilt route. Left out for an old part without a new counterpart.
+
+### MEPRoutingRebuildGuidKind
+
+string ("Segment", "RigidSegment", "Node", "Elbow", "Transition"): The kind of part. Elbows are called bends in Archicad 28.
+
 ### MEPPreferenceRowKey
 
 object: The key of a row. Segment tables: referenceId. Elbow tables: referenceId and angle. Branch tables: mainAxisReferenceId, branchAxisReferenceId and branchAxisAngle. Transition tables: beginReferenceId and endReferenceId. The angles are as GetMEPPreferenceTables returns them; Archicad 28 finds the rows by their reference ids only and rejects a key with an angle. Archicad 27: shape and index (AddMEPPreferenceTableRows: shape only).
-- `shape` (string ("Circular", "Rectangular")): Archicad 27 only: the shape whose list of values the row is in.
+- `shape` (MEPPreferenceRowShape)
 - `index` (integer): Archicad 27 only: the index of the row in the list of its shape, from 0.
 - `referenceId` (integer)
 - `angle` (number)
@@ -1970,11 +2091,7 @@ object
 object
 - `domain` (MEPPreferenceTableDomain, required): The MEP domain of a preference table container.
 - `exists` (boolean, required): Whether the container exists.
-- `tables` (array of object, required)
-  - `tableId` (MEPPreferenceTableId, required): The id of a preference table, for the tableId of the preference table row commands.
-  - `name` (string, required)
-  - `exists` (boolean, required)
-  - `sizes` (object, required): The number of rows of each shape.
+- `tables` (array of MEPPreferenceTableContainerDetails, required)
 
 ### MEPPreferenceTableCreationResult
 

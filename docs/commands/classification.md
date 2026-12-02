@@ -45,7 +45,7 @@ Example: [archicad-addon/Examples/Classification/GetElementsByClassification.py]
 
 ### SetClassificationsOfElements
 
-Sets the classifications of elements. In order to set the classification of an element to unclassified, omit the classificationItemId field. It works for subelements of hierarchal elements also. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each item that passes the checks made before writing gets wouldChange, with the element's classification in the system now (oldValue) and the one a real run would set (newValue).
+Sets the classifications of elements. In order to set the classification of an element to unclassified, omit the classificationItemId field. It works for subelements of hierarchal elements also. Archicad refuses to classify an element on a hidden layer; the error then says so. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each item that passes the checks made before writing gets wouldChange, with the element's classification in the system now (oldValue) and the one a real run would set (newValue).
 
 Group: Classification Commands. Added in Tapir 1.0.7. Docs: https://archicad-api.com/archicad-addon/#SetClassificationsOfElements
 
@@ -351,7 +351,7 @@ Group: Classification Commands. Added in Tapir 1.8.0. Docs: https://archicad-api
 
 Parameters:
 
-- `targets` (array of object or object or object, required): The elements, element tool defaults and attributes to check the classification items for.
+- `targets` (array of ElementIdArrayItem or ClassificationVisibilityToolDefault or AttributeIdArrayItem, required): The elements, element tool defaults and attributes to check the classification items for.
 - `classificationItemIds` (ClassificationItemIds, required)
 
 Returns:
@@ -504,6 +504,11 @@ object
 - `source` (string)
 - `version` (string)
 - `date` (Date)
+
+### ClassificationVisibilityToolDefault
+
+object
+- `elementType` (ElementType, required): The tool default of this element type is checked.
 
 ### ClassificationSystemId
 

@@ -278,7 +278,7 @@ Parameters:
 
 Returns:
 
-- `databases` (array of DatabaseIdArrayItem or ErrorItem or object, required)
+- `databases` (array of DatabaseIdArrayItem or ErrorItem or CreatedLayoutWithPlacementError, required)
 
 Grasshopper: `CreateLayoutComponent`
 
@@ -297,7 +297,7 @@ Parameters:
   - `parentNavigatorItemId` (NavigatorItemId)
   - `ownPrefix` (string)
   - `customNumber` (string)
-  - `numberingStyle` (string ("Undefined", "abc", "ABC", "1", "01", "001", "0001", "noID"))
+  - `numberingStyle` (NumberingStyle)
   - `startAt` (integer)
   - `continueNumbering` (boolean)
   - `useUpperPrefix` (boolean)
@@ -339,13 +339,11 @@ Group: Navigator Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `subsets` (array of object, required): The Layout Book subsets to change, each with the settings to change.
-  - `navigatorItemId` (NavigatorItemId, required): The subset to change, from GetNavigatorItemTree or CreateLayoutSubset.
-  - `settings` (LayoutSubsetSettingsData, required): The settings to change. The ones not given keep the value the subset has.
+- `subsets` (array of LayoutSubsetSettingsChange, required): The Layout Book subsets to change, each with the settings to change.
 
 Returns:
 
-- `subsets` (array of object or ErrorItem, required): One item per input subset, in the same order: the subset that now has the settings and the layouts, and the old subset, left empty, or an error.
+- `subsets` (array of ChangedLayoutSubset or ErrorItem, required): One item per input subset, in the same order: the subset that now has the settings and the layouts, and the old subset, left empty, or an error.
 
 Example: [archicad-addon/Examples/Navigator/ChangeLayoutSubsetSettings.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ChangeLayoutSubsetSettings.py): Changes the ID prefix and numbering of a Layout Book subset with ChangeLayoutSubsetSettings. Creates a subset with one layout first. The command moves the layout into a new subset with the new settings and leaves the old subset empty; the layout and its master are deleted at the end, the two subsets stay in the Layout Book: subsets cannot be deleted through the Archicad API.
 
@@ -381,7 +379,7 @@ Example: [archicad-addon/Examples/Navigator/CreateDrawings.py](https://github.co
 
 ### ChangeDrawingLink
 
-Relinks a Drawing to a different source navigator item. Archicad has no in-place relink API, so this recreates the Drawing against the new source and deletes the original - the returned elementId is a NEW guid, not the input one. The Drawing Title marker's own position is not preserved (undocumented Archicad limitation). The new source view is made current before the Drawing is created (Archicad 27 or later), and the window and story that were active when the command started are restored afterwards; the view settings (zoom, layers, scale) shown in that window are not restored.
+Relinks a Drawing to a different source navigator item. Archicad has no in-place relink API, so this recreates the Drawing against the new source and deletes the original - the returned elementId is a NEW guid, not the input one. The Drawing Title marker's own position is not preserved (undocumented Archicad limitation). The new Drawing gets the old one's update type (Manual or Automatic). The new source view is made current before the Drawing is created (Archicad 27 or later), and the window and story that were active when the command started are restored afterwards; the view settings (zoom, layers, scale) shown in that window are not restored.
 
 Group: Navigator Commands. Added in Tapir 1.5.7. Docs: https://archicad-api.com/archicad-addon/#ChangeDrawingLink
 
@@ -599,7 +597,7 @@ Example: [archicad-addon/Examples/Navigator/SetViewOptions.py](https://github.co
 
 ### GetViewSettings
 
-Gets the view settings of navigator items
+Gets the view settings of navigator items, including a view's own (custom) layer states
 
 Group: Navigator Commands. Added in Tapir 1.1.4. Docs: https://archicad-api.com/archicad-addon/#GetViewSettings
 
@@ -689,7 +687,7 @@ Example: [archicad-addon/Examples/Navigator/GetRenovationFilters.py](https://git
 
 ### SetActiveRenovationFilter
 
-Sets the renovation filter of the current window (Document > Renovation > Renovation Filter), given by its renovationFilterId from GetRenovationFilters or by its name. Saved views keep their own filter: change that with SetViewSettings.
+Sets the renovation filter of the current window (Document > Renovation > Renovation Filter), given by its renovationFilterId from GetRenovationFilters or by its name. Saved views keep their own filter: change that with SetViewSettings. A section, elevation, interior elevation or 3D document that is not set to Auto-rebuild Model is refused, because Archicad would ask about it in a dialog a JSON command cannot answer.
 
 Group: Navigator Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#SetActiveRenovationFilter
 
@@ -1529,16 +1527,17 @@ Example: [archicad-addon/Examples/Navigator/ResetZoom.py](https://github.com/ENZ
 
 ### CreateSections
 
-Creates Section elements on the floor plan. A section looks to the left of its start to end direction, with its depth line that far on that side. GetDetailsOfElements reads the geometry of existing sections back. The floor plan must be the active window: creation fails while a Section or Elevation window is active.
+Creates Section elements on the floor plan, from any window. A section line is straight (startCoordinate, endCoordinate) or staggered (mainCoordinates, an even number of points, more than two, with right-angled breaks). A section looks to the left of its first segment, with its depth line that far on that side. GetDetailsOfElements reads the geometry of existing sections back.
 
 Group: Navigator Commands. Added in Tapir 1.5.0. Docs: https://archicad-api.com/archicad-addon/#CreateSections
 
 Parameters:
 
 - `sectionsData` (array of object, required)
-  - `startCoordinate` (Coordinate2D, required)
-  - `endCoordinate` (Coordinate2D, required)
-  - `depth` (number): The distance of the depth line from the section line, on the left of the start to end direction, which is the direction the section looks in. Default is 1.
+  - `startCoordinate` (Coordinate2D): The start point of a straight section line. Give it with endCoordinate, or give mainCoordinates instead.
+  - `endCoordinate` (Coordinate2D): The end point of a straight section line. Give it with startCoordinate, or give mainCoordinates instead.
+  - `mainCoordinates` (array of Coordinate2D): The points of the section line, from start to end, instead of startCoordinate and endCoordinate: more than two make a staggered section line. Each segment must be at a right angle to the one before it, as Archicad draws the breaks of a staggered section, and the line starts and ends on a main segment, so the number of points is even (2, 4, 6 and so on). The section looks to the left of the first segment. GetDetailsOfElements reads them back as mainCoordinates.
+  - `depth` (number): The distance of the depth line from the first segment of the section line, on the left of its start to end direction, which is the direction the section looks in. The depth line is straight and as wide as the whole section line. Default is 1.
   - `name` (string)
   - `id` (string): The reference ID shown in the section marker and in the Project Map. A '/' splits it between the start and the end marker. Without it the section takes the ID of the Section tool defaults, or none with a favoriteName, as a Section favorite carries no ID.
   - `favoriteName` (string): Optional name of a Section favorite to base the new section on, marker included. Its settings are applied first, then the explicitly given fields override them. The Section tool defaults are restored afterwards.
@@ -1646,9 +1645,7 @@ Group: Navigator Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `elementsWithDetails` (array of object, required)
-  - `elementId` (ElementId, required)
-  - `details` (SectionElevationSettableDetails, required)
+- `elementsWithDetails` (array of SectionOrElevationDetailsUpdate, required)
 
 Returns:
 
@@ -1666,9 +1663,7 @@ Group: Navigator Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `interiorElevationsWithDetails` (array of object, required)
-  - `elementId` (ElementId, required)
-  - `details` (InteriorElevationSettableDetails, required)
+- `interiorElevationsWithDetails` (array of InteriorElevationWithDetails, required)
 
 Returns:
 
@@ -1695,7 +1690,7 @@ Example: [archicad-addon/Examples/Navigator/MoveNavigatorItem.py](https://github
 
 ### RenameNavigatorItem
 
-Renames a navigator item or changes its ID. Renaming the Layout Book item of a placed Drawing also sets the custom name of the Drawing. newId sets the custom layout number of a layout and the custom ID of any other item. For a Project Map section, elevation, detail or worksheet the name and ID of the element behind the viewpoint are changed, for an interior elevation those of the segment the item stands for; the change is undone when the item does not show the new name. The name and ID of other Project Map items (stories, schedules, ...) cannot be changed. Fails when Archicad refuses the change or does not apply the new name or ID. With customName false the item drops its custom name and follows its Project Map source again.
+Renames a navigator item or changes its ID. Renaming the Layout Book item of a placed Drawing also sets the custom name of the Drawing. newId sets the custom layout number of a layout and the custom ID of any other item. For a Project Map section, elevation, detail or worksheet the name and ID of the element behind the viewpoint are changed, for an interior elevation those of the segment the item stands for; the change is undone when the item does not show the new name. The name and ID of other Project Map items (stories, schedules, ...) cannot be changed. A publisher set cannot be renamed (Archicad's API only reads publisher sets), so a new name or ID for the root item of a publisher set is refused. Fails when Archicad refuses the change or does not apply the new name or ID. With customName false the item drops its custom name and follows its Project Map source again.
 
 Group: Navigator Commands. Added in Tapir 1.1.7. Docs: https://archicad-api.com/archicad-addon/#RenameNavigatorItem
 
@@ -1760,11 +1755,7 @@ Parameters: none.
 
 Returns:
 
-- `schedules` (array of object, required): The Interactive Schedules of the Project Map, in navigator order.
-  - `navigatorItemId` (NavigatorItemId, required)
-  - `name` (string, required): The name of the schedule.
-  - `uiId` (string, required): The ID of the schedule, shown before its name in the navigator.
-  - `folderPath` (array of string, required): The names of the Project Map items the schedule is in, from the top down, without the project itself (e.g. Schedules, Element). Archicad's API does not say whether a schedule lists elements, components or surfaces; the default Project Map shows it by these folders.
+- `schedules` (array of ScheduleSummary, required): The Interactive Schedules of the Project Map, in navigator order.
 
 Grasshopper: `GetSchedulesComponent`
 
@@ -1813,8 +1804,7 @@ Parameters: none.
 
 Returns:
 
-- `viewpointIds` (array of object, required)
-  - `viewpointId` (object, required): The identifier of an add-on viewpoint item.
+- `viewpointIds` (array of AddOnViewpointIdArrayItem, required)
 
 Grasshopper: `GetAddOnViewpointRootsComponent`
 
@@ -1828,13 +1818,11 @@ Group: Navigator Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `viewpointId` (object, required): The add-on viewpoint root or group to list the children of.
-  - `guid` (Guid, required)
+- `viewpointId` (AddOnViewpointId, required): The add-on viewpoint root or group to list the children of.
 
 Returns:
 
-- `viewpointIds` (array of object, required)
-  - `viewpointId` (object, required): The identifier of an add-on viewpoint item.
+- `viewpointIds` (array of AddOnViewpointIdArrayItem, required)
 
 Grasshopper: `GetAddOnViewpointChildrenComponent`
 
@@ -1848,8 +1836,7 @@ Group: Navigator Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `viewpointIds` (array of object, required)
-  - `viewpointId` (object, required): The identifier of an add-on viewpoint item.
+- `viewpointIds` (array of AddOnViewpointIdArrayItem, required)
 
 Returns:
 
@@ -1869,7 +1856,7 @@ Parameters:
 
 - `viewpoints` (array of object, required): The add-on viewpoint items to create. The identifier of a new root or group is only known from the response, so create the parents in an earlier call.
   - `itemType` (AddOnViewpointType, required)
-  - `parentViewpointId` (object): The root or group to create the item in. Required for a group or a leaf node, ignored for a root.
+  - `parentViewpointId` (AddOnViewpointId): The root or group to create the item in. Required for a group or a leaf node, ignored for a root.
   - `displayId` (string): The ID shown for the item in the Project Map.
   - `displayName` (string): The name shown for the item in the Project Map.
   - `viewSettingsFlags` (integer): The view settings flags of a leaf node, as Archicad stores them (a bit field). Ignored for a root or a group.
@@ -1877,7 +1864,7 @@ Parameters:
 
 Returns:
 
-- `viewpoints` (array of object or ErrorItem, required): The identifier of each created item, in the order of the input, or an error for an item that could not be created.
+- `viewpoints` (array of AddOnViewpointIdArrayItem or ErrorItem, required): The identifier of each created item, in the order of the input, or an error for an item that could not be created.
 
 Grasshopper: `CreateAddOnViewpointsComponent`
 
@@ -2006,11 +1993,9 @@ object
 ### AddOnViewpointDetails
 
 object
-- `viewpointId` (object, required): The identifier of the add-on viewpoint item.
-  - `guid` (Guid, required)
-- `parentViewpointId` (object): The identifier of the root or group the item is in. Missing when Archicad reports no parent, as for a root.
-  - `guid` (Guid, required)
-- `itemType` (string ("Root", "Group", "Leaf", "Undefined"), required): Whether the item is a root, a group or a leaf node.
+- `viewpointId` (AddOnViewpointId, required): The identifier of the add-on viewpoint item.
+- `parentViewpointId` (AddOnViewpointId): The identifier of the root or group the item is in. Missing when Archicad reports no parent, as for a root.
+- `itemType` (AddOnViewpointTypeOrUndefined, required)
 - `displayId` (string, required): The ID shown for the item in the Project Map.
 - `displayName` (string, required): The name shown for the item in the Project Map.
 - `viewSettingsFlags` (integer, required): The view settings flags of the item, as Archicad stores them (a bit field).
@@ -2023,12 +2008,55 @@ string ("Root", "Group", "Leaf"): Whether to create a root, a group or a leaf no
 ### AddOnViewpointModificationData
 
 object
-- `viewpointId` (object, required): The identifier of the add-on viewpoint item to change.
-  - `guid` (Guid, required)
+- `viewpointId` (AddOnViewpointId, required)
 - `displayId` (string): The ID shown for the item in the Project Map.
 - `displayName` (string): The name shown for the item in the Project Map.
 - `viewSettingsFlags` (integer): The view settings flags of the item, as Archicad stores them (a bit field).
 - `data` (string): Data to attach to the item, base64 encoded. It replaces the attached data; an empty string removes it.
+
+### AddOnViewpointId
+
+object: The identifier of an add-on viewpoint item.
+- `guid` (Guid, required)
+
+### AddOnViewpointIdArrayItem
+
+object: A wrapper containing an add-on viewpoint identifier.
+- `viewpointId` (AddOnViewpointId, required): The identifier of an add-on viewpoint item.
+
+### AddOnViewpointTypeOrUndefined
+
+string ("Root", "Group", "Leaf", "Undefined"): Whether the item is a root, a group or a leaf node.
+
+### CreatedLayoutWithPlacementError
+
+object: The layout was created, but it could not be moved to the place asked for by previousNavigatorItemId or position: it stays where Archicad put it.
+- `databaseId` (DatabaseId, required)
+- `error` (Error, required)
+
+### ScheduleSummary
+
+object: The identifier and summary of a schedule.
+- `navigatorItemId` (NavigatorItemId, required)
+- `name` (string, required): The name of the schedule.
+- `uiId` (string, required): The ID of the schedule, shown before its name in the navigator.
+- `folderPath` (array of string, required): The names of the Project Map items the schedule is in, from the top down, without the project itself (e.g. Schedules, Element). Archicad's API does not say whether a schedule lists elements, components or surfaces; the default Project Map shows it by these folders.
+
+### LayoutSubsetSettingsChange
+
+object: Partial setting changes for one layout subset.
+- `navigatorItemId` (NavigatorItemId, required): The subset to change, from GetNavigatorItemTree or CreateLayoutSubset.
+- `settings` (LayoutSubsetSettingsData, required): The settings to change. The ones not given keep the value the subset has.
+
+### ChangedLayoutSubset
+
+object: A layout subset whose settings were changed.
+- `navigatorItemId` (NavigatorItemId, required): The new subset, with the new settings, holding the layouts and subsets of the old one in their order, right after the old one in the Layout Book.
+- `oldNavigatorItemId` (NavigatorItemId, required): The old subset, now empty. The Archicad API cannot delete a subset: delete it in Archicad.
+
+### NumberingStyle
+
+string ("Undefined", "abc", "ABC", "1", "01", "001", "0001", "noID")
 
 ### Guid
 
@@ -2146,6 +2174,22 @@ object
 - `id` (string): ID string of the interior elevation.
 - `floorIndex` (integer): The story to place the interior elevation on. Defaults to the current story. Archicad places an interior elevation on the active story, so for another story that story is activated while the interior elevation is created, and the previously active one is put back afterwards.
 
+### SectionOrElevationDetailsUpdate
+
+object
+- `elementId` (ElementId, required)
+- `details` (SectionElevationSettableDetails, required)
+
+### InteriorElevationWithDetails
+
+object
+- `elementId` (ElementId, required)
+- `details` (InteriorElevationSettableDetails, required)
+
+### InteriorElevationStoryVisibility
+
+string ("All", "OneStory", "InRange", "PartRange"): Which stories the interior elevation is shown on.
+
 ### StoredGDLParameter
 
 object: A GDL parameter as it is stored with a marker or a Favorite, read without a parameter interface (so without isLocked and possibleValues).
@@ -2217,7 +2261,8 @@ object: The identifier of a database
 
 object: The settings of a navigator view
 - `modelViewOptions` (string): The name of the model view options. If empty, the view has custom model view options.
-- `layerCombination` (string): The name of the layer combination. If empty, the view has custom layer combination.
+- `layerCombination` (string): The name of the layer combination. If empty, the view has custom layer combination. SetViewSettings reads the view back and fails the item when Archicad did not apply the name given: it keeps the old one when no layer combination of the project has the name, and its API can't switch a view from a layer combination to custom layers (an empty name).
+- `customLayers` (array of ViewLayerState): The view's own layer settings (Archicad 27 and later): the layer states the view stores when it stores its layers (saveFlags.layers) under no layer combination name, as the View Settings dialog's "Get Current Window's Settings" stores them. GetViewSettings returns every layer of the set, ordered by layer index, and omits the field when the view stores no custom layers. Archicad's API can't change them (nor switch a view from a layer combination to custom layers), so SetViewSettings accepts customLayers only when each field given is the state the view already stores (so GetViewSettings' answer can be given back), and otherwise fails the item and writes nothing. To change the layers a view shows, give it a layerCombination.
 - `dimensionStyle` (string): The name of the dimension style (a dimension standard of Options > Project Preferences > Dimensions, as GetDimensionStandards lists them). If empty, the view has custom dimension style. GetViewSettings returns the name the view stores as it is: Archicad does not check it against the project's dimension standards, so it can name one that GetDimensionStandards does not list, e.g. a standard that was renamed or deleted after the view was saved. It is valid data only when saveFlags.dimensions is true; otherwise the view does not store dimension settings and the name may be a leftover. Use FindDimensionStandard to tell whether the name exists in the project (it fails when it does not).
 - `penSetName` (string): The name of the pen set. If empty, the view has custom pen set.
 - `graphicOverrideCombination` (string): The name of the graphic override combination. If empty, the view has custom graphic override combination.
@@ -2245,6 +2290,15 @@ object: The settings of a navigator view
 - `renderingSceneName` (string): Name of the rendering scene. Empty if not set.
 - `usePhotoRendering` (boolean): Whether photo rendering is used for this view.
 
+### ViewLayerState
+
+object: The state of one layer in a view's own (custom) layer settings. GetViewSettings returns every field; SetViewSettings checks only the fields given.
+- `attributeId` (AttributeId, required): The identifier of the Layer attribute.
+- `isHidden` (boolean): Whether the layer is hidden in the view.
+- `isLocked` (boolean): Whether the layer is locked in the view.
+- `isWireframe` (boolean): Whether the layer's elements are forced to wireframe in the view's 3D.
+- `intersectionGroupNr` (integer): Intersection group of the layer in the view. Elements on layers having the same group will be intersected.
+
 ### ViewSettingsOrError
 
 ViewSettings or ErrorItem
@@ -2270,7 +2324,7 @@ object: The changes to one segment of an Interior Elevation, for SetInteriorElev
 ### InteriorElevationSettableDetails
 
 object: The settings of an Interior Elevation element and of its segments that SetInteriorElevationsDetails changes, with the keys of InteriorElevationDetails. Only the fields given are changed.
-- `showOnStories` (string ("All", "OneStory", "InRange", "PartRange")): Which stories the interior elevation is shown on.
+- `showOnStories` (InteriorElevationStoryVisibility)
 - `storyToShowOn` (integer): The story index the interior elevation is shown on, if showOnStories is 'OneStory'.
 - `useCommonMarker` (boolean): Whether the common marker of the interior elevation is shown.
 - `commonMarkerPenIndex` (integer): Pen index of the common marker.
@@ -2376,7 +2430,7 @@ object
 - `name` (string, required)
 - `ownPrefix` (string, required)
 - `customNumber` (string, required)
-- `numberingStyle` (string ("Undefined", "abc", "ABC", "1", "01", "001", "0001", "noID"), required)
+- `numberingStyle` (NumberingStyle, required)
 - `startAt` (integer, required)
 - `continueNumbering` (boolean, required)
 - `useUpperPrefix` (boolean, required)
@@ -2390,7 +2444,7 @@ object: Settings of a Layout Book subset to write, with the field names of Creat
 - `name` (string): The name of the subset.
 - `ownPrefix` (string): The subset's own ID prefix. Giving it also switches addOwnPrefix on, unless addOwnPrefix is given.
 - `customNumber` (string): The subset's custom number (its custom ID). Giving it also switches customNumbering on, unless customNumbering is given.
-- `numberingStyle` (string ("Undefined", "abc", "ABC", "1", "01", "001", "0001", "noID")): The ID appearance style of the subset.
+- `numberingStyle` (NumberingStyle): The ID appearance style of the subset.
 - `startAt` (integer): The number the subset's numbering starts at.
 - `continueNumbering` (boolean): Whether the subset continues using the ID assignment of the levels above.
 - `useUpperPrefix` (boolean): Whether the subset uses the prefix and IDs of the levels above.

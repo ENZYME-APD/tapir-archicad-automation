@@ -5,7 +5,8 @@ so the settings read from one dimension can be written to others. The text setti
 frame and textStyle: font, bold/italic/underline, width factor), the text box (textBox: background,
 frame pen, alignment and leader line style) and the witness line settings are applied to every witness
 point; witnessPointTexts changes the text of single witness points (here the second one gets a
-custom text, which GetDimensionData reads back). In a custom text, {MeasuredValue} stands for the
+custom text, which GetDimensionData reads back), and witnessPointCoordinates moves single static
+witness points (here the second one, 0.5 m further up) while the others stay. In a custom text, {MeasuredValue} stands for the
 measured value (Archicad 26 and later), so "approx. {MeasuredValue}" adds a prefix to it. Run it
 with a floor plan window active.
 """
@@ -29,7 +30,8 @@ aclib.PrintJson (aclib.RunTapirCommand ('ModifyAssociativeDimensions', {'dimensi
     'textStyle': {'fontName': 'Arial', 'bold': True, 'italic': False, 'widthFactor': 0.9},
     'defaultWitnessForm': 'Fix',
     'defaultWitnessVal': 0.5,
-    'witnessPointTexts': [{'index': 1, 'customText': 'Gap'}]
+    'witnessPointTexts': [{'index': 1, 'customText': 'Gap'}],
+    'witnessPointCoordinates': [{'index': 1, 'coordinate': {'x': 3.0, 'y': 0.5}}]
 }]}))
 
 aclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [dimension]}))

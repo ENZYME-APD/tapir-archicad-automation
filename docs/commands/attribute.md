@@ -2,7 +2,7 @@
 
 # Tapir commands: Attribute Commands
 
-The 70 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+The 71 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Attribute Commands
 
@@ -252,16 +252,14 @@ Group: Attribute Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `attributeType` (string ("Fill", "Line", "Surface", "BuildingMaterial", "ZoneCategory"), required): The type of the attributes to move. Layers are moved by ReindexLayers; pens and the other attribute types cannot be moved.
-- `attributes` (array of object, required): The attributes to move to a new index, handled in the given order.
-  - `attributeId` (AttributeId, required): The attribute to move.
-  - `newIndex` (integer, required): The index the attribute gets. It must not be used by another attribute of the type.
+- `attributeType` (ReindexableAttributeType, required)
+- `attributes` (array of AttributeReindexData, required): The attributes to move to a new index, handled in the given order.
 - `dryRun` (boolean): Only list every reference to each attribute (elements, tool defaults, Favorites, other attributes, graphic override rules, elements from hotlinked modules) without changing anything. The default is false.
 - `maxPlaceholders` (integer): Every free index below newIndex is filled with a temporary attribute first, so a newIndex far above the highest index in use takes long. An attribute that needs more temporary attributes than this is not moved. The default is 1000.
 
 Returns:
 
-- `attributes` (array of object or ErrorItem, required): One item per requested attribute, in the same order.
+- `attributes` (array of AttributeReindexResult or ErrorItem, required): One item per requested attribute, in the same order.
 
 Grasshopper: `ReindexAttributesComponent`
 
@@ -275,16 +273,14 @@ Group: Attribute Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `attributeType` (string ("Fill", "Line", "Surface", "BuildingMaterial", "Profile", "ZoneCategory", "Layer"), required): The type of the attributes to delete and of their replacements.
-- `attributes` (array of object, required): The attributes to delete, each with the attribute that takes its place, handled in the given order.
-  - `attributeId` (AttributeId, required): The attribute to delete.
-  - `replacementAttributeId` (AttributeId, required): The attribute of the same type that replaces it wherever it is used. It must be another attribute than the one to delete.
+- `attributeType` (ReplaceableAttributeType, required)
+- `attributes` (array of DeleteAndReplaceAttributeData, required): The attributes to delete, each with the attribute that takes its place, handled in the given order.
 - `dryRun` (DryRun)
 
 Returns:
 
 - `dryRun` (DryRunFlag)
-- `attributes` (array of object or ErrorItem, required): One item per requested attribute, in the same order.
+- `attributes` (array of AttributeReplacementResult or ErrorItem, required): One item per requested attribute, in the same order.
 
 Grasshopper: `DeleteAndReplaceAttributesComponent`
 
@@ -298,16 +294,11 @@ Group: Attribute Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `types` (array of string ("layer", "fill", "surface", "buildingMaterial", "composite", "profile", "lineType", "penTable", "zoneCategory")): The attribute types to check. All of them when omitted.
+- `types` (array of AttributeUsageType): The attribute types to check. All of them when omitted.
 
 Returns:
 
-- `attributeTypes` (array of object, required): One item per checked attribute type, in the order layer, fill, surface, buildingMaterial, composite, profile, lineType, penTable, zoneCategory.
-  - `type` (string ("layer", "fill", "surface", "buildingMaterial", "composite", "profile", "lineType", "penTable", "zoneCategory"), required)
-  - `unusedAttributes` (array of object, required): The attributes of this type that no reference found by the command points at.
-  - `attributeCount` (integer, required): The number of attributes of this type in the project.
-  - `usedCount` (integer, required): attributeCount minus the unused ones.
-  - `archicadUsedCount` (integer): The number of attributes of this type in use as Archicad itself counts them, from the usedAttributes JSON query (see GetUsedAttributes). When it differs from usedCount, Archicad counts references this command does not see, or the other way round, so check the list before deleting. Missing when Archicad's report does not name the type.
+- `attributeTypes` (array of UnusedAttributeTypeSummary, required): One item per checked attribute type, in the order layer, fill, surface, buildingMaterial, composite, profile, lineType, penTable, zoneCategory.
 - `archicadReport` (string): Archicad's usedAttributes report as it came, e.g. 'Layer: 16, LineType: 9, Fill: 17'. Missing when the query failed.
 - `warnings` (array of string): What could not be checked. Missing when everything was checked.
 
@@ -323,38 +314,12 @@ Group: Attribute Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `attributeTypes` (array of string ("layer", "fill", "surface", "buildingMaterial", "composite", "profile", "lineType", "penTable", "zoneCategory")): The attribute types to check. All of them when omitted.
-- `sources` (array of string ("element", "toolDefault", "favorite", "overrideRule", "modelViewOption", "attribute")): What to check: the placed elements (element), the tool default settings (toolDefault), the Favorites (favorite), the graphic override rules (overrideRule), the Model View Options combinations (modelViewOption) and the attributes that refer to other attributes (attribute: composites, building materials, surfaces, MEP systems and profiles). All of them when omitted.
+- `attributeTypes` (array of AttributeUsageType): The attribute types to check. All of them when omitted.
+- `sources` (array of MissingAttributeSource): What to check: the placed elements (element), the tool default settings (toolDefault), the Favorites (favorite), the graphic override rules (overrideRule), the Model View Options combinations (modelViewOption) and the attributes that refer to other attributes (attribute: composites, building materials, surfaces, MEP systems and profiles). All of them when omitted.
 
 Returns:
 
-- `missingAttributes` (array of object, required): One item per reference to an attribute index that has no attribute in the project: first the placed elements in the order they were found (the floor plan first, then the views and layouts), then the tool defaults, then the Favorites, then the graphic override rules, then the Model View Options combinations, then the attributes that refer to other attributes.
-  - `source` (string ("element", "toolDefault", "favorite", "overrideRule", "modelViewOption", "attribute"), required): What refers to the missing attribute: a placed element, the default settings of a tool, a Favorite, a graphic override rule, a Model View Options combination, or another attribute.
-  - `elementId` (ElementId): The placed element. Only for source element.
-  - `elementType` (string): The element's type, as GetElementsByType names it: for a tool default or a Favorite the type of its tool. Missing for a graphic override rule, a Model View Options combination and an attribute.
-  - `overrideRuleId` (object): The graphic override rule. Only for source overrideRule.
-  - `overrideRuleName` (string): The name of the graphic override rule. Only for source overrideRule.
-  - `modelViewOptionId` (object): The Model View Options combination, the id GetModelViewOptionDetails returns. Only for source modelViewOption.
-  - `modelViewOptionName` (string): The name of the Model View Options combination. Only for source modelViewOption.
-  - `gdlOptionsName` (string): When the reference is a GDL parameter of the library part settings of a Model View Options combination, the name of that option set (the gdlOptions name GetModelViewOptionDetails returns). Missing otherwise.
-  - `ownerAttributeType` (string ("composite", "buildingMaterial", "surface", "mepSystem", "profile")): The type of the attribute that refers to the missing one. Only for source attribute.
-  - `ownerAttributeId` (AttributeId): The attribute that refers to the missing one. Only for source attribute.
-  - `ownerAttributeName` (string): The name of that attribute. Only for source attribute.
-  - `favoriteName` (string): The name of the Favorite. Only for source favorite.
-  - `subElementType` (string): When the reference is in a sub-element the Favorite keeps apart (e.g. a stair's structure), the type of that sub-element. Missing otherwise.
-  - `parentElementId` (ElementId): The element this one is part of (the curtain wall of a frame, the column of a segment, ...). Missing for an element that is not part of another one.
-  - `parentElementType` (string)
-  - `databaseId` (DatabaseId): The database the element is in, the same id GetDatabases returns. Only for source element.
-  - `databaseType` (string): The type of that database, e.g. FloorPlan, Worksheet, Details, Section, Layout. Only for source element.
-  - `storyIndex` (integer): The element's home story. Only for elements of the floor plan.
-  - `storyName` (string): The name of that story. Only for elements of the floor plan.
-  - `databaseName` (string): The name of the view or layout (e.g. the worksheet) the element is in. Missing for the floor plan.
-  - `databaseReference` (string): The reference id of that view or layout. Missing when it has none.
-  - `inHotlinkedModule` (boolean): True when the element comes from a hotlinked module: it has to be fixed in the module's file. Missing otherwise.
-  - `attributeType` (string ("layer", "fill", "surface", "buildingMaterial", "composite", "profile", "lineType", "penTable", "zoneCategory"), required)
-  - `index` (integer, required): The attribute index the element, tool default, Favorite, graphic override rule, Model View Options combination or attribute refers to, which no attribute of attributeType has.
-  - `field` (string): The element's setting that holds the index, named as in the Archicad API (e.g. layer, contLtype, cWallFrameDefaults.material); for a graphic override rule lineType, fillOverride or surfaceOverride; for a Model View Options combination the field as GetModelViewOptionDetails names it (e.g. stair.stairSchemeSurfaceIndex); for an attribute the field as GetComposites, GetBuildingMaterials, GetSurfaces, GetMEPSystems or GetProfiles names it (e.g. skins[0].buildingMaterialId, cutFillIndex). Missing when gdlParameter is given.
-  - `gdlParameter` (string): The library part parameter that holds the index, with the cell for an array parameter (e.g. gs_frame_mat, matArray[2][1]). Missing when field is given.
+- `missingAttributes` (array of MissingAttribute, required): One item per reference to an attribute index that has no attribute in the project: first the placed elements in the order they were found (the floor plan first, then the views and layouts), then the tool defaults, then the Favorites, then the graphic override rules, then the Model View Options combinations, then the attributes that refer to other attributes.
 - `checkedElementCount` (integer, required): The number of placed elements checked; 0 when the elements were not checked.
 - `checkedToolDefaultCount` (integer): The number of tool defaults checked. Missing when the tool defaults were not checked.
 - `checkedFavoriteCount` (integer): The number of Favorites checked. Missing when the Favorites were not checked.
@@ -378,7 +343,7 @@ Parameters:
 - `layerDataArray` (array of object, required): Array of data to create new Layers.
   - `attributeId` (AttributeId): Indentifier of the existing Layer to overwrite, ignored if overwriteExisting is false.
   - `index` (string): Index of the existing Layer to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Layer with the given name will be overwritten.
+  - `name` (string, required): Name. If overwriteExisting is true, then the existing Layer with the given name will be overwritten. It must not be empty.
   - `isHidden` (boolean): Hide/Show.
   - `isLocked` (boolean): Lock/Unlock.
   - `isWireframe` (boolean): Force the model to wireframe.
@@ -404,7 +369,7 @@ Parameters:
 - `layerCombinationDataArray` (array of object, required): Array of data to create new Layer Combinations.
   - `attributeId` (AttributeId): Indentifier of the existing Layer Combination to overwrite, ignored if overwriteExisting is false.
   - `index` (string): Index of the existing Layer Combination to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Layer Combination with the given name will be overwritten.
+  - `name` (string, required): Name. If overwriteExisting is true, then the existing Layer Combination with the given name will be overwritten. It must not be empty.
   - `layers` (LayersOfLayerCombination): Layer states to set. Layers not listed keep their current state when overwriting an existing Layer Combination (or get the default visible/unlocked state for a new one), so this can be omitted to e.g. only rename an existing Layer Combination.
 - `overwriteExisting` (boolean): Overwrite the Layer Combination if exists with the same guid/index/name. The default is false.
 
@@ -427,7 +392,7 @@ Parameters:
 - `lineDataArray` (array of object, required): Array of data to create new Lines.
   - `attributeId` (AttributeId): Indentifier of the existing Line to overwrite, ignored if overwriteExisting is false.
   - `index` (string): Index of the existing Line to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Line with the given name will be overwritten.
+  - `name` (string, required): Name. If overwriteExisting is true, then the existing Line with the given name will be overwritten. It must not be empty.
   - `scaleWithPlan` (boolean): If true, the line type parameters are defined in meters at the given defineScale and scale on printout with the actual plan scale. If false (default), the parameters are fixed values in millimeters as the line will appear on the printout.
   - `defineScale` (number): The floor plan scale the line type is defined with. Only used if scaleWithPlan is true.
   - `lineType` (string): Solid, Dashed, or Symbol. Defaults to Solid.
@@ -456,7 +421,7 @@ Parameters:
 - `fillDataArray` (array of object, required): Array of data to create new Fills.
   - `attributeId` (AttributeId): Indentifier of the existing Fill to overwrite, ignored if overwriteExisting is false.
   - `index` (string): Index of the existing Fill to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Fill with the given name will be overwritten.
+  - `name` (string, required): Name. If overwriteExisting is true, then the existing Fill with the given name will be overwritten. It must not be empty.
   - `subType` (string): Vector, Solid, Empty, Symbol, LinearGradient, RadialGradient, or Image. Defaults to Vector. Only one Solid and one Empty fill may exist. Image fills use the texture field's name to reference the image library part.
   - `scaleWithPlan` (boolean): The fill is scale dependent.
   - `useForWalls` (boolean): This fill can be used for cut fills.
@@ -498,7 +463,7 @@ Parameters:
 - `zoneCategoryDataArray` (array of object, required): Array of data to create new Zone Categories.
   - `attributeId` (AttributeId): Indentifier of the existing Zone Category to overwrite, ignored if overwriteExisting is false.
   - `index` (string): Index of the existing Zone Category to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Zone Category with the given name will be overwritten.
+  - `name` (string, required): Name. If overwriteExisting is true, then the existing Zone Category with the given name will be overwritten. It must not be empty.
   - `categoryCode` (string): Code of the Zone Category.
   - `color` (ColorRGB)
   - `stampName` (string): Document name of the zone stamp library part (GSM) to use, e.g. the value returned by GetZoneCategories or shown as StampDocumentName in an Attribute Manager XML export. Only used together with stampMainGuid/stampRevGuid; ignored otherwise.
@@ -525,7 +490,7 @@ Parameters:
 - `mepSystemDataArray` (array of object, required): Array of data to create new MEP Systems.
   - `attributeId` (AttributeId): Indentifier of the existing MEP System to overwrite, ignored if overwriteExisting is false.
   - `index` (string): Index of the existing MEP System to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing MEP System with the given name will be overwritten.
+  - `name` (string, required): Name. If overwriteExisting is true, then the existing MEP System with the given name will be overwritten. It must not be empty.
   - `domain` (MEPDomain): Only elements belonging to the same domain can use this system.
   - `contourPen` (integer): The index of the contour pen [1..255].
   - `fillPen` (integer): The index of the fill (foreground) pen [1..255].
@@ -556,7 +521,7 @@ Parameters:
 - `penTableDataArray` (array of object, required): Array of data to create new Pen Tables.
   - `attributeId` (AttributeId): Indentifier of the existing Pen Table to overwrite, ignored if overwriteExisting is false.
   - `index` (string): Index of the existing Pen Table to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Pen Table with the given name will be overwritten.
+  - `name` (string, required): Name. If overwriteExisting is true, then the existing Pen Table with the given name will be overwritten. It must not be empty.
   - `isActiveForModel` (boolean): Make this the active Pen Table for the model window. Defaults to false for a new Pen Table, or to the current value when overwriting an existing one.
   - `isActiveForLayout` (boolean): Make this the active Pen Table for layouts. Defaults to false for a new Pen Table, or to the current value when overwriting an existing one.
   - `sourceAttributeId` (AttributeIdArrayItem): Identifier of the Pen Table whose 255 pens are used as the starting point, before the pens listed in the pens array are applied on top. Defaults to the Pen Table being overwritten itself (so unlisted pens keep their current color/width/description), or an arbitrary existing Pen Table in the project when creating a brand new one (or a plain black, 0.1 mm pen for all 255 if the project has no Pen Table at all yet).
@@ -580,7 +545,7 @@ Group: Attribute Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/
 Parameters:
 
 - `pens` (array of PenData, required): The pens to change in the active Pen Table. Only the given fields (color, width, description) of a listed pen are changed; every other pen of the table is left as it is.
-- `target` (string ("model", "layout")): Which active Pen Table to change: the one in effect for the model views (the default) or the one in effect for the layouts. The two can be the same Pen Table.
+- `target` (PenTarget)
 
 Returns:
 
@@ -601,7 +566,7 @@ Parameters:
 - `profileDataArray` (array of object, required): Array of data to create new Profiles.
   - `attributeId` (AttributeId): Indentifier of the existing Profile to overwrite, ignored if overwriteExisting is false.
   - `index` (string): Index of the existing Profile to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Profile with the given name will be overwritten.
+  - `name` (string, required): Name. If overwriteExisting is true, then the existing Profile with the given name will be overwritten. It must not be empty.
   - `sourceAttributeId` (AttributeIdArrayItem): Identifier of an existing Profile whose geometry (cross-section shape) will be copied as the starting point. Optional if newSkins is given: omit it to build the Profile's geometry entirely from newSkins instead of copying anything (AC27+ only).
   - `wallType` (boolean): Profile available for walls. Defaults to the source Profile's value.
   - `beamType` (boolean): Profile available for beams. Defaults to the source Profile's value.
@@ -613,9 +578,9 @@ Parameters:
   - `newSkins` (array of ProfileSkinData): AC27+ only. Adds brand-new skins built from caller-supplied polygon geometry, instead of (or in addition to) whatever was copied from sourceAttributeId. Combine with sourceAttributeId to add skins to a copied Profile, or omit sourceAttributeId to build a Profile's geometry entirely from newSkins.
   - `replaceSkins` (boolean): AC27+ only. When overwriteExisting targets an existing Profile, discard every one of its existing skins (and any sourceAttributeId geometry given alongside it) before applying newSkins, instead of adding newSkins on top of the preserved existing geometry. Use this to fully replace a Profile's cross-section with a caller-authored shape while keeping its guid and scalar fields (wallType etc.) - e.g. to sync a Profile's geometry from another project, where sourceAttributeId can't be used because it only resolves within the same file. Also discards any existing profileModifiers, since those are tied to the specific geometry being replaced. Ignored when creating a brand-new Profile (there is nothing to discard yet).
   - `openingReferenceLines` (array of ProfileOpeningReferenceLine): Replaces every opening reference line of the Profile (Profile Editor, "Opening Reference"; read them with GetProfiles' openingReferenceLines) with these lines; an empty array removes them all, so doors and windows in walls with this Profile are placed by its bounding box again. Omit to keep the lines the copied or overwritten Profile has. A wall profile normally has two, one on each side. Applied after skinOverrides, moveVertices and newSkins, in their final coordinates; the new lines take the pen and line type of the Profile's existing opening reference lines.
-  - `newProfileModifiers` (array of object): Adds offset modifiers (Profile Manager, Modifiers) to the Profile, read back with GetProfiles' profileModifiers. Applied after skinOverrides, moveVertices and newSkins, so edges and anchors refer to the final shape; their skinIds come from GetProfiles, so a Profile built from newSkins gets its modifiers in a second CreateProfiles call with overwriteExisting. A modifier's value is the distance its dimension measures on the shape: draw the shape so it measures the default value you want. Archicad has no function to delete one modifier: to remove modifiers, rebuild the Profile with replaceSkins (which drops them all) and add the ones to keep again.
-  - `renameProfileModifiers` (array of object): Renames offset modifiers of the Profile. Applied before newProfileModifiers.
-  - `stretchZones` (object): Sets or removes the stretch zones of the Profile (Profile Manager > Modifiers: Horizontal Stretch and Vertical Stretch), so a wall, beam or column using it can change its width or height. A Profile with a horizontal zone is widthStretchable, one with a vertical zone heightStretchable. Applied last, so the coordinates are those of the final geometry, as GetProfiles reports them in skins[].outlineCoords and stretchZones. A zone that is neither given nor removed is kept as it is (copied from sourceAttributeId, or preserved when overwriting).
+  - `newProfileModifiers` (array of ProfileModifierCreationData): Adds offset modifiers (Profile Manager, Modifiers) to the Profile, read back with GetProfiles' profileModifiers. Applied after skinOverrides, moveVertices and newSkins, so edges and anchors refer to the final shape; their skinIds come from GetProfiles, so a Profile built from newSkins gets its modifiers in a second CreateProfiles call with overwriteExisting. A modifier's value is the distance its dimension measures on the shape: draw the shape so it measures the default value you want. Archicad has no function to delete one modifier: to remove modifiers, rebuild the Profile with replaceSkins (which drops them all) and add the ones to keep again.
+  - `renameProfileModifiers` (array of ProfileModifierRename): Renames offset modifiers of the Profile. Applied before newProfileModifiers.
+  - `stretchZones` (ProfileStretchZonesData)
   - `nominalSize` (ProfileNominalSize): Sets the nominal width and height lines of the Profile (Profile Editor; read them with GetProfiles' nominalSize) at these positions, replacing the ones it has. right must be greater than left and top greater than bottom. Applied after skinOverrides, moveVertices and newSkins, in their final coordinates. Omit to keep the Profile's nominal size lines.
   - `addHotspots` (array of Coordinate2D): Adds hotspots to the Profile at these positions (Profile Editor; read them with GetProfiles' hotspots), in the final coordinates after skinOverrides, moveVertices and newSkins. The Profile's existing hotspots are kept: Archicad ties a hotspot on a skin vertex to that vertex, and the Archicad API cannot tie it again once removed, so hotspots cannot be removed or moved here. New hotspots take the settings of the Profile's first hotspot.
 - `overwriteExisting` (boolean): Overwrite the Profile if exists with the same name, or if index is given with the same index. The default is false.
@@ -639,7 +604,7 @@ Parameters:
 - `buildingMaterialDataArray` (array of object, required): Array of data to create new Building Materials.
   - `attributeId` (AttributeId): Indentifier of the existing Building Material to overwrite, ignored if overwriteExisting is false.
   - `index` (string): Index of the existing Building Material to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Building Material with the given name will be overwritten.
+  - `name` (string, required): Name. If overwriteExisting is true, then the existing Building Material with the given name will be overwritten. It must not be empty.
   - `id` (string): Identifier.
   - `manufacturer` (string): Manufacturer.
   - `description` (string): Decription.
@@ -677,7 +642,7 @@ Parameters:
 - `compositeDataArray` (array of object, required): Array of data to create Composites.
   - `attributeId` (AttributeId): Indentifier of the existing Composite to overwrite, ignored if overwriteExisting is false.
   - `index` (string): Index of the existing Composite to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Composite with the given name will be overwritten.
+  - `name` (string, required): Name. If overwriteExisting is true, then the existing Composite with the given name will be overwritten. It must not be empty.
   - `useWith` (array of string): Array of types the composite can used with. If omitted when overwriting an existing Composite, its current setting is kept.
   - `skins` (array of object): Array of skin data. Required when creating a new Composite. If omitted when overwriting an existing Composite, its current skins are kept.
   - `separators` (array of object): Array of skin separator data. The number of items must be the number of skins plus one. Required when creating a new Composite. If omitted when overwriting an existing Composite, its current separators are kept (only possible if the number of skins does not change).
@@ -702,7 +667,7 @@ Parameters:
 - `surfaceDataArray` (array of object, required): Array of data to create new surfaces.
   - `attributeId` (AttributeId): Indentifier of the existing Surface to overwrite, ignored if overwriteExisting is false.
   - `index` (string): Index of the existing surface to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing surface with the given name will be overwritten.
+  - `name` (string, required): Name. If overwriteExisting is true, then the existing surface with the given name will be overwritten. It must not be empty.
   - `materialType` (SurfaceType)
   - `ambientReflection` (number): Ambient percentage [0..100].
   - `diffuseReflection` (number): Diffuse percentage [0..100].
@@ -840,9 +805,7 @@ Group: Attribute Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `attributes` (array of object, required): The attributes to rename, of any type.
-  - `attributeId` (AttributeId, required)
-  - `newName` (string, required): The new name of the attribute. It must not be empty or the name of another attribute of the same type.
+- `attributes` (array of AttributeRename, required): The attributes to rename, of any type.
 
 Returns:
 
@@ -851,6 +814,26 @@ Returns:
 Grasshopper: `RenameAttributesComponent`
 
 Example: [archicad-addon/Examples/Attribute/RenameAttributes.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/RenameAttributes.py): Renames the last Layer of the project with RenameAttributes, then gives it back its old name. The Layer keeps its index, its id and its settings.
+
+### DuplicateAttributes
+
+Duplicates attributes of any type that can be created (layers, line types, fills, composites, surfaces, layer combinations, zone categories, profiles, pen tables, MEP systems, operation profiles, building materials), each given by attributeId or by attributeType and attributeIndex, under a new name. The copy gets every setting of the source with its extended definition (composite skins, profile geometry, fill pattern, layer combination and pen table items), its classification items, the values of its custom properties that are not the default, and from Archicad 26 its attribute folder. A new name that is empty or already used by an attribute of the same type is an error item, never a rename; pens and fonts cannot be created, so they are error items too. Archicad chooses the index of the copy (ReindexAttributes can move it) and gives it a new attribute id. What could not be copied (a classification item, a property value, the folder) is listed in the warnings of the copy. Returns one item per input attribute.
+
+Group: Attribute Commands. Added in Tapir 2.0.2. Docs: https://archicad-api.com/archicad-addon/#DuplicateAttributes
+
+Parameters:
+
+- `attributes` (array of object, required): The attributes to duplicate, of any type that can be created (pens and fonts cannot).
+  - `attributeId` (AttributeId): The attribute to duplicate. Either attributeId, or attributeType together with attributeIndex, must be given.
+  - `attributeType` (AttributeType): The type of the attribute to duplicate, used with attributeIndex when attributeId is not given.
+  - `attributeIndex` (integer): The index of the attribute to duplicate, used with attributeType when attributeId is not given.
+  - `newName` (string, required): The name of the copy. It must not be empty or the name of another attribute of the same type.
+
+Returns:
+
+- `attributeIds` (array of object or ErrorItem, required): One item per input attribute, in the input order: the copy, or an error when no copy was made.
+
+Example: [archicad-addon/Examples/Attribute/DuplicateAttributes.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/DuplicateAttributes.py): Duplicates the first Fill of the project with DuplicateAttributes, then deletes the copy again. The copy gets every setting of the source (its pattern, its classification, its custom property values and its attribute folder) under the new name; a name that is already used gives an error item.
 
 ### ModifyLayers
 
@@ -1419,7 +1402,7 @@ Group: Attribute Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `ruleGroupNames` (array of string, required): The names of the rule groups in their new order. The groups not listed keep their order and follow the listed ones.
+- `ruleGroupNames` (array of string, required): The names of the rule groups in their new order. The groups not listed keep their order and follow the listed ones. Built-in groups, like the Renovation group, cannot be listed and keep their place.
 
 
 Grasshopper: `SetGraphicOverrideRuleGroupOrderComponent`
@@ -1555,9 +1538,182 @@ AttributeIdArrayItem or ErrorItem: An attribute identifier or an error.
 
 array of AttributeIdOrError: A list of attribute identifiers or errors.
 
+### PenTarget
+
+string ("model", "layout"): Which active Pen Table to change: the one in effect for the model views (the default) or the one in effect for the layouts. The two can be the same Pen Table.
+
+### AttributeUsageType
+
+string ("layer", "fill", "surface", "buildingMaterial", "composite", "profile", "lineType", "penTable", "zoneCategory")
+
+### AttributeReplacementResult
+
+object: The result of replacing one attribute and its references.
+- `attributeId` (AttributeId, required): The deleted attribute (with dryRun, the attribute that would be deleted).
+- `replacementAttributeId` (AttributeId, required): The attribute that took its place.
+- `wouldDelete` (boolean (true)): Only on a dry run: the attribute and its replacement passed the checks, and a real run would delete the attribute and rewrite the references listed here to the replacement.
+- `elements` (Elements, required): The elements that referred to the deleted attribute, in the floor plan and in every section, elevation, interior elevation, detail, worksheet, 3D document, layout and master layout: in their own fields, their library part parameters or their memo data (column and beam segments, side surfaces, roof levels, morph faces, cutting planes). They refer to the replacement now, unless dryRun is true.
+- `hotlinkElements` (Elements, required): Elements from hotlinked modules that refer to the deleted attribute. They cannot be changed; replace the attribute in their module file.
+- `toolDefaults` (array of ElementType, required): The element types whose tool default referred to the deleted attribute. Rewritten unless dryRun is true.
+- `favorites` (array of string, required): The names of the Favorites that referred to the deleted attribute. Rewritten unless dryRun is true.
+- `attributes` (array of AffectedAttribute, required): The other attributes that referred to the deleted attribute: composites (skins and separators), building materials (cut fill, cut surface), surfaces (hatching fill), MEP systems (fill) and profiles (skins and edges). Rewritten unless dryRun is true.
+- `overrideRules` (array of string, required): The names of the graphic override rules that referred to the deleted attribute. Rewritten unless dryRun is true.
+- `layersShown` (array of AttributeIdArrayItem): The hidden or locked layers of the elements that were shown and unlocked for the change and put back afterwards. Not present with dryRun, nor for Layer.
+- `viewsToRebuild` (Databases): Only for Layer: the sections, elevations, interior elevations and 3D documents that show elements of the deleted layer. The model elements they show are deleted with the layer and come back on the replacement layer when the view is rebuilt: Archicad does that when the view is opened, unless it is set to be rebuilt manually. To rebuild one at once, call ChangeWindow with its databaseId and then RebuildCurrentDatabase.
+- `warnings` (array of string): What still refers to the deleted attribute: elements from hotlinked modules, a tool default, Favorite, attribute or rule that could not be written. What could not be rewritten to the replacement keeps a copy of the deleted attribute, whose attribute id the last warning names. For Layer: a tool default or Favorite that is still on the deleted layer.
+
+### AffectedAttribute
+
+object: An attribute affected by an attribute replacement.
+- `attributeType` (string, required)
+- `attributeId` (AttributeId, required)
+- `name` (string, required)
+
+### AttributeReindexResult
+
+object: The result of moving one attribute to another index.
+- `attributeId` (AttributeId, required): The attribute at its new index. Archicad cannot renumber an attribute in place, so this is a new attribute with a new id; with dryRun it is the attribute's current id.
+- `oldIndex` (integer, required)
+- `newIndex` (integer, required)
+- `placeholders` (integer, required): The number of temporary attributes needed for the free indices below newIndex.
+- `elements` (Elements, required): The elements that refer to the attribute, in the floor plan and in every section, elevation, interior elevation, detail, worksheet, 3D document, layout and master layout: in their own fields, their library part parameters or their memo data (side surfaces, roof levels, morph faces, cutting planes). Rewritten to the new index unless dryRun is true.
+- `hotlinkElements` (Elements, required): Elements from hotlinked modules that refer to the attribute. They cannot be changed and keep the old index until their module file is reindexed.
+- `toolDefaults` (array of ElementType, required): The element types whose tool default refers to the attribute. Rewritten unless dryRun is true.
+- `favorites` (array of string, required): The names of the Favorites that refer to the attribute. Rewritten unless dryRun is true.
+- `attributes` (array of AffectedAttribute, required): The other attributes that refer to the attribute: composites (skins and separators), building materials (cut fill, cut surface), surfaces (hatching fill), MEP systems (fill) and profiles (skins and edges). Rewritten unless dryRun is true.
+- `overrideRules` (array of string, required): The names of the graphic override rules that refer to the attribute. Rewritten unless dryRun is true.
+- `layersShown` (array of AttributeIdArrayItem): The hidden or locked layers of the elements that were shown and unlocked for the move and put back afterwards. Not present with dryRun.
+- `warnings` (array of string): What keeps the old index or did not work after the attribute was moved: elements from hotlinked modules, a tool default, Favorite, attribute or rule that could not be written, the name or the attribute folder.
+
+### DeleteAndReplaceAttributeData
+
+object: An attribute to delete and its replacement.
+- `attributeId` (AttributeId, required): The attribute to delete.
+- `replacementAttributeId` (AttributeId, required): The attribute of the same type that replaces it wherever it is used. It must be another attribute than the one to delete.
+
+### ReplaceableAttributeType
+
+string ("Fill", "Line", "Surface", "BuildingMaterial", "Profile", "ZoneCategory", "Layer"): The type of the attributes to delete and of their replacements.
+
+### AttributeIndexSummary
+
+object
+- `attributeIndexes` (array of AttributeTypeIndexes or ErrorItem, required): One item per requested attribute type, in the order of attributeTypes.
+
+### AttributeTypeIndexes
+
+object
+- `attributeType` (AttributeType, required)
+- `count` (integer, required): The number of attributes of the type.
+- `firstIndex` (integer): The index of the first valid attribute of the type, as Archicad reports it. Left out when the type has no attribute.
+- `lastIndex` (integer): The highest index in use. Left out when the type has no attribute.
+- `freeIndexes` (array of integer, required): The indexes between firstIndex and lastIndex that no attribute uses, for example those of deleted attributes, in ascending order. Archicad 29 gives a new Layer the lowest free index.
+
+### MissingAttribute
+
+object
+- `source` (MissingAttributeSource, required): What refers to the missing attribute: a placed element, the default settings of a tool, a Favorite, a graphic override rule, a Model View Options combination, or another attribute.
+- `elementId` (ElementId): The placed element. Only for source element.
+- `elementType` (string): The element's type, as GetElementsByType names it: for a tool default or a Favorite the type of its tool. Missing for a graphic override rule, a Model View Options combination and an attribute.
+- `overrideRuleId` (object): The graphic override rule. Only for source overrideRule.
+  - `guid` (Guid, required)
+- `overrideRuleName` (string): The name of the graphic override rule. Only for source overrideRule.
+- `modelViewOptionId` (ModelViewOptionId): The Model View Options combination, the id GetModelViewOptionDetails returns. Only for source modelViewOption.
+- `modelViewOptionName` (string): The name of the Model View Options combination. Only for source modelViewOption.
+- `gdlOptionsName` (string): When the reference is a GDL parameter of the library part settings of a Model View Options combination, the name of that option set (the gdlOptions name GetModelViewOptionDetails returns). Missing otherwise.
+- `ownerAttributeType` (string ("composite", "buildingMaterial", "surface", "mepSystem", "profile")): The type of the attribute that refers to the missing one. Only for source attribute.
+- `ownerAttributeId` (AttributeId): The attribute that refers to the missing one. Only for source attribute.
+- `ownerAttributeName` (string): The name of that attribute. Only for source attribute.
+- `favoriteName` (string): The name of the Favorite. Only for source favorite.
+- `subElementType` (string): When the reference is in a sub-element the Favorite keeps apart (e.g. a stair's structure), the type of that sub-element. Missing otherwise.
+- `parentElementId` (ElementId): The element this one is part of (the curtain wall of a frame, the column of a segment, ...). Missing for an element that is not part of another one.
+- `parentElementType` (string)
+- `databaseId` (DatabaseId): The database the element is in, the same id GetDatabases returns. Only for source element.
+- `databaseType` (string): The type of that database, e.g. FloorPlan, Worksheet, Details, Section, Layout. Only for source element.
+- `storyIndex` (integer): The element's home story. Only for elements of the floor plan.
+- `storyName` (string): The name of that story. Only for elements of the floor plan.
+- `databaseName` (string): The name of the view or layout (e.g. the worksheet) the element is in. Missing for the floor plan.
+- `databaseReference` (string): The reference id of that view or layout. Missing when it has none.
+- `inHotlinkedModule` (boolean): True when the element comes from a hotlinked module: it has to be fixed in the module's file. Missing otherwise.
+- `attributeType` (AttributeUsageType, required)
+- `index` (integer, required): The attribute index the element, tool default, Favorite, graphic override rule, Model View Options combination or attribute refers to, which no attribute of attributeType has.
+- `field` (string): The element's setting that holds the index, named as in the Archicad API (e.g. layer, contLtype, cWallFrameDefaults.material); for a graphic override rule lineType, fillOverride or surfaceOverride; for a Model View Options combination the field as GetModelViewOptionDetails names it (e.g. stair.stairSchemeSurfaceIndex); for an attribute the field as GetComposites, GetBuildingMaterials, GetSurfaces, GetMEPSystems or GetProfiles names it (e.g. skins[0].buildingMaterialId, cutFillIndex). Missing when gdlParameter is given.
+- `gdlParameter` (string): The library part parameter that holds the index, with the cell for an array parameter (e.g. gs_frame_mat, matArray[2][1]). Missing when field is given.
+
+### MissingAttributeSource
+
+string ("element", "toolDefault", "favorite", "overrideRule", "modelViewOption", "attribute")
+
+### UnusedAttributeTypeSummary
+
+object
+- `type` (string ("layer", "fill", "surface", "buildingMaterial", "composite", "profile", "lineType", "penTable", "zoneCategory"), required)
+- `unusedAttributes` (array of object, required): The attributes of this type that no reference found by the command points at.
+  - `attributeId` (AttributeId, required)
+  - `index` (integer, required)
+  - `name` (string, required)
+- `attributeCount` (integer, required): The number of attributes of this type in the project.
+- `usedCount` (integer, required): attributeCount minus the unused ones.
+- `archicadUsedCount` (integer): The number of attributes of this type in use as Archicad itself counts them, from the usedAttributes JSON query (see GetUsedAttributes). When it differs from usedCount, Archicad counts references this command does not see, or the other way round, so check the list before deleting. Missing when Archicad's report does not name the type.
+
+### ImportedAttributesByType
+
+object
+- `attributesByType` (array of AttributeImportTypeResult or ErrorItem, required): One item per requested attribute type, in the order of attributeTypes.
+
+### AttributeImportTypeResult
+
+object
+- `attributeType` (AttributeType, required)
+- `attributes` (array of ImportedAttribute, required): One item per imported (or, with dryRun, importable) attribute of the source file.
+
+### ImportedAttribute
+
+object: An attribute imported from another project.
+- `name` (string, required): The name of the attribute in the source file.
+- `sourceIndex` (integer, required): The index of the attribute in the source file. Archicad hands out a new guid for the attributes of another file on every read, so they are identified by name and index.
+- `result` (string ("created", "overwritten", "skipped", "failed"), required): created: new in the open project. overwritten: an attribute of the same name was overwritten. skipped: an attribute of the same name exists and overwriteExisting is false. failed: see error, for example a reference that cannot be mapped. With dryRun the result is what an import would do.
+- `attributeId` (AttributeId): The attribute in the open project. Missing when it was not created (failed, or created with dryRun).
+- `references` (array of ImportedAttributeReference): For a Composite, Profile or LayerCombination that is created or overwritten (or would be, with dryRun): the attributes it refers to, each once, and how they were mapped to the open project.
+- `error` (Error)
+
+### ImportedAttributeReferenceType
+
+string ("Line", "Fill", "BuildingMaterial", "Surface", "Layer"): The type of the attribute referred to.
+
+### ReindexableAttributeType
+
+string ("Fill", "Line", "Surface", "BuildingMaterial", "ZoneCategory"): The type of the attributes to move. Layers are moved by ReindexLayers; pens and the other attribute types cannot be moved.
+
+### AttributeReindexData
+
+object: An attribute and the index to move it to.
+- `attributeId` (AttributeId, required): The attribute to move.
+- `newIndex` (integer, required): The index the attribute gets. It must not be used by another attribute of the type.
+
+### AttributeRename
+
+object: An attribute and its new name.
+- `attributeId` (AttributeId, required)
+- `newName` (string, required): The new name of the attribute. It must not be empty or the name of another attribute of the same type.
+
+### ImportedAttributeReference
+
+object: A reference from an imported attribute to another attribute.
+- `attributeType` (ImportedAttributeReferenceType, required)
+- `sourceIndex` (integer, required): Its index in the source file.
+- `sourceName` (string): Its name in the source file. Only for Line and Fill: Archicad does not read the other types from a closed file.
+- `mappedBy` (string ("name", "index", "none"), required): name: an attribute of the open project with the same name. index: the attribute of the open project with the same index (referencesByIndex). none: not mapped, so the attribute was not imported.
+- `attributeId` (AttributeId): The attribute of the open project referred to after the import. Missing when not mapped, or when it is created by the same dry run.
+
 ### AttributeId
 
 object: The identifier of an attribute.
+- `guid` (Guid, required)
+
+### ModelViewOptionId
+
+object: The identifier of the model view option combination.
 - `guid` (Guid, required)
 
 ### LayersOfLayerCombination
@@ -1790,7 +1946,7 @@ object: The nominal width and height lines of a profile (Profile Editor): the x 
 ### ProfileAreaMethod
 
 object: The component area method of a profile skin (Profile Manager): the line or circle the skin's area is projected onto. None: no projection shape. Line: the line from lineBegin to lineEnd. Circle: the circle with center and radius. Coordinates are those of GetProfiles' skins[].outlineCoords.
-- `type` (string ("None", "Line", "Circle"), required)
+- `type` (ProfileAreaMethodType, required)
 - `lineBegin` (Coordinate2D): Start of the line. Needed for Line.
 - `lineEnd` (Coordinate2D): End of the line. Needed for Line.
 - `center` (Coordinate2D): Center of the circle. Needed for Circle.
@@ -1812,12 +1968,12 @@ object: An offset modifier of the profile (Profile Manager, Modifiers): it moves
 object: An edge of a profile skin that an offset modifier moves. Edge i of a skin runs from its outlineCoords[i] to outlineCoords[i + 1] (GetProfiles' skins[].outlineCoords, field skinOutlines); 0 and the last index are not edges of the drawn shape.
 - `skinId` (string, required): The skin, from GetProfiles' skins[].skinId.
 - `edgeIndex` (integer, required): The edge of the skin, the same position as in GetProfiles' skins[].edges.
-- `direction` (string ("Left", "Right")): Which way Archicad moves the edge for a growing value, as it stores it. CreateProfiles works it out from the shape when it is omitted.
+- `direction` (ProfileModifierEdgeDirection)
 
 ### ProfileModifierAnchor
 
 object: One end of an offset modifier's dimension. Fixed: a point (position). Vertex: a vertex of a skin (skinId, vertexIndex: a position in GetProfiles' skins[].outlineCoords, 1 or more). Edge: an edge of a skin (skinId, edgeIndex, as in ProfileModifierEdge), measured perpendicular to it. The other types follow the profile's bounding box corners or stretch zone limits and need nothing else.
-- `type` (string ("Fixed", "Vertex", "Edge", "BoundingBoxUpperLeft", "BoundingBoxUpperRight", "BoundingBoxLowerLeft", "BoundingBoxLowerRight", "StretchZoneLeft", "StretchZoneRight", "StretchZoneBottom", "StretchZoneTop", "Undefined"), required)
+- `type` (ProfileModifierAnchorType, required)
 - `position` (Coordinate2D): The point of a Fixed anchor, in the coordinates of skins[].outlineCoords.
 - `skinId` (string): The skin of a Vertex or Edge anchor, from GetProfiles' skins[].skinId.
 - `vertexIndex` (integer): The vertex of a Vertex anchor: its position in the skin's outlineCoords.
@@ -2162,9 +2318,21 @@ string ("Vector", "Solid", "Empty", "Symbol", "LinearGradient", "RadialGradient"
 
 string ("Wall", "Beam", "Column", "Handrail", "Other")
 
+### SlabReferencePlaneLocation
+
+string ("Top", "CoreTop", "CoreBottom", "Bottom"): Location of the slab reference plane.
+
+### WallReferenceLineLocation
+
+string ("Outside", "Center", "Inside", "CoreOutside", "CoreCenter", "CoreInside"): The Core* values only have an effect on a Composite or Profile wall (structureType) - a Basic wall has no core skin, and Archicad falls back to the nearest non-core equivalent (e.g. CoreCenter becomes Center).
+
 ### MEPDomain
 
 string ("Ventilation", "Piping", "CableCarrier"): The MEP domain.
+
+### UserDataKey
+
+string: The key of the value. Scripts should prefix their keys (for example 'myscript.databaseId') so that different scripts do not overwrite each other's data.
 
 ### AttributeUserData
 
@@ -2184,6 +2352,41 @@ object
 
 object: The identifier of a database
 - `guid` (Guid, required)
+
+### ProfileModifierRename
+
+object
+- `modifierId` (string, required): The modifier, from GetProfiles' profileModifiers[].modifierId.
+- `name` (string, required): The new name, unique in the Profile.
+
+### ProfileModifierCreationData
+
+object
+- `name` (string, required): The modifier's name, unique in the Profile.
+- `edges` (array of ProfileModifierEdge, required): The edges the modifier moves, at least one.
+- `begin` (ProfileModifierAnchor, required): The anchor the modifier's dimension starts at, usually a Fixed point or a Vertex that does not move.
+- `end` (ProfileModifierAnchor, required): The anchor the modifier's dimension ends at, usually an Edge anchor on one of the moved edges.
+- `projectionAngle` (number): The direction, in radians from the x axis, to measure the dimension along, e.g. 0 for a horizontal offset. Omit to measure it along its nominal direction.
+
+### ProfileStretchZonesData
+
+object: Sets or removes the stretch zones of the Profile (Profile Manager > Modifiers: Horizontal Stretch and Vertical Stretch), so a wall, beam or column using it can change its width or height. A Profile with a horizontal zone is widthStretchable, one with a vertical zone heightStretchable. Applied last, so the coordinates are those of the final geometry, as GetProfiles reports them in skins[].outlineCoords and stretchZones. A zone that is neither given nor removed is kept as it is (copied from sourceAttributeId, or preserved when overwriting).
+- `horizontal` (ProfileStretchZone): The horizontal stretch zone (width): the x range of the profile that stretches when the element's width differs from the profile's.
+- `vertical` (ProfileStretchZone): The vertical stretch zone (height): the y range of the profile that stretches when the element's height differs from the profile's.
+- `removeHorizontal` (boolean): Removes the horizontal stretch zone, so the width is fixed. Cannot be given together with horizontal.
+- `removeVertical` (boolean): Removes the vertical stretch zone, so the height is fixed. Cannot be given together with vertical.
+
+### ProfileAreaMethodType
+
+string ("None", "Line", "Circle")
+
+### ProfileModifierAnchorType
+
+string ("Fixed", "Vertex", "Edge", "BoundingBoxUpperLeft", "BoundingBoxUpperRight", "BoundingBoxLowerLeft", "BoundingBoxLowerRight", "StretchZoneLeft", "StretchZoneRight", "StretchZoneBottom", "StretchZoneTop", "Undefined")
+
+### ProfileModifierEdgeDirection
+
+string ("Left", "Right"): Which way Archicad moves the edge for a growing value, as it stores it. CreateProfiles works it out from the shape when it is omitted.
 
 ### BuildingMaterialPhysicalPropertiesList
 
@@ -2228,7 +2431,7 @@ AttributeHeadersWrapper or ErrorItem: The response of the GetAttributesByType co
 ### UserDataPair
 
 object: A string value stored under a key in user data.
-- `key` (string, required): The key of the value. Scripts should prefix their keys (for example 'myscript.databaseId') so that different scripts do not overwrite each other's data.
+- `key` (UserDataKey, required)
 - `value` (string, required): The stored value: any text, for example an id, a timestamp or a JSON document the script encodes itself.
 
 ### UserDataPairs
@@ -2237,7 +2440,7 @@ array of UserDataPair: Key-value pairs stored in user data.
 
 ### UserDataKeysToDelete
 
-array of string: The keys to remove from the user data. A key that is not stored is ignored. Applied after pairs.
+array of UserDataKey: The keys to remove from the user data. A key that is not stored is ignored. Applied after pairs.
 
 ### GraphicOverrideRuleId
 
@@ -2316,7 +2519,7 @@ object: Structured conditions of a graphic override rule, turned into Archicad's
 - `complexProfileNameStartsWith` (string): Matches elements whose Complex Profile attribute name starts with this substring.
 - `complexProfileNameEndsWith` (string): Matches elements whose Complex Profile attribute name ends with this substring.
 - `roofConnected` (boolean): Matches roofs whose 'connected to other roof(s)' status equals this value.
-- `structureType` (string ("Basic", "Composite", "ComplexProfile")): Matches elements whose structure type (Wall/Beam/Column basic vs. composite vs. complex profile) equals this value.
+- `structureType` (GraphicOverrideStructureType): Matches elements whose structure type (Wall/Beam/Column basic vs. composite vs. complex profile) equals this value.
 - `seaLevelAltitude` (number): Matches elements whose sea level altitude equals this value.
 - `seaLevelAltitudeNot` (number): Matches elements whose sea level altitude does not equal this value.
 - `seaLevelAltitudeLessThan` (number): Matches elements whose sea level altitude is less than this value.
@@ -2446,8 +2649,8 @@ object: Structured conditions of a graphic override rule, turned into Archicad's
 - `mepMaterialNameNotContains` (string)
 - `mepMaterialNameStartsWith` (string)
 - `mepMaterialNameEndsWith` (string)
-- `wallComplexity` (string ("Straight", "Slanted", "DoubleSlanted")): Matches walls whose complexity equals this.
-- `wallComplexityNot` (string ("Straight", "Slanted", "DoubleSlanted")): Matches walls whose complexity is NOT this.
+- `wallComplexity` (GraphicOverrideWallComplexity): Matches walls whose complexity equals this.
+- `wallComplexityNot` (GraphicOverrideWallComplexity): Matches walls whose complexity is NOT this.
 - `wallLevelOffset` (number): Matches walls whose home story level offset equals this value.
 - `wallLevelOffsetNot` (number)
 - `wallLevelOffsetLessThan` (number)
@@ -2460,8 +2663,8 @@ object: Structured conditions of a graphic override rule, turned into Archicad's
 - `wallTopOffsetGreaterThan` (number)
 - `wallTopOffsetLessOrEqual` (number)
 - `wallTopOffsetGreaterOrEqual` (number)
-- `wallReferenceLinePosition` (string ("Outside", "Center", "Inside", "CoreOutside", "CoreCenter", "CoreInside")): Matches walls whose reference line position equals this.
-- `wallReferenceLinePositionNot` (string ("Outside", "Center", "Inside", "CoreOutside", "CoreCenter", "CoreInside"))
+- `wallReferenceLinePosition` (WallReferenceLineLocation): Matches walls whose reference line position equals this.
+- `wallReferenceLinePositionNot` (WallReferenceLineLocation)
 - `wallOutsideAngle` (number): Matches walls whose outside slant angle equals this value (degrees).
 - `wallOutsideAngleNot` (number)
 - `wallOutsideAngleLessThan` (number)
@@ -2624,15 +2827,15 @@ object: Structured conditions of a graphic override rule, turned into Archicad's
 - `dimensionPointerPenContains` (integer): Matches dimensions whose pointer pens contain this pen index.
 - `dimensionPointerLineTypeContains` (string): Matches dimensions whose pointer line types contain this Line Type attribute (by name).
 - `stairRisersPerFlight` (integer): Matches stairs whose number of risers per flight equals this value.
-- `renovationStatus` (string ("Existing", "ToBeDemolished", "New")): Matches elements whose renovation status equals this.
+- `renovationStatus` (GraphicOverrideRenovationStatus): Matches elements whose renovation status equals this.
 - `variantSetNameContains` (string): Matches elements whose design option set name contains this text.
 - `variantNameContains` (string): Matches elements whose design option name contains this text.
 - `mepOpenConnection` (boolean): Matches MEP elements whose 'open connection' status equals this value. Archicad 29 (Archicad 27 drops it).
 - `profileParameterList` (object): Matches elements by a Complex Profile parameter that holds one value per profile component, identified by its plain name (e.g. 'Epaisseur'). The criteria editor only offers equality for it. Archicad 29 (Archicad 27 drops it).
   - `name` (string, required)
   - `equals` (number, required)
-- `wallGeometryType` (string ("Uniform", "Trapezoid", "Polygonal")): Matches walls whose geometry type equals this.
-- `wallGeometryTypeNot` (string ("Uniform", "Trapezoid", "Polygonal"))
+- `wallGeometryType` (GraphicOverrideWallGeometryType): Matches walls whose geometry type equals this.
+- `wallGeometryTypeNot` (GraphicOverrideWallGeometryType)
 - `wallReferenceLineOffset` (number): Matches walls whose reference line offset equals this value. Uses a different underlying mechanism than every other numeric field in this schema, reverse-engineered separately - support all 6 comparison operators like the rest.
 - `wallReferenceLineOffsetNot` (number)
 - `wallReferenceLineOffsetLessThan` (number)
@@ -2687,15 +2890,15 @@ object: Structured conditions of a graphic override rule, turned into Archicad's
 - `subTypeNameNotContains` (string)
 - `subTypeNameStartsWith` (string)
 - `subTypeNameEndsWith` (string)
-- `columnCoatingType` (string ("Core", "Finish", "Other")): Matches columns whose coating type equals this.
-- `columnCoatingTypeNot` (string ("Core", "Finish", "Other"))
+- `columnCoatingType` (GraphicOverrideColumnCoatingType): Matches columns whose coating type equals this.
+- `columnCoatingTypeNot` (GraphicOverrideColumnCoatingType)
 - `columnInclinationAngle` (number): Matches columns whose inclination angle equals this value (degrees).
 - `columnInclinationAngleNot` (number)
 - `columnInclinationAngleLessThan` (number)
 - `columnInclinationAngleGreaterThan` (number)
 - `columnInclinationAngleLessOrEqual` (number)
 - `columnInclinationAngleGreaterOrEqual` (number)
-- `columnCrossSectionType` (string ("Rectangular", "Circular", "Profiled")): Matches columns whose cross section type equals this.
+- `columnCrossSectionType` (GraphicOverrideColumnCrossSectionType): Matches columns whose cross section type equals this.
 - `columnCoreDiameter` (number): Matches columns whose core diameter equals this value.
 - `columnCoreDiameterNot` (number)
 - `columnCoreDiameterLessThan` (number)
@@ -2820,10 +3023,10 @@ object: Structured conditions of a graphic override rule, turned into Archicad's
 - `beamBottomSurfaceNot` (string)
 - `beamTopSurface` (string): Matches beams whose top surface is this Surface attribute (by name).
 - `beamTopSurfaceNot` (string)
-- `slabReferencePlaneLocation` (string ("Top", "CoreTop", "CoreBottom", "Bottom")): Matches slabs whose reference plane location equals this.
-- `slabReferencePlaneLocationNot` (string ("Top", "CoreTop", "CoreBottom", "Bottom"))
-- `slabEdgeAngle` (string ("Vertical", "Custom")): Matches slabs whose edge angle mode equals this.
-- `slabEdgeAngleNot` (string ("Vertical", "Custom"))
+- `slabReferencePlaneLocation` (SlabReferencePlaneLocation): Matches slabs whose reference plane location equals this.
+- `slabReferencePlaneLocationNot` (SlabReferencePlaneLocation)
+- `slabEdgeAngle` (GraphicOverrideSlabEdgeAngle): Matches slabs whose edge angle mode equals this.
+- `slabEdgeAngleNot` (GraphicOverrideSlabEdgeAngle)
 - `slabDefaultEdgeAngle` (number): Matches slabs whose default edge angle equals this value (degrees).
 - `slabDefaultEdgeAngleNot` (number)
 - `slabDefaultEdgeAngleLessThan` (number)
@@ -2834,39 +3037,39 @@ object: Structured conditions of a graphic override rule, turned into Archicad's
 - `slabCutLinePenNot` (integer)
 - `slabConstructionMaterialFill` (string): Matches slabs whose construction material fill is this Fill attribute (by name). Despite the field's label in the criteria editor, Archicad stores a Fill here, not a Building Material (checked on rules made in the editor).
 - `slabConstructionMaterialFillNot` (string)
-- `roofCutBodyType` (string ("ContoursDown", "ReferenceLineDown")): Matches roofs whose cut body type equals this.
-- `roofCutBodyTypeNot` (string ("ContoursDown", "ReferenceLineDown"))
+- `roofCutBodyType` (GraphicOverrideRoofCutBodyType): Matches roofs whose cut body type equals this.
+- `roofCutBodyTypeNot` (GraphicOverrideRoofCutBodyType)
 - `roofLevelNumber` (integer): Matches roofs whose level number equals this value.
 - `roofLevelNumberNot` (integer)
 - `roofLevelNumberLessThan` (integer)
 - `roofLevelNumberGreaterThan` (integer)
 - `roofLevelNumberLessOrEqual` (integer)
 - `roofLevelNumberGreaterOrEqual` (integer)
-- `roofEaveOverhangType` (string ("Offset", "Manual")): Matches roofs whose eave overhang type equals this.
-- `roofEdgeAngle` (string ("Vertical", "Perpendicular", "Custom")): Matches roofs whose edge angle mode equals this.
-- `roofEdgeAngleNot` (string ("Vertical", "Perpendicular", "Custom"))
+- `roofEaveOverhangType` (GraphicOverrideRoofEaveOverhangType): Matches roofs whose eave overhang type equals this.
+- `roofEdgeAngle` (GraphicOverrideRoofEdgeAngle): Matches roofs whose edge angle mode equals this.
+- `roofEdgeAngleNot` (GraphicOverrideRoofEdgeAngle)
 - `roofEaveOverhang` (number): Matches roofs whose eave overhang equals this value.
 - `roofEaveOverhangNot` (number)
 - `roofEaveOverhangLessThan` (number)
 - `roofEaveOverhangGreaterThan` (number)
 - `roofEaveOverhangLessOrEqual` (number)
 - `roofEaveOverhangGreaterOrEqual` (number)
-- `roofGeometryType` (string ("SinglePanel", "MultiplePanels")): Matches roofs whose geometry type equals this.
-- `roofGeometryTypeNot` (string ("SinglePanel", "MultiplePanels"))
+- `roofGeometryType` (GraphicOverrideRoofGeometryType): Matches roofs whose geometry type equals this.
+- `roofGeometryTypeNot` (GraphicOverrideRoofGeometryType)
 - `roofPitch` (number): Matches roofs that have a pitch equal to this value (degrees) among their panels.
 - `roofPitchNot` (number)
 - `roofPitchLessThan` (number)
 - `roofPitchGreaterThan` (number)
 - `roofPitchLessOrEqual` (number)
 - `roofPitchGreaterOrEqual` (number)
-- `shellCutBodyType` (string ("Editable", "ExtrudeUp", "ExtrudeDown")): Matches shells whose cut body type equals this.
+- `shellCutBodyType` (GraphicOverrideShellCutBodyType): Matches shells whose cut body type equals this.
 - `shellTiltAngle` (number): Matches shells whose tilt angle equals this value (degrees).
 - `shellTiltAngleNot` (number)
 - `shellTiltAngleLessThan` (number)
 - `shellTiltAngleGreaterThan` (number)
 - `shellTiltAngleLessOrEqual` (number)
 - `shellTiltAngleGreaterOrEqual` (number)
-- `shellGeometryType` (string ("Extrude", "Revolved", "Ruled")): Matches shells whose geometry type equals this.
+- `shellGeometryType` (GraphicOverrideShellGeometryType): Matches shells whose geometry type equals this.
 - `hatchFill` (string): Matches elements whose hatch is this Fill attribute (by name). ArchiCAD only offers 'contains'/'does not contain' for this field, no strict equality.
 - `hatchFillNot` (string): Matches elements whose hatch is NOT this Fill attribute (by name).
 - `lineAttribute` (string): Matches elements whose contour/line is this Line Type attribute (by name). ArchiCAD only offers 'contains'/'does not contain' for this field, no strict equality.
@@ -2874,8 +3077,8 @@ object: Structured conditions of a graphic override rule, turned into Archicad's
 - `fontIs` (string): Matches elements whose font equals this font name (as GetDetailsOfElements reports it in fontName, with its script, e.g. 'Arial Western') exactly. Applies to 2D annotation (Text/Label) elements - unlike every other field in this schema, this one and 'textPen*' are NOT combined with a 3D-model-element anchor when used alone or together, since they don't apply to 3D model elements.
 - `fontContains` (string): Matches elements whose font is one of a list containing this font name (as GetDetailsOfElements reports it in fontName, with its script, e.g. 'Arial Western') (ArchiCAD's 'contains' operator for a font field).
 - `fontNotContains` (string): Matches elements whose font is not one of a list containing this font name (as GetDetailsOfElements reports it in fontName, with its script, e.g. 'Arial Western').
-- `penReplacement` (string ("None", "ForegroundOnly", "BackgroundOnly", "Both")): Matches elements whose pen replacement rule equals this value.
-- `penReplacementNot` (string ("None", "ForegroundOnly", "BackgroundOnly", "Both")): Matches elements whose pen replacement rule does not equal this value.
+- `penReplacement` (GraphicOverridePenReplacement): Matches elements whose pen replacement rule equals this value.
+- `penReplacementNot` (GraphicOverridePenReplacement): Matches elements whose pen replacement rule does not equal this value.
 - `linePenContains` (integer): Matches elements whose line pen number is this value (by plain pen number 1-255, not an attribute name). ArchiCAD only offers 'contains'/'does not contain' for this field, no strict equality.
 - `linePenNotContains` (integer): Matches elements whose line pen number is NOT this value (by plain pen number 1-255).
 - `textPenIs` (integer): Matches elements whose text pen number equals this value (by plain pen number 1-255). Applies to 2D annotation elements - see 'fontIs' for the anchor-exemption note.
@@ -2919,10 +3122,10 @@ object: Structured conditions of a graphic override rule, turned into Archicad's
 - `surfaceNameEndsWith` (string): Matches elements whose Surface (Material) attribute name ends with this substring.
 - `renovationFilterIs` (string): Matches elements whose Renovation Filter display status equals this filter name exactly.
 - `renovationFilterIsNot` (string): Matches elements whose Renovation Filter display status does not equal this filter name.
-- `structuralFunction` (string ("LoadBearing", "NonLoadBearing", "Undefined")): Matches elements whose structural function equals this value.
-- `structuralFunctionNot` (string ("LoadBearing", "NonLoadBearing", "Undefined")): Matches elements whose structural function does not equal this value.
-- `position` (string ("Exterior", "Interior", "Undefined")): Matches elements whose position equals this value.
-- `positionNot` (string ("Exterior", "Interior", "Undefined")): Matches elements whose position does not equal this value.
+- `structuralFunction` (GraphicOverrideStructuralFunction): Matches elements whose structural function equals this value.
+- `structuralFunctionNot` (GraphicOverrideStructuralFunction): Matches elements whose structural function does not equal this value.
+- `position` (GraphicOverridePosition): Matches elements whose position equals this value.
+- `positionNot` (GraphicOverridePosition): Matches elements whose position does not equal this value.
 - `variantStateIs` (string): Matches elements whose Variant State equals this string exactly (e.g. 'Main Model'). Variants are an Archicad 27+ feature - this criterion is meaningless on earlier versions.
 - `variantStateIsNot` (string): Matches elements whose Variant State does not equal this string. Variants are an Archicad 27+ feature - this criterion is meaningless on earlier versions.
 - `variantSetIs` (string): Matches elements whose Variant Set equals this string exactly (e.g. 'Main Model'). Variants are an Archicad 27+ feature - this criterion is meaningless on earlier versions.
@@ -3008,69 +3211,11 @@ object: Structured conditions of a graphic override rule, turned into Archicad's
 - `profileNominalWidthGreaterThan` (number): Matches elements whose Complex Profile nominal width is greater than this value.
 - `profileNominalWidthLessOrEqual` (number): Matches elements whose Complex Profile nominal width is less than or equal to this value.
 - `profileNominalWidthGreaterOrEqual` (number): Matches elements whose Complex Profile nominal width is greater than or equal to this value.
-- `profileParameter` (object): Matches elements by a custom Complex Profile modifier parameter, identified by its plain name as defined on that Complex Profile attribute (e.g. 'Debord tole') rather than a fixed field - use this for any profile modifier not covered by the profileStretchHeight/profileNominalWidth/... fields above. Provide 'name' and exactly one comparison operator.
-  - `name` (string, required): The profile modifier parameter's name, exactly as defined on the Complex Profile attribute.
-  - `equals` (number)
-  - `notEquals` (number)
-  - `lessThan` (number)
-  - `greaterThan` (number)
-  - `lessOrEqual` (number)
-  - `greaterOrEqual` (number)
-- `customPropertyBool` (object): Matches elements by a custom (user-defined) boolean property, identified by its plain name and the name of the property group it appears under (both exactly as shown in the Property Manager). Provide 'name', 'group', and exactly one of the operators below. The 6 'has.../is...' operators are available on every custom property type, not just boolean ones.
-  - `name` (string, required): The custom property's name, exactly as defined.
-  - `group` (string, required): The custom property group's name, exactly as defined (e.g. 'Generalites').
-  - `equals` (boolean): Matches if the property's value equals this.
-  - `hasDefaultValue` (boolean): If true, matches elements where this property currently has its default value.
-  - `hasCustomValue` (boolean): If true, matches elements where this property has a custom (overridden, non-default) value.
-  - `isAvailable` (boolean): If true, matches elements where this property is available.
-  - `isNotAvailable` (boolean): If true, matches elements where this property is not available.
-  - `isUndefined` (boolean): If true, matches elements where this property is undefined.
-  - `isNotUndefined` (boolean): If true, matches elements where this property is not undefined.
-- `customPropertyString` (object): Matches elements by a custom (user-defined) text or option-set property, identified by its plain name and the name of the property group it appears under. Provide 'name', 'group', and exactly one operator. The value is written in the form the criteria editor uses for the property: wrapped for a free text property, bare for a single choice option set, as a list of one option for a multiple choice option set, which takes equals only. contains, notContains, startsWith and endsWith are available for a free text property only.
-  - `name` (string, required): The custom property's name, exactly as defined.
-  - `group` (string, required): The custom property group's name, exactly as defined.
-  - `equals` (string): Matches if the property's value equals this string exactly.
-  - `notEquals` (string): Matches if the property's value does not equal this string.
-  - `contains` (string): Matches if the property's value contains this text (free text properties only).
-  - `notContains` (string): Matches if the property's value does not contain this text (free text properties only).
-  - `startsWith` (string): Matches if the property's value starts with this text (free text properties only).
-  - `endsWith` (string): Matches if the property's value ends with this text (free text properties only).
-  - `hasDefaultValue` (boolean)
-  - `hasCustomValue` (boolean)
-  - `isAvailable` (boolean)
-  - `isNotAvailable` (boolean)
-  - `isUndefined` (boolean)
-  - `isNotUndefined` (boolean)
-- `customPropertyNumber` (object): Matches elements by a custom (user-defined) numeric property, identified by its plain name and the name of the property group it appears under. Provide 'name', 'group', and exactly one operator.
-  - `name` (string, required): The custom property's name, exactly as defined.
-  - `group` (string, required): The custom property group's name, exactly as defined.
-  - `equals` (number)
-  - `notEquals` (number)
-  - `lessThan` (number)
-  - `greaterThan` (number)
-  - `lessOrEqual` (number)
-  - `greaterOrEqual` (number)
-  - `hasDefaultValue` (boolean)
-  - `hasCustomValue` (boolean)
-  - `isAvailable` (boolean)
-  - `isNotAvailable` (boolean)
-  - `isUndefined` (boolean)
-  - `isNotUndefined` (boolean)
-- `customPropertyInteger` (object): Matches elements by a custom (user-defined) integer property, identified by its plain name and the name of the property group it appears under. Provide 'name', 'group', and exactly one operator.
-  - `name` (string, required): The custom property's name, exactly as defined.
-  - `group` (string, required): The custom property group's name, exactly as defined.
-  - `equals` (integer)
-  - `notEquals` (integer)
-  - `lessThan` (integer)
-  - `greaterThan` (integer)
-  - `lessOrEqual` (integer)
-  - `greaterOrEqual` (integer)
-  - `hasDefaultValue` (boolean)
-  - `hasCustomValue` (boolean)
-  - `isAvailable` (boolean)
-  - `isNotAvailable` (boolean)
-  - `isUndefined` (boolean)
-  - `isNotUndefined` (boolean)
+- `profileParameter` (GraphicOverrideProfileParameter)
+- `customPropertyBool` (GraphicOverrideCustomPropertyBool)
+- `customPropertyString` (GraphicOverrideCustomPropertyString)
+- `customPropertyNumber` (GraphicOverrideCustomPropertyNumber)
+- `customPropertyInteger` (GraphicOverrideCustomPropertyInteger)
 
 ### GraphicOverrideCombinationIdOrError
 
@@ -3169,3 +3314,145 @@ object
 object
 - `attributeType` (AttributeType, required)
 - `attributes` (AttributeHeaders, required)
+
+### GraphicOverrideStructureType
+
+string ("Basic", "Composite", "ComplexProfile"): The structure type compared by a graphic override criterion.
+
+### GraphicOverrideWallComplexity
+
+string ("Straight", "Slanted", "DoubleSlanted"): The wall complexity compared by a graphic override criterion.
+
+### GraphicOverrideWallGeometryType
+
+string ("Uniform", "Trapezoid", "Polygonal"): The wall geometry type compared by a graphic override criterion.
+
+### GraphicOverrideColumnCoatingType
+
+string ("Core", "Finish", "Other"): The column coating type compared by a graphic override criterion.
+
+### GraphicOverrideColumnCrossSectionType
+
+string ("Rectangular", "Circular", "Profiled"): The column cross section type compared by a graphic override criterion.
+
+### GraphicOverrideSlabEdgeAngle
+
+string ("Vertical", "Custom"): The slab edge angle mode compared by a graphic override criterion.
+
+### GraphicOverrideRoofCutBodyType
+
+string ("ContoursDown", "ReferenceLineDown"): The roof cut body type compared by a graphic override criterion.
+
+### GraphicOverrideRoofEaveOverhangType
+
+string ("Offset", "Manual"): The roof eave overhang type compared by a graphic override criterion.
+
+### GraphicOverrideRoofEdgeAngle
+
+string ("Vertical", "Perpendicular", "Custom"): The roof edge angle mode compared by a graphic override criterion.
+
+### GraphicOverrideRoofGeometryType
+
+string ("SinglePanel", "MultiplePanels"): The roof geometry type compared by a graphic override criterion.
+
+### GraphicOverrideShellCutBodyType
+
+string ("Editable", "ExtrudeUp", "ExtrudeDown"): The shell cut body type compared by a graphic override criterion.
+
+### GraphicOverrideShellGeometryType
+
+string ("Extrude", "Revolved", "Ruled"): The shell geometry type compared by a graphic override criterion.
+
+### GraphicOverridePenReplacement
+
+string ("None", "ForegroundOnly", "BackgroundOnly", "Both"): The pen replacement rule compared by a graphic override criterion.
+
+### GraphicOverrideStructuralFunction
+
+string ("LoadBearing", "NonLoadBearing", "Undefined"): The structural function compared by a graphic override criterion.
+
+### GraphicOverridePosition
+
+string ("Exterior", "Interior", "Undefined"): The position compared by a graphic override criterion.
+
+### GraphicOverrideProfileParameter
+
+object: Matches elements by a custom Complex Profile modifier parameter, identified by its plain name as defined on that Complex Profile attribute (e.g. 'Debord tole') rather than a fixed field - use this for any profile modifier not covered by the profileStretchHeight/profileNominalWidth/... fields above. Provide 'name' and exactly one comparison operator.
+- `name` (string, required): The profile modifier parameter's name, exactly as defined on the Complex Profile attribute.
+- `equals` (number)
+- `notEquals` (number)
+- `lessThan` (number)
+- `greaterThan` (number)
+- `lessOrEqual` (number)
+- `greaterOrEqual` (number)
+
+### GraphicOverrideCustomPropertyBool
+
+object: Matches elements by a custom (user-defined) boolean property, identified by its plain name and the name of the property group it appears under (both exactly as shown in the Property Manager). Provide 'name', 'group', and exactly one of the operators below. The 6 'has.../is...' operators are available on every custom property type, not just boolean ones.
+- `name` (string, required): The custom property's name, exactly as defined.
+- `group` (string, required): The custom property group's name, exactly as defined (e.g. 'Generalites').
+- `equals` (boolean): Matches if the property's value equals this.
+- `hasDefaultValue` (boolean): If true, matches elements where this property currently has its default value.
+- `hasCustomValue` (boolean): If true, matches elements where this property has a custom (overridden, non-default) value.
+- `isAvailable` (boolean): If true, matches elements where this property is available.
+- `isNotAvailable` (boolean): If true, matches elements where this property is not available.
+- `isUndefined` (boolean): If true, matches elements where this property is undefined.
+- `isNotUndefined` (boolean): If true, matches elements where this property is not undefined.
+
+### GraphicOverrideCustomPropertyString
+
+object: Matches elements by a custom (user-defined) text or option-set property, identified by its plain name and the name of the property group it appears under. Provide 'name', 'group', and exactly one operator. The value is written in the form the criteria editor uses for the property: wrapped for a free text property, bare for a single choice option set, as a list of one option for a multiple choice option set, which takes equals only. contains, notContains, startsWith and endsWith are available for a free text property only.
+- `name` (string, required): The custom property's name, exactly as defined.
+- `group` (string, required): The custom property group's name, exactly as defined.
+- `equals` (string): Matches if the property's value equals this string exactly.
+- `notEquals` (string): Matches if the property's value does not equal this string.
+- `contains` (string): Matches if the property's value contains this text (free text properties only).
+- `notContains` (string): Matches if the property's value does not contain this text (free text properties only).
+- `startsWith` (string): Matches if the property's value starts with this text (free text properties only).
+- `endsWith` (string): Matches if the property's value ends with this text (free text properties only).
+- `hasDefaultValue` (boolean)
+- `hasCustomValue` (boolean)
+- `isAvailable` (boolean)
+- `isNotAvailable` (boolean)
+- `isUndefined` (boolean)
+- `isNotUndefined` (boolean)
+
+### GraphicOverrideCustomPropertyNumber
+
+object: Matches elements by a custom (user-defined) numeric property, identified by its plain name and the name of the property group it appears under. Provide 'name', 'group', and exactly one operator.
+- `name` (string, required): The custom property's name, exactly as defined.
+- `group` (string, required): The custom property group's name, exactly as defined.
+- `equals` (number)
+- `notEquals` (number)
+- `lessThan` (number)
+- `greaterThan` (number)
+- `lessOrEqual` (number)
+- `greaterOrEqual` (number)
+- `hasDefaultValue` (boolean)
+- `hasCustomValue` (boolean)
+- `isAvailable` (boolean)
+- `isNotAvailable` (boolean)
+- `isUndefined` (boolean)
+- `isNotUndefined` (boolean)
+
+### GraphicOverrideCustomPropertyInteger
+
+object: Matches elements by a custom (user-defined) integer property, identified by its plain name and the name of the property group it appears under. Provide 'name', 'group', and exactly one operator.
+- `name` (string, required): The custom property's name, exactly as defined.
+- `group` (string, required): The custom property group's name, exactly as defined.
+- `equals` (integer)
+- `notEquals` (integer)
+- `lessThan` (integer)
+- `greaterThan` (integer)
+- `lessOrEqual` (integer)
+- `greaterOrEqual` (integer)
+- `hasDefaultValue` (boolean)
+- `hasCustomValue` (boolean)
+- `isAvailable` (boolean)
+- `isNotAvailable` (boolean)
+- `isUndefined` (boolean)
+- `isNotUndefined` (boolean)
+
+### GraphicOverrideRenovationStatus
+
+string ("Existing", "ToBeDemolished", "New"): The renovation status compared by a graphic override criterion.
