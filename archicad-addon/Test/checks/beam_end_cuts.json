@@ -1,0 +1,94 @@
+{
+  "title": "CreateBeams, ModifyBeams and GetDetailsOfElements write and read the beam end cuts (#3238)",
+  "minTapir": "2.0.3",
+  "requiresEmpty": [ "Beam" ],
+  "steps": [
+    {
+      "id": "beam with a 45 degree start cut and a vertical end cut",
+      "command": "CreateBeams",
+      "params": {
+        "beamsData": [
+          {
+            "begCoordinate": { "x": 820.0, "y": 820.0 },
+            "endCoordinate": { "x": 821.0, "y": 820.0 },
+            "zCoordinate": 3.0,
+            "floorIndex": 0,
+            "width": 0.1,
+            "height": 0.1,
+            "isWidthAndHeightLinked": false,
+            "begCut": { "cutType": "Custom", "customAngle": 0.785398 },
+            "endCut": { "cutType": "Vertical" }
+          }
+        ]
+      },
+      "save": { "b1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "beam created with its end cuts" }
+      ]
+    },
+    {
+      "id": "read the end cuts of the new beam",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCut.cutType", "eq": "Custom", "name": "start cut is custom" },
+        { "path": "detailsOfElements[0].details.begCut.customAngle", "approx": 0.785398, "tol": 0.00001, "name": "start cut angle 45 degrees" },
+        { "path": "detailsOfElements[0].details.endCut.cutType", "eq": "Vertical", "name": "end cut is vertical" }
+      ]
+    },
+    {
+      "id": "change only the end cut",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": {
+        "beamsWithDetails": [
+          {
+            "elementId": { "guid": "${b1}" },
+            "endCut": { "cutType": "Custom", "customAngle": 0.5 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "end cut written" }
+      ]
+    },
+    {
+      "id": "read the changed end cut",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.endCut.cutType", "eq": "Custom", "name": "end cut is custom" },
+        { "path": "detailsOfElements[0].details.endCut.customAngle", "approx": 0.5, "tol": 0.00001, "name": "end cut angle" },
+        { "path": "detailsOfElements[0].details.begCut.cutType", "eq": "Custom", "name": "start cut kept" },
+        { "path": "detailsOfElements[0].details.begCut.customAngle", "approx": 0.785398, "tol": 0.00001, "name": "start cut angle kept" }
+      ]
+    },
+    {
+      "id": "a Custom cut without an angle is refused",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": {
+        "beamsWithDetails": [
+          {
+            "elementId": { "guid": "${b1}" },
+            "begCut": { "cutType": "Custom" }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "missing customAngle fails the item" }
+      ]
+    },
+    {
+      "id": "the refused item changed nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCut.customAngle", "approx": 0.785398, "tol": 0.00001, "name": "start cut still 45 degrees" }
+      ]
+    }
+  ]
+}

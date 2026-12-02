@@ -5634,7 +5634,7 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetInputParametersSchema () con
                         },
                         "begCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). Only the leader line's begin moves; the label's text or symbol stays where it is."
+                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). Only the leader line's begin moves; the label's text or symbol stays where it is. A label without a leader line sits at this point, so there the whole label moves to it."
                         },
                         "midCoordinate": {
                             "$ref": "#/Coordinate2D",
@@ -5665,6 +5665,63 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetRawResponseSchema () const
         "additionalProperties": false,
         "required": ["executionResults"]
     })";
+}
+
+static void ShiftLabel (API_LabelType& label, double dx, double dy, API_Element* mask)
+{
+    label.begC.x += dx;
+    label.begC.y += dy;
+    label.midC.x += dx;
+    label.midC.y += dy;
+    label.endC.x += dx;
+    label.endC.y += dy;
+    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, begC);
+    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, midC);
+    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, endC);
+    if (label.labelClass == APILblClass_Text) {
+        label.u.text.loc.x += dx;
+        label.u.text.loc.y += dy;
+        ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.text.loc);
+    } else {
+        label.u.symbol.pos.x += dx;
+        label.u.symbol.pos.y += dy;
+        ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.pos);
+    }
+}
+
+// A label without a leader line sits at its begin point, but Archicad places it from its text or
+// symbol position and lays the hidden leader line out again from there: moving all three
+// coordinates of such a label by one offset left it off by its own end - begin vector (#3234).
+// The label is read back and, when its begin point is not the one asked for, the whole label is
+// moved by the difference, which Archicad keeps; a begin point it still does not take is an error.
+static GS::Optional<GS::UniString> PlaceLabelWithoutLeaderLineAtBegC (const API_Guid& labelGuid, const API_Coord& wantedBegC)
+{
+    const double tolerance = 1e-6;
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        API_Element placed = {};
+        placed.header.guid = labelGuid;
+        if (ACAPI_Element_Get (&placed) != NoError) {
+            return GS::UniString ("The label could not be read back after the change.");
+        }
+        if (placed.label.hasLeaderLine) {
+            return GS::NoValue;
+        }
+        const double dx = wantedBegC.x - placed.label.begC.x;
+        const double dy = wantedBegC.y - placed.label.begC.y;
+        if (std::fabs (dx) <= tolerance && std::fabs (dy) <= tolerance) {
+            return GS::NoValue;
+        }
+        if (attempt == 1) {
+            break;
+        }
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        ShiftLabel (placed.label, dx, dy, &mask);
+        if (ACAPI_Element_Change (&placed, &mask, nullptr, 0, true) != NoError) {
+            break;
+        }
+    }
+    return GS::UniString ("Archicad did not place the label (without a leader line) at the given begCoordinate.");
 }
 
 GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -5841,6 +5898,13 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
             }
             if (err == NoError) {
                 changeReporter.MarkChanged (element.header.guid);
+            }
+            if (err == NoError && begCOS != nullptr) {
+                const GS::Optional<GS::UniString> placeErr = PlaceLabelWithoutLeaderLineAtBegC (element.header.guid, Get2DCoordinateFromObjectState (*begCOS));
+                if (placeErr.HasValue ()) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *placeErr));
+                    continue;
+                }
             }
             executionResults (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, "Failed to modify the Label."));
         }
@@ -6510,8 +6574,9 @@ static GS::Optional<GS::ObjectState> ApplyRailingTemplate (const GS::ObjectState
 
         // The new railing keeps the story link of the tool defaults (the template's would place it relative to the
         // story it was created from), and takes the template's layer, bottom offset and home story. The renovation
-        // status is in the element header, which the tool defaults do not take over, so it is copied as well; without
-        // it the new railing got the renovation status of the tool defaults (#3146).
+        // status is in the element header, which the tool defaults do not take over, so it is copied as well; but
+        // ACAPI_Element_Create still gives a railing the tool defaults' status, so AfterCreateWithReason sets the
+        // template's on the new railing (#3146).
         element.railing.linkToSettings = previousDefaults.railing.linkToSettings;
         element.railing.bottomOffset = templ.railing.bottomOffset;
         element.header.layer = templ.header.layer;
@@ -6520,6 +6585,58 @@ static GS::Optional<GS::ObjectState> ApplyRailingTemplate (const GS::ObjectState
         element.header.renovationFilterGuid = templ.header.renovationFilterGuid;
     }
     return {};
+}
+
+// ApplyRailingTemplate copies the template's renovation status into the header, but ACAPI_Element_Create
+// gives a railing the renovation status of the Railing tool defaults whatever the header says (confirmed live
+// in AC29 after #3150, while the same copy works for curtain walls). So, as RecreateRailings carries the
+// element categories over, the template's Renovation Status and Renovation Filter category values are set on
+// the new railing after it was created and read back; a value Archicad did not keep fails the item, and the
+// base class deletes the new railing again.
+GSErrCode CreateRailingsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    const GS::ObjectState* templateId = parameters.Get ("templateElementId");
+    if (templateId == nullptr) {
+        return NoError;
+    }
+    const API_Guid templateGuid = GetGuidFromObjectState (*templateId);
+
+    GS::Array<API_ElemCategory> categories;
+    GSErrCode err = TAPIR_GetElementCategories (categories);
+    if (err != NoError) {
+        failureReason = "the element categories could not be read, so the renovation status of templateElementId could not be taken over";
+        return err;
+    }
+    for (const API_ElemCategory& category : categories) {
+        if (category.categoryID != API_ElemCategory_RenovationStatus && category.categoryID != API_ElemCategory_RenovationFilter) {
+            continue;
+        }
+        const char* categoryName = category.categoryID == API_ElemCategory_RenovationStatus ? "renovation status" : "renovation filter";
+
+        // A category the template has no value in is left as the tool defaults gave it.
+        API_ElemCategoryValue templateValue = {};
+        if (TAPIR_Element_GetCategoryValue (templateGuid, category, templateValue) != NoError || templateValue.guid == APINULLGuid) {
+            continue;
+        }
+        API_ElemCategoryValue newValue = {};
+        if (TAPIR_Element_GetCategoryValue (newElementGuid, category, newValue) == NoError && newValue.guid == templateValue.guid) {
+            continue;
+        }
+
+        templateValue.category = category;
+        err = TAPIR_Element_SetCategoryValue (newElementGuid, templateValue);
+        if (err != NoError) {
+            failureReason = "the " + GS::UniString (categoryName) + " of templateElementId could not be set on the new railing";
+            return err;
+        }
+        newValue = {};
+        err = TAPIR_Element_GetCategoryValue (newElementGuid, category, newValue);
+        if (err != NoError || newValue.guid != templateValue.guid) {
+            failureReason = "Archicad did not keep the " + GS::UniString (categoryName) + " of templateElementId on the new railing";
+            return err != NoError ? err : APIERR_GENERAL;
+        }
+    }
+    return NoError;
 }
 
 GS::Optional<GS::ObjectState> CreateRailingsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const
