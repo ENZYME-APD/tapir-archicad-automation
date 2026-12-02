@@ -822,7 +822,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetPolygonVertexIdsOfElementsCommand> (
             elementCommands, "2.0.1",
-            "Gets the polygon vertices of the given elements that have a polygon with vertex IDs (Slabs, Zones, Roofs, Meshes, Fills and others): for each point of the outline and of each hole, in the order GetDetailsOfElements returns them, its coordinate, its index in the element's polygon (inIndex), the vertex ID Archicad stores for it and the edge ID of the edge that starts at it. These are the inIndex and nodeId a witness point of CreateAssociativeDimensions needs to attach to a vertex (vertexId) or an edge (edgeId) of the polygon; the IDs are kept when vertices are inserted or deleted, so they cannot be worked out from the order of the points. The output is aligned with the input array of elements."
+            "Gets the polygon vertices of the given elements that have a polygon with vertex IDs (Slabs, Zones, Roofs, Meshes, Fills and others): for each point of the outline and of each hole, in the order GetDetailsOfElements returns them, its coordinate, its index in the element's polygon (inIndex), the vertex ID Archicad stores for it and the edge ID of the edge that starts at it. These are the inIndex and nodeId a witness point of CreateAssociativeDimensions needs to attach to a vertex of the polygon, or with line true to the edge that starts at it (both by the vertexId); the IDs are kept when vertices are inserted or deleted, so they cannot be worked out from the order of the points. The output is aligned with the input array of elements."
         );
         err |= RegisterCommand<ConvertRevealOffsetsCommand> (
             elementCommands, "1.7.3",
@@ -1134,7 +1134,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<SetMarkerLibraryPartOfElementsCommand> (
             elementCommands, "2.0.0",
-            "Changes which library part the marker of the given Window and Door elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are."
+            "Changes which library part the marker of the given Window and Door elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. A Window or Door without a marker gets one, with this library part and the other marker settings of the tool's defaults; an error is returned when Archicad does not add it. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are."
         );
         err |= RegisterCommand<RunParameterScriptOfElementsCommand> (
             elementCommands, "1.7.3",
@@ -1364,6 +1364,7 @@ GSErrCode Initialize (void)
         err |= RegisterCommand<CreateLevelDimensionsCommand> (
             elementCommands, "1.7.2",
             "Creates Level Dimension elements (the Level Dimension tool) based on the given parameters. With a parentElementId the dimension is associative: it shows the height of the parent element (Mesh, Slab, Roof ...) at its position and follows the element when it changes. "
+            "With databaseId the dimensions are created in that floor plan, worksheet or detail without changing the front window; a section, elevation, 3D Document or layout (given or active) is refused, as Archicad has no Level Dimensions there. "
             "The text box of each text (textBox and secondTextBox, DimensionNote: angle, background and frame with their pens) is read back, and a new dimension that did not keep one fails with the settings named and is deleted again."
         );
         err |= RegisterCommand<CreateAngleDimensionsCommand> (
@@ -1602,7 +1603,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetProfileValuesOfElementsCommand> (
             elementCommands, "2.0.1",
-            "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers (one per Profile wall, one per Profile segment of a beam or column). Read only: the Archicad API has no function that writes an element's modifier values or stretch."
+            "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on the profile attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column). Read only: the Archicad API has no function that writes an element's modifier values or stretch."
         );
         AddCommandGroup (elementCommands);
     }

@@ -3071,6 +3071,105 @@ GS::Optional<GS::ObjectState> DimensionDefaults::Read (const GS::ObjectState& da
     return {};
 }
 
+// Fills the inIndex and nodeId of a witness point given by vertexIndex: the 0-based position of a
+// vertex in contour contourIndex (0 the outline, 1 and up the holes) of the element's polygon, in
+// the order of GetPolygonVertexIdsOfElements, the closing point of a closed contour not counted.
+// Archicad attaches a point to a polygon vertex only by its index in the memo's coords (inIndex)
+// together with its vertex ID (node_id), which a caller cannot know from the polygon's coordinates
+// (#3004); an edge (line true) by the index of its start point and the vertex ID of that point:
+// API_Base documents node_id as the polygon vertex id, and #3004's edge points ran in Archicad
+// that way, while a hole edge given its edge ID failed in a tester's AC30 (#633). An edge point without a
+// coordinate gets the middle of the straight edge, as Archicad places it at (0, 0) without one. nodeType and nodeStatus stay as given (0 by default): the DevKit's
+// Element_Test only shows other values for section dimensions.
+GS::Optional<GS::UniString> ResolveWitnessPointVertex (AssociativeDimensionPoint& point, Int32 vertexIndex, Int32 contourIndex)
+{
+    // ACAPI_Element_GetMemo gives a zone's polygon without vertexIDs (its table in ACAPinc.h,
+    // AC27 to AC30; AC25 and AC26 have no such table), API_Base documents node_id as the polygon vertex id, and a tester's AC30
+    // did not attach a zone point given its inIndex with nodeId 0 (#633), so a zone is refused.
+    if (point.elementType == API_ZoneID) {
+        return "vertexIndex does not work on a Zone: the Archicad API gives no vertex IDs for a zone's polygon, "
+            "and Archicad does not attach a dimension point to a zone vertex without one. "
+            "Give the vertex's coordinate instead (a static point), see https://archicad-api.com/limits/.";
+    }
+
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (point.elementGuid, &memo, APIMemoMask_Polygon) != NoError) {
+        return "vertexIndex: failed to get the polygon of the element.";
+    }
+
+    // The memo's coords, pends and vertexIDs are 1-based, as in GetPolygonVertexIdsOfElements.
+    const Int32 nCoords = memo.coords == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.coords)) / sizeof (API_Coord)) - 1;
+    const Int32 nVertexIds = memo.vertexIDs == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.vertexIDs)) / sizeof (UInt32)) - 1;
+    if (nCoords < 1) {
+        return "vertexIndex: the element has no polygon (a Slab, Roof, Mesh, Fill or Polyline has one).";
+    }
+    // ACAPI_Element_GetMemo's table lists no vertexIDs for a Polyline either. Such a point gets its
+    // inIndex with nodeId 0.
+    const bool hasVertexIds = nVertexIds >= nCoords;
+
+    GS::Array<Int32> contourEnds;
+    if (memo.pends == nullptr) {
+        contourEnds.Push (nCoords);
+    } else {
+        const Int32 nContours = static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.pends)) / sizeof (Int32)) - 1;
+        for (Int32 i = 1; i <= nContours; ++i) {
+            contourEnds.Push (std::min ((*memo.pends)[i], nCoords));
+        }
+    }
+    if (contourIndex < 0 || contourIndex >= static_cast<Int32> (contourEnds.GetSize ())) {
+        return GS::UniString::Printf ("contourIndex %d is out of range: the element's polygon has %d contours (0 is the outline, 1 and up the holes).",
+            (int) contourIndex, (int) contourEnds.GetSize ());
+    }
+
+    const Int32 startIndex = contourIndex == 0 ? 1 : contourEnds[contourIndex - 1] + 1;
+    const Int32 endIndex = contourEnds[contourIndex];
+    Int32 nVertices = endIndex - startIndex + 1;
+    // The closing point of a closed contour repeats the first vertex with its vertex ID (or, without
+    // vertex IDs, its coordinate).
+    if (nVertices > 1) {
+        const bool closed = hasVertexIds
+            ? (*memo.vertexIDs)[endIndex] == (*memo.vertexIDs)[startIndex]
+            : std::abs ((*memo.coords)[endIndex].x - (*memo.coords)[startIndex].x) < 1e-9 &&
+              std::abs ((*memo.coords)[endIndex].y - (*memo.coords)[startIndex].y) < 1e-9;
+        if (closed) {
+            --nVertices;
+        }
+    }
+    if (vertexIndex < 0 || vertexIndex >= nVertices) {
+        return GS::UniString::Printf ("vertexIndex %d is out of range: contour %d of the element's polygon has %d vertices (0 to %d).",
+            (int) vertexIndex, (int) contourIndex, (int) nVertices, (int) nVertices - 1);
+    }
+
+    const Int32 coordIndex = startIndex + vertexIndex;
+    point.inIndex = coordIndex;
+    point.nodeId = hasVertexIds ? (*memo.vertexIDs)[coordIndex] : 0;
+    if (!point.line) {
+        return {};
+    }
+
+    if (coordIndex + 1 > endIndex) {
+        return GS::UniString::Printf ("vertexIndex %d is the last point of an open contour: no edge starts there (line true).", (int) vertexIndex);
+    }
+
+    if (!point.hasCoordinate) {
+        if (memo.parcs != nullptr) {
+            const Int32 nArcs = static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.parcs)) / sizeof (API_PolyArc));
+            for (Int32 i = 0; i < nArcs; ++i) {
+                const API_PolyArc& arc = (*memo.parcs)[i];
+                if (arc.begIndex == coordIndex && arc.endIndex == coordIndex + 1 && arc.arcAngle != 0.0) {
+                    return GS::UniString::Printf ("The edge that starts at vertexIndex %d is an arc: give coordinate, a point on the arc.", (int) vertexIndex);
+                }
+            }
+        }
+        const API_Coord& begC = (*memo.coords)[coordIndex];
+        const API_Coord& endC = (*memo.coords)[coordIndex + 1];
+        point.hasCoordinate = true;
+        point.coordinate = { (begC.x + endC.x) / 2.0, (begC.y + endC.y) / 2.0 };
+    }
+    return {};
+}
+
 GS::Optional<GS::UniString> ParseAssociativeDimensionPoint (const GS::ObjectState& pointData, AssociativeDimensionPoint& point)
 {
     const GS::ObjectState* elementId = pointData.Get ("elementId");
@@ -3136,7 +3235,21 @@ GS::Optional<GS::UniString> ParseAssociativeDimensionPoint (const GS::ObjectStat
         point.nodeId = static_cast<UInt32> (nodeId.Get ());
     }
 
-    return {};
+    const GS::Optional<double> vertexIndex = GetOptionalDouble (pointData, "vertexIndex");
+    const GS::Optional<double> contourIndex = GetOptionalDouble (pointData, "contourIndex");
+    if (!vertexIndex.HasValue ()) {
+        if (contourIndex.HasValue ()) {
+            return "The 'contourIndex' field is only used together with 'vertexIndex'.";
+        }
+        return {};
+    }
+    if (pointData.Contains ("inIndex") || nodeId.HasValue ()) {
+        return "Give either 'vertexIndex' or 'inIndex' and 'nodeId', not both: 'vertexIndex' looks up the inIndex and nodeId itself.";
+    }
+    return ResolveWitnessPointVertex (
+        point,
+        static_cast<Int32> (vertexIndex.Get ()),
+        contourIndex.HasValue () ? static_cast<Int32> (contourIndex.Get ()) : 0);
 }
 
 GS::Optional<GS::UniString> PopulateAssociativeDimensionMemo (
@@ -3227,18 +3340,19 @@ GS::Optional<GS::UniString> CheckAssociativeDimensionPoints (
         if (!dimElemIndex.HasValue ()) {
             return GS::UniString::Printf (
                 "Witness point %d was not attached to its element, so the dimension was not created. "
-                "On a polygon element (a Slab, for example) give inIndex and nodeId together: the index and the vertexId "
-                "of the vertex, or with line true the index of the edge's start point and its edgeId, as "
+                "On a polygon element (a Slab, for example) give vertexIndex, or inIndex and nodeId together: the index and the vertexId "
+                "of the vertex, or with line true the index and the vertexId of the edge's start point, as "
                 "GetPolygonVertexIdsOfElements returns them.", (int) pointIndex);
         }
         used[dimElemIndex.Get ()] = true;
         const API_DimElem& dimElem = (*memo.dimElems)[dimElemIndex.Get ()];
         const bool polygonElement = point.elementType == API_SlabID || point.elementType == API_ZoneID ||
-            point.elementType == API_RoofID || point.elementType == API_MeshID || point.elementType == API_HatchID;
+            point.elementType == API_RoofID || point.elementType == API_MeshID || point.elementType == API_HatchID ||
+            point.elementType == API_PolyLineID; // a polyline edge without a coordinate also lands at (0, 0) (#633)
         if (polygonElement && point.line && !point.hasCoordinate && dimElem.base.loc.x == 0.0 && dimElem.base.loc.y == 0.0) {
             return GS::UniString::Printf (
                 "Witness point %d is on an edge of its element (line true) but Archicad placed it at (0, 0), so the dimension "
-                "was not created. Give a coordinate on the edge.", (int) pointIndex);
+                "was not created. Give a coordinate on the edge, or vertexIndex instead of inIndex and nodeId.", (int) pointIndex);
         }
     }
 
@@ -10055,7 +10169,7 @@ GS::Optional<GS::UniString> CreateBeamsCommand::GetInputParametersSchema () cons
                         },
                         "profileId": {
                             "$ref": "#/AttributeId",
-                            "description": "Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments."
+                            "description": "Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments. A profileId that names no Profile attribute fails the item."
                         },
                         "segmentCount": {
                             "type": "integer",
@@ -10183,6 +10297,12 @@ GS::Optional<GS::ObjectState> CreateBeamsCommand::SetTypeSpecificParameters (API
     const bool hasIsWidthAndHeightLinked = parameters.Get ("isWidthAndHeightLinked", isWidthAndHeightLinked);
     const GS::ObjectState* buildingMaterialIdOs = parameters.Get ("buildingMaterialId");
     const GS::ObjectState* profileIdOs = parameters.Get ("profileId");
+    // A profileId that names no profile left a Profile segment without a profile and still
+    // succeeded (#3085); it fails the item instead.
+    API_AttributeIndex profileAttr = APIInvalidAttributeIndex;
+    if (profileIdOs != nullptr && !ResolveAttributeIndex (*profileIdOs, API_ProfileID, profileAttr)) {
+        return CreateErrorResponse (APIERR_BADPARS, "'profileId' is not a Profile attribute.");
+    }
 
     if ((width.HasValue () || height.HasValue () || hasCircleBased || hasIsWidthAndHeightLinked || buildingMaterialIdOs != nullptr || profileIdOs != nullptr) && memo.beamSegments != nullptr) {
         GSSize nSegments = BMGetPtrSize (reinterpret_cast<GSPtr>(memo.beamSegments)) / sizeof (API_BeamSegmentType);
@@ -10193,8 +10313,11 @@ GS::Optional<GS::ObjectState> CreateBeamsCommand::SetTypeSpecificParameters (API
                 segment.circleBased = circleBased;
             }
             if (profileIdOs != nullptr) {
+                // A profiled cross section, as ModifyBeams and segments[].geometry.profileId write it:
+                // without APISect_Poly the new segment kept the basic cross section (#3085).
                 segment.modelElemStructureType = API_ProfileStructure;
-                segment.profileAttr = GetAttributeIndexFromGuid (API_ProfileID, GetGuidFromObjectState (*profileIdOs));
+                segment.profileType = APISect_Poly;
+                segment.profileAttr = profileAttr;
                 segment.circleBased = false;
             } else if (buildingMaterialIdOs != nullptr) {
                 segment.modelElemStructureType = API_BasicStructure;
@@ -26442,7 +26565,7 @@ static GS::Optional<GS::UniString> KeepCreatedSectionNameIdAndDepth (const API_G
     if (nMain != 2) {
         return GS::UniString ("Archicad did not keep the given 'depth' of this staggered section line.");
     }
-    return ChangeSectionLines (guid, GS::Optional<API_Coord> (), GS::Optional<API_Coord> (), depth, err);
+    return ChangeSectionLines (guid, GS::Optional<API_Coord> (), GS::Optional<API_Coord> (), GS::Optional<GS::Array<API_Coord>> (), depth, err);
 }
 
 ModifySectionsCommand::ModifySectionsCommand () :

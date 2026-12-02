@@ -59,6 +59,11 @@ protected:
     // Called when ACAPI_Element_Create refused the item: the input it was refused with, for the
     // error message, since Archicad names no reason. Each part starts with a space; empty by default.
     virtual GS::UniString GetCreateFailureContext (const API_Element& /*requestedElement*/, const GS::ObjectState& /*parameters*/) const { return {}; }
+    // Called once inside the undoable command, with the database the elements would be created in
+    // (the one given by databaseId, else the current one): a non-empty text says why this element
+    // type cannot be placed there, and the call fails with it before anything is created. Empty by
+    // default, so every database is accepted.
+    virtual GS::UniString GetDatabaseRefusal (const API_DatabaseInfo& /*database*/) const { return {}; }
 protected:
     GS::String     commandName;
     API_ElemTypeID elemTypeID;
@@ -292,6 +297,7 @@ public:
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
     virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
+    virtual GS::UniString GetDatabaseRefusal (const API_DatabaseInfo& database) const override;
 
 private:
     // Kept here because CreateElementsCommandBase calls ACAPI_Element_Create after
