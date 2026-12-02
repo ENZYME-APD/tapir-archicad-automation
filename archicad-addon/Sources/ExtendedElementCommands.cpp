@@ -10962,7 +10962,9 @@ GS::Optional<GS::UniString> ApplyShellCutPolygonChanges (
     const GS::ObjectState* contour = parameters.Get ("contour");
     bool removeContour = false;
     parameters.Get ("removeContour", removeContour);
-    const bool holesGiven = parameters.Get ("holes") != nullptr;
+    // Contains, not Get: Get (name) returns an ObjectState only for an object field, and nullptr
+    // for an array like 'holes', which made 'holes' alone "No shell fields to modify." (#2431).
+    const bool holesGiven = parameters.Contains ("holes");
     if (contour == nullptr && !removeContour && !holesGiven) {
         return {};
     }

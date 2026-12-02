@@ -1,6 +1,6 @@
 {
   "title": "GetDetailsOfElements reads a shell's contour and holes, ModifyShells replaces them and keeps the shell (#2431)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.0.3",
   "requiresEmpty": [ "Shell" ],
   "steps": [
     {
@@ -187,6 +187,62 @@
       "expect": [
         { "path": "detailsOfElements[0].details.contour", "exists": false, "name": "contour removed" },
         { "path": "detailsOfElements[0].details.holes", "len": 0, "name": "holes removed" },
+        { "path": "detailsOfElements[0].details.thickness", "approx": 0.2 }
+      ]
+    },
+    {
+      "id": "holes alone add a hole",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": { "guid": "${s1}" },
+            "holes": [
+              {
+                "coordinates": [ { "x": -1.0, "y": 3.5 }, { "x": 1.0, "y": 3.5 }, { "x": 1.0, "y": 4.5 }, { "x": -1.0, "y": 4.5 } ],
+                "depth": 7.0
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "holes without contour accepted" }
+      ]
+    },
+    {
+      "id": "the hole given alone is read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.contour", "exists": false, "name": "still no contour" },
+        { "path": "detailsOfElements[0].details.holes", "len": 1, "name": "one hole written" },
+        { "path": "detailsOfElements[0].details.holes[0].depth", "approx": 7.0 },
+        { "path": "detailsOfElements[0].details.holes[0].coordinates[2].y", "approx": 4.5 }
+      ]
+    },
+    {
+      "id": "an empty holes array alone removes the hole",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "holes": [] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "empty holes accepted" }
+      ]
+    },
+    {
+      "id": "the hole is gone",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.holes", "len": 0, "name": "hole removed by holes: []" },
         { "path": "detailsOfElements[0].details.thickness", "approx": 0.2 }
       ]
     },
