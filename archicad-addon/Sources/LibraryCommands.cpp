@@ -1812,8 +1812,9 @@ GS::ObjectState ReloadLibrariesCommand::Execute (const GS::ObjectState& /*parame
 // already allowed 0, so it is a 0 month or day. The date read must always be accepted back.
 static const char* GDLDateComponentNames[] = { "year", "month", "day", "hour", "minute", "second" };
 static const USize GDLDateComponentCount = 6;
-// The limits of the GDLDate schema definition (no limit for the year). Archicad does not check the
-// fields of a schema given as a "$ref", so SetGDLDate checks them itself (#3223).
+// The limits of the GDLDate schema definition (no limit for the year). SetGDLDate checks them itself
+// too, for a request that skipped the schema validation, as happened while the "$ref"s were not
+// resolved (#3223).
 static const Int32 GDLDateComponentMinimums[] = { 0, 0, 0, 0, 0, 0 };
 static const Int32 GDLDateComponentMaximums[] = { 0, 12, 31, 23, 59, 59 };
 
@@ -1897,8 +1898,8 @@ GS::Optional<GS::UniString> SetGDLDateCommand::GetRawResponseSchema () const
 
 GS::ObjectState SetGDLDateCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
-    // Archicad does not check the date against the GDLDate definition its schema refers to (#3223),
-    // so every field and limit is checked here and a wrong date changes nothing.
+    // The input schema already refuses a wrong date; every field and limit is checked here as well,
+    // so a request that skipped that validation (#3223) changes nothing either.
     GS::ObjectState dateOs;
     if (!parameters.Get ("date", dateOs)) {
         return CreateFailedExecutionResult (APIERR_BADPARS, "The date must be an object with year, month, day, hour, minute and second.");

@@ -1,6 +1,6 @@
 {
   "title": "SetGDLDate changes the date GetGDLDate reads, the date read can be set back (#1950), and a wrong date is refused and changes nothing (#3223)",
-  "minTapir": "2.0.3",
+  "minTapir": "1.8.1",
   "requiresEmpty": [],
   "steps": [
     {
@@ -100,48 +100,48 @@
       "id": "date that is a single integer",
       "command": "SetGDLDate",
       "creates": false,
+      "allowEnvelopeError": true,
       "params": {
         "date": 2030
       },
       "expect": [
-        { "path": "success", "eq": false, "name": "refused" },
-        { "path": "error.message", "exists": true, "name": "says why" }
+        { "path": "__envelopeError__", "exists": true, "name": "refused by the input schema" }
       ]
     },
     {
       "id": "date without a second",
       "command": "SetGDLDate",
       "creates": false,
+      "allowEnvelopeError": true,
       "params": {
         "date": { "year": 2030, "month": 4, "day": 15, "hour": 9, "minute": 30 }
       },
       "expect": [
-        { "path": "success", "eq": false, "name": "refused" },
-        { "path": "error.message", "exists": true, "name": "says why" }
+        { "path": "__envelopeError__", "exists": true, "name": "refused by the input schema" }
       ]
     },
     {
       "id": "month out of range",
       "command": "SetGDLDate",
       "creates": false,
+      "allowEnvelopeError": true,
       "params": {
         "date": { "year": 2030, "month": 13, "day": 15, "hour": 9, "minute": 30, "second": 0 }
       },
       "expect": [
-        { "path": "success", "eq": false, "name": "month 13 refused" },
-        { "path": "error.message", "exists": true, "name": "says why" }
+        { "path": "__envelopeError__", "exists": true, "name": "refused by the input schema" }
       ]
     },
     {
       "id": "second out of range",
       "command": "SetGDLDate",
       "creates": false,
+      "allowEnvelopeError": true,
       "params": {
         "date": { "year": 2030, "month": 4, "day": 15, "hour": 9, "minute": 30, "second": 60 }
       },
       "expect": [
-        { "path": "success", "eq": false, "name": "second 60 refused" },
-        { "path": "error.message", "exists": true, "name": "says why" }
+        { "path": "__envelopeError__", "exists": true, "name": "second 60 refused by the input schema" }
       ]
     },
     {
