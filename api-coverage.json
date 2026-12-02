@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-02 08:05 UTC",
+ "generatedAt": "2026-12-02 09:31 UTC",
  "versions": [
   25,
   26,
@@ -5813,6 +5813,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3262,
+     "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
+    },
+    {
      "number": 3243,
      "title": "SetMarkerLibraryPartOfElements: add a marker to a window or door that has none"
     },
@@ -7046,6 +7050,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3262,
+     "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
+    },
+    {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
     },
@@ -7131,6 +7139,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3262,
+     "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
+    },
     {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
@@ -7332,6 +7344,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3262,
+     "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
+    },
     {
      "number": 3243,
      "title": "SetMarkerLibraryPartOfElements: add a marker to a window or door that has none"
@@ -7901,6 +7917,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3262,
+     "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
+    },
     {
      "number": 3200,
      "title": "Audit of #2313, slice 8/12: ExtendedElementCommands.cpp ModifyCurtainWallPanel to SetInteriorElevationsDetails"
@@ -25263,6 +25283,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3262,
+     "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
+    },
+    {
      "number": 3230,
      "title": "Update checks and scripts for #2520 schema validation"
     },
@@ -37377,6 +37401,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3262,
+     "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
+    },
     {
      "number": 3212,
      "title": "GetProfileValuesOfElements: return custom-profile beam segments when Archicad gives no segment profile"
