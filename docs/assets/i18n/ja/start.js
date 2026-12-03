@@ -6,8 +6,8 @@
         'Tapir をインストールし、Archicad の Tapir パレットからスクリプトを実行し、スクリプトを追加し、最初の Python スクリプトを書き、Grasshopper プラグインをインストールします。',
     '<a href="../">Tapir</a> / Get started': '<a href="../">Tapir</a> / はじめる',
     'Get <em>started.</em>': 'さあ、<em>はじめよう。</em>',
-    'From download to your first script in about ten minutes. Steps 1 to 3 need no programming.':
-        'ダウンロードから最初のスクリプトまで約 10 分。ステップ 1〜3 にプログラミングは不要です。',
+    'From download to your first script in about ten minutes. Steps 1 to 4 need no programming.':
+        'ダウンロードから最初のスクリプトまで約 10 分。ステップ 1〜4 にプログラミングは不要です。',
     '<strong class="callout-label"><span aria-hidden="true">▶</span> Video</strong> Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it.':
         '<strong class="callout-label"><span aria-hidden="true">▶</span> 動画</strong> 動画で見たい方は、<a href="../tutorials/">Tapir の動画チュートリアル</a>（英語）で Tapir のインストールと使い方を順に紹介しています。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorials</strong> Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.':
@@ -37,7 +37,18 @@
     '<em>Manage Shortcuts</em> on the palette puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
         'パレットの <em>Manage Shortcuts</em> で、最大 6 つのスクリプトを <em>Run Script Shortcut 1</em>〜<em>6</em> として Tapir メニューに置けます。',
 
-    // 3. More scripts
+    // 3. An AI assistant
+    'Connect an AI assistant': 'AI アシスタントを接続する',
+    'Claude, Antigravity, Codex or a local model in LM Studio or Ollama can read and change your project through Tapir while you chat: you ask in plain words, and it sends the Tapir commands. It connects through the Tapir MCP server, which runs with uv, the tool from step 2: run a script once first, so that uv is installed.':
+        'Claude、Antigravity、Codex、または LM Studio や Ollama のローカルモデルは、チャットしながら Tapir を通じてプロジェクトを読み取り、変更できます。普段の言葉で頼むと、アシスタントが Tapir のコマンドを送ります。接続には Tapir の MCP サーバーを使い、これはステップ 2 のツール uv で動きます。uv が入るよう、先にスクリプトを一度実行してください。',
+    'For <strong>Claude Desktop</strong>: open <em>Settings &gt; Developer</em>, click <em>Edit Config</em>, paste this into <span class="mono">claude_desktop_config.json</span> and save. Then quit Claude completely (closing its window is not enough) and open it again.':
+        '<strong>Claude Desktop</strong> の場合:<em>Settings &gt; Developer</em> を開いて <em>Edit Config</em> をクリックし、これを <span class="mono">claude_desktop_config.json</span> に貼り付けて保存します。その後 Claude を完全に終了し(ウィンドウを閉じるだけでは不十分です)、開き直します。',
+    'With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.':
+        'Archicad でプロジェクトを開いた状態で、「開いている Archicad プロジェクトはどれですか?」と聞いてください。AI アシスタントはモデルを変更することもできるので、変更はまずプロジェクトのコピーで試してください。',
+    '<a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
+        '<a href="../ai/#mcp-servers">Claude、Antigravity、Codex、ローカルモデルの詳しい設定と、うまくいかないときの対処法</a>',
+
+    // 4. More scripts
     'Add more scripts': 'スクリプトを追加',
     'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. The Tapir palette is getting a window to find and install them in one click.':
         '<a href="../scripts/">スクリプト</a>ページには、コミュニティが共有したスクリプトが集まっています。どれも掲載前にレビューされています。Tapir パレットには、それらをワンクリックで探してインストールできるウィンドウが追加される予定です。',
@@ -56,7 +67,7 @@
     'Many scripts use the helpers of the built-in scripts, the <code>utilities</code> and <code>aclib</code> folders. A Tapir newer than 2.0.0 gives them to every script it runs, so nothing more is needed. With Tapir 2.0.0 or older, copy those two folders from <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a> next to the script.':
         '多くのスクリプトは、組み込みスクリプトのヘルパーである <code>utilities</code> と <code>aclib</code> フォルダを使います。2.0.0 より新しい Tapir は、実行するすべてのスクリプトにこれらを提供するので、ほかに何もする必要はありません。Tapir 2.0.0 以前では、<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a> からこの 2 つのフォルダをスクリプトと同じ場所にコピーしてください。',
 
-    // 4. Python
+    // 5. Python
     'Write a script of your own': '自分のスクリプトを書く',
     'Archicad answers JSON commands on <code>http://127.0.0.1:19723</code> while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir\'s commands are called through Archicad\'s <code>API.ExecuteAddOnCommand</code> command, in the <code>TapirCommand</code> namespace. Python\'s standard library is enough; there are no packages to install.':
         'プロジェクトを開いている間、Archicad は <code>http://127.0.0.1:19723</code> で JSON コマンドに応答します（複数の Archicad を開いている場合、2 つ目以降は 19724、19725 と順に使います）。Tapir のコマンドは Archicad の <code>API.ExecuteAddOnCommand</code> コマンドを通じて、<code>TapirCommand</code> 名前空間で呼び出します。Python の標準ライブラリだけで十分で、インストールするパッケージはありません。',
@@ -65,7 +76,7 @@
     '<a href="../archicad-addon/">All commands, with schemas and examples</a>':
         '<a href="../archicad-addon/">すべてのコマンド（スキーマと例付き）</a>',
 
-    // 5. Grasshopper
+    // 6. Grasshopper
     'Use it from Grasshopper': 'Grasshopper から使う',
     'In Rhino, open the Package Manager (the <code>PackageManager</code> command, or <em>Tools &gt; Package Manager</em>), search for <span class="mono">tapir</span>, install it and restart Rhino. Its components are on the <em>Tapir</em> tab in Grasshopper and work with the Archicad that runs Tapir. Its tool components, one per Archicad tool from Walls and Slabs to Lines and Texts, read and change Archicad elements with the names you know from Archicad\'s settings dialogs.':
         'Rhino で Package Manager（<code>PackageManager</code> コマンド、または <em>Tools &gt; Package Manager</em>）を開き、<span class="mono">tapir</span> を検索してインストールし、Rhino を再起動します。コンポーネントは Grasshopper の <em>Tapir</em> タブにあり、Tapir が動いている Archicad と連携します。Walls や Slabs から Lines や Texts まで、Archicad のツールごとにあるツールコンポーネントは、Archicad の設定ダイアログでおなじみの名前で Archicad の要素を読み取り、変更します。',

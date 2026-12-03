@@ -68,7 +68,7 @@
         <div class="wrap">
             <p class="crumb" data-i18n><a href="../">Tapir</a> / Get started</p>
             <h1 data-i18n>Get <em>started.</em></h1>
-            <p data-i18n>From download to your first script in about ten minutes. Steps 1 to 3 need no programming.</p>
+            <p data-i18n>From download to your first script in about ten minutes. Steps 1 to 4 need no programming.</p>
         </div>
     </div>
 
@@ -134,6 +134,39 @@
                 <li>
                     <span class="n" aria-hidden="true">3</span>
                     <div class="body">
+                        <h2 id="ai" data-i18n>Connect an AI assistant</h2>
+                        <p data-i18n>
+                            Claude, Antigravity, Codex or a local model in LM Studio or Ollama can read and change your project
+                            through Tapir while you chat: you ask in plain words, and it sends the Tapir commands. It connects through
+                            the Tapir MCP server, which runs with uv, the tool from step 2: run a script once first, so that uv is installed.
+                        </p>
+                        <p data-i18n>
+                            For <strong>Claude Desktop</strong>: open <em>Settings &gt; Developer</em>, click <em>Edit Config</em>, paste this into
+                            <span class="mono">claude_desktop_config.json</span> and save. Then quit Claude completely (closing its window is not
+                            enough) and open it again.
+                        </p>
+                        <div class="term">
+                            <div class="bar"><span>claude_desktop_config.json</span><span>Claude Desktop</span></div>
+<pre><code>{
+  <span class="s">"mcpServers"</span>: {
+    <span class="s">"ArchicadTapir"</span>: {
+      <span class="s">"command"</span>: <span class="s">"uvx"</span>,
+      <span class="s">"args"</span>: [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</span>, <span class="s">"archicad-server"</span>]
+    }
+  }
+}</code></pre>
+                        </div>
+                        <p data-i18n>
+                            With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change
+                            the model too, so try changes on a copy of your project first.
+                        </p>
+                        <p data-i18n><a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a></p>
+                    </div>
+                </li>
+
+                <li>
+                    <span class="n" aria-hidden="true">4</span>
+                    <div class="body">
                         <h2 id="marketplace" data-i18n>Add more scripts</h2>
                         <p data-i18n>
                             The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed
@@ -177,7 +210,7 @@
                 </li>
 
                 <li>
-                    <span class="n" aria-hidden="true">4</span>
+                    <span class="n" aria-hidden="true">5</span>
                     <div class="body">
                         <h2 id="python" data-i18n>Write a script of your own</h2>
                         <p data-i18n>
@@ -228,7 +261,7 @@
                 </li>
 
                 <li>
-                    <span class="n" aria-hidden="true">5</span>
+                    <span class="n" aria-hidden="true">6</span>
                     <div class="body">
                         <h2 id="grasshopper" data-i18n>Use it from Grasshopper</h2>
                         <p data-i18n>

@@ -4,7 +4,7 @@
 
 # Get *started.*
 
-From download to your first script in about ten minutes. Steps 1 to 3 need no programming.
+From download to your first script in about ten minutes. Steps 1 to 4 need no programming.
 
 **Video** Prefer watching? The [Tapir video tutorials](https://archicad-api.com/tutorials/) walk through installing Tapir and using it.
 
@@ -30,6 +30,29 @@ Tapir adds a *Tapir* menu to Archicad. Choose *Tapir Palette* from it, pick a sc
 Tapir runs the scripts with [uv](https://docs.astral.sh/uv/), which brings the Python and the packages each script needs. If uv is not installed yet, Tapir offers to install it the first time you run a script.
 
 *Manage Shortcuts* on the palette puts up to six scripts in the Tapir menu, as *Run Script Shortcut 1* to *6*.
+
+## Connect an AI assistant
+
+Claude, Antigravity, Codex or a local model in LM Studio or Ollama can read and change your project through Tapir while you chat: you ask in plain words, and it sends the Tapir commands. It connects through the Tapir MCP server, which runs with uv, the tool from step 2: run a script once first, so that uv is installed.
+
+For **Claude Desktop**: open *Settings > Developer*, click *Edit Config*, paste this into claude_desktop_config.json and save. Then quit Claude completely (closing its window is not enough) and open it again.
+
+claude_desktop_config.jsonClaude Desktop
+
+```
+{
+  "mcpServers": {
+    "ArchicadTapir": {
+      "command": "uvx",
+      "args": ["--from", "tapir-archicad-mcp", "archicad-server"]
+    }
+  }
+}
+```
+
+With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.
+
+[The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work](https://archicad-api.com/ai/#mcp-servers)
 
 ## Add more scripts
 

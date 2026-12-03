@@ -6,8 +6,8 @@
         'Tapir इंस्टॉल करें, Archicad में Tapir palette से एक script चलाएँ, और scripts जोड़ें, पहली Python script लिखें और Grasshopper plugin इंस्टॉल करें।',
     '<a href="../">Tapir</a> / Get started': '<a href="../">Tapir</a> / शुरू करें',
     'Get <em>started.</em>': '<em>शुरू</em> करें।',
-    'From download to your first script in about ten minutes. Steps 1 to 3 need no programming.':
-        'डाउनलोड से आपकी पहली script तक, लगभग दस मिनट में। चरण 1 से 3 के लिए programming नहीं चाहिए।',
+    'From download to your first script in about ten minutes. Steps 1 to 4 need no programming.':
+        'डाउनलोड से आपकी पहली script तक, लगभग दस मिनट में। चरण 1 से 4 के लिए programming नहीं चाहिए।',
     '<strong class="callout-label"><span aria-hidden="true">▶</span> Video</strong> Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it.':
         '<strong class="callout-label"><span aria-hidden="true">▶</span> वीडियो</strong> देखकर सीखना पसंद है? <a href="../tutorials/">Tapir के वीडियो ट्यूटोरियल</a> Tapir को इंस्टॉल करना और इस्तेमाल करना दिखाते हैं (अंग्रेज़ी में)।',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorials</strong> Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.':
@@ -37,7 +37,18 @@
     '<em>Manage Shortcuts</em> on the palette puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
         'Palette पर <em>Manage Shortcuts</em> से छह तक scripts Tapir menu में <em>Run Script Shortcut 1</em> से <em>6</em> के रूप में रखी जा सकती हैं।',
 
-    // 3. More scripts
+    // 3. An AI assistant
+    'Connect an AI assistant': 'AI assistant जोड़ें',
+    'Claude, Antigravity, Codex or a local model in LM Studio or Ollama can read and change your project through Tapir while you chat: you ask in plain words, and it sends the Tapir commands. It connects through the Tapir MCP server, which runs with uv, the tool from step 2: run a script once first, so that uv is installed.':
+        'Claude, Antigravity, Codex, या LM Studio या Ollama में कोई local model, आपके chat करते समय Tapir के ज़रिए आपका project पढ़ और बदल सकता है: आप सीधे शब्दों में पूछते हैं, और assistant Tapir के कमांड भेजता है। यह Tapir MCP सर्वर से जुड़ता है, जो चरण 2 वाले tool uv से चलता है: पहले एक बार कोई script चलाएँ, ताकि uv install हो जाए।',
+    'For <strong>Claude Desktop</strong>: open <em>Settings &gt; Developer</em>, click <em>Edit Config</em>, paste this into <span class="mono">claude_desktop_config.json</span> and save. Then quit Claude completely (closing its window is not enough) and open it again.':
+        '<strong>Claude Desktop</strong> के लिए: <em>Settings &gt; Developer</em> खोलें, <em>Edit Config</em> पर click करें, इसे <span class="mono">claude_desktop_config.json</span> में paste करके save करें। फिर Claude को पूरी तरह बंद करके दोबारा खोलें (सिर्फ़ window बंद करना काफ़ी नहीं है)।',
+    'With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.':
+        'Archicad में project खुला रखकर पूछें: "मेरे कौन-से Archicad projects खुले हैं?" AI assistant model भी बदल सकता है, इसलिए बदलाव पहले अपने project की copy पर आज़माएँ।',
+    '<a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
+        '<a href="../ai/#mcp-servers">Claude, Antigravity, Codex और local models का पूरा setup, और काम न करे तो क्या करें</a>',
+
+    // 4. More scripts
     'Add more scripts': 'और scripts जोड़ें',
     'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. The Tapir palette is getting a window to find and install them in one click.':
         '<a href="../scripts/">Scripts</a> पेज पर समुदाय द्वारा शेयर की गई scripts हैं, हर एक सूची में आने से पहले जाँची जाती है। Tapir palette में जल्द ही एक window आएगी जिससे इन्हें एक क्लिक में ढूँढकर इंस्टॉल किया जा सकेगा।',
@@ -56,7 +67,7 @@
     'Many scripts use the helpers of the built-in scripts, the <code>utilities</code> and <code>aclib</code> folders. A Tapir newer than 2.0.0 gives them to every script it runs, so nothing more is needed. With Tapir 2.0.0 or older, copy those two folders from <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a> next to the script.':
         'कई scripts built-in scripts के helpers, यानी <code>utilities</code> और <code>aclib</code> folders, इस्तेमाल करती हैं। 2.0.0 से नया Tapir उन्हें हर उस script को देता है जिसे वह चलाता है, इसलिए और कुछ नहीं करना पड़ता। Tapir 2.0.0 या पुराने के साथ, इन दोनों folders को <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a> से script के बगल में copy करें।',
 
-    // 4. Python
+    // 5. Python
     'Write a script of your own': 'अपनी ख़ुद की script लिखें',
     'Archicad answers JSON commands on <code>http://127.0.0.1:19723</code> while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir\'s commands are called through Archicad\'s <code>API.ExecuteAddOnCommand</code> command, in the <code>TapirCommand</code> namespace. Python\'s standard library is enough; there are no packages to install.':
         'प्रोजेक्ट खुला रहने तक Archicad <code>http://127.0.0.1:19723</code> पर JSON कमांड का जवाब देता है (कई Archicad खुले हों तो अगले वाले 19724, 19725 इत्यादि इस्तेमाल करते हैं)। Tapir के कमांड Archicad के <code>API.ExecuteAddOnCommand</code> कमांड से, <code>TapirCommand</code> namespace में, बुलाए जाते हैं। Python की standard library काफ़ी है; कोई package इंस्टॉल नहीं करना है।',
@@ -65,7 +76,7 @@
     '<a href="../archicad-addon/">All commands, with schemas and examples</a>':
         '<a href="../archicad-addon/">सभी कमांड, schemas और उदाहरणों के साथ</a>',
 
-    // 5. Grasshopper
+    // 6. Grasshopper
     'Use it from Grasshopper': 'Grasshopper से इस्तेमाल करें',
     'In Rhino, open the Package Manager (the <code>PackageManager</code> command, or <em>Tools &gt; Package Manager</em>), search for <span class="mono">tapir</span>, install it and restart Rhino. Its components are on the <em>Tapir</em> tab in Grasshopper and work with the Archicad that runs Tapir. Its tool components, one per Archicad tool from Walls and Slabs to Lines and Texts, read and change Archicad elements with the names you know from Archicad\'s settings dialogs.':
         'Rhino में Package Manager खोलें (<code>PackageManager</code> कमांड, या <em>Tools &gt; Package Manager</em>), <span class="mono">tapir</span> खोजें, उसे इंस्टॉल करें और Rhino दोबारा शुरू करें। इसके components Grasshopper में <em>Tapir</em> tab पर हैं और उस Archicad के साथ काम करते हैं जिसमें Tapir चल रहा है। हर Archicad tool का अपना tool component है, Walls और Slabs से लेकर Lines और Texts तक; ये components, Archicad elements को उन्हीं नामों से पढ़ते और बदलते हैं जो आप Archicad के settings dialogs से जानते हैं।',
