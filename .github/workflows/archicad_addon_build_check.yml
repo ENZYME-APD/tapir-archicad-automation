@@ -23,18 +23,30 @@ on:
   # pull_request run, but a workflow_dispatch it sends does run, on the bot's
   # branch, and its checks show on the pull request.
   workflow_dispatch:
+    inputs:
+      mac_runner:
+        description: "Where the Mac add-on builds: auto (Apple silicon, Intel while Apple-silicon jobs wait), arm or intel"
+        type: choice
+        options: [auto, arm, intel]
+        default: auto
+  # Nightly: main's Mac builds on Intel, which keeps the Intel compiler cache current for the runs
+  # that move to Intel while GitHub's Apple-silicon runners are short (see the devkits job).
+  schedule:
+    - cron: "17 3 * * *"
 
 # A newer push to the same pull request or branch supersedes a run still
 # queued or building, on main too: when several pull requests merge in a row,
 # only the newest commit, which holds them all, is built. GitHub runs at most
 # 5 macOS jobs of the organisation at once, and every main run that went on
 # building an older commit kept pull requests waiting for them.
+# The nightly run has a group of its own: it neither cancels nor is cancelled by main's push runs.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'nightly' || github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   generate_docs:
+    if: github.event_name != 'schedule'
     # The weekly release regenerates docs/archicad-addon with this script;
     # running it here reports schema code it cannot evaluate on the PR that
     # adds it instead of at release time.
@@ -95,7 +107,7 @@ jobs:
   # main and when the build is skipped (nothing under archicad-addon/Sources changed).
   schema_compare:
     needs: changes
-    if: github.event_name != 'push' && needs.changes.outputs.build != 'false'
+    if: github.event_name != 'push' && github.event_name != 'schedule' && needs.changes.outputs.build != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -201,11 +213,25 @@ jobs:
   # the community test runner's results come mostly from Windows testers, who
   # still get a build of every version; a Mac tester of another version tests
   # the change once it is merged.
+  #
+  # Each Mac entry also gets its runner and cache: Apple silicon (macos-latest) as a rule, Intel
+  # (macos-15-intel, which builds the same universal add-on) while GitHub is short of Apple-silicon
+  # runners. GitHub cannot move one queued job to another runner, so the choice is made here,
+  # before the jobs start: when a Mac job of this repository has waited more than 5 minutes for an
+  # Apple-silicon runner, this run's Apple-silicon Mac jobs go to Intel. On Apple silicon an empty
+  # cache builds in 1-5 minutes, on Intel in up to 11, so Intel is only the way around a shortage
+  # (#3319 was reverted for that). Each kind of runner has its own cache (ccache's compiler check
+  # names the host's chip): ccache-mac (Apple silicon, and AC25, which always builds on Intel) and
+  # ccache-macintel (the others on Intel), kept current by main's runs and the nightly Intel run.
+  # A dispatch can choose with its mac_runner input. Any error here keeps Apple silicon.
   devkits:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       win: ${{ steps.list.outputs.win }}
-      mac: ${{ steps.list.outputs.mac }}
+      mac: ${{ steps.macrun.outputs.mac }}
       newest: ${{ steps.list.outputs.newest }}
     steps:
     - name: Checkout repo
@@ -220,10 +246,51 @@ jobs:
         fi
         echo "mac=$mac" >> "$GITHUB_OUTPUT"
         echo "newest=$(python3 tools/devkits.py newest)" >> "$GITHUB_OUTPUT"
+    - name: Choose the Mac runners
+      id: macrun
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        MAC: ${{ steps.list.outputs.mac }}
+        CHOICE: ${{ github.event_name == 'schedule' && 'intel' || inputs.mac_runner || 'auto' }}
+        NIGHTLY: ${{ github.event_name == 'schedule' }}
+      run: |
+        choice=$CHOICE
+        if [ "$choice" = auto ]; then
+          choice=arm
+          cutoff=$(( $(date -u +%s) - 300 ))
+          runs=$( { gh api "repos/$REPO/actions/runs?status=queued&per_page=50" --jq '.workflow_runs[].id'
+                    gh api "repos/$REPO/actions/runs?status=in_progress&per_page=50" --jq '.workflow_runs[].id'; } 2>/dev/null | sort -u) || runs=""
+          for id in $runs; do
+            [ "$id" = "$GITHUB_RUN_ID" ] && continue
+            waiting=$(gh api "repos/$REPO/actions/runs/$id/jobs?filter=latest&per_page=100" \
+              --jq "[.jobs[] | select(.status == \"queued\" and (.labels | index(\"macos-latest\")) and ((.created_at | fromdate) < $cutoff))] | length" 2>/dev/null) || waiting=0
+            if [ "${waiting:-0}" -gt 0 ]; then
+              echo "Run $id has $waiting Mac job(s) waiting more than 5 minutes for an Apple-silicon runner: this run's Mac jobs build on Intel."
+              choice=intel
+              break
+            fi
+          done
+        fi
+        echo "Mac runners: $choice"
+        mac=$(printf '%s' "$MAC" | CHOICE=$choice python3 -c '
+        import json, os, sys
+        intel = os.environ["CHOICE"] == "intel"
+        out = []
+        for e in json.load (sys.stdin):
+            if os.environ["NIGHTLY"] == "true" and e["acVersion"] < 26:
+                continue  # AC25 builds on Intel anyway, in the push runs of main
+            onIntel = e["acVersion"] < 26 or intel
+            out.append (dict (e, runner = "macos-15-intel" if onIntel else "macos-latest",
+                              cache = "macintel" if onIntel and e["acVersion"] >= 26 else "mac"))
+        print (json.dumps (out))')
+        echo "mac=$mac" >> "$GITHUB_OUTPUT"
+        echo "### Mac runners: $choice" >> "$GITHUB_STEP_SUMMARY"
 
   build_win:
     needs: [devkits, changes]
-    if: ${{ !cancelled() && needs.devkits.result == 'success' && needs.changes.outputs.win-build != 'false' }}
+    # The nightly run only refreshes the Intel Mac cache.
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.devkits.result == 'success' && needs.changes.outputs.win-build != 'false' }}
     strategy:
       fail-fast: false
       matrix:
@@ -328,7 +395,7 @@ jobs:
       fail-fast: false
       matrix:
         params: ${{ fromJSON(needs.devkits.outputs.mac) }}
-    runs-on: ${{ matrix.params.acVersion < 26 && 'macos-15-intel' || 'macos-latest' }}
+    runs-on: ${{ matrix.params.runner }}
     steps:
     - name: Checkout repo
       uses: actions/checkout@v6
@@ -350,8 +417,8 @@ jobs:
       uses: actions/cache/restore@v5
       with:
         path: ${{ runner.temp }}/ccache
-        key: ccache-mac-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
-        restore-keys: ccache-mac-AC${{ matrix.params.acVersion }}-
+        key: ccache-${{ matrix.params.cache }}-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
+        restore-keys: ccache-${{ matrix.params.cache }}-AC${{ matrix.params.acVersion }}-
     # The precompiled header records the date of every header it reads, and a checkout or a
     # DevKit download dates every file now: so the header, and every compile that uses it, would
     # differ from the cached ones on every run. One fixed date for all of them; ccache still hashes
@@ -380,11 +447,12 @@ jobs:
     # main saves a new cache only when more than a few files were compiled again, so the
     # repository's 10 GB of cache is not filled with near copies on every merge.
     - name: Save the compiler cache
-      if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build.outputs.misses != '' && fromJSON(steps.build.outputs.misses) > 5 }}
+      # main's push and nightly runs, and a person's dispatch on main (to fill the Intel cache at once).
+      if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.build.outputs.misses != '' && fromJSON(steps.build.outputs.misses) > 5 }}
       uses: actions/cache/save@v5
       with:
         path: ${{ runner.temp }}/ccache
-        key: ccache-mac-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
+        key: ccache-${{ matrix.params.cache }}-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
     - name: Create zip file
       run: ditto -c -k --keepParent archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.bundle archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.zip
     - name: Upload Artifact

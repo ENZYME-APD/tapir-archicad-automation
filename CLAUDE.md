@@ -468,7 +468,14 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   with Ninja and ccache, not Xcode: the cache `main` saved serves every source file a pull request
   did not change (one fixed file date for the sources and the DevKit keeps the precompiled header
   the same between runs), only pushes to `main` save it (when more than 5 files were compiled
-  again), and the release still builds with Xcode from scratch. `build_win` does the same with Ninja
+  again), and the release still builds with Xcode from scratch. `build_mac` builds on Apple silicon
+  (`macos-latest`; AC25 always on Intel), except while GitHub is short of Apple-silicon runners:
+  when a Mac job of the repository has waited more than 5 minutes for one, the `devkits` job sends
+  the run's Mac jobs to Intel (`macos-15-intel`, the same universal add-on), with a cache of their
+  own (`ccache-macintel-…`, as ccache's compiler check names the host's chip) that a nightly run
+  (`schedule`, Mac only) keeps current. A dispatch chooses with its `mac_runner` input
+  (`auto`/`arm`/`intel`); one on `main` also saves the cache. Intel always was #3319, reverted for
+  its cold builds of up to 11 minutes. `build_win` does the same with Ninja
   and ccache in depend mode (`CCACHE_DEPEND`, reading MSVC's `/showIncludes`, so an empty cache
   costs about what Visual Studio does), the precompiled header kept and `/Z7` debug info; the
   release still builds with Visual Studio. Both compare the compiler by content or version, not
