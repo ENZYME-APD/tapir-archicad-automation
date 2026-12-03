@@ -28,8 +28,8 @@
     // Set up the MCP server
     'Set up the MCP server': 'MCP サーバーを設定する',
     'Connect it in <em>four steps.</em>': '<em>4 ステップで接続。</em>',
-    'Add Tapir to Claude, Antigravity or another AI app by pasting one block of text into its settings; there is nothing to program. The first time takes about ten minutes.':
-        'Claude、Antigravity などの AI アプリの設定にテキストを 1 ブロック貼り付けるだけで Tapir を追加できます。プログラミングは不要です。初回は 10 分ほどかかります。',
+    'The steps use Claude; for Antigravity, Codex, local models and other apps, only step 2 changes (see below). There is nothing to program, and the first time takes about ten minutes.':
+        '手順は Claude を例にしています。Antigravity、Codex、ローカルモデル、その他のアプリで変わるのはステップ 2 だけです(下記参照)。プログラミングは不要で、初回は 10 分ほどかかります。',
     'Check what you need': '必要なものを確認する',
     '<strong>Archicad with Tapir:</strong> the Tapir Add-On loaded and a project open. Not yet? <a href="../start/#install">Install Tapir</a> first.':
         '<strong>Tapir 入りの Archicad:</strong>Tapir Add-On が読み込まれ、プロジェクトが開いていること。まだの場合は、先に<a href="../start/#install">Tapir をインストール</a>してください。',
@@ -38,19 +38,16 @@
     '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
         '<strong>MCP に対応した AI アプリ:</strong>Claude Desktop、Claude Code、Antigravity、Cursor、VS Code など。',
     'only if you do not have uv': 'uv がない場合のみ',
-    'Add Tapir to your AI app': 'AI アプリに Tapir を追加する',
+    'Add Tapir to Claude': 'Claude に Tapir を追加する',
     '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
         '<strong>Claude Desktop:</strong><em>Settings &gt; Developer</em> を開き、<em>Edit Config</em> をクリックします。ファイル <span class="mono">claude_desktop_config.json</span> が表示されるので、テキストエディターで開きます。',
-    '<strong>Antigravity:</strong> in the Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>.':
-        '<strong>Antigravity:</strong>Agent パネル上部の <em>…</em> をクリックし、<em>MCP Servers</em>、<em>Manage MCP Servers</em>、<em>View raw config</em> の順にクリックします。ファイル <span class="mono">mcp_config.json</span> が開きます。',
     'Paste this into the file and save it. If the file already lists other servers, keep them: add only the <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.':
         'これをファイルに貼り付けて保存します。ほかのサーバーがすでに書かれている場合は残したまま、<span class="mono">mcpServers</span> の中に <span class="mono">ArchicadTapir</span> の項目だけを追加し、その前の項目の後ろにカンマを付けます。',
-    'the same text for both': 'どちらも同じテキスト',
     '<strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.':
         '<strong>Claude Code:</strong>ファイルを編集する代わりに、ターミナルでこの 1 行を実行します。',
     'terminal': 'ターミナル',
-    '<strong>Other apps</strong>, such as Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.':
-        '<strong>その他のアプリ</strong>(Codex、LM Studio、Ollama、Cursor、VS Code など):下の<a href="#other-apps">その他の AI アプリ</a>を参照してください。',
+    '<strong>Other apps</strong>, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.':
+        '<strong>その他のアプリ</strong>(Antigravity、Codex、LM Studio、Ollama、Cursor、VS Code など):下の<a href="#other-apps">その他の AI アプリ</a>を参照してください。',
     '<strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download <span class="mono">tapir-archicad.mcpb</span> from the server\'s <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.':
         '<strong>Microsoft Store 版の Claude Desktop</strong> はこのファイルを読みません。代わりにサーバーの<a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">最新リリース</a>から <span class="mono">tapir-archicad.mcpb</span> をダウンロードし、Claude Desktop で開いてください。',
     'Restart the app': 'アプリを再起動する',
@@ -79,7 +76,7 @@
         'サーバーはホームフォルダーの <code>.tapir_mcp/logs</code> フォルダーにログを書きます。その最後の数行を添えて<a href="https://discord.gg/NAnSennmpY">Discord で質問</a>してください。',
 
     // Other AI apps
-    'OpenAI, local models and more': 'OpenAI、ローカルモデルなど',
+    'Antigravity, OpenAI and local models': 'Antigravity、OpenAI、ローカルモデル',
     'Other AI <em>apps.</em>': 'その他の AI <em>アプリ。</em>',
     'Steps 1, 3 and 4 above stay the same for every app; only where you add Tapir in step 2 changes.':
         '上のステップ 1、3、4 はどのアプリでも同じです。変わるのはステップ 2 で Tapir を追加する場所だけです。',
@@ -89,6 +86,9 @@
     '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="#scripts">write a script</a> instead.':
         '<strong>ChatGPT のチャット</strong>が使えるのはインターネット上の MCP サーバーだけで、お使いのコンピューター上のサーバーには届きません。ChatGPT では代わりに<a href="#scripts">スクリプトを書かせて</a>ください。',
     'or this in the file': 'またはファイルにこれを',
+    'Google: Antigravity': 'Google:Antigravity',
+    'In <strong>Antigravity</strong>\'s Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.':
+        '<strong>Antigravity</strong> の Agent パネル上部の <em>…</em> をクリックし、<em>MCP Servers</em>、<em>Manage MCP Servers</em>、<em>View raw config</em> の順にクリックします。ファイル <span class="mono">mcp_config.json</span> が開くので、枠のテキスト(ステップ 2 と同じ)を貼り付けて保存します。ほかのサーバーがすでに書かれている場合は、ステップ 2 と同じように残してください。',
     'Local models: LM Studio': 'ローカルモデル:LM Studio',
     'With a local model, the AI runs on your own computer, so what it reads from your project stays there. <strong>LM Studio</strong> downloads open models and chats with them in one app, and connects to MCP servers from version 0.3.17.':
         'ローカルモデルでは AI が自分のコンピューターで動くので、プロジェクトから読んだ内容は外に出ません。<strong>LM Studio</strong> は 1 つのアプリでオープンモデルをダウンロードしてチャットでき、バージョン 0.3.17 から MCP サーバーに接続できます。',

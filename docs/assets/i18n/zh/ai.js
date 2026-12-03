@@ -28,8 +28,8 @@
     // Set up the MCP server
     'Set up the MCP server': '设置 MCP 服务器',
     'Connect it in <em>four steps.</em>': '连接只需<em>四步。</em>',
-    'Add Tapir to Claude, Antigravity or another AI app by pasting one block of text into its settings; there is nothing to program. The first time takes about ten minutes.':
-        '把一段文本粘贴到 Claude、Antigravity 或其他 AI 应用的设置中,即可添加 Tapir,无需编程。第一次大约需要十分钟。',
+    'The steps use Claude; for Antigravity, Codex, local models and other apps, only step 2 changes (see below). There is nothing to program, and the first time takes about ten minutes.':
+        '以下步骤以 Claude 为例;对于 Antigravity、Codex、本地模型和其他应用,只有第 2 步不同(见下文)。无需编程,第一次大约需要十分钟。',
     'Check what you need': '确认所需条件',
     '<strong>Archicad with Tapir:</strong> the Tapir Add-On loaded and a project open. Not yet? <a href="../start/#install">Install Tapir</a> first.':
         '<strong>装有 Tapir 的 Archicad:</strong>已加载 Tapir Add-On 并打开了一个项目。还没有?请先<a href="../start/#install">安装 Tapir</a>。',
@@ -38,19 +38,16 @@
     '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
         '<strong>支持 MCP 的 AI 应用:</strong>Claude Desktop、Claude Code、Antigravity、Cursor、VS Code 等。',
     'only if you do not have uv': '仅在尚未安装 uv 时',
-    'Add Tapir to your AI app': '把 Tapir 添加到 AI 应用',
+    'Add Tapir to Claude': '把 Tapir 添加到 Claude',
     '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
         '<strong>Claude Desktop:</strong>打开 <em>Settings &gt; Developer</em>,点击 <em>Edit Config</em>。它会显示文件 <span class="mono">claude_desktop_config.json</span>;用文本编辑器打开它。',
-    '<strong>Antigravity:</strong> in the Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>.':
-        '<strong>Antigravity:</strong>在 Agent 面板中点击顶部的 <em>…</em>,然后依次点击 <em>MCP Servers</em>、<em>Manage MCP Servers</em> 和 <em>View raw config</em>。它会打开文件 <span class="mono">mcp_config.json</span>。',
     'Paste this into the file and save it. If the file already lists other servers, keep them: add only the <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.':
         '把下面的内容粘贴到文件中并保存。如果文件中已有其他服务器,请保留它们:只在 <span class="mono">mcpServers</span> 中添加 <span class="mono">ArchicadTapir</span> 这一项,并在它前一项的后面加一个逗号。',
-    'the same text for both': '两者使用相同的文本',
     '<strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.':
         '<strong>Claude Code:</strong>不用编辑文件,在终端中运行这一行即可。',
     'terminal': '终端',
-    '<strong>Other apps</strong>, such as Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.':
-        '<strong>其他应用</strong>,例如 Codex、LM Studio、Ollama、Cursor 或 VS Code:见下方的<a href="#other-apps">其他 AI 应用</a>。',
+    '<strong>Other apps</strong>, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.':
+        '<strong>其他应用</strong>,例如 Antigravity、Codex、LM Studio、Ollama、Cursor 或 VS Code:见下方的<a href="#other-apps">其他 AI 应用</a>。',
     '<strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download <span class="mono">tapir-archicad.mcpb</span> from the server\'s <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.':
         '<strong>Microsoft Store 版的 Claude Desktop</strong> 不读取此文件。请改为从服务器的<a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">最新版本</a>下载 <span class="mono">tapir-archicad.mcpb</span>,并用 Claude Desktop 打开它。',
     'Restart the app': '重启应用',
@@ -79,7 +76,7 @@
         '服务器会在您的用户文件夹下的 <code>.tapir_mcp/logs</code> 文件夹中写日志。带上日志的最后几行,<a href="https://discord.gg/NAnSennmpY">到 Discord 提问</a>。',
 
     // Other AI apps
-    'OpenAI, local models and more': 'OpenAI、本地模型及更多',
+    'Antigravity, OpenAI and local models': 'Antigravity、OpenAI 和本地模型',
     'Other AI <em>apps.</em>': '其他 AI <em>应用。</em>',
     'Steps 1, 3 and 4 above stay the same for every app; only where you add Tapir in step 2 changes.':
         '上面的第 1、3、4 步对所有应用都相同;只有第 2 步中添加 Tapir 的位置不同。',
@@ -89,6 +86,9 @@
     '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="#scripts">write a script</a> instead.':
         '<strong>ChatGPT 中的对话</strong>只能连接互联网上的 MCP 服务器,无法连接您电脑上的服务器。在 ChatGPT 中,请改为让它<a href="#scripts">编写脚本</a>。',
     'or this in the file': '或者把这段写入文件',
+    'Google: Antigravity': 'Google:Antigravity',
+    'In <strong>Antigravity</strong>\'s Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.':
+        '在 <strong>Antigravity</strong> 的 Agent 面板中点击顶部的 <em>…</em>,然后依次点击 <em>MCP Servers</em>、<em>Manage MCP Servers</em> 和 <em>View raw config</em>。它会打开文件 <span class="mono">mcp_config.json</span>:粘贴框中的文本(与第 2 步相同)并保存。如果文件中已有其他服务器,请像第 2 步那样保留它们。',
     'Local models: LM Studio': '本地模型:LM Studio',
     'With a local model, the AI runs on your own computer, so what it reads from your project stays there. <strong>LM Studio</strong> downloads open models and chats with them in one app, and connects to MCP servers from version 0.3.17.':
         '使用本地模型时,AI 运行在您自己的电脑上,它从项目中读取的内容不会离开电脑。<strong>LM Studio</strong> 在一个应用中下载开源模型并与之对话,从 0.3.17 版起可以连接 MCP 服务器。',

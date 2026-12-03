@@ -875,7 +875,7 @@ Any AI tool can write a short Python script that sends Tapir commands. You read 
 
 ### Connect it in *four steps.*
 
-Add Tapir to Claude, Antigravity or another AI app by pasting one block of text into its settings; there is nothing to program. The first time takes about ten minutes.
+The steps use Claude; for Antigravity, Codex, local models and other apps, only step 2 changes (see below). There is nothing to program, and the first time takes about ten minutes.
 
 #### Check what you need
 
@@ -895,15 +895,13 @@ macOS · Terminalonly if you do not have uv
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-#### Add Tapir to your AI app
+#### Add Tapir to Claude
 
 **Claude Desktop:** open *Settings > Developer* and click *Edit Config*. It shows the file claude_desktop_config.json; open it in a text editor.
 
-**Antigravity:** in the Agent panel, click *…* at the top, then *MCP Servers*, *Manage MCP Servers* and *View raw config*. It opens the file mcp_config.json.
-
 Paste this into the file and save it. If the file already lists other servers, keep them: add only the ArchicadTapir entry inside mcpServers, with a comma after the entry before it.
 
-claude_desktop_config.json · mcp_config.jsonthe same text for both
+claude_desktop_config.jsonClaude Desktop
 
 ```
 {
@@ -916,6 +914,8 @@ claude_desktop_config.json · mcp_config.jsonthe same text for both
 }
 ```
 
+**Claude Desktop from the Microsoft Store** does not read this file. Download tapir-archicad.mcpb from the server's [latest release](https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest) and open it with Claude Desktop instead.
+
 **Claude Code:** run this one line in a terminal instead of editing a file.
 
 terminalClaude Code
@@ -924,9 +924,7 @@ terminalClaude Code
 claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
 ```
 
-**Other apps**, such as Codex, LM Studio, Ollama, Cursor or VS Code: see [Other AI apps](https://archicad-api.com/ai/#other-apps) below.
-
-**Claude Desktop from the Microsoft Store** does not read this file. Download tapir-archicad.mcpb from the server's [latest release](https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest) and open it with Claude Desktop instead.
+**Other apps**, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see [Other AI apps](https://archicad-api.com/ai/#other-apps) below.
 
 #### Restart the app
 
@@ -975,6 +973,23 @@ codex mcp add archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
 [mcp_servers.archicad-tapir]
 command = "uvx"
 args = ["--from", "tapir-archicad-mcp", "archicad-server"]
+```
+
+#### Google: Antigravity
+
+In **Antigravity**'s Agent panel, click *…* at the top, then *MCP Servers*, *Manage MCP Servers* and *View raw config*. It opens the file mcp_config.json: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.
+
+mcp_config.jsonAntigravity
+
+```
+{
+  "mcpServers": {
+    "ArchicadTapir": {
+      "command": "uvx",
+      "args": ["--from", "tapir-archicad-mcp", "archicad-server"]
+    }
+  }
+}
 ```
 
 #### Local models: LM Studio
@@ -1832,6 +1847,7 @@ It is also what Tapir would like the Archicad API to offer, and the list Tapir s
 | Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom | Not possible | Select the grid elements in Archicad and set it for all of them at once in their settings dialog. | A grid element is an `API_ObjectID` element with the variation `APIVarId_GridElement` (`APIdefs_Elements.h`, AC25–AC30). `API_ObjectType` has no field for a section, elevation or interior elevation extent or marker, and no header or `ACAPI::` module declares a grid element type or function. The grid marker’s GDL parameters (`AC_MarkerStart`, `AC_MarkerEnd`, `AC_Length`, `AC_LineVisibility`) are its floor plan settings; setting `ac_bottomlevel` or `ac_toplevel` changes nothing in an elevation (reported in Archicad 30). | [#2875](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2875) |
 | Attach an associative dimension to a corner of a zone | Not possible | Give the corner’s coordinate as a static witness point in [CreateAssociativeDimensions](https://archicad-api.com/archicad-addon/#CreateAssociativeDimensions), which does not follow the zone, or dimension the walls around the zone. vertexIndex there works on a Slab, Roof, Mesh, Fill or Polyline, not on a Zone. | `API_Base::node_id`, which a witness point on a polygon vertex needs, is the “Polygon vertex id (from the `API_ElementMemo` of the elements which have a polygon)” (`APIdefs_Elements.h`, AC25–AC30), but the `API_ZoneID` row of `ACAPI_Element_GetMemo` (`ACAPinc.h`, AC27–AC30) returns the zone’s `coords`, `pends` and `parcs` without `vertexIDs`. On Archicad 30 a witness point given the zone, the corner’s `inIndex` and `node_id` 0 was not attached to the zone. | [#633](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/633) |
 | Set the origin of the cover fill of a roof or shell | Not possible | Set the orientation type with floorFill in [ModifyRoofs](https://archicad-api.com/archicad-addon/#ModifyRoofs) or [ModifyShells](https://archicad-api.com/archicad-addon/#ModifyShells), which report an origin Archicad did not keep, and set the origin in Archicad. A roof’s cover fill can instead follow its pivot line with floorFill.useFillLocBaseLine. | The cover fill origin of a roof or shell is only `API_ShellBaseType::hatchOrientation.origo` (`API_HatchOrientation`, `APIdefs_Elements.h`, AC25–AC30), and no other function sets it; the `API_RoofID` row of `ACAPI_Element_Change` (`ACAPinc.h`) says the setting parameters can be modified. Archicad 30 keeps the old origin after `ACAPI_Element_Change` with `hatchOrientation` in the mask, also with the type Rotated and `APIHatchOrinFlag_GlobalOrigo` cleared, while it keeps the type and the cover fill pen of the same change; the field round trip audit measured the same for a shell. | [#3233](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3233) |
+| Remove the clipping contour of a shell | Workaround | Give a contour that encloses the whole shell with contour in [ModifyShells](https://archicad-api.com/archicad-addon/#ModifyShells), or remove the contour in Archicad. The holes can be replaced or removed with holes. | The contour is only `API_ShellType::hasContour` with the first record of `API_ElementMemo::shellContours` (`APIdefs_Elements.h`, AC25–AC30), and no other function removes it; the `API_ShellID` row of `ACAPI_Element_Change` (`ACAPinc.h`) calls `shellContours` optional. Archicad 30 (with a null `shellContours`) and Archicad 26 (with a non-null one) kept the contour after `ACAPI_Element_Change` with `hasContour` false and `hasContour`, `numHoles` in the mask. | [#2431](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2431) |
 | Design options | | | | |
 | Read which design option, or the Main Model, is the default that new elements go to | Workaround | Create a temporary element, read its design option with [GetDesignOptionForElements](https://archicad-api.com/archicad-addon/#GetDesignOptionForElements), then move it to the Main Model with [MoveElementsToDesignOptions](https://archicad-api.com/archicad-addon/#MoveElementsToDesignOptions) (a null GUID as `designOptionId`) and delete it with [DeleteElements](https://archicad-api.com/archicad-addon/#DeleteElements); an element in an option that is not shown cannot be deleted. Set the default with [SetDefaultDesignOption](https://archicad-api.com/archicad-addon/#SetDefaultDesignOption). | `DesignOptionManager` has `SetDesignOptionAsDefault` (`DesignOptionsAPI/ACAPI/DesignOptionManager.hpp`, AC29–AC30) but no function that returns the default, and `DesignOption` (`DesignOption.hpp`) has no default flag. AC27 (`DesignVariantAPI`) and AC28 have neither; AC25–AC26 have no design options. | [#2693](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2693) |
 | Read or change which design options the current window shows, as the eye icons of the Design Options palette do | Partly possible | Work with saved views: read and set the combination a View Map view shows with [GetDesignOptionCombinationOfViews](https://archicad-api.com/archicad-addon/#GetDesignOptionCombinationOfViews) and [SetDesignOptionCombinationOfViews](https://archicad-api.com/archicad-addon/#SetDesignOptionCombinationOfViews), and the options of a combination with [SetActiveDesignOptionsInCombinations](https://archicad-api.com/archicad-addon/#SetActiveDesignOptionsInCombinations). | `DesignOptionManager::GetDesignOptionCombinationSettingsOf` takes a `View`, which only `FindViewByGuid` (`ArchicadAPI/ACAPI/View.hpp`) returns, for a View Map item; `DesignOptionCombinationViewSettings` can only `SetMainModelOnly` and `SetStandardCombination`. No function reads or sets the options of the current window (AC27–AC30). | [#2693](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2693) |

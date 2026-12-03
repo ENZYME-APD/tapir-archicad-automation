@@ -28,7 +28,7 @@ Any AI tool can write a short Python script that sends Tapir commands. You read 
 
 ## Connect it in *four steps.*
 
-Add Tapir to Claude, Antigravity or another AI app by pasting one block of text into its settings; there is nothing to program. The first time takes about ten minutes.
+The steps use Claude; for Antigravity, Codex, local models and other apps, only step 2 changes (see below). There is nothing to program, and the first time takes about ten minutes.
 
 ### Check what you need
 
@@ -48,15 +48,13 @@ macOS · Terminalonly if you do not have uv
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-### Add Tapir to your AI app
+### Add Tapir to Claude
 
 **Claude Desktop:** open *Settings > Developer* and click *Edit Config*. It shows the file claude_desktop_config.json; open it in a text editor.
 
-**Antigravity:** in the Agent panel, click *…* at the top, then *MCP Servers*, *Manage MCP Servers* and *View raw config*. It opens the file mcp_config.json.
-
 Paste this into the file and save it. If the file already lists other servers, keep them: add only the ArchicadTapir entry inside mcpServers, with a comma after the entry before it.
 
-claude_desktop_config.json · mcp_config.jsonthe same text for both
+claude_desktop_config.jsonClaude Desktop
 
 ```
 {
@@ -69,6 +67,8 @@ claude_desktop_config.json · mcp_config.jsonthe same text for both
 }
 ```
 
+**Claude Desktop from the Microsoft Store** does not read this file. Download tapir-archicad.mcpb from the server's [latest release](https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest) and open it with Claude Desktop instead.
+
 **Claude Code:** run this one line in a terminal instead of editing a file.
 
 terminalClaude Code
@@ -77,9 +77,7 @@ terminalClaude Code
 claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
 ```
 
-**Other apps**, such as Codex, LM Studio, Ollama, Cursor or VS Code: see [Other AI apps](https://archicad-api.com/ai/#other-apps) below.
-
-**Claude Desktop from the Microsoft Store** does not read this file. Download tapir-archicad.mcpb from the server's [latest release](https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest) and open it with Claude Desktop instead.
+**Other apps**, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see [Other AI apps](https://archicad-api.com/ai/#other-apps) below.
 
 ### Restart the app
 
@@ -128,6 +126,23 @@ codex mcp add archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
 [mcp_servers.archicad-tapir]
 command = "uvx"
 args = ["--from", "tapir-archicad-mcp", "archicad-server"]
+```
+
+### Google: Antigravity
+
+In **Antigravity**'s Agent panel, click *…* at the top, then *MCP Servers*, *Manage MCP Servers* and *View raw config*. It opens the file mcp_config.json: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.
+
+mcp_config.jsonAntigravity
+
+```
+{
+  "mcpServers": {
+    "ArchicadTapir": {
+      "command": "uvx",
+      "args": ["--from", "tapir-archicad-mcp", "archicad-server"]
+    }
+  }
+}
 ```
 
 ### Local models: LM Studio
