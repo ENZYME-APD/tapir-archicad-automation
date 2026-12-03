@@ -263,8 +263,8 @@ jobs:
       uses: actions/cache/restore@v4
       with:
         path: ${{ runner.temp }}\ccache
-        key: ccache-winexp-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
-        restore-keys: ccache-winexp-AC${{ matrix.params.acVersion }}-
+        key: ccache-winexp2-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
+        restore-keys: ccache-winexp2-AC${{ matrix.params.acVersion }}-
     - name: Give the sources and the DevKit one date
       shell: bash
       run: find archicad-addon/Sources archicad-addon/Build/DevKits -exec touch -h -t 202001010000 {} +
@@ -282,6 +282,7 @@ jobs:
         CCACHE_BASEDIR: ${{ github.workspace }}
         CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
         CCACHE_MAXSIZE: 1G
+        CCACHE_COMPILERCHECK: content
       run: |
         call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64 ${{ matrix.params.acVersion < 29 && '-vcvars_ver=14.29' || '' }} > nul || exit /b 1
         ccache -z > nul
@@ -292,7 +293,7 @@ jobs:
       uses: actions/cache/save@v4
       with:
         path: ${{ runner.temp }}\ccache
-        key: ccache-winexp-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
+        key: ccache-winexp2-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
