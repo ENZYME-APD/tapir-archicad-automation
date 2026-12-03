@@ -89,5 +89,9 @@
     'Videos': '视频',
     'Watch it work': '看看实际效果',
     'The Archicad and Grasshopper tutorials.': 'Archicad 和 Grasshopper 教程。',
-    'Watch the tutorials': '观看教程'
+    'Watch the tutorials': '观看教程',
+
+    // The drawn definition of the first wall
+    'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
+        '定义:两个 Point 参数连到 Walls 组件的 StartPoint 和 EndPoint,一个 Panel 连到它的 GeometryAndPositioning_JSON 输入;Create 在 Archicad 中创建一面 5 米长的墙'
 });

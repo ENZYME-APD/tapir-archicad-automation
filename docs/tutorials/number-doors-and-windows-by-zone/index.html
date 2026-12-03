@@ -87,7 +87,20 @@
     </div>
 
     <div class="wrap page-body">
-        <section>
+        <section aria-label="The result" data-i18n-attrs="aria-label">
+            <figure class="ui-result">
+                <div class="ui-frame">
+                    <svg class="ui-draw" width="400" height="200" viewBox="0 0 400 200" role="img" aria-labelledby="result-plan-title"><title id="result-plan-title" data-i18n>A floor plan with two zones, 1.04 and 1.05: each door and window has an Element ID built from its zone, such as 1.04-D1 and 1.05-W1</title><rect class="wall" x="20" y="20" width="360" height="5"/><rect class="wall" x="20" y="175" width="360" height="5"/><rect class="wall" x="20" y="20" width="5" height="160"/><rect class="wall" x="375" y="20" width="5" height="160"/><rect class="wall" x="200" y="20" width="4" height="110"/><rect class="wall" x="20" y="128" width="360" height="4"/><rect class="gap" x="60" y="20" width="34" height="5"/><path class="thin" d="M60 21.5h34M60 23.5h34"/><text class="label" x="60" y="38">1.04-W1</text><rect class="gap" x="130" y="20" width="34" height="5"/><path class="thin" d="M130 21.5h34M130 23.5h34"/><text class="label" x="130" y="38">1.04-W2</text><rect class="gap" x="280" y="20" width="34" height="5"/><path class="thin" d="M280 21.5h34M280 23.5h34"/><text class="label" x="280" y="38">1.05-W1</text><rect class="gap" x="150" y="128" width="26" height="4"/><path class="thin" d="M150 128v-26A26 26 0 0 1 176 128"/><text class="label" x="144" y="150">1.04-D1</text><rect class="gap" x="240" y="128" width="26" height="4"/><path class="thin" d="M240 128v-26A26 26 0 0 1 266 128"/><text class="label" x="234" y="150">1.05-D1</text><rect class="gap" x="200" y="60" width="4" height="26"/><path class="thin" d="M200 60h-26A26 26 0 0 0 200 86"/><text class="label" x="134" y="52">1.04-D2</text><rect class="tint" x="90" y="72" width="44" height="18" rx="2"/><rect class="thin" x="90" y="72" width="44" height="18" rx="2"/><text class="label" x="98" y="84">1.04</text><rect class="tint" x="270" y="72" width="44" height="18" rx="2"/><rect class="thin" x="270" y="72" width="44" height="18" rx="2"/><text class="label" x="278" y="84">1.05</text></svg>
+                </div>
+                <figcaption>
+                    <strong data-i18n>What you end up with</strong>
+                    <span data-i18n>Every door and window gets an Element ID from the zone it opens into, numbered within the zone: <code>1.04-D1</code>, <code>1.04-W2</code>, <code>1.05-W1</code>.</span>
+                </figcaption>
+            </figure>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Step by step</span><i></i></div>
+        <section aria-label="Step by step" data-i18n-attrs="aria-label">
             <ol class="timeline">
                 <li>
                     <span class="n" aria-hidden="true">1</span>

@@ -193,5 +193,9 @@
     'How sharing works': 'शेयर करना कैसे काम करता है',
     'Ask, report, test': 'पूछें, रिपोर्ट करें, टेस्ट करें',
     'Discord, the video series, and how a bug report becomes a fix.': 'Discord, वीडियो सीरीज़, और कैसे एक bug report एक fix बनती है।',
-    'Join in': 'जुड़ें'
+    'Join in': 'जुड़ें',
+
+    // Before and after of the six jobs
+    'Before': 'पहले',
+    'After': 'बाद में'
 });

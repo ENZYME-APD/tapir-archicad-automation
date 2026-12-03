@@ -194,5 +194,9 @@
     'How sharing works': '共有の仕組み',
     'Ask, report, test': '質問、報告、テスト',
     'Discord, the video series, and how a bug report becomes a fix.': 'Discord、動画シリーズ、そしてバグ報告が修正になるまで。',
-    'Join in': '参加する'
+    'Join in': '参加する',
+
+    // Before and after of the six jobs
+    'Before': '変更前',
+    'After': '変更後'
 });

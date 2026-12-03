@@ -6,6 +6,8 @@
 
 Door and Window Numbering by Zone, a script that comes with Tapir, gives every door and window an Element ID built from the zone it opens into, such as `1.04-D1` or `1.04-W2`, numbered within each zone.
 
+**What you end up with** Every door and window gets an Element ID from the zone it opens into, numbered within the zone: `1.04-D1`, `1.04-W2`, `1.05-W1`.
+
 ## Open the script
 
 Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. Choose *Tapir Palette* from the *Tapir* menu.
