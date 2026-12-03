@@ -9,7 +9,7 @@ name: Grasshopper Plugin Build Check
 # gate's skip list (docs/**, **/*.md, ...): otherwise the `changes` job finds
 # that out and `build` is skipped by its `if:`, so its check still appears, as
 # skipped, which the bot PR steward, auto-merge and GitHub's required checks
-# all count as passing. Pushes to main always build. Not paths-ignore: that
+# all count as passing. Pushes to main skip the same way, measured against main's last green build (see build-gate). Not paths-ignore: that
 # would skip the whole workflow, and the check the steward and auto-merge
 # wait for would never appear.
 on:
@@ -35,6 +35,10 @@ jobs:
   # If it fails, it builds (`changes` outputs nothing, which is not 'false').
   changes:
     runs-on: ubuntu-latest
+    # actions: read for build-gate, which reads main's last green run on a push to main.
+    permissions:
+      contents: read
+      actions: read
     outputs:
       build: ${{ steps.gate.outputs.build }}
       grasshopper: ${{ steps.gate.outputs.grasshopper }}
