@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03 19:00 UTC",
+ "generatedAt": "2026-12-03 19:20 UTC",
  "versions": [
   25,
   26,
@@ -6729,10 +6729,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3259,
-     "title": "ModifyShells: write 'holes' given alone or with 'contour' (#2431)"
-    },
     {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
