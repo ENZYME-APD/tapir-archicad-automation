@@ -176,31 +176,31 @@ selected = api.tapir.element.get_selected_elements()
                     <tbody>
                         <tr>
                             <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n><em>CountWalls</em> is not in the palette's list</div></td>
-                            <td data-label="What to do" data-i18n data-i18n-attrs="data-label">Check that the file is in <code>Documents/Tapir/custom-scripts</code> and that its name ends in <code>.py</code>, not <code>.py.txt</code>: in Windows Notepad, choose <em>All files</em> as the file type when you save. Then choose <em>Reload scripts...</em> again.</td>
+                            <td class="cell-wide" data-label="What to do" data-i18n data-i18n-attrs="data-label">Check that the file is in <code>Documents/Tapir/custom-scripts</code> and that its name ends in <code>.py</code>, not <code>.py.txt</code>: in Windows Notepad, choose <em>All files</em> as the file type when you save. Then choose <em>Reload scripts...</em> again.</td>
                         </tr>
                         <tr>
                             <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n>“uv is not installed, so the script cannot run.”</div></td>
-                            <td data-label="What to do" data-i18n data-i18n-attrs="data-label">Let Tapir install uv when it offers to, or click <em>Install uv</em> next to the message in the Script Manager (<em>Tapir &gt; Script Manager...</em>, <em>Scripts</em> tab). Then run the script again.</td>
+                            <td class="cell-wide" data-label="What to do" data-i18n data-i18n-attrs="data-label">Let Tapir install uv when it offers to, or click <em>Install uv</em> next to the message in the Script Manager (<em>Tapir &gt; Script Manager...</em>, <em>Scripts</em> tab). Then run the script again.</td>
                         </tr>
                         <tr>
                             <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n>The first run fails, or takes a long time</div></td>
-                            <td data-label="What to do" data-i18n data-i18n-attrs="data-label">The first run downloads Python and multiconn_archicad, which needs an internet connection and can take a minute or two. Check the connection and run the script again; later runs need neither.</td>
+                            <td class="cell-wide" data-label="What to do" data-i18n data-i18n-attrs="data-label">The first run downloads Python and multiconn_archicad, which needs an internet connection and can take a minute or two. Check the connection and run the script again; later runs need neither.</td>
                         </tr>
                         <tr>
                             <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n>“The script failed (exit code 1).”</div></td>
-                            <td data-label="What to do" data-i18n data-i18n-attrs="data-label">Python stopped at an error. Click <em>Details</em> next to the message in the Script Manager, or look in Archicad's Session Report window: the last line says what went wrong. Compare your file with the script above; a missing quote or bracket is the usual cause.</td>
+                            <td class="cell-wide" data-label="What to do" data-i18n data-i18n-attrs="data-label">Python stopped at an error. Click <em>Details</em> next to the message in the Script Manager, or look in Archicad's Session Report window: the last line says what went wrong. Compare your file with the script above; a missing quote or bracket is the usual cause.</td>
                         </tr>
                         <tr>
                             <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n><code>APIConnectionError</code> in the output</div></td>
-                            <td data-label="What to do" data-i18n data-i18n-attrs="data-label">The script could not reach Archicad. Run it from the Tapir palette of an Archicad with a project open, not by double-clicking the file.</td>
+                            <td class="cell-wide" data-label="What to do" data-i18n data-i18n-attrs="data-label">The script could not reach Archicad. Run it from the Tapir palette of an Archicad with a project open, not by double-clicking the file.</td>
                         </tr>
                         <tr>
                             <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n><code>ModuleNotFoundError: No module named 'multiconn_archicad'</code></div></td>
-                            <td data-label="What to do" data-i18n data-i18n-attrs="data-label">The script was started with plain Python, which does not read its first block. Run it from the Tapir palette, or in a terminal with <code>uv run CountWalls.py</code>.</td>
+                            <td class="cell-wide" data-label="What to do" data-i18n data-i18n-attrs="data-label">The script was started with plain Python, which does not read its first block. Run it from the Tapir palette, or in a terminal with <code>uv run CountWalls.py</code>.</td>
                         </tr>
                         <tr>
                             <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n>“Archicad did not answer. It may be busy.”</div></td>
-                            <td data-label="What to do" data-i18n data-i18n-attrs="data-label">Close any dialog that is open in Archicad, let it finish what it is doing, and click <em>Try again</em>.</td>
+                            <td class="cell-wide" data-label="What to do" data-i18n data-i18n-attrs="data-label">Close any dialog that is open in Archicad, let it finish what it is doing, and click <em>Try again</em>.</td>
                         </tr>
                     </tbody>
                 </table>
