@@ -51,6 +51,8 @@ print(f"{len(walls)} walls in the project.")
 
 The lines that start with `#` are comments: Python skips them, and each one says what the lines under it do. The script uses [multiconn_archicad](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client, which uv installs for you.
 
+To change it later, select it in the Tapir palette and click the pencil next to the star. It opens in [VS Code](https://code.visualstudio.com/) when that is installed, and with VS Code's Python extension, the editor suggests multiconn_archicad's commands and their parameters as you type. Without VS Code, it opens in a text editor.
+
 ## Run it from the palette
 
 In Archicad, choose *Tapir Palette* from the *Tapir* menu, then *Reload scripts...* at the bottom of its script list. Pick *CountWalls* and click *Run Script*.

@@ -152,6 +152,11 @@
 /* [  2] */ "Remove from favourites"
 }
 
+'STR#' ID_PALETTE_EDIT_STRINGS "Tapir Palette Edit Strings" {
+/* [  1] */ "Edit the script (in VS Code when it is installed)"
+/* [  2] */ "Only your own scripts can be edited here: this one comes from a repository and is replaced when it updates"
+}
+
 'STR#' ID_LOCAL_SCRIPT_STRINGS "Tapir Script Manager Scripts Tab Strings" {
 /* [  1] */ "Built-in"
 /* [  2] */ "Marketplace"
@@ -374,12 +379,13 @@
 4    ""        VersionText
 }
 
-'GDLG' ID_PALETTE Palette | leftCaption | close   0   0  382  28  "Tapir Palette"  {
+'GDLG' ID_PALETTE Palette | leftCaption | close   0   0  410  28  "Tapir Palette"  {
 /* [  1] */ IconButton                 0   0  28  28    ID_TAPIR_LOGO_MINI noFrame
 /* [  2] */ PopupControl              28   3 270  22    80  3
 /* [  3] */ IconButton               298   0  28  28    ID_RUN_BUTTON_ICON noFrame
 /* [  4] */ IconButton               326   0  28  28    ID_STAR_BUTTON_ICON noFrame
-/* [  5] */ IconButton               354   0  28  28    ID_SCRIPTMANAGER_BUTTON_ICON noFrame
+/* [  5] */ IconButton               382   0  28  28    ID_SCRIPTMANAGER_BUTTON_ICON noFrame
+/* [  6] */ IconButton               354   0  28  28    ID_EDIT_BUTTON_ICON noFrame
 }
 
 'DLGH' ID_PALETTE Tapir_Palette {
@@ -388,6 +394,7 @@
 3    "Run Script"          RunButton
 4    ""        FavouriteButton
 5    "Script Manager"                  ScriptManagerButton
+6    ""        EditButton
 }
 
 'GDLG' ID_SCRIPT_MANAGER Palette | topCaption | close | grow   0   0  480  620  "Tapir Script Manager"  {
