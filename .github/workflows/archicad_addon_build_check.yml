@@ -194,9 +194,13 @@ jobs:
   # main, but on a pull request or a dispatch on a branch only for the oldest
   # and the newest Archicad: GitHub runs at most 5 macOS jobs of the
   # organisation at once, and six per pull request kept them waiting for half
-  # an hour. The code that differs between Archicad versions is the same on
-  # both systems, so the Windows builds still catch a version mistake; a Mac
-  # tester of another version tests the change once it is merged.
+  # an hour. The code that differs between Archicad versions (#if
+  # ServerMainVers_..., the DevKit's functions and structs per version) is the
+  # same on both systems, so a version-specific compile error shows up in the
+  # Windows build of that version and its fix holds for the Mac one too. And
+  # the community test runner's results come mostly from Windows testers, who
+  # still get a build of every version; a Mac tester of another version tests
+  # the change once it is merged.
   devkits:
     runs-on: ubuntu-latest
     outputs:
