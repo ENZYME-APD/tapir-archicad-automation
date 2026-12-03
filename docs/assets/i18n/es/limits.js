@@ -112,6 +112,10 @@
     'Change, rename or create a stored Model View Options combination': 'Cambiar, renombrar o crear una combinación guardada de Model View Options',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         'Lea las combinaciones con <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; cambie las opciones de la ventana actual con <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.',
+    'Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)':
+        'Crear, cambiar o importar un estándar de acotación (Options &gt; Project Preferences &gt; Dimensions)',
+    'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
+        'Lea los estándares de acotación con <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (desde Archicad 27) y créelos a mano en Archicad. Una vista toma uno existente por su nombre con <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.',
     'Make a 3D style the current one': 'Hacer que un estilo 3D sea el actual',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         'Asigne el estilo 3D a una vista con <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) y abra esa vista con <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, desde Archicad 27).',
