@@ -453,7 +453,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   their checks still appear as skipped, which the steward, auto-merge and required
   checks count as passing (not `paths-ignore`, whose missing checks would hang
   them). `build_win` still runs when `archicad-addon/Test/checks/` changed, for the
-  community test runner; pushes to `main` and the release workflows always build.
+  community test runner. A push to `main` skips the same way, measured against the last green build
+  of `main` of that workflow, not the previous commit (a newer push cancels the older run, so a
+  website-only merge would otherwise hide the code merge before it); the release workflows always build.
   GitHub runs at most 5 macOS jobs of the organisation at once, so on pull requests and
   dispatches on a branch `build_mac` builds only the oldest and newest Archicad in
   `devkits.json`. Windows builds them all: the version-specific code (`#if ServerMainVers_…`, the
