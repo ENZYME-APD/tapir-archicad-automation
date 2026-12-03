@@ -194,6 +194,14 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
         add_library (${target} MODULE ${AddOnFiles})
     endif ()
 
+    # A precompiled header of the Archicad API (APIEnvir.h, then ACAPinc.h and the GS headers it pulls
+    # in): every source file parsed them again, which was most of the compile time of the small ones.
+    # Only DevKit headers, which do not change between commits, so the header never goes stale.
+    target_precompile_headers (${target} PRIVATE
+        "${AddOnSourcesFolderAbsolute}/APIEnvir.h"
+        <ACAPinc.h>
+    )
+
     set_target_properties (${target} PROPERTIES OUTPUT_NAME ${addOnName})
     # The git commit the add-on is built from (ADDON_BUILD_COMMIT), shown in the About dialog so
     # a pull request's build can be told from a release. Read on every build, not only when the
