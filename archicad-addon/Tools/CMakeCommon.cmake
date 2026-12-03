@@ -15,6 +15,12 @@ endfunction ()
 
 function (SetCompilerOptions target acVersion)
 
+    if (CMAKE_GENERATOR MATCHES "^Visual Studio")
+        set (CMAKE_GENERATOR_IS_VISUAL_STUDIO ON)
+    else ()
+        set (CMAKE_GENERATOR_IS_VISUAL_STUDIO OFF)
+    endif ()
+
     if (${acVersion} LESS 27)
         target_compile_features (${target} PUBLIC cxx_std_14)
     elseif (${acVersion} LESS 29)
@@ -28,7 +34,7 @@ function (SetCompilerOptions target acVersion)
             /Zc:wchar_t-
             /wd4499
             /EHsc
-            /MP   # compile the .cpp files in parallel, as Xcode does: MSVC builds one at a time without it
+            $<$<BOOL:${CMAKE_GENERATOR_IS_VISUAL_STUDIO}>:/MP>   # compile the .cpp files in parallel, as Xcode does: MSBuild builds one at a time without it (Ninja runs them in parallel itself)
             -D_CRT_SECURE_NO_WARNINGS
         )
     else ()
@@ -197,10 +203,12 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
     # A precompiled header of the Archicad API (APIEnvir.h, then ACAPinc.h and the GS headers it pulls
     # in): every source file parsed them again, which was most of the compile time of the small ones.
     # Only DevKit headers, which do not change between commits, so the header never goes stale.
-    target_precompile_headers (${target} PRIVATE
-        "${AddOnSourcesFolderAbsolute}/APIEnvir.h"
-        <ACAPinc.h>
-    )
+    if (NOT TAPIR_NO_PCH)
+        target_precompile_headers (${target} PRIVATE
+            "${AddOnSourcesFolderAbsolute}/APIEnvir.h"
+            <ACAPinc.h>
+        )
+    endif ()
 
     set_target_properties (${target} PROPERTIES OUTPUT_NAME ${addOnName})
     # The git commit the add-on is built from (ADDON_BUILD_COMMIT), shown in the About dialog so

@@ -248,6 +248,63 @@ jobs:
       run: cmake --build archicad-addon/Build --config Debug
     - name: Build RelWithDebInfo
       run: cmake --build archicad-addon/Build --config RelWithDebInfo
+    # EXPERIMENT: Ninja + sccache on the same runner, without and with the precompiled header.
+    - name: Install sccache
+      run: |
+        choco install sccache -y --no-progress
+        sccache --version
+    - name: Restore the compiler caches
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          ${{ runner.temp }}/sccache-nopch
+          ${{ runner.temp }}/sccache-pch
+        key: sccache-win-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
+        restore-keys: sccache-win-AC${{ matrix.params.acVersion }}-
+    - name: Configure Ninja builds
+      shell: cmd
+      run: |
+        call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64 ${{ matrix.params.acVersion < 29 && '-vcvars_ver=14.29' || '' }} || exit /b 1
+        where ninja cl cmake
+        set FLAGS=-G "Ninja Multi-Config" -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=/Z7 /O2 /Ob1 /DNDEBUG" "-DCMAKE_C_FLAGS_RELWITHDEBINFO=/Z7 /O2 /Ob1 /DNDEBUG" -DAC_VERSION=${{ matrix.params.acVersion }} "-DAC_API_DEVKIT_DIR=%GITHUB_WORKSPACE%\archicad-addon\Build\DevKits\AC${{ matrix.params.acVersion }}\Support"
+        cmake -B build-nopch %FLAGS% -DTAPIR_NO_PCH=ON archicad-addon > nul || exit /b 1
+        cmake -B build-pch %FLAGS% archicad-addon > nul || exit /b 1
+    - name: Ninja + sccache, no precompiled header
+      shell: cmd
+      env:
+        SCCACHE_DIR: ${{ runner.temp }}\sccache-nopch
+        SCCACHE_CACHE_SIZE: 1G
+      run: |
+        call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64 ${{ matrix.params.acVersion < 29 && '-vcvars_ver=14.29' || '' }} > nul || exit /b 1
+        sccache --start-server
+        sccache --zero-stats > nul
+        cmake --build build-nopch --config RelWithDebInfo || exit /b 1
+        sccache --show-stats
+        sccache --stop-server > nul
+    - name: Ninja + sccache, with the precompiled header
+      shell: cmd
+      env:
+        SCCACHE_DIR: ${{ runner.temp }}\sccache-pch
+        SCCACHE_CACHE_SIZE: 1G
+      run: |
+        call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64 ${{ matrix.params.acVersion < 29 && '-vcvars_ver=14.29' || '' }} > nul || exit /b 1
+        sccache --start-server
+        sccache --zero-stats > nul
+        cmake --build build-pch --config RelWithDebInfo || exit /b 1
+        sccache --show-stats
+        sccache --stop-server > nul
+    - name: Compare the add-ons
+      shell: bash
+      run: |
+        ls -la archicad-addon/Build/RelWithDebInfo/*.apx build-nopch/RelWithDebInfo/*.apx build-pch/RelWithDebInfo/*.apx || find build-nopch build-pch -name '*.apx'
+    - name: Save the compiler caches
+      if: always()
+      uses: actions/cache/save@v4
+      with:
+        path: |
+          ${{ runner.temp }}/sccache-nopch
+          ${{ runner.temp }}/sccache-pch
+        key: sccache-win-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
