@@ -20,7 +20,7 @@ It only works while Archicad is closed, and it never opens your own projects.
 
 ### What you need
 
-- Windows 10 or 11, or a Mac (see [On a Mac](https://archicad-api.com/test/#mac)).
+- Windows 10 or 11.
 - Archicad 26 or newer, any versions you have installed.
 - A free [GitHub account](https://github.com/signup).
 - Python, a free program the runner is written in. Step 1 installs it.
@@ -49,6 +49,8 @@ The runner is also in Tapir's [source code](https://github.com/ENZYME-APD/tapir-
 
 Double-click `Start Tapir Test Runner.bat` in that folder. If Windows shows *Windows protected your PC*, click *More info*, then *Run anyway*: Windows shows this for any file downloaded from the internet that is not from the Store.
 
+**On a Mac:** right-click `Start Tapir Test Runner.command` and choose *Open*, then *Open* again: macOS asks this once for a file downloaded from the internet. It needs Python 3.10 or newer from python.org, which comes with the window toolkit; if it is missing, the download page opens. The questions are the same, and the last ones offer to open the runner when you log in to macOS.
+
 A black window asks a few questions. Press Enter to accept the suggestion shown in square brackets:
 
   - **Archicad versions:** press Enter to test every Archicad it found, or type the ones you want, for example `29,30`.
@@ -58,47 +60,6 @@ A black window asks a few questions. Press Enter to accept the suggestion shown 
   - **Claude Code skill:** press Enter. That one is for developers.
 
 Then the runner's window opens. From now on, double-clicking `Start Tapir Test Runner.bat` opens it directly.
-
-## Set it up on a *Mac.*
-
-The same three steps, with a Mac's own clicks. The Mac runner is newer than the Windows one, so tell us on Discord when something doesn't work.
-
-### Install Python
-
-Go to [python.org](https://www.python.org/downloads/macos/), click the top *Download Python 3.x* button, open the downloaded file and click through the installer.
-
-Then open the *Python 3.x* folder in *Applications* and double-click `Install Certificates.command`. Without it, the runner can't reach GitHub.
-
-Already have Python 3.10 or newer from python.org? Skip this step. Homebrew's Python works too, after `brew install python-tk`.
-
-### Download the test runner
-
-Download the runner. Safari unpacks it in your *Downloads* folder; with another browser, double-click the ZIP. Move the folder to a place you will find again, for example *Documents*.
-
-[Download the test runner](https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/site-data/TapirTestRunner.zip)
-
-### Start it
-
-Right-click `Start Tapir Test Runner.command` in that folder, choose *Open*, then *Open* again. macOS asks this once for a file downloaded from the internet.
-
-If macOS only offers *Done* or *Move to Trash*, open *System Settings > Privacy & Security*, scroll down and click *Open Anyway*.
-
-A Terminal window asks the same questions as on Windows. Paste the token with Command-V, and the question about starting with Windows asks about logging in to your Mac instead.
-
-Then the runner's window opens. From now on, double-clicking `Start Tapir Test Runner.command` opens it directly.
-
-### What is different on a Mac
-
-- **Archicad opens in front of your work** while it tests. A Mac has no separate desktop for it, so there is no *Show Archicad* button.
-- **The first time, macOS asks whether Terminal may control System Events.** Click *OK*: the runner needs it to bring Archicad to the front. If you clicked *Don't Allow*, turn it on in *System Settings > Privacy & Security > Automation*.
-- **The runner can't see Archicad's questions on a Mac yet.** If Archicad stops at one while it starts, answer it yourself; otherwise the runner gives up after 5 minutes.
-
-### Removing it from a Mac
-
-1. Close Archicad and the runner's window.
-2. Open Terminal, type `cd` and a space, drag the runner's folder into the window and press Return.
-3. Type `python3 tapir_test_runner.py uninstall` and press Return. It puts your Tapir back and removes the token from your keychain, the login item and the runner's files.
-4. Delete the folder, and delete the token on [GitHub](https://github.com/settings/tokens).
 
 ## Using the *window.*
 

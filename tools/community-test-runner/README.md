@@ -6,8 +6,7 @@ the checks are plain JSON, run against the Tapir API. Claude Code can drive it t
 (see [For Claude Code](#for-claude-code)).
 
 **New to this? Read the guide on the website, [Help test Tapir](https://archicad-api.com/test/)**: a step-by-step guide without the command line
-(install Python, download, double-click `Start Tapir Test Runner.bat`, or `Start Tapir Test Runner.command` on macOS,
-where python.org's Python also needs its `Install Certificates.command` run once, or it can't reach GitHub).
+(install Python, download, double-click `Start Tapir Test Runner.bat`, or `Start Tapir Test Runner.command` on macOS).
 
 ## Quick start
 

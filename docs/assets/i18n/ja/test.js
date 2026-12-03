@@ -158,46 +158,8 @@
     'Delete the folder, and delete the token on <a href="https://github.com/settings/tokens">GitHub</a>.':
         'フォルダーを削除し、<a href="https://github.com/settings/tokens">GitHub</a> でトークンも削除します。',
 
-
-    // On a Mac
-    'Windows 10 or 11, or a Mac (see <a href="#mac">On a Mac</a>).':
-        'Windows 10 または 11、あるいは Mac（<a href="#mac">Mac の場合</a> を参照）。',
-    'On a Mac':
-        'Mac の場合',
-    'Set it up on a <em>Mac.</em>':
-        'Mac で<em>セットアップする。</em>',
-    'The same three steps, with a Mac\'s own clicks. The Mac runner is newer than the Windows one, so tell us on Discord when something doesn\'t work.':
-        '同じ 3 つの手順を、Mac の操作で行います。Mac 版のランナーは Windows 版より新しいので、うまく動かないときは Discord で知らせてください。',
-    'Go to <a href="https://www.python.org/downloads/macos/">python.org</a>, click the top <em>Download Python 3.x</em> button, open the downloaded file and click through the installer.':
-        '<a href="https://www.python.org/downloads/macos/">python.org</a> を開き、一番上の <em>Download Python 3.x</em> ボタンをクリックし、ダウンロードしたファイルを開いてインストーラーを進めます。',
-    'Then open the <em>Python 3.x</em> folder in <em>Applications</em> and double-click <code>Install Certificates.command</code>. Without it, the runner can\'t reach GitHub.':
-        '次に <em>Applications</em>（アプリケーション）の <em>Python 3.x</em> フォルダーを開き、<code>Install Certificates.command</code> をダブルクリックします。これをしないと、ランナーは GitHub に接続できません。',
-    'Already have Python 3.10 or newer from python.org? Skip this step. Homebrew\'s Python works too, after <code>brew install python-tk</code>.':
-        'python.org の Python 3.10 以降がすでにありますか？ それならこの手順は飛ばしてください。Homebrew の Python も、<code>brew install python-tk</code> のあとなら使えます。',
-    'Download the runner. Safari unpacks it in your <em>Downloads</em> folder; with another browser, double-click the ZIP. Move the folder to a place you will find again, for example <em>Documents</em>.':
-        'ランナーをダウンロードします。Safari は <em>Downloads</em>（ダウンロード）フォルダーに展開します。ほかのブラウザーでは ZIP をダブルクリックします。フォルダーを、あとで見つけやすい場所、たとえば <em>Documents</em>（書類）に移します。',
-    'Right-click <code>Start Tapir Test Runner.command</code> in that folder, choose <em>Open</em>, then <em>Open</em> again. macOS asks this once for a file downloaded from the internet.':
-        'そのフォルダーで <code>Start Tapir Test Runner.command</code> を右クリックし、<em>Open</em>（開く）を選び、もう一度 <em>Open</em> を選びます。インターネットからダウンロードしたファイルについて、macOS が一度だけ確認します。',
-    'If macOS only offers <em>Done</em> or <em>Move to Trash</em>, open <em>System Settings &gt; Privacy &amp; Security</em>, scroll down and click <em>Open Anyway</em>.':
-        'macOS が <em>Done</em> か <em>Move to Trash</em> しか出さない場合は、<em>System Settings &gt; Privacy &amp; Security</em>（システム設定 &gt; プライバシーとセキュリティ）を開き、下にスクロールして <em>Open Anyway</em>（このまま開く）をクリックします。',
-    'A Terminal window asks the same questions as on Windows. Paste the token with Command-V, and the question about starting with Windows asks about logging in to your Mac instead.':
-        'ターミナルのウィンドウが Windows と同じ質問をします。トークンは Command-V で貼り付けます。Windows と一緒に起動するかの質問は、Mac へのログイン時に開くかの質問になります。',
-    'Then the runner\'s window opens. From now on, double-clicking <code>Start Tapir Test Runner.command</code> opens it directly.':
-        'するとランナーのウィンドウが開きます。これからは <code>Start Tapir Test Runner.command</code> をダブルクリックすれば直接開きます。',
-    'What is different on a Mac':
-        'Mac での違い',
-    '<strong>Archicad opens in front of your work</strong> while it tests. A Mac has no separate desktop for it, so there is no <em>Show Archicad</em> button.':
-        '<strong>テスト中、Archicad は作業中の画面の前面に開きます。</strong>Mac には専用の別デスクトップがないため、<em>Show Archicad</em> ボタンはありません。',
-    '<strong>The first time, macOS asks whether Terminal may control System Events.</strong> Click <em>OK</em>: the runner needs it to bring Archicad to the front. If you clicked <em>Don\'t Allow</em>, turn it on in <em>System Settings &gt; Privacy &amp; Security &gt; Automation</em>.':
-        '<strong>初回、macOS がターミナルに System Events の制御を許可するか尋ねます。</strong><em>OK</em> をクリックしてください。ランナーが Archicad を前面に出すのに必要です。<em>Don\'t Allow</em> をクリックした場合は、<em>System Settings &gt; Privacy &amp; Security &gt; Automation</em> でオンにします。',
-    '<strong>The runner can\'t see Archicad\'s questions on a Mac yet.</strong> If Archicad stops at one while it starts, answer it yourself; otherwise the runner gives up after 5 minutes.':
-        '<strong>Mac では、ランナーはまだ Archicad の質問を検出できません。</strong>起動中に Archicad が質問で止まったら自分で答えてください。そうしないと、ランナーは 5 分で諦めます。',
-    'Removing it from a Mac':
-        'Mac から削除する',
-    'Open Terminal, type <code>cd</code> and a space, drag the runner\'s folder into the window and press Return.':
-        'ターミナルを開き、<code>cd</code> と空白を入力し、ランナーのフォルダーをウィンドウにドラッグして Return キーを押します。',
-    'Type <code>python3 tapir_test_runner.py uninstall</code> and press Return. It puts your Tapir back and removes the token from your keychain, the login item and the runner\'s files.':
-        '<code>python3 tapir_test_runner.py uninstall</code> と入力して Return キーを押します。あなたの Tapir を元に戻し、キーチェーンのトークン、ログイン項目、ランナーのファイルを削除します。',
+    '<strong>On a Mac:</strong> right-click <code>Start Tapir Test Runner.command</code> and choose <em>Open</em>, then <em>Open</em> again: macOS asks this once for a file downloaded from the internet. It needs Python 3.10 or newer from python.org, which comes with the window toolkit; if it is missing, the download page opens. The questions are the same, and the last ones offer to open the runner when you log in to macOS.':
+        '<strong>Mac の場合:</strong> <code>Start Tapir Test Runner.command</code> を右クリックして <em>Open</em> を選び、もう一度 <em>Open</em> を選びます。インターネットからダウンロードしたファイルについて、macOS が一度だけ確認します。python.org の Python 3.10 以降が必要です（ウィンドウ用ツールキットが付属しています）。見つからない場合はダウンロードページが開きます。質問は同じで、最後の質問で macOS へのログイン時にランナーを開くかどうかを選べます。',
 
     // Next step
     'Next step':
