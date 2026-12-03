@@ -1957,29 +1957,39 @@ Copy this into a text editor and save it as `CountWalls.py` in the folder `Docum
 CountWalls.pyPython
 
 ```
+## For uv, which runs the script: the Python version and the package it needs.
 ## /// script
 ## requires-python = ">=3.12,<3.15"
 ## dependencies = ["multiconn_archicad"]
 ## ///
 
+## For the Tapir palette: this script only reads the project, it changes nothing.
 ## /// tapir
 ## changes = "read-only"
 ## ///
 
+## The script's name and what it does, which Tapir shows for it.
 """
 Count Walls
 
 Prints how many walls the project has.
 """
+
+## Load the two parts of multiconn_archicad this script uses.
 from multiconn_archicad import UnifiedApi
 from multiconn_archicad.models.official.types import ElementType
 
+## Connect to Archicad: the one whose Tapir palette started the script.
 api = UnifiedApi()
+
+## Ask Archicad for every wall. The answer is a list with one item per wall.
 walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+
+## Count the items in the list and show the number in the palette.
 print(f"{len(walls)} walls in the project.")
 ```
 
-The lines that start with `#` are for the tools that run it: the first block asks for [multiconn_archicad](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client, and the second tells the palette that the script only reads, so it changes nothing in the project.
+The lines that start with `#` are comments: Python skips them, and each one says what the lines under it do. The script uses [multiconn_archicad](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client, which uv installs for you.
 
 ### Run it from the palette
 
@@ -1989,12 +1999,15 @@ The first run takes a little longer, while uv downloads Python and multiconn_arc
 
 ### Change it
 
-`api` is the script's connection to Archicad: `api.official` holds Archicad's own commands and `api.tapir` Tapir's. To count the selected elements instead, with Tapir's [`GetSelectedElements`](https://archicad-api.com/archicad-addon/#GetSelectedElements), replace the last two lines with these, select a few elements and run it again:
+`api` is the script's connection to Archicad: `api.official` holds Archicad's own commands and `api.tapir` Tapir's. To count the selected elements instead, with Tapir's [`GetSelectedElements`](https://archicad-api.com/archicad-addon/#GetSelectedElements), replace everything after `api = UnifiedApi()` with these lines, select a few elements and run it again:
 
 CountWalls.pyPython
 
 ```
+## Ask Tapir for the elements selected in Archicad, as a list.
 selected = api.tapir.element.get_selected_elements()
+
+## Count them and show the number in the palette.
 print(f"{len(selected)} elements are selected.")
 ```
 

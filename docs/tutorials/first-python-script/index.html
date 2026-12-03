@@ -102,28 +102,38 @@
                         <p data-i18n>Copy this into a text editor and save it as <code>CountWalls.py</code> in the folder <code>Documents/Tapir/custom-scripts</code> (make the folder if it is not there yet). The Tapir palette lists every Python script in that folder.</p>
                         <div class="term">
                             <div class="bar"><span>CountWalls.py</span><span>Python</span></div>
-<pre><code><span class="c"># /// script</span>
+<pre><code><span class="c"># For uv, which runs the script: the Python version and the package it needs.</span>
+<span class="c"># /// script</span>
 <span class="c"># requires-python = "&gt;=3.12,&lt;3.15"</span>
 <span class="c"># dependencies = ["multiconn_archicad"]</span>
 <span class="c"># ///</span>
 
+<span class="c"># For the Tapir palette: this script only reads the project, it changes nothing.</span>
 <span class="c"># /// tapir</span>
 <span class="c"># changes = "read-only"</span>
 <span class="c"># ///</span>
 
+<span class="c"># The script's name and what it does, which Tapir shows for it.</span>
 <span class="s">"""
 Count Walls
 
 Prints how many walls the project has.
 """</span>
+
+<span class="c"># Load the two parts of multiconn_archicad this script uses.</span>
 <span class="k">from</span> multiconn_archicad <span class="k">import</span> UnifiedApi
 <span class="k">from</span> multiconn_archicad.models.official.types <span class="k">import</span> ElementType
 
+<span class="c"># Connect to Archicad: the one whose Tapir palette started the script.</span>
 api = UnifiedApi()
+
+<span class="c"># Ask Archicad for every wall. The answer is a list with one item per wall.</span>
 walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+
+<span class="c"># Count the items in the list and show the number in the palette.</span>
 <span class="b">print</span>(<span class="s">f"{len(walls)} walls in the project."</span>)</code></pre>
                         </div>
-                        <p data-i18n>The lines that start with <code>#</code> are for the tools that run it: the first block asks for <a href="https://szamosimate.github.io/multiconn_archicad/">multiconn_archicad</a>, Tapir's official Python client, and the second tells the palette that the script only reads, so it changes nothing in the project.</p>
+                        <p data-i18n>The lines that start with <code>#</code> are comments: Python skips them, and each one says what the lines under it do. The script uses <a href="https://szamosimate.github.io/multiconn_archicad/">multiconn_archicad</a>, Tapir's official Python client, which uv installs for you.</p>
                     </div>
                 </li>
                 <li>
@@ -138,10 +148,13 @@ walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
                     <span class="n" aria-hidden="true">4</span>
                     <div class="body">
                         <h2 id="next" data-i18n>Change it</h2>
-                        <p data-i18n><code>api</code> is the script's connection to Archicad: <code>api.official</code> holds Archicad's own commands and <code>api.tapir</code> Tapir's. To count the selected elements instead, with Tapir's <a href="../../archicad-addon/#GetSelectedElements"><code>GetSelectedElements</code></a>, replace the last two lines with these, select a few elements and run it again:</p>
+                        <p data-i18n><code>api</code> is the script's connection to Archicad: <code>api.official</code> holds Archicad's own commands and <code>api.tapir</code> Tapir's. To count the selected elements instead, with Tapir's <a href="../../archicad-addon/#GetSelectedElements"><code>GetSelectedElements</code></a>, replace everything after <code>api = UnifiedApi()</code> with these lines, select a few elements and run it again:</p>
                         <div class="term">
                             <div class="bar"><span>CountWalls.py</span><span>Python</span></div>
-<pre><code>selected = api.tapir.element.get_selected_elements()
+<pre><code><span class="c"># Ask Tapir for the elements selected in Archicad, as a list.</span>
+selected = api.tapir.element.get_selected_elements()
+
+<span class="c"># Count them and show the number in the palette.</span>
 <span class="b">print</span>(<span class="s">f"{len(selected)} elements are selected."</span>)</code></pre>
                         </div>
                         <p data-i18n><a href="../../archicad-addon/">The command reference</a> says what every Tapir command does. multiconn_archicad's <a href="https://szamosimate.github.io/multiconn_archicad/reference/commands/">command catalogue</a> gives the method of each one, and its <a href="https://szamosimate.github.io/multiconn_archicad/">documentation</a> shows how to read properties, find elements and more.</p>
