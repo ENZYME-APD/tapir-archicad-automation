@@ -11443,7 +11443,7 @@ GS::Optional<GS::UniString> FillNewShellContour (const GS::ObjectState& polygon,
     return {};
 }
 
-// ModifyShells (#2431): 'contour' replaces the clipping contour, 'removeContour' removes it and
+// ModifyShells (#2431): 'contour' replaces the clipping contour, 'removeContour' is refused and
 // 'holes' replaces all holes (an empty array removes them). What is not given is kept as it is, with
 // its edge data; the shell's profiles are written back unchanged from the memo read here. memo is
 // disposed by the caller, also on an error.
@@ -11466,6 +11466,12 @@ GS::Optional<GS::UniString> ApplyShellCutPolygonChanges (
     if (contour != nullptr && removeContour) {
         return GS::UniString ("Give either 'contour' or 'removeContour', not both.");
     }
+    // Archicad keeps a shell's clipping contour through ACAPI_Element_Change with hasContour false:
+    // with a null shellContours (Archicad 30) and with a non-null one (Archicad 26) the contour was
+    // read back unchanged (#2431, docs/limits). So it is refused rather than answered with success.
+    if (removeContour) {
+        return GS::UniString ("Archicad does not remove a shell's clipping contour through the API: 'removeContour' cannot be applied. Give a 'contour' that encloses the whole shell instead, or remove the contour in Archicad.");
+    }
     GS::Array<GS::ObjectState> holes;
     parameters.Get ("holes", holes);
 
@@ -11482,17 +11488,17 @@ GS::Optional<GS::UniString> ApplyShellCutPolygonChanges (
         return GS::UniString ("Failed to read the contour and holes of the shell.");
     }
 
-    const bool hasContour = !removeContour && (contour != nullptr || hadContour);
+    const bool hasContour = contour != nullptr || hadContour;
     const USize holeCount = holesGiven ? holes.GetSize () : oldHoleCount;
     const USize newCount = holeCount + (hasContour ? 1 : 0);
 
     API_ShellContourData* oldContours = memo.shellContours;
-    // Always a non-null array, one cleared record when nothing is left: with a null shellContours
-    // Archicad kept the shell's contour although hasContour was false (#2431). The number of records
-    // it reads is numHoles + (hasContour ? 1 : 0), so the spare record is not read.
-    API_ShellContourData* newContours = reinterpret_cast<API_ShellContourData*> (BMAllocatePtr ((newCount > 0 ? newCount : 1) * sizeof (API_ShellContourData), ALLOCATE_CLEAR, 0));
-    if (newContours == nullptr) {
-        return GS::UniString ("Out of memory.");
+    API_ShellContourData* newContours = nullptr;
+    if (newCount > 0) {
+        newContours = reinterpret_cast<API_ShellContourData*> (BMAllocatePtr (newCount * sizeof (API_ShellContourData), ALLOCATE_CLEAR, 0));
+        if (newContours == nullptr) {
+            return GS::UniString ("Out of memory.");
+        }
     }
 
     // The records kept are moved into the new array; the others are disposed below.
@@ -23702,7 +23708,7 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         },
                         "removeContour": {
                             "type": "boolean",
-                            "description": "True removes the clipping contour, so the whole shell is shown again. Not together with 'contour'."
+                            "description": "Not supported: Archicad does not remove a shell's clipping contour through the API, so an item with true fails and nothing of it is written. Give a 'contour' that encloses the whole shell instead."
                         },
                         "holes": {
                             "type": "array",
@@ -23924,16 +23930,6 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 if (err != NoError) {
                     results.Push (CreateFailedExecutionResult (err, "Failed to modify shell."));
                     continue;
-                }
-                // 'removeContour' was once answered with success while the contour stayed (#2431).
-                bool removeContour = false;
-                if (item.Get ("removeContour", removeContour) && removeContour) {
-                    API_Element changedShell = {};
-                    changedShell.header.guid = element.header.guid;
-                    if (ACAPI_Element_Get (&changedShell) == NoError && changedShell.shell.hasContour) {
-                        results.Push (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad kept the shell's contour: 'removeContour' was not applied."));
-                        continue;
-                    }
                 }
             }
             if (edgeMaterials.any) {
