@@ -11467,7 +11467,7 @@ GS::Optional<GS::UniString> FillNewShellContour (const GS::ObjectState& polygon,
     return {};
 }
 
-// ModifyShells (#2431): 'contour' replaces the clipping contour, 'removeContour' removes it and
+// ModifyShells (#2431): 'contour' replaces the clipping contour, 'removeContour' is refused and
 // 'holes' replaces all holes (an empty array removes them). What is not given is kept as it is, with
 // its edge data; the shell's profiles are written back unchanged from the memo read here. memo is
 // disposed by the caller, also on an error.
@@ -11481,12 +11481,20 @@ GS::Optional<GS::UniString> ApplyShellCutPolygonChanges (
     const GS::ObjectState* contour = parameters.Get ("contour");
     bool removeContour = false;
     parameters.Get ("removeContour", removeContour);
-    const bool holesGiven = parameters.Get ("holes") != nullptr;
+    // Contains, not Get: Get (name) returns an ObjectState only for an object field, and nullptr
+    // for an array like 'holes', which made 'holes' alone "No shell fields to modify." (#2431).
+    const bool holesGiven = parameters.Contains ("holes");
     if (contour == nullptr && !removeContour && !holesGiven) {
         return {};
     }
     if (contour != nullptr && removeContour) {
         return GS::UniString ("Give either 'contour' or 'removeContour', not both.");
+    }
+    // Archicad keeps a shell's clipping contour through ACAPI_Element_Change with hasContour false:
+    // with a null shellContours (Archicad 30) and with a non-null one (Archicad 26) the contour was
+    // read back unchanged (#2431, docs/limits). So it is refused rather than answered with success.
+    if (removeContour) {
+        return GS::UniString ("Archicad does not remove a shell's clipping contour through the API: 'removeContour' cannot be applied. Give a 'contour' that encloses the whole shell instead, or remove the contour in Archicad.");
     }
     GS::Array<GS::ObjectState> holes;
     parameters.Get ("holes", holes);
@@ -11504,7 +11512,7 @@ GS::Optional<GS::UniString> ApplyShellCutPolygonChanges (
         return GS::UniString ("Failed to read the contour and holes of the shell.");
     }
 
-    const bool hasContour = !removeContour && (contour != nullptr || hadContour);
+    const bool hasContour = contour != nullptr || hadContour;
     const USize holeCount = holesGiven ? holes.GetSize () : oldHoleCount;
     const USize newCount = holeCount + (hasContour ? 1 : 0);
 
@@ -23710,7 +23718,7 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         },
                         "removeContour": {
                             "type": "boolean",
-                            "description": "True removes the clipping contour, so the whole shell is shown again. Not together with 'contour'."
+                            "description": "Not supported: Archicad does not remove a shell's clipping contour through the API, so an item with true fails and nothing of it is written. Give a 'contour' that encloses the whole shell instead."
                         },
                         "holes": {
                             "type": "array",

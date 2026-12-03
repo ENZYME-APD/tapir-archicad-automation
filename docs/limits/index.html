@@ -253,6 +253,13 @@
                             <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">The cover fill origin of a roof or shell is only <code>API_ShellBaseType::hatchOrientation.origo</code> (<code>API_HatchOrientation</code>, <code>APIdefs_Elements.h</code>, AC25&ndash;AC30), and no other function sets it; the <code>API_RoofID</code> row of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>) says the setting parameters can be modified. Archicad 30 keeps the old origin after <code>ACAPI_Element_Change</code> with <code>hatchOrientation</code> in the mask, also with the type Rotated and <code>APIHatchOrinFlag_GlobalOrigo</code> cleared, while it keeps the type and the cover fill pen of the same change; the field round trip audit measured the same for a shell.</td>
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3233">#3233</a></td>
                         </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Remove the clipping contour of a shell</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill chg" data-i18n>Workaround</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Give a contour that encloses the whole shell with contour in <a href="../archicad-addon/#ModifyShells">ModifyShells</a>, or remove the contour in Archicad. The holes can be replaced or removed with holes.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">The contour is only <code>API_ShellType::hasContour</code> with the first record of <code>API_ElementMemo::shellContours</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30), and no other function removes it; the <code>API_ShellID</code> row of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>) calls <code>shellContours</code> optional. Archicad 30 (with a null <code>shellContours</code>) and Archicad 26 (with a non-null one) kept the contour after <code>ACAPI_Element_Change</code> with <code>hasContour</code> false and <code>hasContour</code>, <code>numHoles</code> in the mask.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2431">#2431</a></td>
+                        </tr>
 
                         <tr class="area"><th colspan="5" scope="colgroup" data-i18n>Design options</th></tr>
                         <tr>
