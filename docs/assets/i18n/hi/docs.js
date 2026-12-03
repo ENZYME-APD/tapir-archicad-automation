@@ -75,5 +75,11 @@
     'Field coverage':
         'Field कवरेज',
     'Which settings of each Archicad element type a Tapir command has a key for, and which a script reaches only through the generic field commands.':
-        'हर Archicad element type की किन settings के लिए Tapir कमांड में key है, और किन तक script सिर्फ़ generic field कमांड से पहुँचती है।'
+        'हर Archicad element type की किन settings के लिए Tapir कमांड में key है, और किन तक script सिर्फ़ generic field कमांड से पहुँचती है।',
+
+    // The Python guide's card
+    'Python': 'Python',
+    'Python guide': 'Python guide',
+    'Your first script with multiconn_archicad, Tapir\'s official Python client: install it, count the walls of a project and run it from the Tapir palette.':
+        'multiconn_archicad, Tapir के official Python client, के साथ आपकी पहली script: install करें, किसी project की walls गिनें और उसे Tapir palette से चलाएँ।'
 });

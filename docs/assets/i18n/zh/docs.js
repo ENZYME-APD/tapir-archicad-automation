@@ -75,5 +75,11 @@
     'Field coverage':
         '字段覆盖率',
     'Which settings of each Archicad element type a Tapir command has a key for, and which a script reaches only through the generic field commands.':
-        '每种 Archicad 元素类型的哪些设置在 Tapir 命令中有对应的键，哪些只能由脚本通过通用字段命令访问。'
+        '每种 Archicad 元素类型的哪些设置在 Tapir 命令中有对应的键，哪些只能由脚本通过通用字段命令访问。',
+
+    // The Python guide's card
+    'Python': 'Python',
+    'Python guide': 'Python 指南',
+    'Your first script with multiconn_archicad, Tapir\'s official Python client: install it, count the walls of a project and run it from the Tapir palette.':
+        '使用 Tapir 的官方 Python 客户端 multiconn_archicad 编写你的第一个脚本：安装它，统计项目中的墙体数量，并从 Tapir 面板运行。'
 });
