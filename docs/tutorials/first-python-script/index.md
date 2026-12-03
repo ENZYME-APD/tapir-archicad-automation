@@ -4,77 +4,17 @@
 
 # Your first Archicad *Python script.*
 
-A Tapir script is a Python file that sends JSON commands to Archicad. This one asks Archicad how many elements are selected, and runs from the Tapir palette.
+A Tapir script is a short Python file that the Tapir palette in Archicad runs for you. This one counts the walls of the open project, in four steps.
 
 ## Install Tapir
 
-Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. The Tapir palette runs scripts with [uv](https://docs.astral.sh/uv/), which brings the Python each script needs; if uv is not installed yet, Tapir offers to install it the first time you run a script.
+Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. That is all you install by hand: the Tapir palette runs scripts with [uv](https://docs.astral.sh/uv/), and offers to install it the first time you run one.
 
-## Make a folder with aclib
+## Save the script
 
-Make a folder for your scripts, for example `Documents/Tapir scripts`, and an `aclib` folder inside it. Download [`builtin-scripts/aclib/__init__.py`](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/aclib/__init__.py) into that `aclib` folder. `aclib` is the small helper of the built-in scripts: it sends a Tapir command to Archicad and returns the answer.
+Copy this into a text editor and save it as `CountWalls.py` in the folder `Documents/Tapir/custom-scripts` (make the folder if it is not there yet). The Tapir palette lists every Python script in that folder.
 
-Documents/Tapir scriptsfolder
-
-```
-FirstScript.py
-aclib/
-    __init__.py
-```
-
-## Write the script
-
-Save this as `FirstScript.py` in the folder. The two headers are those of the built-in scripts, described in [`builtin-scripts/README.md`](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/README.md): uv reads the first, and the palette shows `changes` as *Read only*. The last two lines are [`archicad-addon/Examples/Element/GetSelectedElements.py`](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetSelectedElements.py), the example of [`GetSelectedElements`](https://archicad-api.com/archicad-addon/#GetSelectedElements).
-
-FirstScript.pyPython
-
-```
-# /// script
-# requires-python = ">=3.11"
-# dependencies = []
-# ///
-
-# /// tapir
-# changes = "read-only"
-# ///
-
-"""
-First Script
-
-Prints how many elements are selected in Archicad.
-"""
-import aclib
-
-selectedElements = aclib.RunTapirCommand ('GetSelectedElements', {})['elements']
-print ('{} elements are selected.'.format (len (selectedElements)))
-```
-
-## Run it from the palette
-
-Add the folder to `localFolders` in `Documents/Tapir/config.json`, with the `displayName` *My scripts*, as [Get started](https://archicad-api.com/start/#marketplace) shows. Choose *Tapir Palette* from the *Tapir* menu, then *Reload scripts...* at the bottom of its script list.
-
-Select a few elements in Archicad, pick *FirstScript (My scripts)* in the palette's list and click *Run Script*. The palette reports what the script prints, such as `3 elements are selected.` Edits to the file take effect the next time you run it.
-
-The palette starts the script with `uv run --script FirstScript.py --port <port>`, and `aclib` reads `--port`, so the script talks to the Archicad whose palette started it. With Python installed, you can also run it yourself as `python FirstScript.py`; it then uses the first Archicad, on port 19723.
-
-## Call another command
-
-Every Tapir command is called the same way: its name and a dictionary of its parameters. These lines count the walls of the project with [`GetElementsByType`](https://archicad-api.com/archicad-addon/#GetElementsByType):
-
-FirstScript.pyPython
-
-```
-walls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements']
-print ('{} walls in the project.'.format (len (walls)))
-```
-
-[The command reference](https://archicad-api.com/archicad-addon/) lists every command with its parameters, its response and an example like the one above. To send the commands without `aclib`, see [Write a script of your own](https://archicad-api.com/start/#python).
-
-## With multiconn_archicad
-
-For bigger scripts, [`multiconn_archicad`](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client, has a method for every Tapir and Archicad command, checks the parameters before it sends them and returns Python objects. It needs no `aclib` folder: uv installs it from the script's header. Save this as `WallCount.py` in the same folder and run it from the palette as above:
-
-WallCount.pyPython
+CountWalls.pyPython
 
 ```
 # /// script
@@ -87,9 +27,9 @@ WallCount.pyPython
 # ///
 
 """
-Wall Count
+Count Walls
 
-Prints how many walls the project has, with multiconn_archicad.
+Prints how many walls the project has.
 """
 from multiconn_archicad import UnifiedApi
 from multiconn_archicad.models.official.types import ElementType
@@ -99,7 +39,26 @@ walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
 print(f"{len(walls)} walls in the project.")
 ```
 
-`api` is the client: `api.tapir` holds Tapir's commands and `api.official` Archicad's own. `UnifiedApi()` reads `--port` as `aclib` does, so this script too works on the Archicad whose palette started it. multiconn_archicad's [getting started page](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/) and [documentation](https://szamosimate.github.io/multiconn_archicad/) take it from there.
+The lines that start with `#` are for the tools that run it: the first block asks for [multiconn_archicad](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client, and the second tells the palette that the script only reads, so it changes nothing in the project.
+
+## Run it from the palette
+
+In Archicad, choose *Tapir Palette* from the *Tapir* menu, then *Reload scripts...* at the bottom of its script list. Pick *CountWalls* and click *Run Script*.
+
+The first run takes a little longer, while uv downloads Python and multiconn_archicad; later runs start at once. The palette shows what the script prints, such as `42 walls in the project.` It also tells the script which Archicad started it, so the script works on that one even with several open. Edits to the file take effect the next time you run it.
+
+## Change it
+
+`api` is the script's connection to Archicad: `api.official` holds Archicad's own commands and `api.tapir` Tapir's. To count the selected elements instead, with Tapir's [`GetSelectedElements`](https://archicad-api.com/archicad-addon/#GetSelectedElements), replace the last two lines with these, select a few elements and run it again:
+
+CountWalls.pyPython
+
+```
+selected = api.tapir.element.get_selected_elements()
+print(f"{len(selected)} elements are selected.")
+```
+
+[The command reference](https://archicad-api.com/archicad-addon/) says what every Tapir command does. multiconn_archicad's [command catalogue](https://szamosimate.github.io/multiconn_archicad/reference/commands/) gives the method of each one, and its [documentation](https://szamosimate.github.io/multiconn_archicad/) shows how to read properties, find elements and more.
 
 Data
 

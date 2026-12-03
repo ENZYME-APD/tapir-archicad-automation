@@ -23,7 +23,8 @@ The **official Python client** for Tapir is [multiconn_archicad](https://github.
 several Archicads; the Tapir MCP server is built on it. Point Python users to it (the README and the Get
 started page do), and to its documentation, <https://szamosimate.github.io/multiconn_archicad/>, whose
 getting started page (`getting-started/quickstart/`) starts with one Archicad and `UnifiedApi()`, not `MultiConn`; the website's first Python script tutorial
-(`docs/tutorials/first-python-script/`) ends with the same script through multiconn_archicad, run from the palette. This repository has no Python client of its own: the generated one from #2987 was removed
+(`docs/tutorials/first-python-script/`) is the beginner's path: a multiconn_archicad script saved in
+`Documents/Tapir/custom-scripts` and run from the palette, with no `aclib` download and no `config.json`. This repository has no Python client of its own: the generated one from #2987 was removed
 and is not published (#3001). Do not start another one here; what Python users need from Tapir goes to
 multiconn_archicad, agreed with its maintainer.
 

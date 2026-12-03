@@ -92,7 +92,7 @@ walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
 print(f"Walls found: {len(walls)}")
 ```
 
-To run it from the Tapir palette, see the last step of the [first Python script tutorial](https://archicad-api.com/tutorials/first-python-script/#multiconn). When a tool needs several projects or Archicads at once, its [documentation](https://szamosimate.github.io/multiconn_archicad/) shows how to add connection management.
+To run a script like it from the Tapir palette, follow the [first Python script tutorial](https://archicad-api.com/tutorials/first-python-script/). When a tool needs several projects or Archicads at once, its [documentation](https://szamosimate.github.io/multiconn_archicad/) shows how to add connection management.
 
 #### Preview a change with `dryRun`
 
