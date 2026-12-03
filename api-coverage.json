@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03 12:53 UTC",
+ "generatedAt": "2026-12-03 13:46 UTC",
  "versions": [
   25,
   26,
@@ -4785,6 +4785,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3312,
+     "title": "DeleteElements: delete elements the renovation filter hides"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -7108,6 +7112,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3312,
+     "title": "DeleteElements: delete elements the renovation filter hides"
+    },
+    {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     },
@@ -7290,7 +7298,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3312,
+     "title": "DeleteElements: delete elements the renovation filter hides"
+    }
+   ],
    "issues": []
   },
   {
@@ -8943,7 +8956,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -8964,7 +8982,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -8985,7 +9008,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -9006,7 +9034,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -9027,7 +9060,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -16879,7 +16917,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3312,
+     "title": "DeleteElements: delete elements the renovation filter hides"
+    }
+   ],
    "issues": []
   },
   {
@@ -16925,7 +16968,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3312,
+     "title": "DeleteElements: delete elements the renovation filter hides"
+    }
+   ],
    "issues": []
   },
   {
@@ -16971,7 +17019,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3312,
+     "title": "DeleteElements: delete elements the renovation filter hides"
+    }
+   ],
    "issues": []
   },
   {
@@ -30648,7 +30701,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -30900,6 +30958,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    },
+    {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
     },
@@ -31049,7 +31111,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -31309,7 +31376,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -31399,7 +31471,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -32590,7 +32667,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -33501,7 +33583,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -34138,7 +34225,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -34739,7 +34831,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -35056,7 +35153,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -35558,7 +35660,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -35925,7 +36032,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -36389,7 +36501,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -36661,7 +36778,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -37109,7 +37231,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -37353,6 +37480,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    },
     {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
@@ -38070,7 +38201,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -38201,7 +38337,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -38351,7 +38492,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -39575,7 +39721,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -39766,7 +39917,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -39938,7 +40094,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -40849,7 +41010,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -41450,7 +41616,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -42085,7 +42256,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -42580,7 +42756,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -42952,7 +43133,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -44000,6 +44186,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    },
+    {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
     },
@@ -44105,7 +44295,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -44345,6 +44540,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    },
     {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
@@ -45262,6 +45461,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    },
+    {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
     }
@@ -45876,6 +46079,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    },
     {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
@@ -47058,7 +47265,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -47127,6 +47339,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    },
     {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
@@ -47212,7 +47428,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -47393,7 +47614,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -47543,7 +47769,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
@@ -48003,7 +48234,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3311,
+     "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
+    }
+   ],
    "issues": []
   },
   {
