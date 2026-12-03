@@ -1,0 +1,79 @@
+{
+  "title": "Lockable object sets and the Hotlink and XRef management in a solo project: reserve and release fail, the status never says reservable (the Teamwork paths themselves are untested: the runner has no shared project) (#3283)",
+  "minTapir": "1.7.3",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "GetLockableObjectSetStatus of Composites",
+      "command": "GetLockableObjectSetStatus",
+      "creates": false,
+      "params": { "objectSetName": "Composites" },
+      "expect": [
+        { "path": "status", "ne": "Free", "name": "not offered as free to reserve" },
+        { "path": "status", "ne": "Editable", "name": "not reported as reserved by the user" },
+        { "path": "status", "ne": "Locked", "name": "not reported as reserved by somebody else" }
+      ]
+    },
+    {
+      "id": "ReserveLockableObjectSet Composites",
+      "command": "ReserveLockableObjectSet",
+      "creates": false,
+      "params": { "objectSetName": "Composites" },
+      "expect": [
+        { "path": "executionResult.success", "eq": false, "name": "no success: a solo project has no reservations" },
+        { "path": "executionResult.error.message", "exists": true, "name": "says why" }
+      ]
+    },
+    {
+      "id": "ReleaseLockableObjectSet Composites",
+      "command": "ReleaseLockableObjectSet",
+      "creates": false,
+      "params": { "objectSetName": "Composites" },
+      "expect": [
+        { "path": "success", "eq": false, "name": "no success: a solo project has no reservations" },
+        { "path": "error.message", "exists": true, "name": "says why" }
+      ]
+    },
+    {
+      "id": "ReserveLockableObjectSet with a name that is no object set",
+      "command": "ReserveLockableObjectSet",
+      "creates": false,
+      "params": { "objectSetName": "TapirCheck3283NoSuchSet" },
+      "expect": [
+        { "path": "executionResult.success", "eq": false, "name": "no success" },
+        { "path": "executionResult.error.message", "contains": "TapirCheck3283NoSuchSet", "name": "names the unknown set" }
+      ]
+    },
+    {
+      "id": "ReserveHotlinkCacheManagement",
+      "command": "ReserveHotlinkCacheManagement",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "executionResult.success", "eq": false, "name": "no success: a solo project has no reservations" },
+        { "path": "executionResult.error.message", "exists": true, "name": "says why" },
+        { "path": "conflicts", "exists": false, "name": "no conflicting user is made up" }
+      ]
+    },
+    {
+      "id": "ReleaseHotlinkCacheManagement",
+      "command": "ReleaseHotlinkCacheManagement",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": false, "name": "no success: a solo project has no reservations" },
+        { "path": "error.message", "exists": true, "name": "says why" }
+      ]
+    },
+    {
+      "id": "nobody holds the Hotlink and XRef management afterwards",
+      "command": "GetTeamworkStatus",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "isShared", "eq": false, "name": "still solo" },
+        { "path": "hotlinkCacheManagementOwner", "exists": false, "name": "no owner" }
+      ]
+    }
+  ]
+}
