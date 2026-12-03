@@ -26,6 +26,11 @@
         '<strong>Vous préférez installer à la main ?</strong> Téléchargez le fichier <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> ou <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> de votre version d\'Archicad depuis la <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">dernière version publiée</a>, puis dans Archicad : <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>, choisissez le fichier et cliquez sur <em>OK</em>.',
     'Tapir keeps itself up to date: it tells you when a new version is out and installs it for you.':
         'Tapir se tient à jour tout seul : il vous prévient quand une nouvelle version sort et l\'installe pour vous.',
+    'Uninstall or remove Tapir': 'Désinstaller ou retirer Tapir',
+    'Close Archicad, run the installer again, select the Archicad versions and click <em>Uninstall</em>. If Tapir was installed for all users of the computer, choose that option first (it needs administrator rights).':
+        'Fermez Archicad, relancez l\'installateur, sélectionnez les versions d\'Archicad et cliquez sur <em>Désinstaller</em>. Si Tapir a été installé pour tous les utilisateurs de l\'ordinateur, choisissez d\'abord cette option (elle demande des droits d\'administrateur).',
+    'Added by hand? In Archicad, open <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons</em>, select the Tapir add-on, click <em>Remove</em> and restart Archicad. Then delete the add-on file if you no longer need it.':
+        'Ajouté à la main ? Dans Archicad, ouvrez <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons</em>, sélectionnez l\'add-on Tapir, cliquez sur <em>Remove</em> et redémarrez Archicad. Supprimez ensuite le fichier de l\'add-on si vous n\'en avez plus besoin.',
 
     // 2. Run a script
     'Run your first script': 'Lancer votre premier script',

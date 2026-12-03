@@ -59,8 +59,8 @@
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Archicad バージョン (<span data-live-value="archicad-range"></span>)',
     'Of the Archicad API': 'Archicad API のカバー率',
     'Scripts to install': 'インストールできるスクリプト',
-    'Mon': '月曜',
-    'A new release every week': '毎週新しいリリース',
+    'Weekly': '毎週',
+    'A new release every Monday': '毎週月曜に新しいリリース',
 
     // Four ways in
     'Four ways in': '4 つの入口',

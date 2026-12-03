@@ -59,8 +59,8 @@
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Versiones de Archicad, <span data-live-value="archicad-range"></span>',
     'Of the Archicad API': 'De la API de Archicad',
     'Scripts to install': 'Scripts para instalar',
-    'Mon': 'Lun',
-    'A new release every week': 'Una versión nueva cada semana',
+    'Weekly': 'Semanal',
+    'A new release every Monday': 'Una versión nueva cada lunes',
 
     // Four ways in
     'Four ways in': 'Cuatro maneras de empezar',
