@@ -328,7 +328,7 @@ jobs:
       fail-fast: false
       matrix:
         params: ${{ fromJSON(needs.devkits.outputs.mac) }}
-    # Intel runners for every version (#MACINTEL): on 3 December GitHub's Apple-silicon runners
+    # Intel runners for every version (#3319): on 3 December GitHub's Apple-silicon runners
     # (macos-latest) were short, and Mac jobs of this check waited a median 7.8 minutes for one,
     # up to 58, or were never started; Intel jobs waited a median 0.9 minutes. Xcode's clang on an
     # Intel Mac compiles the universal add-on (x86_64 and arm64) just as well, and this check only
