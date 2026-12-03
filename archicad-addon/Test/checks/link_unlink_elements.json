@@ -1,0 +1,125 @@
+{
+  "title": "LinkElements stores directional links with flags between elements, UnlinkElements removes one direction, and GetLinksOfElements reads them back",
+  "minTapir": "1.7.3",
+  "steps": [
+    {
+      "id": "three free-standing walls",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 700, "y": 700 }, "endCoordinate": { "x": 704, "y": 700 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 },
+          { "begCoordinate": { "x": 700, "y": 710 }, "endCoordinate": { "x": 704, "y": 710 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 },
+          { "begCoordinate": { "x": 700, "y": 720 }, "endCoordinate": { "x": 704, "y": 720 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 }
+        ]
+      },
+      "save": { "wA": "elements[0].elementId.guid", "wB": "elements[1].elementId.guid", "wC": "elements[2].elementId.guid" }
+    },
+    {
+      "id": "no links to begin with",
+      "command": "GetLinksOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wA}" } }, { "elementId": { "guid": "${wB}" } } ] },
+      "expect": [
+        { "path": "linksOfElements", "len": 2, "name": "one item per element" },
+        { "path": "linksOfElements[0].links", "len": 0, "name": "A: no links" },
+        { "path": "linksOfElements[1].links", "len": 0, "name": "B: no links" }
+      ]
+    },
+    {
+      "id": "link A->B with flags 5, A->C with flags 7, B->A without flags, and A->nonexistent",
+      "command": "LinkElements",
+      "creates": false,
+      "params": {
+        "links": [
+          { "fromElementId": { "guid": "${wA}" }, "toElementId": { "guid": "${wB}" }, "flags": 5 },
+          { "fromElementId": { "guid": "${wA}" }, "toElementId": { "guid": "${wC}" }, "flags": 7 },
+          { "fromElementId": { "guid": "${wB}" }, "toElementId": { "guid": "${wA}" } },
+          { "fromElementId": { "guid": "${wA}" }, "toElementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 4, "name": "one result per link" },
+        { "path": "executionResults[0].success", "eq": true, "name": "A->B created" },
+        { "path": "executionResults[1].success", "eq": true, "name": "A->C created" },
+        { "path": "executionResults[2].success", "eq": true, "name": "B->A created" },
+        { "path": "executionResults[3].success", "eq": false, "name": "a link to a nonexistent element fails" }
+      ]
+    },
+    {
+      "id": "links read back from A, B, C and a nonexistent element",
+      "command": "GetLinksOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${wA}" } },
+          { "elementId": { "guid": "${wB}" } },
+          { "elementId": { "guid": "${wC}" } },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ]
+      },
+      "expect": [
+        { "path": "linksOfElements", "len": 4, "name": "one item per element" },
+        { "path": "linksOfElements[0].links", "len": 2, "name": "A has two outgoing links" },
+        { "path": "linksOfElements[0].links[*].elementId.guid", "contains": "${wB}", "name": "A links to B" },
+        { "path": "linksOfElements[0].links[*].elementId.guid", "contains": "${wC}", "name": "A links to C" },
+        { "path": "linksOfElements[0].links[*].flags", "contains": 5, "name": "the link to B carries flags 5" },
+        { "path": "linksOfElements[0].links[*].flags", "contains": 7, "name": "the link to C carries flags 7" },
+        { "path": "linksOfElements[1].links", "len": 1, "name": "B has one outgoing link" },
+        { "path": "linksOfElements[1].links[0].elementId.guid", "eq": "${wA}", "name": "B links to A" },
+        { "path": "linksOfElements[1].links[0].flags", "eq": 0, "name": "flags default to 0" },
+        { "path": "linksOfElements[2].links", "len": 0, "name": "C: links pointing to it are not returned" },
+        { "path": "linksOfElements[3].error", "exists": true, "name": "unknown element: an error item" }
+      ]
+    },
+    {
+      "id": "unlink A->B only; B->A was never requested",
+      "command": "UnlinkElements",
+      "creates": false,
+      "params": { "links": [ { "fromElementId": { "guid": "${wA}" }, "toElementId": { "guid": "${wB}" } } ] },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result per link" },
+        { "path": "executionResults[0].success", "eq": true, "name": "A->B removed" }
+      ]
+    },
+    {
+      "id": "A->B is gone, A->C and the opposite direction B->A remain",
+      "command": "GetLinksOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wA}" } }, { "elementId": { "guid": "${wB}" } } ] },
+      "expect": [
+        { "path": "linksOfElements[0].links", "len": 1, "name": "A has one link left" },
+        { "path": "linksOfElements[0].links[0].elementId.guid", "eq": "${wC}", "name": "the one left is A->C" },
+        { "path": "linksOfElements[0].links[0].flags", "eq": 7, "name": "A->C keeps its flags" },
+        { "path": "linksOfElements[1].links", "len": 1, "name": "B->A is not touched: the direction matters" }
+      ]
+    },
+    {
+      "id": "unlink the rest (A->C, B->A) and a nonexistent end",
+      "command": "UnlinkElements",
+      "creates": false,
+      "params": {
+        "links": [
+          { "fromElementId": { "guid": "${wA}" }, "toElementId": { "guid": "${wC}" } },
+          { "fromElementId": { "guid": "${wB}" }, "toElementId": { "guid": "${wA}" } },
+          { "fromElementId": { "guid": "${wA}" }, "toElementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 3, "name": "one result per link" },
+        { "path": "executionResults[0].success", "eq": true, "name": "A->C removed" },
+        { "path": "executionResults[1].success", "eq": true, "name": "B->A removed" },
+        { "path": "executionResults[2].success", "eq": false, "name": "a nonexistent element fails" }
+      ]
+    },
+    {
+      "id": "no links left",
+      "command": "GetLinksOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wA}" } }, { "elementId": { "guid": "${wB}" } } ] },
+      "expect": [
+        { "path": "linksOfElements[0].links", "len": 0, "name": "A: no links" },
+        { "path": "linksOfElements[1].links", "len": 0, "name": "B: no links" }
+      ]
+    }
+  ]
+}

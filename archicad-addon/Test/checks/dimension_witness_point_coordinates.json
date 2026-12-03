@@ -1,0 +1,130 @@
+{
+  "title": "Linear dimensions: ModifyAssociativeDimensions' witnessPointCoordinates moves one static witness point and leaves the others, and refuses a point attached to a wall (#3239)",
+  "minTapir": "2.0.3",
+  "steps": [
+    {
+      "id": "a vertical dimension with three static witness points",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "referencePoint": { "x": 879.0, "y": 880.0 },
+            "direction": { "x": 0.0, "y": 1.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 880.0, "y": 880.0 } },
+              { "coordinate": { "x": 880.0, "y": 883.0 } },
+              { "coordinate": { "x": 880.0, "y": 886.0 } }
+            ]
+          }
+        ]
+      },
+      "save": { "d": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "dimension created" }
+      ]
+    },
+    {
+      "id": "move the top point down by 25 mm",
+      "command": "ModifyAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsWithDetails": [
+          {
+            "elementId": { "guid": "${d}" },
+            "witnessPointCoordinates": [
+              { "index": 2, "coordinate": { "x": 880.0, "y": 885.975 } }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "move accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "only the top point moved",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 3, "name": "three witness points kept" },
+        { "path": "dimensionsData[0].witnessPoints[0].coordinate.y", "approx": 880.0, "tol": 0.0001, "name": "first point stays at y 880" },
+        { "path": "dimensionsData[0].witnessPoints[1].coordinate.y", "approx": 883.0, "tol": 0.0001, "name": "second point stays at y 883" },
+        { "path": "dimensionsData[0].witnessPoints[2].coordinate.y", "approx": 885.975, "tol": 0.0001, "name": "top point moved to y 885.975" },
+        { "path": "dimensionsData[0].witnessPoints[2].coordinate.x", "approx": 880.0, "tol": 0.0001, "name": "top point keeps x 880" },
+        { "path": "dimensionsData[0].dimensionLinePosition.x", "approx": 879.0, "tol": 0.0001, "name": "dimension line not moved" }
+      ]
+    },
+    {
+      "id": "an index out of range is refused",
+      "command": "ModifyAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsWithDetails": [
+          {
+            "elementId": { "guid": "${d}" },
+            "witnessPointCoordinates": [
+              { "index": 3, "coordinate": { "x": 880.0, "y": 890.0 } }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "index 3 of three points refused" }
+      ]
+    },
+    {
+      "id": "a wall along y",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 890.0, "y": 880.0 }, "endCoordinate": { "x": 890.0, "y": 886.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 }
+        ]
+      },
+      "save": { "w": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+      ]
+    },
+    {
+      "id": "a dimension of the wall's two faces",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "referencePoint": { "x": 889.0, "y": 883.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "elementId": { "guid": "${w}" }, "line": true, "inIndex": 20 },
+              { "elementId": { "guid": "${w}" }, "line": true, "inIndex": 10 }
+            ]
+          }
+        ]
+      },
+      "save": { "a": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall dimension created" }
+      ]
+    },
+    {
+      "id": "a witness point attached to the wall is refused",
+      "command": "ModifyAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsWithDetails": [
+          {
+            "elementId": { "guid": "${a}" },
+            "witnessPointCoordinates": [
+              { "index": 0, "coordinate": { "x": 895.0, "y": 883.0 } }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "associative point not moved, error instead of success" }
+      ]
+    }
+  ]
+}

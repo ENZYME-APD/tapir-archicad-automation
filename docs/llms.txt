@@ -1,7 +1,7 @@
 # Tapir
 
 > Tapir is a free, open-source (MIT) add-on for Graphisoft Archicad 25–30, by
-> ENZYME-APD and its community. It adds 831 JSON commands to Archicad's own JSON API, a palette
+> ENZYME-APD and its community. It adds 836 JSON commands to Archicad's own JSON API, a palette
 > that runs Python scripts in one click and a Grasshopper plugin (package `tapir` on the Rhino Package
 > Manager); community MCP servers let AI assistants drive Archicad through it. A new release ships
 > every Monday.
@@ -44,13 +44,14 @@ plugin send the same JSON. Every command is listed in [commands.md](https://arch
 - [Batch rename views in Archicad | Tapir](https://archicad-api.com/tutorials/batch-rename-views/index.md): Rename the views of the Archicad View Map in one go with a Tapir script: find and replace, a prefix and a suffix, or a pattern with a counter, checked first.
 - [Connect Grasshopper to Archicad | Tapir](https://archicad-api.com/tutorials/connect-grasshopper-to-archicad/index.md): Install the Tapir Add-On and the tapir package for Rhino, then build a first Grasshopper definition that reads an Archicad wall and changes its height.
 - [Export Archicad element properties to Excel with Python | Tapir](https://archicad-api.com/tutorials/export-properties-to-excel/index.md): Write the property values of Archicad elements into an Excel or CSV file, one row per element, with a Tapir script; edit them in Excel and read them back.
-- [Your first Archicad Python script | Tapir](https://archicad-api.com/tutorials/first-python-script/index.md): Install Tapir, write a short Python script that calls one Tapir command through aclib, and run it from the Tapir palette in Archicad, no packages needed.
+- [Your first Archicad Python script | Tapir](https://archicad-api.com/tutorials/first-python-script/index.md): Install Tapir, save a short Python script in Tapir's scripts folder and run it from the Tapir palette in Archicad: it counts the walls of the project with multiconn_archicad, Tapir's Python client.
 - [Number doors and windows by room in Archicad | Tapir](https://archicad-api.com/tutorials/number-doors-and-windows-by-zone/index.md): Give every Archicad door and window an Element ID from the zone it opens into, such as 1.04-D1, numbered within each zone, with a Tapir script.
 
 ## Project
 
 - [Archicad automation community | Tapir](https://archicad-api.com/community/index.md): Ask on Discord, report a bug, test a fix in your Archicad: how Tapir's community and its bots turn a report into a release, and how the project grew.
 - [Archicad automation roadmap | Tapir](https://archicad-api.com/roadmap/index.md): How to ask for a feature in Tapir, the Archicad add-on, what people are asking for now, what shipped from the old list and which ideas are still open.
+- [Help test Tapir in your own Archicad | Tapir](https://archicad-api.com/test/index.md): Set up the Tapir test runner on Windows: it tries new Tapir features and fixes in your own Archicad while it is closed, puts your Tapir back and posts the result on GitHub.
 - [About the open-source Archicad add-on | Tapir](https://archicad-api.com/about/index.md): Why the open-source Archicad add-on Tapir exists, how it grew from Enzyme's R&D and Tibor Lorántfy's JSON template, who builds it and how to support it.
 
 ## Reference
@@ -60,12 +61,12 @@ plugin send the same JSON. Every command is listed in [commands.md](https://arch
 - [Application Commands](https://archicad-api.com/commands/application.md) ([JSON](https://archicad-api.com/commands/application.json)): 42 commands with their parameters, results, Grasshopper components and examples.
 - [Project Commands](https://archicad-api.com/commands/project.md) ([JSON](https://archicad-api.com/commands/project.json)): 70 commands with their parameters, results, Grasshopper components and examples.
 - [Custom Data Commands](https://archicad-api.com/commands/custom-data.md) ([JSON](https://archicad-api.com/commands/custom-data.json)): 2 commands with their parameters, results, Grasshopper components and examples.
-- [Element Commands](https://archicad-api.com/commands/element.md) ([JSON](https://archicad-api.com/commands/element.json)): 198 commands with their parameters, results, Grasshopper components and examples.
+- [Element Commands](https://archicad-api.com/commands/element.md) ([JSON](https://archicad-api.com/commands/element.json)): 202 commands with their parameters, results, Grasshopper components and examples.
 - [Element grouping Commands](https://archicad-api.com/commands/element-grouping.md) ([JSON](https://archicad-api.com/commands/element-grouping.json)): 15 commands with their parameters, results, Grasshopper components and examples.
 - [Favorites Commands](https://archicad-api.com/commands/favorites.md) ([JSON](https://archicad-api.com/commands/favorites.json)): 27 commands with their parameters, results, Grasshopper components and examples.
 - [Property Commands](https://archicad-api.com/commands/property.md) ([JSON](https://archicad-api.com/commands/property.json)): 32 commands with their parameters, results, Grasshopper components and examples.
 - [Classification Commands](https://archicad-api.com/commands/classification.md) ([JSON](https://archicad-api.com/commands/classification.json)): 19 commands with their parameters, results, Grasshopper components and examples.
-- [Attribute Commands](https://archicad-api.com/commands/attribute.md) ([JSON](https://archicad-api.com/commands/attribute.json)): 70 commands with their parameters, results, Grasshopper components and examples.
+- [Attribute Commands](https://archicad-api.com/commands/attribute.md) ([JSON](https://archicad-api.com/commands/attribute.json)): 71 commands with their parameters, results, Grasshopper components and examples.
 - [IFC Commands](https://archicad-api.com/commands/ifc.md) ([JSON](https://archicad-api.com/commands/ifc.json)): 15 commands with their parameters, results, Grasshopper components and examples.
 - [Library Commands](https://archicad-api.com/commands/library.md) ([JSON](https://archicad-api.com/commands/library.json)): 51 commands with their parameters, results, Grasshopper components and examples.
 - [Teamwork Commands](https://archicad-api.com/commands/teamwork.md) ([JSON](https://archicad-api.com/commands/teamwork.json)): 18 commands with their parameters, results, Grasshopper components and examples.
@@ -84,6 +85,7 @@ plugin send the same JSON. Every command is listed in [commands.md](https://arch
 - [archicad-addon](https://archicad-api.com/archicad-addon/): The command reference, also as Markdown and JSON: commands.md and commands.json (the index) and one file per command group under commands/.
 - [api-coverage](https://archicad-api.com/api-coverage/): Which parts of the Archicad API Tapir uses, updated hourly; data: https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/api-coverage.md
 - [gh-coverage](https://archicad-api.com/gh-coverage/): Which Tapir commands have a Grasshopper component; data: https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/gh-coverage.md
+- [field-coverage](https://archicad-api.com/field-coverage/): Which settings of each Archicad element type a Tapir command has a key of its own for, and which only GetElementFields / SetElementFields reach; data: https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/field-coverage.md
 - [grasshopper-components](https://archicad-api.com/grasshopper-components/): Every Grasshopper component with its inputs, outputs, Tapir commands and JSON keys; data: https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/main/docs/grasshopper-components/components.js
 
 ## Optional

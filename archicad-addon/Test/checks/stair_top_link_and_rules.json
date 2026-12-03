@@ -145,6 +145,7 @@
     {
       "id": "ModifyStairs: an unknown rule is refused",
       "command": "ModifyStairs",
+      "allowEnvelopeError": true,
       "creates": false,
       "params": {
         "stairsWithDetails": [
@@ -152,8 +153,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
-        { "path": "executionResults[0].error.message", "contains": "riserHeightMax", "name": "the error names the key" }
+        { "path": "__envelopeError__.code", "eq": 4002, "name": "refused by the input schema: unknown rule riserHeightMax" },
+        { "path": "executionResults", "exists": false, "name": "the command did not run" }
       ]
     }
   ]

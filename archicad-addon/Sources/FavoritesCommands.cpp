@@ -14,6 +14,7 @@
 #include "ACAPI/Result.hpp"
 #include "ACAPI/Favorite.hpp"
 #include "ACAPI/Element/Opening/OpeningDefault.hpp"
+#include "ACAPI_Analytical.hpp"
 #include <cmath>
 #include <optional>
 #endif
@@ -375,6 +376,24 @@ static GSErrCode GetFolderPathOfFavorite (const ACAPI::Favorite::Favorite& favor
 }
 #endif
 
+GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite)
+{
+#ifdef ServerMainVers_2900
+    const auto source = ACAPI::Favorite::GetFavoriteManager ().GetFavoriteByName (favorite.name);
+    if (source.IsOk ()) {
+        const auto elemType = source.Unwrap ().GetElementType ();
+        if (elemType.IsOk ()) {
+            const API_Guid& classID = elemType.Unwrap ().classID;
+            if (classID == API_AnalyticalSupportID || classID == API_AnalyticalPointLoadID ||
+                classID == API_AnalyticalEdgeLoadID || classID == API_AnalyticalSurfaceLoadID) {
+                return APIERR_REFUSEDCMD;
+            }
+        }
+    }
+#endif
+    return ACAPI_Favorite_Get (&favorite);
+}
+
 // ACAPI_Favorite_Get refuses (APIERR_REFUSEDCMD) a Favorite whose settings Archicad cannot hand
 // out as an API_Element - every Drawing favorite (#652). From Archicad 29 the Favorite manager
 // still gives its element type, folder, properties, classifications and category values: this
@@ -505,7 +524,7 @@ GS::ObjectState GetFavoriteDetailsCommand::Execute (const GS::ObjectState& param
         favorite.classifications.New ();
         favorite.elemCategoryValues.New ();
 
-        GSErrCode err = ACAPI_Favorite_Get (&favorite);
+        GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
         if (err == APIERR_REFUSEDCMD) {
             err = GetFavoriteWithoutElementSettings (favorite, err);
         }
@@ -629,7 +648,7 @@ GS::ObjectState ApplyFavoritesToElementDefaultsCommand::Execute (const GS::Objec
         for (const GS::UniString& favoriteName : favorites) {
             favorite.name = favoriteName;
 
-            GSErrCode err = ACAPI_Favorite_Get (&favorite);
+            GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
             bool hasElementSettings = true;
             if (err == APIERR_REFUSEDCMD) {
                 err = GetFavoriteWithoutElementSettings (favorite, err);
@@ -1995,11 +2014,7 @@ GS::Optional<GS::UniString> ApplyFavoritesToElementsCommand::GetInputParametersS
                 "type": "array",
                 "description": "Apply only these panels of the Favorite's settings dialog, and nothing else of it - a positive list instead of keepFields. 'FloorPlanAndSection' applies the Floor Plan and Section settings: story visibility (Show on Stories), floor plan display and projection, the pens and line types of the cut, uncut, overhead and hidden lines (a Beam's reference axis too), the cut fill pens and the cover fill; geometry, size, cross section, building material, profile, layer and the other panels stay the target's. It is supported for Column and Beam elements; another element type gets a failed execution result and is left unchanged. 'ClassificationAndProperties' applies the Favorite's classifications, element categories (e.g. structural function) and property values, each still only when its own apply flag is not false; without it in the list none of them is applied. applySettings false turns 'FloorPlanAndSection' off. keepFields still applies. Default: the whole Favorite is applied as described for applySettings.",
                 "items": {
-                    "type": "string",
-                    "enum": [
-                        "FloorPlanAndSection",
-                        "ClassificationAndProperties"
-                    ]
+                    "$ref": "#/FavoriteSettingGroup"
                 },
                 "minItems": 1
             }
@@ -2071,7 +2086,7 @@ static GSErrCode GetFavoriteToApply (const GS::UniString& favoriteName, API_Favo
     favorite.elemCategoryValues.New ();
     favorite.name = favoriteName;
 
-    const GSErrCode err = ACAPI_Favorite_Get (&favorite);
+    const GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     if (err == NoError) {
         return NoError;
     }
@@ -3694,7 +3709,7 @@ GS::ObjectState GetFavoriteSettingsCommand::Execute (const GS::ObjectState& para
             }
         });
 
-        GSErrCode err = ACAPI_Favorite_Get (&favorite);
+        GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
         if (err == APIERR_REFUSEDCMD) {
             err = GetFavoriteWithoutElementSettings (favorite, err);
         }
@@ -3954,20 +3969,8 @@ GS::Optional<GS::UniString> ChangeFavoriteCommand::GetInputParametersSchema () c
                 "description": "The name of the Favorite to change."
             },
             "source": {
-                "type": "object",
-                "description": "Where the new settings of the Favorite come from: exactly one of favoriteName and toolDefault.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Take the settings of this Favorite."
-                    },
-                    "toolDefault": {
-                        "type": "string",
-                        "enum": ["Opening"],
-                        "description": "Take the current settings of this tool."
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/FavoriteSettingsSource",
+                "description": "Where the new settings of the Favorite come from: exactly one of favoriteName and toolDefault."
             }
         },
         "additionalProperties": false,

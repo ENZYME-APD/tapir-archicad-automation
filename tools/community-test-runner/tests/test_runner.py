@@ -126,6 +126,19 @@ class EngineTest(unittest.TestCase):
         with self.assertRaises(KeyError):
             r.resolve(data, "x.z")
 
+    def test_resolve_finds_a_key_with_dots(self):
+        # GetElementFields returns every field under its whole path as one key.
+        data = {"elementFields": [{"fields": {"defSegment.zOffset": 0.5, "pen": 3, "cutFillPen": {"value": 7},
+                                              "a.b": {"c": 1}, "a.b.c": 2}},
+                                  {"fields": {"defSegment.zOffset": 0.25}}]}
+        self.assertEqual(r.resolve(data, "elementFields[0].fields.defSegment.zOffset"), 0.5)
+        self.assertEqual(r.resolve(data, "elementFields[0].fields.pen"), 3)
+        self.assertEqual(r.resolve(data, "elementFields[0].fields.cutFillPen.value"), 7)
+        self.assertEqual(r.resolve(data, "elementFields[*].fields.defSegment.zOffset"), [0.5, 0.25])
+        self.assertEqual(r.resolve(data, "elementFields[0].fields.a.b.c"), 2)  # the longest dotted key first
+        with self.assertRaises(KeyError):
+            r.resolve(data, "elementFields[0].fields.defSegment.yOffset")
+
     def test_substitute_keeps_types(self):
         v = {"n": 3, "g": "G-1"}
         self.assertEqual(r.substitute({"a": "${n}", "b": "id ${g}", "c": ["${g}"]}, v), {"a": 3, "b": "id G-1", "c": ["G-1"]})
@@ -144,6 +157,14 @@ class EngineTest(unittest.TestCase):
         self.assertTrue(rows["contains"]["ok"])
         self.assertFalse(rows["unknown"]["ok"])
         self.assertIn("unknown variable", rows["unknown"]["detail"])
+
+    def test_contains_finds_a_text_or_a_list_item(self):
+        self.assertTrue(r.compare("railing 12", {"contains": "12"})[0])
+        self.assertTrue(r.compare([3, 7, 9], {"contains": 7})[0])
+        self.assertTrue(r.compare(["a", "b"], {"contains": "b"})[0])
+        self.assertFalse(r.compare([3, 9], {"contains": 7})[0])
+        self.assertFalse(r.compare(12, {"contains": 1})[0])
+        self.assertFalse(r.compare("12", {"contains": 1})[0])
 
     def test_expressions_allow_arithmetic_only(self):
         self.assertAlmostEqual(r.evaluate("(${a} - ${b}) * 2", {"a": 5, "b": 1.5}), 7.0)
@@ -172,6 +193,7 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertFalse(rows[0]["ok"])
         self.assertIn("not untitled", rows[0]["detail"])
+        self.assertIn("File > New", rows[0]["detail"])  # says how to get a project it runs in
 
     def test_skips_checks_for_newer_tapir(self):
         rows, _ = r.run_checks(FakeArchicad(version="1.5.9"), [c for c in CHECKS if "story_index" in c.name])

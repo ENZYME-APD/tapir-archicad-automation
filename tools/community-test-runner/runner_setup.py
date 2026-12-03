@@ -11,6 +11,7 @@ from __future__ import annotations
 import getpass
 import json
 import os
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -85,6 +86,21 @@ def logon_task(script: Path, config: Path) -> None:
     subprocess.run(["schtasks", "/create", "/f", "/tn", "TapirTestRunner", "/sc", "onlogon", "/tr", command], check=True)
 
 
+LAUNCH_AGENT = Path.home() / "Library" / "LaunchAgents" / "com.enzyme-apd.tapir-test-runner.plist"
+
+
+def launch_agent_plist(python: str, script: Path, config: Path) -> dict:
+    """The launch agent that opens the runner's window when the tester logs in to macOS."""
+    return {"Label": LAUNCH_AGENT.stem, "ProgramArguments": [python, str(script), "gui", "--config", str(config)],
+            "RunAtLoad": True, "WorkingDirectory": str(script.parent)}
+
+
+def login_agent(script: Path, config: Path) -> None:
+    LAUNCH_AGENT.parent.mkdir(parents=True, exist_ok=True)
+    with LAUNCH_AGENT.open("wb") as file:
+        plistlib.dump(launch_agent_plist(sys.executable, script, config), file)
+
+
 def install_skill() -> Path:
     target = Path.home() / ".claude" / "skills" / "tapir-pr-test"
     target.mkdir(parents=True, exist_ok=True)
@@ -151,6 +167,9 @@ def run(config_path: Path | str, yes: bool, claude_skill: bool) -> int:
     if os.name == "nt" and ask_yes("Open the runner's window every time you log on to Windows?", False, yes):
         logon_task(script, config_path)
         print("  added the 'TapirTestRunner' task (remove it with: schtasks /delete /tn TapirTestRunner)")
+    if r.MACOS and ask_yes("Open the runner's window every time you log in to macOS?", LAUNCH_AGENT.exists(), yes):
+        login_agent(script, config_path)
+        print(f"  added {LAUNCH_AGENT} (remove that file to stop it)")
     if claude_skill or ask_yes("Install the Claude Code skill, so Claude can test pull requests with it?", False, yes):
         print(f"  installed {install_skill()}")
 

@@ -328,9 +328,8 @@ GS::String GetLinkedPropertyObjectsOfElementsCommand::GetName () const
     return "GetLinkedPropertyObjectsOfElements";
 }
 
-// The element alternative of the oneOf is written out instead of a bare "$ref": "#/ElementIdArrayItem",
-// which was the only bare $ref alternative of an inline oneOf in an input schema and is suspected of
-// crashing Archicad 28's schema validation (#1911). It accepts the same objects.
+// The alternatives of an inline oneOf in an input schema are written out, never a bare "$ref": Archicad's
+// own schema validation crashes on them (#1911, #3210). They accept the same objects as the definitions.
 GS::Optional<GS::UniString> GetLinkedPropertyObjectsOfElementsCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -455,6 +454,7 @@ GS::String SetLinkedPropertyObjectsOfElementsCommand::GetName () const
     return "SetLinkedPropertyObjectsOfElements";
 }
 
+// The oneOf alternatives are written out, never a bare "$ref" (#1911, #3210).
 GS::Optional<GS::UniString> SetLinkedPropertyObjectsOfElementsCommand::GetInputParametersSchema () const
 {
     return R"({

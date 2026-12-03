@@ -268,7 +268,7 @@ GS::Optional<API_Guid> FindNewLayoutSubsetGuid (const GS::Array<API_Guid>& befor
     return {};
 }
 
-GS::Optional<API_Guid> GetLayoutBookRootGuid ()
+GS::Optional<API_Guid> GetLayoutMapRootGuid ()
 {
     API_NavigatorSet navSet = {};
     navSet.mapId = API_LayoutMap;
@@ -277,6 +277,37 @@ GS::Optional<API_Guid> GetLayoutBookRootGuid ()
         return {};
     }
     return navSet.rootGuid;
+}
+
+// The Layout Book item (API_BookNavItem), which holds the subsets, layouts and the
+// Masters folder. It is the only child of the Layout Map's root, an undefined item
+// (see CollectLayoutSubsetGuids); nothing can be placed under that root itself, so
+// Archicad refused to move a new layout there with APIERR_BADPARS (#3235)
+GS::Optional<API_Guid> GetLayoutBookRootGuid ()
+{
+    const auto mapRootGuid = GetLayoutMapRootGuid ();
+    if (!mapRootGuid.HasValue ()) {
+        return {};
+    }
+    API_Guid rootGuid = mapRootGuid.Get ();
+    API_NavigatorItem rootItem = {};
+    if (ACAPI_Navigator_GetNavigatorItem (&rootGuid, &rootItem) != NoError) {
+        return {};
+    }
+    if (rootItem.itemType == API_BookNavItem) {
+        return rootGuid;
+    }
+    rootItem.mapId = API_LayoutMap;
+    GS::Array<API_NavigatorItem> children;
+    if (ACAPI_Navigator_GetNavigatorChildrenItems (&rootItem, &children) != NoError) {
+        return {};
+    }
+    for (const API_NavigatorItem& child : children) {
+        if (child.itemType == API_BookNavItem) {
+            return child.guid;
+        }
+    }
+    return {};
 }
 
 GS::Optional<API_Guid> FindLayoutNavigatorItemGuid (const API_Guid& layoutDatabaseId)
@@ -335,7 +366,13 @@ GSErrCode PlaceNewLayout (const API_Guid& layoutDatabaseId, const API_Guid& pare
         return APIERR_GENERAL;
     }
 
+    // The Layout Map's root (the root GetNavigatorItemTree answers for the Layout
+    // Book) stands for the Layout Book item, as nothing can be placed under it
     API_Guid parentGuid = parentNavGuid;
+    const auto mapRootGuid = GetLayoutMapRootGuid ();
+    if (mapRootGuid.HasValue () && parentGuid == mapRootGuid.Get ()) {
+        parentGuid = APINULLGuid;
+    }
     if (parentGuid == APINULLGuid) {
         const auto rootGuid = GetLayoutBookRootGuid ();
         if (!rootGuid.HasValue ()) {
@@ -674,14 +711,7 @@ GS::Optional<GS::UniString> CreateLayoutCommand::GetRawResponseSchema () const
                         { "$ref": "#/DatabaseIdArrayItem" },
                         { "$ref": "#/ErrorItem" },
                         {
-                            "type": "object",
-                            "description": "The layout was created, but it could not be moved to the place asked for by previousNavigatorItemId or position: it stays where Archicad put it.",
-                            "properties": {
-                                "databaseId": { "$ref": "#/DatabaseId" },
-                                "error":      { "$ref": "#/Error" }
-                            },
-                            "additionalProperties": false,
-                            "required": ["databaseId", "error"]
+                            "$ref": "#/CreatedLayoutWithPlacementError"
                         }
                     ]
                 }
@@ -934,7 +964,9 @@ GS::Optional<GS::UniString> CreateLayoutSubsetCommand::GetInputParametersSchema 
                         "parentNavigatorItemId": { "$ref": "#/NavigatorItemId" },
                         "ownPrefix":             { "type": "string" },
                         "customNumber":          { "type": "string" },
-                        "numberingStyle":        { "type": "string", "enum": ["Undefined", "abc", "ABC", "1", "01", "001", "0001", "noID"] },
+                        "numberingStyle":        {
+                            "$ref": "#/NumberingStyle"
+                        },
                         "startAt":               { "type": "integer" },
                         "continueNumbering":     { "type": "boolean" },
                         "useUpperPrefix":        { "type": "boolean" },
@@ -1150,22 +1182,7 @@ GS::Optional<GS::UniString> ChangeLayoutSubsetSettingsCommand::GetInputParameter
                 "type": "array",
                 "description": "The Layout Book subsets to change, each with the settings to change.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "navigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "The subset to change, from GetNavigatorItemTree or CreateLayoutSubset."
-                        },
-                        "settings": {
-                            "$ref": "#/LayoutSubsetSettingsData",
-                            "description": "The settings to change. The ones not given keep the value the subset has."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "navigatorItemId",
-                        "settings"
-                    ]
+                    "$ref": "#/LayoutSubsetSettingsChange"
                 }
             }
         },
@@ -1187,22 +1204,7 @@ GS::Optional<GS::UniString> ChangeLayoutSubsetSettingsCommand::GetRawResponseSch
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "navigatorItemId": {
-                                    "$ref": "#/NavigatorItemId",
-                                    "description": "The new subset, with the new settings, holding the layouts and subsets of the old one in their order, right after the old one in the Layout Book."
-                                },
-                                "oldNavigatorItemId": {
-                                    "$ref": "#/NavigatorItemId",
-                                    "description": "The old subset, now empty. The Archicad API cannot delete a subset: delete it in Archicad."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "navigatorItemId",
-                                "oldNavigatorItemId"
-                            ]
+                            "$ref": "#/ChangedLayoutSubset"
                         },
                         {
                             "$ref": "#/ErrorItem"
