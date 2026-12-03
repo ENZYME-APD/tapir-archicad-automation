@@ -6,8 +6,8 @@
         '安装 Tapir，在 Archicad 中从 Tapir 面板运行脚本，添加更多脚本，编写第一个 Python 脚本，并安装 Grasshopper 插件。',
     '<a href="../">Tapir</a> / Get started': '<a href="../">Tapir</a> / 快速开始',
     'Get <em>started.</em>': '<em>快速开始。</em>',
-    'From download to your first script in about ten minutes. Steps 1 to 3 need no programming.':
-        '从下载到运行第一个脚本，大约十分钟。第 1 到第 3 步无需编程。',
+    'From download to your first script in about ten minutes. Steps 1 to 4 need no programming.':
+        '从下载到运行第一个脚本,大约十分钟。第 1 到第 4 步无需编程。',
     '<strong class="callout-label"><span aria-hidden="true">▶</span> Video</strong> Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it.':
         '<strong class="callout-label"><span aria-hidden="true">▶</span> 视频</strong> 更喜欢看视频？<a href="../tutorials/">Tapir 视频教程</a>（英文）演示了如何安装和使用 Tapir。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorials</strong> Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.':
@@ -37,7 +37,18 @@
     '<em>Manage Shortcuts</em> on the palette puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
         '面板上的 <em>Manage Shortcuts</em> 可以把最多六个脚本放进 Tapir 菜单，显示为 <em>Run Script Shortcut 1</em> 到 <em>6</em>。',
 
-    // 3. More scripts
+    // 3. An AI assistant
+    'Connect an AI assistant': '连接 AI 助手',
+    'Claude, Antigravity, Codex or a local model in LM Studio or Ollama can read and change your project through Tapir while you chat: you ask in plain words, and it sends the Tapir commands. It connects through the Tapir MCP server, which runs with uv, the tool from step 2: run a script once first, so that uv is installed.':
+        'Claude、Antigravity、Codex,或 LM Studio、Ollama 中的本地模型,可以在您聊天时通过 Tapir 读取和修改您的项目:您用简单的话提问,助手就会发送 Tapir 命令。它通过 Tapir 的 MCP 服务器连接,该服务器依靠第 2 步中的工具 uv 运行:请先运行一次脚本,确保 uv 已安装。',
+    'For <strong>Claude Desktop</strong>: open <em>Settings &gt; Developer</em>, click <em>Edit Config</em>, paste this into <span class="mono">claude_desktop_config.json</span> and save. Then quit Claude completely (closing its window is not enough) and open it again.':
+        '对于 <strong>Claude Desktop</strong>:打开 <em>Settings &gt; Developer</em>,点击 <em>Edit Config</em>,把下面的内容粘贴到 <span class="mono">claude_desktop_config.json</span> 中并保存。然后完全退出 Claude(只关闭窗口是不够的),再重新打开。',
+    'With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.':
+        '在 Archicad 中打开一个项目,然后问它:“我打开了哪些 Archicad 项目?”AI 助手也可以修改模型,所以请先在项目副本上尝试修改。',
+    '<a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
+        '<a href="../ai/#mcp-servers">Claude、Antigravity、Codex 和本地模型的完整设置,以及出现问题时该怎么办</a>',
+
+    // 4. More scripts
     'Add more scripts': '添加更多脚本',
     'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. The Tapir palette is getting a window to find and install them in one click.':
         '<a href="../scripts/">脚本</a>页面收集了社区分享的脚本，每个脚本在上架前都经过审核。Tapir 面板即将提供一个窗口，一键查找并安装它们。',
@@ -56,7 +67,7 @@
     'Many scripts use the helpers of the built-in scripts, the <code>utilities</code> and <code>aclib</code> folders. A Tapir newer than 2.0.0 gives them to every script it runs, so nothing more is needed. With Tapir 2.0.0 or older, copy those two folders from <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a> next to the script.':
         '许多脚本会用到内置脚本的辅助代码，即 <code>utilities</code> 和 <code>aclib</code> 文件夹。高于 2.0.0 的 Tapir 会把它们提供给它运行的每个脚本，因此无需再做什么。使用 Tapir 2.0.0 或更早版本时，请把这两个文件夹从 <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a> 复制到脚本旁边。',
 
-    // 4. Python
+    // 5. Python
     'Write a script of your own': '编写自己的脚本',
     'Archicad answers JSON commands on <code>http://127.0.0.1:19723</code> while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir\'s commands are called through Archicad\'s <code>API.ExecuteAddOnCommand</code> command, in the <code>TapirCommand</code> namespace. Python\'s standard library is enough; there are no packages to install.':
         '项目打开时，Archicad 在 <code>http://127.0.0.1:19723</code> 上响应 JSON 命令（同时打开多个 Archicad 时，后面的依次使用 19724、19725 等）。Tapir 的命令通过 Archicad 的 <code>API.ExecuteAddOnCommand</code> 命令调用，命名空间为 <code>TapirCommand</code>。Python 标准库就足够了，无需安装任何软件包。',
@@ -65,7 +76,7 @@
     '<a href="../archicad-addon/">All commands, with schemas and examples</a>':
         '<a href="../archicad-addon/">所有命令，附结构定义和示例</a>',
 
-    // 5. Grasshopper
+    // 6. Grasshopper
     'Use it from Grasshopper': '在 Grasshopper 中使用',
     'In Rhino, open the Package Manager (the <code>PackageManager</code> command, or <em>Tools &gt; Package Manager</em>), search for <span class="mono">tapir</span>, install it and restart Rhino. Its components are on the <em>Tapir</em> tab in Grasshopper and work with the Archicad that runs Tapir. Its tool components, one per Archicad tool from Walls and Slabs to Lines and Texts, read and change Archicad elements with the names you know from Archicad\'s settings dialogs.':
         '在 Rhino 中打开 Package Manager（<code>PackageManager</code> 命令，或 <em>Tools &gt; Package Manager</em>），搜索 <span class="mono">tapir</span>，安装后重启 Rhino。它的运算器位于 Grasshopper 的 <em>Tapir</em> 选项卡中，与运行 Tapir 的 Archicad 协同工作。工具运算器（每个 Archicad 工具一个，从 Walls、Slabs 到 Lines、Texts）使用你在 Archicad 设置对话框中熟悉的名称来读取和修改 Archicad 构件。',
