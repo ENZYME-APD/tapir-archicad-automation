@@ -30,20 +30,22 @@
     'One per Archicad <em>tool.</em>': 'Uno por <em>herramienta</em> de Archicad.',
     'A tool component works like the Archicad tool of the same name. One JSON input and one JSON output per panel of its settings dialog, keyed by the labels you see there, such as <code>Wall Height</code>.':
         'Un componente de herramienta funciona como la herramienta de Archicad del mismo nombre. Una entrada JSON y una salida JSON por cada panel de su cuadro de configuración, con las etiquetas en inglés que ves allí como claves, por ejemplo <code>Wall Height</code>.',
-    'Placed by <code>StartPoint</code> and <code>EndPoint</code>.': 'Se coloca con <code>StartPoint</code> y <code>EndPoint</code>.',
-    'Placed in an <code>OwnerWall</code> at a <code>CenterOffset</code>.': 'Se coloca en un <code>OwnerWall</code> a un <code>CenterOffset</code>.',
-    'Placed along a <code>ReferenceLine</code>.': 'Se coloca a lo largo de una <code>ReferenceLine</code>.',
-    'Placed at a <code>Position</code>, optionally on a parent element.': 'Se coloca en una <code>Position</code>, opcionalmente sobre un elemento padre.',
+    'Tool': 'Herramienta',
+    'Group': 'Grupo',
+    'Placed by': 'Se coloca con',
+    'Execute writes': 'Execute escribe',
+    'The settings': 'Los ajustes',
+    'Element ID, layer and draw order': 'ID del elemento, capa y orden de visualización',
     '<b>Refresh</b><strong>Reads</strong><span>Reads the elements in <code>ElementGuid</code> and fills every output.</span>':
         '<b>Refresh</b><strong>Lee</strong><span>Lee los elementos de <code>ElementGuid</code> y rellena todas las salidas.</span>',
     '<b>Execute</b><strong>Writes</strong><span>Writes the given settings to those elements. Only the keys you give are written.</span>':
         '<b>Execute</b><strong>Escribe</strong><span>Escribe los parámetros dados en esos elementos. Solo se escriben las claves que indicas.</span>',
     '<b>Create</b><strong>Makes new elements</strong><span>From the geometry inputs, starting from the tool\'s defaults or from a <code>FavoriteName</code>.</span>':
         '<b>Create</b><strong>Crea elementos nuevos</strong><span>A partir de las entradas de geometría, partiendo de los valores por defecto de la herramienta o de un <code>FavoriteName</code>.</span>',
-    'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Archicad has no command to change railings or level dimensions after they are placed, so for those Execute only writes the ID, layer and draw order.':
-        'No se escribe nada en Archicad hasta que pulsas Execute o Create. Una salida JSON leída por Refresh puede volver directamente a la misma entrada. Archicad no tiene ningún comando para cambiar barandillas o cotas de nivel una vez colocadas, así que para ellas Execute solo escribe el ID, la capa y el orden de visualización.',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Walls remembers the walls its Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Nota</strong> Walls recuerda los muros que creó su Create, en el archivo <code>.gh</code>. El siguiente Create los actualiza en lugar de crear otros nuevos. Puedes desactivarlo, u olvidarlos, en el menú del componente.',
+    'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute only writes the ID, layer and draw order, as the table shows.':
+        'No se escribe nada en Archicad hasta que pulsas Execute o Create. Una salida JSON leída por Refresh puede volver directamente a la misma entrada. Cuando Tapir no tiene ningún comando para cambiar un elemento una vez colocado, Execute solo escribe el ID, la capa y el orden de visualización, como muestra la tabla.',
+    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Nota</strong> Algunos componentes de herramienta, como Walls y Slabs, recuerdan los elementos que creó su Create, en el archivo <code>.gh</code>. El siguiente Create los actualiza en lugar de crear otros nuevos. Puedes desactivarlo, u olvidarlos, en el menú del componente.',
 
     // Install
     'Install': 'Instalación',

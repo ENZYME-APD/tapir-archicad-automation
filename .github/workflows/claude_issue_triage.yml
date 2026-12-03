@@ -32,6 +32,15 @@ name: Claude Issue Triage
 # requests get tried in Archicad before they are merged; see the steward's
 # header for exactly when the label is set.
 #
+# The fix job may also run two scripts of tools/: move_functions.py, which moves
+# C++ definitions verbatim for the refactor of #3214 and refuses to write
+# anything but C++ files under archicad-addon/Sources/, and the read-only
+# code_size.py; and read any pull request's diff (`gh pr diff`), to leave the
+# code open pull requests change alone. It runs them from copies a step makes
+# from the workflow's own commit into $RUNNER_TEMP before the model starts, never
+# from the working tree, where `git checkout <sha> -- tools/...` (see below)
+# could put a fork's file; `python3 -I` keeps the working tree's modules out.
+#
 # What does NOT bound it, and must be set in the repository settings before
 # this is merged: the tool allowlist is NOT a security boundary on its own.
 # Edit and Write are denied under .git/, .github/, archicad-addon/Tools/ and
@@ -246,6 +255,14 @@ jobs:
       - name: Download the DevKit headers
         uses: ./.github/actions/download-devkits
 
+      # The scripts the model may run (#3214), copied from the workflow's own commit to outside the
+      # working tree before it starts: a `git checkout <sha> -- tools/...` in the run could replace
+      # the working tree's copies, never these.
+      - name: Copy the refactor tools out of the working tree
+        run: |
+          mkdir -p "$RUNNER_TEMP/tapir-tools"
+          cp tools/move_functions.py tools/code_size.py "$RUNNER_TEMP/tapir-tools/"
+
       # Holds the model call back while CLAUDE_MAX_RUNS or more Claude runs
       # started before this one are in progress (see the header of claude_issue_triage.yml).
       - name: Wait for a model slot
@@ -329,7 +346,11 @@ jobs:
             This issue was just opened (by a person, or filed by the Discord
             issue bot from a Discord message), or a maintainer labelled it
             `claude-fix`. Read CLAUDE.md first for the conventions, then read
-            the issue and any comments on it.
+            the issue and any comments on it. Where CLAUDE.md says
+            `python3 -I tools/move_functions.py` or `tools/code_size.py`, run
+            this run's copies instead:
+            `python3 -I ${{ runner.temp }}/tapir-tools/move_functions.py` and
+            `python3 -I ${{ runner.temp }}/tapir-tools/code_size.py`.
 
             Fixing it is the job, but do not force it.
             - A QUESTION, or a feature request that is not clearly wanted:
@@ -500,7 +521,7 @@ jobs:
           claude_args: |
             --max-turns 120
             --model ${{ inputs.escalate && (vars.CLAUDE_ESCALATION_MODEL || 'best') || (vars.CLAUDE_MODEL || 'opus') }}
-            --allowedTools "Read,Grep,Glob,Edit,Write,Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin claude/*),Bash(git push -u origin claude/*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git fetch origin:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh issue view ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue comment ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue close ${{ github.event.issue.number || inputs.issue_number }} --reason:*)"
+            --allowedTools "Read,Grep,Glob,Edit,Write,Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin claude/*),Bash(git push -u origin claude/*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git fetch origin:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(python3 -I ${{ runner.temp }}/tapir-tools/move_functions.py:*),Bash(python3 -I ${{ runner.temp }}/tapir-tools/code_size.py:*),Bash(gh issue view ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue comment ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue close ${{ github.event.issue.number || inputs.issue_number }} --reason:*)"
             --disallowedTools "Edit(./.git/**),Edit(./.github/**),Edit(./archicad-addon/Tools/**),Edit(./tools/**)"
 
       # Its turn count is also what the escalate job reads: 0 when the model

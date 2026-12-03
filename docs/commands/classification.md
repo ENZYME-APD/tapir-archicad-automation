@@ -351,7 +351,7 @@ Group: Classification Commands. Added in Tapir 1.8.0. Docs: https://archicad-api
 
 Parameters:
 
-- `targets` (array of ElementIdArrayItem or ClassificationVisibilityToolDefault or AttributeIdArrayItem, required): The elements, element tool defaults and attributes to check the classification items for.
+- `targets` (array of object or object or object, required): The elements, element tool defaults and attributes to check the classification items for.
 - `classificationItemIds` (ClassificationItemIds, required)
 
 Returns:
@@ -504,11 +504,6 @@ object
 - `source` (string)
 - `version` (string)
 - `date` (Date)
-
-### ClassificationVisibilityToolDefault
-
-object
-- `elementType` (ElementType, required): The tool default of this element type is checked.
 
 ### ClassificationSystemId
 

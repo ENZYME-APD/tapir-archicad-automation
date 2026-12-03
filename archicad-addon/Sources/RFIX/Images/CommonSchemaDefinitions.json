@@ -5746,14 +5746,13 @@
             },
             "z": {
                 "type": "number",
-                "description": "Z value of the coordinate."
+                "description": "Z value of the coordinate. 0 when left out."
             }
         },
         "additionalProperties": false,
         "required": [
             "x",
-            "y",
-            "z"
+            "y"
         ]
     },
     "CoordinateSystem3D": {
@@ -6596,10 +6595,31 @@
         ]
     },
     "NavigatorItemIdOrDatabaseIdAndWindowType": {
-        "description": "Identifies the window to change to. Either a navigatorItemId on its own (the navigator item's saved view settings are applied), or a windowType optionally narrowed to a specific databaseId, or a databaseId on its own (its window type is resolved automatically).",
-        "oneOf": [
+        "description": "Identifies the window to change to. Either a navigatorItemId (the navigator item's saved view settings are applied; a windowType, databaseId or storyIndex given with it is ignored), or a windowType optionally narrowed to a specific databaseId, or a databaseId on its own (its window type is resolved automatically).",
+        "anyOf": [
             {
-                "$ref": "#/NavigatorItemIdArrayItem"
+                "type": "object",
+                "properties": {
+                    "navigatorItemId": {
+                        "$ref": "#/NavigatorItemId"
+                    },
+                    "windowType": {
+                        "$ref": "#/WindowType",
+                        "description": "Ignored when navigatorItemId is given."
+                    },
+                    "databaseId": {
+                        "$ref": "#/DatabaseId",
+                        "description": "Ignored when navigatorItemId is given."
+                    },
+                    "storyIndex": {
+                        "type": "integer",
+                        "description": "Ignored when navigatorItemId is given."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "navigatorItemId"
+                ]
             },
             {
                 "$ref": "#/DatabaseIdAndWindowType"
@@ -15157,6 +15177,14 @@
                 "$ref": "#/ColumnVeneer",
                 "description": "The veneer of the first segment, the key ModifyColumns and CreateColumns write to all segments, so it can be sent back as it is read. Each segment's own veneer is in segments."
             },
+            "begCut": {
+                "$ref": "#/BeamEndCut",
+                "description": "The cut at the bottom of the column (the first of its cuts)."
+            },
+            "endCut": {
+                "$ref": "#/BeamEndCut",
+                "description": "The cut at the top of the column (the last of its cuts)."
+            },
             "segments": {
                 "type": "array",
                 "description": "The segments of the column, in the order Archicad keeps them: the surfaces, the cross section, the taper and the length of each.",
@@ -15175,7 +15203,7 @@
     },
     "BeamEndCut": {
         "type": "object",
-        "description": "The cut at one end of a beam (the Beam Settings' end cut): horizontal, vertical, or at a custom angle, for example a 45 degree cut tip.",
+        "description": "The cut at one end of a beam or a column (the end cuts of the Beam Settings and the Column Settings): horizontal, vertical, or at a custom angle, for example a 45 degree cut tip.",
         "properties": {
             "cutType": {
                 "type": "string",
@@ -15188,7 +15216,7 @@
             },
             "customAngle": {
                 "type": "number",
-                "description": "The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam whose end you cut by hand in Archicad to see which angle gives which cut."
+                "description": "The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam or column whose end you cut by hand in Archicad to see which angle gives which cut."
             }
         },
         "additionalProperties": false,
@@ -27550,7 +27578,8 @@
         "type": "object",
         "properties": {
             "domain": {
-                "$ref": "#/MEPDomain"
+                "$ref": "#/MEPDomain",
+                "description": "Ventilation or Piping: Archicad has no Flexible Segment tool in the CableCarrier domain, and a segment asked for in it gets an error item."
             },
             "controlPoints": {
                 "type": "array",

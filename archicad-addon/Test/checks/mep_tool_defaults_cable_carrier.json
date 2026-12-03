@@ -1,0 +1,42 @@
+{
+  "title": "GetMEPToolDefaults and CreateMEPFlexibleSegments in the CableCarrier domain answer instead of ending Archicad",
+  "minTapir": "2.0.3",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "tool defaults of the CableCarrier domain",
+      "command": "GetMEPToolDefaults",
+      "creates": false,
+      "params": {"domains": ["CableCarrier"]},
+      "expect": [
+        {"path": "toolDefaults[0].domain", "eq": "CableCarrier", "name": "the domain answers"},
+        {"path": "toolDefaults[0].flexibleSegment", "exists": false, "name": "no flexible segment default: cable carriers have no such tool"}
+      ]
+    },
+    {
+      "id": "tool defaults of every domain",
+      "command": "GetMEPToolDefaults",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "toolDefaults", "len": 3, "name": "Ventilation, Piping and CableCarrier"}
+      ]
+    },
+    {
+      "id": "a flexible segment in the CableCarrier domain",
+      "command": "CreateMEPFlexibleSegments",
+      "params": {"flexibleSegmentsData": [{"domain": "CableCarrier",
+                                           "controlPoints": [{"x": 900, "y": 900, "z": 1}, {"x": 902, "y": 900, "z": 1}]}]},
+      "expect": [
+        {"path": "elements[0].error.message", "contains": "CableCarrier", "name": "an error item, not a segment"}
+      ]
+    },
+    {
+      "id": "Archicad is alive",
+      "command": "API.IsAlive",
+      "creates": false,
+      "params": {},
+      "expect": [{"path": "isAlive", "eq": true}]
+    }
+  ]
+}

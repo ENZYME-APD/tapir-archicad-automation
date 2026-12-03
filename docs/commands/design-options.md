@@ -365,7 +365,7 @@ Group: Design Options Commands. Added in Tapir 2.0.0. Docs: https://archicad-api
 
 Parameters:
 
-- `hotlinks` (array of HotlinkDesignOptionsByNode or HotlinkDesignOptionsByElement, required): The hotlink nodes (hotlinkNodeId from GetHotlinks) and placed hotlink instances (elementId of a Hotlink element) to read the design option table of.
+- `hotlinks` (array of object or object, required): The hotlink nodes (hotlinkNodeId from GetHotlinks) and placed hotlink instances (elementId of a Hotlink element) to read the design option table of.
 
 Returns:
 
@@ -710,16 +710,6 @@ object
 ### ViewDesignOptionCombinationStatus
 
 string ("MainModelOnly", "Standard", "Custom", "Missing"): MainModelOnly: the view shows only the main model, no design option. Standard: the view shows a design option combination. Custom: the view shows a set of design options modified by the user, without a name. Missing: the combination of the view was deleted.
-
-### HotlinkDesignOptionsByNode
-
-object
-- `hotlinkNodeId` (HotlinkNodeId, required)
-
-### HotlinkDesignOptionsByElement
-
-object
-- `elementId` (ElementId, required)
 
 ### Guid
 

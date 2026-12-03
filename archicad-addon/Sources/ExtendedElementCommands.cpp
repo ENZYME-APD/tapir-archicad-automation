@@ -505,7 +505,7 @@ static GSErrCode ApplyWindowOrDoorFavoriteToDefaults (const GS::ObjectState& dat
     favorite.classifications.New ();
     favorite.elemCategoryValues.New ();
 
-    GSErrCode err = ACAPI_Favorite_Get (&favorite);
+    GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     const auto disposeFavoriteMemos = [&]() {
         ACAPI_DisposeElemMemoHdls (&favorite.memo.Get ());
         if (favorite.memoMarker.HasValue ()) {
@@ -617,7 +617,7 @@ GSErrCode WindowOrDoorDefaultsWithFavorite::ApplyFavorite (const GS::ObjectState
     favorite.name = favoriteName;
     favorite.properties.New ();
     favorite.elemCategoryValues.New ();
-    GSErrCode err = ACAPI_Favorite_Get (&favorite);
+    GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     if (err != NoError) {
         return err;
     }
@@ -5310,52 +5310,66 @@ void MergeStoryVisibility (const GS::ObjectState& os, API_StoryVisibility& visib
 
 // Reads a Roof or Shell back after ModifyRoofs or ModifyShells changed it, and names each field
 // of 'visibility' and 'fillVisibility' given in item that Archicad did not apply (#3091). Archicad
-// always shows the contour on the element's home story, so a contour 'showOnHome' false is
-// dropped. With the automatic story visibility on, the visibilities are recomputed, so they are
-// not compared then.
+// always shows the contour on the element's home story: it may store a contour 'showOnHome' false
+// and read it back so, yet still draw the contour there, so a requested false is always named,
+// without relying on the read-back. With the automatic story visibility on, the visibilities are
+// recomputed, so the other fields are not compared then.
 GS::Optional<GS::UniString> GetUnappliedShellBaseVisibility (const API_Guid& guid, const GS::ObjectState& item, const char* elementName)
 {
     if (!item.Contains ("visibility") && !item.Contains ("fillVisibility")) {
         return {};
     }
+
+    GS::UniString list;
+    const auto add = [&list] (const GS::UniString& field) {
+        list += (list.IsEmpty () ? "" : ", ") + field;
+    };
+    bool contourOnHomeRequestedOff = false;
+    GS::ObjectState contourOs;
+    if (item.Get ("visibility", contourOs)) {
+        bool showOnHome = true;
+        if (contourOs.Get ("showOnHome", showOnHome) && !showOnHome) {
+            contourOnHomeRequestedOff = true;
+            add ("visibility.showOnHome");
+        }
+    }
+
     API_Element readBack = {};
     readBack.header.guid = guid;
     if (ACAPI_Element_Get (&readBack) != NoError) {
-        return GS::UniString ("Modified the ") + elementName + ", but failed to read it back to check 'visibility' and 'fillVisibility'.";
+        GS::UniString message = GS::UniString ("Modified the ") + elementName + ", but failed to read it back to check 'visibility' and 'fillVisibility'.";
+        if (contourOnHomeRequestedOff) {
+            message += " Archicad always shows the contour on the element's home story, so 'visibility.showOnHome' false is not applied.";
+        }
+        return message;
     }
     const API_ShellBaseType& base = GetElemTypeId (readBack.header) == API_RoofID ? readBack.roof.shellBase : readBack.shell.shellBase;
-    if (base.isAutoOnStoryVisibility) {
-        return {};
-    }
-
-    GS::UniString list;
-    bool contourOnHomeDropped = false;
-    const std::pair<const char*, const API_StoryVisibility*> visibilities[] = {
-        { "visibility", &base.visibilityCont },
-        { "fillVisibility", &base.visibilityFill }
-    };
-    for (const auto& visibility : visibilities) {
-        GS::ObjectState visibilityOs;
-        if (!item.Get (visibility.first, visibilityOs)) {
-            continue;
-        }
-        API_StoryVisibility requested = *visibility.second;
-        MergeStoryVisibility (visibilityOs, requested);
-        const API_StoryVisibility& actual = *visibility.second;
-        const std::pair<const char*, bool> flags[] = {
-            { "showOnHome", requested.showOnHome != actual.showOnHome },
-            { "showAllAbove", requested.showAllAbove != actual.showAllAbove },
-            { "showAllBelow", requested.showAllBelow != actual.showAllBelow },
-            { "showRelAbove", requested.showRelAbove != actual.showRelAbove },
-            { "showRelBelow", requested.showRelBelow != actual.showRelBelow }
+    if (!base.isAutoOnStoryVisibility) {
+        const std::pair<const char*, const API_StoryVisibility*> visibilities[] = {
+            { "visibility", &base.visibilityCont },
+            { "fillVisibility", &base.visibilityFill }
         };
-        for (const auto& flag : flags) {
-            if (!flag.second) {
+        for (const auto& visibility : visibilities) {
+            GS::ObjectState visibilityOs;
+            if (!item.Get (visibility.first, visibilityOs)) {
                 continue;
             }
-            list += (list.IsEmpty () ? "" : ", ") + GS::UniString (visibility.first) + "." + flag.first;
-            if (visibility.second == &base.visibilityCont && &flag == &flags[0] && !requested.showOnHome) {
-                contourOnHomeDropped = true;
+            const bool isContour = visibility.second == &base.visibilityCont;
+            API_StoryVisibility requested = *visibility.second;
+            MergeStoryVisibility (visibilityOs, requested);
+            const API_StoryVisibility& actual = *visibility.second;
+            const std::pair<const char*, bool> flags[] = {
+                // A contour showOnHome false is already named above, whatever was read back.
+                { "showOnHome", requested.showOnHome != actual.showOnHome && !(isContour && contourOnHomeRequestedOff) },
+                { "showAllAbove", requested.showAllAbove != actual.showAllAbove },
+                { "showAllBelow", requested.showAllBelow != actual.showAllBelow },
+                { "showRelAbove", requested.showRelAbove != actual.showRelAbove },
+                { "showRelBelow", requested.showRelBelow != actual.showRelBelow }
+            };
+            for (const auto& flag : flags) {
+                if (flag.second) {
+                    add (GS::UniString (visibility.first) + "." + flag.first);
+                }
             }
         }
     }
@@ -5363,7 +5377,7 @@ GS::Optional<GS::UniString> GetUnappliedShellBaseVisibility (const API_Guid& gui
         return {};
     }
     GS::UniString message = "Archicad did not apply " + list + " to the " + elementName + ".";
-    if (contourOnHomeDropped) {
+    if (contourOnHomeRequestedOff) {
         message += " Archicad always shows the contour on the element's home story, so 'visibility.showOnHome' stays true; use 'fillVisibility' to hide the cover fill there.";
     }
     message += " The other details given were applied.";
@@ -5484,6 +5498,10 @@ GS::Optional<GS::UniString> ApplyShellBaseFloorPlanAndSection (API_ShellBaseType
     GS::ObjectState visibilityOs;
     if (details.Get ("visibility", visibilityOs)) {
         MergeStoryVisibility (visibilityOs, base.visibilityCont);
+        // Archicad always draws the contour on the home story, also when it stores showOnHome
+        // false (#3091), so false is never written: the read-back then matches the drawing, and
+        // GetUnappliedShellBaseVisibility fails the item and names the field.
+        base.visibilityCont.showOnHome = true;
         ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.visibilityCont.showOnHome);
         ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.visibilityCont.showAllAbove);
         ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.visibilityCont.showAllBelow);
@@ -7958,15 +7976,6 @@ static GSErrCode ApplyBeamSegmentsToBeam (const API_Guid& beamGuid, const GS::Ar
     return err;
 }
 
-// The begCut and endCut of CreateBeams and ModifyBeams (#3238): the cut at the start and at the
-// end of the beam, the first and the last of its nSegments + 1 cuts.
-struct BeamEndCuts {
-    GS::Optional<API_AssemblySegmentCutData> begCut;
-    GS::Optional<API_AssemblySegmentCutData> endCut;
-
-    bool HasAny () const { return begCut.HasValue () || endCut.HasValue (); }
-};
-
 // Reads one of begCut and endCut of an item, so a wrong one is refused before anything is written.
 // Archicad does not check the input schema behind a "$ref", so it is checked here.
 static GS::Optional<GS::UniString> GetBeamEndCut (const GS::ObjectState& item, const char* key, GS::Optional<API_AssemblySegmentCutData>& cut)
@@ -8003,7 +8012,11 @@ static GS::Optional<GS::UniString> GetBeamEndCut (const GS::ObjectState& item, c
     return {};
 }
 
-static GS::Optional<GS::UniString> GetBeamEndCuts (const GS::ObjectState& item, BeamEndCuts& cuts)
+} // namespace
+
+// GetEndCuts and ApplyEndCuts are declared in ExtendedElementCommands.hpp, for CreateColumns too,
+// so they are defined outside the anonymous namespace.
+GS::Optional<GS::UniString> GetEndCuts (const GS::ObjectState& item, EndCuts& cuts)
 {
     GS::Optional<GS::UniString> error = GetBeamEndCut (item, "begCut", cuts.begCut);
     if (error.HasValue ()) {
@@ -8031,30 +8044,39 @@ static GS::UniString BeamCutToString (const API_AssemblySegmentCutData& cut)
     }
 }
 
-// Writes begCut and endCut into a beam, as the DevKit's Element_Test changes the cut angles of a
-// beam (an empty element mask, the segment and cut memo), then reads them back: a cut Archicad did
-// not keep fails with a message naming the value sent and the value read back (#3238).
-static GSErrCode ApplyBeamEndCutsToBeam (const API_Guid& beamGuid, const BeamEndCuts& cuts, GS::UniString& errorMessage)
+// Writes begCut and endCut into a beam or a column, as the DevKit's Element_Test changes the cut
+// angles of a beam (an empty element mask, the segment and cut memo), then reads them back: a cut
+// Archicad did not keep fails with a message naming the value sent and the value read back
+// (#3238, columns #3299).
+GSErrCode ApplyEndCuts (const API_Guid& elemGuid, const EndCuts& cuts, GS::UniString& errorMessage)
 {
     API_Element element = {};
-    element.header.guid = beamGuid;
+    element.header.guid = elemGuid;
     GSErrCode err = ACAPI_Element_Get (&element);
     if (err != NoError) {
-        errorMessage = "Failed to load the beam to modify its end cuts.";
+        errorMessage = "Failed to load the element to modify its end cuts.";
         return err;
     }
+    const bool isColumn = GetElemTypeId (element.header) == API_ColumnID;
+    if (!isColumn && GetElemTypeId (element.header) != API_BeamID) {
+        errorMessage = "'begCut' and 'endCut' can only be given for a Beam or a Column.";
+        return APIERR_BADPARS;
+    }
+    const GS::UniString typeName = isColumn ? "column" : "beam";
+    const UInt64 segmentMask = isColumn ? APIMemoMask_ColumnSegment : APIMemoMask_BeamSegment;
 
     {
         API_ElementMemo memo = {};
         const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-        err = ACAPI_Element_GetMemo (beamGuid, &memo, APIMemoMask_BeamSegment | APIMemoMask_AssemblySegmentCut);
-        if (err != NoError || memo.beamSegments == nullptr || memo.assemblySegmentCuts == nullptr) {
-            errorMessage = "Failed to read the cuts of the beam.";
+        err = ACAPI_Element_GetMemo (elemGuid, &memo, segmentMask | APIMemoMask_AssemblySegmentCut);
+        const bool hasSegments = isColumn ? memo.columnSegments != nullptr : memo.beamSegments != nullptr;
+        if (err != NoError || !hasSegments || memo.assemblySegmentCuts == nullptr) {
+            errorMessage = "Failed to read the cuts of the " + typeName + ".";
             return err != NoError ? err : APIERR_GENERAL;
         }
         const GSSize nCuts = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.assemblySegmentCuts)) / sizeof (API_AssemblySegmentCutData);
         if (nCuts < 2) {
-            errorMessage = GS::UniString::Printf ("The beam has %d cut(s), not one at each end, so its end cuts cannot be set.", static_cast<int> (nCuts));
+            errorMessage = "The " + typeName + GS::UniString::Printf (" has %d cut(s), not one at each end, so its end cuts cannot be set.", static_cast<int> (nCuts));
             return APIERR_GENERAL;
         }
         if (cuts.begCut.HasValue ()) {
@@ -8066,23 +8088,23 @@ static GSErrCode ApplyBeamEndCutsToBeam (const API_Guid& beamGuid, const BeamEnd
 
         API_Element mask = {};
         ACAPI_ELEMENT_MASK_CLEAR (mask);
-        err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_BeamSegment | APIMemoMask_AssemblySegmentCut, true);
+        err = ACAPI_Element_Change (&element, &mask, &memo, segmentMask | APIMemoMask_AssemblySegmentCut, true);
         if (err != NoError) {
-            errorMessage = "Failed to modify the end cuts of the beam.";
+            errorMessage = "Failed to modify the end cuts of the " + typeName + ".";
             return err;
         }
     }
 
     API_ElementMemo stored = {};
     const GS::OnExit storedGuard ([&stored] () { ACAPI_DisposeElemMemoHdls (&stored); });
-    err = ACAPI_Element_GetMemo (beamGuid, &stored, APIMemoMask_AssemblySegmentCut);
+    err = ACAPI_Element_GetMemo (elemGuid, &stored, APIMemoMask_AssemblySegmentCut);
     if (err != NoError || stored.assemblySegmentCuts == nullptr) {
-        errorMessage = "Failed to read the end cuts of the beam back after the change.";
+        errorMessage = "Failed to read the end cuts of the " + typeName + " back after the change.";
         return err != NoError ? err : APIERR_GENERAL;
     }
     const GSSize nStored = BMGetPtrSize (reinterpret_cast<GSPtr> (stored.assemblySegmentCuts)) / sizeof (API_AssemblySegmentCutData);
     if (nStored < 2) {
-        errorMessage = "Failed to read the end cuts of the beam back after the change.";
+        errorMessage = "Failed to read the end cuts of the " + typeName + " back after the change.";
         return APIERR_GENERAL;
     }
     GS::UniString notKept;
@@ -8093,11 +8115,13 @@ static GSErrCode ApplyBeamEndCutsToBeam (const API_Guid& beamGuid, const BeamEnd
         notKept += " endCut: sent " + BeamCutToString (cuts.endCut.Get ()) + ", read back " + BeamCutToString (stored.assemblySegmentCuts[nStored - 1]) + ".";
     }
     if (!notKept.IsEmpty ()) {
-        errorMessage = "Archicad did not keep the given end cut of the beam." + notKept;
+        errorMessage = "Archicad did not keep the given end cut of the " + typeName + "." + notKept;
         return APIERR_REFUSEDPAR;
     }
     return NoError;
 }
+
+namespace {
 
 bool BuildCuboidMorphMemo (double sizeX, double sizeY, double sizeZ, API_AttributeIndex buildingMaterial, API_ElementMemo& memo, double topExpansion, API_AttributeIndex surface)
 {
@@ -10341,8 +10365,8 @@ GS::Optional<GS::ObjectState> CreateBeamsCommand::SetTypeSpecificParameters (API
 
     // The end cuts are written on the new beam by AfterCreateWithReason (#3238); a wrong one is
     // refused here, before the beam is created.
-    BeamEndCuts endCuts;
-    const GS::Optional<GS::UniString> endCutsError = GetBeamEndCuts (parameters, endCuts);
+    EndCuts endCuts;
+    const GS::Optional<GS::UniString> endCutsError = GetEndCuts (parameters, endCuts);
     if (endCutsError.HasValue ()) {
         return CreateErrorResponse (APIERR_BADPARS, endCutsError.Get ());
     }
@@ -10473,12 +10497,12 @@ GSErrCode CreateBeamsCommand::AfterCreateWithReason (const API_Element& requeste
     if (err != NoError) {
         return err;
     }
-    BeamEndCuts endCuts;
-    if (GetBeamEndCuts (parameters, endCuts).HasValue () || !endCuts.HasAny ()) {
+    EndCuts endCuts;
+    if (GetEndCuts (parameters, endCuts).HasValue () || !endCuts.HasAny ()) {
         // A wrong cut was refused by SetTypeSpecificParameters already.
         return NoError;
     }
-    return ApplyBeamEndCutsToBeam (newElementGuid, endCuts, failureReason);
+    return ApplyEndCuts (newElementGuid, endCuts, failureReason);
 }
 
 // The settings CreateStairs and ModifyStairs share (#2220): this fragment ends the item schema of
@@ -20154,8 +20178,8 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
             }
             // The end cuts are checked before anything is written too, and written after the
             // segments (#3238).
-            BeamEndCuts endCuts;
-            const GS::Optional<GS::UniString> endCutsError = GetBeamEndCuts (item, endCuts);
+            EndCuts endCuts;
+            const GS::Optional<GS::UniString> endCutsError = GetEndCuts (item, endCuts);
             if (endCutsError.HasValue ()) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, endCutsError.Get ()));
                 continue;
@@ -20184,7 +20208,7 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
                 }
                 if (endCuts.HasAny ()) {
                     GS::UniString endCutsMessage;
-                    const GSErrCode endCutsErr = ApplyBeamEndCutsToBeam (element.header.guid, endCuts, endCutsMessage);
+                    const GSErrCode endCutsErr = ApplyEndCuts (element.header.guid, endCuts, endCutsMessage);
                     if (endCutsErr != NoError) {
                         return CreateFailedExecutionResult (endCutsErr, endCutsMessage);
                     }
@@ -22354,8 +22378,9 @@ static GSErrCode RestoreRoofSurfaces (const API_Guid& roofGuid, const API_ShellB
 // API_ShellBaseType::cutBodyType) into cutBodyType. Only the given allowed values are
 // accepted: roofs offer ContoursDown and PivotLinesDown, shells UpwardsExtrusion and
 // DownwardsExtrusion (Editable needs an editable trimming body, which is not written here).
-// The input schemas' enums already refuse any other value for the whole call before
-// Execute runs; the checks here only guard against a schema that is loosened later.
+// The input schemas' enums (RoofCutBodyTypeUpdate / ShellCutBodyTypeUpdate) refuse any other value
+// before Execute runs; these checks still refuse it for a caller whose request skipped that
+// validation, as happened while the "$ref"s were not resolved (#3223).
 static GS::Optional<GS::UniString> GetShellBaseCutBodyType (
     const GS::ObjectState& details,
     const GS::Array<API_ShellBaseCutBodyTypeID>& allowed,
@@ -24344,6 +24369,8 @@ GS::Optional<GS::UniString> ModifyColumnsCommand::GetInputParametersSchema () co
                         "buildingMaterialId": { "$ref": "#/AttributeId", "description": "Cross section building material (round or rectangular, per circleBased). Applied to all segments." },
                         "profileId": { "$ref": "#/AttributeId", "description": "Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments." },
                         "veneer": { "$ref": "#/ColumnVeneer", "description": "Veneer of the column (type, thickness, building material); only the given fields change, thickness 0 removes it. Applied to all segments." },
+                        "begCut": { "$ref": "#/BeamEndCut", "description": "The cut at the bottom of the column. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied)." },
+                        "endCut": { "$ref": "#/BeamEndCut", "description": "The cut at the top of the column, for example a Custom cut under a sloped beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied)." },
                         "segments": {
                             "type": "array",
                             "description": "Writes single segments of the column: their surfaces, veneer, cross section, taper and length. Each item writes the segment given by its segmentIndex, else the segment at its position in this list, so the segments GetDetailsOfElements returns can be sent back as they are; segments not listed stay as they are. Applied after the fields above, so a segment's own values win over the ones applied to all segments.",
@@ -24431,6 +24458,18 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, segmentsError.Get ()));
                 continue;
             }
+            // The end cuts are checked before anything is written too, and written after the
+            // segments (#3299).
+            EndCuts endCuts;
+            const GS::Optional<GS::UniString> endCutsError = GetEndCuts (item, endCuts);
+            if (endCutsError.HasValue ()) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, endCutsError.Get ()));
+                continue;
+            }
+            if (endCuts.HasAny () && GetElemTypeId (element.header) != API_ColumnID) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'begCut' and 'endCut' can only be given for a Column."));
+                continue;
+            }
 
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
@@ -24455,7 +24494,7 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                 displayChecks.Push (check);
             }
             const bool hasSectionFields = item.Contains ("width") || item.Contains ("depth") || item.Contains ("isWidthAndHeightLinked") || item.Contains ("circleBased") || item.Contains ("buildingMaterialId") || item.Contains ("profileId") || item.Contains ("veneer") || item.Contains ("segments");
-            if (!changed && !hasSectionFields) {
+            if (!changed && !hasSectionFields && !endCuts.HasAny ()) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No column fields to modify."));
                 continue;
             }
@@ -24471,6 +24510,7 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                 }
             }
 
+            GS::Optional<GS::UniString> ignoredSize;
             if (hasSectionFields) {
                 GS::UniString sectionError;
                 GSErrCode sectionErrorCode = APIERR_BADPARS;
@@ -24488,14 +24528,21 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                     }
                     continue;
                 }
-                const GS::Optional<GS::UniString> ignoredSize = GetIgnoredColumnSectionSize (element.header.guid, item);
-                results.Push (ignoredSize.HasValue ()
-                    ? CreateFailedExecutionResult (APIERR_REFUSEDPAR, ignoredSize.Get ())
-                    : CreateSuccessfulExecutionResult ());
-                continue;
+                ignoredSize = GetIgnoredColumnSectionSize (element.header.guid, item);
             }
 
-            results.Push (CreateSuccessfulExecutionResult ());
+            // A failed end cut change is reported first, else the ignored size, as ModifyBeams does.
+            if (endCuts.HasAny ()) {
+                GS::UniString endCutsMessage;
+                const GSErrCode endCutsErr = ApplyEndCuts (element.header.guid, endCuts, endCutsMessage);
+                if (endCutsErr != NoError) {
+                    results.Push (CreateFailedExecutionResult (endCutsErr, endCutsMessage));
+                    continue;
+                }
+            }
+            results.Push (ignoredSize.HasValue ()
+                ? CreateFailedExecutionResult (APIERR_REFUSEDPAR, ignoredSize.Get ())
+                : CreateSuccessfulExecutionResult ());
         }
     }, [&](GS::Array<GS::ObjectState>& results) {
         // Read back after the undoable command has ended, so a display setting Archicad did not
@@ -25306,7 +25353,7 @@ GSErrCode SectionDefaultsWithFavorite::ApplyFavorite (const GS::ObjectState& dat
     API_Favorite favorite;
     favorite.name = favoriteName;
     favorite.memo.New ();
-    err = ACAPI_Favorite_Get (&favorite);
+    err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     if (err == NoError) {
         API_Element mask;
         ACAPI_ELEMENT_MASK_SETFULL (mask);
@@ -28228,7 +28275,7 @@ GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API
     favorite.classifications.New ();
     favorite.elemCategoryValues.New ();
 
-    GSErrCode err = ACAPI_Favorite_Get (&favorite);
+    GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     const auto disposeFavoriteMemos = [&] () {
         ACAPI_DisposeElemMemoHdls (&favorite.memo.Get ());
     };

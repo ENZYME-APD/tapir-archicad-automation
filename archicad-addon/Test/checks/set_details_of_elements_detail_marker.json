@@ -55,6 +55,7 @@
     {
       "id": "set a name and an ID through typeSpecificDetails",
       "command": "SetDetailsOfElements",
+      "allowEnvelopeError": true,
       "creates": false,
       "params": {
         "elementsWithDetails": [
@@ -69,11 +70,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "detail marker refused, not answered with success" },
-        { "path": "executionResults[0].error.message", "contains": "ModifyDetailMarkers", "name": "the error names the command to use" },
-        { "path": "executionResults[0].error.message", "contains": "detailName", "name": "the error names the field" },
-        { "path": "executionResults[1].success", "eq": false, "name": "worksheet marker refused, not answered with success" },
-        { "path": "executionResults[1].error.message", "contains": "detailIdStr", "name": "the error names the field" }
+        { "path": "__envelopeError__.code", "eq": 4002, "name": "refused by the input schema: detailName and detailIdStr match no TypeSpecificSettings choice" },
+        { "path": "executionResults", "exists": false, "name": "the command did not run" }
       ]
     },
     {
