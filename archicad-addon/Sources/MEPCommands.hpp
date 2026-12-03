@@ -2,8 +2,11 @@
 
 #include "CommandBase.hpp"
 
+#include <functional>
 #include <optional>
 #include <vector>
+
+namespace ACAPI { class ElementDefault; }
 
 #ifdef ServerMainVers_2800
 // The parts that carry the 3D model of a routing element (its rigid segments, elbows - bends in
@@ -17,6 +20,12 @@ std::vector<API_Guid> GetMEPRouteBodyPartGuids (const API_Guid& elemGuid);
 // (MEPElementDetails). An error response when they cannot be read, nothing for an element that is not
 // an MEP element.
 std::optional<GS::ObjectState> GetDetailsOfMEPElement (const API_Elem_Head& header);
+
+// Calls func with the settings of an MEP element (a route, terminal, accessory, equipment, fitting,
+// flexible segment, branch or take-off; on Archicad 30 also an electrical panel or device) as
+// PickUpDefault gives them, and returns its answer, or the error of reading the element. Nothing for
+// any other element.
+std::optional<GSErrCode> WithPickedUpMEPSettings (const API_Guid& elemGuid, const std::function<GSErrCode (const ACAPI::ElementDefault&)>& func);
 #endif
 
 class GetMEPElementsCommand : public CommandBase
