@@ -1,0 +1,117 @@
+{
+  "title": "ChangeWindow with a navigatorItemId, alone and together with windowType (#2520, #3328): the story is opened and the navigator item wins",
+  "minTapir": "2.1.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan first",
+      "command": "ChangeWindow",
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      },
+      "creates": false,
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "the floor plan is opened"
+        }
+      ]
+    },
+    {
+      "id": "a story of the Project Map",
+      "command": "GetNavigatorItemTree",
+      "params": {
+        "navigatorMapId": "ProjectMap"
+      },
+      "creates": false,
+      "stopOnFail": true,
+      "save": {
+        "storiesFolder": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid",
+        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type",
+          "eq": "StoryItem",
+          "name": "a story of the Stories folder (ChangeWindow refuses the folder itself)"
+        }
+      ]
+    },
+    {
+      "id": "ChangeWindow by the story item",
+      "command": "ChangeWindow",
+      "params": {
+        "navigatorItemId": {
+          "guid": "${story}"
+        }
+      },
+      "creates": false,
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "the story is opened"
+        }
+      ]
+    },
+    {
+      "id": "ChangeWindow by the story item and windowType together (the navigator item wins)",
+      "command": "ChangeWindow",
+      "params": {
+        "navigatorItemId": {
+          "guid": "${story}"
+        },
+        "windowType": "FloorPlan"
+      },
+      "creates": false,
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "accepted, windowType ignored"
+        }
+      ]
+    },
+    {
+      "id": "the floor plan is current",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "expect": [
+        {
+          "path": "currentWindowType",
+          "eq": "FloorPlan",
+          "name": "the story's floor plan is in front"
+        }
+      ]
+    },
+    {
+      "id": "the Stories folder is refused, also with windowType (the failure #3328 saw)",
+      "command": "ChangeWindow",
+      "params": {
+        "navigatorItemId": {
+          "guid": "${storiesFolder}"
+        },
+        "windowType": "FloorPlan"
+      },
+      "creates": false,
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "a folder is no view to open"
+        }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      },
+      "creates": false
+    }
+  ]
+}
