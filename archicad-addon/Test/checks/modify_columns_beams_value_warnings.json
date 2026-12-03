@@ -54,7 +54,7 @@
             "isWidthAndHeightLinked": false,
             "width": 0.3,
             "depth": 0.3,
-            "buildingMaterialId": { "attributeId": { "guid": "${bm}" } }
+            "buildingMaterialId": { "guid": "${bm}" }
           }
         ]
       },
@@ -130,7 +130,7 @@
             "isWidthAndHeightLinked": false,
             "width": 0.3,
             "height": 0.5,
-            "buildingMaterialId": { "attributeId": { "guid": "${bm}" } }
+            "buildingMaterialId": { "guid": "${bm}" }
           }
         ]
       },
@@ -198,7 +198,7 @@
             "isWidthAndHeightLinked": false,
             "width": 0.3,
             "height": 0.5,
-            "buildingMaterialId": { "attributeId": { "guid": "${bm}" } }
+            "buildingMaterialId": { "guid": "${bm}" }
           }
         ]
       },
@@ -243,7 +243,7 @@
             "isWidthAndHeightLinked": false,
             "width": 0.3,
             "height": 0.5,
-            "buildingMaterialId": { "attributeId": { "guid": "${bm}" } }
+            "buildingMaterialId": { "guid": "${bm}" }
           }
         ]
       },
@@ -256,7 +256,7 @@
       "id": "switch the third beam to the profile",
       "command": "ModifyBeams",
       "creates": false,
-      "params": { "beamsWithDetails": [ { "elementId": { "guid": "${b3}" }, "profileId": { "attributeId": { "guid": "${p1}" } } } ] },
+      "params": { "beamsWithDetails": [ { "elementId": { "guid": "${b3}" }, "profileId": { "guid": "${p1}" } } ] },
       "expect": [
         { "path": "executionResults[0].success", "eq": true, "name": "profile set" }
       ]

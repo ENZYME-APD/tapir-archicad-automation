@@ -1,0 +1,196 @@
+{
+  "title": "ShowScriptUI and GetScriptUIResult: each scriptId keeps its own window, a window is read by scriptId and by uiId, a script without a window reads none, and a ninth script is refused while eight windows are open (run on an Archicad with no other Script UI window open; submitting a result from the page is untested, it needs a user)",
+  "minTapir": "2.0.0",
+  "steps": [
+    {
+      "id": "a script without a window",
+      "command": "GetScriptUIResult",
+      "creates": false,
+      "params": { "scriptId": "tapir-check-script-ui-never-shown" },
+      "expect": [
+        { "path": "uiId", "exists": false, "name": "no window is named" },
+        { "path": "hasResult", "eq": false, "name": "no result" },
+        { "path": "isOpen", "eq": false, "name": "nothing is open" }
+      ]
+    },
+    {
+      "id": "show script 1",
+      "command": "ShowScriptUI",
+      "creates": false,
+      "params": {
+        "htmlContent": "<!DOCTYPE html><html><body><p>Tapir check: script 1</p></body></html>",
+        "scriptId": "tapir-check-script-ui-1",
+        "title": "Tapir check 1",
+        "width": 320,
+        "height": 160
+      },
+      "save": { "u1": "uiId" },
+      "expect": [
+        { "path": "success", "eq": true, "name": "shown" },
+        { "path": "uiId", "gt": 0, "name": "uiId is at least 1" },
+        { "path": "uiId", "lt": 9, "name": "uiId is at most 8" }
+      ]
+    },
+    {
+      "id": "read script 1 by scriptId",
+      "command": "GetScriptUIResult",
+      "creates": false,
+      "params": { "scriptId": "tapir-check-script-ui-1" },
+      "expect": [
+        { "path": "uiId", "eq": "${u1}", "name": "the window ShowScriptUI gave" },
+        { "path": "isOpen", "eq": true, "name": "the window is open" },
+        { "path": "hasResult", "eq": false, "name": "the page submitted nothing" },
+        { "path": "result", "exists": false, "name": "no result text" }
+      ]
+    },
+    {
+      "id": "read script 1 by uiId",
+      "command": "GetScriptUIResult",
+      "creates": false,
+      "params": { "uiId": "${u1}" },
+      "expect": [
+        { "path": "uiId", "eq": "${u1}", "name": "the same window" },
+        { "path": "isOpen", "eq": true, "name": "the window is open" },
+        { "path": "hasResult", "eq": false, "name": "no result" }
+      ]
+    },
+    {
+      "id": "show script 1 again",
+      "command": "ShowScriptUI",
+      "creates": false,
+      "params": {
+        "htmlContent": "<!DOCTYPE html><html><body><p>Tapir check: script 1, second page</p></body></html>",
+        "scriptId": "tapir-check-script-ui-1"
+      },
+      "expect": [
+        { "path": "uiId", "eq": "${u1}", "name": "the script keeps its window" }
+      ]
+    },
+    {
+      "id": "show script 2",
+      "command": "ShowScriptUI",
+      "creates": false,
+      "params": {
+        "htmlContent": "<!DOCTYPE html><html><body><p>Tapir check: script 2</p></body></html>",
+        "scriptId": "tapir-check-script-ui-2"
+      },
+      "save": { "u2": "uiId" },
+      "expect": [
+        { "path": "uiId", "ne": "${u1}", "name": "another script gets another window" },
+        { "path": "uiId", "gt": 0, "name": "uiId is at least 1" },
+        { "path": "uiId", "lt": 9, "name": "uiId is at most 8" }
+      ]
+    },
+    {
+      "id": "replace script 2's page by uiId with every option",
+      "command": "ShowScriptUI",
+      "creates": false,
+      "params": {
+        "htmlContent": "<!DOCTYPE html><html><body><p>Tapir check: script 2, page set by uiId</p></body></html>",
+        "uiId": "${u2}",
+        "title": "Tapir check 2",
+        "width": 300,
+        "height": 120,
+        "resizable": false,
+        "zoomEnabled": false,
+        "zoomLevel": 1.0,
+        "scrollBarsVisible": false,
+        "contextMenuEnabled": false,
+        "navigationDisabled": true,
+        "allowSelfSignedCertificates": false,
+        "clearCookies": false,
+        "autoHeight": false
+      },
+      "expect": [
+        { "path": "success", "eq": true, "name": "shown" },
+        { "path": "uiId", "eq": "${u2}", "name": "uiId picks the window" }
+      ]
+    },
+    {
+      "id": "script 1 is still open and has no result",
+      "command": "GetScriptUIResult",
+      "creates": false,
+      "params": { "scriptId": "tapir-check-script-ui-1" },
+      "expect": [
+        { "path": "uiId", "eq": "${u1}", "name": "its own window" },
+        { "path": "isOpen", "eq": true, "name": "still open" },
+        { "path": "hasResult", "eq": false, "name": "no result" }
+      ]
+    },
+    {
+      "id": "show script 3",
+      "command": "ShowScriptUI",
+      "creates": false,
+      "params": { "htmlContent": "<!DOCTYPE html><html><body><p>Tapir check: script 3</p></body></html>", "scriptId": "tapir-check-script-ui-3" },
+      "expect": [ { "path": "uiId", "exists": true, "name": "a window" } ]
+    },
+    {
+      "id": "show script 4",
+      "command": "ShowScriptUI",
+      "creates": false,
+      "params": { "htmlContent": "<!DOCTYPE html><html><body><p>Tapir check: script 4</p></body></html>", "scriptId": "tapir-check-script-ui-4" },
+      "expect": [ { "path": "uiId", "exists": true, "name": "a window" } ]
+    },
+    {
+      "id": "show script 5",
+      "command": "ShowScriptUI",
+      "creates": false,
+      "params": { "htmlContent": "<!DOCTYPE html><html><body><p>Tapir check: script 5</p></body></html>", "scriptId": "tapir-check-script-ui-5" },
+      "expect": [ { "path": "uiId", "exists": true, "name": "a window" } ]
+    },
+    {
+      "id": "show script 6",
+      "command": "ShowScriptUI",
+      "creates": false,
+      "params": { "htmlContent": "<!DOCTYPE html><html><body><p>Tapir check: script 6</p></body></html>", "scriptId": "tapir-check-script-ui-6" },
+      "expect": [ { "path": "uiId", "exists": true, "name": "a window" } ]
+    },
+    {
+      "id": "show script 7",
+      "command": "ShowScriptUI",
+      "creates": false,
+      "params": { "htmlContent": "<!DOCTYPE html><html><body><p>Tapir check: script 7</p></body></html>", "scriptId": "tapir-check-script-ui-7" },
+      "expect": [ { "path": "uiId", "exists": true, "name": "a window" } ]
+    },
+    {
+      "id": "show script 8",
+      "command": "ShowScriptUI",
+      "creates": false,
+      "params": { "htmlContent": "<!DOCTYPE html><html><body><p>Tapir check: script 8</p></body></html>", "scriptId": "tapir-check-script-ui-8" },
+      "expect": [ { "path": "uiId", "exists": true, "name": "the eighth window" } ]
+    },
+    {
+      "id": "a ninth script while eight windows are open",
+      "command": "ShowScriptUI",
+      "creates": false,
+      "params": { "htmlContent": "<!DOCTYPE html><html><body><p>Tapir check: script 9</p></body></html>", "scriptId": "tapir-check-script-ui-9" },
+      "expect": [
+        { "path": "success", "eq": false, "name": "not shown" },
+        { "path": "error.code", "exists": true, "name": "refused" },
+        { "path": "error.message", "contains": "is open for another script", "name": "the error says every window is taken" },
+        { "path": "uiId", "exists": false, "name": "no window is claimed" }
+      ]
+    },
+    {
+      "id": "the ninth script got no window",
+      "command": "GetScriptUIResult",
+      "creates": false,
+      "params": { "scriptId": "tapir-check-script-ui-9" },
+      "expect": [
+        { "path": "uiId", "exists": false, "name": "no window is named" },
+        { "path": "isOpen", "eq": false, "name": "nothing is open for it" },
+        { "path": "hasResult", "eq": false, "name": "no result" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ShowScriptUI", "params": { "htmlContent": "<!DOCTYPE html><html><body><script>window.addEventListener('load', function () { window.ACAPI.ClosePalette (); });</script></body></html>", "scriptId": "tapir-check-script-ui-1" } },
+    { "command": "ShowScriptUI", "params": { "htmlContent": "<!DOCTYPE html><html><body><script>window.addEventListener('load', function () { window.ACAPI.ClosePalette (); });</script></body></html>", "scriptId": "tapir-check-script-ui-2" } },
+    { "command": "ShowScriptUI", "params": { "htmlContent": "<!DOCTYPE html><html><body><script>window.addEventListener('load', function () { window.ACAPI.ClosePalette (); });</script></body></html>", "scriptId": "tapir-check-script-ui-3" } },
+    { "command": "ShowScriptUI", "params": { "htmlContent": "<!DOCTYPE html><html><body><script>window.addEventListener('load', function () { window.ACAPI.ClosePalette (); });</script></body></html>", "scriptId": "tapir-check-script-ui-4" } },
+    { "command": "ShowScriptUI", "params": { "htmlContent": "<!DOCTYPE html><html><body><script>window.addEventListener('load', function () { window.ACAPI.ClosePalette (); });</script></body></html>", "scriptId": "tapir-check-script-ui-5" } },
+    { "command": "ShowScriptUI", "params": { "htmlContent": "<!DOCTYPE html><html><body><script>window.addEventListener('load', function () { window.ACAPI.ClosePalette (); });</script></body></html>", "scriptId": "tapir-check-script-ui-6" } },
+    { "command": "ShowScriptUI", "params": { "htmlContent": "<!DOCTYPE html><html><body><script>window.addEventListener('load', function () { window.ACAPI.ClosePalette (); });</script></body></html>", "scriptId": "tapir-check-script-ui-7" } },
+    { "command": "ShowScriptUI", "params": { "htmlContent": "<!DOCTYPE html><html><body><script>window.addEventListener('load', function () { window.ACAPI.ClosePalette (); });</script></body></html>", "scriptId": "tapir-check-script-ui-8" } }
+  ]
+}

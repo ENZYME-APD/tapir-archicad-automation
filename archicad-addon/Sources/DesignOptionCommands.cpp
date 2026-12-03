@@ -2488,6 +2488,7 @@ GS::String GetHotlinkDesignOptionTablesCommand::GetName () const
     return "GetHotlinkDesignOptionTables";
 }
 
+// The oneOf alternatives are written out, never a bare "$ref" (#1911, #3210).
 GS::Optional<GS::UniString> GetHotlinkDesignOptionTablesCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -2500,10 +2501,26 @@ GS::Optional<GS::UniString> GetHotlinkDesignOptionTablesCommand::GetInputParamet
                     "type": "object",
                     "oneOf": [
                         {
-                            "$ref": "#/HotlinkDesignOptionsByNode"
+                            "properties": {
+                                "hotlinkNodeId": {
+                                    "$ref": "#/HotlinkNodeId"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "hotlinkNodeId"
+                            ]
                         },
                         {
-                            "$ref": "#/HotlinkDesignOptionsByElement"
+                            "properties": {
+                                "elementId": {
+                                    "$ref": "#/ElementId"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "elementId"
+                            ]
                         }
                     ]
                 }

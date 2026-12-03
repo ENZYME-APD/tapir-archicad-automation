@@ -33,6 +33,7 @@
 .page-body > #scripts-browser { padding-top: 32px }
 .script-count { margin: 4px 0 16px; color: var(--muted); font-size: .875rem }
 .schedule .cell-script { min-width: 240px }
+.schedule .cell-tapir { white-space: nowrap }
 
 /* One script */
 .detail h2 { font-size: 2.125rem; margin-bottom: 12px }

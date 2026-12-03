@@ -1,0 +1,60 @@
+{
+  "title": "Teamwork status, Send and Receive in a solo project: the status says solo, Send and Receive fail (the Teamwork paths themselves are untested: the runner has no shared project) (#3283)",
+  "minTapir": "1.8.0",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "GetTeamworkProjectInfo of the untitled project",
+      "command": "GetTeamworkProjectInfo",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "isTeamwork", "eq": false, "name": "not a Teamwork project" },
+        { "path": "isOnline", "eq": false, "name": "not online" },
+        { "path": "userId", "exists": false, "name": "no Teamwork user in a solo project" },
+        { "path": "serverUrl", "exists": false, "name": "no server in a solo project" }
+      ]
+    },
+    {
+      "id": "GetTeamworkStatus of the untitled project",
+      "command": "GetTeamworkStatus",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "isShared", "eq": false, "name": "not shared" },
+        { "path": "isOnline", "eq": false, "name": "not online" },
+        { "path": "users", "exists": false, "name": "no members in a solo project" },
+        { "path": "hotlinkCacheManagementOwner", "exists": false, "name": "nobody holds the Hotlink and XRef management" }
+      ]
+    },
+    {
+      "id": "TeamworkSend in a solo project",
+      "command": "TeamworkSend",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": false, "name": "no success: there is no server to send to" },
+        { "path": "error.message", "exists": true, "name": "says why" }
+      ]
+    },
+    {
+      "id": "TeamworkReceive in a solo project",
+      "command": "TeamworkReceive",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": false, "name": "no success: there is no server to receive from" },
+        { "path": "error.message", "exists": true, "name": "says why" }
+      ]
+    },
+    {
+      "id": "still a solo project after them",
+      "command": "GetTeamworkProjectInfo",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "isTeamwork", "eq": false, "name": "still not a Teamwork project" }
+      ]
+    }
+  ]
+}

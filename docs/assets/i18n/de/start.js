@@ -67,8 +67,8 @@
 
     // 5. Grasshopper
     'Use it from Grasshopper': 'Aus Grasshopper verwenden',
-    'In Rhino, open the Package Manager (the <code>PackageManager</code> command, or <em>Tools &gt; Package Manager</em>), search for <span class="mono">tapir</span>, install it and restart Rhino. Its components are on the <em>Tapir</em> tab in Grasshopper and work with the Archicad that runs Tapir. The Walls, Doors, Windows and Railings components read and change Archicad elements with the names you know from Archicad\'s settings dialogs.':
-        'Öffnen Sie in Rhino den Package Manager (den Befehl <code>PackageManager</code> oder <em>Tools &gt; Package Manager</em>), suchen Sie nach <span class="mono">tapir</span>, installieren Sie es und starten Sie Rhino neu. Die Komponenten liegen in Grasshopper auf dem Reiter <em>Tapir</em> und arbeiten mit dem Archicad, in dem Tapir läuft. Die Komponenten Walls, Doors, Windows und Railings lesen und ändern Archicad-Elemente mit den Namen, die Sie aus den Einstellungsdialogen von Archicad kennen.',
+    'In Rhino, open the Package Manager (the <code>PackageManager</code> command, or <em>Tools &gt; Package Manager</em>), search for <span class="mono">tapir</span>, install it and restart Rhino. Its components are on the <em>Tapir</em> tab in Grasshopper and work with the Archicad that runs Tapir. Its tool components, one per Archicad tool from Walls and Slabs to Lines and Texts, read and change Archicad elements with the names you know from Archicad\'s settings dialogs.':
+        'Öffnen Sie in Rhino den Package Manager (den Befehl <code>PackageManager</code> oder <em>Tools &gt; Package Manager</em>), suchen Sie nach <span class="mono">tapir</span>, installieren Sie es und starten Sie Rhino neu. Die Komponenten liegen in Grasshopper auf dem Reiter <em>Tapir</em> und arbeiten mit dem Archicad, in dem Tapir läuft. Die Werkzeug-Komponenten, eine je Archicad-Werkzeug von Walls und Slabs bis Lines und Texts, lesen und ändern Archicad-Elemente mit den Namen, die Sie aus den Einstellungsdialogen von Archicad kennen.',
     '<a href="../grasshopper/">The Grasshopper guide</a>': '<a href="../grasshopper/">Die Grasshopper-Anleitung</a>',
 
     // Next step
@@ -85,5 +85,9 @@
     'Ask on Discord': 'Auf Discord fragen',
     'Architects, developers and the maintainers answer there. Or open an issue on GitHub.':
         'Dort antworten Architekten, Entwickler und die Maintainer. Oder eröffnen Sie ein Issue auf GitHub.',
-    'Join Discord': 'Discord beitreten'
+    'Join Discord': 'Discord beitreten',
+
+    // The official Python client for Tapir (multiconn_archicad)
+    'For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with its <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started page</a>: a short script that counts the walls of the open project. The <a href="../tutorials/first-python-script/">first Python script tutorial</a> runs it from the Tapir palette.':
+        'Für größere Skripte verwenden Sie <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, den offiziellen Python-Client von Tapir: eine Methode für jeden Tapir- und jeden offiziellen Befehl, Parameter, die vor dem Senden geprüft werden, und typisierte Antworten. Beginnen Sie mit seiner <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">Einstiegsseite</a>: ein kurzes Skript, das die Wände des geöffneten Projekts zählt. Das <a href="../tutorials/first-python-script/">Tutorial zum ersten Python-Skript</a> startet es aus der Tapir-Palette.'
 });

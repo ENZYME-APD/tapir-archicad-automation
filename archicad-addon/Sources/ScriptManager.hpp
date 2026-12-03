@@ -12,7 +12,7 @@
 #include <vector>
 
 // The Tapir Script Manager (#2408): a resizable window for the scripts of Tapir. Its Scripts tab lists every script of
-// the Tapir Palette (built-in, marketplace and the user's own) by category and search, shows what each one does, and
+// the Tapir Palette (built-in, marketplace and the user's own) by source, category and search, shows what each one does, and
 // runs and stops it, with how its last run ended; a right-click menu, dropped .py files and Add script... are there
 // too. The other tabs are the marketplace, the scripts listed on https://archicad-api.com/scripts/. It reads the catalogue that tools/generate_catalogue.py writes to the
 // site-data branch, from raw.githubusercontent.com (never through GitHub's API), when the window opens and on
@@ -142,6 +142,7 @@ private:
     DG::Button           addScriptButton;
     DG::PopUp            categoryPopUp;   // the categories, in place of categoryList when the window is narrow
     DG::Button           scriptsFolderButton;   // the Scripts tab, in Refresh's place: opens the custom-scripts folder
+    DG::PopUp            sourcePopUp;     // the Scripts tab: All sources, then each source of localScripts (#3203)
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
@@ -158,6 +159,11 @@ private:
     IO::Location             selectedLocalLocation;   // the script selected last on the Scripts tab, selected again when the list is rebuilt
     GS::UniString            licenceLabelText;  // the Licence label's own text; the Scripts tab shows Source in its place
     bool                     isNarrow = false;   // the window is too narrow for three columns: the single column layout
+    // The Source filter: the sources of sourcePopUp's items after All sources, and the one selected (empty: All
+    // sources). The selection is kept while the window exists, and set back to All sources when no script has it.
+    GS::Array<GS::UniString> localSources;
+    GS::UniString            selectedSource;
+    bool                     isFillingSourcePopUp = false;
 
     // Fetches the catalogue (falling back to the cached copy, see the top of the class) and fills the window.
     void LoadCatalogue ();
@@ -188,7 +194,7 @@ private:
     bool FitsThisArchicad (const Script& script, GS::UniString& reason) const;
     bool FitsThisArchicad (const ScriptVersion& version, GS::UniString& reason) const;
     bool MatchesSearch (const Script& script, const GS::UniString& lowerCasedSearch) const;
-    // The scripts of the current tab and search, the Fits filter included, before the category filter.
+    // The scripts of the current tab and search, the Fits and Source filters included, before the category filter.
     std::vector<size_t> GetScriptsOfTabAndSearch () const;
 
     void RefreshAll ();          // the tab counts, the categories and the list
@@ -211,6 +217,13 @@ private:
 
     // The Scripts tab
     void LoadLocalScripts ();
+    // The sources of localScripts: Built-in, Marketplace and My scripts first, then the added folders and
+    // repositories in the order of the list.
+    void CollectLocalSources ();
+    // The Source pop-up's items with the number of scripts of each that match the search.
+    void RefreshSourcePopUp ();
+    // Places the Source pop-up (shown on the Scripts tab only) and the categories beside or under it.
+    void LayoutFilters ();
     void RefreshLocalScriptList ();
     void RefreshLocalDetails ();
     const LocalScript* GetSelectedLocalScript () const;

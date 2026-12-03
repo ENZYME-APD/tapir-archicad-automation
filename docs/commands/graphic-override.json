@@ -382,6 +382,30 @@
    "format": "uuid",
    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
   },
+  "ColorRGB": {
+   "type": "object",
+   "description": "RGB color.",
+   "properties": {
+    "red": {
+     "type": "number",
+     "description": "Red value between 0.0 and 1.0"
+    },
+    "green": {
+     "type": "number",
+     "description": "Green value between 0.0 and 1.0"
+    },
+    "blue": {
+     "type": "number",
+     "description": "Blue value between 0.0 and 1.0"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "red",
+    "green",
+    "blue"
+   ]
+  },
   "Error": {
    "type": "object",
    "description": "The details of an error.",
@@ -427,24 +451,7 @@
      "type": "integer"
     },
     "color": {
-     "type": "object",
-     "properties": {
-      "red": {
-       "type": "number"
-      },
-      "green": {
-       "type": "number"
-      },
-      "blue": {
-       "type": "number"
-      }
-     },
-     "additionalProperties": false,
-     "required": [
-      "red",
-      "green",
-      "blue"
-     ]
+     "$ref": "#/ColorRGB"
     }
    },
    "additionalProperties": false,

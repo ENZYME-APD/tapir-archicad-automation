@@ -534,8 +534,10 @@ class TwinTests (unittest.TestCase):
             ManagerKey (30) + '\\Include' : self.rw.numbered ('Include', ['lan.flat:///C:/a.apx']),
             '{0}\\Archicad 30.0.0 GER R1\\Add-On Manager\\Include'.format (ARCHICAD_KEY) : self.rw.numbered ('Include', ['lan.flat:///C:/a.apx', 'lan.flat:///C:/b.apx']),
             '{0}\\Archicad 300.0.0 INT R1\\Add-On Manager\\Include'.format (ARCHICAD_KEY) : self.rw.numbered ('Include', []),
+            '{0}\\ARCHICAD 25.0.0 GER R1\\Add-On Manager\\Include'.format (ARCHICAD_KEY) : self.rw.numbered ('Include', ['lan.flat:///C:/c.apx']),
         })
-        for version in ['30', '29', '300']:
+        self.assertEqual (tapir_installer.manager_key (registry, '25'), '{0}\\ARCHICAD 25.0.0 GER R1\\Add-On Manager'.format (ARCHICAD_KEY))
+        for version in ['30', '29', '300', '25']:
             with self.subTest (version = version):
                 self.assertEqual (tapir_installer.manager_key (registry, version), self.rw.manager_key (registry, version))
         prefs = FakePreferences ({
