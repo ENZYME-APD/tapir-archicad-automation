@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03 20:07 UTC",
+ "generatedAt": "2026-12-03 20:14 UTC",
  "versions": [
   25,
   26,
@@ -6733,12 +6733,7 @@
      "title": "ModifyRoofs: keep the side surface when the edge surfaces are written"
     }
    ],
-   "issues": [
-    {
-     "number": 3014,
-     "title": "Stairs: set the left and right boundaries or the walking line (not possible through the Archicad API)"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_Element_ChangeContent",
@@ -6856,12 +6851,7 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": [
-    {
-     "number": 3014,
-     "title": "Stairs: set the left and right boundaries or the walking line (not possible through the Archicad API)"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_Element_ChangeMemo",
@@ -6976,10 +6966,6 @@
     }
    ],
    "issues": [
-    {
-     "number": 3014,
-     "title": "Stairs: set the left and right boundaries or the walking line (not possible through the Archicad API)"
-    },
     {
      "number": 2970,
      "title": "ChangeDrawingLink creates the new drawing with anchorPoint BottomLeft and shifts content vs. clip frame (native relink keeps everything)"
