@@ -299,10 +299,13 @@ jobs:
         CCACHE_BASEDIR: ${{ github.workspace }}
         CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
         CCACHE_MAXSIZE: 1G
+        CCACHE_LOGFILE: ${{ runner.temp }}/ccache.log
       run: |
         ccache -z
         cmake --build archicad-addon/Build --config RelWithDebInfo
         ccache -s -v
+        # EXPERIMENT: why the first misses missed
+        grep -E "Result: |missing|too new|Failed|unsupported|Unsupported" "$RUNNER_TEMP/ccache.log" | sort | uniq -c | sort -rn | head -20 || true
     - name: Save the compiler cache
       if: ${{ always() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ccr-9906b0c2-gvbac2-ccache') }}
       uses: actions/cache/save@v4
