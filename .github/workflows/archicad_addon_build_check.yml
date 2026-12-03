@@ -25,10 +25,13 @@ on:
   workflow_dispatch:
 
 # A newer push to the same pull request or branch supersedes a run still
-# queued or building; main keeps every run.
+# queued or building, on main too: when several pull requests merge in a row,
+# only the newest commit, which holds them all, is built. GitHub runs at most
+# 5 macOS jobs of the organisation at once, and every main run that went on
+# building an older commit kept pull requests waiting for them.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 jobs:
   generate_docs:
@@ -186,7 +189,14 @@ jobs:
         PY
 
   # The Archicad versions to build, from archicad-addon/devkits.json (the one
-  # list of supported versions; tools/devkits.py validates it).
+  # list of supported versions; tools/devkits.py validates it). Windows builds
+  # every version everywhere. The Mac add-on is built for every version on
+  # main, but on a pull request or a dispatch on a branch only for the oldest
+  # and the newest Archicad: GitHub runs at most 5 macOS jobs of the
+  # organisation at once, and six per pull request kept them waiting for half
+  # an hour. The code that differs between Archicad versions is the same on
+  # both systems, so the Windows builds still catch a version mistake; a Mac
+  # tester of another version tests the change once it is merged.
   devkits:
     runs-on: ubuntu-latest
     outputs:
@@ -200,7 +210,11 @@ jobs:
       id: list
       run: |
         echo "win=$(python3 tools/devkits.py matrix WIN)" >> "$GITHUB_OUTPUT"
-        echo "mac=$(python3 tools/devkits.py matrix MAC)" >> "$GITHUB_OUTPUT"
+        mac=$(python3 tools/devkits.py matrix MAC)
+        if [ "$GITHUB_REF" != refs/heads/main ]; then
+          mac=$(printf '%s' "$mac" | python3 -c 'import json, sys; m = json.load (sys.stdin); print (json.dumps ([m[0], m[-1]] if len (m) > 1 else m))')
+        fi
+        echo "mac=$mac" >> "$GITHUB_OUTPUT"
         echo "newest=$(python3 tools/devkits.py newest)" >> "$GITHUB_OUTPUT"
 
   build_win:
