@@ -30,23 +30,22 @@
     'One per Archicad <em>tool.</em>': 'हर Archicad tool के लिए <em>एक।</em>',
     'A tool component works like the Archicad tool of the same name. One JSON input and one JSON output per panel of its settings dialog, keyed by the labels you see there, such as <code>Wall Height</code>.':
         'एक tool component उसी नाम के Archicad tool की तरह काम करता है। उसके settings dialog के हर panel के लिए एक JSON input और एक JSON output, जिनकी keys वही labels हैं जो आप वहाँ देखते हैं, जैसे <code>Wall Height</code>।',
-    'Placed by <code>StartPoint</code> and <code>EndPoint</code>.':
-        '<code>StartPoint</code> और <code>EndPoint</code> से रखे जाते हैं।',
-    'Placed in an <code>OwnerWall</code> at a <code>CenterOffset</code>.':
-        'एक <code>OwnerWall</code> में, एक <code>CenterOffset</code> पर रखे जाते हैं।',
-    'Placed along a <code>ReferenceLine</code>.': 'एक <code>ReferenceLine</code> के साथ-साथ रखे जाते हैं।',
-    'Placed at a <code>Position</code>, optionally on a parent element.':
-        'एक <code>Position</code> पर रखे जाते हैं, चाहें तो किसी parent element पर।',
+    'Tool': 'Tool',
+    'Group': 'Group',
+    'Placed by': 'किससे रखा जाता है',
+    'Execute writes': 'Execute क्या लिखता है',
+    'The settings': 'Settings',
+    'Element ID, layer and draw order': 'Element ID, layer और display order',
     '<b>Refresh</b><strong>Reads</strong><span>Reads the elements in <code>ElementGuid</code> and fills every output.</span>':
         '<b>Refresh</b><strong>पढ़ता है</strong><span><code>ElementGuid</code> के elements पढ़ता है और हर output भरता है।</span>',
     '<b>Execute</b><strong>Writes</strong><span>Writes the given settings to those elements. Only the keys you give are written.</span>':
         '<b>Execute</b><strong>लिखता है</strong><span>दी गई settings उन elements में लिखता है। सिर्फ़ वही keys लिखी जाती हैं जो आप देते हैं।</span>',
     '<b>Create</b><strong>Makes new elements</strong><span>From the geometry inputs, starting from the tool\'s defaults or from a <code>FavoriteName</code>.</span>':
         '<b>Create</b><strong>नए elements बनाता है</strong><span>Geometry inputs से, tool के defaults या किसी <code>FavoriteName</code> से शुरू करके।</span>',
-    'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Archicad has no command to change railings or level dimensions after they are placed, so for those Execute only writes the ID, layer and draw order.':
-        'जब तक आप Execute या Create नहीं दबाते, Archicad में कुछ नहीं लिखा जाता। Refresh से पढ़ा गया JSON output सीधे उसी input में वापस दिया जा सकता है। Railings या level dimensions रखने के बाद उन्हें बदलने का कोई कमांड Archicad में नहीं है, इसलिए उनके लिए Execute सिर्फ़ ID, layer और draw order लिखता है।',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Walls remembers the walls its Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> ध्यान दें</strong> Walls अपने Create से बनी walls को <code>.gh</code> फ़ाइल में याद रखता है। अगला Create नई walls बनाने के बजाय उन्हीं को अपडेट करता है। इसे component के menu में बंद करें, या उन्हें भुला दें।',
+    'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute only writes the ID, layer and draw order, as the table shows.':
+        'जब तक आप Execute या Create नहीं दबाते, Archicad में कुछ नहीं लिखा जाता। Refresh से पढ़ा गया JSON output सीधे उसी input में वापस दिया जा सकता है। जिस element को रखने के बाद बदलने का कोई कमांड Tapir में नहीं है, उसके लिए Execute सिर्फ़ ID, layer और draw order लिखता है, जैसा table में दिखाया गया है।',
+    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> ध्यान दें</strong> कुछ tool components, जैसे Walls और Slabs, अपने Create से बने elements को <code>.gh</code> फ़ाइल में याद रखते हैं। अगला Create नए elements बनाने के बजाय उन्हीं को अपडेट करता है। इसे component के menu में बंद करें, या उन्हें भुला दें।',
 
     // Install
     'Install': 'इंस्टॉल करें',

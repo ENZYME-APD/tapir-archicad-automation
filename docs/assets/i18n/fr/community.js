@@ -73,8 +73,8 @@
         'Refaites ce qui ne fonctionnait pas, dans une copie de votre projet.',
     'Say on the pull request whether it works and fixes your case. Afterwards, put your installed Tapir back the same way.':
         'Dites sur la pull request si cela fonctionne et corrige votre cas. Ensuite, remettez votre Tapir installé de la même façon.',
-    'Testing often? The <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/GUIDE.md">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and needs Python and a GitHub account.':
-        'Vous testez souvent ? Le <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/GUIDE.md">community test runner</a> teste les pull requests ouvertes sur votre propre Archicad pendant qu\'il est fermé, laisse votre Tapir en place et publie le résultat. Il fonctionne sous Windows et nécessite Python et un compte GitHub.',
+    'Testing often? The <a href="../test/">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and needs Python and a GitHub account.':
+        'Vous testez souvent ? Le <a href="../test/">community test runner</a> teste les pull requests ouvertes sur votre propre Archicad pendant qu\'il est fermé, laisse votre Tapir en place et publie le résultat. Il fonctionne sous Windows et nécessite Python et un compte GitHub.',
 
     // Momentum (community.js fills in the numbers)
     '{sign}{diff} in {days} days': '{sign}{diff} en {days} jours',

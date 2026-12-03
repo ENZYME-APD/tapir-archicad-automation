@@ -1,0 +1,651 @@
+{
+  "title": "DistributeElements spaces three walls evenly along X and Y, and AlignElements lines them up on an edge or a middle, with or without a reference",
+  "minTapir": "2.0.0",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "three Basic walls 0.2 m thick, reference line in the center (so the boxes do not depend on the template's default wall): A x 700..702, B x 704..709, C x 715..719",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 700,
+              "y": 700
+            },
+            "endCoordinate": {
+              "x": 702,
+              "y": 700
+            },
+            "floorIndex": 0,
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "referenceLineLocation": "Center",
+            "offset": 0.0
+          },
+          {
+            "begCoordinate": {
+              "x": 704,
+              "y": 705
+            },
+            "endCoordinate": {
+              "x": 709,
+              "y": 705
+            },
+            "floorIndex": 0,
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "referenceLineLocation": "Center",
+            "offset": 0.0
+          },
+          {
+            "begCoordinate": {
+              "x": 715,
+              "y": 712
+            },
+            "endCoordinate": {
+              "x": 719,
+              "y": 712
+            },
+            "floorIndex": 0,
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "referenceLineLocation": "Center",
+            "offset": 0.0
+          }
+        ]
+      },
+      "save": {
+        "wA": "elements[0].elementId.guid",
+        "wB": "elements[1].elementId.guid",
+        "wC": "elements[2].elementId.guid"
+      }
+    },
+    {
+      "id": "distribute horizontally by centers (the middle wall B moves to the middle between the centers of A and C)",
+      "command": "DistributeElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wB}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wC}"
+            }
+          }
+        ],
+        "direction": "horizontal",
+        "mode": "centers"
+      },
+      "expect": [
+        {
+          "path": "executionResults",
+          "len": 3,
+          "name": "one result per element"
+        },
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "A: result ok"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": true,
+          "name": "B: result ok"
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": true,
+          "name": "C: result ok"
+        }
+      ]
+    },
+    {
+      "id": "boxes after the distribution by centers",
+      "command": "Get2DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wB}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wC}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "c1AxMin": "boundingBoxes2D[0].boundingBox2D.xMin",
+        "c1AxMax": "boundingBoxes2D[0].boundingBox2D.xMax",
+        "c1BxMin": "boundingBoxes2D[1].boundingBox2D.xMin",
+        "c1BxMax": "boundingBoxes2D[1].boundingBox2D.xMax",
+        "c1CxMin": "boundingBoxes2D[2].boundingBox2D.xMin",
+        "c1CxMax": "boundingBoxes2D[2].boundingBox2D.xMax"
+      },
+      "expect": [
+        {
+          "path": "boundingBoxes2D[0].boundingBox2D.xMin",
+          "approx": 700.0,
+          "name": "A: outermost, stays where it was"
+        },
+        {
+          "path": "boundingBoxes2D[2].boundingBox2D.xMin",
+          "approx": 715.0,
+          "name": "C: outermost, stays where it was"
+        },
+        {
+          "path": "boundingBoxes2D[1].boundingBox2D.xMin",
+          "approx": 706.5,
+          "name": "B: its center is now halfway between the centers of A (701) and C (717), so x 706.5..711.5"
+        },
+        {
+          "path": "boundingBoxes2D[1].boundingBox2D.xMax",
+          "approx": 711.5,
+          "name": "B: keeps its 5 m length"
+        },
+        {
+          "path": "boundingBoxes2D[1].boundingBox2D.yMin",
+          "approx": 704.9,
+          "name": "B: not moved in Y"
+        },
+        {
+          "expr": "(${c1BxMin} + ${c1BxMax}) - (${c1AxMin} + ${c1AxMax}) - ((${c1CxMin} + ${c1CxMax}) - (${c1BxMin} + ${c1BxMax}))",
+          "approx": 0.0,
+          "name": "the distances between the three centers are equal"
+        }
+      ]
+    },
+    {
+      "id": "distribute horizontally by gaps (the empty space between neighbouring boxes becomes equal)",
+      "command": "DistributeElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wC}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wB}"
+            }
+          }
+        ],
+        "direction": "horizontal",
+        "mode": "gaps"
+      },
+      "expect": [
+        {
+          "path": "executionResults",
+          "len": 3,
+          "name": "one result per element"
+        },
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "C: result ok"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": true,
+          "name": "A: result ok"
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": true,
+          "name": "B: result ok"
+        }
+      ]
+    },
+    {
+      "id": "boxes after the distribution by gaps",
+      "command": "Get2DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wB}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wC}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "g1AxMax": "boundingBoxes2D[0].boundingBox2D.xMax",
+        "g1BxMin": "boundingBoxes2D[1].boundingBox2D.xMin",
+        "g1BxMax": "boundingBoxes2D[1].boundingBox2D.xMax",
+        "g1CxMin": "boundingBoxes2D[2].boundingBox2D.xMin"
+      },
+      "expect": [
+        {
+          "path": "boundingBoxes2D[0].boundingBox2D.xMin",
+          "approx": 700.0,
+          "name": "A: stays (the elements may be given in any order)"
+        },
+        {
+          "path": "boundingBoxes2D[2].boundingBox2D.xMin",
+          "approx": 715.0,
+          "name": "C: stays"
+        },
+        {
+          "path": "boundingBoxes2D[1].boundingBox2D.xMin",
+          "approx": 706.0,
+          "name": "B: gaps of 4 m on both sides, so x 706..711 (it was 706.5 by centers)"
+        },
+        {
+          "expr": "${g1BxMin} - ${g1AxMax} - (${g1CxMin} - ${g1BxMax})",
+          "approx": 0.0,
+          "name": "the gap A-B equals the gap B-C"
+        }
+      ]
+    },
+    {
+      "id": "distribute vertically by centers (only Y changes)",
+      "command": "DistributeElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wB}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wC}"
+            }
+          }
+        ],
+        "direction": "vertical",
+        "mode": "centers"
+      },
+      "expect": [
+        {
+          "path": "executionResults",
+          "len": 3,
+          "name": "one result per element"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": true,
+          "name": "B: result ok"
+        }
+      ]
+    },
+    {
+      "id": "boxes after the vertical distribution",
+      "command": "Get2DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wB}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wC}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "boundingBoxes2D[1].boundingBox2D.yMin",
+          "approx": 705.9,
+          "name": "B: centered in Y between A (700) and C (712), so y 705.9..706.1 (it was 704.9)"
+        },
+        {
+          "path": "boundingBoxes2D[1].boundingBox2D.yMax",
+          "approx": 706.1,
+          "name": "B: keeps its thickness"
+        },
+        {
+          "path": "boundingBoxes2D[1].boundingBox2D.xMin",
+          "approx": 706.0,
+          "name": "B: not moved in X"
+        },
+        {
+          "path": "boundingBoxes2D[0].boundingBox2D.yMin",
+          "approx": 699.9,
+          "name": "A: stays"
+        },
+        {
+          "path": "boundingBoxes2D[2].boundingBox2D.yMin",
+          "approx": 711.9,
+          "name": "C: stays"
+        }
+      ]
+    },
+    {
+      "id": "align A and C to the bottom edge of the reference B (B itself is not moved); a nonexistent guid is a failed item",
+      "command": "AlignElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wC}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "00000000-0000-0000-0000-00000000BEEF"
+            }
+          }
+        ],
+        "alignTo": "bottom",
+        "reference": {
+          "guid": "${wB}"
+        }
+      },
+      "expect": [
+        {
+          "path": "executionResults",
+          "len": 3,
+          "name": "one result per element"
+        },
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "A: result ok"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": true,
+          "name": "C: result ok"
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": false,
+          "name": "unknown element: failed item, the others are still aligned"
+        }
+      ]
+    },
+    {
+      "id": "boxes after the bottom alignment",
+      "command": "Get2DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wB}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wC}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "boundingBoxes2D[0].boundingBox2D.yMin",
+          "approx": 705.9,
+          "name": "A: bottom edge moved up to the bottom edge of B"
+        },
+        {
+          "path": "boundingBoxes2D[2].boundingBox2D.yMin",
+          "approx": 705.9,
+          "name": "C: bottom edge moved down to the bottom edge of B"
+        },
+        {
+          "path": "boundingBoxes2D[1].boundingBox2D.yMin",
+          "approx": 705.9,
+          "name": "B: the reference stays"
+        },
+        {
+          "path": "boundingBoxes2D[0].boundingBox2D.xMin",
+          "approx": 700.0,
+          "name": "A: not moved in X"
+        },
+        {
+          "path": "boundingBoxes2D[2].boundingBox2D.xMin",
+          "approx": 715.0,
+          "name": "C: not moved in X"
+        }
+      ]
+    },
+    {
+      "id": "align the right edges to the reference C",
+      "command": "AlignElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wB}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wC}"
+            }
+          }
+        ],
+        "alignTo": "right",
+        "reference": {
+          "guid": "${wC}"
+        }
+      },
+      "expect": [
+        {
+          "path": "executionResults",
+          "len": 3,
+          "name": "one result per element"
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": true,
+          "name": "the reference itself is a success: it is in place"
+        }
+      ]
+    },
+    {
+      "id": "boxes after the right alignment",
+      "command": "Get2DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wB}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wC}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "boundingBoxes2D[0].boundingBox2D.xMax",
+          "approx": 719.0,
+          "name": "A: right edge at the right edge of C"
+        },
+        {
+          "path": "boundingBoxes2D[0].boundingBox2D.xMin",
+          "approx": 717.0,
+          "name": "A: keeps its 2 m length"
+        },
+        {
+          "path": "boundingBoxes2D[1].boundingBox2D.xMax",
+          "approx": 719.0,
+          "name": "B: right edge at the right edge of C"
+        },
+        {
+          "path": "boundingBoxes2D[1].boundingBox2D.xMin",
+          "approx": 714.0,
+          "name": "B: keeps its 5 m length"
+        },
+        {
+          "path": "boundingBoxes2D[2].boundingBox2D.xMin",
+          "approx": 715.0,
+          "name": "C: the reference stays"
+        }
+      ]
+    },
+    {
+      "id": "align the middles in X to the middle of the whole set (no reference)",
+      "command": "AlignElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wB}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wC}"
+            }
+          }
+        ],
+        "alignTo": "centerX"
+      },
+      "expect": [
+        {
+          "path": "executionResults",
+          "len": 3,
+          "name": "one result per element"
+        },
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "A: result ok"
+        }
+      ]
+    },
+    {
+      "id": "boxes after the centerX alignment",
+      "command": "Get2DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wB}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wC}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "boundingBoxes2D[0].boundingBox2D.xMin",
+          "approx": 715.5,
+          "name": "A: its center is at the middle of the set, 716.5 (the set spans 714..719), so x 715.5..717.5"
+        },
+        {
+          "path": "boundingBoxes2D[1].boundingBox2D.xMin",
+          "approx": 714.0,
+          "name": "B: already centered, stays"
+        },
+        {
+          "path": "boundingBoxes2D[2].boundingBox2D.xMin",
+          "approx": 714.5,
+          "name": "C: center moved from 717 to 716.5, so x 714.5..718.5"
+        }
+      ]
+    }
+  ],
+  "teardown": []
+}

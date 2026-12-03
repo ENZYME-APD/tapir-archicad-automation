@@ -12,7 +12,7 @@
         { "path": "structName", "eq": "API_WallType", "name": "the wall struct" },
         { "path": "fields[55].path", "eq": "hasWindow", "name": "hasWindow is listed" },
         { "path": "fields[55].readOnly", "eq": true, "name": "hasWindow is read-only" },
-        { "path": "fields[55].readOnlyReason", "contains": "openings", "name": "because Archicad sets it from the openings" },
+        { "path": "fields[55].readOnlyReason", "contains": "opening", "name": "because Archicad sets it from the openings" },
         { "path": "fields[56].path", "eq": "hasDoor", "name": "hasDoor is listed" },
         { "path": "fields[56].readOnly", "eq": true, "name": "hasDoor is read-only" }
       ]
@@ -53,7 +53,7 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "hasWindow is refused, not reported as written" },
         { "path": "executionResults[0].error.message", "contains": "read-only", "name": "as read-only" },
-        { "path": "executionResults[0].error.message", "contains": "openings", "name": "saying Archicad sets it from the openings" },
+        { "path": "executionResults[0].error.message", "contains": "opening", "name": "saying Archicad sets it from the openings" },
         { "path": "executionResults[1].success", "eq": false, "name": "hasDoor is refused too" }
       ]
     },

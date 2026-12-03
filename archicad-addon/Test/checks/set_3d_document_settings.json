@@ -1,0 +1,232 @@
+{
+  "title": "Set3DDocumentSettings changes only the given settings of a 3D Document, answers with the settings read back, and Get3DDocumentSettings reads the same; a Project Map story is refused",
+  "minTapir": "2.0.1",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "a 3D Document",
+      "command": "Create3DDocuments",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "documentsData": [
+          {
+            "name": "TapirCheck 3D Document settings",
+            "referenceId": "TC3D-SET"
+          }
+        ]
+      },
+      "save": {
+        "docNav": "databases[0].navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "databases[0].navigatorItemId.guid",
+          "exists": true,
+          "name": "3D Document created"
+        }
+      ]
+    },
+    {
+      "id": "settings before",
+      "command": "Get3DDocumentSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemId": {
+          "guid": "${docNav}"
+        }
+      },
+      "expect": [
+        {
+          "path": "settings",
+          "exists": true,
+          "name": "read as a 3D Document"
+        }
+      ]
+    },
+    {
+      "id": "turn on transparency and the 3D cutaway, override the boundary contours with pen 5",
+      "command": "Set3DDocumentSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemId": {
+          "guid": "${docNav}"
+        },
+        "settings": {
+          "transparency": true,
+          "cutaway3D": true,
+          "boundaryDisplay": "OverrideContours",
+          "boundaryPen": 5
+        }
+      },
+      "expect": [
+        {
+          "path": "settings.transparency",
+          "eq": true,
+          "name": "answer: transparency on"
+        },
+        {
+          "path": "settings.cutaway3D",
+          "eq": true,
+          "name": "answer: cutaway on"
+        },
+        {
+          "path": "settings.boundaryDisplay",
+          "eq": "OverrideContours",
+          "name": "answer: boundary contours overridden"
+        },
+        {
+          "path": "settings.boundaryPen",
+          "eq": 5,
+          "name": "answer: boundary pen 5"
+        }
+      ]
+    },
+    {
+      "id": "the settings were changed in the document",
+      "command": "Get3DDocumentSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemId": {
+          "guid": "${docNav}"
+        }
+      },
+      "expect": [
+        {
+          "path": "settings.transparency",
+          "eq": true,
+          "name": "transparency on"
+        },
+        {
+          "path": "settings.cutaway3D",
+          "eq": true,
+          "name": "cutaway on"
+        },
+        {
+          "path": "settings.boundaryDisplay",
+          "eq": "OverrideContours",
+          "name": "boundary contours overridden"
+        },
+        {
+          "path": "settings.boundaryPen",
+          "eq": 5,
+          "name": "boundary pen 5"
+        }
+      ]
+    },
+    {
+      "id": "turn transparency off; the other settings are kept",
+      "command": "Set3DDocumentSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemId": {
+          "guid": "${docNav}"
+        },
+        "settings": {
+          "transparency": false
+        }
+      },
+      "expect": [
+        {
+          "path": "settings.transparency",
+          "eq": false,
+          "name": "answer: transparency off"
+        },
+        {
+          "path": "settings.cutaway3D",
+          "eq": true,
+          "name": "answer: cutaway kept"
+        },
+        {
+          "path": "settings.boundaryDisplay",
+          "eq": "OverrideContours",
+          "name": "answer: boundary display kept"
+        },
+        {
+          "path": "settings.boundaryPen",
+          "eq": 5,
+          "name": "answer: boundary pen kept"
+        }
+      ]
+    },
+    {
+      "id": "the Project Map story is not a 3D Document",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "params": {
+        "navigatorMapId": "ProjectMap"
+      },
+      "save": {
+        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.type",
+          "eq": "ProjectItem",
+          "name": "the Project Map starts with the project"
+        },
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.type",
+          "eq": "StoryItem",
+          "name": "first item of the first folder of the project (the stories folder) is a story"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "set the settings of a story",
+      "command": "Set3DDocumentSettings",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "navigatorItemId": {
+          "guid": "${story}"
+        },
+        "settings": {
+          "transparency": true
+        }
+      },
+      "expect": [
+        {
+          "path": "settings",
+          "exists": false,
+          "name": "refused: the item is not a 3D Document"
+        },
+        {
+          "path": "error.message",
+          "contains": "not a 3D Document",
+          "name": "and says why"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${docNav}"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

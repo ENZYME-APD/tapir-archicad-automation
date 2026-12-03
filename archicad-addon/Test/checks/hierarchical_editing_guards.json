@@ -1,0 +1,163 @@
+{
+  "title": "FinishHierarchicalEditing refuses OK and Cancel when Archicad is not in a hierarchical editing mode and a call without the boolean accept, EditHierarchicalElement refuses a null or missing element id before Archicad is asked, and the project is untouched (the positive paths cannot be automated: an open editing mode makes Archicad refuse every JSON command with error 4001, so a check could never leave it)",
+  "minTapir": "1.8.0",
+  "minArchicad": "27",
+  "requiresEmpty": [
+    "Column"
+  ],
+  "steps": [
+    {
+      "id": "a column, which must survive the calls",
+      "command": "CreateColumns",
+      "stopOnFail": true,
+      "params": {
+        "columnsData": [
+          {
+            "coordinates": {
+              "x": 1100.0,
+              "y": 1100.0,
+              "z": 0.0
+            },
+            "height": 3.0
+          }
+        ]
+      },
+      "save": {
+        "col": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "column created"
+        }
+      ]
+    },
+    {
+      "id": "Cancel (accept false) when no editing mode is open",
+      "command": "FinishHierarchicalEditing",
+      "creates": false,
+      "params": {
+        "accept": false
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "error.message",
+          "contains": "not in a hierarchical editing mode",
+          "name": "says Archicad is not in an editing mode"
+        }
+      ]
+    },
+    {
+      "id": "OK (accept true) when no editing mode is open",
+      "command": "FinishHierarchicalEditing",
+      "creates": false,
+      "params": {
+        "accept": true
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "error.message",
+          "contains": "not in a hierarchical editing mode",
+          "name": "says Archicad is not in an editing mode"
+        }
+      ]
+    },
+    {
+      "id": "accept is required, so the changes are never discarded silently",
+      "command": "FinishHierarchicalEditing",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {},
+      "expect": [
+        {
+          "path": "__envelopeError__",
+          "exists": true,
+          "name": "refused by the input schema"
+        }
+      ]
+    },
+    {
+      "id": "accept must be a boolean",
+      "command": "FinishHierarchicalEditing",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "accept": "yes"
+      },
+      "expect": [
+        {
+          "path": "__envelopeError__",
+          "exists": true,
+          "name": "refused by the input schema"
+        }
+      ]
+    },
+    {
+      "id": "EditHierarchicalElement with a null element id is refused before Archicad is asked (it must never open an editing mode here)",
+      "command": "EditHierarchicalElement",
+      "creates": false,
+      "params": {
+        "elementId": {
+          "guid": "00000000-0000-0000-0000-000000000000"
+        }
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "error.message",
+          "contains": "corrupt or missing",
+          "name": "says the element id is corrupt or missing"
+        }
+      ]
+    },
+    {
+      "id": "EditHierarchicalElement needs an elementId",
+      "command": "EditHierarchicalElement",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {},
+      "expect": [
+        {
+          "path": "__envelopeError__",
+          "exists": true,
+          "name": "refused by the input schema"
+        }
+      ]
+    },
+    {
+      "id": "the project is unchanged by the refused calls",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {
+        "elementType": "Column"
+      },
+      "expect": [
+        {
+          "path": "elements",
+          "len": 1,
+          "name": "the column is still there"
+        },
+        {
+          "path": "elements[0].elementId.guid",
+          "eq": "${col}",
+          "name": "and it is the one made above"
+        }
+      ]
+    }
+  ]
+}

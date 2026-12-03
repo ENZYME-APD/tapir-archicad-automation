@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n>Control Archicad with AI assistants (MCP) | Tapir</title>
-<meta name="description" data-i18n-attrs="content" content="Control Archicad with Claude and other AI assistants through Tapir: the Tapir MCP servers, a prompt to start with, and how to let an AI write a script.">
+<meta name="description" data-i18n-attrs="content" content="Control Archicad with Claude, Antigravity, Codex or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.">
 <link rel="canonical" href="https://archicad-api.com/ai/">
 <!-- search engines: the page's place in the site, as the crumb above its heading shows it -->
 <script type="application/ld+json">
@@ -22,7 +22,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tapir">
 <meta property="og:title" content="Control Archicad with AI assistants (MCP) | Tapir">
-<meta property="og:description" content="Control Archicad with Claude and other AI assistants through Tapir: the Tapir MCP servers, a prompt to start with, and how to let an AI write a script.">
+<meta property="og:description" content="Control Archicad with Claude, Antigravity, Codex or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.">
 <meta property="og:url" content="https://archicad-api.com/ai/">
 <meta name="twitter:card" content="summary">
 <!-- site-assets -->
@@ -83,8 +83,8 @@
                 <article class="way">
                     <span class="who" data-i18n>While you chat</span>
                     <h3 data-i18n>An MCP server</h3>
-                    <p data-i18n>The AI tool calls Tapir's commands itself, while you chat. Works with tools that support the Model Context Protocol (MCP), such as Claude Desktop.</p>
-                    <a href="#mcp-servers" data-i18n>Tapir MCP servers</a>
+                    <p data-i18n>The AI tool calls Tapir's commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude, Antigravity, Codex, and local models in LM Studio or Ollama.</p>
+                    <a href="#mcp-servers" data-i18n>Set it up</a>
                 </article>
                 <article class="way">
                     <span class="who" data-i18n>Any AI tool</span>
@@ -95,15 +95,293 @@
             </div>
         </section>
 
-        <div class="dim" aria-hidden="true"><i></i><span data-i18n>MCP servers</span><i></i></div>
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Set up the MCP server</span><i></i></div>
         <section aria-labelledby="mcp-servers">
             <div class="sec-head">
-                <h2 id="mcp-servers" data-i18n>Tapir MCP <em>servers.</em></h2>
+                <h2 id="mcp-servers" data-i18n>Connect it in <em>four steps.</em></h2>
+                <p data-i18n>The steps use Claude; for Antigravity, Codex, local models and other apps, only step 2 changes (see below). There is nothing to program, and the first time takes about ten minutes.</p>
+            </div>
+            <ol class="timeline">
+                <li>
+                    <span class="n" aria-hidden="true">1</span>
+                    <div class="body">
+                        <h3 id="mcp-need" data-i18n>Check what you need</h3>
+                        <ul>
+                            <li data-i18n><strong>Archicad with Tapir:</strong> the Tapir Add-On loaded and a project open. Not yet? <a href="../start/#install">Install Tapir</a> first.</li>
+                            <li data-i18n><strong>uv:</strong> the tool that downloads and starts the MCP server. If you have run a script from the Tapir palette, it is already installed. If not, run the line below for your system, in PowerShell on Windows or in Terminal on macOS, then close that window.</li>
+                            <li data-i18n><strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.</li>
+                        </ul>
+                        <div class="term">
+                            <div class="bar"><span>Windows · PowerShell</span><span data-i18n>only if you do not have uv</span></div>
+<pre><code>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</code></pre>
+                        </div>
+                        <div class="term">
+                            <div class="bar"><span>macOS · Terminal</span><span data-i18n>only if you do not have uv</span></div>
+<pre><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code></pre>
+                        </div>
+                    </div>
+                </li>
+
+                <li>
+                    <span class="n" aria-hidden="true">2</span>
+                    <div class="body">
+                        <h3 id="mcp-add" data-i18n>Add Tapir to Claude</h3>
+                        <p data-i18n>
+                            <strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file
+                            <span class="mono">claude_desktop_config.json</span>; open it in a text editor.
+                        </p>
+                        <p data-i18n>
+                            Paste this into the file and save it. If the file already lists other servers, keep them: add only the
+                            <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.
+                        </p>
+                        <div class="term">
+                            <div class="bar"><span>claude_desktop_config.json</span><span>Claude Desktop</span></div>
+<pre><code>{
+  <span class="s">"mcpServers"</span>: {
+    <span class="s">"ArchicadTapir"</span>: {
+      <span class="s">"command"</span>: <span class="s">"uvx"</span>,
+      <span class="s">"args"</span>: [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</span>, <span class="s">"archicad-server"</span>]
+    }
+  }
+}</code></pre>
+                        </div>
+                        <p data-i18n>
+                            <strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download
+                            <span class="mono">tapir-archicad.mcpb</span> from the server's
+                            <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.
+                        </p>
+                        <p data-i18n>
+                            <strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.
+                        </p>
+                        <div class="term">
+                            <div class="bar"><span data-i18n>terminal</span><span>Claude Code</span></div>
+<pre><code>claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server</code></pre>
+                        </div>
+                        <p data-i18n>
+                            <strong>Other apps</strong>, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.
+                        </p>
+                    </div>
+                </li>
+
+                <li>
+                    <span class="n" aria-hidden="true">3</span>
+                    <div class="body">
+                        <h3 id="mcp-restart" data-i18n>Restart the app</h3>
+                        <p data-i18n>
+                            Quit the app completely and open it again: closing its window is not enough. On Windows, right-click the Claude icon
+                            next to the clock and choose <em>Quit</em>. The first start takes a minute while uv downloads the server.
+                        </p>
+                    </div>
+                </li>
+
+                <li>
+                    <span class="n" aria-hidden="true">4</span>
+                    <div class="body">
+                        <h3 id="mcp-test" data-i18n>Ask a first question</h3>
+                        <p data-i18n>
+                            With a project open in Archicad, start a new chat and ask the question below. The AI asks before it uses a Tapir
+                            tool; allow it. It answers with the open Archicad and its project name. Then try the <a href="#prompt">prompt to start with</a>.
+                        </p>
+                        <div class="term">
+                            <div class="bar"><span data-i18n>prompt</span><span data-i18n>a first test</span></div>
+<pre><code data-i18n>What Archicad projects do I have open?</code></pre>
+                        </div>
+                    </div>
+                </li>
+            </ol>
+            <p class="callout gap-top-sm" data-i18n>
+                <strong class="callout-label"><span aria-hidden="true">&#9888;</span> Careful</strong>
+                An MCP server can change your model. Try it on a copy of your project first, and read what the AI is about to do before you allow it.
+            </p>
+
+            <div class="schedule-wrap gap-top">
+                <table class="schedule">
+                    <caption data-i18n>Problems and fixes</caption>
+                    <thead><tr><th scope="col" data-i18n>What you see</th><th scope="col" data-i18n>What to do</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n>The app cannot find <code>uvx</code>, or Tapir is not in its list of servers</div></td>
+                            <td class="cell-wide" data-label="What to do" data-i18n data-i18n-attrs="data-label">An app started from the Start menu or the Dock may not find uv. Run <code>where uvx</code> (Windows) or <code>which uvx</code> (macOS) in a terminal and put the path it prints in place of <code>"uvx"</code>, for example <code>"C:\\Users\\you\\.local\\bin\\uvx.exe"</code>. In the file, write each backslash twice. Then restart the app.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n>The app reports an error in the settings file</div></td>
+                            <td class="cell-wide" data-label="What to do" data-i18n data-i18n-attrs="data-label">A comma or bracket is missing or one too many. Every server entry but the last ends with a comma, and every <code>{</code> has its <code>}</code>. Compare the file with the text in step 2.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n>The AI finds no Archicad</div></td>
+                            <td class="cell-wide" data-label="What to do" data-i18n data-i18n-attrs="data-label">Open a project in Archicad, and check that Tapir is loaded: it is listed in <em>Options &gt; Add-On Manager</em>. An Archicad without Tapir is reported as unavailable.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n>Something else</div></td>
+                            <td class="cell-wide" data-label="What to do" data-i18n data-i18n-attrs="data-label">The server writes a log to the folder <code>.tapir_mcp/logs</code> in your home folder. <a href="https://discord.gg/NAnSennmpY">Ask on Discord</a> with its last lines.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Antigravity, OpenAI and local models</span><i></i></div>
+        <section aria-labelledby="other-apps">
+            <div class="sec-head">
+                <h2 id="other-apps" data-i18n>Other AI <em>apps.</em></h2>
+                <p data-i18n>Steps 1, 3 and 4 above stay the same for every app; only where you add Tapir in step 2 changes.</p>
+            </div>
+
+            <div class="two">
+                <div class="prose">
+                    <h3 id="openai" data-i18n>OpenAI: Codex and ChatGPT</h3>
+                    <p data-i18n>
+                        <strong>Codex</strong>, OpenAI's agent, starts the Tapir server on your computer: its app, the <span class="mono">codex</span>
+                        command and its editor extension all read the same settings file, <span class="mono">~/.codex/config.toml</span>. Run the
+                        command in the first box once in a terminal, or paste the second box into that file.
+                    </p>
+                    <p data-i18n>
+                        <strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let
+                        ChatGPT <a href="#scripts">write a script</a> instead.
+                    </p>
+                </div>
+                <div>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>terminal</span><span>Codex</span></div>
+<pre><code>codex mcp add archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server</code></pre>
+                    </div>
+                    <div class="term gap-top-sm">
+                        <div class="bar"><span>~/.codex/config.toml</span><span data-i18n>or this in the file</span></div>
+<pre><code>[mcp_servers.archicad-tapir]
+command = <span class="s">"uvx"</span>
+args = [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</span>, <span class="s">"archicad-server"</span>]</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="two gap-top">
+                <div class="prose">
+                    <h3 id="antigravity" data-i18n>Google: Antigravity</h3>
+                    <p data-i18n>
+                        In <strong>Antigravity</strong>'s Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>,
+                        <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>:
+                        paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.
+                    </p>
+                </div>
+                <div class="term">
+                    <div class="bar"><span>mcp_config.json</span><span>Antigravity</span></div>
+<pre><code>{
+  <span class="s">"mcpServers"</span>: {
+    <span class="s">"ArchicadTapir"</span>: {
+      <span class="s">"command"</span>: <span class="s">"uvx"</span>,
+      <span class="s">"args"</span>: [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</span>, <span class="s">"archicad-server"</span>]
+    }
+  }
+}</code></pre>
+                </div>
+            </div>
+
+            <div class="two gap-top">
+                <div class="prose">
+                    <h3 id="lm-studio" data-i18n>Local models: LM Studio</h3>
+                    <p data-i18n>
+                        With a local model, the AI runs on your own computer, so what it reads from your project stays there.
+                        <strong>LM Studio</strong> downloads open models and chats with them in one app, and connects to MCP servers from
+                        version 0.3.17.
+                    </p>
+                    <p data-i18n>
+                        Open the <em>Program</em> tab in the right sidebar, click <em>Install &gt; Edit mcp.json</em>, paste the text in the box
+                        (the same as in step 2) and save. LM Studio shows each Tapir call and waits for you to allow it.
+                    </p>
+                </div>
+                <div class="term">
+                    <div class="bar"><span>mcp.json</span><span>LM Studio</span></div>
+<pre><code>{
+  <span class="s">"mcpServers"</span>: {
+    <span class="s">"ArchicadTapir"</span>: {
+      <span class="s">"command"</span>: <span class="s">"uvx"</span>,
+      <span class="s">"args"</span>: [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</span>, <span class="s">"archicad-server"</span>]
+    }
+  }
+}</code></pre>
+                </div>
+            </div>
+
+            <div class="two gap-top">
+                <div class="prose">
+                    <h3 id="ollama" data-i18n>Local models: Ollama</h3>
+                    <p data-i18n>
+                        <strong>Ollama</strong> runs the model but does not connect to MCP servers itself. Its <span class="mono">ollama launch</span>
+                        command starts Claude Code or Codex on a local model instead, and they connect to Tapir: add Tapir to Claude Code once,
+                        then start it through Ollama. For Codex, add Tapir as above and run <span class="mono">ollama launch codex</span>.
+                    </p>
+                    <p data-i18n>
+                        Set the context length to at least 64000 tokens in Ollama's settings; with less, the agent loses track of the task.
+                    </p>
+                </div>
+                <div>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>terminal</span><span data-i18n>once</span></div>
+<pre><code>claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server</code></pre>
+                    </div>
+                    <div class="term gap-top-sm">
+                        <div class="bar"><span data-i18n>terminal</span><span data-i18n>each time</span></div>
+<pre><code>ollama launch claude</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="two gap-top">
+                <div class="prose">
+                    <h3 id="open-webui" data-i18n>Local models: Open WebUI</h3>
+                    <p data-i18n>
+                        <strong>Open WebUI</strong>, a chat page often used with Ollama, connects to MCP servers over HTTP only, from version 0.6.31.
+                        Start the Tapir server with the command in the box and keep that terminal open. Then, in Open WebUI's admin settings, add a
+                        server of the type <em>MCP (Streamable HTTP)</em> with the address <span class="mono">http://127.0.0.1:8000/mcp</span>.
+                        When Open WebUI runs in Docker, use <span class="mono">http://host.docker.internal:8000/mcp</span>.
+                    </p>
+                </div>
+                <div class="term">
+                    <div class="bar"><span data-i18n>terminal</span><span data-i18n>keep it open</span></div>
+<pre><code>uvx --from tapir-archicad-mcp archicad-server --transport streamable-http</code></pre>
+                </div>
+            </div>
+
+            <p class="callout gap-top" data-i18n>
+                <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Which local model</strong>
+                Choose a model that supports tools: ollama.com marks them <em>tools</em>. Small models often call Tapir's tools wrongly or not at
+                all; models of about 20B parameters and more, such as gpt-oss:20b or qwen3, are far more reliable, and need a computer with
+                enough memory for them.
+            </p>
+
+            <div class="schedule-wrap gap-top">
+                <table class="schedule">
+                    <caption data-i18n>More apps</caption>
+                    <thead><tr><th scope="col" data-i18n>App</th><th scope="col" data-i18n>Where to add Tapir</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td class="cell-script" data-label="App" data-i18n-attrs="data-label"><div class="nm">Cursor</div></td>
+                            <td class="cell-wide" data-label="Where to add Tapir" data-i18n data-i18n-attrs="data-label">The text of step 2, in the file <code>~/.cursor/mcp.json</code>.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="App" data-i18n-attrs="data-label"><div class="nm">Gemini CLI</div></td>
+                            <td class="cell-wide" data-label="Where to add Tapir" data-i18n data-i18n-attrs="data-label">The <code>mcpServers</code> part of step 2, in the file <code>~/.gemini/settings.json</code>, next to the settings already in it.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="App" data-i18n-attrs="data-label"><div class="nm">VS Code (GitHub Copilot)</div></td>
+                            <td class="cell-wide" data-label="Where to add Tapir" data-i18n data-i18n-attrs="data-label">The command <em>MCP: Add Server</em>, type <em>stdio</em>, with the command <code>uvx --from tapir-archicad-mcp archicad-server</code>. In VS Code's own <code>mcp.json</code> the key is <code>servers</code>, not <code>mcpServers</code>.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="App" data-i18n-attrs="data-label"><div class="nm" data-i18n>Goose, Cline, Continue and others</div></td>
+                            <td class="cell-wide" data-label="Where to add Tapir" data-i18n data-i18n-attrs="data-label">A server in the app's MCP settings with the command <code>uvx</code> and the arguments <code>--from tapir-archicad-mcp archicad-server</code>.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>MCP servers</span><i></i></div>
+        <section aria-labelledby="mcp-choices">
+            <div class="sec-head">
+                <h2 id="mcp-choices" data-i18n>Tapir MCP <em>servers.</em></h2>
                 <p data-i18n>
-                    These are community projects, not part of Tapir. Each has its own install steps in its README.
-                    Which one Tapir recommends is still being decided in
-                    <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2070">issue #2070</a>,
-                    so they are listed here without a recommendation.
+                    These are community projects, not part of Tapir. The steps above use tapir-archicad-MCP; a fork's README says how
+                    to set it up and what it does differently.
                 </p>
             </div>
             <div class="two">
@@ -123,10 +401,6 @@
                     <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/forks" data-i18n>See the forks</a>
                 </article>
             </div>
-            <p class="callout gap-top-sm" data-i18n>
-                <strong class="callout-label"><span aria-hidden="true">&#9888;</span> Careful</strong>
-                An MCP server can change your model. Try it on a copy of your project first, and read what the AI is about to do before you allow it.
-            </p>
         </section>
 
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>A prompt to start with</span><i></i></div>

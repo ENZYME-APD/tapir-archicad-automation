@@ -60,6 +60,7 @@
     {
       "id": "B: building material id without the attributeId wrapper is refused",
       "command": "CreateProfiles",
+      "allowEnvelopeError": true,
       "creates": false,
       "params": {
         "profileDataArray": [
@@ -76,10 +77,8 @@
         ]
       },
       "expect": [
-        {"path": "attributeIds", "len": 1},
-        {"path": "attributeIds[0].error", "exists": true, "name": "failed"},
-        {"path": "attributeIds[0].error.message", "contains": "#/profileDataArray/0/newSkins/0/buildingMaterialId", "name": "the error names the path"},
-        {"path": "attributeIds[0].attributeId", "exists": false, "name": "nothing created"}
+        { "path": "__envelopeError__.code", "eq": 4002, "name": "refused by the input schema: buildingMaterialId is not an AttributeId" },
+        { "path": "attributeIds", "exists": false, "name": "the command did not run" }
       ]
     },
     {
@@ -110,8 +109,9 @@
       ]
     },
     {
-      "id": "D: an unknown key in a new skin is refused, the good item next to it is created",
+      "id": "D: an unknown key in a new skin refuses the whole request, the good item next to it too",
       "command": "CreateProfiles",
+      "allowEnvelopeError": true,
       "creates": false,
       "params": {
         "profileDataArray": [
@@ -138,18 +138,15 @@
           }
         ]
       },
-      "save": {"pD": "attributeIds[1].attributeId.guid"},
       "expect": [
-        {"path": "attributeIds", "len": 2},
-        {"path": "attributeIds[0].error", "exists": true, "name": "bad item failed"},
-        {"path": "attributeIds[0].error.message", "contains": "fooBar", "name": "the error names the key"},
-        {"path": "attributeIds[0].attributeId", "exists": false, "name": "bad item created nothing"},
-        {"path": "attributeIds[1].error", "exists": false, "name": "good item created"}
+        { "path": "__envelopeError__.code", "eq": 4002, "name": "refused by the input schema: unknown key fooBar; the whole request is refused, the good item too" },
+        { "path": "attributeIds", "exists": false, "name": "the command did not run" }
       ]
     },
     {
       "id": "skinOverrides with an unknown key in an edge override is refused and changes nothing",
       "command": "CreateProfiles",
+      "allowEnvelopeError": true,
       "creates": false,
       "params": {
         "overwriteExisting": true,
@@ -162,10 +159,8 @@
         ]
       },
       "expect": [
-        {"path": "attributeIds", "len": 1},
-        {"path": "attributeIds[0].error", "exists": true, "name": "failed"},
-        {"path": "attributeIds[0].error.message", "contains": "penn", "name": "the error names the key"},
-        {"path": "attributeIds[0].error.message", "contains": "#/profileDataArray/0/skinOverrides/0/edgeOverrides/0", "name": "the error names the path"}
+        { "path": "__envelopeError__.code", "eq": 4002, "name": "refused by the input schema: unknown key penn in an edge override" },
+        { "path": "attributeIds", "exists": false, "name": "the command did not run" }
       ]
     },
     {

@@ -1,6 +1,6 @@
 {
   "title": "ModifyRoofs and ModifyShells name the contour's showOnHome that Archicad keeps on, and apply the rest (#3091)",
-  "minTapir": "2.0.2",
+  "minTapir": "2.1.1",
   "requiresEmpty": [ "Roof", "Shell" ],
   "steps": [
     {
@@ -112,6 +112,68 @@
         { "path": "detailsOfElements[1].details.visibility.showRelAbove", "eq": 1, "name": "shell: contour one story above" },
         { "path": "detailsOfElements[1].details.fillVisibility.showOnHome", "eq": false, "name": "shell: fill off the home story" },
         { "path": "detailsOfElements[1].details.fillVisibility.showRelAbove", "eq": 1, "name": "shell: fill one story above" }
+      ]
+    },
+    {
+      "id": "the retest of the issue on the roof: the contour only",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": {
+        "roofsWithDetails": [
+          {
+            "elementId": { "guid": "${r1}" },
+            "visibility": { "showOnHome": false, "showRelAbove": 1, "showRelBelow": 0 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "not reported as a success" },
+        { "path": "executionResults[0].error.message", "contains": "visibility.showOnHome", "name": "names the contour's showOnHome" }
+      ]
+    },
+    {
+      "id": "the retest of the issue on the shell: the contour only",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": { "guid": "${s1}" },
+            "visibility": { "showOnHome": false, "showRelAbove": 1, "showRelBelow": 0 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "not reported as a success" },
+        { "path": "executionResults[0].error.message", "contains": "visibility.showOnHome", "name": "names the contour's showOnHome" }
+      ]
+    },
+    {
+      "id": "the contour is not stored as hidden on the home story",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r1}" } }, { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": true, "name": "roof: read back as shown, as Archicad draws it" },
+        { "path": "detailsOfElements[1].details.visibility.showOnHome", "eq": true, "name": "shell: read back as shown, as Archicad draws it" }
+      ]
+    },
+    {
+      "id": "the contour's showOnHome false fails also with the automatic story visibility",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": {
+        "roofsWithDetails": [
+          {
+            "elementId": { "guid": "${r1}" },
+            "isAutoOnStoryVisibility": true,
+            "visibility": { "showOnHome": false }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "not reported as a success" },
+        { "path": "executionResults[0].error.message", "contains": "visibility.showOnHome", "name": "names the contour's showOnHome" }
       ]
     },
     {

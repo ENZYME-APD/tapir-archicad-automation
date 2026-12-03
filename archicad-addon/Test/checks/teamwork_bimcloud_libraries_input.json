@@ -1,0 +1,70 @@
+{
+  "title": "UploadLibrariesToBIMcloud and RemoveLibrariesFromBIMcloud refuse a request without a server or with no library, so nothing reaches a server (uploading and removing on a BIMcloud are untested: the runner has no server) (#3283)",
+  "minTapir": "1.8.0",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "UploadLibrariesToBIMcloud without serverUrl",
+      "command": "UploadLibrariesToBIMcloud",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "libraryPaths": [ "C:/TapirCheck3283/NoSuchLibrary" ],
+        "parentPath": "TapirCheck3283"
+      },
+      "expect": [
+        { "path": "__envelopeError__", "exists": true, "name": "refused by the input schema" }
+      ]
+    },
+    {
+      "id": "UploadLibrariesToBIMcloud with no library",
+      "command": "UploadLibrariesToBIMcloud",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "libraryPaths": [],
+        "serverUrl": "https://tapir-check-3283.invalid:22000",
+        "parentPath": "TapirCheck3283"
+      },
+      "expect": [
+        { "path": "executionResults", "exists": false, "name": "nothing is uploaded" }
+      ]
+    },
+    {
+      "id": "RemoveLibrariesFromBIMcloud without parentPath",
+      "command": "RemoveLibrariesFromBIMcloud",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "libraryNames": [ "TapirCheck3283 Library" ],
+        "serverUrl": "https://tapir-check-3283.invalid:22000"
+      },
+      "expect": [
+        { "path": "__envelopeError__", "exists": true, "name": "refused by the input schema" }
+      ]
+    },
+    {
+      "id": "RemoveLibrariesFromBIMcloud with no library",
+      "command": "RemoveLibrariesFromBIMcloud",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "libraryNames": [],
+        "serverUrl": "https://tapir-check-3283.invalid:22000",
+        "parentPath": "TapirCheck3283"
+      },
+      "expect": [
+        { "path": "executionResults", "exists": false, "name": "nothing is removed" }
+      ]
+    },
+    {
+      "id": "Archicad still answers",
+      "command": "GetAddOnVersion",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "version", "exists": true, "name": "still running" }
+      ]
+    }
+  ]
+}

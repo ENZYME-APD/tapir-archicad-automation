@@ -20,6 +20,23 @@ GS::Optional<GS::UniString> ChangeSlabPolygonKeepingEdges (
     const GS::Array<GS::ObjectState>& holes,
     GSErrCode& err);
 
+// The begCut and endCut of CreateBeams, ModifyBeams (#3238), CreateColumns and ModifyColumns
+// (#3299): the cut at the start and at the end of a beam, at the bottom and at the top of a
+// column, the first and the last of its nSegments + 1 cuts.
+struct EndCuts {
+    GS::Optional<API_AssemblySegmentCutData> begCut;
+    GS::Optional<API_AssemblySegmentCutData> endCut;
+
+    bool HasAny () const { return begCut.HasValue () || endCut.HasValue (); }
+};
+
+// Reads begCut and endCut of an item; returns an error text for a wrong one.
+GS::Optional<GS::UniString> GetEndCuts (const GS::ObjectState& item, EndCuts& cuts);
+
+// Writes the given end cuts into a Beam or a Column and reads them back; a cut Archicad did not
+// keep returns APIERR_REFUSEDPAR with errorMessage naming the value sent and read back.
+GSErrCode ApplyEndCuts (const API_Guid& elemGuid, const EndCuts& cuts, GS::UniString& errorMessage);
+
 void BuildMeshSublinesMemoFromGeometry (
     API_Element& elem,
     API_ElementMemo& memo,
@@ -95,6 +112,21 @@ struct OpeningExtrusionBody {
 
 GSErrCode GetOpeningExtrusionBody (const API_Guid& openingGuid, OpeningExtrusionBody& body);
 
+// The world height of the anchor point of an Opening (API_OpeningID): its home story's level
+// plus its anchor altitude. Used by SetDetailsOfElements' keepPosition (#3161).
+struct OpeningAnchorLevel {
+    API_Guid openingGuid;
+    double   anchorLevel;
+};
+
+// The Openings whose parent element is parentGuid and that have an anchor altitude (a
+// Horizontal or Aligned constraint), each with the world height of its anchor point.
+GS::Array<OpeningAnchorLevel> GetOpeningAnchorLevelsOfParent (const API_Guid& parentGuid, const Stories& stories);
+
+// Puts the anchor point of each Opening back at the world height it had, by changing its
+// anchor altitude, and reads it back. Returns an error message, empty when all are back.
+GS::UniString RestoreOpeningAnchorLevels (const GS::Array<OpeningAnchorLevel>& anchorLevels, const Stories& stories);
+
 class CreateWallsCommand : public CreateElementsCommandBase
 {
 public:
@@ -110,6 +142,7 @@ public:
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
     virtual GSErrCode AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
+    virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
 
 private:
     // The segment length schemes SetTypeSpecificParameters gave the item being created, written

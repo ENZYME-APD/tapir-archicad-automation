@@ -112,6 +112,7 @@
     {
       "id": "a bad symbol type is refused",
       "command": "ModifyStairs",
+      "allowEnvelopeError": true,
       "creates": false,
       "params": {
         "stairsWithDetails": [
@@ -119,7 +120,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "refused" }
+        { "path": "__envelopeError__.code", "eq": 4002, "name": "refused by the input schema: gridTypeTop Sideways is not in the enum" },
+        { "path": "executionResults", "exists": false, "name": "the command did not run" }
       ]
     },
     {

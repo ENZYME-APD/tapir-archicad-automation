@@ -50,6 +50,38 @@ private:
     mutable GS::Optional<GS::UniString> mSchemaDefinitions;
 };
 
+// What Archicad gets for a command (RegisterCommand installs it): the command itself, but with the
+// "$ref"s of its input schema written the way Archicad resolves them (see ToArchicadSchemaReferences
+// in SchemaDefinitions.hpp). Without it Archicad accepts any value for a part of an input that is a
+// "$ref". The docs and GetCommands keep reading the command's own schemas.
+class ArchicadSchemaCommand : public API_AddOnCommand
+{
+public:
+    explicit ArchicadSchemaCommand (GS::Owner<CommandBase> command);
+
+    virtual GS::String GetName () const override;
+    virtual GS::String GetNamespace () const override;
+    virtual GS::Optional<GS::UniString> GetSchemaDefinitions () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetResponseSchema () const override;
+    virtual API_AddOnCommandExecutionPolicy GetExecutionPolicy () const override;
+#ifdef ServerMainVers_2600
+    virtual bool IsProcessWindowVisible () const override;
+#endif
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+    virtual void OnResponseValidationFailed (const GS::ObjectState& response) const override;
+
+private:
+    GS::Owner<CommandBase> mCommand;
+    mutable std::once_flag mInputParametersSchemaOnce;
+    mutable GS::Optional<GS::UniString> mInputParametersSchema;
+};
+
+// Installs the command for Archicad, wrapped in ArchicadSchemaCommand. Not a template, so the
+// wrapping is compiled once, not once per command: RegisterCommand is instantiated for every
+// command in one file, and MSVC refuses that file with C1128 (too many sections) otherwise.
+GSErrCode InstallArchicadSchemaCommand (GS::Owner<CommandBase> command);
+
 GS::ObjectState CreateErrorResponse (GSErrCode errorCode, const GS::UniString& errorMessage);
 GS::ObjectState CreateFailedExecutionResult (GSErrCode errorCode, const GS::UniString& errorMessage);
 // The FailedExecutionResult shape for an error already built with CreateErrorResponse.
@@ -143,7 +175,6 @@ inline API_Guid GetGuidFromDatabaseArrayItem (const GS::ObjectState& os)        
 bool   IsSame2DCoordinate (const API_Coord& c1, const API_Coord& c2);
 bool   IsSame3DCoordinate (const API_Coord3D& c1, const API_Coord3D& c2);
 bool   IsSame2DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2);
-bool   IsSame3DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2);
 API_Coord   Get2DCoordinateFromObjectState (const GS::ObjectState& objectState);
 API_Coord3D Get3DCoordinateFromObjectState (const GS::ObjectState& objectState);
 API_RGBColor GetColorFromObjectState (const GS::ObjectState& objectState);
@@ -193,6 +224,8 @@ bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& coordinates, const
 void AddBeamHolesFromMemo (const API_Guid& elemGuid, GS::ObjectState& os, const GS::String& holesFieldName);
 void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
+GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCutData& cut);
+void AddEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 GS::UniString AnchorIdToString (API_AnchorID anchorId);
 API_AnchorID AnchorIdFromString (const GS::UniString& str, API_AnchorID defaultValue = APIAnc_MM);
 GS::UniString WallReferenceLineLocationToString (API_WallReferenceLineLocationID location);
@@ -491,6 +524,38 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
     GS::Array<GS::ObjectState>& polygonOutline,
     const GS::Array<GS::ObjectState>& polygonArcs,
     const GS::Array<GS::ObjectState>& holes);
+
+// ACAPI_Favorite_Get, except that it refuses an Analytical Support, Point Load, Edge (Line) Load or
+// Surface Load Favorite with APIERR_REFUSEDCMD without asking Archicad. Archicad 29 ends while it hands
+// out their settings as an API_Element, and nothing can catch it (#3289): for a support it throws
+// (AMIO::AM2AMIO_AnalyticalSupportSettings) and aborts, as in #1704 through
+// Favorite::GetOldElementDefault; for a load it dereferences a null pointer (AMElem::Load::GetDrawIndex).
+// Analytical Link Favorites read fine. APIERR_REFUSEDCMD is what Archicad itself answers for a Drawing
+// Favorite, so callers that skip a refused Favorite or fall back on the Favorite manager
+// (GetFavoriteDetails) do the same for these. Only from Archicad 29, where the Favorite manager gives a
+// Favorite's type without building its settings; before, it is ACAPI_Favorite_Get. Every caller of
+// ACAPI_Favorite_Get goes through it. Defined in FavoritesCommands.cpp.
+GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite);
+
+// One Solid Element Operation link of an element, seen from that element: the element at its other
+// end, and the link's operation and flags.
+struct SolidElementLink {
+    API_Guid                other = APINULLGuid;
+    API_SolidOperationID    operation = APISolid_Substract;
+    GSFlags                 flags = 0;
+};
+
+// The Solid Element Operation links an element takes part in, read before the element is deleted and
+// made again, so that the new one can be linked the same way. On Archicad 27
+// ACAPI_Element_SolidLink_GetFlags is missing from the API library and the shim in MigrationHelper.hpp
+// answers 0, so the links come back there without their flags.
+struct SolidElementLinksOfElement {
+    GS::Array<SolidElementLink> operators;  // the elements that cut it: it is their target
+    GS::Array<SolidElementLink> targets;    // the elements it cuts: it is their operator
+};
+
+// Reads every Solid Element Operation link of elemGuid. Defined in CommandBase.cpp.
+GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementLinksOfElement& links);
 
 // Pushes the named favorite into the tool defaults of expectedTypeId, so a subsequent
 // ACAPI_Element_GetDefaults returns the favorite's settings as the baseline for a new

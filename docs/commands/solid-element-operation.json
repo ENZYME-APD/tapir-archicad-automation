@@ -22,7 +22,7 @@
    "name": "CreateSolidElementLinks",
    "group": "Solid Element Operation Commands",
    "version": "1.5.4",
-   "description": "Creates solid element operation links between target and operator elements.",
+   "description": "Creates solid element operation links between target and operator elements. An MEP route is linked by its routing element (the whole route, with its elbows, is the operator) or by one of its rigid segments; a routing segment has no 3D body of its own and is refused. The cut is in the target's 3D model (Get3DGeometryOfElements); the floor plan symbol of a Slab does not show it, unlike a hole of its polygon.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -208,17 +208,7 @@
        "type": "object",
        "oneOf": [
         {
-         "type": "object",
-         "properties": {
-          "elements": {
-           "$ref": "#/Elements",
-           "description": "The morphs created by the operation."
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "elements"
-         ]
+         "$ref": "#/SolidOperationResult"
         },
         {
          "$ref": "#/ErrorItem"
@@ -466,20 +456,7 @@
       "type": "array",
       "description": "The pairs of merged elements to separate. The order within a pair does not matter.",
       "items": {
-       "type": "object",
-       "properties": {
-        "elementId1": {
-         "$ref": "#/ElementId"
-        },
-        "elementId2": {
-         "$ref": "#/ElementId"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "elementId1",
-        "elementId2"
-       ]
+       "$ref": "#/ElementUnmergePair"
       }
      }
     },
@@ -941,6 +918,35 @@
     "targetId",
     "operatorId",
     "operation"
+   ]
+  },
+  "SolidOperationResult": {
+   "type": "object",
+   "properties": {
+    "elements": {
+     "$ref": "#/Elements",
+     "description": "The morphs created by the operation."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elements"
+   ]
+  },
+  "ElementUnmergePair": {
+   "type": "object",
+   "properties": {
+    "elementId1": {
+     "$ref": "#/ElementId"
+    },
+    "elementId2": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId1",
+    "elementId2"
    ]
   },
   "SolidOperationType": {

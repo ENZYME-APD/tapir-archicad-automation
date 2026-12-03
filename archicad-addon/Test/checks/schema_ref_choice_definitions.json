@@ -1,0 +1,3265 @@
+{
+  "title": "Input schemas whose oneOf/anyOf choices are $refs (PR #2520): valid, no-choice and wrong-type requests, with Archicad still answering after each",
+  "minTapir": "2.0.3",
+  "minArchicad": "26",
+  "steps": [
+    {
+      "id": "wall 1",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 1250.0,
+              "y": 1250.0
+            },
+            "endCoordinate": {
+              "x": 1256.0,
+              "y": 1250.0
+            },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {
+        "w1": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "wall 1 / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "wall 2, and the two walls that close the room around the automatic zone's reference point",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 1250.0,
+              "y": 1255.0
+            },
+            "endCoordinate": {
+              "x": 1256.0,
+              "y": 1255.0
+            },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          },
+          {
+            "begCoordinate": {
+              "x": 1250.0,
+              "y": 1250.0
+            },
+            "endCoordinate": {
+              "x": 1250.0,
+              "y": 1255.0
+            },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          },
+          {
+            "begCoordinate": {
+              "x": 1256.0,
+              "y": 1250.0
+            },
+            "endCoordinate": {
+              "x": 1256.0,
+              "y": 1255.0
+            },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {
+        "w2": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "wall 2 / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "window in wall 1",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          {
+            "ownerWallId": {
+              "guid": "${w1}"
+            },
+            "centerOffset": 3.0,
+            "sillHeight": 0.9,
+            "width": 1.0,
+            "height": 1.2
+          }
+        ]
+      },
+      "save": {
+        "win": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "window in wall 1 / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "library part of the window",
+      "command": "GetDetailsOfElements",
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${win}"
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "save": {
+        "partName": "detailsOfElements[0].details.libPart.name",
+        "partGuid": "detailsOfElements[0].details.libPart.ownUnID.guid"
+      }
+    },
+    {
+      "id": "library part of the window / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "line",
+      "command": "CreateLineElements",
+      "params": {
+        "linesData": [
+          {
+            "begCoordinate": {
+              "x": 1250.0,
+              "y": 1260.0
+            },
+            "endCoordinate": {
+              "x": 1252.0,
+              "y": 1260.0
+            },
+            "floorInd": 0
+          }
+        ]
+      },
+      "save": {
+        "line": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "line / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "arc",
+      "command": "CreateArcs",
+      "params": {
+        "arcsData": [
+          {
+            "origin": {
+              "x": 1255.0,
+              "y": 1260.0
+            },
+            "radius": 1.0,
+            "begAngle": 0.0,
+            "endAngle": 1.5,
+            "floorInd": 0
+          }
+        ]
+      },
+      "save": {
+        "arc": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "arc / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "hotspot",
+      "command": "CreateHotspots",
+      "params": {
+        "hotspotsData": [
+          {
+            "position": {
+              "x": 1258.0,
+              "y": 1260.0
+            },
+            "height": 0.0,
+            "floorInd": 0
+          }
+        ]
+      },
+      "save": {
+        "hotspot": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "hotspot / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "polyline",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          {
+            "coordinates": [
+              {
+                "x": 1250.0,
+                "y": 1264.0
+              },
+              {
+                "x": 1252.0,
+                "y": 1266.0
+              },
+              {
+                "x": 1254.0,
+                "y": 1264.0
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "polyline": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "polyline / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "spline",
+      "command": "CreateSplines",
+      "params": {
+        "splinesData": [
+          {
+            "coordinates": [
+              {
+                "x": 1256.0,
+                "y": 1264.0
+              },
+              {
+                "x": 1258.0,
+                "y": 1266.0
+              },
+              {
+                "x": 1260.0,
+                "y": 1264.0
+              }
+            ],
+            "closed": false,
+            "floorInd": 0
+          }
+        ]
+      },
+      "save": {
+        "spline": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "spline / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "hatch",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          {
+            "coordinates": [
+              {
+                "x": 1250.0,
+                "y": 1270.0
+              },
+              {
+                "x": 1254.0,
+                "y": 1270.0
+              },
+              {
+                "x": 1254.0,
+                "y": 1273.0
+              },
+              {
+                "x": 1250.0,
+                "y": 1273.0
+              }
+            ],
+            "floorInd": 0
+          }
+        ]
+      },
+      "save": {
+        "hatch": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "hatch / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "text",
+      "command": "CreateTexts",
+      "params": {
+        "textsData": [
+          {
+            "coordinate": {
+              "x": 1256.0,
+              "y": 1270.0,
+              "z": 0.0
+            },
+            "text": "TapirCheck 2520",
+            "height": 2.5,
+            "justification": "Left"
+          }
+        ]
+      },
+      "save": {
+        "text": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "text / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "property group",
+      "command": "CreatePropertyGroups",
+      "params": {
+        "propertyGroups": [
+          {
+            "propertyGroup": {
+              "name": "TapirCheck 2520 group",
+              "description": ""
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "save": {
+        "group": "propertyGroupIds[0].propertyGroupId.guid"
+      }
+    },
+    {
+      "id": "property group / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "zone stamp of the defaults",
+      "command": "GetZoneStampOfDefaults",
+      "params": {},
+      "creates": false,
+      "save": {
+        "stampName": "stamp.name",
+        "stampIndex": "stamp.index",
+        "stampGuid": "stamp.guid"
+      }
+    },
+    {
+      "id": "zone stamp of the defaults / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "ChangeLibraryPartOfElements by name",
+      "command": "ChangeLibraryPartOfElements",
+      "params": {
+        "elementsWithLibraryPart": [
+          {
+            "elementId": {
+              "guid": "${win}"
+            },
+            "libraryPart": {
+              "name": "${partName}"
+            },
+            "keepParameters": true,
+            "keepSize": true
+          }
+        ]
+      },
+      "creates": false,
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "same part by name"
+        }
+      ]
+    },
+    {
+      "id": "ChangeLibraryPartOfElements by name / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "ChangeLibraryPartOfElements by guid",
+      "command": "ChangeLibraryPartOfElements",
+      "params": {
+        "elementsWithLibraryPart": [
+          {
+            "elementId": {
+              "guid": "${win}"
+            },
+            "libraryPart": {
+              "guid": "${partGuid}"
+            },
+            "keepParameters": true,
+            "keepSize": true
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "ChangeLibraryPartOfElements by guid / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "ChangeLibraryPartOfElements by index",
+      "command": "ChangeLibraryPartOfElements",
+      "params": {
+        "elementsWithLibraryPart": [
+          {
+            "elementId": {
+              "guid": "${win}"
+            },
+            "libraryPart": {
+              "index": 1
+            },
+            "keepParameters": true,
+            "keepSize": true
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "ChangeLibraryPartOfElements by index / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "ChangeLibraryPartOfElements none of the choices",
+      "command": "ChangeLibraryPartOfElements",
+      "params": {
+        "elementsWithLibraryPart": [
+          {
+            "elementId": {
+              "guid": "${win}"
+            },
+            "libraryPart": {
+              "file": "x"
+            },
+            "keepParameters": true,
+            "keepSize": true
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: libraryPart matches no choice"
+        }
+      ]
+    },
+    {
+      "id": "ChangeLibraryPartOfElements none of the choices / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "ChangeLibraryPartOfElements name and index together",
+      "command": "ChangeLibraryPartOfElements",
+      "params": {
+        "elementsWithLibraryPart": [
+          {
+            "elementId": {
+              "guid": "${win}"
+            },
+            "libraryPart": {
+              "name": "${partName}",
+              "index": 1
+            },
+            "keepParameters": true,
+            "keepSize": true
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: libraryPart matches no choice (two keys)"
+        }
+      ]
+    },
+    {
+      "id": "ChangeLibraryPartOfElements name and index together / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "ChangeLibraryPartOfElements wrong type in a choice",
+      "command": "ChangeLibraryPartOfElements",
+      "params": {
+        "elementsWithLibraryPart": [
+          {
+            "elementId": {
+              "guid": "${win}"
+            },
+            "libraryPart": {
+              "name": 5
+            },
+            "keepParameters": true,
+            "keepSize": true
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: name is not a string"
+        }
+      ]
+    },
+    {
+      "id": "ChangeLibraryPartOfElements wrong type in a choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "project map",
+      "command": "GetNavigatorItemTree",
+      "params": {
+        "navigatorMapId": "ProjectMap"
+      },
+      "creates": false,
+      "save": {
+        "navItem": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type",
+          "eq": "StoryItem",
+          "name": "a story of the Stories folder (ChangeWindow refuses the folder itself)"
+        }
+      ]
+    },
+    {
+      "id": "project map / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "ChangeWindow by window type",
+      "command": "ChangeWindow",
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      },
+      "creates": false
+    },
+    {
+      "id": "ChangeWindow by window type / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "ChangeWindow by navigator item",
+      "command": "ChangeWindow",
+      "params": {
+        "navigatorItemId": {
+          "guid": "${navItem}"
+        }
+      },
+      "creates": false
+    },
+    {
+      "id": "ChangeWindow by navigator item / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "ChangeWindow none of the choices",
+      "command": "ChangeWindow",
+      "params": {
+        "storyIndex": 0
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: neither navigatorItemId nor windowType/databaseId"
+        }
+      ]
+    },
+    {
+      "id": "ChangeWindow none of the choices / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "ChangeWindow navigator item and window type together (accepted as before #2520: the navigator item wins)",
+      "command": "ChangeWindow",
+      "params": {
+        "navigatorItemId": {
+          "guid": "${navItem}"
+        },
+        "windowType": "FloorPlan"
+      },
+      "creates": false
+    },
+    {
+      "id": "ChangeWindow navigator item and window type together (accepted as before #2520: the navigator item wins) / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "ChangeWindow wrong type in a choice",
+      "command": "ChangeWindow",
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": "zero"
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: storyIndex is not an integer"
+        }
+      ]
+    },
+    {
+      "id": "ChangeWindow wrong type in a choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "ChangeWindow back to the floor plan",
+      "command": "ChangeWindow",
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      },
+      "creates": false
+    },
+    {
+      "id": "ChangeWindow back to the floor plan / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreateGroups of elements",
+      "command": "CreateGroups",
+      "params": {
+        "elementGroups": [
+          {
+            "elements": [
+              {
+                "elementId": {
+                  "guid": "${w1}"
+                }
+              },
+              {
+                "elementId": {
+                  "guid": "${w2}"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "creates": false,
+      "save": {
+        "g1": "groupGuids[0].groupId.guid"
+      },
+      "expect": [
+        {
+          "path": "groupGuids[0].groupId.guid",
+          "exists": true,
+          "name": "group made"
+        }
+      ]
+    },
+    {
+      "id": "CreateGroups of elements / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreateGroups of a group and an element",
+      "command": "CreateGroups",
+      "params": {
+        "elementGroups": [
+          {
+            "elements": [
+              {
+                "groupId": {
+                  "guid": "${g1}"
+                }
+              },
+              {
+                "elementId": {
+                  "guid": "${line}"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "creates": false,
+      "expect": [
+        {
+          "path": "groupGuids[0].groupId.guid",
+          "exists": true,
+          "name": "nested group made"
+        }
+      ]
+    },
+    {
+      "id": "CreateGroups of a group and an element / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreateGroups none of the choices",
+      "command": "CreateGroups",
+      "params": {
+        "elementGroups": [
+          {
+            "elements": [
+              {
+                "itemId": {
+                  "guid": "${w1}"
+                }
+              },
+              {
+                "elementId": {
+                  "guid": "${arc}"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: item matches no choice"
+        }
+      ]
+    },
+    {
+      "id": "CreateGroups none of the choices / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreateGroups wrong type in a choice",
+      "command": "CreateGroups",
+      "params": {
+        "elementGroups": [
+          {
+            "elements": [
+              {
+                "elementId": "${w1}"
+              },
+              {
+                "elementId": {
+                  "guid": "${arc}"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: elementId is not an object"
+        }
+      ]
+    },
+    {
+      "id": "CreateGroups wrong type in a choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions through every choice",
+      "command": "CreatePropertyDefinitions",
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck 2520 normal",
+              "description": "TapirCheck",
+              "type": "string",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${group}"
+                }
+              },
+              "defaultValue": {
+                "basicDefaultValue": {
+                  "type": "string",
+                  "status": "normal",
+                  "value": "abc"
+                }
+              }
+            }
+          },
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck 2520 number",
+              "description": "TapirCheck",
+              "type": "number",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${group}"
+                }
+              },
+              "defaultValue": {
+                "basicDefaultValue": {
+                  "type": "number",
+                  "status": "normal",
+                  "value": 1.5
+                }
+              }
+            }
+          },
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck 2520 undefined",
+              "description": "TapirCheck",
+              "type": "string",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${group}"
+                }
+              },
+              "defaultValue": {
+                "basicDefaultValue": {
+                  "type": "string",
+                  "status": "userUndefined"
+                }
+              }
+            }
+          },
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck 2520 enum display",
+              "description": "TapirCheck",
+              "type": "singleEnum",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${group}"
+                }
+              },
+              "possibleEnumValues": [
+                {
+                  "enumValue": {
+                    "displayValue": "Red"
+                  }
+                },
+                {
+                  "enumValue": {
+                    "displayValue": "Green"
+                  }
+                },
+                {
+                  "enumValue": {
+                    "displayValue": "Blue"
+                  }
+                }
+              ],
+              "defaultValue": {
+                "basicDefaultValue": {
+                  "type": "singleEnum",
+                  "status": "normal",
+                  "value": {
+                    "type": "displayValue",
+                    "displayValue": "Green"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck 2520 expression",
+              "description": "TapirCheck",
+              "type": "string",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${group}"
+                }
+              },
+              "defaultValue": {
+                "expressions": [
+                  "\"a\""
+                ]
+              }
+            }
+          },
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck 2520 no default",
+              "description": "TapirCheck",
+              "type": "string",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${group}"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "save": {
+        "p0": "propertyIds[0].propertyId.guid",
+        "p1": "propertyIds[1].propertyId.guid",
+        "p2": "propertyIds[2].propertyId.guid",
+        "p3": "propertyIds[3].propertyId.guid",
+        "p4": "propertyIds[4].propertyId.guid",
+        "p5": "propertyIds[5].propertyId.guid"
+      },
+      "expect": [
+        {
+          "path": "propertyIds[0].propertyId.guid",
+          "exists": true,
+          "name": "normal string default made"
+        },
+        {
+          "path": "propertyIds[3].propertyId.guid",
+          "exists": true,
+          "name": "enum by display value made"
+        },
+        {
+          "path": "propertyIds[4].propertyId.guid",
+          "exists": true,
+          "name": "expression default made"
+        }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions through every choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions EnumValueId by nonLocalizedValue (command may refuse the value)",
+      "command": "CreatePropertyDefinitions",
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck 2520 enum nonlocalized",
+              "description": "TapirCheck",
+              "type": "singleEnum",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${group}"
+                }
+              },
+              "possibleEnumValues": [
+                {
+                  "enumValue": {
+                    "displayValue": "Red"
+                  }
+                },
+                {
+                  "enumValue": {
+                    "displayValue": "Green"
+                  }
+                },
+                {
+                  "enumValue": {
+                    "displayValue": "Blue"
+                  }
+                }
+              ],
+              "defaultValue": {
+                "basicDefaultValue": {
+                  "type": "singleEnum",
+                  "status": "normal",
+                  "value": {
+                    "type": "nonLocalizedValue",
+                    "nonLocalizedValue": "red"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "CreatePropertyDefinitions EnumValueId by nonLocalizedValue (command may refuse the value) / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions NotAvailablePropertyValue choice",
+      "command": "CreatePropertyDefinitions",
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck 2520 not available",
+              "description": "TapirCheck",
+              "type": "string",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${group}"
+                }
+              },
+              "defaultValue": {
+                "basicDefaultValue": {
+                  "type": "string",
+                  "status": "notAvailable"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "CreatePropertyDefinitions NotAvailablePropertyValue choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions default value matches no choice",
+      "command": "CreatePropertyDefinitions",
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck 2520 bad 1",
+              "description": "TapirCheck",
+              "type": "string",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${group}"
+                }
+              },
+              "defaultValue": {
+                "value": "abc"
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: defaultValue matches no choice"
+        }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions default value matches no choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions property value matches no choice",
+      "command": "CreatePropertyDefinitions",
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck 2520 bad 2",
+              "description": "TapirCheck",
+              "type": "string",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${group}"
+                }
+              },
+              "defaultValue": {
+                "basicDefaultValue": {
+                  "type": "string",
+                  "status": "unknown",
+                  "value": "abc"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: basicDefaultValue matches no choice"
+        }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions property value matches no choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions enum value id matches no choice",
+      "command": "CreatePropertyDefinitions",
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck 2520 bad 3",
+              "description": "TapirCheck",
+              "type": "singleEnum",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${group}"
+                }
+              },
+              "possibleEnumValues": [
+                {
+                  "enumValue": {
+                    "displayValue": "Red"
+                  }
+                },
+                {
+                  "enumValue": {
+                    "displayValue": "Green"
+                  }
+                },
+                {
+                  "enumValue": {
+                    "displayValue": "Blue"
+                  }
+                }
+              ],
+              "defaultValue": {
+                "basicDefaultValue": {
+                  "type": "singleEnum",
+                  "status": "normal",
+                  "value": {
+                    "type": "guid",
+                    "guid": "x"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: enum value id matches no choice"
+        }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions enum value id matches no choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions wrong type in a choice",
+      "command": "CreatePropertyDefinitions",
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck 2520 bad 4",
+              "description": "TapirCheck",
+              "type": "string",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${group}"
+                }
+              },
+              "defaultValue": {
+                "basicDefaultValue": {
+                  "type": "string",
+                  "status": "normal",
+                  "value": 5
+                }
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: string value is a number"
+        }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions wrong type in a choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions wrong type in an enum value id",
+      "command": "CreatePropertyDefinitions",
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck 2520 bad 5",
+              "description": "TapirCheck",
+              "type": "singleEnum",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${group}"
+                }
+              },
+              "possibleEnumValues": [
+                {
+                  "enumValue": {
+                    "displayValue": "Red"
+                  }
+                },
+                {
+                  "enumValue": {
+                    "displayValue": "Green"
+                  }
+                },
+                {
+                  "enumValue": {
+                    "displayValue": "Blue"
+                  }
+                }
+              ],
+              "defaultValue": {
+                "basicDefaultValue": {
+                  "type": "singleEnum",
+                  "status": "normal",
+                  "value": {
+                    "type": "displayValue",
+                    "displayValue": 7
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: displayValue is a number"
+        }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions wrong type in an enum value id / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "UpdatePropertyDefinitions through every choice",
+      "command": "UpdatePropertyDefinitions",
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyId": {
+              "guid": "${p5}"
+            },
+            "defaultValue": {
+              "basicDefaultValue": {
+                "type": "string",
+                "status": "normal",
+                "value": "xyz"
+              }
+            }
+          },
+          {
+            "propertyId": {
+              "guid": "${p0}"
+            },
+            "defaultValue": {
+              "basicDefaultValue": {
+                "type": "string",
+                "status": "userUndefined"
+              }
+            }
+          },
+          {
+            "propertyId": {
+              "guid": "${p2}"
+            },
+            "defaultValue": {
+              "basicDefaultValue": {
+                "type": "string",
+                "status": "notAvailable"
+              }
+            }
+          },
+          {
+            "propertyId": {
+              "guid": "${p3}"
+            },
+            "defaultValue": {
+              "basicDefaultValue": {
+                "type": "singleEnum",
+                "status": "normal",
+                "value": {
+                  "type": "nonLocalizedValue",
+                  "nonLocalizedValue": "red"
+                }
+              }
+            }
+          },
+          {
+            "propertyId": {
+              "guid": "${p3}"
+            },
+            "defaultValue": {
+              "basicDefaultValue": {
+                "type": "singleEnum",
+                "status": "normal",
+                "value": {
+                  "type": "displayValue",
+                  "displayValue": "Green"
+                }
+              }
+            }
+          },
+          {
+            "propertyId": {
+              "guid": "${p1}"
+            },
+            "defaultValue": {
+              "expressions": [
+                "\"b\""
+              ]
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "string default updated"
+        }
+      ]
+    },
+    {
+      "id": "UpdatePropertyDefinitions through every choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "UpdatePropertyDefinitions default value matches no choice",
+      "command": "UpdatePropertyDefinitions",
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyId": {
+              "guid": "${p5}"
+            },
+            "defaultValue": {
+              "value": "abc"
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: defaultValue matches no choice"
+        }
+      ]
+    },
+    {
+      "id": "UpdatePropertyDefinitions default value matches no choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "UpdatePropertyDefinitions property value matches no choice",
+      "command": "UpdatePropertyDefinitions",
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyId": {
+              "guid": "${p5}"
+            },
+            "defaultValue": {
+              "basicDefaultValue": {
+                "type": "string",
+                "status": "unknown"
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: basicDefaultValue matches no choice"
+        }
+      ]
+    },
+    {
+      "id": "UpdatePropertyDefinitions property value matches no choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "UpdatePropertyDefinitions enum value id matches no choice",
+      "command": "UpdatePropertyDefinitions",
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyId": {
+              "guid": "${p3}"
+            },
+            "defaultValue": {
+              "basicDefaultValue": {
+                "type": "singleEnum",
+                "status": "normal",
+                "value": {
+                  "displayValue": "Green"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: enum value id without type"
+        }
+      ]
+    },
+    {
+      "id": "UpdatePropertyDefinitions enum value id matches no choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "UpdatePropertyDefinitions wrong type in a choice",
+      "command": "UpdatePropertyDefinitions",
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyId": {
+              "guid": "${p5}"
+            },
+            "defaultValue": {
+              "basicDefaultValue": {
+                "type": "string",
+                "status": "normal",
+                "value": [
+                  "x"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: string value is an array"
+        }
+      ]
+    },
+    {
+      "id": "UpdatePropertyDefinitions wrong type in a choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreateZones manual polygon with a hole",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "TapirCheck 2520 manual",
+            "numberStr": "Z",
+            "floorIndex": 0,
+            "geometry": {
+              "polygonCoordinates": [
+                {
+                  "x": 1270.0,
+                  "y": 1250.0
+                },
+                {
+                  "x": 1274.0,
+                  "y": 1250.0
+                },
+                {
+                  "x": 1274.0,
+                  "y": 1253.0
+                },
+                {
+                  "x": 1270.0,
+                  "y": 1253.0
+                }
+              ],
+              "holes": [
+                {
+                  "polygonOutline": [
+                    {
+                      "x": 1271.0,
+                      "y": 1251.0
+                    },
+                    {
+                      "x": 1272.0,
+                      "y": 1251.0
+                    },
+                    {
+                      "x": 1272.0,
+                      "y": 1252.0
+                    },
+                    {
+                      "x": 1271.0,
+                      "y": 1252.0
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "save": {
+        "zone": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "manual zone made"
+        }
+      ]
+    },
+    {
+      "id": "CreateZones manual polygon with a hole / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreateZones automatic at a point",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "TapirCheck 2520 automatic",
+            "numberStr": "Z",
+            "floorIndex": 0,
+            "geometry": {
+              "referencePosition": {
+                "x": 1253.0,
+                "y": 1252.5
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "CreateZones automatic at a point / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreateZones none of the choices",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "TapirCheck 2520 bad 1",
+            "numberStr": "Z",
+            "floorIndex": 0,
+            "geometry": {
+              "points": [
+                {
+                  "x": 1280.0,
+                  "y": 1250.0
+                },
+                {
+                  "x": 1284.0,
+                  "y": 1250.0
+                },
+                {
+                  "x": 1284.0,
+                  "y": 1253.0
+                },
+                {
+                  "x": 1280.0,
+                  "y": 1253.0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: geometry matches no choice"
+        }
+      ]
+    },
+    {
+      "id": "CreateZones none of the choices / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreateZones both choices' keys",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "TapirCheck 2520 bad 2",
+            "numberStr": "Z",
+            "floorIndex": 0,
+            "geometry": {
+              "polygonCoordinates": [
+                {
+                  "x": 1280.0,
+                  "y": 1250.0
+                },
+                {
+                  "x": 1284.0,
+                  "y": 1250.0
+                },
+                {
+                  "x": 1284.0,
+                  "y": 1253.0
+                },
+                {
+                  "x": 1280.0,
+                  "y": 1253.0
+                }
+              ],
+              "referencePosition": {
+                "x": 1281.0,
+                "y": 1251.0
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: geometry has both choices' keys"
+        }
+      ]
+    },
+    {
+      "id": "CreateZones both choices' keys / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "CreateZones wrong type in a choice",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "TapirCheck 2520 bad 3",
+            "numberStr": "Z",
+            "floorIndex": 0,
+            "geometry": {
+              "referencePosition": {
+                "x": "a",
+                "y": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: x is a string"
+        }
+      ]
+    },
+    {
+      "id": "CreateZones wrong type in a choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements WallSettings",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${w2}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "height": 3.1
+              }
+            }
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "SetDetailsOfElements WallSettings / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements ZoneSettings",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${zone}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "name": "TapirCheck 2520 renamed"
+              }
+            }
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "SetDetailsOfElements ZoneSettings / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements LineSettings",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${line}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "begCoordinate": {
+                  "x": 1250.0,
+                  "y": 1261.0
+                },
+                "endCoordinate": {
+                  "x": 1252.0,
+                  "y": 1261.0
+                }
+              }
+            }
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "SetDetailsOfElements LineSettings / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements ArcSettings",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${arc}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "radius": 1.5
+              }
+            }
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "SetDetailsOfElements ArcSettings / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements HotspotSettings",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${hotspot}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "position": {
+                  "x": 1258.0,
+                  "y": 1261.0
+                }
+              }
+            }
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "SetDetailsOfElements HotspotSettings / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements SplineSettings",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${spline}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "roomSeparator": false
+              }
+            }
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "SetDetailsOfElements SplineSettings / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements PolylineSettings",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${polyline}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "coordinates": [
+                  {
+                    "x": 1250.0,
+                    "y": 1265.0
+                  },
+                  {
+                    "x": 1252.0,
+                    "y": 1267.0
+                  },
+                  {
+                    "x": 1254.0,
+                    "y": 1265.0
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "SetDetailsOfElements PolylineSettings / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements HatchSettings",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${hatch}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "showArea": false
+              }
+            }
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "SetDetailsOfElements HatchSettings / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements TextSettings",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${text}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "text": "TapirCheck 2520 changed"
+              }
+            }
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "SetDetailsOfElements TextSettings / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements DrawingSettings (sent to a wall)",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${w2}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "drawingScale": 50.0
+              }
+            }
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "SetDetailsOfElements DrawingSettings (sent to a wall) / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements none of the choices",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${w2}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "foo": 1
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: typeSpecificDetails matches no choice"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements none of the choices / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements wrong type in a choice",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${w2}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "height": "tall"
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: height is a string"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements wrong type in a choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements wrong type in a nested definition",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${line}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "begCoordinate": {
+                  "x": "a",
+                  "y": 0.0
+                }
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: x is a string"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements wrong type in a nested definition / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetElementFields plain value",
+      "command": "SetElementFields",
+      "params": {
+        "elementsWithFields": [
+          {
+            "elementId": {
+              "guid": "${w2}"
+            },
+            "fields": {
+              "height": 2.9
+            }
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "SetElementFields plain value / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetElementFields optional value",
+      "command": "SetElementFields",
+      "params": {
+        "elementsWithFields": [
+          {
+            "elementId": {
+              "guid": "${w2}"
+            },
+            "fields": {
+              "cutFillPen": {
+                "hasValue": true,
+                "value": 9
+              }
+            }
+          }
+        ]
+      },
+      "creates": false
+    },
+    {
+      "id": "SetElementFields optional value / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetElementFields none of the choices",
+      "command": "SetElementFields",
+      "params": {
+        "elementsWithFields": [
+          {
+            "elementId": {
+              "guid": "${w2}"
+            },
+            "fields": {
+              "height": [
+                2.9
+              ]
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: value is an array"
+        }
+      ]
+    },
+    {
+      "id": "SetElementFields none of the choices / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetElementFields wrong type in a choice",
+      "command": "SetElementFields",
+      "params": {
+        "elementsWithFields": [
+          {
+            "elementId": {
+              "guid": "${w2}"
+            },
+            "fields": {
+              "cutFillPen": {
+                "hasValue": "yes"
+              }
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: hasValue is a string"
+        }
+      ]
+    },
+    {
+      "id": "SetElementFields wrong type in a choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetFieldsOfElementDefaults plain value (dry run)",
+      "command": "SetFieldsOfElementDefaults",
+      "params": {
+        "fieldsOfElementDefaults": [
+          {
+            "elementType": "Wall",
+            "fields": {
+              "height": 2.9
+            }
+          }
+        ],
+        "dryRun": true
+      },
+      "creates": false
+    },
+    {
+      "id": "SetFieldsOfElementDefaults plain value (dry run) / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetFieldsOfElementDefaults optional value (dry run)",
+      "command": "SetFieldsOfElementDefaults",
+      "params": {
+        "fieldsOfElementDefaults": [
+          {
+            "elementType": "Wall",
+            "fields": {
+              "cutFillPen": {
+                "hasValue": true,
+                "value": 9
+              }
+            }
+          }
+        ],
+        "dryRun": true
+      },
+      "creates": false
+    },
+    {
+      "id": "SetFieldsOfElementDefaults optional value (dry run) / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetFieldsOfElementDefaults none of the choices",
+      "command": "SetFieldsOfElementDefaults",
+      "params": {
+        "fieldsOfElementDefaults": [
+          {
+            "elementType": "Wall",
+            "fields": {
+              "height": null
+            }
+          }
+        ],
+        "dryRun": true
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: value is null"
+        }
+      ]
+    },
+    {
+      "id": "SetFieldsOfElementDefaults none of the choices / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetFieldsOfElementDefaults wrong type in a choice",
+      "command": "SetFieldsOfElementDefaults",
+      "params": {
+        "fieldsOfElementDefaults": [
+          {
+            "elementType": "Wall",
+            "fields": {
+              "cutFillPen": {
+                "value": 1.5
+              }
+            }
+          }
+        ],
+        "dryRun": true
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: value is not an integer"
+        }
+      ]
+    },
+    {
+      "id": "SetFieldsOfElementDefaults wrong type in a choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetGDLParametersOfElements by name (dry run)",
+      "command": "SetGDLParametersOfElements",
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${win}"
+            },
+            "gdlParameters": [
+              {
+                "name": "A",
+                "value": 1.0
+              }
+            ]
+          }
+        ],
+        "dryRun": true
+      },
+      "creates": false
+    },
+    {
+      "id": "SetGDLParametersOfElements by name (dry run) / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetGDLParametersOfElements by index (dry run)",
+      "command": "SetGDLParametersOfElements",
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${win}"
+            },
+            "gdlParameters": [
+              {
+                "index": 1,
+                "value": 1.0
+              }
+            ]
+          }
+        ],
+        "dryRun": true
+      },
+      "creates": false
+    },
+    {
+      "id": "SetGDLParametersOfElements by index (dry run) / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetGDLParametersOfElements none of the choices",
+      "command": "SetGDLParametersOfElements",
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${win}"
+            },
+            "gdlParameters": [
+              {
+                "parameter": "A",
+                "value": 1.0
+              }
+            ]
+          }
+        ],
+        "dryRun": true
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: parameter matches no choice"
+        }
+      ]
+    },
+    {
+      "id": "SetGDLParametersOfElements none of the choices / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetGDLParametersOfElements name and index together",
+      "command": "SetGDLParametersOfElements",
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${win}"
+            },
+            "gdlParameters": [
+              {
+                "name": "A",
+                "index": 1,
+                "value": 1.0
+              }
+            ]
+          }
+        ],
+        "dryRun": true
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: both choices' keys"
+        }
+      ]
+    },
+    {
+      "id": "SetGDLParametersOfElements name and index together / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetGDLParametersOfElements wrong type in a choice",
+      "command": "SetGDLParametersOfElements",
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${win}"
+            },
+            "gdlParameters": [
+              {
+                "name": 5,
+                "value": 1.0
+              }
+            ]
+          }
+        ],
+        "dryRun": true
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: name is a number"
+        }
+      ]
+    },
+    {
+      "id": "SetGDLParametersOfElements wrong type in a choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetZoneStampOfDefaults by index",
+      "command": "SetZoneStampOfDefaults",
+      "params": {
+        "libraryPart": {
+          "index": "${stampIndex}"
+        }
+      },
+      "creates": false
+    },
+    {
+      "id": "SetZoneStampOfDefaults by index / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetZoneStampOfDefaults by guid",
+      "command": "SetZoneStampOfDefaults",
+      "params": {
+        "libraryPart": {
+          "guid": "${stampGuid}"
+        }
+      },
+      "creates": false
+    },
+    {
+      "id": "SetZoneStampOfDefaults by guid / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetZoneStampOfDefaults by name",
+      "command": "SetZoneStampOfDefaults",
+      "params": {
+        "libraryPart": {
+          "name": "${stampName}"
+        }
+      },
+      "creates": false
+    },
+    {
+      "id": "SetZoneStampOfDefaults by name / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetZoneStampOfDefaults none of the choices",
+      "command": "SetZoneStampOfDefaults",
+      "params": {
+        "libraryPart": {
+          "file": "x"
+        }
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: libraryPart matches no choice"
+        }
+      ]
+    },
+    {
+      "id": "SetZoneStampOfDefaults none of the choices / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetZoneStampOfDefaults wrong type in a choice",
+      "command": "SetZoneStampOfDefaults",
+      "params": {
+        "libraryPart": {
+          "index": "one"
+        }
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: index is a string"
+        }
+      ]
+    },
+    {
+      "id": "SetZoneStampOfDefaults wrong type in a choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "zone stamp is back",
+      "command": "GetZoneStampOfDefaults",
+      "params": {},
+      "creates": false,
+      "expect": [
+        {
+          "path": "stamp.name",
+          "eq": "${stampName}",
+          "name": "stamp restored"
+        }
+      ]
+    },
+    {
+      "id": "zone stamp is back / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeletePropertyDefinitions",
+      "params": {
+        "propertyIds": [
+          {
+            "propertyId": {
+              "guid": "${p0}"
+            }
+          },
+          {
+            "propertyId": {
+              "guid": "${p1}"
+            }
+          },
+          {
+            "propertyId": {
+              "guid": "${p2}"
+            }
+          },
+          {
+            "propertyId": {
+              "guid": "${p3}"
+            }
+          },
+          {
+            "propertyId": {
+              "guid": "${p4}"
+            }
+          },
+          {
+            "propertyId": {
+              "guid": "${p5}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeletePropertyGroups",
+      "params": {
+        "propertyGroupIds": [
+          {
+            "propertyGroupId": {
+              "guid": "${group}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "SetZoneStampOfDefaults",
+      "params": {
+        "libraryPart": {
+          "name": "${stampName}"
+        }
+      }
+    }
+  ]
+}
