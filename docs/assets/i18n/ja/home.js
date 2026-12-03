@@ -64,6 +64,21 @@
     'Mon': '月曜',
     'A new release every week': '毎週新しいリリース',
 
+    // How it works (the same drawing as on the Docs page)
+    'How it works': '仕組み',
+    'How it <em>works.</em>': '<em>仕組み。</em>',
+    'Tapir is an add-on that runs inside Archicad. Grasshopper, Python scripts and AI assistants send it commands, and it carries them out in the open project.':
+        'Tapir は Archicad の中で動くアドオンです。Grasshopper、Python スクリプト、AI アシスタントがコマンドを送り、Tapir が開いているプロジェクトでそれを実行します。',
+    'Grasshopper, Python scripts and AI tools send JSON over HTTP to the Tapir Add-On, which calls Archicad\'s C++ API on the BIM model.':
+        'Grasshopper、Python スクリプト、AI ツールが HTTP で JSON を Tapir アドオンに送り、アドオンが BIM モデルに対して Archicad の C++ API を呼び出します。',
+    '<strong>Grasshopper</strong><span>The tapir components</span>': '<strong>Grasshopper</strong><span>tapir コンポーネント</span>',
+    '<strong>Python scripts</strong><span>The palette, or your own</span>': '<strong>Python スクリプト</strong><span>パレットのもの、または自作</span>',
+    '<strong>AI and MCP</strong><span>Assistants and MCP servers</span>': '<strong>AI と MCP</strong><span>アシスタントと MCP サーバー</span>',
+    '↓ JSON over HTTP ↓': '↓ HTTP で JSON ↓',
+    '<strong>Tapir Add-On</strong><span>A stateless JSON layer: one command per request</span>':
+        '<strong>Tapir アドオン</strong><span>ステートレスな JSON 層：1 リクエストに 1 コマンド</span>',
+    '<strong>Archicad</strong><span>The BIM model and its C++ API</span>': '<strong>Archicad</strong><span>BIM モデルとその C++ API</span>',
+
     // Four ways in
     'Four ways in': '4 つの入口',
     'Start where you <em>already work.</em>': '<em>いつもの環境</em>から始めましょう。',

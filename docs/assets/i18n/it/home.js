@@ -64,6 +64,21 @@
     'Mon': 'Lun',
     'A new release every week': 'Una nuova versione ogni settimana',
 
+    // How it works (the same drawing as on the Docs page)
+    'How it works': 'Come funziona',
+    'How it <em>works.</em>': 'Come <em>funziona.</em>',
+    'Tapir is an add-on that runs inside Archicad. Grasshopper, Python scripts and AI assistants send it commands, and it carries them out in the open project.':
+        'Tapir è un add-on che funziona dentro Archicad. Grasshopper, gli script Python e gli assistenti IA gli inviano comandi, e lui li esegue nel progetto aperto.',
+    'Grasshopper, Python scripts and AI tools send JSON over HTTP to the Tapir Add-On, which calls Archicad\'s C++ API on the BIM model.':
+        'Grasshopper, gli script Python e gli strumenti di IA inviano JSON via HTTP all\'add-on Tapir, che chiama l\'API C++ di Archicad sul modello BIM.',
+    '<strong>Grasshopper</strong><span>The tapir components</span>': '<strong>Grasshopper</strong><span>I componenti tapir</span>',
+    '<strong>Python scripts</strong><span>The palette, or your own</span>': '<strong>Script Python</strong><span>Quelli della palette o i tuoi</span>',
+    '<strong>AI and MCP</strong><span>Assistants and MCP servers</span>': '<strong>IA e MCP</strong><span>Assistenti e server MCP</span>',
+    '↓ JSON over HTTP ↓': '↓ JSON via HTTP ↓',
+    '<strong>Tapir Add-On</strong><span>A stateless JSON layer: one command per request</span>':
+        '<strong>Add-on Tapir</strong><span>Uno strato JSON senza stato: un comando per richiesta</span>',
+    '<strong>Archicad</strong><span>The BIM model and its C++ API</span>': '<strong>Archicad</strong><span>Il modello BIM e la sua API C++</span>',
+
     // Four ways in
     'Four ways in': 'Quattro modi per iniziare',
     'Start where you <em>already work.</em>': 'Inizia da dove <em>lavori già.</em>',

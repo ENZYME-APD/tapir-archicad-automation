@@ -63,6 +63,21 @@
     'Mon': 'सोम',
     'A new release every week': 'हर हफ़्ते एक नया release',
 
+    // How it works (the same drawing as on the Docs page)
+    'How it works': 'यह कैसे काम करता है',
+    'How it <em>works.</em>': 'यह कैसे <em>काम करता है।</em>',
+    'Tapir is an add-on that runs inside Archicad. Grasshopper, Python scripts and AI assistants send it commands, and it carries them out in the open project.':
+        'Tapir एक ऐड-ऑन है जो Archicad के अंदर चलता है। Grasshopper, Python स्क्रिप्ट और AI असिस्टेंट इसे कमांड भेजते हैं, और यह उन्हें खुले प्रोजेक्ट में चलाता है।',
+    'Grasshopper, Python scripts and AI tools send JSON over HTTP to the Tapir Add-On, which calls Archicad\'s C++ API on the BIM model.':
+        'Grasshopper, Python scripts और AI tools, HTTP पर Tapir Add-On को JSON भेजते हैं, जो BIM मॉडल पर Archicad का C++ API बुलाता है।',
+    '<strong>Grasshopper</strong><span>The tapir components</span>': '<strong>Grasshopper</strong><span>tapir components</span>',
+    '<strong>Python scripts</strong><span>The palette, or your own</span>': '<strong>Python की scripts</strong><span>Palette की, या आपकी अपनी</span>',
+    '<strong>AI and MCP</strong><span>Assistants and MCP servers</span>': '<strong>AI और MCP</strong><span>AI सहायक और MCP सर्वर</span>',
+    '↓ JSON over HTTP ↓': '↓ HTTP पर JSON ↓',
+    '<strong>Tapir Add-On</strong><span>A stateless JSON layer: one command per request</span>':
+        '<strong>Tapir का Add-On</strong><span>एक stateless JSON layer: हर request पर एक कमांड</span>',
+    '<strong>Archicad</strong><span>The BIM model and its C++ API</span>': '<strong>Archicad</strong><span>BIM मॉडल और उसका C++ API</span>',
+
     // Four ways in
     'Four ways in': 'शुरुआत के चार रास्ते',
     'Start where you <em>already work.</em>': 'वहीं से शुरू करें जहाँ आप <em>पहले से काम करते हैं।</em>',
