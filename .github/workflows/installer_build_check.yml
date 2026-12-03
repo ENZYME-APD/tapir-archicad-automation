@@ -45,7 +45,7 @@ jobs:
       installer: ${{ steps.gate.outputs.installer }}
     steps:
     - name: Checkout repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       with:
         fetch-depth: 0
         filter: blob:none
@@ -70,9 +70,9 @@ jobs:
       UNIVERSAL2_PYTHON: /Library/Frameworks/Python.framework/Versions/3.15/bin/python3
     steps:
     - name: Checkout Repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Setup Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v6
       with:
         python-version: '3.15'
     - name: Syntax Check
@@ -182,7 +182,7 @@ jobs:
         done
         exit "$failed"
     - name: Upload Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Tapir Installer ${{ runner.os }}
         path: |
@@ -201,7 +201,7 @@ jobs:
       contents: read
     steps:
     - name: Checkout the action
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       with:
         sparse-checkout: .github/actions
     - name: Name the merges
