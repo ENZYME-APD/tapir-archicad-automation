@@ -97,8 +97,6 @@
 .tagnum.hidden-tag { opacity: 0 }
 
 /* The ochre dots and strokes in the icons of "Three ways in". */
-.way .accent { fill: var(--ochre) }
-.way .accent-line { stroke: var(--ochre) }
 
 /* ---------- ticker: decoration only, still under reduced motion ---------- */
 .ticker { background: var(--charcoal); color: var(--cream); overflow: hidden; border-block: 1px solid var(--cream-08) }
@@ -176,8 +174,6 @@
 :root:not([data-style="legacy"]) .plan-bar { border-radius: 11px 11px 0 0 }
 :root:not([data-style="legacy"]) .plan-run { color: var(--plan-label-text); border-radius: var(--radius-control) }
 :root:not([data-style="legacy"]) .plan-sheet, :root:not([data-style="legacy"]) .plan-status { font-family: var(--body) }
-:root:not([data-style="legacy"]) .way .accent { fill: var(--accent-fill) }
-:root:not([data-style="legacy"]) .way .accent-line { stroke: var(--accent-fill) }
 :root:not([data-style="legacy"]) .ticker { background: var(--subtle); color: var(--fg); border-block-color: var(--line) }
 :root:not([data-style="legacy"]) .ticker-track span::before { color: var(--link) }
 

@@ -93,5 +93,9 @@
 
     // The drawn definition of the first wall
     'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
-        '定義:2 つの Point パラメーターを Walls コンポーネントの StartPoint と EndPoint に、Panel をその GeometryAndPositioning_JSON 入力につなぎます。Create で Archicad に長さ 5 m の壁ができます'
+        '定義:2 つの Point パラメーターを Walls コンポーネントの StartPoint と EndPoint に、Panel をその GeometryAndPositioning_JSON 入力につなぎます。Create で Archicad に長さ 5 m の壁ができます',
+
+    // The drawing of what Refresh, Execute and Create do
+    'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
+        'Refresh は Archicad の壁を Walls コンポーネントに読み込み、Execute は設定を同じ壁に書き戻し、Create は新しい壁を作ります'
 });

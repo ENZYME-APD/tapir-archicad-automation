@@ -152,7 +152,30 @@
                 <h2 id="use" data-i18n>Using the <em>window.</em></h2>
                 <p data-i18n>A list of the changes waiting on GitHub at the top, a row of buttons, and a log at the bottom that says what is happening.</p>
             </div>
-            <div class="two">
+            <!-- Drawn from tools/community-test-runner/runner_gui.py: its labels, columns and log lines. -->
+            <div class="ui-frame" aria-hidden="true">
+                <div class="ui-win ui-runner">
+                    <div class="ui-win-title">Tapir test runner</div>
+                    <div class="ui-win-body">
+                        <div class="ui-row"><span>Next automatic pass in 12 min 40 s</span><span>&#9744; Pause automatic testing</span></div>
+                        <span class="muted">Tapir in Archicad: AC29: your Tapir 2.1.0 &nbsp;|&nbsp; AC30: your Tapir 2.1.0</span>
+                        <div class="ui-table">
+                            <span class="head">PR</span><span class="head">Title</span><span class="head">Branch</span><span class="head">Checks</span><span class="head">Builds</span><span class="head">Last</span>
+                            <span class="sel">#1088</span><span class="sel">ModifyStairs keeps the direction it was given</span><span class="sel">claude/issue-1080-stairs</span><span class="sel">12</span><span class="sel">AC29, AC30</span><span class="sel">AC29 PASS 12/12; AC30 PASS 12/12</span>
+                            <span>#1093</span><span>Zone stamps in CreateZones</span><span>claude/issue-1091-zones</span><span>8</span><span>AC29, AC30</span><span>AC30 FAIL 7/8</span>
+                            <span class="off">#1097</span><span class="off">Grasshopper: Railings component</span><span class="off">claude/issue-1095-railings</span><span class="off">4</span><span class="off">AC30</span><span class="off">-</span>
+                        </div>
+                        <div class="ui-row">
+                            <div class="ui-buttons"><span class="primary">Test selected</span><span>Test everything due</span><span>Refresh</span><span>Open on GitHub</span><span>Put my add-on back</span></div>
+                            <div class="ui-buttons"><span>Settings</span><span>Help</span></div>
+                        </div>
+                        <div class="ui-row"><span>&#9745; Post results on GitHub</span><span class="ui-buttons"><span>Ask for a build</span></span></div>
+                        <div class="ui-row"><span class="ui-progress"></span><span class="ui-buttons"><span class="muted">Stop now</span></span></div>
+                        <div class="ui-log"><span>#1088 AC29 PASS 12/12</span><span>#1088 AC30 PASS 12/12</span><span>#1093 AC30 FAIL 7/8</span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="two gap-top-sm">
                 <div class="prose">
                     <h3 data-i18n>The list and the buttons</h3>
                     <ul>

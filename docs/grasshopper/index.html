@@ -264,17 +264,22 @@
                 <div data-i18n><b>Execute</b><strong>Writes</strong><span>Writes the given settings to those elements. Only the keys you give are written.</span></div>
                 <div data-i18n><b>Create</b><strong>Makes new elements</strong><span>From the geometry inputs, starting from the tool's defaults or from a <code>FavoriteName</code>.</span></div>
             </div>
-            <div class="prose gap-top-sm">
-                <p data-i18n>
-                    Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed
-                    straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute
-                    only writes the ID, layer and draw order, as the table shows.
-                </p>
-                <p class="callout" data-i18n>
-                    <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Note</strong>
-                    Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file.
-                    The next Create updates them instead of making new ones. Turn this off, or forget them, in the component's menu.
-                </p>
+            <div class="two gap-top-sm">
+                <div class="prose">
+                    <p data-i18n>
+                        Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed
+                        straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute
+                        only writes the ID, layer and draw order, as the table shows.
+                    </p>
+                    <p class="callout" data-i18n>
+                        <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Note</strong>
+                        Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file.
+                        The next Create updates them instead of making new ones. Turn this off, or forget them, in the component's menu.
+                    </p>
+                </div>
+                <div class="ui-frame">
+                    <svg class="ui-draw" width="440" height="200" viewBox="0 0 440 200" role="img" aria-labelledby="gh-buttons-title"><title id="gh-buttons-title" data-i18n>Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall</title><text x="16" y="24">Archicad</text><path class="thin" d="M200 14v172"/><rect class="wall" x="28" y="62" width="128" height="8"/><rect class="hi" fill-opacity=".3" x="28" y="138" width="128" height="8"/><rect class="dash" x="28" y="138" width="128" height="8"/><rect class="paper gh" x="262" y="48" width="150" height="112" rx="6"/><text class="label sans" x="337" y="66" text-anchor="middle">Walls</text><path class="thin" d="M262 74h150"/><rect class="paper" x="296" y="81" width="82" height="18" rx="9"/><text class="sans" x="337" y="94" text-anchor="middle">Refresh</text><rect class="paper" x="296" y="107" width="82" height="18" rx="9"/><text class="sans" x="337" y="120" text-anchor="middle">Execute</text><rect class="paper" x="296" y="133" width="82" height="18" rx="9"/><text class="sans" x="337" y="146" text-anchor="middle">Create</text><path class="ink" d="M162 60C220 54 240 86 290 88"/><path class="ink" d="M283.7 91.0L290 88L283.7 85.0"/><path class="hi-line" d="M290 118C240 118 214 76 164 70"/><path class="hi-line" d="M170.6 67.7L164 70L169.9 73.8"/><path class="dash" d="M290 144C240 144 210 142 164 142"/><path class="hi-line" d="M170.3 139.0L164 142L170.3 145.0"/></svg>
+                </div>
             </div>
         </section>
 

@@ -93,5 +93,9 @@
 
     // The drawn definition of the first wall
     'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
-        'La définition : deux paramètres Point vont à StartPoint et EndPoint du composant Walls, un Panel à son entrée GeometryAndPositioning_JSON ; Create crée un mur de 5 m dans Archicad'
+        'La définition : deux paramètres Point vont à StartPoint et EndPoint du composant Walls, un Panel à son entrée GeometryAndPositioning_JSON ; Create crée un mur de 5 m dans Archicad',
+
+    // The drawing of what Refresh, Execute and Create do
+    'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
+        'Refresh lit le mur d\'Archicad dans le composant Walls, Execute réécrit les réglages dans ce même mur, et Create crée un nouveau mur'
 });
