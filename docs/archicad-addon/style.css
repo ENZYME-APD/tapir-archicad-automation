@@ -38,8 +38,10 @@ main.frame {
     padding: 36px 20px 0;
 }
 
+/* The introduction keeps its code examples to the width of its text, as every page does. */
 section.intro {
     margin: 0 0 32px;
+    max-width: var(--text-width);
 }
 
 main.frame p {

@@ -545,11 +545,13 @@ Only read the model; change nothing.</code></pre>
     request = {
         <span class="s">"command"</span>: <span class="s">"API.ExecuteAddOnCommand"</span>,
         <span class="s">"parameters"</span>: {
-            <span class="s">"addOnCommandId"</span>: {<span class="s">"commandNamespace"</span>: <span class="s">"TapirCommand"</span>, <span class="s">"commandName"</span>: name},
+            <span class="s">"addOnCommandId"</span>: {<span class="s">"commandNamespace"</span>: <span class="s">"TapirCommand"</span>,
+                               <span class="s">"commandName"</span>: name},
             <span class="s">"addOnCommandParameters"</span>: parameters <span class="k">or</span> {},
         },
     }
-    <span class="k">with</span> urllib.request.urlopen(f<span class="s">"http://127.0.0.1:{port}"</span>, json.dumps(request).encode(<span class="s">"utf-8"</span>)) <span class="k">as</span> response:
+    body = json.dumps(request).encode(<span class="s">"utf-8"</span>)
+    <span class="k">with</span> urllib.request.urlopen(f<span class="s">"http://127.0.0.1:{port}"</span>, body) <span class="k">as</span> response:
         answer = json.loads(response.read())
     <span class="k">if not</span> answer.get(<span class="s">"succeeded"</span>):
         <span class="k">raise</span> <span class="b">RuntimeError</span>(answer.get(<span class="s">"error"</span>))

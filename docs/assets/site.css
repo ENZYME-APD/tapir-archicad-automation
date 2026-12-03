@@ -327,9 +327,11 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 /* One step number for every numbered list: the timeline, a numbered .flow (.flow.steps) and the share steps. */
 .timeline .n, .flow.steps b, .share-steps li b { font: 900 3rem/1 var(--display); color: var(--link); font-variant-numeric: lining-nums; text-transform: none }
 .timeline h2, .timeline h3 { font-size: 1.875rem; font-weight: 700; margin-bottom: 4px }
-.timeline p, .timeline li li { color: var(--muted); max-width: 40em }
-.timeline .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; align-content: start }
-.timeline .body ul, .timeline .body ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted); max-width: 40em }
+/* One width for everything in a step: its text, code boxes, drawings and folded text all stop at the
+   measure of .prose (46em), so nothing runs past the text to the card's edge. */
+.timeline p, .timeline li li { color: var(--muted) }
+.timeline .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; max-width: 46em; align-content: start }
+.timeline .body ul, .timeline .body ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted) }
 .timeline .ctas { display: flex; gap: 10px; flex-wrap: wrap }
 .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; border: 1.5px solid var(--fg); background: var(--surface) }
 .flow.flow-3 { grid-template-columns: repeat(3, 1fr) }
@@ -352,16 +354,18 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 .stack .wire { font: 600 .75rem var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase }
 
 /* Drawn Archicad screens, so a step shows what you will see before it says it in words. .ui-board: a
-   step as two or three frames of drawn windows, each with its caption under it; the frames of a row are
-   the same height and their captions start on one line (subgrid). .ui-chat: a chat with an AI assistant
+   step as two or three frames of drawn windows, two to a row, each with its caption under it; the frames
+   of a row are the same height and their captions start on one line (subgrid). .ui-chat: a chat with an AI assistant
    next to the plan it works on. The drawn windows are decorative (aria-hidden) and keep Archicad's
    English labels, as the add-on shows them (archicad-addon/Sources/RINT/AddOn.grc); the captions say the
    same in words and are translated. Their text is the Label step (.75rem), the smallest on the scale;
    their corners are --radius (windows) and --radius-small (what is inside them), 4 px in Legacy. */
 .ui-board, .timeline .body .ui-board {
     list-style: none; margin: 8px 0 0; padding: 0; max-width: none; color: inherit;
-    display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.15fr) minmax(0, 1.45fr); grid-template-rows: auto auto; gap: 12px 16px }
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px }
 .ui-board > li { display: grid; grid-row: span 2; grid-template-rows: subgrid; gap: 12px; min-width: 0; margin: 0 }
+/* A last frame without a partner takes the whole row. */
+.ui-board > li:last-child:nth-child(odd) { grid-column: 1 / -1 }
 .ui-frame {
     display: grid; place-items: center; padding: 20px 16px; overflow: hidden;
     background-color: var(--subtle, var(--bg)); background-image: var(--texture); background-size: 24px 24px;
@@ -421,7 +425,8 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 
 /* The Script Manager: its tabs (the chosen one in bold and underlined), the categories, the scripts and
    the chosen script's details. */
-.ui-board.two, .timeline .body .ui-board.two { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) }
+/* A wide window and what it leads to, one under the other. */
+.ui-board.two, .timeline .body .ui-board.two { grid-template-columns: minmax(0, 1fr) }
 .ui-win.ui-manager { max-width: 560px }
 .ui-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px }
 .ui-tabs .on { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px }
@@ -470,7 +475,7 @@ details.reveal > summary:hover span, details.reveal > summary:focus-visible span
 details.reveal > :not(summary) { margin: 0 16px 16px }
 details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
 @media (max-width: 900px) {
-    .ui-board, .timeline .body .ui-board, .ui-board.two, .timeline .body .ui-board.two { grid-template-columns: minmax(0, 1fr) }
+    .ui-board, .timeline .body .ui-board { grid-template-columns: minmax(0, 1fr) }
     .ui-chat { grid-template-columns: minmax(0, 1fr) }
 }
 /* A phone shows the Script Manager in one column, as the Script Manager does when it is narrow. */
