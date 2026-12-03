@@ -123,7 +123,8 @@ def run_tapir_command(command, parameters=None):
     body = json.dumps({
         'command': 'API.ExecuteAddOnCommand',
         'parameters': {
-            'addOnCommandId': {'commandNamespace': 'TapirCommand', 'commandName': command},
+            'addOnCommandId': {'commandNamespace': 'TapirCommand',
+                               'commandName': command},
             'addOnCommandParameters': parameters or {}
         }
     }).encode('utf-8')

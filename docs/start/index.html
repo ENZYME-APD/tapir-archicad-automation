@@ -347,7 +347,8 @@
     body = json.dumps({
         <span class="s">'command'</span>: <span class="s">'API.ExecuteAddOnCommand'</span>,
         <span class="s">'parameters'</span>: {
-            <span class="s">'addOnCommandId'</span>: {<span class="s">'commandNamespace'</span>: <span class="s">'TapirCommand'</span>, <span class="s">'commandName'</span>: command},
+            <span class="s">'addOnCommandId'</span>: {<span class="s">'commandNamespace'</span>: <span class="s">'TapirCommand'</span>,
+                               <span class="s">'commandName'</span>: command},
             <span class="s">'addOnCommandParameters'</span>: parameters <span class="k">or</span> {}
         }
     }).encode(<span class="s">'utf-8'</span>)

@@ -325,11 +325,13 @@ def run_tapir_command(name, parameters=None, port=19723):
     request = {
         "command": "API.ExecuteAddOnCommand",
         "parameters": {
-            "addOnCommandId": {"commandNamespace": "TapirCommand", "commandName": name},
+            "addOnCommandId": {"commandNamespace": "TapirCommand",
+                               "commandName": name},
             "addOnCommandParameters": parameters or {},
         },
     }
-    with urllib.request.urlopen(f"http://127.0.0.1:{port}", json.dumps(request).encode("utf-8")) as response:
+    body = json.dumps(request).encode("utf-8")
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}", body) as response:
         answer = json.loads(response.read())
     if not answer.get("succeeded"):
         raise RuntimeError(answer.get("error"))
