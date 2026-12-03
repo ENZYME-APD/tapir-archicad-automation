@@ -8,8 +8,8 @@
     // The hero
     'Automation for Archicad': 'Archicad के लिए automation',
     'Archicad, on <em>autopilot.</em>': 'Archicad, अब <em>autopilot पर।</em>',
-    'Number every door along a line. Colour the model by any property. Check a project before it goes out. Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click.':
-        'एक लाइन के साथ-साथ हर दरवाज़े को नंबर दें। किसी भी property के अनुसार मॉडल को रंगें। प्रोजेक्ट भेजने से पहले उसकी जाँच करें। Tapir, Archicad में सैकड़ों कमांड और एक palette जोड़ता है जो एक क्लिक में scripts चलाता है।',
+    'Number every door along a line. Colour the model by any property. Check a project before it goes out. Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click, and lets AI assistants such as Claude work in your model.':
+        'एक लाइन के साथ-साथ हर दरवाज़े को नंबर दें। किसी भी property के अनुसार मॉडल को रंगें। प्रोजेक्ट भेजने से पहले उसकी जाँच करें। Tapir, Archicad में सैकड़ों कमांड और एक palette जोड़ता है जो एक क्लिक में scripts चलाता है। और यह Claude जैसे AI assistants को आपके मॉडल में काम करने देता है।',
     'Download the Tapir Installer': 'Tapir Installer डाउनलोड करें',
     'Download <span class="os">Windows</span>': 'डाउनलोड <span class="os">Windows</span>',
     'Download <span class="os">macOS</span>': 'डाउनलोड <span class="os">macOS</span>',
@@ -61,16 +61,21 @@
     'Mon': 'सोम',
     'A new release every week': 'हर हफ़्ते एक नया release',
 
-    // Three ways in
-    'Three ways in': 'शुरुआत के तीन रास्ते',
+    // Four ways in
+    'Four ways in': 'शुरुआत के चार रास्ते',
     'Start where you <em>already work.</em>': 'वहीं से शुरू करें जहाँ आप <em>पहले से काम करते हैं।</em>',
-    'Two of the three need no programming. All of them use the same commands.':
-        'तीन में से दो के लिए programming नहीं चाहिए। तीनों एक ही कमांड इस्तेमाल करते हैं।',
+    'Three of the four need no programming. All of them use the same commands.':
+        'चार में से तीन के लिए programming नहीं चाहिए। चारों एक ही कमांड इस्तेमाल करते हैं।',
     'For architects': 'आर्किटेक्ट्स के लिए',
     'Scripts in the palette': 'Palette में scripts',
     'Open the Tapir palette, pick a script and press Run Script. The built-in scripts are there from the start, and more are shared by the community.':
         'Tapir palette खोलें, एक script चुनें और Run Script दबाएँ। Built-in scripts शुरू से मौजूद हैं, और समुदाय और भी scripts शेयर करता है।',
     'Browse scripts': 'Scripts देखें',
+    'For everyone': 'सभी के लिए',
+    'An AI assistant': 'एक AI assistant',
+    'Connect Claude, Codex, Antigravity or a local model through the Tapir MCP server, then ask in plain words: list the walls, fill in properties, check the model.':
+        'Tapir MCP server के ज़रिए Claude, Codex, Antigravity या कोई local model जोड़ें, फिर आसान शब्दों में कहें: दीवारों की सूची बनाओ, properties भरो, मॉडल की जाँच करो।',
+    'Connect an AI assistant': 'AI assistant जोड़ें',
     'For computational designers': 'Computational designers के लिए',
     'The <span class="mono">tapir</span> package in Rhino\'s Package Manager. Walls, doors, windows and more as components that read and change the model, with the names of Archicad\'s settings dialogs.':
         'Rhino के Package Manager में <span class="mono">tapir</span> पैकेज। Walls, doors, windows और बहुत कुछ, ऐसे components के रूप में जो मॉडल को पढ़ते और बदलते हैं, Archicad के settings dialogs वाले नामों के साथ।',

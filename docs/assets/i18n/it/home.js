@@ -9,8 +9,8 @@
     // The hero
     'Automation for Archicad': 'Automazione per Archicad',
     'Archicad, on <em>autopilot.</em>': 'Archicad, con il <em>pilota automatico.</em>',
-    'Number every door along a line. Colour the model by any property. Check a project before it goes out. Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click.':
-        'Numera tutte le porte lungo una linea. Colora il modello in base a qualsiasi proprietà. Controlla un progetto prima di consegnarlo. Tapir aggiunge ad Archicad centinaia di comandi e una palette che esegue script con un clic.',
+    'Number every door along a line. Colour the model by any property. Check a project before it goes out. Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click, and lets AI assistants such as Claude work in your model.':
+        'Numera tutte le porte lungo una linea. Colora il modello in base a qualsiasi proprietà. Controlla un progetto prima di consegnarlo. Tapir aggiunge ad Archicad centinaia di comandi e una palette che esegue script con un clic. E permette ad assistenti IA come Claude di lavorare nel tuo modello.',
     'Download the Tapir Installer': 'Scarica il Tapir Installer',
     'Download <span class="os">Windows</span>': 'Scarica <span class="os">Windows</span>',
     'Download <span class="os">macOS</span>': 'Scarica <span class="os">macOS</span>',
@@ -62,16 +62,21 @@
     'Mon': 'Lun',
     'A new release every week': 'Una nuova versione ogni settimana',
 
-    // Three ways in
-    'Three ways in': 'Tre modi per iniziare',
+    // Four ways in
+    'Four ways in': 'Quattro modi per iniziare',
     'Start where you <em>already work.</em>': 'Inizia da dove <em>lavori già.</em>',
-    'Two of the three need no programming. All of them use the same commands.':
-        'Due dei tre non richiedono programmazione. Tutti usano gli stessi comandi.',
+    'Three of the four need no programming. All of them use the same commands.':
+        'Tre dei quattro non richiedono programmazione. Tutti usano gli stessi comandi.',
     'For architects': 'Per architetti',
     'Scripts in the palette': 'Script nella palette',
     'Open the Tapir palette, pick a script and press Run Script. The built-in scripts are there from the start, and more are shared by the community.':
         'Apri la palette Tapir, scegli uno script e premi Run Script. Gli script inclusi ci sono fin dall\'inizio, e la community ne condivide altri.',
     'Browse scripts': 'Sfoglia gli script',
+    'For everyone': 'Per tutti',
+    'An AI assistant': 'Un assistente IA',
+    'Connect Claude, Codex, Antigravity or a local model through the Tapir MCP server, then ask in plain words: list the walls, fill in properties, check the model.':
+        'Collega Claude, Codex, Antigravity o un modello locale tramite il server MCP di Tapir, poi chiedi con parole semplici: elencare i muri, compilare le proprietà, controllare il modello.',
+    'Connect an AI assistant': 'Collega un assistente IA',
     'For computational designers': 'Per computational designer',
     'The <span class="mono">tapir</span> package in Rhino\'s Package Manager. Walls, doors, windows and more as components that read and change the model, with the names of Archicad\'s settings dialogs.':
         'Il pacchetto <span class="mono">tapir</span> nel Package Manager di Rhino. Muri, porte, finestre e altro come componenti che leggono e modificano il modello, con i nomi delle finestre di impostazione di Archicad.',

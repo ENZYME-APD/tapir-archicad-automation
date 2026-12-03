@@ -211,6 +211,7 @@ main { display: block }
 
 /* ---------- cards: ways in, teasers ---------- */
 .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
+.ways.four { grid-template-columns: repeat(2, 1fr) }
 .way { background: var(--surface); border: 1.5px solid var(--fg); border-radius: 4px; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; position: relative; min-width: 0; transition: transform .15s ease, box-shadow .15s ease }
 .way:hover { transform: translate(-3px, -3px); box-shadow: var(--shadow-lift) }
 .way .who { font: 700 .75rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--link) }
@@ -419,7 +420,7 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 
 @media (max-width: 900px) {
     .two, .detail { grid-template-columns: 1fr }
-    .ways, .comm, .teasers, .doc-grid, .share-steps ol, .uses, .videos { grid-template-columns: 1fr }
+    .ways, .ways.four, .comm, .teasers, .doc-grid, .share-steps ol, .uses, .videos { grid-template-columns: 1fr }
     .uses-grid, .uses-grid.three { grid-template-columns: repeat(2, 1fr) }
     .sec-head { grid-template-columns: 1fr }
     .tblock { grid-template-columns: 1fr 1fr } .tblock > div:first-child { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--line) }
