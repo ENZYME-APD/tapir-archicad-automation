@@ -104,6 +104,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py) and
                          Scripts page catalogue (generate_catalogue.py),
+                         website's hand-written lists checker (check_site_lists.py),
                          Grasshopper component reference (generate_gh_docs.py),
                          site copies for AI assistants (generate_llm_files.py),
                          release notes summary (release_notes.py)
@@ -374,6 +375,11 @@ twin); new work on an element tool follows these rules:
   wall case only takes coordinates, height, offset and the thicknesses of trapezoid walls).
 - **Delete is never part of a tool component**; it stays in the separate `DeleteElements`
   component.
+- **On the website:** a pull request that adds, removes or changes a tool component (its group,
+  the inputs that place it, or whether it has a Modify command) updates its row in the table of
+  the Grasshopper guide (`docs/grasshopper/index.html`, "One per Archicad tool"), with the
+  translations of any new text. `tools/check_site_lists.py` fails the build check otherwise and
+  names the row to add or change.
 - A `<Tool>_API` twin with the raw API names may exist for testing.
 - The old per-command components stay until the tool component reaches parity, then get
   `Exposure` `GH_Exposure.hidden` for one release and are removed in the next. Keep a component's
@@ -429,8 +435,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `installer_build_check.yml` — PR build checks for each component, also run
   on pushes to `main` and by `workflow_dispatch` (which the bot PR steward
   uses); a newer push to a pull request cancels its superseded runs. The add-on
-  check also runs `tools/check_examples.py` (one example per command), and
-  `tools/check_marketplace.py` with `tools/generate_catalogue.py --self-test`. The installer
+  check also runs `tools/check_examples.py` (one example per command),
+  `tools/check_marketplace.py` with `tools/generate_catalogue.py --self-test`, and
+  `tools/check_site_lists.py` (the website's hand-written pages against the code). The installer
   check also runs `Installer/test_update_mode.py` and syntax-checks the legacy
   auto-update script.
   A pull request (or the steward's dispatch on a branch) whose changed files are
@@ -752,6 +759,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   working, the colour, type and spacing scales, the page structure, the components, numbering,
   wording and its checklist. A change that removes an item of its "Known inconsistencies" list
   strikes it from that list.
+- A hand-written page under `docs/` only stays current when the pull request that changes what it
+  describes updates it too (the generated references follow at the weekly release). Do it in the
+  same pull request: a new or removed command, component or feature that a page lists, links or
+  describes. `tools/check_site_lists.py` checks what a script can compare (the Grasshopper guide's
+  tool components, links to commands and components); the rest is the author's and the review's.
 - **Less code, no freeze (#3214).** The add-on is being made smaller while fixes keep merging:
   - New and changed code reuses what exists: the `CommandBase` helpers, the shared element loops
     (`ExecuteCreateWithElements` / `ExecuteModifyWithResults`) and one apply function per element
