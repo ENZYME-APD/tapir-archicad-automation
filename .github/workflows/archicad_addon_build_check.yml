@@ -282,6 +282,12 @@ jobs:
         path: ${{ runner.temp }}/ccache
         key: ccache-mac-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
         restore-keys: ccache-mac-AC${{ matrix.params.acVersion }}-
+    # The precompiled header records the date of every header it reads, and a checkout or a
+    # DevKit download dates every file now: so the header, and every compile that uses it, would
+    # differ from the cached ones on every run. One fixed date for all of them (content changes
+    # still change ccache's hashes).
+    - name: Give the sources and the DevKit one date
+      run: find archicad-addon/Sources archicad-addon/Build/DevKits -exec touch -h -t 202001010000 {} +
     - name: Generate Project
       run: cmake -B archicad-addon/Build -G "Ninja Multi-Config" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DAC_VERSION=${{ matrix.params.acVersion }} -DAC_API_DEVKIT_DIR="archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}/Support" archicad-addon
     - name: Build RelWithDebInfo
