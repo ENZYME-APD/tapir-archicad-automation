@@ -51,6 +51,7 @@
     'Marketplace · sorted by author': 'マーケットプレイス · 作者順',
     'Marketplace · sorted by date updated': 'マーケットプレイス · 更新日順',
     'Updated {date}': '{date} 更新',
+    'or later': '以降',
     'Sort scripts': 'スクリプトの並べ替え',
     'Sort: by category': '並べ替え：カテゴリ順',
     'Sort: by name, A–Z': '並べ替え：名前順（A–Z）',

@@ -51,6 +51,7 @@
     'Marketplace · sorted by author': 'Marketplace · लेखक के अनुसार',
     'Marketplace · sorted by date updated': 'Marketplace · अपडेट की तारीख के अनुसार',
     'Updated {date}': '{date} को अपडेट',
+    'or later': 'या उसके बाद का',
     'Sort scripts': 'Scripts का क्रम',
     'Sort: by category': 'क्रम: श्रेणी के अनुसार',
     'Sort: by name, A–Z': 'क्रम: नाम के अनुसार, A–Z',

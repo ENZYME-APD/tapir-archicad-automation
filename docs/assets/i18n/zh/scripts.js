@@ -51,6 +51,7 @@
     'Marketplace · sorted by author': '市场 · 按作者排序',
     'Marketplace · sorted by date updated': '市场 · 按更新日期排序',
     'Updated {date}': '更新于 {date}',
+    'or later': '或更高版本',
     'Sort scripts': '排序脚本',
     'Sort: by category': '排序：按类别',
     'Sort: by name, A–Z': '排序：按名称，A–Z',

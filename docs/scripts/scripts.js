@@ -7,7 +7,7 @@
    The listing fields are those of marketplace/<slug>/listing.json (see marketplace/README.md), where
    versions are listed newest first. The page does not rely on that order: it sorts the versions by
    their number (x.y.z), and the highest one is the script's current version. A version's date
-   (YYYY-MM-DD) is the day it came out; the schedule shows the current version and that day.
+   (YYYY-MM-DD) is the day it came out; the schedule shows the current version, that day and the oldest Tapir it needs.
    Optional fields it also shows when present: "changes" ("model", "read-only" or "files", from the
    script's # /// tapir header, on the script or on its newest version) and "screenshots" (file
    names in the script's screenshots/ folder).
@@ -286,6 +286,13 @@
             row.querySelector ('.cell-effect').appendChild (effectPill (script.changes));
             row.querySelector ('.cell-archicad').appendChild (document.createTextNode (versionRanges (script.newest.archicadVersions)));
             row.querySelector ('.cell-author').appendChild (document.createTextNode (script.author.name));
+            // The oldest Tapir Add-On that has every command the current version uses.
+            var tapirCell = row.querySelector ('.cell-tapir');
+            tapirCell.appendChild (document.createTextNode (script.newest.minTapirVersion));
+            var later = document.createElement ('div');
+            later.className = 'ds';
+            later.textContent = tapirCell.getAttribute ('data-later');
+            tapirCell.appendChild (later);
             var versionCell = row.querySelector ('.cell-version');
             versionCell.appendChild (document.createTextNode (script.newest.version));
             if (script.newest.date) {
