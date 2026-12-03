@@ -477,6 +477,8 @@ GS::Optional<GS::UniString> CreateColumnsCommand::GetInputParametersSchema () co
                             "$ref": "#/ColumnVeneer",
                             "description": "Veneer of the column (type, thickness, building material); the fields not given come from the tool defaults or favoriteName, thickness 0 creates the column without veneer. Applied to all segments."
                         },
+                        "begCut": { "$ref": "#/BeamEndCut", "description": "Optional cut at the bottom of the new column. When omitted, the column has the bottom cut of the Column tool defaults or the favorite. Written right after the column is created and read back; a cut Archicad does not keep deletes the column again and fails the item." },
+                        "endCut": { "$ref": "#/BeamEndCut", "description": "Optional cut at the top of the new column, for example a Custom cut under a sloped beam. When omitted, the column has the top cut of the Column tool defaults or the favorite. Written right after the column is created and read back; a cut Archicad does not keep deletes the column again and fails the item." },
                         "floorIndex": {
                             "type": "integer",
                             "description": "Optional floor index. If omitted, derived from the coordinate's z value."
@@ -569,6 +571,14 @@ GS::Optional<GS::ObjectState> CreateColumnsCommand::SetTypeSpecificParameters (A
         return CreateErrorResponse (APIERR_BADPARS, settingsError.Get ());
     }
 
+    // The end cuts are written on the new column by AfterCreateWithReason (#3299); a wrong one is
+    // refused here, before the column is created.
+    EndCuts endCuts;
+    const GS::Optional<GS::UniString> endCutsError = GetEndCuts (parameters, endCuts);
+    if (endCutsError.HasValue ()) {
+        return CreateErrorResponse (APIERR_BADPARS, endCutsError.Get ());
+    }
+
     double width = 0.0;
     double depth = 0.0;
     bool hasWidth = parameters.Get ("width", width);
@@ -609,6 +619,19 @@ GS::Optional<GS::ObjectState> CreateColumnsCommand::SetTypeSpecificParameters (A
     }
 
     return {};
+}
+
+// The begCut and endCut of the item (#3299), written on the new column as ModifyColumns writes
+// them, so the create itself stays as it was. A cut Archicad did not keep deletes the new column
+// again, and the item's error names it.
+GSErrCode CreateColumnsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    EndCuts endCuts;
+    if (GetEndCuts (parameters, endCuts).HasValue () || !endCuts.HasAny ()) {
+        // A wrong cut was refused by SetTypeSpecificParameters already.
+        return NoError;
+    }
+    return ApplyEndCuts (newElementGuid, endCuts, failureReason);
 }
 
 CreateSlabsCommand::CreateSlabsCommand () :

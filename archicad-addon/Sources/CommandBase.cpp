@@ -971,9 +971,10 @@ GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCu
     return os;
 }
 
-// The cuts at the start and at the end of a Beam (#3238): the first and the last of its
-// nSegments + 1 cuts; the ones between are the joints of its segments.
-void AddBeamEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
+// The cuts at the start and at the end of a Beam (#3238), or at the bottom and at the top of a
+// Column (#3299): the first and the last of its nSegments + 1 cuts; the ones between are the
+// joints of its segments.
+void AddEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
 {
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
