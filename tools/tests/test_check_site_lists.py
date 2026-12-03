@@ -1,0 +1,89 @@
+"""Tests of tools/check_site_lists.py: what makes it fail, on small made-up pages."""
+
+import pathlib
+import sys
+import unittest
+
+sys.path.insert (0, str (pathlib.Path (__file__).resolve ().parents[1]))
+
+import check_site_lists as c
+
+
+def row (name, group, placing, execute):
+    codes = ', '.join (f'<code>{p}</code>' for p in placing)
+    return (f'<tr><td class="cell-script" data-label="Tool"><div class="nm">'
+            f'<a href="../grasshopper-components/#{name}">{name}</a></div></td>'
+            f'<td data-label="Group">{group}</td><td data-label="Placed by">{codes}</td>'
+            f'<td data-label="Execute writes" data-i18n>{execute}</td></tr>')
+
+
+def page (*rows):
+    return ('<section aria-labelledby="tool-components"><table class="schedule">'
+            '<thead><tr><th>Tool</th><th>Group</th><th>Placed by</th><th>Execute writes</th></tr></thead>'
+            '<tbody>' + ''.join (rows) + '</tbody></table></section>')
+
+
+TOOLS = {
+    'Walls': ('Design Tools', ['StartPoint', 'EndPoint'], True),
+    'Lines': ('Document Tools', ['StartPoint', 'EndPoint'], False),
+}
+GOOD = [row ('Walls', 'Design Tools', ['StartPoint', 'EndPoint'], 'The settings'),
+        row ('Lines', 'Document Tools', ['StartPoint', 'EndPoint'], 'Element ID, layer and draw order')]
+
+
+class GuideTable (unittest.TestCase):
+
+    def test_matching_table_passes (self):
+        self.assertEqual (c.check_guide (TOOLS, page (*GOOD)), [])
+
+    def test_missing_row_names_what_to_add (self):
+        errors = c.check_guide (TOOLS, page (GOOD[0]))
+        self.assertEqual (len (errors), 1)
+        self.assertIn ('Lines has no row', errors[0])
+        self.assertIn ('"Element ID, layer and draw order"', errors[0])
+
+    def test_row_of_a_removed_component (self):
+        errors = c.check_guide (TOOLS, page (*GOOD, row ('Stairs', 'Design Tools', [], 'The settings')))
+        self.assertEqual (len (errors), 1)
+        self.assertIn ('lists Stairs', errors[0])
+
+    def test_wrong_group_inputs_and_execute (self):
+        bad = row ('Walls', 'Document Tools', ['ReferenceLine'], 'Element ID, layer and draw order')
+        errors = c.check_guide (TOOLS, page (bad, GOOD[1]))
+        self.assertEqual (len (errors), 3, errors)
+
+    def test_tool_that_gains_a_modify_command (self):
+        tools = dict (TOOLS, Lines=('Document Tools', ['StartPoint', 'EndPoint'], True))
+        errors = c.check_guide (tools, page (*GOOD))
+        self.assertEqual (len (errors), 1)
+        self.assertIn ('Execute of Lines writes "The settings"', errors[0])
+
+    def test_duplicate_row (self):
+        errors = c.check_guide (TOOLS, page (*GOOD, GOOD[0]))
+        self.assertTrue (any ('two rows' in e for e in errors), errors)
+
+    def test_missing_section (self):
+        self.assertEqual (len (c.check_guide (TOOLS, '<section></section>')), 1)
+
+
+class Links (unittest.TestCase):
+
+    def test_links_to_missing_commands_and_components (self):
+        pages = [('start/index.html', '<a href="../archicad-addon/#GetAddOnVersion">x</a>'
+                                      '<a href="../archicad-addon/#GetOldThing">y</a>'
+                                      '<a href="../grasshopper-components/#Walls">z</a>'
+                                      '<a href="../grasshopper-components/#CreateDoors">w</a>')]
+        errors = c.check_links (pages, {'GetAddOnVersion'}, {'Walls'})
+        self.assertEqual (len (errors), 2, errors)
+        self.assertIn ('command GetOldThing', errors[0])
+        self.assertIn ('component CreateDoors', errors[1])
+
+    def test_generated_files_are_skipped (self):
+        names = [relative for relative, _ in c.hand_written_pages ()]
+        self.assertNotIn ('archicad-addon/command_definitions.js', names)
+        self.assertNotIn ('grasshopper-components/components.js', names)
+        self.assertIn ('grasshopper/index.html', names)
+
+
+if __name__ == '__main__':
+    unittest.main ()

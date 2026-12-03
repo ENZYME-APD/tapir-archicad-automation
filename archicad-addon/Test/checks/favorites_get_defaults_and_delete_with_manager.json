@@ -1,0 +1,185 @@
+{
+  "title": "GetFavoriteDefaults reads the element type, layer, folder, GDL parameters and sub-elements stored in Wall Favorites and answers an error item for a missing one, and DeleteFavoritesWithManager deletes Favorites by name, only inside the given folder when there is one, with one result for each",
+  "minTapir": "2.0.0",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "wall for the Favorites",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1500.0, "y": 1500.0 },
+            "endCoordinate": { "x": 1505.0, "y": 1500.0 },
+            "zCoordinate": 0,
+            "height": 2.5,
+            "structureType": "Basic",
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [{ "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }]
+    },
+    {
+      "id": "folder of the Favorites palette",
+      "command": "CreateFavoriteFolder",
+      "creates": false,
+      "params": { "parentPath": [], "name": "Tapir check manager folder" },
+      "expect": [{ "path": "folder.path", "eq": ["Tapir check manager folder"] }]
+    },
+    {
+      "id": "Favorites 1 and 3 in the root, Favorite 2 in the folder",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          { "elementId": { "guid": "${wall}" }, "favorite": "Tapir check manager favorite 1" },
+          {
+            "elementId": { "guid": "${wall}" },
+            "favorite": "Tapir check manager favorite 2",
+            "folder": ["Tapir check manager folder"]
+          },
+          { "elementId": { "guid": "${wall}" }, "favorite": "Tapir check manager favorite 3" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 3 },
+        { "path": "executionResults[0].success", "eq": true, "name": "Favorite 1 created" },
+        { "path": "executionResults[1].success", "eq": true, "name": "Favorite 2 created" },
+        { "path": "executionResults[2].success", "eq": true, "name": "Favorite 3 created" }
+      ]
+    },
+    {
+      "id": "the element defaults stored in the Favorites",
+      "command": "GetFavoriteDefaults",
+      "creates": false,
+      "params": {
+        "favorites": ["Tapir check manager favorite 1", "Tapir check manager favorite 2", "Tapir check no such favorite"]
+      },
+      "expect": [
+        { "path": "favoriteDefaults", "len": 3, "name": "one item per Favorite, in the order of the input" },
+        { "path": "favoriteDefaults[0].favorite", "eq": "Tapir check manager favorite 1" },
+        { "path": "favoriteDefaults[0].elementType", "eq": "Wall" },
+        { "path": "favoriteDefaults[0].layerIndex", "gt": 0, "name": "a layer of the project" },
+        { "path": "favoriteDefaults[0].folder", "len": 0, "name": "Favorite 1 is in the root folder" },
+        { "path": "favoriteDefaults[0].parameters", "len": 0, "name": "a wall has no GDL parameters" },
+        { "path": "favoriteDefaults[0].subElements", "len": 0, "name": "a wall has no sub-elements" },
+        { "path": "favoriteDefaults[0].marker", "exists": false, "name": "a wall has no marker" },
+        { "path": "favoriteDefaults[1].favorite", "eq": "Tapir check manager favorite 2" },
+        { "path": "favoriteDefaults[1].elementType", "eq": "Wall" },
+        {
+          "path": "favoriteDefaults[1].folder",
+          "eq": ["Tapir check manager folder"],
+          "name": "Favorite 2 is in the folder"
+        },
+        {
+          "path": "favoriteDefaults[2].error.code",
+          "exists": true,
+          "name": "a Favorite that does not exist is an error item"
+        },
+        { "path": "favoriteDefaults[2].error.message", "contains": "was not found" },
+        { "path": "favoriteDefaults[2].elementType", "exists": false, "name": "and has no element default" }
+      ]
+    },
+    {
+      "id": "no Favorites to read",
+      "command": "GetFavoriteDefaults",
+      "creates": false,
+      "params": { "favorites": [] },
+      "expect": [{ "path": "favoriteDefaults", "len": 0 }]
+    },
+    {
+      "id": "deleting with the Favorite manager: folder given or not, missing names, an empty name",
+      "command": "DeleteFavoritesWithManager",
+      "creates": false,
+      "params": {
+        "favorites": [
+          { "name": "Tapir check manager favorite 2", "folderPath": [] },
+          { "name": "Tapir check manager favorite 2", "folderPath": ["Tapir check manager folder"] },
+          { "name": "Tapir check manager favorite 1" },
+          { "name": "Tapir check no such favorite" },
+          { "name": "" },
+          { "name": "Tapir check manager favorite 3", "folderPath": ["Tapir check no such folder"] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 6, "name": "one result per item" },
+        { "path": "executionResults[0].success", "eq": false, "name": "Favorite 2 is not in the root folder" },
+        { "path": "executionResults[0].error.message", "contains": "not found in the given folder" },
+        { "path": "executionResults[1].success", "eq": true, "name": "Favorite 2 deleted from its folder" },
+        { "path": "executionResults[2].success", "eq": true, "name": "Favorite 1 deleted, found without a folder" },
+        { "path": "executionResults[3].success", "eq": false, "name": "a Favorite that does not exist" },
+        { "path": "executionResults[3].error.message", "contains": "not found" },
+        { "path": "executionResults[4].success", "eq": false, "name": "an empty name" },
+        { "path": "executionResults[4].error.message", "contains": "name of the Favorite is missing" },
+        { "path": "executionResults[5].success", "eq": false, "name": "a folder that does not exist" },
+        { "path": "executionResults[5].error.code", "exists": true }
+      ]
+    },
+    {
+      "id": "Favorites 1 and 2 are gone, Favorite 3 is untouched",
+      "command": "GetFavoriteDefaults",
+      "creates": false,
+      "params": {
+        "favorites": ["Tapir check manager favorite 1", "Tapir check manager favorite 2", "Tapir check manager favorite 3"]
+      },
+      "expect": [
+        { "path": "favoriteDefaults", "len": 3 },
+        { "path": "favoriteDefaults[0].error.code", "exists": true, "name": "Favorite 1 is gone" },
+        { "path": "favoriteDefaults[1].error.code", "exists": true, "name": "Favorite 2 is gone" },
+        { "path": "favoriteDefaults[2].favorite", "eq": "Tapir check manager favorite 3" },
+        { "path": "favoriteDefaults[2].elementType", "eq": "Wall", "name": "Favorite 3 is still a Wall Favorite" }
+      ]
+    },
+    {
+      "id": "Favorite 3 is still in the root folder",
+      "command": "GetFavoriteFolders",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "rootFolder.favorites",
+          "contains": "Tapir check manager favorite 3",
+          "name": "Favorite 3 is listed in the root"
+        }
+      ]
+    },
+    {
+      "id": "delete Favorite 3 from the root folder",
+      "command": "DeleteFavoritesWithManager",
+      "creates": false,
+      "params": { "favorites": [{ "name": "Tapir check manager favorite 3", "folderPath": [] }] },
+      "expect": [{ "path": "executionResults", "len": 1 }, { "path": "executionResults[0].success", "eq": true }]
+    },
+    {
+      "id": "Favorite 3 is gone",
+      "command": "GetFavoriteDefaults",
+      "creates": false,
+      "params": { "favorites": ["Tapir check manager favorite 3"] },
+      "expect": [{ "path": "favoriteDefaults[0].error.code", "exists": true }]
+    },
+    {
+      "id": "delete the folder",
+      "command": "DeleteFavoriteFolder",
+      "creates": false,
+      "params": { "path": ["Tapir check manager folder"], "recursive": true },
+      "expect": [
+        { "path": "deletedFolder.name", "eq": "Tapir check manager folder" },
+        { "path": "deletedFolder.favorites", "len": 0, "name": "it was empty" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteFavorites",
+      "params": {
+        "favorites": ["Tapir check manager favorite 1", "Tapir check manager favorite 2", "Tapir check manager favorite 3"]
+      }
+    },
+    {
+      "command": "DeleteFavoriteFolder",
+      "params": { "path": ["Tapir check manager folder"], "recursive": true }
+    }
+  ]
+}

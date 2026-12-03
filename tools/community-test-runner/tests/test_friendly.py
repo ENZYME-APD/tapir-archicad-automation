@@ -60,6 +60,13 @@ class AddOnListTest(unittest.TestCase):
         self.assertEqual(rw.manager_key(self.registry, "30"), KEY)
         self.assertEqual(set(self.list.tapirs()), {self.own, self.addons / "Tapir" / "TapirAddOn_AC30_Win.apx"})
 
+    def test_a_key_in_capitals_is_found_too(self):
+        upper = r"Software\GRAPHISOFT\Archicad\ARCHICAD 25.0.0 GER R1\Add-On Manager"
+        registry = FakeRegistry({upper + "\\Include": rw.numbered("Include", [rw.to_url(self.own)])})
+        self.assertEqual(rw.manager_key(registry, "25"), upper)
+        with self.assertRaisesRegex(RuntimeError, "open Options > Add-On Manager once"):
+            rw.AddOnList("26", registry, Path(self.tmp.name)).key()
+
     def test_install_loads_only_the_build_and_restore_puts_everything_back(self):
         build = Path(self.tmp.name) / "runner" / "TapirAddOn_AC30_Win.apx"
         self.list.install(build)

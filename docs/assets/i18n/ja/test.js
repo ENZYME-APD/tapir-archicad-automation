@@ -131,6 +131,10 @@
         '<strong>ランナーが Archicad を起動したときに、Archicad が質問を出す</strong>。たとえばクラッシュ後の <em>Project Recovery</em> や、ライセンスのメッセージです。自分で答えて Archicad を閉じ、<em>Put my add-on back</em> をクリックします。',
     '<strong>The log says "did not quit" or "stopped".</strong> Close Archicad yourself without saving the untitled project, then click <em>Put my add-on back</em>.':
         '<strong>ログに「did not quit」または「stopped」と表示される。</strong>名前のないプロジェクトを保存せずに自分で Archicad を閉じ、<em>Put my add-on back</em> をクリックします。',
+    '<strong>The log says "has no Add-On Manager settings yet".</strong> Open that Archicad, choose <em>Options &gt; Add-On Manager</em>, close it and quit Archicad. The next test finds its add-on list.':
+        '<strong>ログに「has no Add-On Manager settings yet」と表示される。</strong>その Archicad を開いて <em>Options &gt; Add-On Manager</em> を選び、ダイアログを閉じてから Archicad を終了します。次のテストではアドオンリストが見つかります。',
+    '<strong>The runner seems stuck</strong>, for example on <em>Testing ...</em> while the time next to the progress bar stands still. Close the runner, start it again and click <em>Put my add-on back</em> if you can. Then attach <code>runner-log.txt</code> and any <code>hang-….txt</code> from <code>%LOCALAPPDATA%\\TapirRunner</code> (on a Mac <code>~/.local/share/TapirRunner</code>) to your report: they say what the runner was doing.':
+        '<strong>Runner が止まったように見える。</strong>たとえば <em>Testing ...</em> のまま、進行状況バーの横の時間が進まない場合です。Runner を閉じて起動し直し、押せる場合は <em>Put my add-on back</em> をクリックします。そのうえで <code>%LOCALAPPDATA%\\TapirRunner</code>（Mac では <code>~/.local/share/TapirRunner</code>）にある <code>runner-log.txt</code> と <code>hang-….txt</code> をすべて報告に添付してください。Runner が何をしていたかが記録されています。',
     '<strong>Archicad crashed.</strong> Send the crash report if you like, then click <em>Put my add-on back</em>. The result on GitHub notes the crash.':
         '<strong>Archicad がクラッシュした。</strong>よければクラッシュレポートを送信してから、<em>Put my add-on back</em> をクリックします。GitHub 上の結果にはクラッシュが記録されます。',
     '<strong>Your own Tapir is missing in Archicad.</strong> Close Archicad and click <em>Put my add-on back</em>. This always works, even after a power cut.':
@@ -157,6 +161,9 @@
         '<code>python tapir_test_runner.py uninstall</code> と入力して Enter キーを押します。Tapir が元に戻り、トークン、ログオン時のタスク、ランナーのファイルが削除されます。',
     'Delete the folder, and delete the token on <a href="https://github.com/settings/tokens">GitHub</a>.':
         'フォルダーを削除し、<a href="https://github.com/settings/tokens">GitHub</a> でトークンも削除します。',
+
+    '<strong>On a Mac:</strong> right-click <code>Start Tapir Test Runner.command</code> and choose <em>Open</em>, then <em>Open</em> again: macOS asks this once for a file downloaded from the internet. It needs Python 3.10 or newer from python.org, which comes with the window toolkit; if it is missing, the download page opens. The questions are the same, and the last ones offer to open the runner when you log in to macOS.':
+        '<strong>Mac の場合:</strong> <code>Start Tapir Test Runner.command</code> を右クリックして <em>Open</em> を選び、もう一度 <em>Open</em> を選びます。インターネットからダウンロードしたファイルについて、macOS が一度だけ確認します。python.org の Python 3.10 以降が必要です（ウィンドウ用ツールキットが付属しています）。見つからない場合はダウンロードページが開きます。質問は同じで、最後の質問で macOS へのログイン時にランナーを開くかどうかを選べます。',
 
     // Next step
     'Next step':

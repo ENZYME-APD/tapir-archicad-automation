@@ -971,9 +971,10 @@ GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCu
     return os;
 }
 
-// The cuts at the start and at the end of a Beam (#3238): the first and the last of its
-// nSegments + 1 cuts; the ones between are the joints of its segments.
-void AddBeamEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
+// The cuts at the start and at the end of a Beam (#3238), or at the bottom and at the top of a
+// Column (#3299): the first and the last of its nSegments + 1 cuts; the ones between are the
+// joints of its segments.
+void AddEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
 {
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
@@ -2504,4 +2505,33 @@ GS::UniString DeleteUnfinishedElement (const API_Guid& elementGuid)
         return "so it was not created";
     }
     return GS::UniString ("and Archicad refused to delete it again, so it was left in the project with elementId ") + APIGuidToString (elementGuid);
+}
+
+GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementLinksOfElement& links)
+{
+    GS::Array<API_Guid> operators;
+    if (ACAPI_Element_SolidLink_GetOperators (elemGuid, &operators) == NoError) {
+        for (const API_Guid& operatorGuid : operators) {
+            SolidElementLink link;
+            link.other = operatorGuid;
+            if (ACAPI_Element_SolidLink_GetOperation (elemGuid, operatorGuid, &link.operation) != NoError ||
+                ACAPI_Element_SolidLink_GetFlags (elemGuid, operatorGuid, &link.flags) != NoError) {
+                return APIERR_GENERAL;
+            }
+            links.operators.Push (link);
+        }
+    }
+    GS::Array<API_Guid> targets;
+    if (ACAPI_Element_SolidLink_GetTargets (elemGuid, &targets) == NoError) {
+        for (const API_Guid& targetGuid : targets) {
+            SolidElementLink link;
+            link.other = targetGuid;
+            if (ACAPI_Element_SolidLink_GetOperation (targetGuid, elemGuid, &link.operation) != NoError ||
+                ACAPI_Element_SolidLink_GetFlags (targetGuid, elemGuid, &link.flags) != NoError) {
+                return APIERR_GENERAL;
+            }
+            links.targets.Push (link);
+        }
+    }
+    return NoError;
 }

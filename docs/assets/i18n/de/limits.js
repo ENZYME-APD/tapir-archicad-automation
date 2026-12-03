@@ -120,6 +120,10 @@
     'Change, rename or create a stored Model View Options combination':'Eine gespeicherte Kombination der Model View Options ändern, umbenennen oder anlegen',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         'Lesen Sie die Kombinationen mit <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; ändern Sie die Optionen des aktuellen Fensters mit <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.',
+    'Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)':
+        'Einen Bemaßungsstandard anlegen, ändern oder importieren (Options &gt; Project Preferences &gt; Dimensions)',
+    'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
+        'Lesen Sie die Bemaßungsstandards mit <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (ab Archicad 27) und legen Sie sie in Archicad von Hand an. Eine Ansicht übernimmt einen vorhandenen Standard über seinen Namen mit <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.',
     'Make a 3D style the current one': 'Einen 3D-Stil zum aktuellen machen',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         'Geben Sie einem Ausschnitt den 3D-Stil mit <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) und öffnen Sie diesen Ausschnitt mit <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, ab Archicad 27).',

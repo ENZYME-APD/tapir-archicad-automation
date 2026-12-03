@@ -885,13 +885,41 @@
        "type": "object",
        "oneOf": [
         {
-         "$ref": "#/ElementIdArrayItem"
+         "type": "object",
+         "properties": {
+          "elementId": {
+           "$ref": "#/ElementId"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "elementId"
+         ]
         },
         {
-         "$ref": "#/ClassificationVisibilityToolDefault"
+         "type": "object",
+         "properties": {
+          "elementType": {
+           "$ref": "#/ElementType",
+           "description": "The tool default of this element type is checked."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "elementType"
+         ]
         },
         {
-         "$ref": "#/AttributeIdArrayItem"
+         "type": "object",
+         "properties": {
+          "attributeId": {
+           "$ref": "#/AttributeId"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "attributeId"
+         ]
         }
        ]
       },
@@ -1367,19 +1395,6 @@
    "additionalProperties": false,
    "required": [
     "classificationSystemId"
-   ]
-  },
-  "ClassificationVisibilityToolDefault": {
-   "type": "object",
-   "properties": {
-    "elementType": {
-     "$ref": "#/ElementType",
-     "description": "The tool default of this element type is checked."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "elementType"
    ]
   },
   "ClassificationSystemId": {

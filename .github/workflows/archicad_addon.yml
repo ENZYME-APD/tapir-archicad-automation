@@ -30,7 +30,7 @@ jobs:
       mac: ${{ steps.list.outputs.mac }}
     steps:
     - name: Checkout repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Read the DevKit list
       id: list
       run: |
@@ -48,7 +48,7 @@ jobs:
     runs-on: [ windows-2022 ]
     steps:
     - name: Checkout Repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Download Development Kit
       run: python archicad-addon/Tools/download_and_unzip.py ${{ matrix.params.devKitUrl }} archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}
     - name: Generate Project <AC29
@@ -57,12 +57,10 @@ jobs:
     - name: Generate Project >=AC29
       if: matrix.params.acVersion >= 29
       run: cmake -B archicad-addon/Build -G "Visual Studio 17 2022" -A "x64" -T "v143" -DAC_VERSION=${{ matrix.params.acVersion }} -DAC_API_DEVKIT_DIR="archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}/Support" archicad-addon
-    - name: Build Debug
-      run: cmake --build archicad-addon/Build --config Debug
     - name: Build RelWithDebInfo
       run: cmake --build archicad-addon/Build --config RelWithDebInfo
     - name: Upload Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Tapir Add-On AC${{ matrix.params.acVersion }} Win
         path: archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Win.apx
@@ -93,13 +91,11 @@ jobs:
     runs-on: ${{ matrix.params.acVersion < 26 && 'macos-15-intel' || 'macos-latest' }}
     steps:
     - name: Checkout repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Download Development Kit
       run: python3 archicad-addon/Tools/download_and_unzip.py ${{ matrix.params.devKitUrl }} archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}
     - name: Generate Project
       run: cmake -B archicad-addon/Build -G "Xcode" -DAC_VERSION=${{ matrix.params.acVersion }} -DAC_API_DEVKIT_DIR="archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}/Support" archicad-addon
-    - name: Build Debug
-      run: cmake --build archicad-addon/Build --config Debug
     - name: Build RelWithDebInfo
       run: cmake --build archicad-addon/Build --config RelWithDebInfo
     - name: Code sign and notarize
@@ -117,7 +113,7 @@ jobs:
     - name: Create zip file
       run: ditto -c -k --keepParent archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.bundle archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.zip
     - name: Upload Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Tapir Add-On AC${{ matrix.params.acVersion }} Mac
         path: archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.zip
@@ -165,9 +161,9 @@ jobs:
       SIGNPATH_ARTIFACT_CONFIGURATION_SLUG: installer
     steps:
     - name: Checkout Repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Setup Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v6
       with:
         python-version: '3.15'
     - name: Install PyInstaller
@@ -232,7 +228,7 @@ jobs:
         "policy=$policy" >> $env:GITHUB_OUTPUT
     - name: Upload Artifact
       id: upload-unsigned-installer
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Tapir Installer Win
         path: dist/TapirInstaller_Win.exe
@@ -329,7 +325,7 @@ jobs:
         "signed=$($signed.ToString().ToLower())" >> $env:GITHUB_OUTPUT
     - name: Upload Signed Artifact
       if: steps.result.outputs.signed == 'true'
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Tapir Installer Win Signed (${{ steps.signing.outputs.policy }})
         path: dist/signed/TapirInstaller_Win.exe
@@ -352,7 +348,7 @@ jobs:
       contents: write   # Create Release
     steps:
     - name: Download Installer
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v7
       with:
         name: ${{ needs.build_installer_win.outputs.signed == 'true' && 'Tapir Installer Win Signed (release-signing)' || 'Tapir Installer Win' }}
         path: dist
@@ -394,7 +390,7 @@ jobs:
       UNIVERSAL2_PYTHON: /Library/Frameworks/Python.framework/Versions/3.15/bin/python3
     steps:
     - name: Checkout Repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Setup Python
       run: |
         curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/python.pkg" "$PYTHON_PKG_URL"
@@ -467,7 +463,7 @@ jobs:
     - name: Create zip file
       run: ditto -c -k --keepParent dist/TapirInstaller.app dist/TapirInstaller_Mac.zip
     - name: Upload Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Tapir Installer Mac
         path: dist/TapirInstaller_Mac.zip

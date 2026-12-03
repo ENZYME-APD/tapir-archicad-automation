@@ -115,6 +115,10 @@
         '<strong>Archicad hace una pregunta cuando el runner lo inicia</strong>, por ejemplo <em>Project Recovery</em> tras un bloqueo, o un mensaje de licencia. Respóndala usted mismo, cierre Archicad y luego haga clic en <em>Put my add-on back</em>.',
     '<strong>The log says "did not quit" or "stopped".</strong> Close Archicad yourself without saving the untitled project, then click <em>Put my add-on back</em>.':
         '<strong>El registro dice "did not quit" o "stopped".</strong> Cierre Archicad usted mismo sin guardar el proyecto sin título y luego haga clic en <em>Put my add-on back</em>.',
+    '<strong>The log says "has no Add-On Manager settings yet".</strong> Open that Archicad, choose <em>Options &gt; Add-On Manager</em>, close it and quit Archicad. The next test finds its add-on list.':
+        '<strong>El registro dice "has no Add-On Manager settings yet".</strong> Abra ese Archicad, elija <em>Options &gt; Add-On Manager</em>, cierre el cuadro de diálogo y salga de Archicad. La siguiente prueba encontrará su lista de add-ons.',
+    '<strong>The runner seems stuck</strong>, for example on <em>Testing ...</em> while the time next to the progress bar stands still. Close the runner, start it again and click <em>Put my add-on back</em> if you can. Then attach <code>runner-log.txt</code> and any <code>hang-….txt</code> from <code>%LOCALAPPDATA%\\TapirRunner</code> (on a Mac <code>~/.local/share/TapirRunner</code>) to your report: they say what the runner was doing.':
+        '<strong>El runner parece atascado</strong>, por ejemplo en <em>Testing ...</em> mientras el tiempo junto a la barra de progreso no avanza. Cierre el runner, ábralo de nuevo y haga clic en <em>Put my add-on back</em> si puede. Luego adjunte <code>runner-log.txt</code> y cada <code>hang-….txt</code> de <code>%LOCALAPPDATA%\\TapirRunner</code> (en un Mac <code>~/.local/share/TapirRunner</code>) a su informe: dicen qué estaba haciendo el runner.',
     '<strong>Archicad crashed.</strong> Send the crash report if you like, then click <em>Put my add-on back</em>. The result on GitHub notes the crash.':
         '<strong>Archicad se ha bloqueado.</strong> Envíe el informe del bloqueo si quiere y luego haga clic en <em>Put my add-on back</em>. El resultado en GitHub menciona el bloqueo.',
     '<strong>Your own Tapir is missing in Archicad.</strong> Close Archicad and click <em>Put my add-on back</em>. This always works, even after a power cut.':
@@ -137,6 +141,9 @@
         'Escriba <code>python tapir_test_runner.py uninstall</code> y pulse Intro. Vuelve a poner su Tapir y elimina el token, la tarea de inicio de sesión y los archivos del runner.',
     'Delete the folder, and delete the token on <a href="https://github.com/settings/tokens">GitHub</a>.':
         'Borre la carpeta, y borre el token en <a href="https://github.com/settings/tokens">GitHub</a>.',
+
+    '<strong>On a Mac:</strong> right-click <code>Start Tapir Test Runner.command</code> and choose <em>Open</em>, then <em>Open</em> again: macOS asks this once for a file downloaded from the internet. It needs Python 3.10 or newer from python.org, which comes with the window toolkit; if it is missing, the download page opens. The questions are the same, and the last ones offer to open the runner when you log in to macOS.':
+        '<strong>En un Mac:</strong> haga clic con el botón derecho en <code>Start Tapir Test Runner.command</code> y elija <em>Open</em>, y luego <em>Open</em> otra vez: macOS lo pregunta una vez para un archivo descargado de internet. Necesita Python 3.10 o posterior de python.org, que incluye el kit de ventanas; si falta, se abre la página de descarga. Las preguntas son las mismas, y las últimas ofrecen abrir el runner al iniciar sesión en macOS.',
 
     // Next step
     'Next step': 'Siguiente paso',

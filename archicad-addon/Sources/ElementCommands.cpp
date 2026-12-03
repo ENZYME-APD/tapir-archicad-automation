@@ -33,11 +33,9 @@
 // (APIMemoMask_AdditionalPolygon); the first sub-polygon is the outline. Its arcs
 // (additionalPolyParcs) go to pivotPolygonArcs, indexed into pivotPolygonOutline from 0
 // as polygonArcs are (#2582).
-static void AddPivotPolygonFromMemo (const API_Guid& guid, GS::ObjectState& os)
+static void AddPivotPolygonFromMemo (const API_ElementMemo& memo, GS::ObjectState& os)
 {
-    API_ElementMemo memo = {};
-    if (ACAPI_Element_GetMemo (guid, &memo, APIMemoMask_AdditionalPolygon) != NoError || memo.additionalPolyCoords == nullptr) {
-        ACAPI_DisposeElemMemoHdls (&memo);
+    if (memo.additionalPolyCoords == nullptr) {
         return;
     }
     const GSSize nCoords = BMhGetSize (reinterpret_cast<GSHandle> (memo.additionalPolyCoords)) / sizeof (API_Coord);
@@ -60,7 +58,6 @@ static void AddPivotPolygonFromMemo (const API_Guid& guid, GS::ObjectState& os)
             }
         }
     }
-    ACAPI_DisposeElemMemoHdls (&memo);
 }
 
 // The curve resolution of a multi-plane roof's curved pivot edges (API_PolyRoofData), with
@@ -72,7 +69,7 @@ static GS::UniString RoofSegmentTypeToString (API_ShellBaseSegmentTypeID segment
 
 static GS::UniString StructureTypeToString (API_ModelElemStructureType structureType);
 static void AddShellBaseSurfaces (const API_ShellBaseType& base, GS::ObjectState& os);
-static void AddPivotEdgesFromMemo (const API_Guid& guid, GS::ObjectState& os);
+static void AddPivotEdgesFromMemo (const API_ElementMemo& memo, GS::ObjectState& os);
 
 static void AddShellBaseFloorPlanAndSection (const API_ShellBaseType& base, GS::ObjectState& os);
 
@@ -87,7 +84,7 @@ static void AddRoofDetails (const API_RoofType& roof, const API_Guid& guid, shor
     os.Add ("thickness", base.thickness);
     os.Add ("level", base.level);
     os.Add ("zCoordinate", GetZPos (floorInd, base.level, stories));
-    if (StructureTypeToString (base.modelElemStructureType) == "Composite") {
+    if (base.modelElemStructureType == API_CompositeStructure) {
         os.Add ("compositeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_CompWallID, base.composite)));
     } else {
         os.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, base.buildingMaterial)));
@@ -115,8 +112,12 @@ static void AddRoofDetails (const API_RoofType& roof, const API_Guid& guid, shor
         os.Add ("segmentsByCircle", (Int32) roof.u.polyRoof.segmentsByCircle);
         os.Add ("fitSkylightToCurve", roof.u.polyRoof.fitSkylightToCurve);
         if (partMemo == nullptr) {
-            AddPivotPolygonFromMemo (guid, os);
-            AddPivotEdgesFromMemo (guid, os);
+            API_ElementMemo pivotMemo = {};
+            const GS::OnExit pivotMemoGuard ([&pivotMemo] () { ACAPI_DisposeElemMemoHdls (&pivotMemo); });
+            if (ACAPI_Element_GetMemo (guid, &pivotMemo, APIMemoMask_AdditionalPolygon) == NoError) {
+                AddPivotPolygonFromMemo (pivotMemo, os);
+                AddPivotEdgesFromMemo (pivotMemo, os);
+            }
         }
     }
     // the roof's own polygon: the plane roof's outline, the multi-plane roof's contour
@@ -443,11 +444,9 @@ static void AddRoofEdgeTypesFromMemo (const API_Guid& guid, GS::ObjectState& os)
 // which the DevKit calls APIMemoMask_PivotPolygon but does not define): per level the angle,
 // the eaves overhang and whether the plane is a gable (#569). The items follow
 // pivotPolygonOutline (see GetPivotEdgeIndices).
-static void AddPivotEdgesFromMemo (const API_Guid& guid, GS::ObjectState& os)
+static void AddPivotEdgesFromMemo (const API_ElementMemo& memo, GS::ObjectState& os)
 {
-    API_ElementMemo memo = {};
-    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    if (ACAPI_Element_GetMemo (guid, &memo, APIMemoMask_AdditionalPolygon) != NoError || memo.pivotPolyEdges == nullptr) {
+    if (memo.pivotPolyEdges == nullptr) {
         return;
     }
     const auto& pivotEdges = os.AddList<GS::ObjectState> ("pivotEdges");
@@ -1231,14 +1230,9 @@ static void AddStairBaseLineSegmentsFromMemo (const API_StairPolylineData& baseL
 // measured along the walking line, so on a stair without landings it is the walking line's
 // length divided by the number of treads (checked on straight and winder stairs, with and without
 // the extra top tread). A landing is on the walking line too, so a stair with one gets no value.
-static GS::Optional<double> GetStairGoing (const API_Guid& guid, const API_StairType& stair)
+static GS::Optional<double> GetStairGoing (const API_ElementMemo& memo, const API_StairType& stair)
 {
-    if (stair.treadNum == 0) {
-        return GS::NoValue;
-    }
-    API_ElementMemo memo = {};
-    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    if (ACAPI_Element_GetMemo (guid, &memo, APIMemoMask_All) != NoError || memo.stairWalkingLine.coords == nullptr) {
+    if (stair.treadNum == 0 || memo.stairWalkingLine.coords == nullptr) {
         return GS::NoValue;
     }
 
@@ -1314,13 +1308,10 @@ static GS::ObjectState CreateStairPlanArcObjectState (const API_Plane3D& plane, 
     return GS::ObjectState ("begIndex", arc.begIndex - 1, "endIndex", arc.endIndex - 1, "arcAngle", arcAngle);
 }
 
-static void AddStairBaseLineFromMemo (const API_Guid& guid, const API_Plane3D& plane, GS::ObjectState& os)
+static void AddStairBaseLineFromMemo (const API_ElementMemo& memo, const API_Plane3D& plane, GS::ObjectState& os)
 {
     const auto& coords = os.AddList<GS::ObjectState> ("baseLinePoints");
-
-    API_ElementMemo memo = {};
-    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    if (ACAPI_Element_GetMemo (guid, &memo, APIMemoMask_All) != NoError || memo.stairBaseLine.coords == nullptr) {
+    if (memo.stairBaseLine.coords == nullptr) {
         return;
     }
     const auto& baseLine = memo.stairBaseLine;
@@ -1425,13 +1416,8 @@ static void AddStairBoundaryFromMemo (const API_StairBoundaryData& boundary, con
 }
 
 // The plan geometry of a stair that is not its baseline: its two boundaries and its walking lines.
-static void AddStairOutlineFromMemo (const API_Guid& guid, const API_Plane3D& plane, GS::ObjectState& os)
+static void AddStairOutlineFromMemo (const API_ElementMemo& memo, const API_Plane3D& plane, GS::ObjectState& os)
 {
-    API_ElementMemo memo = {};
-    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    if (ACAPI_Element_GetMemo (guid, &memo, APIMemoMask_All) != NoError) {
-        return;
-    }
     AddStairBoundaryFromMemo (memo.stairBoundary[0], plane, "leftBoundary", os);
     AddStairBoundaryFromMemo (memo.stairBoundary[1], plane, "rightBoundary", os);
     AddStairWalkingLineFromMemo (memo.stairWalkingLine, plane, "walkingLine", os);
@@ -1569,7 +1555,6 @@ struct API_RoomUpdateParams {
 
 typedef enum {
     APIInternal_UpdateRoomsID    = 'UPDR',
-    APIInternal_PostCommandIdID  = 'ESPC',
 } API_InternalID;
 
 extern "C" {
@@ -2919,7 +2904,6 @@ static std::pair<API_Coord, API_Coord> GetFrameSurfaceParamCoords (const API_CWF
     const API_Coord& begRel = cwFrame.begRel;
     const API_Coord& endRel = cwFrame.endRel;
     const API_GridMeshPolygon& gridMeshPolygon = ownerGridMesh.meshPolygons[cwFrame.cellID];
-    std::vector<API_GridElemID> polygonCoordsIDs;
     const API_GridMeshEdge& edgeX = GetGridMeshEdge(ownerGridMesh, gridMeshPolygon.edges[0]);
     const API_GridMeshEdge& edgeY = GetGridMeshEdge(ownerGridMesh, gridMeshPolygon.edges[1]);
     const Geometry::Point2d vX1 = GridMeshVertexToPoint2d(ownerGridMesh.meshVertices[edgeX.begID]);
@@ -2948,6 +2932,97 @@ static const API_CWFrameType* FindNextFrameOfPanel (std::vector<const API_CWFram
         }
     }
     return nullptr;
+}
+
+// The corners of a curtain wall panel and the frames around it, found among the frames of the
+// panel's segment by the edges of the panel's polygon. Both stay empty when the curtain wall, its
+// segment's grid mesh or the panel's grid cells cannot be read.
+static void GetCurtainWallPanelPolygonAndFrames (const API_Element& elem, std::vector<API_Coord3D>& polygonCoords, std::vector<API_Guid>& frameGuids)
+{
+    API_Element ownerCW = {};
+    ownerCW.header.guid = elem.cwPanel.owner;
+    if (ACAPI_Element_Get (&ownerCW) != NoError) {
+        return;
+    }
+
+    API_ElementMemo cwMemo = {};
+    const GS::OnExit cwMemoGuard ([&cwMemo] () { ACAPI_DisposeElemMemoHdls (&cwMemo); });
+    if (ACAPI_Element_GetMemo (ownerCW.header.guid, &cwMemo, APIMemoMask_CWallSegments | APIMemoMask_CWallFrames) != NoError ||
+        cwMemo.cWallSegments == nullptr || cwMemo.cWallFrames == nullptr || elem.cwPanel.segmentID >= ownerCW.curtainWall.nSegments) {
+        return;
+    }
+    const API_Guid ownerCWSegment = cwMemo.cWallSegments[elem.cwPanel.segmentID].head.guid;
+
+    API_ElementMemo cwSegmentMemo = {};
+    const GS::OnExit cwSegmentMemoGuard ([&cwSegmentMemo] () { ACAPI_DisposeElemMemoHdls (&cwSegmentMemo); });
+    if (ACAPI_Element_GetMemo (ownerCWSegment, &cwSegmentMemo, APIMemoMask_CWSegGridMesh) != NoError || cwSegmentMemo.cWSegGridMesh == nullptr) {
+        return;
+    }
+    const API_GridMesh& ownerGridMesh = *cwSegmentMemo.cWSegGridMesh;
+
+    API_ElementMemo cwPanelMemo = {};
+    const GS::OnExit cwPanelMemoGuard ([&cwPanelMemo] () { ACAPI_DisposeElemMemoHdls (&cwPanelMemo); });
+    if (ACAPI_Element_GetMemo (elem.header.guid, &cwPanelMemo, APIMemoMask_CWallPanels) != NoError ||
+        cwPanelMemo.cWallPanelGridIDTable == nullptr || !cwPanelMemo.cWallPanelGridIDTable->ContainsKey (elem.header.guid)) {
+        return;
+    }
+
+    const GS::Array<API_GridElemID>& gridIDs = (*cwPanelMemo.cWallPanelGridIDTable)[elem.header.guid];
+    GS::Array<API_GridElemID> gridMeshPolygonIDs = gridIDs;
+    for (const API_GridElemID& polygonID : gridIDs) {
+        if (!ownerGridMesh.meshPolygons.ContainsKey (polygonID)) {
+            continue;
+        }
+        const API_GridMeshPolygon& gridMeshPolygon = ownerGridMesh.meshPolygons[polygonID];
+        gridMeshPolygonIDs.Append (gridMeshPolygon.neighbourIDs[API_GridMeshDirection::API_GridMeshRight]);
+        gridMeshPolygonIDs.Append (gridMeshPolygon.neighbourIDs[API_GridMeshDirection::API_GridMeshUpper]);
+    }
+
+    const std::vector<API_Coord> panelSurfaceCoords = GetCWPanelSurfaceCoords (elem.header.guid);
+
+    std::vector<const API_CWFrameType*> framePtrs;
+    std::vector<const API_CWFrameType*> cornerFramesOfNextSegment;
+    for (UIndex i = 0; i < ownerCW.curtainWall.nFrames; ++i) {
+        const API_CWFrameType& frame = cwMemo.cWallFrames[i];
+        if (frame.segmentID == elem.cwPanel.segmentID) {
+            if (gridMeshPolygonIDs.Contains (frame.cellID)) {
+                if (panelSurfaceCoords.size () >= 2 && ownerGridMesh.meshPolygons.ContainsKey (frame.cellID)) {
+                    const auto frameSurfaceCoords = GetFrameSurfaceParamCoords (frame, ownerGridMesh);
+                    for (size_t j = 0; j + 1 < panelSurfaceCoords.size (); ++j) {
+                        const API_Coord& c1 = panelSurfaceCoords[j];
+                        const API_Coord& c2 = panelSurfaceCoords[j + 1];
+                        if ((IsSame2DCoordinate (frameSurfaceCoords.first, c1) && IsSame2DCoordinate (frameSurfaceCoords.second, c2)) ||
+                            (IsSame2DCoordinate (frameSurfaceCoords.first, c2) && IsSame2DCoordinate (frameSurfaceCoords.second, c1))) {
+                            framePtrs.push_back (&frame);
+                            break;
+                        }
+                    }
+                }
+                if (framePtrs.size () >= elem.cwPanel.edgesNum) {
+                    break;
+                }
+            }
+        } else if (frame.classID == APICWFrameClass_Corner && frame.segmentID == elem.cwPanel.segmentID + 1) {
+            cornerFramesOfNextSegment.push_back (&frame);
+        }
+    }
+    if (framePtrs.size () < elem.cwPanel.edgesNum) {
+        framePtrs.insert (framePtrs.end (), cornerFramesOfNextSegment.begin (), cornerFramesOfNextSegment.end ());
+    }
+
+    if (framePtrs.empty ()) {
+        return;
+    }
+    polygonCoords = { framePtrs[0]->begC, framePtrs[0]->endC };
+    frameGuids.push_back (framePtrs[0]->head.guid);
+    framePtrs.erase (framePtrs.begin ());
+    while (polygonCoords.size () != (elem.cwPanel.edgesNum + 1) && !framePtrs.empty ()) {
+        const API_CWFrameType* framePtr = FindNextFrameOfPanel (framePtrs, polygonCoords);
+        if (framePtr == nullptr) {
+            break;
+        }
+        frameGuids.push_back (framePtr->head.guid);
+    }
 }
 
 using CWSegmentGridCellID = std::pair<UInt32, API_GridElemID>;
@@ -3282,8 +3357,10 @@ static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::Obj
             }
         }
     }
+    // The counts of the element, bounded by what the memo holds.
     if (memo.railingSegments != nullptr) {
-        for (UInt32 i = 0; i < elem.railing.nSegments; ++i) {
+        const GSSize nStoredSegments = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingSegments)) / sizeof (API_RailingSegmentType);
+        for (UInt32 i = 0; i < elem.railing.nSegments && static_cast<GSSize> (i) < nStoredSegments; ++i) {
             const API_RailingSegmentType& segment = memo.railingSegments[i];
             segmentHeights (segment.height);
             GS::ObjectState segmentDetails;
@@ -3300,7 +3377,8 @@ static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::Obj
         }
     }
     if (memo.railingNodes != nullptr) {
-        for (UInt32 i = 0; i < elem.railing.nNodes; ++i) {
+        const GSSize nStoredNodes = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingNodes)) / sizeof (API_RailingNodeType);
+        for (UInt32 i = 0; i < elem.railing.nNodes && static_cast<GSSize> (i) < nStoredNodes; ++i) {
             const API_RailingNodeType& node = memo.railingNodes[i];
             GS::ObjectState nodeDetails;
             nodeDetails.Add ("elementId", CreateGuidObjectState (node.head.guid));
@@ -3748,12 +3826,13 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     typeSpecificDetails.Add ("begThickness", elem.wall.thickness);
                     typeSpecificDetails.Add ("endThickness", elem.wall.thickness1);
                 }
-                if (StructureTypeToString (elem.wall.modelElemStructureType) == "Composite") {
+                // StructureTypeToString reads any other value as Basic.
+                if (elem.wall.modelElemStructureType == API_CompositeStructure) {
                     typeSpecificDetails.Add ("compositeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_CompWallID, elem.wall.composite)));
-                } else if (StructureTypeToString (elem.wall.modelElemStructureType) == "Basic") {
-                    typeSpecificDetails.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, elem.wall.buildingMaterial)));
-                } else if (StructureTypeToString (elem.wall.modelElemStructureType) == "Profile") {
+                } else if (elem.wall.modelElemStructureType == API_ProfileStructure) {
                     typeSpecificDetails.Add ("profileId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_ProfileID, elem.wall.profileAttr)));
+                } else {
+                    typeSpecificDetails.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, elem.wall.buildingMaterial)));
                 }
                 typeSpecificDetails.Add ("referenceLineLocation", WallReferenceLineLocationToString (elem.wall.referenceLineLocation));
                 {
@@ -3880,7 +3959,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     elem.beam.coverFillTransformationType, elem.beam.coverFillTransformation));
                 AddBeamHolesFromMemo (elem.header.guid, typeSpecificDetails, "holes");
                 AddBeamSectionFromMemo (elem.header.guid, typeSpecificDetails);
-                AddBeamEndCutsFromMemo (elem.header.guid, typeSpecificDetails);
+                AddEndCutsFromMemo (elem.header.guid, typeSpecificDetails);
                 AddBeamSegmentSurfacesFromMemo (elem.header.guid, typeSpecificDetails);
             } break;
 
@@ -3913,7 +3992,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("offsetFromTop", elem.slab.offsetFromTop);
                 typeSpecificDetails.Add ("zCoordinate", GetZPos (elem.header.floorInd, elem.slab.level, stories));
                 typeSpecificDetails.Add ("referencePlaneLocation", SlabReferencePlaneLocationToString (elem.slab.referencePlaneLocation));
-                if (StructureTypeToString (elem.slab.modelElemStructureType) == "Composite") {
+                if (elem.slab.modelElemStructureType == API_CompositeStructure) {
                     typeSpecificDetails.Add ("compositeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_CompWallID, elem.slab.composite)));
                 } else {
                     typeSpecificDetails.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, elem.slab.buildingMaterial)));
@@ -4060,6 +4139,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     elem.column.coverFillType, elem.column.coverFillForegroundPen, elem.column.coverFillBackgroundPen,
                     elem.column.coverFillTransformationType, elem.column.coverFillTransformation));
                 AddColumnSectionFromMemo (elem.header.guid, typeSpecificDetails);
+                AddEndCutsFromMemo (elem.header.guid, typeSpecificDetails);
                 AddColumnSegmentSurfacesFromMemo (elem.header.guid, typeSpecificDetails);
                 break;
 
@@ -4620,82 +4700,16 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             } break;
 
             case API_CurtainWallPanelID: {
-                API_Element ownerCW = {};
-                ownerCW.header.guid = elem.cwPanel.owner;
-                ACAPI_Element_Get(&ownerCW);
-
-                API_ElementMemo cwMemo = {};
-                const GS::OnExit cwMemoGuard ([&cwMemo] () { ACAPI_DisposeElemMemoHdls (&cwMemo); });
-                ACAPI_Element_GetMemo(ownerCW.header.guid, &cwMemo, APIMemoMask_CWallSegments | APIMemoMask_CWallFrames);
-                const API_Guid ownerCWSegment = cwMemo.cWallSegments[elem.cwPanel.segmentID].head.guid;
-
-                API_ElementMemo cwSegmentMemo = {};
-                const GS::OnExit cwSegmentMemoGuard ([&cwSegmentMemo] () { ACAPI_DisposeElemMemoHdls (&cwSegmentMemo); });
-                ACAPI_Element_GetMemo(ownerCWSegment, &cwSegmentMemo, APIMemoMask_CWSegGridMesh);
-                const API_GridMesh& ownerGridMesh = *cwSegmentMemo.cWSegGridMesh;
-
-                API_ElementMemo cwPanelMemo = {};
-                const GS::OnExit cwPanelMemoGuard ([&cwPanelMemo] () { ACAPI_DisposeElemMemoHdls (&cwPanelMemo); });
-                ACAPI_Element_GetMemo(elem.header.guid, &cwPanelMemo, APIMemoMask_CWallPanels);
-                const GS::HashTable<API_Guid, GS::Array<API_GridElemID>>& cWallPanelGridIDTable = *cwPanelMemo.cWallPanelGridIDTable;
-
-                const GS::Array<API_GridElemID>& gridIDs = cWallPanelGridIDTable[elem.header.guid];
-                GS::Array<API_GridElemID> gridMeshPolygonIDs = gridIDs;
-                for (const API_GridElemID& polygonID : gridIDs) {
-                    const API_GridMeshPolygon& gridMeshPolygon = ownerGridMesh.meshPolygons[polygonID];
-                    gridMeshPolygonIDs.Append (gridMeshPolygon.neighbourIDs[API_GridMeshDirection::API_GridMeshRight]);
-                    gridMeshPolygonIDs.Append (gridMeshPolygon.neighbourIDs[API_GridMeshDirection::API_GridMeshUpper]);
-                }
-
-                const std::vector<API_Coord> panelSurfaceCoords = GetCWPanelSurfaceCoords (elem.header.guid);
-
-                std::vector<const API_CWFrameType*> framePtrs;
-                {
-                    std::vector<const API_CWFrameType*> cornerFramesOfNextSegment;
-                    for (UIndex i = 0; i < ownerCW.curtainWall.nFrames; ++i) {
-                        const API_CWFrameType& frame = cwMemo.cWallFrames[i];
-                        if (frame.segmentID == elem.cwPanel.segmentID) {
-                            if (gridMeshPolygonIDs.Contains (frame.cellID)) {
-                                for (GSIndex i = 0; i < panelSurfaceCoords.size () - 1; ++i) {
-                                    const API_Coord& c1 = panelSurfaceCoords[i];
-                                    const API_Coord& c2 = panelSurfaceCoords[i + 1];
-                                    auto frameSurfaceCoords = GetFrameSurfaceParamCoords (frame, ownerGridMesh);
-
-                                    if ((IsSame2DCoordinate (frameSurfaceCoords.first, c1) && IsSame2DCoordinate (frameSurfaceCoords.second, c2)) ||
-                                        (IsSame2DCoordinate (frameSurfaceCoords.first, c2) && IsSame2DCoordinate (frameSurfaceCoords.second, c1))) {
-                                        framePtrs.push_back (&frame);
-                                        break;
-                                    }
-                                }
-                                if (framePtrs.size () >= elem.cwPanel.edgesNum) {
-                                    break;
-                                }
-                            }
-                        } else if (frame.classID == APICWFrameClass_Corner && frame.segmentID == elem.cwPanel.segmentID + 1) {
-                            cornerFramesOfNextSegment.push_back (&frame);
-                        }
-                    }
-                    if (framePtrs.size () < elem.cwPanel.edgesNum) {
-                        framePtrs.insert (framePtrs.end (), cornerFramesOfNextSegment.begin (), cornerFramesOfNextSegment.end ());
-                    }
-                }
-
+                std::vector<API_Coord3D> panelPolygonCoords;
+                std::vector<API_Guid> panelFrameGuids;
+                GetCurtainWallPanelPolygonAndFrames (elem, panelPolygonCoords, panelFrameGuids);
                 const auto& polygonCoordinates = typeSpecificDetails.AddList<GS::ObjectState> ("polygonCoordinates");
+                for (const API_Coord3D& c : panelPolygonCoords) {
+                    polygonCoordinates (Create3DCoordinateObjectState (c));
+                }
                 const auto& frames = typeSpecificDetails.AddList<GS::ObjectState> ("frames");
-                if (!framePtrs.empty ()) {
-                    std::vector<API_Coord3D> polygonCoords = { framePtrs[0]->begC, framePtrs[0]->endC };
-                    frames (CreateElementIdObjectState (framePtrs[0]->head.guid));
-                    framePtrs.erase (framePtrs.begin ());
-                    while (polygonCoords.size() != (elem.cwPanel.edgesNum + 1) && !framePtrs.empty ()) {
-                        auto* framePtr = FindNextFrameOfPanel (framePtrs, polygonCoords);
-                        if (framePtr == nullptr) {
-                            break;
-                        }
-                        frames (CreateElementIdObjectState (framePtr->head.guid));
-                    }
-                    for (const auto& c : polygonCoords) {
-                        polygonCoordinates (Create3DCoordinateObjectState (c));
-                    }
+                for (const API_Guid& frameGuid : panelFrameGuids) {
+                    frames (CreateElementIdObjectState (frameGuid));
                 }
                 typeSpecificDetails.Add ("isHidden", elem.cwPanel.hidden);
                 bool isDegenerate = false;
@@ -4800,12 +4814,14 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     if (ACAPI_Element_GetMemo (elem.header.guid, &memo, APIMemoMask_MeshLevel) == NoError && memo.meshLevelCoords != nullptr && memo.meshLevelEnds != nullptr) {
                         const auto& sublines = typeSpecificDetails.AddList<GS::ObjectState> ("sublines");
                         const GSSize nSublines = BMhGetSize (reinterpret_cast<GSHandle> (memo.meshLevelEnds)) / sizeof (Int32);
+                        const GSSize nLevelCoords = BMhGetSize (reinterpret_cast<GSHandle> (memo.meshLevelCoords)) / sizeof (API_MeshLevelCoord);
                         Int32 iCoord = 0;
                         for (Int32 i = 0; i < nSublines; ++i) {
                             GS::ObjectState subline;
                             const auto& coordinates = subline.AddList<GS::ObjectState> ("coordinates");
 
-                            const Int32 nCoords = (*memo.meshLevelEnds)[i];
+                            // An end index past the coordinates the memo holds is cut back to them.
+                            const Int32 nCoords = static_cast<Int32> (std::min<GSSize> ((*memo.meshLevelEnds)[i], nLevelCoords));
                             for (; iCoord < nCoords; ++iCoord) {
                                 const API_MeshLevelCoord& coord = (*memo.meshLevelCoords)[iCoord];
                                 coordinates (Create3DCoordinateObjectState (coord.c));
@@ -4901,7 +4917,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("structureType", StructureTypeToString (base.modelElemStructureType));
                 typeSpecificDetails.Add ("thickness", base.thickness);
                 typeSpecificDetails.Add ("isFlipped", elem.shell.isFlipped);
-                if (StructureTypeToString (base.modelElemStructureType) == "Composite") {
+                if (base.modelElemStructureType == API_CompositeStructure) {
                     typeSpecificDetails.Add ("compositeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_CompWallID, base.composite)));
                 } else {
                     typeSpecificDetails.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, base.buildingMaterial)));
@@ -4971,9 +4987,16 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 // again, #1561), and its x and y are the origin of the baseline's coords.
                 // The floor plan and section display follows (#1788); no command writes it yet.
                 const API_Coord3D& basePoint = elem.stair.basePlane.basePoint;
+                // The going, the baseline and the outline all come from the stair's whole memo, read once.
+                API_ElementMemo stairMemo = {};
+                const GS::OnExit stairMemoGuard ([&stairMemo] () { ACAPI_DisposeElemMemoHdls (&stairMemo); });
+                const bool hasStairMemo = ACAPI_Element_GetMemo (elem.header.guid, &stairMemo, APIMemoMask_All) == NoError;
                 typeSpecificDetails.Add ("stepNum", static_cast<Int32> (elem.stair.stepNum));
                 typeSpecificDetails.Add ("riserHeight", elem.stair.riserHeight);
-                const GS::Optional<double> going = GetStairGoing (elem.header.guid, elem.stair);
+                GS::Optional<double> going;
+                if (hasStairMemo) {
+                    going = GetStairGoing (stairMemo, elem.stair);
+                }
                 if (going.HasValue ()) {
                     typeSpecificDetails.Add ("treadDepth", going.Get ());
                 }
@@ -5031,7 +5054,11 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         risers (riserOS);
                     }
                 }
-                AddStairBaseLineFromMemo (elem.header.guid, elem.stair.basePlane, typeSpecificDetails);
+                if (hasStairMemo) {
+                    AddStairBaseLineFromMemo (stairMemo, elem.stair.basePlane, typeSpecificDetails);
+                } else {
+                    typeSpecificDetails.AddList<GS::ObjectState> ("baseLinePoints");
+                }
                 typeSpecificDetails.Add ("basePlane", GS::ObjectState (
                     "origin", Create3DCoordinateObjectState (elem.stair.basePlane.basePoint),
                     "xAxis", Create3DCoordinateObjectState ({ elem.stair.basePlane.axisX.x, elem.stair.basePlane.axisX.y, elem.stair.basePlane.axisX.z }),
@@ -5041,7 +5068,9 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("baselinePosition", StairLinePositionToString (elem.stair.baselinePosition));
                 typeSpecificDetails.Add ("baselineOffset", elem.stair.baselineOffset);
                 typeSpecificDetails.Add ("inputDirection", GS::UniString (elem.stair.inputDirection == APISD_Inverse ? "Inverse" : "Upward"));
-                AddStairOutlineFromMemo (elem.header.guid, elem.stair.basePlane, typeSpecificDetails);
+                if (hasStairMemo) {
+                    AddStairOutlineFromMemo (stairMemo, elem.stair.basePlane, typeSpecificDetails);
+                }
                 {
                     GS::ObjectState linkOS;
                     linkOS.Add ("homeStoryDifference", (Int32) elem.stair.linkToSettings.homeStoryDifference);

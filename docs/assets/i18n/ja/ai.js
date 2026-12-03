@@ -3,8 +3,8 @@
    example stays as it is. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'Control Archicad with AI assistants (MCP) | Tapir': 'AI アシスタント（MCP）で Archicad を操作 | Tapir',
-    'Control Archicad with Claude and other AI assistants through Tapir: the Tapir MCP servers, a prompt to start with, and how to let an AI write a script.':
-        'Tapir を通じて Claude などの AI アシスタントで Archicad を操作する方法。Tapir 用の MCP サーバー、最初に試すプロンプト、スクリプトを AI に書かせる方法を紹介します。',
+    'Control Archicad with Claude, Antigravity and other AI assistants through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
+        'Tapir を通じて Claude、Antigravity などの AI アシスタントで Archicad を操作する方法。Tapir の MCP サーバーの設定手順、最初に試すプロンプト、スクリプトを AI に書かせる方法を紹介します。',
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / AI': '<a href="../">Tapir</a> / <a href="../docs/">ドキュメント</a> / AI',
     'Tapir and <em>AI.</em>': 'Tapir と <em>AI。</em>',
     'An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.':
@@ -16,20 +16,73 @@
         'どちらも、お使いのコンピュータ上のポート 19723 で同じ Tapir コマンドを使います。',
     'While you chat': 'チャットしながら',
     'An MCP server': 'MCP サーバー',
-    'The AI tool calls Tapir\'s commands itself, while you chat. Works with tools that support the Model Context Protocol (MCP), such as Claude Desktop.':
-        'チャットの間に、AI ツールが自分で Tapir のコマンドを呼び出します。Claude Desktop など、Model Context Protocol (MCP) に対応したツールで使えます。',
-    'Tapir MCP servers': 'Tapir 用 MCP サーバー',
+    'The AI tool calls Tapir\'s commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude Desktop, Claude Code and Antigravity.':
+        'チャットの間に、AI ツールが自分で Tapir のコマンドを呼び出します。Claude Desktop、Claude Code、Antigravity など、Model Context Protocol (MCP) に対応したアプリで使えます。',
+    'Set it up': '設定する',
     'Any AI tool': 'どの AI ツールでも',
     'A script the AI writes': 'AI が書くスクリプト',
     'Any AI tool can write a short Python script that sends Tapir commands. You read it, then run it from the Tapir palette or a terminal.':
         'どの AI ツールでも、Tapir コマンドを送る短い Python スクリプトを書けます。内容を読んでから、Tapir パレットかターミナルで実行します。',
     'How it works': '仕組み',
 
+    // Set up the MCP server
+    'Set up the MCP server': 'MCP サーバーを設定する',
+    'Connect it in <em>four steps.</em>': '<em>4 ステップで接続。</em>',
+    'Add Tapir to Claude, Antigravity or another AI app by pasting one block of text into its settings; there is nothing to program. The first time takes about ten minutes.':
+        'Claude、Antigravity などの AI アプリの設定にテキストを 1 ブロック貼り付けるだけで Tapir を追加できます。プログラミングは不要です。初回は 10 分ほどかかります。',
+    'Check what you need': '必要なものを確認する',
+    '<strong>Archicad with Tapir:</strong> the Tapir Add-On loaded and a project open. Not yet? <a href="../start/#install">Install Tapir</a> first.':
+        '<strong>Tapir 入りの Archicad:</strong>Tapir Add-On が読み込まれ、プロジェクトが開いていること。まだの場合は、先に<a href="../start/#install">Tapir をインストール</a>してください。',
+    '<strong>uv:</strong> the tool that downloads and starts the MCP server. If you have run a script from the Tapir palette, it is already installed. If not, run the line below for your system, in PowerShell on Windows or in Terminal on macOS, then close that window.':
+        '<strong>uv:</strong>MCP サーバーをダウンロードして起動するツールです。Tapir パレットからスクリプトを実行したことがあれば、すでにインストールされています。まだなら、お使いのシステム用の下の行を Windows では PowerShell、macOS ではターミナルで実行し、そのウィンドウを閉じてください。',
+    '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
+        '<strong>MCP に対応した AI アプリ:</strong>Claude Desktop、Claude Code、Antigravity、Cursor、VS Code など。',
+    'only if you do not have uv': 'uv がない場合のみ',
+    'Add Tapir to your AI app': 'AI アプリに Tapir を追加する',
+    '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
+        '<strong>Claude Desktop:</strong><em>Settings &gt; Developer</em> を開き、<em>Edit Config</em> をクリックします。ファイル <span class="mono">claude_desktop_config.json</span> が表示されるので、テキストエディターで開きます。',
+    '<strong>Antigravity:</strong> in the Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>.':
+        '<strong>Antigravity:</strong>Agent パネル上部の <em>…</em> をクリックし、<em>MCP Servers</em>、<em>Manage MCP Servers</em>、<em>View raw config</em> の順にクリックします。ファイル <span class="mono">mcp_config.json</span> が開きます。',
+    'Paste this into the file and save it. If the file already lists other servers, keep them: add only the <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.':
+        'これをファイルに貼り付けて保存します。ほかのサーバーがすでに書かれている場合は残したまま、<span class="mono">mcpServers</span> の中に <span class="mono">ArchicadTapir</span> の項目だけを追加し、その前の項目の後ろにカンマを付けます。',
+    'the same text for both': 'どちらも同じテキスト',
+    '<strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.':
+        '<strong>Claude Code:</strong>ファイルを編集する代わりに、ターミナルでこの 1 行を実行します。',
+    'terminal': 'ターミナル',
+    '<strong>Other apps:</strong> add a server in the app\'s MCP settings with the command <span class="mono">uvx</span> and the arguments <span class="mono">--from tapir-archicad-mcp archicad-server</span>.':
+        '<strong>その他のアプリ:</strong>アプリの MCP 設定で、コマンド <span class="mono">uvx</span>、引数 <span class="mono">--from tapir-archicad-mcp archicad-server</span> のサーバーを追加します。',
+    '<strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download <span class="mono">tapir-archicad.mcpb</span> from the server\'s <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.':
+        '<strong>Microsoft Store 版の Claude Desktop</strong> はこのファイルを読みません。代わりにサーバーの<a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">最新リリース</a>から <span class="mono">tapir-archicad.mcpb</span> をダウンロードし、Claude Desktop で開いてください。',
+    'Restart the app': 'アプリを再起動する',
+    'Quit the app completely and open it again: closing its window is not enough. On Windows, right-click the Claude icon next to the clock and choose <em>Quit</em>. The first start takes a minute while uv downloads the server.':
+        'アプリを完全に終了してから開き直します。ウィンドウを閉じるだけでは不十分です。Windows では、時計の横の Claude アイコンを右クリックして <em>Quit</em> を選びます。初回の起動は、uv がサーバーをダウンロードするため 1 分ほどかかります。',
+    'Ask a first question': '最初の質問をする',
+    'With a project open in Archicad, start a new chat and ask the question below. The AI asks before it uses a Tapir tool; allow it. It answers with the open Archicad and its project name. Then try the <a href="#prompt">prompt to start with</a>.':
+        'Archicad でプロジェクトを開いた状態で新しいチャットを始め、下の質問をします。AI は Tapir のツールを使う前に確認するので、許可してください。開いている Archicad とそのプロジェクト名が返ってきます。次に<a href="#prompt">最初に試すプロンプト</a>を試してください。',
+    'a first test': '最初のテスト',
+    'What Archicad projects do I have open?': '開いている Archicad プロジェクトはどれですか?',
+    'Problems and fixes': '問題と対処法',
+    'What you see': '表示される内容',
+    'What to do': '対処法',
+    'The app cannot find <code>uvx</code>, or Tapir is not in its list of servers':
+        'アプリが <code>uvx</code> を見つけられない、またはサーバーの一覧に Tapir がない',
+    'An app started from the Start menu or the Dock may not find uv. Run <code>where uvx</code> (Windows) or <code>which uvx</code> (macOS) in a terminal and put the path it prints in place of <code>"uvx"</code>, for example <code>"C:\\\\Users\\\\you\\\\.local\\\\bin\\\\uvx.exe"</code>. In the file, write each backslash twice. Then restart the app.':
+        'スタートメニューや Dock から起動したアプリは uv を見つけられないことがあります。ターミナルで <code>where uvx</code>(Windows)または <code>which uvx</code>(macOS)を実行し、表示されたパスを <code>"uvx"</code> の代わりに入れます。例:<code>"C:\\\\Users\\\\you\\\\.local\\\\bin\\\\uvx.exe"</code>。ファイルではバックスラッシュをそれぞれ 2 つ書きます。その後アプリを再起動します。',
+    'The app reports an error in the settings file': 'アプリが設定ファイルのエラーを表示する',
+    'A comma or bracket is missing or one too many. Every server entry but the last ends with a comma, and every <code>{</code> has its <code>}</code>. Compare the file with the text in step 2.':
+        'カンマか括弧が足りないか、多すぎます。最後以外のサーバー項目はカンマで終わり、すべての <code>{</code> には対応する <code>}</code> があります。ファイルをステップ 2 のテキストと比べてください。',
+    'The AI finds no Archicad': 'AI が Archicad を見つけられない',
+    'Open a project in Archicad, and check that Tapir is loaded: it is listed in <em>Options &gt; Add-On Manager</em>. An Archicad without Tapir is reported as unavailable.':
+        'Archicad でプロジェクトを開き、Tapir が読み込まれているか確認します。<em>オプション &gt; アドオンマネージャ</em> に表示されていれば読み込まれています。Tapir のない Archicad は利用不可と表示されます。',
+    'Something else': 'その他',
+    'The server writes a log to the folder <code>.tapir_mcp/logs</code> in your home folder. <a href="https://discord.gg/NAnSennmpY">Ask on Discord</a> with its last lines.':
+        'サーバーはホームフォルダーの <code>.tapir_mcp/logs</code> フォルダーにログを書きます。その最後の数行を添えて<a href="https://discord.gg/NAnSennmpY">Discord で質問</a>してください。',
+
     // MCP servers
     'MCP servers': 'MCP サーバー',
     'Tapir MCP <em>servers.</em>': 'Tapir 用 MCP <em>サーバー。</em>',
-    'These are community projects, not part of Tapir. Each has its own install steps in its README. Which one Tapir recommends is still being decided in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2070">issue #2070</a>, so they are listed here without a recommendation.':
-        'これらはコミュニティのプロジェクトで、Tapir の一部ではありません。インストール手順はそれぞれの README にあります。Tapir がどれを推奨するかは <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2070">issue #2070</a> でまだ検討中のため、ここでは推奨なしで紹介しています。',
+    'These are community projects, not part of Tapir. The steps above use tapir-archicad-MCP; a fork\'s README says how to set it up and what it does differently.':
+        'これらはコミュニティのプロジェクトで、Tapir の一部ではありません。上の手順は tapir-archicad-MCP を使います。フォークの設定方法と違いは、それぞれの README に書かれています。',
     'By SzamosiMate': 'SzamosiMate 作',
     'The MCP server for Tapir that the others started from. It is also published on PyPI as the <span class="mono">tapir-archicad-mcp</span> package.':
         'ほかのサーバーの出発点になった Tapir 用 MCP サーバーです。PyPI でも <span class="mono">tapir-archicad-mcp</span> パッケージとして公開されています。',

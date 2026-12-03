@@ -129,7 +129,7 @@ class AddOnList:
         """The preferences domain and its Add-On Manager settings."""
         domain = manager_domain(self.prefs, self.version)
         if domain is None:
-            raise RuntimeError(f"Archicad {self.version} has no Add-On Manager settings yet; start it once, then run the runner again")
+            raise RuntimeError(rw.no_manager(self.version))
         return domain, self.prefs.read(domain)[MANAGER]
 
     def folder_tapirs(self, disabled: set[Path]) -> list[Path]:

@@ -7,6 +7,7 @@ the one action that uses an open Archicad, and only when its project is empty an
 from __future__ import annotations
 
 import queue
+import shlex
 import subprocess
 import sys
 import threading
@@ -17,11 +18,17 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 import runner_bench
+import runner_trace
 import tapir_test_runner as r
 
 # The Tapir icon (docs/assets/favicon.svg at 64 pixels) for the window, instead of Tk's feather (#2735).
 ICON_FILE = Path(__file__).with_name("tapir_icon.png")
 GUIDE_URL = "https://archicad-api.com/test/"
+
+
+def applescript_string(text: str) -> str:
+    """text as an AppleScript string literal."""
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def set_tapir_icon(root: tk.Misc):
@@ -56,6 +63,12 @@ class RunnerWindow:
     def __init__(self, root: tk.Tk, cfg: dict):
         self.root, self.cfg = root, cfg
         self.events: queue.Queue = queue.Queue()
+        # Every log line goes to runner-log.txt too, and a window or a test that stands still leaves
+        # where each thread was in a hang-<time>.txt, both in the runner's own folder.
+        self.trace_folder = r.host.state_dir()
+        self.watchdog = runner_trace.Watchdog(self.trace_folder, on_dump=lambda path, why: self.events.put(
+            ("trace", f"{why}; what the runner is doing is saved in {path}: please attach that file to your report")))
+        self.watchdog.start()
         self.busy = False
         self.stop_requested = False
         self.control: r.Control | None = None  # the running test's progress and Stop now
@@ -154,6 +167,7 @@ class RunnerWindow:
             self.log("busy - wait for the current test to finish")
             return
         self.busy, self.stop_requested = True, False
+        self.watchdog.busy(True)
         self.set_buttons("disabled")
         self.events.put(("status", label))
 
@@ -169,18 +183,34 @@ class RunnerWindow:
                 self.events.put(("done", None))
         threading.Thread(target=target, daemon=True).start()
 
-    def log(self, text: str) -> None:
+    def ask(self, title: str, text: str, parent: tk.Misc | None = None) -> bool:
+        """A yes/no question. The window waits for the answer, which is no hang; the log file says what
+        was asked and answered, so a question nobody saw shows there."""
+        runner_trace.append_log(self.trace_folder, f"asked: {title}")
+        with self.watchdog.asking():
+            answer = messagebox.askyesno(title, text, parent=parent or self.root)
+        runner_trace.append_log(self.trace_folder, f"answered {'yes' if answer else 'no'}: {title}")
+        return answer
+
+    def log(self, text: str, to_file: bool = True) -> None:
+        if to_file:
+            runner_trace.append_log(self.trace_folder, text)
         self.log_box.configure(state="normal")
         self.log_box.insert("end", time.strftime("%H:%M ") + text + "\n")
         self.log_box.see("end")
         self.log_box.configure(state="disabled")
 
     def pump(self) -> None:
+        self.watchdog.window_beat()
         while True:
             try:
                 kind, value = self.events.get_nowait()
             except queue.Empty:
                 break
+            if kind == "trace":  # the watchdog's own line, already in the file; no sign that the test moves
+                self.log(value, to_file=False)
+                continue
+            self.watchdog.work_beat()  # the test, or reading GitHub, said something: it still moves
             if kind == "log":
                 self.log(value)
                 if r.HIDDEN_HINT in value:
@@ -209,6 +239,7 @@ class RunnerWindow:
                 self.after_update(value)
             elif kind == "done":
                 self.busy = False
+                self.watchdog.busy(False)
                 self.control = None
                 self.show_progress(None)
                 self.set_buttons("normal")
@@ -248,10 +279,10 @@ class RunnerWindow:
         if it does not quit within a minute), your add-on is put back, nothing is posted."""
         if not self.control:
             return
-        if not messagebox.askyesno("Stop the test now?",
-                                   "The test stops at once. The Archicad the runner started is closed (by force "
-                                   "if it does not quit within a minute; its empty project is not saved), your own "
-                                   "Tapir is put back, and nothing is posted.\n\nStop now?", parent=self.root):
+        if not self.ask("Stop the test now?",
+                        "The test stops at once. The Archicad the runner started is closed (by force "
+                        "if it does not quit within a minute; its empty project is not saved), your own "
+                        "Tapir is put back, and nothing is posted.\n\nStop now?", parent=self.root):
             return
         if self.control:
             self.control.stop_now()
@@ -388,10 +419,10 @@ class RunnerWindow:
         if self.busy:
             self.log("busy - update the runner when the current test has finished")
             return
-        if not messagebox.askyesno("Update the runner?",
-                                   "The runner downloads the files that changed on GitHub (main), checks each one, "
-                                   "and replaces them in this folder. Your settings and token stay as they are.\n\n"
-                                   "Update now?", parent=self.root):
+        if not self.ask("Update the runner?",
+                        "The runner downloads the files that changed on GitHub (main), checks each one, "
+                        "and replaces them in this folder. Your settings and token stay as they are.\n\n"
+                        "Update now?", parent=self.root):
             return
 
         def job():
@@ -406,8 +437,8 @@ class RunnerWindow:
             return
         self.log("updated: " + ", ".join(names))
         self.update_button.pack_forget()
-        if messagebox.askyesno("Runner updated", "The new version is in place. Restart the runner now to use it?",
-                               parent=self.root):
+        if self.ask("Runner updated", "The new version is in place. Restart the runner now to use it?",
+                    parent=self.root):
             subprocess.Popen([sys.executable, str(Path(r.__file__).resolve()), "gui", "--config", self.cfg["_path"]],
                              cwd=str(Path(r.__file__).resolve().parent))
             self.root.quit()  # ends mainloop; destroying the window here would leave pump() scheduling on it
@@ -470,8 +501,13 @@ class RunnerWindow:
         python = Path(sys.executable)
         if python.name.lower() == "pythonw.exe":  # pythonw has no console to answer in
             python = python.with_name("python.exe")
-        subprocess.Popen([str(python), str(Path(r.__file__).resolve()), "setup", "--config", self.cfg["_path"]],
-                         creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+        command = [str(python), str(Path(r.__file__).resolve()), "setup", "--config", self.cfg["_path"]]
+        if r.MACOS:  # a window started from Finder has no terminal: setup gets one in Terminal
+            line = " ".join(shlex.quote(part) for part in command)
+            subprocess.Popen(["osascript", "-e", 'tell application "Terminal" to activate',
+                              "-e", f'tell application "Terminal" to do script {applescript_string(line)}'])
+        else:
+            subprocess.Popen(command, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
         self.log("Settings opened in a new window. Close and reopen this window afterwards to use them.")
 
     def show_archicad(self) -> None:
@@ -489,10 +525,10 @@ class RunnerWindow:
         if time.monotonic() - self.offered_show < 600:
             return
         self.offered_show = time.monotonic()
-        if messagebox.askyesno("Archicad needs you",
-                               "Archicad is open on the runner's own desktop, where you can't see it, and is most "
-                               "likely waiting at a dialog.\n\nShow it now? Answer or close it there, then click "
-                               "'Back to my desktop' and 'Put my add-on back'.", parent=self.root):
+        if self.ask("Archicad needs you",
+                    "Archicad is open on the runner's own desktop, where you can't see it, and is most "
+                    "likely waiting at a dialog.\n\nShow it now? Answer or close it there, then click "
+                    "'Back to my desktop' and 'Put my add-on back'.", parent=self.root):
             self.show_archicad()
 
     def help(self) -> None:

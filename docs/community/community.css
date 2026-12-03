@@ -15,13 +15,16 @@
 .contributors h3 { margin-bottom: 12px }
 .contributors .contributors-note { margin: -4px 0 12px; font-size: .8125rem; color: var(--muted) }
 .contributor-list { list-style: none; margin: 0; padding: 0; counter-reset: rank; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 24px }
-.contributor-list li { counter-increment: rank; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--line) }
+/* Each row is a small grid: the rank, then the name with the counts always on the line under it, so
+   every row looks the same at every width (a counts line that fitted beside one name and not the next
+   jumped to the right of a second line). */
+.contributor-list li { counter-increment: rank; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line) }
 .contributor-list li::before { content: counter(rank, decimal-leading-zero); font: 700 .75rem var(--mono); color: var(--link) }
 .contributor-list .name { font-weight: 600 }
 .contributor-list a.name { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px }
 .contributor-list a.name:hover { text-decoration-color: currentColor }
 /* The counts wrap between the numbers ("44 commits · 11 reports · 24 tests"), never inside one. */
-.contributor-list .counts { margin-left: auto; color: var(--muted); font: 500 .8125rem var(--mono); text-align: right }
+.contributor-list .counts { grid-column: 2; color: var(--muted); font: 500 .8125rem var(--mono); font-variant-numeric: tabular-nums }
 .contributor-list .counts span { white-space: nowrap }
 
 /* The growth chart, drawn by community.js as inline SVG: commits, issues and pull requests, and

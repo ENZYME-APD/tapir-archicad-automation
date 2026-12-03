@@ -1,0 +1,153 @@
+{
+  "title": "Archicad 28 and later: GetIFCSpatialStructure gives the IfcProject, IfcSite and IfcBuilding with GlobalIds and the IFC story of a wall, GetIFCAssignments lists the project's assignments, and the five IFC write commands (properties, attributes, classification references) refuse with an error instead of claiming success. Their Archicad 25-27 write paths are not checked here: the runner cannot limit a check to older Archicad versions (#3283)",
+  "minTapir": "2.0.0",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "wall",
+      "command": "CreateWalls",
+      "stopOnFail": true,
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1700.0, "y": 1700.0 }, "endCoordinate": { "x": 1705.0, "y": 1700.0 },
+            "zCoordinate": 0, "height": 2.5, "structureType": "Basic", "thickness": 0.2 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "spatial structure with [wall, missing]",
+      "command": "GetIFCSpatialStructure",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${wall}" } },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ]
+      },
+      "expect": [
+        { "path": "error", "exists": false, "name": "not refused" },
+        { "path": "project.ifcType", "eq": "IfcProject", "name": "the project is an IfcProject" },
+        { "path": "project.globalId", "exists": true, "name": "with a GlobalId" },
+        { "path": "site.ifcType", "eq": "IfcSite", "name": "the site is an IfcSite" },
+        { "path": "site.globalId", "exists": true, "name": "with a GlobalId" },
+        { "path": "building.ifcType", "eq": "IfcBuilding", "name": "the building is an IfcBuilding" },
+        { "path": "building.globalId", "exists": true, "name": "with a GlobalId" },
+        { "path": "elements", "len": 2, "name": "one item per given element" },
+        { "path": "elements[0].elementId.guid", "eq": "${wall}", "name": "the wall's item names the wall" },
+        { "path": "elements[0].storyIndex", "exists": true, "name": "the wall's IFC story" },
+        { "path": "elements[1].error.message", "contains": "not found", "name": "a missing element gets an error item" }
+      ]
+    },
+    {
+      "id": "spatial structure without elements",
+      "command": "GetIFCSpatialStructure",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "project.ifcType", "eq": "IfcProject" },
+        { "path": "elements", "exists": false, "name": "no elements list when none were given" }
+      ]
+    },
+    {
+      "id": "IFC assignments",
+      "command": "GetIFCAssignments",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "error", "exists": false, "name": "not refused" },
+        { "path": "rootGroups", "exists": true, "name": "the root groups, empty or not" },
+        { "path": "childObjects", "exists": true, "name": "the objects with children" },
+        { "path": "parentObjects", "exists": true, "name": "the objects with parents" }
+      ]
+    },
+    {
+      "id": "SetIFCPropertiesOfElements refuses",
+      "command": "SetIFCPropertiesOfElements",
+      "creates": false,
+      "params": {
+        "elementIFCPropertyValues": [
+          { "elementId": { "guid": "${wall}" }, "propertySetName": "TapirCheck3283", "propertyName": "Mark",
+            "type": "IfcLabel", "value": "set by the check" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "exists": false, "name": "no success claimed" },
+        { "path": "error.message", "contains": "not supported", "name": "says writing IFC properties is not supported" }
+      ]
+    },
+    {
+      "id": "RemoveIFCPropertiesOfElements refuses",
+      "command": "RemoveIFCPropertiesOfElements",
+      "creates": false,
+      "params": {
+        "elementIFCProperties": [
+          { "elementId": { "guid": "${wall}" }, "propertySetName": "TapirCheck3283", "propertyName": "Mark" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "exists": false, "name": "no success claimed" },
+        { "path": "error.message", "contains": "not supported", "name": "says removing IFC properties is not supported" }
+      ]
+    },
+    {
+      "id": "RemoveIFCPropertiesOfElements dry run refuses too",
+      "command": "RemoveIFCPropertiesOfElements",
+      "creates": false,
+      "params": {
+        "elementIFCProperties": [
+          { "elementId": { "guid": "${wall}" }, "propertySetName": "TapirCheck3283", "propertyName": "Mark" }
+        ],
+        "dryRun": true
+      },
+      "expect": [
+        { "path": "executionResults", "exists": false, "name": "no wouldDelete claimed" },
+        { "path": "error.message", "contains": "not supported" }
+      ]
+    },
+    {
+      "id": "SetIFCAttributesOfElements refuses",
+      "command": "SetIFCAttributesOfElements",
+      "creates": false,
+      "params": {
+        "elementIFCAttributeValues": [
+          { "elementId": { "guid": "${wall}" }, "name": "Description", "value": "set by the check" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "exists": false, "name": "no success claimed" },
+        { "path": "error.message", "contains": "not supported", "name": "says writing IFC attributes is not supported" }
+      ]
+    },
+    {
+      "id": "SetIFCClassificationReferencesOfElements refuses",
+      "command": "SetIFCClassificationReferencesOfElements",
+      "creates": false,
+      "params": {
+        "elementIFCClassificationReferences": [
+          { "elementId": { "guid": "${wall}" }, "identification": "TC-3283", "name": "Tapir check",
+            "referencedSource": { "name": "TapirCheck3283" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "exists": false, "name": "no success claimed" },
+        { "path": "error.message", "contains": "not supported", "name": "says writing IFC classification references is not supported" }
+      ]
+    },
+    {
+      "id": "RemoveIFCClassificationReferencesOfElements refuses",
+      "command": "RemoveIFCClassificationReferencesOfElements",
+      "creates": false,
+      "params": {
+        "elementIFCClassificationReferences": [
+          { "elementId": { "guid": "${wall}" }, "referencedSource": { "name": "TapirCheck3283" }, "identification": "TC-3283" }
+        ],
+        "dryRun": true
+      },
+      "expect": [
+        { "path": "executionResults", "exists": false, "name": "no wouldDelete claimed" },
+        { "path": "error.message", "contains": "not supported", "name": "says removing IFC classification references is not supported" }
+      ]
+    }
+  ]
+}

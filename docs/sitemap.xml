@@ -33,6 +33,7 @@
   <url><loc>https://archicad-api.com/scripts/?s=door-window-numbering-by-zone</loc></url>
   <url><loc>https://archicad-api.com/scripts/?s=drawing-status-report</loc></url>
   <url><loc>https://archicad-api.com/scripts/?s=electrical-plumbing-check</loc></url>
+  <url><loc>https://archicad-api.com/scripts/?s=hatch-to-3d</loc></url>
   <url><loc>https://archicad-api.com/scripts/?s=label-finder</loc></url>
   <url><loc>https://archicad-api.com/scripts/?s=material-take-off</loc></url>
   <url><loc>https://archicad-api.com/scripts/?s=missing-library-parts</loc></url>
@@ -47,6 +48,7 @@
   <url><loc>https://archicad-api.com/scripts/?s=run-lengths</loc></url>
   <url><loc>https://archicad-api.com/scripts/?s=sheet-index-export</loc></url>
   <url><loc>https://archicad-api.com/scripts/?s=stories-to-stl</loc></url>
+  <url><loc>https://archicad-api.com/scripts/?s=story-level-keep-model</loc></url>
   <url><loc>https://archicad-api.com/scripts/?s=story-setup</loc></url>
   <url><loc>https://archicad-api.com/scripts/?s=symbol-legend</loc></url>
   <url><loc>https://archicad-api.com/scripts/?s=symbol-numbering-by-circuit-and-zone</loc></url>

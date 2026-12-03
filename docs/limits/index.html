@@ -253,6 +253,13 @@
                             <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">The cover fill origin of a roof or shell is only <code>API_ShellBaseType::hatchOrientation.origo</code> (<code>API_HatchOrientation</code>, <code>APIdefs_Elements.h</code>, AC25&ndash;AC30), and no other function sets it; the <code>API_RoofID</code> row of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>) says the setting parameters can be modified. Archicad 30 keeps the old origin after <code>ACAPI_Element_Change</code> with <code>hatchOrientation</code> in the mask, also with the type Rotated and <code>APIHatchOrinFlag_GlobalOrigo</code> cleared, while it keeps the type and the cover fill pen of the same change; the field round trip audit measured the same for a shell.</td>
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3233">#3233</a></td>
                         </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Remove the clipping contour of a shell</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill chg" data-i18n>Workaround</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Give a contour that encloses the whole shell with contour in <a href="../archicad-addon/#ModifyShells">ModifyShells</a>, or remove the contour in Archicad. The holes can be replaced or removed with holes.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">The contour is only <code>API_ShellType::hasContour</code> with the first record of <code>API_ElementMemo::shellContours</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30), and no other function removes it; the <code>API_ShellID</code> row of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>) calls <code>shellContours</code> optional. Archicad 30 (with a null <code>shellContours</code>) and Archicad 26 (with a non-null one) kept the contour after <code>ACAPI_Element_Change</code> with <code>hasContour</code> false and <code>hasContour</code>, <code>numHoles</code> in the mask.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2431">#2431</a></td>
+                        </tr>
 
                         <tr class="area"><th colspan="5" scope="colgroup" data-i18n>Design options</th></tr>
                         <tr>
@@ -305,6 +312,13 @@
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.</td>
                             <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPinc.h</code> has only <code>ACAPI_Navigator_ModelViewOptions_Get</code>, <code>_GetNum</code> and <code>_Search</code> (AC27&ndash;AC30). In AC25&ndash;AC26 the combinations are attributes (<code>API_ModelViewOptionsID</code>); not checked there.</td>
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/781">#781</a></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill" data-i18n>Partly possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPinc.h</code> has only <code>ACAPI_Navigator_DimStand_Get</code>, <code>_GetNum</code> and <code>_Search</code> (AC27&ndash;AC30); no function creates, changes or deletes one. From AC27 they are not attributes, so <code>ACAPI_Attribute_GetAttributesFromProject</code> does not read them from another project file either (the same holds for Model View Options). In AC25&ndash;AC26 <code>API_DimStandID</code> is an attribute type, but <code>API_Attribute</code> has no member for its data.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3318">#3318</a></td>
                         </tr>
                         <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Read or set the floor plan cut plane or the structural analytical model settings saved in a view</td>

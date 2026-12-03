@@ -1,0 +1,78 @@
+{
+  "title": "OpenProject refuses a file that is no project (not .pln or .pla) and leaves the open project untouched; only the refusal is checked, opening a project would replace the runner's project",
+  "minTapir": "1.5.6",
+  "steps": [
+    {
+      "id": "untitled project",
+      "command": "GetProjectInfo",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "expect": [ { "path": "isUntitled", "eq": true, "name": "the runner's untitled project is open" } ]
+    },
+    {
+      "id": "the temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderTypes": [ "Temporary" ] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [ { "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" } ]
+    },
+    {
+      "id": "a wall that tells the open project apart from a new one",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 2100, "y": 2100 },
+            "endCoordinate": { "x": 2104, "y": 2100 },
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" } ]
+    },
+    {
+      "id": "[a file with a .txt extension]",
+      "command": "OpenProject",
+      "creates": false,
+      "params": { "projectFilePath": "${tmp}/TapirCheckNotAProject.txt" },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        {
+          "path": "error.message",
+          "contains": "projectFilePath parameter is invalid",
+          "name": "the message names the parameter"
+        },
+        { "path": "error.message", "contains": "pln or pla", "name": "and the extensions that open" }
+      ]
+    },
+    {
+      "id": "[a file with a .mod extension, that Archicad could merge but not open]",
+      "command": "OpenProject",
+      "creates": false,
+      "params": { "projectFilePath": "${tmp}/TapirCheckNotAProject.mod" },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        { "path": "error.message", "contains": "pln or pla", "name": "with the extensions that open" }
+      ]
+    },
+    {
+      "id": "the same project is still open",
+      "command": "GetProjectInfo",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "isUntitled", "eq": true, "name": "still the untitled project" } ]
+    },
+    {
+      "id": "and its wall is still there",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Wall" },
+      "expect": [ { "path": "elements", "len": 1, "name": "the wall of the open project" } ]
+    }
+  ]
+}

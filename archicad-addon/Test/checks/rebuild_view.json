@@ -1,0 +1,111 @@
+{
+  "title": "RebuildView rebuilds and regenerates the current floor plan view and the 3D view and leaves the model as it was",
+  "minTapir": "1.5.7",
+  "steps": [
+    {
+      "id": "floor plan of the first story",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    },
+    {
+      "id": "a wall to see that nothing changes",
+      "command": "CreateWalls",
+      "stopOnFail": true,
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1520, "y": 1500 },
+            "endCoordinate": { "x": 1524, "y": 1500 },
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.25
+          }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" } ]
+    },
+    {
+      "id": "rebuild the view",
+      "command": "RebuildView",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "success", "eq": true, "name": "rebuilt (nothing else is observable)" } ]
+    },
+    {
+      "id": "regenerate the view",
+      "command": "RebuildView",
+      "creates": false,
+      "params": { "regenerate": true },
+      "expect": [ { "path": "success", "eq": true, "name": "regenerated (nothing else is observable)" } ]
+    },
+    {
+      "id": "the wall after the floor plan view was rebuilt and regenerated",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.begCoordinate.x",
+          "approx": 1520,
+          "tol": 1e-06,
+          "name": "still begins at x 1520"
+        },
+        {
+          "path": "detailsOfElements[0].details.endCoordinate.x",
+          "approx": 1524,
+          "tol": 1e-06,
+          "name": "still ends at x 1524"
+        }
+      ]
+    },
+    {
+      "id": "the 3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "3DModel" },
+      "expect": [ { "path": "success", "eq": true, "name": "3D window" } ]
+    },
+    {
+      "id": "regenerate the 3D view",
+      "command": "RebuildView",
+      "creates": false,
+      "params": { "regenerate": true },
+      "expect": [ { "path": "success", "eq": true, "name": "regenerated" } ]
+    },
+    {
+      "id": "the wall is in the regenerated 3D model",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.xMin",
+          "approx": 1520,
+          "tol": 0.3,
+          "name": "its box starts near x 1520"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.xMax",
+          "approx": 1524,
+          "tol": 0.3,
+          "name": "its box ends near x 1524"
+        },
+        { "path": "boundingBoxes3D[0].boundingBox3D.zMax", "approx": 3.0, "tol": 0.01, "name": "3 m high" }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    }
+  ],
+  "teardown": [ { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } } ]
+}
