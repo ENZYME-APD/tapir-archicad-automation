@@ -169,10 +169,7 @@ Group: Project Data Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.c
 
 Parameters:
 
-- `modulData` (array of object, required): The module data to create or to overwrite. Prefix the names with the name of your tool (for example 'my-tool/settings') so different scripts do not overwrite each other's data.
-  - `name` (string, required): The name of the module data; the empty name is the default section.
-  - `content` (string, required): The content of the module data, for example a JSON string.
-  - `dataVersion` (integer): A version number stored with the data, returned by GetModulData, for example to tell the formats of your content apart. The default is 1.
+- `modulData` (array of ModuleDataEntry, required): The module data to create or to overwrite. Prefix the names with the name of your tool (for example 'my-tool/settings') so different scripts do not overwrite each other's data.
 
 Returns:
 
@@ -239,6 +236,13 @@ SuccessfulExecutionResult or FailedExecutionResult: The result of the execution.
 ### ExecutionResults
 
 array of ExecutionResult: A list of execution results.
+
+### ModuleDataEntry
+
+object
+- `name` (string, required): The name of the module data; the empty name is the default section.
+- `content` (string, required): The content of the module data, for example a JSON string.
+- `dataVersion` (integer): A version number stored with the data, returned by GetModulData, for example to tell the formats of your content apart. The default is 1.
 
 ### ProjectDataKey
 

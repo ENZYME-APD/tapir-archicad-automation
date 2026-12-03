@@ -67,8 +67,8 @@
 
     // 5. Grasshopper
     'Use it from Grasshopper': '在 Grasshopper 中使用',
-    'In Rhino, open the Package Manager (the <code>PackageManager</code> command, or <em>Tools &gt; Package Manager</em>), search for <span class="mono">tapir</span>, install it and restart Rhino. Its components are on the <em>Tapir</em> tab in Grasshopper and work with the Archicad that runs Tapir. The Walls, Doors, Windows and Railings components read and change Archicad elements with the names you know from Archicad\'s settings dialogs.':
-        '在 Rhino 中打开 Package Manager（<code>PackageManager</code> 命令，或 <em>Tools &gt; Package Manager</em>），搜索 <span class="mono">tapir</span>，安装后重启 Rhino。它的运算器位于 Grasshopper 的 <em>Tapir</em> 选项卡中，与运行 Tapir 的 Archicad 协同工作。Walls、Doors、Windows 和 Railings 运算器使用你在 Archicad 设置对话框中熟悉的名称来读取和修改 Archicad 构件。',
+    'In Rhino, open the Package Manager (the <code>PackageManager</code> command, or <em>Tools &gt; Package Manager</em>), search for <span class="mono">tapir</span>, install it and restart Rhino. Its components are on the <em>Tapir</em> tab in Grasshopper and work with the Archicad that runs Tapir. Its tool components, one per Archicad tool from Walls and Slabs to Lines and Texts, read and change Archicad elements with the names you know from Archicad\'s settings dialogs.':
+        '在 Rhino 中打开 Package Manager（<code>PackageManager</code> 命令，或 <em>Tools &gt; Package Manager</em>），搜索 <span class="mono">tapir</span>，安装后重启 Rhino。它的运算器位于 Grasshopper 的 <em>Tapir</em> 选项卡中，与运行 Tapir 的 Archicad 协同工作。工具运算器（每个 Archicad 工具一个，从 Walls、Slabs 到 Lines、Texts）使用你在 Archicad 设置对话框中熟悉的名称来读取和修改 Archicad 构件。',
     '<a href="../grasshopper/">The Grasshopper guide</a>': '<a href="../grasshopper/">Grasshopper 指南</a>',
 
     // Next step
@@ -85,5 +85,9 @@
     'Ask on Discord': '在 Discord 上提问',
     'Architects, developers and the maintainers answer there. Or open an issue on GitHub.':
         '建筑师、开发者和维护者会在那里解答。也可以在 GitHub 上提交 issue。',
-    'Join Discord': '加入 Discord'
+    'Join Discord': '加入 Discord',
+
+    // The official Python client for Tapir (multiconn_archicad)
+    'For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with its <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started page</a>: a short script that counts the walls of the open project. The <a href="../tutorials/first-python-script/">first Python script tutorial</a> runs it from the Tapir palette.':
+        '对于较大的脚本，请使用 Tapir 的官方 Python 客户端 <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>：每个 Tapir 命令和官方命令都有对应的方法，参数在发送前会经过检查，并返回带类型的结果。从它的<a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">入门页面</a>开始：一个统计当前打开项目中墙体数量的简短脚本。<a href="../tutorials/first-python-script/">第一个 Python 脚本教程</a>会从 Tapir 面板运行它。'
 });

@@ -1,0 +1,87 @@
+{
+  "title": "ModifyRoofs applies the rest of the call and reports the cover fill origin Archicad drops (#3233)",
+  "minTapir": "2.0.3",
+  "requiresEmpty": [ "Roof" ],
+  "steps": [
+    {
+      "id": "a multi-plane roof",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 0.0,
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "polygonCoordinates": [
+              { "x": 1300.0, "y": 1300.0 },
+              { "x": 1308.0, "y": 1300.0 },
+              { "x": 1308.0, "y": 1306.0 },
+              { "x": 1300.0, "y": 1306.0 }
+            ],
+            "eavesOverhang": 0.3,
+            "levels": [ { "levelHeight": 10.0, "levelAngle": 0.6 } ]
+          }
+        ]
+      },
+      "save": { "r1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "roof created" }
+      ]
+    },
+    {
+      "id": "the orientation type alone is applied",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": {
+        "roofsWithDetails": [
+          {
+            "elementId": { "guid": "${r1}" },
+            "floorFill": { "use": true, "orientation": { "type": "Rotated" } }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1 },
+        { "path": "executionResults[0].success", "eq": true, "name": "type Rotated is a success" }
+      ]
+    },
+    {
+      "id": "the request of the issue",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": {
+        "roofsWithDetails": [
+          {
+            "elementId": { "guid": "${r1}" },
+            "floorFill": {
+              "use": true,
+              "useFillLocBaseLine": false,
+              "foregroundPen": 13,
+              "orientation": {
+                "type": "Rotated",
+                "origin": { "x": 1303.0, "y": 1302.0 },
+                "matrix00": 1.0, "matrix10": 0.0, "matrix01": 0.0, "matrix11": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1 },
+        { "path": "executionResults[0].success", "eq": false, "name": "no success while the origin is dropped" },
+        { "path": "executionResults[0].error.message", "contains": "floorFill.orientation origin", "name": "the dropped origin is named" }
+      ]
+    },
+    {
+      "id": "the rest of the call was applied",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.floorFill.use", "eq": true, "name": "cover fill on" },
+        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": 13, "name": "cover fill pen applied" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "Rotated", "name": "orientation type kept" }
+      ]
+    }
+  ]
+}

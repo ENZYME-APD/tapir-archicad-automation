@@ -5471,6 +5471,7 @@ GS::String CreateAnalyticalLoadsCommand::GetName () const
     return "CreateAnalyticalLoads";
 }
 
+// The oneOf alternatives are written out, never a bare "$ref" (#1911, #3210).
 GS::Optional<GS::UniString> CreateAnalyticalLoadsCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -5483,13 +5484,48 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadsCommand::GetInputParametersSche
                     "type": "object",
                     "oneOf": [
                         {
-                            "$ref": "#/AnalyticalPointLoadData"
+                            "type": "object",
+                            "properties": {
+                                "pointLoad": {
+                                    "$ref": "#/AnalyticalPointLoad"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "pointLoad"
+                            ]
                         },
                         {
-                            "$ref": "#/AnalyticalEdgeLoadData"
+                            "type": "object",
+                            "properties": {
+                                "edgeLoad": {
+                                    "$ref": "#/AnalyticalEdgeLoad"
+                                },
+                                "customData": {
+                                    "$ref": "#/AnalyticalEdgeLoadCustomData"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "edgeLoad",
+                                "customData"
+                            ]
                         },
                         {
-                            "$ref": "#/AnalyticalSurfaceLoadData"
+                            "type": "object",
+                            "properties": {
+                                "surfaceLoad": {
+                                    "$ref": "#/AnalyticalSurfaceLoad"
+                                },
+                                "customData": {
+                                    "$ref": "#/AnalyticalSurfaceLoadCustomData"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "surfaceLoad",
+                                "customData"
+                            ]
                         }
                     ]
                 }

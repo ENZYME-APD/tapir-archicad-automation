@@ -14,10 +14,7 @@ Group: Custom Data Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.co
 
 Parameters:
 
-- `elementUserData` (array of object, required): The elements with the key-value pairs to store on them. Each item needs userData, keysToDelete or both.
-  - `elementId` (ElementId, required)
-  - `userData` (array of object): The key-value pairs to store on the element. A key that already exists on the element gets the new value; other keys are left as they are.
-  - `keysToDelete` (array of string): The keys to remove from the element. A key the element does not hold is ignored.
+- `elementUserData` (array of ElementUserDataUpdate, required): The elements with the key-value pairs to store on them. Each item needs userData, keysToDelete or both.
 
 Returns:
 
@@ -36,11 +33,11 @@ Group: Custom Data Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.co
 Parameters:
 
 - `elements` (Elements, required)
-- `keys` (array of string): Optional. Only the pairs with these keys are returned; a key an element does not hold is left out of its pairs. When omitted, every pair stored on each element is returned.
+- `keys` (array of UserDataKey): Optional. Only the pairs with these keys are returned; a key an element does not hold is left out of its pairs. When omitted, every pair stored on each element is returned.
 
 Returns:
 
-- `elementUserData` (array of object or ErrorItem, required): One item per element, in the input order: the pairs stored on the element (none when the element holds no user data of Tapir), or an error when the element was not found or its data could not be read.
+- `elementUserData` (array of ElementUserData or ErrorItem, required): One item per element, in the input order: the pairs stored on the element (none when the element holds no user data of Tapir), or an error when the element was not found or its data could not be read.
 
 Grasshopper: `GetElementUserDataComponent`
 
@@ -97,3 +94,31 @@ SuccessfulExecutionResult or FailedExecutionResult: The result of the execution.
 ### ExecutionResults
 
 array of ExecutionResult: A list of execution results.
+
+### ElementUserData
+
+object
+- `userData` (array of ElementUserDataPair, required): The key-value pairs stored on the element.
+
+### ElementUserDataPair
+
+object
+- `key` (string, required): The key of the value.
+- `value` (string, required): The stored value.
+
+### ElementUserDataUpdate
+
+object
+- `elementId` (ElementId, required)
+- `userData` (array of UserDataPair): The key-value pairs to store on the element. A key that already exists on the element gets the new value; other keys are left as they are.
+- `keysToDelete` (array of UserDataKey): The keys to remove from the element. A key the element does not hold is ignored.
+
+### UserDataKey
+
+string: The key of the value. Scripts should prefix their keys (for example 'myscript.databaseId') so that different scripts do not overwrite each other's data.
+
+### UserDataPair
+
+object: A string value stored under a key in user data.
+- `key` (UserDataKey, required)
+- `value` (string, required): The stored value: any text, for example an id, a timestamp or a JSON document the script encodes itself.

@@ -30,20 +30,22 @@
     'One per Archicad <em>tool.</em>': 'Archicad の<em>ツールごとに一つ。</em>',
     'A tool component works like the Archicad tool of the same name. One JSON input and one JSON output per panel of its settings dialog, keyed by the labels you see there, such as <code>Wall Height</code>.':
         'ツールコンポーネントは、同じ名前の Archicad ツールと同じように動作します。設定ダイアログのパネルごとに JSON の入力と出力が一つずつあり、キーはそこに表示される英語のラベル（<code>Wall Height</code> など）です。',
-    'Placed by <code>StartPoint</code> and <code>EndPoint</code>.': '<code>StartPoint</code> と <code>EndPoint</code> で配置します。',
-    'Placed in an <code>OwnerWall</code> at a <code>CenterOffset</code>.': '<code>OwnerWall</code> の <code>CenterOffset</code> の位置に配置します。',
-    'Placed along a <code>ReferenceLine</code>.': '<code>ReferenceLine</code> に沿って配置します。',
-    'Placed at a <code>Position</code>, optionally on a parent element.': '<code>Position</code> に配置します。親要素の上にも配置できます。',
+    'Tool': 'ツール',
+    'Group': 'グループ',
+    'Placed by': '配置に使う入力',
+    'Execute writes': 'Execute が書き込むもの',
+    'The settings': '設定',
+    'Element ID, layer and draw order': '要素 ID、レイヤー、表示順序',
     '<b>Refresh</b><strong>Reads</strong><span>Reads the elements in <code>ElementGuid</code> and fills every output.</span>':
         '<b>Refresh</b><strong>読み取る</strong><span><code>ElementGuid</code> の要素を読み取り、すべての出力を埋めます。</span>',
     '<b>Execute</b><strong>Writes</strong><span>Writes the given settings to those elements. Only the keys you give are written.</span>':
         '<b>Execute</b><strong>書き込む</strong><span>指定した設定をそれらの要素に書き込みます。書き込まれるのは指定したキーだけです。</span>',
     '<b>Create</b><strong>Makes new elements</strong><span>From the geometry inputs, starting from the tool\'s defaults or from a <code>FavoriteName</code>.</span>':
         '<b>Create</b><strong>新しい要素を作る</strong><span>ジオメトリの入力から、ツールの既定値または <code>FavoriteName</code> を基に作成します。</span>',
-    'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Archicad has no command to change railings or level dimensions after they are placed, so for those Execute only writes the ID, layer and draw order.':
-        'Execute か Create を押すまで、Archicad には何も書き込まれません。Refresh で読み取った JSON 出力は、そのまま同じ入力に戻せます。Archicad には配置後の手すりやレベル寸法を変更するコマンドがないため、これらについて Execute が書き込むのは ID、レイヤー、表示順序だけです。',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Walls remembers the walls its Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 注意</strong> Walls は、自身の Create で作成した壁を <code>.gh</code> ファイルに記憶します。次の Create では新しく作らずにそれらを更新します。この動作はコンポーネントのメニューでオフにしたり、記憶を消したりできます。',
+    'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute only writes the ID, layer and draw order, as the table shows.':
+        'Execute か Create を押すまで、Archicad には何も書き込まれません。Refresh で読み取った JSON 出力は、そのまま同じ入力に戻せます。配置後の要素を変更するコマンドが Tapir にない場合、表のとおり Execute が書き込むのは ID、レイヤー、表示順序だけです。',
+    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 注意</strong> Walls や Slabs など一部のツールコンポーネントは、自身の Create で作成した要素を <code>.gh</code> ファイルに記憶します。次の Create では新しく作らずにそれらを更新します。この動作はコンポーネントのメニューでオフにしたり、記憶を消したりできます。',
 
     // Install
     'Install': 'インストール',

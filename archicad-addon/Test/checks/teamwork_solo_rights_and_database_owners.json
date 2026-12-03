@@ -1,0 +1,98 @@
+{
+  "title": "GetTeamworkAccessRights, GetTeamworkRightsOfObjects and GetTeamworkOwnersOfDatabases in a solo project: every right is granted and nobody owns a database (the Teamwork paths themselves are untested: the runner has no shared project) (#3283)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "GetTeamworkAccessRights of two rights",
+      "command": "GetTeamworkAccessRights",
+      "creates": false,
+      "params": { "accessRights": [ "LayersCreate", "SaveAsIFC" ] },
+      "expect": [
+        { "path": "accessRights", "len": 2, "name": "one answer per right" },
+        { "path": "accessRights[0].name", "eq": "LayersCreate", "name": "in the requested order (1)" },
+        { "path": "accessRights[0].hasRight", "eq": true, "name": "a solo user has every right (1)" },
+        { "path": "accessRights[1].name", "eq": "SaveAsIFC", "name": "in the requested order (2)" },
+        { "path": "accessRights[1].hasRight", "eq": true, "name": "a solo user has every right (2)" }
+      ]
+    },
+    {
+      "id": "GetTeamworkAccessRights of every right",
+      "command": "GetTeamworkAccessRights",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "accessRights[95].name", "exists": true, "name": "every right of the version (AC25 has 96)" },
+        { "path": "accessRights[*].name", "contains": "LibraryPartCreate", "name": "LibraryPartCreate is listed" },
+        { "path": "accessRights[*].name", "contains": "SaveAsRVT", "name": "SaveAsRVT is listed" },
+        { "path": "accessRights[0].hasRight", "eq": true, "name": "a solo user has every right" }
+      ]
+    },
+    {
+      "id": "GetTeamworkAccessRights with a name that is no right",
+      "command": "GetTeamworkAccessRights",
+      "creates": false,
+      "params": { "accessRights": [ "TapirCheck3283NoSuchRight" ] },
+      "expect": [
+        { "path": "accessRights", "exists": false, "name": "no answer is made up" },
+        { "path": "error.message", "contains": "TapirCheck3283NoSuchRight", "name": "names the unknown right" }
+      ]
+    },
+    {
+      "id": "a wall to ask about",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 770, "y": 770 }, "endCoordinate": { "x": 774, "y": 770 },
+            "zCoordinate": 0, "height": 2.5, "thickness": 0.2 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "the wall is made" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "GetTeamworkRightsOfObjects of [wall, null guid]",
+      "command": "GetTeamworkRightsOfObjects",
+      "creates": false,
+      "params": {
+        "objectIds": [
+          { "guid": "${wall}" },
+          { "guid": "00000000-0000-0000-0000-000000000000" }
+        ]
+      },
+      "expect": [
+        { "path": "rights", "len": 2, "name": "one item per object" },
+        { "path": "rights[0].canCreate", "eq": true, "name": "a solo user may create walls" },
+        { "path": "rights[0].canDeleteModify", "eq": true, "name": "a solo user may modify the wall" },
+        { "path": "rights[1].error.message", "exists": true, "name": "an error for the null guid" }
+      ]
+    },
+    {
+      "id": "the database of the wall",
+      "command": "GetContainingDatabases",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } } ]
+      },
+      "save": { "db": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].windowType", "eq": "FloorPlan", "name": "the wall is on the floor plan" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "GetTeamworkOwnersOfDatabases of the floor plan database",
+      "command": "GetTeamworkOwnersOfDatabases",
+      "creates": false,
+      "params": {
+        "databases": [ { "databaseId": { "guid": "${db}" } } ]
+      },
+      "expect": [
+        { "path": "owners", "len": 1, "name": "one owner per database" },
+        { "path": "owners[0].userId", "eq": 0, "name": "nobody owns a database of a solo project" }
+      ]
+    }
+  ]
+}

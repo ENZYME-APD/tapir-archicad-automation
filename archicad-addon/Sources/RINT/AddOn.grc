@@ -301,6 +301,7 @@
 /* [ 59] */ "Source"
 /* [ 60] */ "Source"
 /* [ 61] */ "File"
+/* [ 62] */ "All sources"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -430,6 +431,7 @@
 /* [ 38] */ Button                   510 500 120  24    LargePlain  "Add script..."
 /* [ 39] */ PopupControl               10  62 270  22    80  3
 /* [ 40] */ Button                   800   9 130  24    LargePlain  "Scripts folder"
+/* [ 41] */ PopupControl               10  44 200  22    80  3
 }
 
 'DLGH' ID_SCRIPT_MANAGER Tapir_Script_Manager {
@@ -473,6 +475,7 @@
 38   "Add Python scripts of your own to the list"   AddScriptButton
 39   "Show the scripts of one category"             CategoryPopUp
 40   "Open the custom-scripts folder: the Python scripts put in it are listed in the Tapir Palette"   ScriptsFolderButton
+41   "Show the scripts of one source: built-in, marketplace, your own, or an added folder or repository"   SourcePopUp
 }
 
 'GDLG' ID_SCRIPTUI_PALETTE Palette | leftCaption | close | grow   0   0  600  450  "Tapir Script UI"  {

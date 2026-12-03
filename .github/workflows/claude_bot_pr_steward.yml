@@ -714,7 +714,19 @@ jobs:
           sparse-checkout: |
             .github/actions
             archicad-addon/devkits.json
+            tools/move_functions.py
+            tools/code_size.py
           persist-credentials: false
+
+      # The scripts the model may run (#3214), from the workflow's own commit, copied outside the
+      # working tree before it starts, where nothing the pull request's branch brings can replace them.
+      - name: Copy the refactor tools out of the working tree
+        if: >
+          steps.pr.outputs.superseded != 'true' &&
+          steps.merge.outputs.mode != 'blocked'
+        run: |
+          mkdir -p "$RUNNER_TEMP/tapir-tools"
+          cp archicad-addon/Build/workflow-actions/tools/move_functions.py archicad-addon/Build/workflow-actions/tools/code_size.py "$RUNNER_TEMP/tapir-tools/"
 
       - name: Download the DevKit headers
         if: >
@@ -806,7 +818,12 @@ jobs:
               cannot both survive, run `git merge --abort` and say so in your
               comment (outcome `merge-blocked`). Builds and findings from
               before the merge may be stale - judge them against the merged
-              code.
+              code. When main has moved definitions this pull request
+              changes to other files (the refactor of #3214), take main's
+              side of those conflicts and carry this pull request's change
+              along with `gh pr diff ${{ inputs.pr_number }} | python3 -I
+              ${{ runner.temp }}/tapir-tools/move_functions.py port -`, before
+              you commit the merge.
             - A command this pull request registers in AddOnMain.cpp must use
               the version in tools/package_info.json on main - the pull
               request may predate a release, so update an older one.
@@ -874,7 +891,7 @@ jobs:
           claude_args: |
             --max-turns 120
             --model ${{ inputs.escalate && (vars.CLAUDE_ESCALATION_MODEL || 'best') || (vars.CLAUDE_MODEL || 'opus') }}
-            --allowedTools "${{ format('Read,Grep,Glob,Edit,Write,Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git fetch origin:*),Bash(git merge origin/main),Bash(git merge --abort),Bash(git push origin {0}),Bash(gh pr view {1}:*),Bash(gh pr diff {1}:*),Bash(gh pr comment {1}:*)', steps.pr.outputs.branch, inputs.pr_number) }}"
+            --allowedTools "${{ format('Read,Grep,Glob,Edit,Write,Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git fetch origin:*),Bash(git merge origin/main),Bash(git merge --abort),Bash(python3 -I {2}/tapir-tools/move_functions.py:*),Bash(python3 -I {2}/tapir-tools/code_size.py:*),Bash(git push origin {0}),Bash(gh pr view {1}:*),Bash(gh pr diff {1}:*),Bash(gh pr comment {1}:*)', steps.pr.outputs.branch, inputs.pr_number, runner.temp) }}"
             --disallowedTools "Edit(./.git/**),Edit(./.github/**),Edit(./archicad-addon/Tools/**),Edit(./archicad-addon/Installer/**),Edit(./tools/**)"
 
       # What the run came to, in the job summary: the result message of its

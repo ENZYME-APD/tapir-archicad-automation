@@ -17,9 +17,7 @@ Parameters: none.
 Returns:
 
 - `revisionIssues` (array of RevisionIssue, required)
-- `customScheme` (array of object): The custom scheme fields of the revision issues (key and name). Present only when the project defines any.
-  - `customSchemeKey` (Guid, required)
-  - `customSchemeName` (string, required)
+- `customScheme` (array of RevisionIssueCustomSchemeItem): The custom scheme fields of the revision issues (key and name). Present only when the project defines any.
 
 Grasshopper: `GetRevisionIssuesComponent`
 
@@ -37,7 +35,7 @@ Parameters:
   - `revisionIssueId` (RevisionIssueId, required)
   - `id` (string): The new ID of the revision issue.
   - `description` (string): The new short description of the revision issue.
-  - `customSchemeData` (array of object): The custom scheme fields to set. A field is addressed by its key (as GetRevisionIssues returns it) or by its name; the fields not listed keep their values.
+  - `customSchemeData` (array of RevisionIssueCustomSchemeValue): The custom scheme fields to set. A field is addressed by its key (as GetRevisionIssues returns it) or by its name; the fields not listed keep their values.
 
 Returns:
 
@@ -208,6 +206,19 @@ array of ElementIdOrError: A list of element identifiers or errors.
 
 object: The identifier of an element.
 - `guid` (Guid, required)
+
+### RevisionIssueCustomSchemeItem
+
+object
+- `customSchemeKey` (Guid, required)
+- `customSchemeName` (string, required)
+
+### RevisionIssueCustomSchemeValue
+
+object
+- `customSchemeKey` (Guid)
+- `customSchemeName` (string)
+- `customSchemeValue` (string, required)
 
 ### Guid
 

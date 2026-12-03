@@ -210,8 +210,9 @@
       ]
     },
     {
-      "id": "an unknown marker component is refused (Archicad 29 passes it to the command, which refuses it)",
+      "id": "an unknown marker component is refused",
       "command": "ModifyChangeMarkers",
+      "allowEnvelopeError": true,
       "creates": false,
       "params": {
         "changeMarkersWithDetails": [
@@ -219,7 +220,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "markerComponent Everything refused" }
+        { "path": "__envelopeError__.code", "eq": 4002, "name": "refused by the input schema: markerComponent Everything is not in the enum" },
+        { "path": "executionResults", "exists": false, "name": "the command did not run" }
       ]
     },
     {

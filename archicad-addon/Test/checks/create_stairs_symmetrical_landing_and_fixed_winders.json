@@ -1,0 +1,98 @@
+{
+  "title": "CreateStairs takes symmetricalLandingOffset of each turn, GetDetailsOfElements reads it back, and a refused Fixed winder count of 1 is named in the error (#3152)",
+  "minTapir": "2.0.3",
+  "steps": [
+    {
+      "id": "L-shaped stair with a landing turn whose edge offsets are linked",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [ { "x": 1404.0, "y": 1412.0 }, { "x": 1407.0, "y": 1412.0 }, { "x": 1407.0, "y": 1415.0 } ],
+            "baseLineEdges": [ { "segmentType": "Flight" }, { "segmentType": "Flight" } ],
+            "baseLineVertices": [
+              { "turnType": "None" },
+              { "turnType": "Landing", "symmetricalLandingOffset": true },
+              { "turnType": "None" }
+            ],
+            "baselinePosition": "Center",
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "flightWidth": 1.15,
+            "totalHeight": 2.8,
+            "treadDepth": 0.27
+          }
+        ]
+      },
+      "save": { "s1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "landing stair created" }
+      ]
+    },
+    {
+      "id": "L-shaped stair with the same landing turn, offsets not linked",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [ { "x": 1414.0, "y": 1412.0 }, { "x": 1417.0, "y": 1412.0 }, { "x": 1417.0, "y": 1415.0 } ],
+            "baseLineEdges": [ { "segmentType": "Flight" }, { "segmentType": "Flight" } ],
+            "baseLineVertices": [
+              { "turnType": "None" },
+              { "turnType": "Landing", "symmetricalLandingOffset": false },
+              { "turnType": "None" }
+            ],
+            "baselinePosition": "Center",
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "flightWidth": 1.15,
+            "totalHeight": 2.8,
+            "treadDepth": 0.27
+          }
+        ]
+      },
+      "save": { "s2": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "second landing stair created" }
+      ]
+    },
+    {
+      "id": "read both turns",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } }, { "elementId": { "guid": "${s2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.baseLineVertices[1].turnType", "eq": "Landing", "name": "first stair: the inner point is a landing turn" },
+        { "path": "detailsOfElements[0].details.baseLineVertices[1].symmetricalLandingOffset", "eq": true, "name": "first stair: linked offsets kept" },
+        { "path": "detailsOfElements[1].details.baseLineVertices[1].symmetricalLandingOffset", "eq": false, "name": "second stair: unlinked offsets kept" }
+      ]
+    },
+    {
+      "id": "L-shaped stair with a Fixed winder turn of 1/1 winder steps (refused by Archicad 29 in #3152)",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [ { "x": 1434.0, "y": 1412.0 }, { "x": 1437.0, "y": 1412.0 }, { "x": 1437.0, "y": 1415.0 } ],
+            "baseLineEdges": [ { "segmentType": "Flight" }, { "segmentType": "Flight" } ],
+            "baseLineVertices": [
+              { "turnType": "None" },
+              { "turnType": "Winder", "numOfWindersType": "Fixed", "winderStepNumBackward": 1, "winderStepNumForward": 1 },
+              { "turnType": "None" }
+            ],
+            "baselinePosition": "Center",
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "flightWidth": 1.15,
+            "totalHeight": 2.8,
+            "treadDepth": 0.27
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "contains": "fewer than 2 winder steps", "name": "the error names the winder count" },
+        { "path": "elements[0].error.message", "contains": "baseLineVertices[1] has 1/1", "name": "the error names the turn and its counts" }
+      ]
+    }
+  ]
+}

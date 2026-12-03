@@ -170,7 +170,7 @@ Parameters:
 
 Returns:
 
-- `status` (string ("Free", "Editable", "Locked", "NotAvailable", "NotExist"), required): Free: nobody has reserved it. Editable: the current user has reserved it. Locked: another user has reserved it (see conflicts). NotAvailable: the Teamwork server is offline or not available. NotExist: there is no Teamwork connection, for example the project is not a Teamwork project. An unknown object set name is reported as an error, not as a status.
+- `status` (LockableObjectSetStatus, required)
 - `conflicts` (array of User): The users who hold a reservation on the object set.
 
 Grasshopper: `GetLockableObjectSetStatusComponent`
@@ -350,6 +350,10 @@ object: The identifier of an element.
 
 object: Identifier.
 - `guid` (Guid, required)
+
+### LockableObjectSetStatus
+
+string ("Free", "Editable", "Locked", "NotAvailable", "NotExist"): Free: nobody has reserved it. Editable: the current user has reserved it. Locked: another user has reserved it (see conflicts). NotAvailable: the Teamwork server is offline or not available. NotExist: there is no Teamwork connection, for example the project is not a Teamwork project. An unknown object set name is reported as an error, not as a status.
 
 ### Guid
 
