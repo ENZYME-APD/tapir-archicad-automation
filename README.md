@@ -80,7 +80,7 @@ Every Tapir command is called this way: change `commandName` and put the command
 
 #### The official Python client: multiconn_archicad
 
-For anything bigger than a short script, use [multiconn_archicad](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client (`uv add multiconn_archicad` or `pip install multiconn_archicad`, Python 3.12 or later). It has a method for every Tapir command and every official Archicad command, checks the parameters before it sends them and returns typed answers. The [Tapir MCP server](https://archicad-api.com/ai/) is built on it. Start with the [Python guide](https://archicad-api.com/python/) on Tapir's website, which works with one open project and runs the same script from the Tapir palette:
+For anything bigger than a short script, use [multiconn_archicad](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client (`uv add multiconn_archicad` or `pip install multiconn_archicad`, Python 3.12 or later). It has a method for every Tapir command and every official Archicad command, checks the parameters before it sends them and returns typed answers. The [Tapir MCP server](https://archicad-api.com/ai/) is built on it. Start with its [getting started page](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/), which works with one open project:
 
 ```python
 from multiconn_archicad import UnifiedApi

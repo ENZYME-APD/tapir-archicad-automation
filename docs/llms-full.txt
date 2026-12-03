@@ -349,7 +349,7 @@ print(run_tapir_command('GetAddOnVersion'))
 
 Graphisoft's [`archicad` package](https://pypi.org/project/archicad/) sends the same commands and finds the port by itself, if you prefer it. Put your script in a [local folder](https://archicad-api.com/start/#marketplace) to run it from the Tapir palette.
 
-For bigger scripts, use [`multiconn_archicad`](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with the [Python guide](https://archicad-api.com/python/): a short script that counts the walls of the open project.
+For bigger scripts, use [`multiconn_archicad`](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with its [getting started page](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/): a short script that counts the walls of the open project.
 
 [All commands, with schemas and examples](https://archicad-api.com/archicad-addon/)
 
@@ -407,14 +407,6 @@ Grasshopper
 #### [Grasshopper guide](https://archicad-api.com/grasshopper/)
 
 The tool components, one per Archicad tool, with inputs named after the settings dialog. Install, a first definition, and what the buttons do.
-
-Read the guide
-
-Python
-
-#### [Python guide](https://archicad-api.com/python/)
-
-Your first script with multiconn_archicad, Tapir's official Python client: install it, count the walls of a project and run it from the Tapir palette.
 
 Read the guide
 
@@ -859,116 +851,6 @@ Videos
 The Archicad and Grasshopper tutorials.
 
 Watch the tutorials
-
-
----
-
-Source: https://archicad-api.com/python/
-
-[Tapir](https://archicad-api.com/) / [Docs](https://archicad-api.com/docs/) / Python
-
-## Archicad in *Python.*
-
-[`multiconn_archicad`](https://szamosimate.github.io/multiconn_archicad/) is Tapir's official Python client: a method for every Tapir and Archicad command, parameters checked before they are sent, and answers as Python objects. Start with one open project and a short script.
-
-### Your first *script.*
-
-Four steps, from an empty folder to a script you run from Archicad's Tapir palette.
-
-#### Get ready
-
-Install the Tapir Add-On, as [Get started](https://archicad-api.com/start/#install) shows, and [uv](https://docs.astral.sh/uv/getting-started/installation/), which runs Python scripts and installs what they need. The Tapir palette offers to install uv the first time it runs a Python script, so you may have it already.
-
-Then open a project in Archicad. For this first script, keep only one Archicad open.
-
-#### Write the script
-
-Save this as `count_walls.py` in any folder. The first block tells uv which Python and packages the script needs; the second tells the Tapir palette that the script only reads.
-
-count_walls.pyPython
-
-```
-## /// script
-## requires-python = ">=3.12,<3.15"
-## dependencies = ["multiconn_archicad"]
-## ///
-
-## /// tapir
-## changes = "read-only"
-## ///
-
-from multiconn_archicad import UnifiedApi
-from multiconn_archicad.models.official.types import ElementType
-
-api = UnifiedApi()
-print(f"Tapir {api.tapir.application.get_add_on_version()}")
-walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
-print(f"Walls found: {len(walls)}")
-```
-
-`api` is your client: `api.tapir` holds Tapir's commands and `api.official` Archicad's own. `get_elements_by_type` returns the identifiers of the walls, which `len` counts. The script changes nothing in the project.
-
-#### Run it
-
-In a terminal, in the script's folder. The first run downloads the package; the numbers are your project's.
-
-Terminaluv
-
-```
-uv run count_walls.py
-Tapir 2.0.2
-Walls found: 42
-```
-
-To run it from Archicad, put the file in `Documents/Tapir/custom-scripts`, open *Tapir > Tapir Palette*, choose *Reload scripts...* in its list, then choose the script and run it. The palette tells the script the port of its own Archicad and `UnifiedApi()` reads it, so the script works on the Archicad you started it from, even with several open.
-
-#### Call any command
-
-Every Tapir command is a method of `api.tapir`, named in snake_case and grouped by task: [`GetSelectedElements`](https://archicad-api.com/archicad-addon/#GetSelectedElements) is `api.tapir.element.get_selected_elements()`, [`CreateWalls`](https://archicad-api.com/archicad-addon/#CreateWalls) is `api.tapir.element_creation.create_walls()`. Your editor's completion lists the groups, the methods and their parameters, and the [command catalogue](https://szamosimate.github.io/multiconn_archicad/reference/commands/) lists them all. Add these lines to the script to print the selection and the project's name:
-
-count_walls.pyPython
-
-```
-selected = api.tapir.element.get_selected_elements()
-info = api.tapir.project.get_project_info()
-print(f"{len(selected)} selected in {info.projectName}")
-```
-
-A command the client does not know yet can still be sent as plain JSON: `CoreCommands().post_tapir_command("GetProjectInfo")` returns its answer as a dictionary.
-
-### Good to know
-
-**Target** **Which Archicad**Without a port, `UnifiedApi()` uses the first Archicad it finds on ports 19723 to 19743, not the window in front. Give one with `UnifiedApi(port=19724)`, but not in a script for the palette, which passes its own.
-
-**Errors** **If it fails**`APIConnectionError` means no Archicad answered: open a project, and check the port. If `uv` is not recognized, install it and open a new terminal.
-
-**Projects** **Several Archicads**To find, choose or switch projects, add multiconn_archicad's [connection management](https://szamosimate.github.io/multiconn_archicad/connection-management/discovery-and-selection/) when your tool needs it.
-
-### Next step
-
-Documentation
-
-#### [The multiconn_archicad docs](https://szamosimate.github.io/multiconn_archicad/)
-
-Element queries, properties, errors, several projects and whole applications, by the package's author.
-
-Read the documentation
-
-Tutorial
-
-#### [Without a package](https://archicad-api.com/tutorials/first-python-script/)
-
-The same start with Tapir's own aclib helper and Python's standard library.
-
-Read the tutorial
-
-Reference
-
-#### [Every command](https://archicad-api.com/archicad-addon/)
-
-Each Tapir command with its parameters, its answer and an example.
-
-Open the reference
 
 
 ---
