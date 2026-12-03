@@ -453,6 +453,16 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   checks count as passing (not `paths-ignore`, whose missing checks would hang
   them). `build_win` still runs when `archicad-addon/Test/checks/` changed, for the
   community test runner; pushes to `main` and the release workflows always build.
+  GitHub runs at most 5 macOS jobs of the organisation at once, so on pull requests and
+  dispatches on a branch `build_mac` builds only the oldest and newest Archicad in
+  `devkits.json`. Windows builds them all: the version-specific code (`#if ServerMainVers_…`, the
+  DevKit's API per version) is shared by both systems, so the Windows build of a version catches
+  its compile errors for the Mac too, and most community test results come from Windows testers.
+  `main` builds every Mac version; the community test runner skips a Mac version a pull request
+  did not build. `build_installer` runs only
+  when the change touches what it reads (`installer` output of build-gate: `Installer/**`,
+  the legacy update script, `tools/package_info.json`, its workflow, build-gate), and a newer
+  push to `main` cancels the add-on and installer runs of the older one.
   Its `schema_compare` job (pull requests and dispatches that build) compares every command's
   expanded schemas with the base (`tools/check_schema_refinement.py`) and puts the C++ lines per
   command before and after in the job summary (`tools/code_size.py`). It fails only a refactor:
