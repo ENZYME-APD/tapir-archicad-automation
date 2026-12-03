@@ -537,6 +537,26 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
 // ACAPI_Favorite_Get goes through it. Defined in FavoritesCommands.cpp.
 GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite);
 
+// One Solid Element Operation link of an element, seen from that element: the element at its other
+// end, and the link's operation and flags.
+struct SolidElementLink {
+    API_Guid                other = APINULLGuid;
+    API_SolidOperationID    operation = APISolid_Substract;
+    GSFlags                 flags = 0;
+};
+
+// The Solid Element Operation links an element takes part in, read before the element is deleted and
+// made again, so that the new one can be linked the same way. On Archicad 27
+// ACAPI_Element_SolidLink_GetFlags is missing from the API library and the shim in MigrationHelper.hpp
+// answers 0, so the links come back there without their flags.
+struct SolidElementLinksOfElement {
+    GS::Array<SolidElementLink> operators;  // the elements that cut it: it is their target
+    GS::Array<SolidElementLink> targets;    // the elements it cuts: it is their operator
+};
+
+// Reads every Solid Element Operation link of elemGuid. Defined in CommandBase.cpp.
+GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementLinksOfElement& links);
+
 // Pushes the named favorite into the tool defaults of expectedTypeId, so a subsequent
 // ACAPI_Element_GetDefaults returns the favorite's settings as the baseline for a new
 // element. Mirrors ApplyFavoritesToElementDefaultsCommand: the element state plus the
