@@ -55,7 +55,7 @@ Three of the four need no programming. All of them use the same commands.
 
 For architects
 
-#### Scripts in the palette
+#### [Scripts in the palette](https://archicad-api.com/scripts/)
 
 Open the Tapir palette, pick a script and press Run Script. The built-in scripts are there from the start, and more are shared by the community.
 
@@ -63,7 +63,7 @@ Open the Tapir palette, pick a script and press Run Script. The built-in scripts
 
 For everyone
 
-#### An AI assistant
+#### [An AI assistant](https://archicad-api.com/ai/#mcp-servers)
 
 Connect Claude, Codex, Antigravity or a local model through the Tapir MCP server, then ask in plain words: list the walls, fill in properties, check the model.
 
@@ -71,7 +71,7 @@ Connect Claude, Codex, Antigravity or a local model through the Tapir MCP server
 
 For computational designers
 
-#### Grasshopper
+#### [Grasshopper](https://archicad-api.com/grasshopper/)
 
 The tapir package in Rhino's Package Manager. Walls, doors, windows and more as components that read and change the model, with the names of Archicad's settings dialogs.
 
@@ -79,7 +79,7 @@ The tapir package in Rhino's Package Manager. Walls, doors, windows and more as 
 
 For developers
 
-#### Python and the JSON API
+#### [Python and the JSON API](https://archicad-api.com/archicad-addon/)
 
 Every command answers on port 19723, each with a schema and an example. Python's standard library is enough.
 
@@ -429,7 +429,7 @@ New to Tapir? Each guide goes from installing to a result in Archicad.
 
 No programming
 
-#### Get started
+#### [Get started](https://archicad-api.com/start/)
 
 From download to your first script in about ten minutes.
 
@@ -441,7 +441,7 @@ From download to your first script in about ten minutes.
 
 One task each
 
-#### Tutorials
+#### [Tutorials](https://archicad-api.com/tutorials/)
 
 A whole task in Archicad, from start to finish, with the script that does it.
 
@@ -454,7 +454,7 @@ A whole task in Archicad, from start to finish, with the script that does it.
 
 Visual scripting
 
-#### Grasshopper
+#### [Grasshopper](https://archicad-api.com/grasshopper/)
 
 Read, change and create Archicad elements from Rhino, without writing code.
 
@@ -465,7 +465,7 @@ Read, change and create Archicad elements from Rhino, without writing code.
 
 Plain words
 
-#### Tapir and AI
+#### [Tapir and AI](https://archicad-api.com/ai/)
 
 Let an AI assistant read and change your model, or write a script for you.
 
@@ -480,7 +480,7 @@ When you know what you want to do: the names, the parameters and an example.
 
 Commands
 
-#### Tapir commands
+#### [Tapir commands](https://archicad-api.com/archicad-addon/)
 
 Search by name, filter by the version a command came in, and open any command for its input and output schema and a Python example.
 
@@ -495,7 +495,7 @@ Search by name, filter by the version a command came in, and open any command fo
 
 Grasshopper
 
-#### Grasshopper components
+#### [Grasshopper components](https://archicad-api.com/grasshopper-components/)
 
 Every component of the plugin with its inputs, outputs and the Tapir commands it calls, and the JSON keys of the tool components.
 
@@ -503,7 +503,7 @@ Every component of the plugin with its inputs, outputs and the Tapir commands it
 
 Python
 
-#### The Python client
+#### [The Python client](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/)
 
 multiconn_archicad is Tapir's official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers.
 
@@ -513,7 +513,7 @@ multiconn_archicad is Tapir's official Python client: a method for every Tapir a
 
 For AI tools
 
-#### Docs for machines
+#### [Docs for machines](https://archicad-api.com/llms.txt)
 
 Every command with its schemas and example, in files an AI assistant or a script can read.
 
@@ -649,7 +649,7 @@ Changes the model `API.MoveNavigatorItem`
 
 Install
 
-#### Install a script
+#### [Install a script](https://archicad-api.com/start/#marketplace)
 
 Open a script here and follow its *Install in Tapir* steps. In short: download it into a folder and add that folder to the Tapir palette. The website is for browsing; scripts run in Archicad.
 
@@ -690,7 +690,7 @@ Right-click your script and choose Share: add a few words about it and send. Unt
 
 Easiest today
 
-#### On Discord
+#### [On Discord](https://discord.gg/NAnSennmpY)
 
 Post the script in the `#share-a-script` channel, with a few words on what it does and which Archicad version you use.
 
@@ -698,7 +698,7 @@ Post the script in the `#share-a-script` channel, with a few words on what it do
 
 If you use GitHub
 
-#### As a pull request
+#### [As a pull request](https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/marketplace)
 
 Add a folder `marketplace/<name>/` with the script, a `listing.json` and a README, as the marketplace README describes.
 
@@ -919,7 +919,7 @@ Both talk to the same Tapir commands on port 19723, on your own computer.
 
 While you chat
 
-#### An MCP server
+#### [An MCP server](https://archicad-api.com/ai/#mcp-servers)
 
 The AI tool calls Tapir's commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude, Antigravity, Codex, and local models in LM Studio or Ollama.
 
@@ -927,7 +927,7 @@ The AI tool calls Tapir's commands itself, while you chat. Works with apps that 
 
 Any AI tool
 
-#### A script the AI writes
+#### [A script the AI writes](https://archicad-api.com/ai/#scripts)
 
 Any AI tool can write a short Python script that sends Tapir commands. You read it, then run it from the Tapir palette or a terminal.
 
@@ -1116,7 +1116,7 @@ These are community projects, not part of Tapir. The steps above use tapir-archi
 
 By SzamosiMate
 
-#### tapir-archicad-MCP
+#### [tapir-archicad-MCP](https://github.com/SzamosiMate/tapir-archicad-MCP)
 
 The MCP server for Tapir that the others started from. It is also published on PyPI as the tapir-archicad-mcp package.
 
@@ -1124,7 +1124,7 @@ The MCP server for Tapir that the others started from. It is also published on P
 
 By the community
 
-#### Its forks
+#### [Its forks](https://github.com/SzamosiMate/tapir-archicad-MCP/forks)
 
 Versions of it that others changed and published. Check when each was last updated.
 
@@ -1398,7 +1398,7 @@ Architects, developers and the maintainers in one place. Bugs and ideas become f
 
 Discord
 
-#### Ask anything
+#### [Ask anything](https://discord.gg/NAnSennmpY)
 
 Architects, developers and the maintainers, in one server. Show what you made and talk with the people who build Tapir.
 
@@ -1406,7 +1406,7 @@ Architects, developers and the maintainers, in one server. Show what you made an
 
 YouTube
 
-#### Learn the API
+#### [Learn the API](https://archicad-api.com/tutorials/)
 
 A video series from the first command to full workflows.
 
@@ -1414,7 +1414,7 @@ A video series from the first command to full workflows.
 
 AI assistants
 
-#### Talk to your model
+#### [Talk to your model](https://archicad-api.com/ai/)
 
 MCP servers let Claude and other assistants read and change a project through Tapir.
 
@@ -1597,7 +1597,7 @@ Two ideas from the old list that nobody has asked for in an issue yet. Want one?
 
 Idea
 
-#### Clearer error messages in Python
+#### [Clearer error messages in Python](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new)
 
 Tracebacks and command errors that say what went wrong and how to fix it, so a script is easier to troubleshoot.
 
@@ -1605,7 +1605,7 @@ Tracebacks and command errors that say what went wrong and how to fix it, so a s
 
 Idea
 
-#### Tapir scripts in CI
+#### [Tapir scripts in CI](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new)
 
 Running Tapir scripts automatically, for example in a GitHub Actions pipeline.
 

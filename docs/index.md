@@ -20,7 +20,7 @@ Three of the four need no programming. All of them use the same commands.
 
 For architects
 
-### Scripts in the palette
+### [Scripts in the palette](https://archicad-api.com/scripts/)
 
 Open the Tapir palette, pick a script and press Run Script. The built-in scripts are there from the start, and more are shared by the community.
 
@@ -28,7 +28,7 @@ Open the Tapir palette, pick a script and press Run Script. The built-in scripts
 
 For everyone
 
-### An AI assistant
+### [An AI assistant](https://archicad-api.com/ai/#mcp-servers)
 
 Connect Claude, Codex, Antigravity or a local model through the Tapir MCP server, then ask in plain words: list the walls, fill in properties, check the model.
 
@@ -36,7 +36,7 @@ Connect Claude, Codex, Antigravity or a local model through the Tapir MCP server
 
 For computational designers
 
-### Grasshopper
+### [Grasshopper](https://archicad-api.com/grasshopper/)
 
 The tapir package in Rhino's Package Manager. Walls, doors, windows and more as components that read and change the model, with the names of Archicad's settings dialogs.
 
@@ -44,7 +44,7 @@ The tapir package in Rhino's Package Manager. Walls, doors, windows and more as 
 
 For developers
 
-### Python and the JSON API
+### [Python and the JSON API](https://archicad-api.com/archicad-addon/)
 
 Every command answers on port 19723, each with a schema and an example. Python's standard library is enough.
 

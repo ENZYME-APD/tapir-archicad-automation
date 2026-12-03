@@ -253,7 +253,7 @@ Use these from `site.css` before making a new one; a new component that a second
 | Dimension line | `.dim > i + span + i` | Between sections |
 | Teaser | `a.teaser > .tagline + h3 + p + .go` | A card that is one link to another page |
 | Next step | `div.teaser.dark > .tagline + h3 + p + .ctas` | The end of a page |
-| Way | `article.way > .who + h3 + p + a` (an icon `svg` optional) | A card with its own links or list |
+| Way | `article.way > .who + h3 + p + a` (an icon `svg` optional) | A card with its own links or list. When the card is about one page, its heading is a link to it (`h3 > a`, `data-i18n` on the `a`): the whole card is then that link, its other links stay their own, and only such a card lifts on hover |
 | Grids | `.ways`, `.comm`, `.teasers` (3 columns), `.ways.four`, `.doc-grid`, `.two` (2) | Cards in a row |
 | Uses grid | `ul.uses-grid` (4 columns) or `.uses-grid.three` | Short facts in a frame of cells |
 | Figures | `.figures > div > strong + span` | Live numbers |
