@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03 04:34 UTC",
+ "generatedAt": "2026-12-03 06:29 UTC",
  "versions": [
   25,
   26,
@@ -6772,6 +6772,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3300,
+     "title": "Columns: read and write the end cuts (begCut, endCut)"
+    },
+    {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
     },
@@ -7877,6 +7881,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3300,
+     "title": "Columns: read and write the end cuts (begCut, endCut)"
+    },
     {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
@@ -9803,7 +9811,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3301,
+     "title": "Palette: an Edit button, and VS Code as the script editor when installed"
+    }
+   ],
    "issues": []
   },
   {
@@ -25249,6 +25262,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3300,
+     "title": "Columns: read and write the end cuts (begCut, endCut)"
+    },
+    {
      "number": 3293,
      "title": "ModifyRoofs/ModifyShells: always fail a contour showOnHome false"
     },
@@ -37341,6 +37358,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3300,
+     "title": "Columns: read and write the end cuts (begCut, endCut)"
+    },
     {
      "number": 3293,
      "title": "ModifyRoofs/ModifyShells: always fail a contour showOnHome false"
