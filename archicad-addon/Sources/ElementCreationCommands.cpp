@@ -45,6 +45,17 @@ GS::Optional<GS::UniString> CreateElementsCommandBase::GetRawResponseSchema () c
     })";
 }
 
+GS::Optional<GS::ObjectState> CreateElementsCommandBase::CreateElement (API_Element& element, API_ElementMemo& memo, const GS::ObjectState& parameters) const
+{
+    const API_Element requestedElement = element;
+    const GSErrCode err = ACAPI_Element_Create (&element, &memo);
+    if (err != NoError) {
+        const GS::UniString context = GetCreateFailureContext (requestedElement, parameters);
+        return CreateErrorResponse (err, "Failed to create new " + GetElementTypeNonLocalizedName (elemTypeID) + (context.IsEmpty () ? GS::UniString () : GS::UniString (".") + context));
+    }
+    return {};
+}
+
 // The element types of these Create* commands that exist only in the model (floor plan and 3D),
 // never in a worksheet, detail, layout, section or 3D Document. Objects and lamps are left out:
 // they can also be placed in a 2D database (their databaseId).
@@ -274,10 +285,9 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
             }
 
             const API_Element requestedElement = element;
-            err = ACAPI_Element_Create (&element, &memo);
-            if (err != NoError) {
-                const GS::UniString context = GetCreateFailureContext (requestedElement, data);
-                elements (CreateErrorResponse (err, "Failed to create new " + elemTypeName + (context.IsEmpty () ? GS::UniString () : GS::UniString (".") + context)));
+            const GS::Optional<GS::ObjectState> createError = CreateElement (element, memo, data);
+            if (createError.HasValue ()) {
+                elements (*createError);
                 continue;
             }
 
