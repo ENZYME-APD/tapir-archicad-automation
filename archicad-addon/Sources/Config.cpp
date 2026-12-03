@@ -190,4 +190,4 @@ bool Config::IsFileNewer (const IO::File& file, GSTime& timestamp)
 
     timestamp = newTimestamp;
     return true;
-}
+}// MEASUREMENT: a one-file change, as a typical pull request makes (branch is not for merging)
