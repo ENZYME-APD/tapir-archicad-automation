@@ -1005,7 +1005,7 @@ static GS::ObjectState CreateDimensionTextPlacementObjectState (const API_Elemen
 static const char* DimensionSettingsSchemaProperties = R"(
                         "textHeight": {
                             "type": "number",
-                            "minimum": 0, "exclusiveMinimum": true,
+                            "minimum": 0, "not": {"enum": [0]},
                             "description": "Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName)."
                         },
                         "textPen": {
@@ -2401,7 +2401,7 @@ static const char* RadialDimensionSettingsSchemaProperties = R"(
                     },
                     "textHeight": {
                         "type": "number",
-                        "minimum": 0, "exclusiveMinimum": true,
+                        "minimum": 0, "not": {"enum": [0]},
                         "description": "Optional. The height of the dimension text in millimeters (paper size)."
                     },
                     "textPen": {
@@ -9136,8 +9136,8 @@ bool ApplyMorphCosmeticDetails (const GS::ObjectState& details, API_Element& ele
 GS::UniString WindowOrDoorDetailSchemaFields ()
 {
     return R"(
-        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
-        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
+        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
+        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
         "sillHeight": { "type": "number" },
         "centerOffset": { "type": "number", "minimum": 0.0 },
         "reflected": { "type": "boolean" },
@@ -9563,8 +9563,8 @@ GS::UniString SkylightDetailSchemaFields ()
         "fixMode": {
             "$ref": "#/SkylightFixMode"
         },
-        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
-        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
+        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
+        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
         "azimuthAngle": { "type": "number", "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle)." },
         "elevationAngle": { "type": "number", "description": "Elevation angle of the owner's surface at the skylight, in radians (API_SkylightType::elevationAngle). Archicad may set it again from the owner roof or shell." },
         "reflected": { "type": "boolean", "description": "Mirror the skylight (API_OpeningBaseType::reflected)." },
@@ -10162,8 +10162,8 @@ static const char* WallSharedSettingsSchemaProperties = R"(
                             "description": "The curved edges of polygonOutline, 0-based as GetDetailsOfElements returns them: an arc goes from point begIndex to point begIndex + 1, and on the closing edge of n points from n - 1 to n. Only with polygonOutline; the edge that carries the reference line must be straight.",
                             "items": { "$ref": "#/PolyArc" }
                         },
-                        "begThickness": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Thickness at begCoordinate, the same value as thickness (applied after it, so it wins when both are given). Together with endThickness it shapes a Trapezoid wall (geometryType). Like thickness, it only takes effect on a Basic wall." },
-                        "endThickness": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Thickness at endCoordinate. Only takes effect on a Trapezoid wall (geometryType); a Straight wall has one thickness. Like thickness, it only takes effect on a Basic wall." },
+                        "begThickness": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Thickness at begCoordinate, the same value as thickness (applied after it, so it wins when both are given). Together with endThickness it shapes a Trapezoid wall (geometryType). Like thickness, it only takes effect on a Basic wall." },
+                        "endThickness": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Thickness at endCoordinate. Only takes effect on a Trapezoid wall (geometryType); a Straight wall has one thickness. Like thickness, it only takes effect on a Basic wall." },
                         "profileType": { "$ref": "#/WallModificationProfileType", "description": "Cross section shape of the wall. slantAlpha needs Slanted or Trapez, slantBeta needs Trapez. When omitted, CreateWalls keeps the favorite's or the Wall tool default's and ModifyWalls the wall's own." },
                         "slantAlpha": { "type": "number", "description": "Angle of the slanted face in radians (pi/2 is vertical). Only takes effect when the wall's profileType is Slanted or Trapez, after this item is applied: any other value than the wall's current one or pi/2 on another wall fails the item instead of being dropped." },
                         "slantBeta": { "type": "number", "description": "Angle of the second slanted face of a double slanted wall, in radians (pi/2 is vertical). Only takes effect when the wall's profileType is Trapez, after this item is applied: any other value than the wall's current one or pi/2 on another wall fails the item instead of being dropped." },
@@ -10212,10 +10212,10 @@ GS::Optional<GS::UniString> CreateWallsCommand::GetInputParametersSchema () cons
                         "endCoordinate": { "$ref": "#/Coordinate2D" },
                         "floorIndex": { "type": "integer", "description": "Story index (as returned by GetStories). When provided, zCoordinate is interpreted as bottomOffset relative to the floor. Takes priority over zCoordinate for floor assignment." },
                         "zCoordinate": { "type": "number", "description": "Absolute Z when floorIndex is absent; bottomOffset relative to the floor when floorIndex is provided." },
-                        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Optional explicit height. Sets relativeTopStory to 0, so it replaces the top link of the favorite or the tool default. When omitted, the height and top link of the favorite (or of the Wall tool defaults) are kept." },
+                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Optional explicit height. Sets relativeTopStory to 0, so it replaces the top link of the favorite or the tool default. When omitted, the height and top link of the favorite (or of the Wall tool defaults) are kept." },
                         "thickness": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Optional thickness. When omitted, the favorite's or the Wall tool default's thickness is kept. Only takes effect on a Basic (homogeneous) wall - a Composite or Profile wall takes its thickness from the composite or profile attribute. Without structureType the new wall keeps the structure of the favorite (or the wall tool default), which may be a composite; send structureType 'Basic' for the thickness to apply."
                         },
                         "offset": { "type": "number", "description": "Optional reference line offset. When omitted, the favorite's or the Wall tool default's offset is kept. Unavailable when the wall's referenceLineLocation is Center or CoreCenter (Archicad keeps 0 there): a non-zero value on such a wall fails it instead of being dropped." },
@@ -10534,12 +10534,12 @@ GS::Optional<GS::UniString> CreateBeamsCommand::GetInputParametersSchema () cons
                         "width": {
                             "type": "number",
                             "description": "Cross section width of the beam. Applied to all segments. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the width; give buildingMaterialId to make a basic cross section of this size.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "height": {
                             "type": "number",
                             "description": "Cross section height of the beam. Applied to all segments. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the height; give buildingMaterialId to make a basic cross section of this size.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "anchorPoint": {
                             "$ref": "#/BeamAnchorPoint",
@@ -11088,12 +11088,12 @@ GS::Optional<GS::UniString> CreateStairsCommand::GetInputParametersSchema () con
                         "totalHeight": {
                             "type": "number",
                             "description": "Total height of the stair.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "flightWidth": {
                             "type": "number",
                             "description": "Width of the stair flight.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "stepNum": {
                             "type": "integer",
@@ -11103,12 +11103,12 @@ GS::Optional<GS::UniString> CreateStairsCommand::GetInputParametersSchema () con
                         "riserHeight": {
                             "type": "number",
                             "description": "Height of each riser. Advisory: Archicad computes the step layout from totalHeight and the stair rules, so the created stair may not use this riser height.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "treadDepth": {
                             "type": "number",
                             "description": "Depth (going) of each tread. Pinned as a fixed going in the stair rules, so the run length follows from the number of treads; the standard's combined riser/going rules (2R+G, R+G, R/G) are not applied to this stair.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "baseLineEdges": {
                             "type": "array",
@@ -12287,7 +12287,7 @@ GS::Optional<GS::UniString> CreateShellsCommand::GetInputParametersSchema () con
                     },
                     "thickness": {
                         "type": "number",
-                        "minimum": 0.0, "exclusiveMinimum": true,
+                        "minimum": 0.0, "not": {"enum": [0.0]},
                         "description": "Only takes effect on a Basic shell; a Composite shell takes its thickness from the composite."
                     },
                     "isFlipped": {
@@ -12786,11 +12786,11 @@ GS::Optional<GS::UniString> ModifyStairsCommand::GetInputParametersSchema () con
                     "type": "object",
                     "properties": {
                         "elementId": { "$ref": "#/ElementId" },
-                        "flightWidth": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The width of the flights." },
-                        "totalHeight": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The height of the stair relative to its bottom." },
+                        "flightWidth": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The width of the flights." },
+                        "totalHeight": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The height of the stair relative to its bottom." },
                         "stepNum": { "type": "integer", "minimum": 1, "description": "The number of steps (risers)." },
-                        "riserHeight": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The height of each riser." },
-                        "treadDepth": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The length of each going. Pinned as a fixed going in the stair rules, as CreateStairs pins it: the going's minimum and maximum are both set to it and applied, and the standard's combined riser/going rules (2R+G, R+G, R/G) are no longer applied to this stair, so Archicad lays the steps out with this going (#2525)." },)") + StairSettingsSchemaProperties + "," + StairOutlineSchemaProperties + R"(
+                        "riserHeight": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The height of each riser." },
+                        "treadDepth": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The length of each going. Pinned as a fixed going in the stair rules, as CreateStairs pins it: the going's minimum and maximum are both set to it and applied, and the standard's combined riser/going rules (2R+G, R+G, R/G) are no longer applied to this stair, so Archicad lays the steps out with this going (#2525)." },)") + StairSettingsSchemaProperties + "," + StairOutlineSchemaProperties + R"(
                     },
                     "additionalProperties": false,
                     "required": ["elementId"]
@@ -15818,13 +15818,13 @@ GS::Optional<GS::UniString> RecreateCurtainWallsCommand::GetInputParametersSchem
                         },
                         "height": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Optional new height, as CreateCurtainWalls takes it: the vertical height, also of a slanted curtain wall. When omitted, the old curtain wall's height is kept. Archicad does not apply a new height to a slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29), so it is given here."
                         },
                         "angle": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
-                            "maximum": 180.0, "exclusiveMaximum": true,
+                            "minimum": 0.0,
+                            "maximum": 180.0, "not": {"enum": [0.0, 180.0]},
                             "description": "Optional new slant angle in degrees, as CreateCurtainWalls takes it and GetDetailsOfElements returns it: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first point), more than 90 to the right. The vertical height and the elevation of the reference line are kept. A slanted curtain wall needs a reference line of exactly 2 points. When omitted, the old curtain wall's slant is kept. Archicad does not change the slant of an existing curtain wall through ACAPI_Element_Change, so it is given here."
                         }
                     },
@@ -17346,8 +17346,8 @@ GS::Optional<GS::UniString> CreateOpeningsCommand::GetInputParametersSchema () c
                     "properties": {
                         "ownerElementId": { "$ref": "#/ElementId" },
                         "basePoint": { "$ref": "#/Coordinate3D" },
-                        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
-                        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true }
+                        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
+                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} }
                     },
                     "additionalProperties": false,
                     "required": ["ownerElementId", "basePoint"]
@@ -18211,8 +18211,8 @@ static const char* OpeningExtrusionParametersInputSchema = R"({
             "enum": ["Rectangular", "Circular", "Polygonal"],
             "description": "The shape of the opening's polygon."
         },
-        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The opening's width. See linkedStatus." },
-        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The opening's height. See linkedStatus." },
+        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The opening's width. See linkedStatus." },
+        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The opening's height. See linkedStatus." },
         "anchor": {
             "type": "string",
             "enum": ["TopLeft", "TopCenter", "TopRight", "MiddleLeft", "Center", "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"],
@@ -19088,7 +19088,7 @@ GS::Optional<GS::UniString> CreateRoofsCommand::GetInputParametersSchema () cons
                         "floorIndex": { "type": "integer", "description": "Optional home story of the roof. If omitted, it is derived from level: the highest story whose elevation is at or below it (the lowest story when it is below every story). Either way level stays an absolute elevation; the offset from the home story is worked out from it." },
                         "thickness": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Only takes effect on a Basic (homogeneous) roof - a Composite roof takes its thickness from the composite attribute. Without structureType the new roof keeps the structure of the roof tool default (or the favorite), which may be a composite; send structureType 'Basic' for the thickness to apply."
                         },
                         "polygonCoordinates": {
@@ -20215,10 +20215,10 @@ GS::Optional<GS::UniString> ModifyWallsCommand::GetInputParametersSchema () cons
                         "begCoordinate": { "$ref": "#/Coordinate2D", "description": "The start of the wall's reference line. On a Polygonal wall it is the start of its reference edge, and a new value is only taken together with polygonOutline (the item fails otherwise)." },
                         "endCoordinate": { "$ref": "#/Coordinate2D", "description": "The end of the wall's reference line. On a Polygonal wall it is the end of its reference edge, and a new value is only taken together with polygonOutline (the item fails otherwise)." },
                         "arcAngle": { "type": "number", "description": "Arc angle in radians; non-zero makes the wall curved (begCoordinate/endCoordinate are the chord endpoints)." },
-                        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - whichever is applied last wins, and Archicad recomputes the actual height from the story elevations once relativeTopStory is non-zero." },
+                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - whichever is applied last wins, and Archicad recomputes the actual height from the story elevations once relativeTopStory is non-zero." },
                         "thickness": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Only takes effect on a Basic (homogeneous) wall - a Composite or Profile wall takes its thickness from the composite or profile attribute. Send structureType 'Basic' in the same call to switch such a wall first."
                         },
                         "bottomOffset": { "type": "number", "description": "Base level of the wall relative to its home story level. Archicad keeps the wall's height when only the base moves, so on a wall whose top is linked to a story (relativeTopStory non-zero) the top moves with the base: the link stays, and topOffset changes by the same amount (bottomOffset -0.02 turns topOffset 0.78 into 0.76). To move only the base and keep the top where it is, send the wall's relativeTopStory and topOffset (as GetDetailsOfElements returns them) in the same item." },
@@ -20459,8 +20459,8 @@ GS::Optional<GS::UniString> ModifyBeamsCommand::GetInputParametersSchema () cons
                         "isFlipped": { "type": "boolean" },
                         "profileAngle": { "type": "number" },
                         "anchorPoint": { "$ref": "#/BeamAnchorPoint" },
-                        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Cross section width of the beam. Applied to all segments. A custom profile (profileId, or the profile the beam already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
-                        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Cross section height of the beam. Applied to all segments. A custom profile (profileId, or the profile the beam already has) sets the size itself and Archicad ignores the height: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
+                        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Cross section width of the beam. Applied to all segments. A custom profile (profileId, or the profile the beam already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
+                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Cross section height of the beam. Applied to all segments. A custom profile (profileId, or the profile the beam already has) sets the size itself and Archicad ignores the height: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
                         "isWidthAndHeightLinked": { "type": "boolean", "description": "When true, width and height are kept equal (a round cross section too): a width, or else a height, given alone sets both. A width and a height given together with different values make them independent, unless this is given too. When omitted, the current setting is kept. Applied to all segments. Not applied on a beam with a custom profile: the item's result then carries a warning." },
                         "circleBased": { "type": "boolean", "description": "True for a round beam cross section, false for rectangular. Ignored once profileId switches the beam to a custom profile shape, and not applied on a beam that has one: the item's result then carries a warning. Applied to all segments." },
                         "buildingMaterialId": { "$ref": "#/AttributeId", "description": "Cross section building material (round or rectangular, per circleBased). Applied to all segments." },
@@ -20749,7 +20749,7 @@ GS::Optional<GS::UniString> ModifySlabsCommand::GetInputParametersSchema () cons
                         "floorIndex": { "type": "integer", "description": "Optional home story index (as returned by GetStories). With zCoordinate it pins the story the Z is resolved against; alone it only changes the home story." },
                         "thickness": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Only takes effect on a Basic (homogeneous) slab - a Composite slab takes its thickness from the composite attribute. Send structureType 'Basic' in the same call to switch a composite slab first."
                         },
                         "structureType": {
@@ -21138,7 +21138,7 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
                         "height": {
                             "type": "number",
                             "description": "The new height of the curtain wall. It is applied before the other fields and read back. When Archicad ignores it (Archicad 29 does), the top edges of the contours of the segments are moved to the new height instead. When neither applies it, the item fails and no other field is changed. Only for a vertical curtain wall (angle 90): on a slanted or horizontal one the item fails and nothing is changed; use RecreateCurtainWalls for a slanted one.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "flipped": {
                             "type": "boolean",
@@ -21151,7 +21151,7 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
                         "nominalWidth": {
                             "type": "number",
                             "description": "The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns).",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "primaryPattern": {
                             "$ref": "#/CurtainWallPattern",
@@ -23308,7 +23308,7 @@ GS::Optional<GS::UniString> ModifyRoofsCommand::GetInputParametersSchema () cons
                         },
                         "thickness": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Only takes effect on a Basic (homogeneous) roof - a Composite roof takes its thickness from the composite attribute. Send structureType 'Basic' in the same call to switch a composite roof first."
                         },
                         "eavesOverhang": {
@@ -24129,7 +24129,7 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         "compositeId": { "$ref": "#/AttributeId" },
                         "thickness": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "The new thickness of a Basic shell, in meters (or of a shell this item makes Basic with 'structureType'). The shell's reference surface (the surface its profile and base plane define) stays in place and the thickness is measured from it to the side 'isFlipped' selects, so only the opposite face moves. A Composite shell takes its thickness from its composite: the item fails, and nothing of it is written; change the skins of the composite attribute, or make the shell Basic in the same item."
                         },
                         "isFlipped": {
@@ -24160,7 +24160,7 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         },
                         "extrusionLength": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Extruded shells only: the new length of the extrusion. The extrusion vector keeps its direction and is scaled to this length; the profile, the base plane and the extrusion start are kept, so only the end of the shell moves. Cannot be given together with extrusionVector."
                         },
                         "profile": {
@@ -24189,7 +24189,7 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         },
                         "revolutionAngle": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "maximum": 6.283185307179587,
                             "description": "Revolved shells only: the new angle the profile is turned through, in radians, at most 2*pi (a full turn)."
                         },
@@ -24203,8 +24203,8 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         },
                         "distortionAngle": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
-                            "maximum": 3.141592653589793, "exclusiveMaximum": true,
+                            "minimum": 0.0,
+                            "maximum": 3.141592653589793, "not": {"enum": [0.0, 3.141592653589793]},
                             "description": "Revolved shells only: the new shear of the revolution, in radians, between 0 and pi; pi/2 is no shear."
                         },
                         "segmentType": {
@@ -24771,7 +24771,7 @@ GS::Optional<GS::UniString> ModifyColumnsCommand::GetInputParametersSchema () co
                         "origin": { "$ref": "#/Coordinate2D" },
                         "zCoordinate": { "type": "number", "description": "Absolute Z of the column's bottom. The home story is derived from it unless floorIndex is given; a Z below the lowest story stays on the lowest story with a negative bottomOffset." },
                         "floorIndex": { "type": "integer", "description": "Optional home story index (as returned by GetStories). With zCoordinate it pins the story the Z is resolved against; alone it only changes the home story (combine with bottomOffset to set the offset relative to it)." },
-                        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - see the note on relativeTopStory below." },
+                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - see the note on relativeTopStory below." },
                         "bottomOffset": { "type": "number", "description": "Base level of the column relative to its home story level (zCoordinate sets it too). Archicad keeps the column's height when only the base moves, so on a column whose top is linked to a story (relativeTopStory non-zero) the top moves with the base: the link stays, and topOffset changes by the same amount (bottomOffset -0.02 turns topOffset 0.78 into 0.76). To move only the base and keep the top where it is, send the column's relativeTopStory and topOffset (as GetDetailsOfElements returns them) in the same item." },
                         "axisRotationAngle": { "type": "number" },
                         "coreAnchor": { "$ref": "#/ColumnCoreAnchor" },
@@ -24782,8 +24782,8 @@ GS::Optional<GS::UniString> ModifyColumnsCommand::GetInputParametersSchema () co
                         "wrapping": { "type": "boolean" },
                         "topOffset": { "type": "number", "description": "Offset of the column's top from the level of the linked top story (negative is below it). Only has an effect when relativeTopStory is non-zero. See bottomOffset for how moving the base changes it." },
                         "relativeTopStory": { "type": "number", "description": "Non-zero links the column's top to another story instead of an explicit height - do not set together with 'height' in the same call, see the note on 'height' above." },
-                        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Cross section width of the column, the diameter of a round one. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
-                        "depth": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Cross section depth (height) of the column. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the depth: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
+                        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Cross section width of the column, the diameter of a round one. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
+                        "depth": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Cross section depth (height) of the column. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the depth: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
                         "isWidthAndHeightLinked": { "type": "boolean", "description": "When true, width and depth are kept equal (a round cross section too): a width, or else a depth, given alone sets both. A width and a depth given together with different values make them independent, unless this is given too. When omitted, the current setting is kept. Applied to all segments." },
                         "circleBased": { "type": "boolean", "description": "True for a round column cross section, false for rectangular. Ignored once profileId switches the column to a custom profile shape. Applied to all segments." },
                         "buildingMaterialId": { "$ref": "#/AttributeId", "description": "Cross section building material (round or rectangular, per circleBased). Applied to all segments." },
@@ -25285,8 +25285,8 @@ GS::Optional<GS::UniString> ModifyOpeningsCommand::GetInputParametersSchema () c
                     "properties": {
                         "elementId": { "$ref": "#/ElementId" },
                         "basePoint": { "$ref": "#/Coordinate3D", "description": "New base point of the opening: its bottom left corner in world space, the same point CreateOpenings takes." },
-                        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "New width of the opening." },
-                        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "New height of the opening. The bottom edge stays where it is, the opening grows or shrinks upwards." }
+                        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "New width of the opening." },
+                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "New height of the opening. The bottom edge stays where it is, the opening grows or shrinks upwards." }
                     },
                     "additionalProperties": false,
                     "required": ["elementId"]
@@ -27083,7 +27083,7 @@ GS::Optional<GS::UniString> ModifySectionsCommand::GetInputParametersSchema () c
                             "items": { "$ref": "#/Coordinate2D" },
                             "minItems": 2
                         },
-                        "depth": { "type": "number", "minimum": 0, "exclusiveMinimum": true, "description": "The new distance of the depth line from the section line, on the side it is on. GetDetailsOfElements reads it back as depth. Only applies when the element's horizontalRange is Limited (SetSectionsAndElevationsDetails); refused otherwise." }
+                        "depth": { "type": "number", "minimum": 0, "not": {"enum": [0]}, "description": "The new distance of the depth line from the section line, on the side it is on. GetDetailsOfElements reads it back as depth. Only applies when the element's horizontalRange is Limited (SetSectionsAndElevationsDetails); refused otherwise." }
                     },
                     "additionalProperties": false,
                     "required": ["elementId"]
@@ -30487,7 +30487,7 @@ GS::Optional<GS::UniString> ModifyRailingsCommand::GetInputParametersSchema () c
                         },
                         "height": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "The new height of the railing segments (the height GetDetailsOfElements returns), applied to every segment of the railing."
                         },
                         "bottomOffset": {
@@ -30531,7 +30531,7 @@ GS::Optional<GS::UniString> ModifyRailingsCommand::GetInputParametersSchema () c
                                     },
                                     "height": {
                                         "type": "number",
-                                        "minimum": 0.0, "exclusiveMinimum": true,
+                                        "minimum": 0.0, "not": {"enum": [0.0]},
                                         "description": "The new height of this segment."
                                     },
                                     "lateralOffset": {

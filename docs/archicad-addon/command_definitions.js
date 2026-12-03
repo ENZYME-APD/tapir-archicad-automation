@@ -2007,7 +2007,7 @@ var gCommands = [{
             "height": {
                 "type": "number",
                 "description": "The height of the new story, greater than zero. Default is the height of the story of storyIndex.",
-                "minimum": 0, "exclusiveMinimum": true
+                "minimum": 0, "not": {"enum": [0]}
             },
             "dispOnSections": {
                 "type": "boolean",
@@ -2107,7 +2107,7 @@ var gCommands = [{
             "height": {
                 "type": "number",
                 "description": "The new height of the story, greater than zero. As in Archicad's Story Settings dialog, every story above moves up or down with the top of this story and keeps its height.",
-                "minimum": 0, "exclusiveMinimum": true
+                "minimum": 0, "not": {"enum": [0]}
             },
             "dispOnSections": {
                 "type": "boolean",
@@ -8259,12 +8259,12 @@ var gCommands = [{
             },
             "factor": {
                 "type": "number",
-                "minimum": 0, "exclusiveMinimum": true,
+                "minimum": 0, "not": {"enum": [0]},
                 "description": "The scale factor, greater than 0: 2 doubles the distances from the center, 0.5 halves them."
             },
             "factorY": {
                 "type": "number",
-                "minimum": 0, "exclusiveMinimum": true,
+                "minimum": 0, "not": {"enum": [0]},
                 "description": "Optional scale factor in Y. Archicad's Resize scales X and Y by one ratio, so it must be the same as factor (or left out); a different value is refused."
             }
         },
@@ -9106,7 +9106,7 @@ var gCommands = [{
             },{
                 "name": "CreateColumns",
                 "version": "1.0.3",
-                "description": "Creates Column elements based on the given parameters. Takes the same cut fill pens and cover fill as ModifyColumns, besides the position, size, top link (relativeTopStory, topOffset), slant, cross section and veneer; settings not given come from the Column tool defaults or the favorite. ModifyColumns writes single column segments (its segments list). Not written by either command: the cut fill pens before Archicad 27.",
+                "description": "Creates Column elements based on the given parameters. Takes the same cut fill pens and cover fill as ModifyColumns, besides the position, size, top link (relativeTopStory, topOffset), slant, cross section and veneer; settings not given come from the Column tool defaults or the favorite. ModifyColumns writes single column segments (its segments list). Both commands take the same begCut and endCut, the cut at the bottom and at the top of the column (horizontal, vertical or at a custom angle), which are read back. Not written by either command: the cut fill pens before Archicad 27.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -9157,7 +9157,7 @@ var gCommands = [{
                         "height": {
                             "type": "number",
                             "description": "Optional explicit column height. Sets relativeTopStory to 0, so it replaces the top link of the favorite or of the tool defaults. Cannot be combined with a non-zero relativeTopStory.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "relativeTopStory": {
                             "type": "integer",
@@ -9186,12 +9186,12 @@ var gCommands = [{
                         "width": {
                             "type": "number",
                             "description": "Cross section width of the column, the diameter of a round one. Applied to all segments. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the width; give buildingMaterialId to make a basic cross section of this size.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "depth": {
                             "type": "number",
                             "description": "Cross section depth (height) of the column. Applied to all segments. Only effective for rectangular columns. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the depth; give buildingMaterialId to make a basic cross section of this size.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "coreAnchor": {
                             "$ref": "#/ColumnCoreAnchor"
@@ -9216,6 +9216,8 @@ var gCommands = [{
                             "$ref": "#/ColumnVeneer",
                             "description": "Veneer of the column (type, thickness, building material); the fields not given come from the tool defaults or favoriteName, thickness 0 creates the column without veneer. Applied to all segments."
                         },
+                        "begCut": { "$ref": "#/BeamEndCut", "description": "Optional cut at the bottom of the new column. When omitted, the column has the bottom cut of the Column tool defaults or the favorite. Written right after the column is created and read back; a cut Archicad does not keep deletes the column again and fails the item." },
+                        "endCut": { "$ref": "#/BeamEndCut", "description": "Optional cut at the top of the new column, for example a Custom cut under a sloped beam. When omitted, the column has the top cut of the Column tool defaults or the favorite. Written right after the column is created and read back; a cut Archicad does not keep deletes the column again and fails the item." },
                         "floorIndex": {
                             "type": "integer",
                             "description": "Optional floor index. If omitted, derived from the coordinate's z value."
@@ -9277,10 +9279,10 @@ var gCommands = [{
                         "endCoordinate": { "$ref": "#/Coordinate2D" },
                         "floorIndex": { "type": "integer", "description": "Story index (as returned by GetStories). When provided, zCoordinate is interpreted as bottomOffset relative to the floor. Takes priority over zCoordinate for floor assignment." },
                         "zCoordinate": { "type": "number", "description": "Absolute Z when floorIndex is absent; bottomOffset relative to the floor when floorIndex is provided." },
-                        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Optional explicit height. Sets relativeTopStory to 0, so it replaces the top link of the favorite or the tool default. When omitted, the height and top link of the favorite (or of the Wall tool defaults) are kept." },
+                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Optional explicit height. Sets relativeTopStory to 0, so it replaces the top link of the favorite or the tool default. When omitted, the height and top link of the favorite (or of the Wall tool defaults) are kept." },
                         "thickness": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Optional thickness. When omitted, the favorite's or the Wall tool default's thickness is kept. Only takes effect on a Basic (homogeneous) wall - a Composite or Profile wall takes its thickness from the composite or profile attribute. Without structureType the new wall keeps the structure of the favorite (or the wall tool default), which may be a composite; send structureType 'Basic' for the thickness to apply."
                         },
                         "offset": { "type": "number", "description": "Optional reference line offset. When omitted, the favorite's or the Wall tool default's offset is kept. Unavailable when the wall's referenceLineLocation is Center or CoreCenter (Archicad keeps 0 there): a non-zero value on such a wall fails it instead of being dropped." },
@@ -9294,8 +9296,8 @@ var gCommands = [{
                             "description": "Optional. True mirrors the wall to its reference line (the side GetDetailsOfElements reports as flipped). When omitted, the favorite's or the Wall tool default's side is kept, which for a Profile wall mirrors its whole cross section."
                         },
                         "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal is not settable here; it is read-only via GetDetailsOfElements. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
-                        "begThickness": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Thickness at begCoordinate, the same value as thickness (applied after it, so it wins when both are given). Together with endThickness it shapes a Trapezoid wall (geometryType). Like thickness, it only takes effect on a Basic wall." },
-                        "endThickness": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Thickness at endCoordinate. Only takes effect on a Trapezoid wall (geometryType); a Straight wall has one thickness. Like thickness, it only takes effect on a Basic wall." },
+                        "begThickness": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Thickness at begCoordinate, the same value as thickness (applied after it, so it wins when both are given). Together with endThickness it shapes a Trapezoid wall (geometryType). Like thickness, it only takes effect on a Basic wall." },
+                        "endThickness": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Thickness at endCoordinate. Only takes effect on a Trapezoid wall (geometryType); a Straight wall has one thickness. Like thickness, it only takes effect on a Basic wall." },
                         "profileType": { "$ref": "#/WallModificationProfileType", "description": "Cross section shape of the wall. slantAlpha needs Slanted or Trapez, slantBeta needs Trapez. When omitted, CreateWalls keeps the favorite's or the Wall tool default's and ModifyWalls the wall's own." },
                         "slantAlpha": { "type": "number", "description": "Angle of the slanted face in radians (pi/2 is vertical). Only takes effect when the wall's profileType is Slanted or Trapez, after this item is applied: any other value than the wall's current one or pi/2 on another wall fails the item instead of being dropped." },
                         "slantBeta": { "type": "number", "description": "Angle of the second slanted face of a double slanted wall, in radians (pi/2 is vertical). Only takes effect when the wall's profileType is Trapez, after this item is applied: any other value than the wall's current one or pi/2 on another wall fails the item instead of being dropped." },
@@ -9451,12 +9453,12 @@ var gCommands = [{
                         "width": {
                             "type": "number",
                             "description": "Cross section width of the beam. Applied to all segments. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the width; give buildingMaterialId to make a basic cross section of this size.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "height": {
                             "type": "number",
                             "description": "Cross section height of the beam. Applied to all segments. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the height; give buildingMaterialId to make a basic cross section of this size.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "anchorPoint": {
                             "$ref": "#/BeamAnchorPoint",
@@ -9577,12 +9579,12 @@ var gCommands = [{
                         "totalHeight": {
                             "type": "number",
                             "description": "Total height of the stair.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "flightWidth": {
                             "type": "number",
                             "description": "Width of the stair flight.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "stepNum": {
                             "type": "integer",
@@ -9592,12 +9594,12 @@ var gCommands = [{
                         "riserHeight": {
                             "type": "number",
                             "description": "Height of each riser. Advisory: Archicad computes the step layout from totalHeight and the stair rules, so the created stair may not use this riser height.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "treadDepth": {
                             "type": "number",
                             "description": "Depth (going) of each tread. Pinned as a fixed going in the stair rules, so the run length follows from the number of treads; the standard's combined riser/going rules (2R+G, R+G, R/G) are not applied to this stair.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "baseLineEdges": {
                             "type": "array",
@@ -9808,7 +9810,7 @@ var gCommands = [{
                     "thickness": {
                         "type": "number",
                         "description": "Optional slab thickness. Only takes effect on a Basic (homogeneous) slab - a Composite slab takes its thickness from the composite attribute. Without structureType, buildingMaterialId or compositeId the new slab keeps the structure of the slab tool default (or the favorite), which may be a composite; send structureType 'Basic' for the thickness to apply.",
-                        "minimum": 0.0, "exclusiveMinimum": true
+                        "minimum": 0.0, "not": {"enum": [0.0]}
                     },
                     "structureType": {
                         "$ref": "#/SlabStructureType",
@@ -9913,8 +9915,8 @@ var gCommands = [{
                             "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
                         },
                         "ownerWallId": { "$ref": "#/ElementId" },
-        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
-        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
+        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
+        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
         "sillHeight": { "type": "number" },
         "centerOffset": { "type": "number", "minimum": 0.0 },
         "reflected": { "type": "boolean" },
@@ -9994,8 +9996,8 @@ var gCommands = [{
                             "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
                         },
                         "ownerWallId": { "$ref": "#/ElementId" },
-        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
-        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
+        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
+        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
         "sillHeight": { "type": "number" },
         "centerOffset": { "type": "number", "minimum": 0.0 },
         "reflected": { "type": "boolean" },
@@ -10067,8 +10069,8 @@ var gCommands = [{
                     "properties": {
                         "ownerElementId": { "$ref": "#/ElementId" },
                         "basePoint": { "$ref": "#/Coordinate3D" },
-                        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
-                        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true }
+                        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
+                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} }
                     },
                     "additionalProperties": false,
                     "required": ["ownerElementId", "basePoint"]
@@ -10235,8 +10237,8 @@ var gCommands = [{
             "enum": ["Rectangular", "Circular", "Polygonal"],
             "description": "The shape of the opening's polygon."
         },
-        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The opening's width. See linkedStatus." },
-        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The opening's height. See linkedStatus." },
+        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The opening's width. See linkedStatus." },
+        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The opening's height. See linkedStatus." },
         "anchor": {
             "type": "string",
             "enum": ["TopLeft", "TopCenter", "TopRight", "MiddleLeft", "Center", "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"],
@@ -10371,8 +10373,8 @@ var gCommands = [{
             "enum": ["Rectangular", "Circular", "Polygonal"],
             "description": "The shape of the opening's polygon."
         },
-        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The opening's width. See linkedStatus." },
-        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The opening's height. See linkedStatus." },
+        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The opening's width. See linkedStatus." },
+        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The opening's height. See linkedStatus." },
         "anchor": {
             "type": "string",
             "enum": ["TopLeft", "TopCenter", "TopRight", "MiddleLeft", "Center", "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"],
@@ -11031,8 +11033,8 @@ var gCommands = [{
             "enum": ["Rectangular", "Circular", "Polygonal"],
             "description": "The shape of the opening's polygon."
         },
-        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The opening's width. See linkedStatus." },
-        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The opening's height. See linkedStatus." },
+        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The opening's width. See linkedStatus." },
+        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The opening's height. See linkedStatus." },
         "anchor": {
             "type": "string",
             "enum": ["TopLeft", "TopCenter", "TopRight", "MiddleLeft", "Center", "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"],
@@ -11204,7 +11206,7 @@ var gCommands = [{
                         "floorIndex": { "type": "integer", "description": "Optional home story of the roof. If omitted, it is derived from level: the highest story whose elevation is at or below it (the lowest story when it is below every story). Either way level stays an absolute elevation; the offset from the home story is worked out from it." },
                         "thickness": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Only takes effect on a Basic (homogeneous) roof - a Composite roof takes its thickness from the composite attribute. Without structureType the new roof keeps the structure of the roof tool default (or the favorite), which may be a composite; send structureType 'Basic' for the thickness to apply."
                         },
                         "polygonCoordinates": {
@@ -11307,7 +11309,7 @@ var gCommands = [{
                     },
                     "thickness": {
                         "type": "number",
-                        "minimum": 0.0, "exclusiveMinimum": true,
+                        "minimum": 0.0, "not": {"enum": [0.0]},
                         "description": "Only takes effect on a Basic shell; a Composite shell takes its thickness from the composite."
                     },
                     "isFlipped": {
@@ -11462,8 +11464,8 @@ var gCommands = [{
         "fixMode": {
             "$ref": "#/SkylightFixMode"
         },
-        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
-        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
+        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
+        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
         "azimuthAngle": { "type": "number", "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle)." },
         "elevationAngle": { "type": "number", "description": "Elevation angle of the owner's surface at the skylight, in radians (API_SkylightType::elevationAngle). Archicad may set it again from the owner roof or shell." },
         "reflected": { "type": "boolean", "description": "Mirror the skylight (API_OpeningBaseType::reflected)." },
@@ -11526,8 +11528,8 @@ var gCommands = [{
         "fixMode": {
             "$ref": "#/SkylightFixMode"
         },
-        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
-        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
+        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
+        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
         "azimuthAngle": { "type": "number", "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle)." },
         "elevationAngle": { "type": "number", "description": "Elevation angle of the owner's surface at the skylight, in radians (API_SkylightType::elevationAngle). Archicad may set it again from the owner roof or shell." },
         "reflected": { "type": "boolean", "description": "Mirror the skylight (API_OpeningBaseType::reflected)." },
@@ -11603,7 +11605,7 @@ var gCommands = [{
                     "height": {
                         "type": "number",
                         "description": "Optional height of the railing segments. When omitted, the segment height of the favorite (or of the Railing tool defaults) is kept.",
-                        "minimum": 0.0, "exclusiveMinimum": true
+                        "minimum": 0.0, "not": {"enum": [0.0]}
                     }
                 },
                 "additionalProperties": false,
@@ -11674,7 +11676,7 @@ var gCommands = [{
                     "height": {
                         "type": "number",
                         "description": "Optional height of the railing segments. When omitted, the segment height of the favorite (or of the Railing tool defaults) is kept.",
-                        "minimum": 0.0, "exclusiveMinimum": true
+                        "minimum": 0.0, "not": {"enum": [0.0]}
                     },
                     "templateElementId": {
                         "$ref": "#/ElementId",
@@ -11750,13 +11752,13 @@ var gCommands = [{
                     "height": {
                         "type": "number",
                         "description": "Optional height of the curtain wall. When omitted, the height of the favorite (or of the Curtain Wall tool defaults) is kept.",
-                        "minimum": 0.0, "exclusiveMinimum": true
+                        "minimum": 0.0, "not": {"enum": [0.0]}
                     },
                     "angle": {
                         "type": "number",
                         "description": "Optional slant angle of the curtain wall plane in degrees, measured from the horizontal: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first coordinate), more than 90 to the right. It is the value GetDetailsOfElements returns as angle. A slanted curtain wall needs a straight reference line (exactly 2 coordinates); height stays its vertical height, and zCoordinate the elevation of its reference line (Archicad raises the bottom of the panels by offset times the cosine of the angle). Give it even with a slanted favorite: Archicad does not take the slant of a favorite or of the tool defaults on creation, so without angle the curtain wall comes out vertical (seen in Archicad 29).",
-                        "minimum": 0.0, "exclusiveMinimum": true,
-                        "maximum": 180.0, "exclusiveMaximum": true
+                        "minimum": 0.0,
+                        "maximum": 180.0, "not": {"enum": [0.0, 180.0]}
                     },
                     "primaryPattern": {
                         "$ref": "#/CurtainWallPattern",
@@ -11821,7 +11823,7 @@ var gCommands = [{
                         },
                         "textHeight": {
                             "type": "number",
-                            "minimum": 0, "exclusiveMinimum": true,
+                            "minimum": 0, "not": {"enum": [0]},
                             "description": "Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName)."
                         },
                         "textPen": {
@@ -11968,7 +11970,7 @@ var gCommands = [{
                         },
                         "textHeight": {
                             "type": "number",
-                            "minimum": 0, "exclusiveMinimum": true,
+                            "minimum": 0, "not": {"enum": [0]},
                             "description": "Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName)."
                         },
                         "textPen": {
@@ -12140,7 +12142,7 @@ var gCommands = [{
                         },
                         "textHeight": {
                             "type": "number",
-                            "minimum": 0, "exclusiveMinimum": true,
+                            "minimum": 0, "not": {"enum": [0]},
                             "description": "Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName)."
                         },
                         "textPen": {
@@ -12304,7 +12306,7 @@ var gCommands = [{
                         },
                         "textHeight": {
                             "type": "number",
-                            "minimum": 0, "exclusiveMinimum": true,
+                            "minimum": 0, "not": {"enum": [0]},
                             "description": "Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName)."
                         },
                         "textPen": {
@@ -12621,7 +12623,7 @@ var gCommands = [{
 
                     "height": {
                         "type": "number",
-                        "minimum": 0.0, "exclusiveMinimum": true,
+                        "minimum": 0.0, "not": {"enum": [0.0]},
                         "description" : "Optional height of the zone from its bottom. Sets relativeTopStory to 0 (explicit height); when omitted, the height and top link of the favorite or of the Zone tool defaults are kept. Do not combine with relativeTopStory."
                     },
                     "bottomOffset": {
@@ -12643,7 +12645,7 @@ var gCommands = [{
                     },
                     "roomLSize": {
                         "type": "number",
-                        "minimum": 0.0, "exclusiveMinimum": true,
+                        "minimum": 0.0, "not": {"enum": [0.0]},
                         "description" : "Optional letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks."
                     },
                     "geometry": {
@@ -13015,7 +13017,7 @@ var gCommands = [{
                     },
                     "ratio": {
                         "type": "number",
-                        "minimum": 0, "exclusiveMinimum": true,
+                        "minimum": 0, "not": {"enum": [0]},
                         "description": "Optional 'a/b' ratio of the ellipse, as GetDetailsOfElements returns it. Defaults to 1.0, a circular arc."
                     },
                     "reflected": {
@@ -13261,12 +13263,12 @@ var gCommands = [{
                     },
                     "width": {
                         "type": "number",
-                        "minimum": 0, "exclusiveMinimum": true,
+                        "minimum": 0, "not": {"enum": [0]},
                         "description": "The width of the picture in model units. When only height is given, the width keeps the proportions of the image."
                     },
                     "height": {
                         "type": "number",
-                        "minimum": 0, "exclusiveMinimum": true,
+                        "minimum": 0, "not": {"enum": [0]},
                         "description": "The height of the picture in model units. When only width is given, the height keeps the proportions of the image."
                     },
                     "angle": {
@@ -14341,7 +14343,7 @@ var gCommands = [{
                     },
                     "width": {
                         "type": "number",
-                        "minimum": 0.0, "exclusiveMinimum": true,
+                        "minimum": 0.0, "not": {"enum": [0.0]},
                         "description": "Optional box width in mm (paper size, like height). Turns word wrap on: the text wraps within this width ('Wrap Text' in the Text settings, nonBreaking false). When omitted the text is auto-width (word wrap off) and grows with its content. Read back by GetDetailsOfElements with the same key (width), and as style.boxWidth with style.nonBreaking false."
                     },
                     "floorIndex": {
@@ -14435,7 +14437,7 @@ var gCommands = [{
                     },
                     "textHeight": {
                         "type": "number",
-                        "minimum": 0, "exclusiveMinimum": true,
+                        "minimum": 0, "not": {"enum": [0]},
                         "description": "Height of the dimension text in millimeters (paper size), applied to both texts of the marker. Optional parameter."
                     },
                     "textPen": {
@@ -14456,7 +14458,7 @@ var gCommands = [{
                     },
                     "markerSize": {
                         "type": "number",
-                        "minimum": 0, "exclusiveMinimum": true,
+                        "minimum": 0, "not": {"enum": [0]},
                         "description": "Size of the marker in millimeters (paper size). Optional parameter."
                     },
                     "angle": {
@@ -14600,7 +14602,7 @@ var gCommands = [{
                     },
                     "textHeight": {
                         "type": "number",
-                        "minimum": 0, "exclusiveMinimum": true,
+                        "minimum": 0, "not": {"enum": [0]},
                         "description": "Height of the dimension text in millimeters (paper size). Optional parameter."
                     },
                     "textPen": {
@@ -14729,7 +14731,7 @@ var gCommands = [{
                     },
                     "textHeight": {
                         "type": "number",
-                        "minimum": 0, "exclusiveMinimum": true,
+                        "minimum": 0, "not": {"enum": [0]},
                         "description": "Optional. The height of the dimension text in millimeters (paper size)."
                     },
                     "textPen": {
@@ -14832,7 +14834,7 @@ var gCommands = [{
                     },
                     "textHeight": {
                         "type": "number",
-                        "minimum": 0, "exclusiveMinimum": true,
+                        "minimum": 0, "not": {"enum": [0]},
                         "description": "Optional. The height of the dimension text in millimeters (paper size)."
                     },
                     "textPen": {
@@ -14925,7 +14927,7 @@ var gCommands = [{
                     },
                     "textHeight": {
                         "type": "number",
-                        "minimum": 0, "exclusiveMinimum": true,
+                        "minimum": 0, "not": {"enum": [0]},
                         "description": "Height of the dimension text in millimeters (paper size). Optional parameter."
                     },
                     "textPen": {
@@ -15030,7 +15032,7 @@ var gCommands = [{
                     },
                     "textHeight": {
                         "type": "number",
-                        "minimum": 0, "exclusiveMinimum": true,
+                        "minimum": 0, "not": {"enum": [0]},
                         "description": "Height of the dimension text in millimeters (paper size), applied to both texts of the marker. Optional parameter."
                     },
                     "textPen": {
@@ -15051,7 +15053,7 @@ var gCommands = [{
                     },
                     "markerSize": {
                         "type": "number",
-                        "minimum": 0, "exclusiveMinimum": true,
+                        "minimum": 0, "not": {"enum": [0]},
                         "description": "Size of the marker in millimeters (paper size). Optional parameter."
                     },
                     "angle": {
@@ -15149,10 +15151,10 @@ var gCommands = [{
                         "begCoordinate": { "$ref": "#/Coordinate2D" },
                         "endCoordinate": { "$ref": "#/Coordinate2D" },
                         "arcAngle": { "type": "number", "description": "Arc angle in radians; non-zero makes the wall curved (begCoordinate/endCoordinate are the chord endpoints)." },
-                        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - whichever is applied last wins, and Archicad recomputes the actual height from the story elevations once relativeTopStory is non-zero." },
+                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - whichever is applied last wins, and Archicad recomputes the actual height from the story elevations once relativeTopStory is non-zero." },
                         "thickness": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Only takes effect on a Basic (homogeneous) wall - a Composite or Profile wall takes its thickness from the composite or profile attribute. Send structureType 'Basic' in the same call to switch such a wall first."
                         },
                         "bottomOffset": { "type": "number", "description": "Base level of the wall relative to its home story level. Archicad keeps the wall's height when only the base moves, so on a wall whose top is linked to a story (relativeTopStory non-zero) the top moves with the base: the link stays, and topOffset changes by the same amount (bottomOffset -0.02 turns topOffset 0.78 into 0.76). To move only the base and keep the top where it is, send the wall's relativeTopStory and topOffset (as GetDetailsOfElements returns them) in the same item." },
@@ -15168,8 +15170,8 @@ var gCommands = [{
                         },
                         "flipped": { "type": "boolean", "description": "True mirrors the wall to its reference line (the side GetDetailsOfElements reports as flipped)." },
                         "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal is not settable here; it is read-only via GetDetailsOfElements. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
-                        "begThickness": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Thickness at begCoordinate, the same value as thickness (applied after it, so it wins when both are given). Together with endThickness it shapes a Trapezoid wall (geometryType). Like thickness, it only takes effect on a Basic wall." },
-                        "endThickness": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Thickness at endCoordinate. Only takes effect on a Trapezoid wall (geometryType); a Straight wall has one thickness. Like thickness, it only takes effect on a Basic wall." },
+                        "begThickness": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Thickness at begCoordinate, the same value as thickness (applied after it, so it wins when both are given). Together with endThickness it shapes a Trapezoid wall (geometryType). Like thickness, it only takes effect on a Basic wall." },
+                        "endThickness": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Thickness at endCoordinate. Only takes effect on a Trapezoid wall (geometryType); a Straight wall has one thickness. Like thickness, it only takes effect on a Basic wall." },
                         "profileType": { "$ref": "#/WallModificationProfileType", "description": "Cross section shape of the wall. slantAlpha needs Slanted or Trapez, slantBeta needs Trapez. When omitted, CreateWalls keeps the favorite's or the Wall tool default's and ModifyWalls the wall's own." },
                         "slantAlpha": { "type": "number", "description": "Angle of the slanted face in radians (pi/2 is vertical). Only takes effect when the wall's profileType is Slanted or Trapez, after this item is applied: any other value than the wall's current one or pi/2 on another wall fails the item instead of being dropped." },
                         "slantBeta": { "type": "number", "description": "Angle of the second slanted face of a double slanted wall, in radians (pi/2 is vertical). Only takes effect when the wall's profileType is Trapez, after this item is applied: any other value than the wall's current one or pi/2 on another wall fails the item instead of being dropped." },
@@ -15286,8 +15288,8 @@ var gCommands = [{
                         "isFlipped": { "type": "boolean" },
                         "profileAngle": { "type": "number" },
                         "anchorPoint": { "$ref": "#/BeamAnchorPoint" },
-                        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Cross section width of the beam. Applied to all segments. A custom profile (profileId, or the profile the beam already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
-                        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Cross section height of the beam. Applied to all segments. A custom profile (profileId, or the profile the beam already has) sets the size itself and Archicad ignores the height: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
+                        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Cross section width of the beam. Applied to all segments. A custom profile (profileId, or the profile the beam already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
+                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Cross section height of the beam. Applied to all segments. A custom profile (profileId, or the profile the beam already has) sets the size itself and Archicad ignores the height: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
                         "isWidthAndHeightLinked": { "type": "boolean", "description": "When true, width and height are kept equal (a round cross section too): a width, or else a height, given alone sets both. A width and a height given together with different values make them independent, unless this is given too. When omitted, the current setting is kept. Applied to all segments. Not applied on a beam with a custom profile: the item's result then carries a warning." },
                         "circleBased": { "type": "boolean", "description": "True for a round beam cross section, false for rectangular. Ignored once profileId switches the beam to a custom profile shape, and not applied on a beam that has one: the item's result then carries a warning. Applied to all segments." },
                         "buildingMaterialId": { "$ref": "#/AttributeId", "description": "Cross section building material (round or rectangular, per circleBased). Applied to all segments." },
@@ -15356,7 +15358,7 @@ var gCommands = [{
                         "floorIndex": { "type": "integer", "description": "Optional home story index (as returned by GetStories). With zCoordinate it pins the story the Z is resolved against; alone it only changes the home story." },
                         "thickness": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Only takes effect on a Basic (homogeneous) slab - a Composite slab takes its thickness from the composite attribute. Send structureType 'Basic' in the same call to switch a composite slab first."
                         },
                         "structureType": {
@@ -15425,7 +15427,7 @@ var gCommands = [{
             },{
                 "name": "ModifyColumns",
                 "version": "1.4.0",
-                "description": "Modifies Column elements based on the given parameters. CreateColumns takes the same cut fill pens and cover fill. Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, display option, view depth, and the pens and line types of the contour, veneer, uncut, overhead and hidden lines, and the core symbol pen; each is read back after the change, and one Archicad did not take fails the item. The segments list writes a given column segment in the shape GetDetailsOfElements returns it: its extrusion and ends surfaces, veneer, cross section, taper and length. A column Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason. isFlipped, which Archicad does not apply to a column, and a slantAngle above pi/2, which Archicad stores as pi/2, leave the item a success with a warning naming the field, the value sent and read back and the reason. Not written: the cut fill pens before Archicad 27.",
+                "description": "Modifies Column elements based on the given parameters. CreateColumns takes the same cut fill pens and cover fill, and the same begCut and endCut, the cut at the bottom and at the top of the column (horizontal, vertical or at a custom angle), read back after the change: one Archicad did not keep fails the item. Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, display option, view depth, and the pens and line types of the contour, veneer, uncut, overhead and hidden lines, and the core symbol pen; each is read back after the change, and one Archicad did not take fails the item. The segments list writes a given column segment in the shape GetDetailsOfElements returns it: its extrusion and ends surfaces, veneer, cross section, taper and length. A column Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason. isFlipped, which Archicad does not apply to a column, and a slantAngle above pi/2, which Archicad stores as pi/2, leave the item a success with a warning naming the field, the value sent and read back and the reason. Not written: the cut fill pens before Archicad 27.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -15438,7 +15440,7 @@ var gCommands = [{
                         "origin": { "$ref": "#/Coordinate2D" },
                         "zCoordinate": { "type": "number", "description": "Absolute Z of the column's bottom. The home story is derived from it unless floorIndex is given; a Z below the lowest story stays on the lowest story with a negative bottomOffset." },
                         "floorIndex": { "type": "integer", "description": "Optional home story index (as returned by GetStories). With zCoordinate it pins the story the Z is resolved against; alone it only changes the home story (combine with bottomOffset to set the offset relative to it)." },
-                        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - see the note on relativeTopStory below." },
+                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - see the note on relativeTopStory below." },
                         "bottomOffset": { "type": "number", "description": "Base level of the column relative to its home story level (zCoordinate sets it too). Archicad keeps the column's height when only the base moves, so on a column whose top is linked to a story (relativeTopStory non-zero) the top moves with the base: the link stays, and topOffset changes by the same amount (bottomOffset -0.02 turns topOffset 0.78 into 0.76). To move only the base and keep the top where it is, send the column's relativeTopStory and topOffset (as GetDetailsOfElements returns them) in the same item." },
                         "axisRotationAngle": { "type": "number" },
                         "coreAnchor": { "$ref": "#/ColumnCoreAnchor" },
@@ -15449,13 +15451,15 @@ var gCommands = [{
                         "wrapping": { "type": "boolean" },
                         "topOffset": { "type": "number", "description": "Offset of the column's top from the level of the linked top story (negative is below it). Only has an effect when relativeTopStory is non-zero. See bottomOffset for how moving the base changes it." },
                         "relativeTopStory": { "type": "number", "description": "Non-zero links the column's top to another story instead of an explicit height - do not set together with 'height' in the same call, see the note on 'height' above." },
-                        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Cross section width of the column, the diameter of a round one. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
-                        "depth": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Cross section depth (height) of the column. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the depth: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
+                        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Cross section width of the column, the diameter of a round one. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
+                        "depth": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Cross section depth (height) of the column. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the depth: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first." },
                         "isWidthAndHeightLinked": { "type": "boolean", "description": "When true, width and depth are kept equal (a round cross section too): a width, or else a depth, given alone sets both. A width and a depth given together with different values make them independent, unless this is given too. When omitted, the current setting is kept. Applied to all segments." },
                         "circleBased": { "type": "boolean", "description": "True for a round column cross section, false for rectangular. Ignored once profileId switches the column to a custom profile shape. Applied to all segments." },
                         "buildingMaterialId": { "$ref": "#/AttributeId", "description": "Cross section building material (round or rectangular, per circleBased). Applied to all segments." },
                         "profileId": { "$ref": "#/AttributeId", "description": "Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments." },
                         "veneer": { "$ref": "#/ColumnVeneer", "description": "Veneer of the column (type, thickness, building material); only the given fields change, thickness 0 removes it. Applied to all segments." },
+                        "begCut": { "$ref": "#/BeamEndCut", "description": "The cut at the bottom of the column. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied)." },
+                        "endCut": { "$ref": "#/BeamEndCut", "description": "The cut at the top of the column, for example a Custom cut under a sloped beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied)." },
                         "segments": {
                             "type": "array",
                             "description": "Writes single segments of the column: their surfaces, veneer, cross section, taper and length. Each item writes the segment given by its segmentIndex, else the segment at its position in this list, so the segments GetDetailsOfElements returns can be sent back as they are; segments not listed stay as they are. Applied after the fields above, so a segment's own values win over the ones applied to all segments.",
@@ -15507,8 +15511,8 @@ var gCommands = [{
                     "type": "object",
                     "properties": {
                         "elementId": { "$ref": "#/ElementId" },
-        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
-        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
+        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
+        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
         "sillHeight": { "type": "number" },
         "centerOffset": { "type": "number", "minimum": 0.0 },
         "reflected": { "type": "boolean" },
@@ -15562,8 +15566,8 @@ var gCommands = [{
                     "type": "object",
                     "properties": {
                         "elementId": { "$ref": "#/ElementId" },
-        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
-        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true },
+        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
+        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
         "sillHeight": { "type": "number" },
         "centerOffset": { "type": "number", "minimum": 0.0 },
         "reflected": { "type": "boolean" },
@@ -15618,8 +15622,8 @@ var gCommands = [{
                     "properties": {
                         "elementId": { "$ref": "#/ElementId" },
                         "basePoint": { "$ref": "#/Coordinate3D", "description": "New base point of the opening: its bottom left corner in world space, the same point CreateOpenings takes." },
-                        "width": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "New width of the opening." },
-                        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "New height of the opening. The bottom edge stays where it is, the opening grows or shrinks upwards." }
+                        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "New width of the opening." },
+                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "New height of the opening. The bottom edge stays where it is, the opening grows or shrinks upwards." }
                     },
                     "additionalProperties": false,
                     "required": ["elementId"]
@@ -15729,7 +15733,7 @@ var gCommands = [{
                         },
                         "thickness": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Only takes effect on a Basic (homogeneous) roof - a Composite roof takes its thickness from the composite attribute. Send structureType 'Basic' in the same call to switch a composite roof first."
                         },
                         "eavesOverhang": {
@@ -15873,7 +15877,7 @@ var gCommands = [{
                         "compositeId": { "$ref": "#/AttributeId" },
                         "thickness": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "The new thickness of a Basic shell, in meters (or of a shell this item makes Basic with 'structureType'). The shell's reference surface (the surface its profile and base plane define) stays in place and the thickness is measured from it to the side 'isFlipped' selects, so only the opposite face moves. A Composite shell takes its thickness from its composite: the item fails, and nothing of it is written; change the skins of the composite attribute, or make the shell Basic in the same item."
                         },
                         "isFlipped": {
@@ -15886,7 +15890,7 @@ var gCommands = [{
                         },
                         "removeContour": {
                             "type": "boolean",
-                            "description": "True removes the clipping contour, so the whole shell is shown again. Not together with 'contour'."
+                            "description": "Not supported: Archicad does not remove a shell's clipping contour through the API, so an item with true fails and nothing of it is written. Give a 'contour' that encloses the whole shell instead."
                         },
                         "holes": {
                             "type": "array",
@@ -15904,7 +15908,7 @@ var gCommands = [{
                         },
                         "extrusionLength": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Extruded shells only: the new length of the extrusion. The extrusion vector keeps its direction and is scaled to this length; the profile, the base plane and the extrusion start are kept, so only the end of the shell moves. Cannot be given together with extrusionVector."
                         },
                         "profile": {
@@ -15933,7 +15937,7 @@ var gCommands = [{
                         },
                         "revolutionAngle": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "maximum": 6.283185307179587,
                             "description": "Revolved shells only: the new angle the profile is turned through, in radians, at most 2*pi (a full turn)."
                         },
@@ -15947,8 +15951,8 @@ var gCommands = [{
                         },
                         "distortionAngle": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
-                            "maximum": 3.141592653589793, "exclusiveMaximum": true,
+                            "minimum": 0.0,
+                            "maximum": 3.141592653589793, "not": {"enum": [0.0, 3.141592653589793]},
                             "description": "Revolved shells only: the new shear of the revolution, in radians, between 0 and pi; pi/2 is no shear."
                         },
                         "segmentType": {
@@ -16058,7 +16062,7 @@ var gCommands = [{
                         },
                         "height": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "The new height of the railing segments (the height GetDetailsOfElements returns), applied to every segment of the railing."
                         },
                         "bottomOffset": {
@@ -16102,7 +16106,7 @@ var gCommands = [{
                                     },
                                     "height": {
                                         "type": "number",
-                                        "minimum": 0.0, "exclusiveMinimum": true,
+                                        "minimum": 0.0, "not": {"enum": [0.0]},
                                         "description": "The new height of this segment."
                                     },
                                     "lateralOffset": {
@@ -16690,12 +16694,12 @@ var gCommands = [{
                         },
                         "width": {
                             "type": "number",
-                            "minimum": 0, "exclusiveMinimum": true,
+                            "minimum": 0, "not": {"enum": [0]},
                             "description": "The new width of the picture in model units. When only width is given, the height changes in proportion, so the picture keeps its current proportions."
                         },
                         "height": {
                             "type": "number",
-                            "minimum": 0, "exclusiveMinimum": true,
+                            "minimum": 0, "not": {"enum": [0]},
                             "description": "The new height of the picture in model units. When only height is given, the width changes in proportion, so the picture keeps its current proportions."
                         },
                         "angle": {
@@ -16828,7 +16832,7 @@ var gCommands = [{
                         "height": {
                             "type": "number",
                             "description": "The new height of the curtain wall. It is applied before the other fields and read back. When Archicad ignores it (Archicad 29 does), the top edges of the contours of the segments are moved to the new height instead. When neither applies it, the item fails and no other field is changed. Only for a vertical curtain wall (angle 90): on a slanted or horizontal one the item fails and nothing is changed; use RecreateCurtainWalls for a slanted one.",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "flipped": {
                             "type": "boolean",
@@ -16841,7 +16845,7 @@ var gCommands = [{
                         "nominalWidth": {
                             "type": "number",
                             "description": "The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns).",
-                            "minimum": 0.0, "exclusiveMinimum": true
+                            "minimum": 0.0, "not": {"enum": [0.0]}
                         },
                         "primaryPattern": {
                             "$ref": "#/CurtainWallPattern",
@@ -17028,11 +17032,11 @@ var gCommands = [{
                     "type": "object",
                     "properties": {
                         "elementId": { "$ref": "#/ElementId" },
-                        "flightWidth": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The width of the flights." },
-                        "totalHeight": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The height of the stair relative to its bottom." },
+                        "flightWidth": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The width of the flights." },
+                        "totalHeight": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The height of the stair relative to its bottom." },
                         "stepNum": { "type": "integer", "minimum": 1, "description": "The number of steps (risers)." },
-                        "riserHeight": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The height of each riser." },
-                        "treadDepth": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The length of each going. Pinned as a fixed going in the stair rules, as CreateStairs pins it: the going's minimum and maximum are both set to it and applied, and the standard's combined riser/going rules (2R+G, R+G, R/G) are no longer applied to this stair, so Archicad lays the steps out with this going (#2525)." },
+                        "riserHeight": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The height of each riser." },
+                        "treadDepth": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The length of each going. Pinned as a fixed going in the stair rules, as CreateStairs pins it: the going's minimum and maximum are both set to it and applied, and the standard's combined riser/going rules (2R+G, R+G, R/G) are no longer applied to this stair, so Archicad lays the steps out with this going (#2525)." },
                         "relativeTopStory": { "type": "integer", "minimum": -32768, "maximum": 32767, "description": "Links the top of the stair to a story, relative to its home story (1 is the story above); 0 unlinks it. With a top link Archicad computes totalHeight from the story levels and topOffset, so a totalHeight given in the same call is not kept. Archicad does not return the link when the stair is read, so GetDetailsOfElements does not report it; read the resulting totalHeight back instead." },
                         "topOffset": { "type": "number", "description": "The offset of the top of the stair from the level of the linked top story (for example -0.15 for 15 cm below it). Only used when the stair's top is linked (relativeTopStory not 0)." },
                         "rules": { "$ref": "#/StairRules", "description": "The Rules and Standards of the stair: only the given limits and applied flags are written, the others are kept. Archicad lays the steps out within the applied limits, so read the riser count and going back with GetDetailsOfElements. In CreateStairs and ModifyStairs a treadDepth pins the going limits and releases the 2R+G, R+G and R/G rules first; the rules given here are written after that. An unknown key is refused, and ModifyStairs reads the given rules back and reports one Archicad did not apply as an error." },
@@ -17174,13 +17178,13 @@ var gCommands = [{
                         },
                         "height": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Optional new height, as CreateCurtainWalls takes it: the vertical height, also of a slanted curtain wall. When omitted, the old curtain wall's height is kept. Archicad does not apply a new height to a slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29), so it is given here."
                         },
                         "angle": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
-                            "maximum": 180.0, "exclusiveMaximum": true,
+                            "minimum": 0.0,
+                            "maximum": 180.0, "not": {"enum": [0.0, 180.0]},
                             "description": "Optional new slant angle in degrees, as CreateCurtainWalls takes it and GetDetailsOfElements returns it: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first point), more than 90 to the right. The vertical height and the elevation of the reference line are kept. A slanted curtain wall needs a reference line of exactly 2 points. When omitted, the old curtain wall's slant is kept. Archicad does not change the slant of an existing curtain wall through ACAPI_Element_Change, so it is given here."
                         }
                     },
@@ -17597,12 +17601,12 @@ var gCommands = [{
                         "stampPosition": { "$ref": "#/Coordinate2D", "description": "Position of the origin of the zone stamp." },
                         "stampAngle": { "type": "number", "description": "Rotation angle of the zone stamp in radians." },
                         "fixedStampAngle": { "type": "boolean", "description": "If true, the zone stamp angle remains fixed when the element is rotated." },
-                        "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Height of the zone from its bottom. Sets relativeTopStory to 0 (explicit height), so do not combine it with relativeTopStory in the same call: whichever is applied last wins." },
+                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Height of the zone from its bottom. Sets relativeTopStory to 0 (explicit height), so do not combine it with relativeTopStory in the same call: whichever is applied last wins." },
                         "bottomOffset": { "type": "number", "description": "Base level of the zone relative to its home story level." },
                         "topOffset": { "type": "number", "description": "Offset of the top of the zone from the linked top story level. Only has an effect when relativeTopStory is non-zero." },
                         "relativeTopStory": { "type": "number", "description": "Non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not set together with height in the same call, see the note on height." },
                         "floorThickness": { "type": "number", "minimum": 0.0, "description": "Thickness of the floor finish (subfloor thickness) of the zone." },
-                        "roomLSize": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks." },
+                        "roomLSize": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks." },
                         "contourLine": { "$ref": "#/ZoneContourLine", "description": "Contour line of the zone. Only the given fields are changed." },
                         "coverFill": { "$ref": "#/ZoneCoverFill", "description": "Cover fill of the zone. Only the given fields are changed." },
                         "surface": { "$ref": "#/ZoneSurface", "description": "3D surface of the zone (the Model panel). Only the given fields are changed." },
@@ -27944,7 +27948,7 @@ var gCommands = [{
             },{
                 "name": "GrantElements",
                 "version": "1.7.3",
-                "description": "Hands over the reservation of elements to another Teamwork user, given by user id, without a dialog. Available from Archicad 27.",
+                "description": "Hands over the reservation of elements to another Teamwork user, given by user id, without a dialog. Fails in a project that is not a Teamwork project. Available from Archicad 27.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -28126,7 +28130,7 @@ var gCommands = [{
             },{
                 "name": "GetTeamworkOwnersOfDatabases",
                 "version": "1.8.0",
-                "description": "Returns the Teamwork owner (user id and name) of each given database, e.g. of a layout or a view database. The user id is 0 when nobody owns the database.",
+                "description": "Returns the Teamwork owner (user id and name) of each given database, e.g. of a layout or a view database. The user id is 0 when nobody owns the database, as for every database of a solo project.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -28258,7 +28262,7 @@ var gCommands = [{
             },{
                 "name": "GetTeamworkRightsOfObjects",
                 "version": "2.0.0",
-                "description": "Returns for each given object, for example an element, whether the current Teamwork user has the right to create objects of its kind and to delete or modify it.",
+                "description": "Returns for each given object, for example an element, whether the current Teamwork user has the right to create objects of its kind and to delete or modify it. In a solo project both are true.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -29065,7 +29069,7 @@ var gCommands = [{
                         },
                         "scale": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Scale ratio applied to the drawing relative to its source view (API_DrawingType::ratio). Defaults to 1.0."
                         },
                         "angle": {
@@ -31040,12 +31044,12 @@ var gCommands = [{
         "zoomScaleX": {
             "type": "number",
             "description": "The horizontal zoom scale of the 3D projection.",
-            "minimum": 0, "exclusiveMinimum": true
+            "minimum": 0, "not": {"enum": [0]}
         },
         "zoomScaleY": {
             "type": "number",
             "description": "The vertical zoom scale of the 3D projection.",
-            "minimum": 0, "exclusiveMinimum": true
+            "minimum": 0, "not": {"enum": [0]}
         },
         "zoomDispX": {
             "type": "number",
@@ -31886,7 +31890,7 @@ var gCommands = [{
                             "items": { "$ref": "#/Coordinate2D" },
                             "minItems": 2
                         },
-                        "depth": { "type": "number", "minimum": 0, "exclusiveMinimum": true, "description": "The new distance of the depth line from the section line, on the side it is on. GetDetailsOfElements reads it back as depth. Only applies when the element's horizontalRange is Limited (SetSectionsAndElevationsDetails); refused otherwise." }
+                        "depth": { "type": "number", "minimum": 0, "not": {"enum": [0]}, "description": "The new distance of the depth line from the section line, on the side it is on. GetDetailsOfElements reads it back as depth. Only applies when the element's horizontalRange is Limited (SetSectionsAndElevationsDetails); refused otherwise." }
                     },
                     "additionalProperties": false,
                     "required": ["elementId"]
@@ -35471,13 +35475,13 @@ var gCommands = [{
             },{
                 "name": "RebuildMEPRoutingElements",
                 "version": "2.0.1",
-                "description": "Rebuilds the given MEP routing elements along new node coordinates or along their current polyline: this adds or removes nodes (bend points), leaves out with removeCollinearNodes the nodes where the route goes straight on (as Purge Unused MEP Nodes does), and with resetCustomSegments resets customized segments and nodes (as Reset Custom Segments does). Each route is deleted and placed again from its own settings, under its own guid when Archicad allows it and else under a new one, which the response gives. Every segment, node and fitting gets a new guid (see guidMap); labels, dimensions and other things attached to them are not carried over. Use ModifyMEPRoutingElements nodePositions instead when the node count stays the same: it keeps every guid. Kept: each new segment gets the size (shape, width, height, reference id) and the preference table, anchor, reference line offsets, wall thickness, connection style, flange size and rigid segment settings (insulation) of the old segment it lies along most, and each new node the transition placement and elbow and transition settings of the old node at its position (a new segment along old segments of different sizes gets those of the one it overlaps most, with a warning; a segment along no old segment, such as a new end, those of its nearest neighbour along the route); the route's layer, home story, renovation status (given to every part), element ID, classifications and the property values set on it; and its connections at both ends. Not kept: the guids of the segments, rigid segments, nodes, elbows and transitions; the element IDs, classifications, property values and own renovation status of single parts; and the route's design option, which is not set. Refused, with nothing changed: a route that ends at a tee (Branch) or has a take-off on a segment, which Archicad deletes with the route. What could not be carried over is listed in the item's warnings. Nothing is changed when the nodes make a segment without length or the route cannot be deleted. Available from Archicad 28.",
+                "description": "Rebuilds the given MEP routing elements along new node coordinates or along their current polyline: this adds or removes nodes (bend points), leaves out with removeCollinearNodes the nodes where the route goes straight on (as Purge Unused MEP Nodes does), and with resetCustomSegments resets customized segments and nodes (as Reset Custom Segments does). Each route is deleted and placed again from its own settings, under its own guid when Archicad allows it and else under a new one, which the response gives. Every segment, node and fitting gets a new guid (see guidMap); labels, dimensions and other things attached to them are not carried over (their Solid Element Operation links are). Use ModifyMEPRoutingElements nodePositions instead when the node count stays the same: it keeps every guid. Kept: each new segment gets the size (shape, width, height, reference id) and the preference table, anchor, reference line offsets, wall thickness, connection style, flange size and rigid segment settings (insulation) of the old segment it lies along most, and each new node the transition placement and elbow and transition settings of the old node at its position (a new segment along old segments of different sizes gets those of the one it overlaps most, with a warning; a segment along no old segment, such as a new end, those of its nearest neighbour along the route); the route's layer, home story, renovation status (given to every part), element ID, classifications and the property values set on it; its connections at both ends; and the Solid Element Operation links of the route and of each rigid segment, elbow and transition the guidMap pairs with an old one, as target and as operator. Not kept: the guids of the segments, rigid segments, nodes, elbows and transitions; the element IDs, classifications, property values and own renovation status of single parts; and the route's design option, which is not set. Refused, with nothing changed: a route that ends at a tee (Branch) or has a take-off on a segment, which Archicad deletes with the route. What could not be carried over is listed in the item's warnings. Nothing is changed when the nodes make a segment without length or the route cannot be deleted. Available from Archicad 28.",
                 "inputScheme": {
         "type": "object",
         "properties": {
             "routingElements": {
                 "type": "array",
-                "description": "The routing elements to rebuild. Each is deleted and placed again. Every segment, node and fitting gets a new guid (see guidMap); labels, dimensions and other things attached to them are not carried over. Use ModifyMEPRoutingElements nodePositions instead when the node count stays the same: it keeps every guid.",
+                "description": "The routing elements to rebuild. Each is deleted and placed again. Every segment, node and fitting gets a new guid (see guidMap); labels, dimensions and other things attached to them are not carried over (their Solid Element Operation links are). Use ModifyMEPRoutingElements nodePositions instead when the node count stays the same: it keeps every guid.",
                 "items": {
                     "$ref": "#/MEPRoutingElementRebuildData"
                 }

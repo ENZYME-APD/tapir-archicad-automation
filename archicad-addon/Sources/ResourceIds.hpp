@@ -422,9 +422,17 @@
 #define ID_PALETTE_FAVOURITE_STRINGS_ADD        1
 #define ID_PALETTE_FAVOURITE_STRINGS_REMOVE     2
 
+// The palette's Edit button: opens the selected script in VS Code when it is installed, else in a text editor
+// (icons 32530-32539 and the 'STR#' list 32101)
+#define ID_EDIT_BUTTON_ICON                     32530
+#define ID_PALETTE_EDIT_STRINGS                 32101
+#define ID_PALETTE_EDIT_STRINGS_EDIT            1
+#define ID_PALETTE_EDIT_STRINGS_NOT_EDITABLE    2
+
 // The items of ID_PALETTE that are not created in the order of the bar
 #define ID_PALETTE_FAVOURITE_BUTTON     4
 #define ID_PALETTE_SCRIPTMANAGER_BUTTON 5   // opens the Script Manager (#2408)
+#define ID_PALETTE_EDIT_BUTTON          6   // opens the selected script in an editor
 
 #define ID_ABOUT_DIALOG                 32003
 #define ID_PALETTE                      32004

@@ -3087,7 +3087,7 @@ GS::Optional<GS::UniString> InsertStoryCommand::GetInputParametersSchema () cons
             "height": {
                 "type": "number",
                 "description": "The height of the new story, greater than zero. Default is the height of the story of storyIndex.",
-                "minimum": 0, "exclusiveMinimum": true
+                "minimum": 0, "not": {"enum": [0]}
             },
             "dispOnSections": {
                 "type": "boolean",
@@ -3558,7 +3558,7 @@ GS::Optional<GS::UniString> ModifyStoryCommand::GetInputParametersSchema () cons
             "height": {
                 "type": "number",
                 "description": "The new height of the story, greater than zero. As in Archicad's Story Settings dialog, every story above moves up or down with the top of this story and keeps its height.",
-                "minimum": 0, "exclusiveMinimum": true
+                "minimum": 0, "not": {"enum": [0]}
             },
             "dispOnSections": {
                 "type": "boolean",

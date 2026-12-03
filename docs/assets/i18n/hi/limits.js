@@ -231,5 +231,13 @@
 
 
     'Found something else the Archicad API cannot do? Say so in an issue, with the DevKit headers you checked, and it is added here. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Open an issue</a>':
-        'कुछ और मिला जो Archicad API नहीं कर सकता? जाँचे गए DevKit headers के साथ एक issue में बताएँ, और उसे यहाँ जोड़ा जाएगा। <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Issue खोलें</a>'
+        'कुछ और मिला जो Archicad API नहीं कर सकता? जाँचे गए DevKit headers के साथ एक issue में बताएँ, और उसे यहाँ जोड़ा जाएगा। <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Issue खोलें</a>',
+    'Be told cheaply that the model was edited, without reacting to zooming, orbiting or selecting':
+        'Zoom, orbit या select पर प्रतिक्रिया दिए बिना, कम खर्च में जानना कि model edit हुआ है',
+    'Poll <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> with a stamp from <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a>, or have the changes of just the elements you need sent to you with <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>); its <code>notifyOnNewElement</code> reports new elements on a model of any size.':
+        '<a href="../archicad-addon/#CaptureElementState">CaptureElementState</a> के stamp के साथ <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> को बार-बार चलाएँ, या <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>) से केवल उन elements के बदलाव मँगाएँ जिनकी आपको ज़रूरत है; इसका <code>notifyOnNewElement</code> किसी भी आकार के model पर नए elements बताता है।',
+    'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
+        'Window की picture चुने हुए resolution या line weight पर save करना, ताकि पतली dotted और dashed lines दिखती रहें',
+    'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
+        'पहले <a href="../archicad-addon/#SetZoom">SetZoom</a> या <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> से zoom in करें, या Archicad window बड़ी करें, फिर <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> से save करें; print quality के लिए <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> से image या PDF publish करें।'
 });

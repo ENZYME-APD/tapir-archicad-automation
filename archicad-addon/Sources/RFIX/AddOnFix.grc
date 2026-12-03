@@ -41,6 +41,10 @@
     "ScriptManager"
 }
 
+'GICN' ID_EDIT_BUTTON_ICON "Edit" {
+    "Edit"
+}
+
 'GICN' ID_STAR_BUTTON_ICON "Star" {
     "Star"
 }
