@@ -248,6 +248,51 @@ jobs:
       run: cmake --build archicad-addon/Build --config Debug
     - name: Build RelWithDebInfo
       run: cmake --build archicad-addon/Build --config RelWithDebInfo
+    # EXPERIMENT: Ninja + ccache with the precompiled header, on the same runner.
+    - name: Install ccache
+      shell: pwsh
+      run: |
+        $zip = Join-Path $env:RUNNER_TEMP 'ccache.zip'
+        Invoke-WebRequest -Uri https://github.com/ccache/ccache/releases/download/v4.14.3/ccache-4.14.3-windows-x86_64.zip -OutFile $zip -MaximumRetryCount 5 -RetryIntervalSec 5
+        $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+        if ($hash -ne 'c845c3d65be81954c75659145a522a793a27586bf940c5dcfe18af33fa1a67dd') { Write-Output "::error::ccache SHA-256 $hash"; exit 1 }
+        Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+        Join-Path $env:RUNNER_TEMP 'ccache-4.14.3-windows-x86_64' | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+        "CCACHE_DIR=$(Join-Path $env:RUNNER_TEMP 'ccache')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+    - name: Restore the compiler cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ runner.temp }}\ccache
+        key: ccache-winexp-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
+        restore-keys: ccache-winexp-AC${{ matrix.params.acVersion }}-
+    - name: Give the sources and the DevKit one date
+      shell: bash
+      run: find archicad-addon/Sources archicad-addon/Build/DevKits -exec touch -h -t 202001010000 {} +
+    - name: Configure the Ninja build
+      shell: cmd
+      run: |
+        call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64 ${{ matrix.params.acVersion < 29 && '-vcvars_ver=14.29' || '' }} > nul || exit /b 1
+        cmake -B build-ccache -G "Ninja Multi-Config" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=/Z7 /O2 /Ob1 /DNDEBUG" "-DCMAKE_C_FLAGS_RELWITHDEBINFO=/Z7 /O2 /Ob1 /DNDEBUG" -DAC_VERSION=${{ matrix.params.acVersion }} "-DAC_API_DEVKIT_DIR=%GITHUB_WORKSPACE%\archicad-addon\Build\DevKits\AC${{ matrix.params.acVersion }}\Support" archicad-addon > nul || exit /b 1
+    - name: Date CMake's precompiled header source too
+      shell: bash
+      run: find build-ccache/CMakeFiles -name 'cmake_pch*' -exec touch -h -t 202001010000 {} +
+    - name: Ninja + ccache, with the precompiled header
+      shell: cmd
+      env:
+        CCACHE_BASEDIR: ${{ github.workspace }}
+        CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+        CCACHE_MAXSIZE: 1G
+      run: |
+        call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64 ${{ matrix.params.acVersion < 29 && '-vcvars_ver=14.29' || '' }} > nul || exit /b 1
+        ccache -z > nul
+        cmake --build build-ccache --config RelWithDebInfo || exit /b 1
+        ccache -s -v
+    - name: Save the compiler cache
+      if: always()
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ runner.temp }}\ccache
+        key: ccache-winexp-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
