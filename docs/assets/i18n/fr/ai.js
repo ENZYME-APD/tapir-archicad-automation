@@ -28,8 +28,8 @@
     // Set up the MCP server
     'Set up the MCP server': 'Installer le serveur MCP',
     'Connect it in <em>four steps.</em>': 'Le connecter en <em>quatre étapes.</em>',
-    'Add Tapir to Claude, Antigravity or another AI app by pasting one block of text into its settings; there is nothing to program. The first time takes about ten minutes.':
-        'Ajoutez Tapir à Claude, Antigravity ou une autre application d\'IA en collant un bloc de texte dans ses réglages ; il n\'y a rien à programmer. La première fois prend une dizaine de minutes.',
+    'The steps use Claude; for Antigravity, Codex, local models and other apps, only step 2 changes (see below). There is nothing to program, and the first time takes about ten minutes.':
+        'Les étapes utilisent Claude ; pour Antigravity, Codex, les modèles locaux et les autres applications, seule l\'étape 2 change (voir plus bas). Il n\'y a rien à programmer, et la première fois prend une dizaine de minutes.',
     'Check what you need': 'Vérifier ce qu\'il vous faut',
     '<strong>Archicad with Tapir:</strong> the Tapir Add-On loaded and a project open. Not yet? <a href="../start/#install">Install Tapir</a> first.':
         '<strong>Archicad avec Tapir :</strong> l\'Add-On Tapir chargé et un projet ouvert. Pas encore ? <a href="../start/#install">Installez Tapir</a> d\'abord.',
@@ -38,19 +38,16 @@
     '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
         '<strong>Une application d\'IA compatible MCP :</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code et d\'autres.',
     'only if you do not have uv': 'seulement si vous n\'avez pas uv',
-    'Add Tapir to your AI app': 'Ajouter Tapir à votre application d\'IA',
+    'Add Tapir to Claude': 'Ajouter Tapir à Claude',
     '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
         '<strong>Claude Desktop :</strong> ouvrez <em>Settings &gt; Developer</em> et cliquez sur <em>Edit Config</em>. Cela affiche le fichier <span class="mono">claude_desktop_config.json</span> ; ouvrez-le dans un éditeur de texte.',
-    '<strong>Antigravity:</strong> in the Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>.':
-        '<strong>Antigravity :</strong> dans le panneau Agent, cliquez sur <em>…</em> en haut, puis sur <em>MCP Servers</em>, <em>Manage MCP Servers</em> et <em>View raw config</em>. Cela ouvre le fichier <span class="mono">mcp_config.json</span>.',
     'Paste this into the file and save it. If the file already lists other servers, keep them: add only the <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.':
         'Collez ceci dans le fichier et enregistrez-le. Si le fichier contient déjà d\'autres serveurs, gardez-les : ajoutez seulement l\'entrée <span class="mono">ArchicadTapir</span> dans <span class="mono">mcpServers</span>, avec une virgule après l\'entrée qui la précède.',
-    'the same text for both': 'le même texte pour les deux',
     '<strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.':
         '<strong>Claude Code :</strong> au lieu de modifier un fichier, lancez cette seule ligne dans un terminal.',
     'terminal': 'terminal',
-    '<strong>Other apps</strong>, such as Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.':
-        '<strong>Autres applications</strong>, comme Codex, LM Studio, Ollama, Cursor ou VS Code : voir <a href="#other-apps">Autres applications d\'IA</a> plus bas.',
+    '<strong>Other apps</strong>, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.':
+        '<strong>Autres applications</strong>, comme Antigravity, Codex, LM Studio, Ollama, Cursor ou VS Code : voir <a href="#other-apps">Autres applications d\'IA</a> plus bas.',
     '<strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download <span class="mono">tapir-archicad.mcpb</span> from the server\'s <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.':
         '<strong>Claude Desktop du Microsoft Store</strong> ne lit pas ce fichier. Téléchargez plutôt <span class="mono">tapir-archicad.mcpb</span> depuis la <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">dernière version</a> du serveur et ouvrez-le avec Claude Desktop.',
     'Restart the app': 'Redémarrer l\'application',
@@ -80,7 +77,7 @@
         'Le serveur écrit un journal dans le dossier <code>.tapir_mcp/logs</code> de votre dossier personnel. <a href="https://discord.gg/NAnSennmpY">Demandez sur Discord</a> avec ses dernières lignes.',
 
     // Other AI apps
-    'OpenAI, local models and more': 'OpenAI, modèles locaux et plus',
+    'Antigravity, OpenAI and local models': 'Antigravity, OpenAI et modèles locaux',
     'Other AI <em>apps.</em>': 'Autres applications <em>d\'IA.</em>',
     'Steps 1, 3 and 4 above stay the same for every app; only where you add Tapir in step 2 changes.':
         'Les étapes 1, 3 et 4 ci-dessus restent les mêmes pour toute application ; seul l\'endroit où vous ajoutez Tapir à l\'étape 2 change.',
@@ -90,6 +87,9 @@
     '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="#scripts">write a script</a> instead.':
         '<strong>Les conversations dans ChatGPT</strong> n\'atteignent que des serveurs MCP sur Internet, pas celui de votre ordinateur. Là, faites plutôt <a href="#scripts">écrire un script</a> à ChatGPT.',
     'or this in the file': 'ou ceci dans le fichier',
+    'Google: Antigravity': 'Google : Antigravity',
+    'In <strong>Antigravity</strong>\'s Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.':
+        'Dans le panneau Agent d\'<strong>Antigravity</strong>, cliquez sur <em>…</em> en haut, puis sur <em>MCP Servers</em>, <em>Manage MCP Servers</em> et <em>View raw config</em>. Cela ouvre le fichier <span class="mono">mcp_config.json</span> : collez le texte du cadre (le même qu\'à l\'étape 2) et enregistrez. Si le fichier contient déjà d\'autres serveurs, gardez-les, comme à l\'étape 2.',
     'Local models: LM Studio': 'Modèles locaux : LM Studio',
     'With a local model, the AI runs on your own computer, so what it reads from your project stays there. <strong>LM Studio</strong> downloads open models and chats with them in one app, and connects to MCP servers from version 0.3.17.':
         'Avec un modèle local, l\'IA tourne sur votre propre ordinateur : ce qu\'elle lit de votre projet y reste. <strong>LM Studio</strong> télécharge des modèles ouverts et discute avec eux dans une seule application ; il se connecte aux serveurs MCP depuis la version 0.3.17.',

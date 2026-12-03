@@ -99,7 +99,7 @@
         <section aria-labelledby="mcp-servers">
             <div class="sec-head">
                 <h2 id="mcp-servers" data-i18n>Connect it in <em>four steps.</em></h2>
-                <p data-i18n>Add Tapir to Claude, Antigravity or another AI app by pasting one block of text into its settings; there is nothing to program. The first time takes about ten minutes.</p>
+                <p data-i18n>The steps use Claude; for Antigravity, Codex, local models and other apps, only step 2 changes (see below). There is nothing to program, and the first time takes about ten minutes.</p>
             </div>
             <ol class="timeline">
                 <li>
@@ -125,21 +125,17 @@
                 <li>
                     <span class="n" aria-hidden="true">2</span>
                     <div class="body">
-                        <h3 id="mcp-add" data-i18n>Add Tapir to your AI app</h3>
+                        <h3 id="mcp-add" data-i18n>Add Tapir to Claude</h3>
                         <p data-i18n>
                             <strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file
                             <span class="mono">claude_desktop_config.json</span>; open it in a text editor.
-                        </p>
-                        <p data-i18n>
-                            <strong>Antigravity:</strong> in the Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>,
-                            <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>.
                         </p>
                         <p data-i18n>
                             Paste this into the file and save it. If the file already lists other servers, keep them: add only the
                             <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.
                         </p>
                         <div class="term">
-                            <div class="bar"><span>claude_desktop_config.json · mcp_config.json</span><span data-i18n>the same text for both</span></div>
+                            <div class="bar"><span>claude_desktop_config.json</span><span>Claude Desktop</span></div>
 <pre><code>{
   <span class="s">"mcpServers"</span>: {
     <span class="s">"ArchicadTapir"</span>: {
@@ -150,6 +146,11 @@
 }</code></pre>
                         </div>
                         <p data-i18n>
+                            <strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download
+                            <span class="mono">tapir-archicad.mcpb</span> from the server's
+                            <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.
+                        </p>
+                        <p data-i18n>
                             <strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.
                         </p>
                         <div class="term">
@@ -157,12 +158,7 @@
 <pre><code>claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server</code></pre>
                         </div>
                         <p data-i18n>
-                            <strong>Other apps</strong>, such as Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.
-                        </p>
-                        <p data-i18n>
-                            <strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download
-                            <span class="mono">tapir-archicad.mcpb</span> from the server's
-                            <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.
+                            <strong>Other apps</strong>, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.
                         </p>
                     </div>
                 </li>
@@ -224,7 +220,7 @@
             </div>
         </section>
 
-        <div class="dim" aria-hidden="true"><i></i><span data-i18n>OpenAI, local models and more</span><i></i></div>
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Antigravity, OpenAI and local models</span><i></i></div>
         <section aria-labelledby="other-apps">
             <div class="sec-head">
                 <h2 id="other-apps" data-i18n>Other AI <em>apps.</em></h2>
@@ -255,6 +251,28 @@
 command = <span class="s">"uvx"</span>
 args = [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</span>, <span class="s">"archicad-server"</span>]</code></pre>
                     </div>
+                </div>
+            </div>
+
+            <div class="two gap-top">
+                <div class="prose">
+                    <h3 id="antigravity" data-i18n>Google: Antigravity</h3>
+                    <p data-i18n>
+                        In <strong>Antigravity</strong>'s Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>,
+                        <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>:
+                        paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.
+                    </p>
+                </div>
+                <div class="term">
+                    <div class="bar"><span>mcp_config.json</span><span>Antigravity</span></div>
+<pre><code>{
+  <span class="s">"mcpServers"</span>: {
+    <span class="s">"ArchicadTapir"</span>: {
+      <span class="s">"command"</span>: <span class="s">"uvx"</span>,
+      <span class="s">"args"</span>: [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</span>, <span class="s">"archicad-server"</span>]
+    }
+  }
+}</code></pre>
                 </div>
             </div>
 
