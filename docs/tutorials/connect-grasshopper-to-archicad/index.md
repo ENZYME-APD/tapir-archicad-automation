@@ -6,6 +6,8 @@
 
 Grasshopper talks to Archicad through two parts of Tapir: the Tapir Add-On in Archicad and the tapir package in Rhino. Install both, then read a wall and change one of its settings, without writing code.
 
+**What you end up with** A definition that reads the wall selected in Archicad and, when you press Execute, changes its height: here from 3.00 to 3.50 m.
+
 ## Install the Tapir Add-On in Archicad
 
 The Grasshopper components send their commands to the Add-On. Install it with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows.

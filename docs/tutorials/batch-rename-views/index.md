@@ -6,6 +6,8 @@
 
 Bulk View Renamer, a script that comes with Tapir, renames the views of the View Map, or of one of its folders, in one go. You see every new name before anything is renamed.
 
+**What you end up with** Every view of the folder renamed in one go, here with the pattern `{name} {n}`: a counter after each name, in View Map order.
+
 ## Open the script
 
 Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. Choose *Tapir Palette* from the *Tapir* menu.

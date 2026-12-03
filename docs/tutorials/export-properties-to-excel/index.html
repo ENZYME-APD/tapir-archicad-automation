@@ -87,7 +87,20 @@
     </div>
 
     <div class="wrap page-body">
-        <section>
+        <section aria-label="The result" data-i18n-attrs="aria-label">
+            <figure class="ui-result">
+                <div class="ui-frame">
+                    <svg class="ui-draw" width="440" height="142" viewBox="0 0 440 142" role="img" aria-labelledby="result-sheet-title"><title id="result-sheet-title" data-i18n>An Excel workbook with one row per element: its GUID, Element ID, type and story, then one column per chosen property</title><rect class="paper" x="4" y="4" width="432" height="134" rx="4"/><rect class="tint" x="4" y="4" width="432" height="20" rx="4"/><text class="label sans" x="14" y="18">Property values 2026-12-04 14-30.xlsx</text><rect class="tint" x="4" y="30" width="432" height="18"/><path class="thin" d="M4 48h432"/><path class="thin" d="M4 66h432"/><path class="thin" d="M4 84h432"/><path class="thin" d="M4 102h432"/><path class="thin" d="M4 120h432"/><text class="label" x="12" y="43">GUID</text><text class="label" x="88" y="43">Element ID</text><path class="thin" d="M84 30v108"/><text class="label" x="164" y="43">Type</text><path class="thin" d="M160 30v108"/><text class="label" x="218" y="43">Story</text><path class="thin" d="M214 30v108"/><text class="label" x="304" y="43">Doors: Fire rating</text><path class="thin" d="M300 30v108"/><text x="12" y="61">3F2A9C1E-…</text><text x="88" y="61">D01</text><text x="164" y="61">Door</text><text x="218" y="61">Ground Floor</text><text x="304" y="61">EI 30</text><text x="12" y="79">7B04D6A2-…</text><text x="88" y="79">D02</text><text x="164" y="79">Door</text><text x="218" y="79">Ground Floor</text><text x="304" y="79"></text><text x="12" y="97">91C3E870-…</text><text x="88" y="97">D03</text><text x="164" y="97">Door</text><text x="218" y="97">Ground Floor</text><text x="304" y="97">EI 60</text><text x="12" y="115">0E5F2B19-…</text><text x="88" y="115">D11</text><text x="164" y="115">Door</text><text x="218" y="115">First Floor</text><text x="304" y="115">EI 30</text><text x="12" y="133">C48A7D03-…</text><text x="88" y="133">W01</text><text x="164" y="133">Window</text><text x="218" y="133">Ground Floor</text><text x="304" y="133"></text></svg>
+                </div>
+                <figcaption>
+                    <strong data-i18n>What you end up with</strong>
+                    <span data-i18n>An Excel workbook with one row per element and one column per property, which Property Value Importer can read back after you edit it.</span>
+                </figcaption>
+            </figure>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Step by step</span><i></i></div>
+        <section aria-label="Step by step" data-i18n-attrs="aria-label">
             <ol class="timeline">
                 <li>
                     <span class="n" aria-hidden="true">1</span>
@@ -121,7 +134,7 @@
                     <span class="n" aria-hidden="true">4</span>
                     <div class="body">
                         <h2 id="import" data-i18n>Bring the edited values back</h2>
-                        <p data-i18n>Edit the values in Excel, then run <a href="../../scripts/?s=property-value-importer">Property Value Importer</a>. It is not built in: download it from the Scripts page into a folder of your own, with copies of the <code>utilities/</code> and <code>aclib/</code> folders of <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts"><code>builtin-scripts/</code></a> next to it. Add that folder to <code>localFolders</code> in <code>Documents/Tapir/config.json</code>, as <a href="../../start/#marketplace">Get started</a> shows, then choose <em>Reload scripts...</em> at the bottom of the palette's script list.</p>
+                        <p data-i18n>Edit the values in Excel, then run <a href="../../scripts/?s=property-value-importer">Property Value Importer</a>. It is not built in: choose <em>Tapir &gt; Script Manager...</em>, find it in the <em>Available</em> tab and click <em>Install</em>, as <a href="../../start/#marketplace">Get started</a> shows. It then appears in the palette's list, under <em>Marketplace</em>.</p>
                         <ul>
                             <li data-i18n>Press <em>Open file...</em> and choose the <code>.xlsx</code> or <code>.csv</code> file. A row is matched to its element by its GUID, or by its Element ID when it has no GUID.</li>
                             <li data-i18n>The list shows each value that would change as <em>Current</em> &rarr; <em>New</em>, and in red what cannot be written, with the reason. An empty cell leaves the value as it is.</li>

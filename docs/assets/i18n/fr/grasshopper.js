@@ -89,5 +89,9 @@
     'Videos': 'Vidéos',
     'Watch it work': 'Le voir à l\'œuvre',
     'The Archicad and Grasshopper tutorials.': 'Les tutoriels Archicad et Grasshopper.',
-    'Watch the tutorials': 'Voir les tutoriels'
+    'Watch the tutorials': 'Voir les tutoriels',
+
+    // The drawn definition of the first wall
+    'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
+        'La définition : deux paramètres Point vont à StartPoint et EndPoint du composant Walls, un Panel à son entrée GeometryAndPositioning_JSON ; Create crée un mur de 5 m dans Archicad'
 });

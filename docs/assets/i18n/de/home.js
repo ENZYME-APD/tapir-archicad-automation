@@ -193,5 +193,9 @@
     'How sharing works': 'Wie das Teilen funktioniert',
     'Ask, report, test': 'Fragen, melden, testen',
     'Discord, the video series, and how a bug report becomes a fix.': 'Discord, die Videoreihe und wie aus einer Fehlermeldung eine Korrektur wird.',
-    'Join in': 'Mitmachen'
+    'Join in': 'Mitmachen',
+
+    // Before and after of the six jobs
+    'Before': 'Vorher',
+    'After': 'Nachher'
 });

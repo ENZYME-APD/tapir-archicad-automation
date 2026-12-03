@@ -6,6 +6,8 @@
 
 A Tapir script is a short Python file that the Tapir palette in Archicad runs for you. This one counts the walls of the open project, in four steps.
 
+**What you end up with** The script in the Tapir palette, and what it prints in Archicad's Session Report window: `[CountWalls.py] 42 walls in the project.`
+
 ## Install Tapir
 
 Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. That is all you install by hand: the Tapir palette runs scripts with [uv](https://docs.astral.sh/uv/), and offers to install it the first time you run one.

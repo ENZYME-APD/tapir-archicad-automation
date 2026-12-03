@@ -76,7 +76,7 @@ Install
 
 ### [Install a script](https://archicad-api.com/start/#marketplace)
 
-Open a script here and follow its *Install in Tapir* steps. In short: download it into a folder and add that folder to the Tapir palette. The website is for browsing; scripts run in Archicad.
+In Archicad, choose *Tapir > Script Manager...*: its *Available* tab lists the scripts of this page, and *Install* puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.
 
 [Step by step in Get started](https://archicad-api.com/start/#marketplace)
 

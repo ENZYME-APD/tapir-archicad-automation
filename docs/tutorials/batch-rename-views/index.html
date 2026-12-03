@@ -87,7 +87,20 @@
     </div>
 
     <div class="wrap page-body">
-        <section>
+        <section aria-label="The result" data-i18n-attrs="aria-label">
+            <figure class="ui-result">
+                <div class="ui-frame">
+                    <svg class="ui-draw" width="380" height="140" viewBox="0 0 380 140" role="img" aria-labelledby="result-views-title"><title id="result-views-title" data-i18n>The View Map before and after: Ground Floor becomes Ground Floor 01, First Floor becomes First Floor 02, and so on</title><path class="paper" d="M16 22h7l3 3h10v11h-20z"/><text class="label sans" x="42" y="34">Stories</text><path class="thin" d="M24 40v12h10"/><rect class="paper" x="36" y="46" width="10" height="8"/><text class="sans" x="52" y="53">Ground Floor</text><path class="thin" d="M24 62v12h10"/><rect class="paper" x="36" y="68" width="10" height="8"/><text class="sans" x="52" y="75">First Floor</text><path class="thin" d="M24 84v12h10"/><rect class="paper" x="36" y="90" width="10" height="8"/><text class="sans" x="52" y="97">Second Floor</text><path class="thin" d="M24 106v12h10"/><rect class="paper" x="36" y="112" width="10" height="8"/><text class="sans" x="52" y="119">Roof Plan</text><text class="label" x="176" y="76" text-anchor="middle">{name} {n}</text><path class="hi-line" d="M172 84l8 6-8 6"/><path class="paper" d="M232 22h7l3 3h10v11h-20z"/><text class="label sans" x="258" y="34">Stories</text><path class="thin" d="M240 40v12h10"/><rect class="paper" x="252" y="46" width="10" height="8"/><text class="label sans" x="268" y="53">Ground Floor 01</text><path class="thin" d="M240 62v12h10"/><rect class="paper" x="252" y="68" width="10" height="8"/><text class="label sans" x="268" y="75">First Floor 02</text><path class="thin" d="M240 84v12h10"/><rect class="paper" x="252" y="90" width="10" height="8"/><text class="label sans" x="268" y="97">Second Floor 03</text><path class="thin" d="M240 106v12h10"/><rect class="paper" x="252" y="112" width="10" height="8"/><text class="label sans" x="268" y="119">Roof Plan 04</text></svg>
+                </div>
+                <figcaption>
+                    <strong data-i18n>What you end up with</strong>
+                    <span data-i18n>Every view of the folder renamed in one go, here with the pattern <code>{name} {n}</code>: a counter after each name, in View Map order.</span>
+                </figcaption>
+            </figure>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Step by step</span><i></i></div>
+        <section aria-label="Step by step" data-i18n-attrs="aria-label">
             <ol class="timeline">
                 <li>
                     <span class="n" aria-hidden="true">1</span>

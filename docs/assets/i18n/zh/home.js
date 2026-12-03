@@ -193,5 +193,9 @@
     'How sharing works': '分享流程',
     'Ask, report, test': '提问、报告、测试',
     'Discord, the video series, and how a bug report becomes a fix.': 'Discord、视频系列，以及错误报告如何变成修复。',
-    'Join in': '加入我们'
+    'Join in': '加入我们',
+
+    // Before and after of the six jobs
+    'Before': '之前',
+    'After': '之后'
 });

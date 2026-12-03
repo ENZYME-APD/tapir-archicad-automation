@@ -6,6 +6,8 @@
 
 Tapir comes with a script for it: Property Value Exporter writes the values of the properties you choose into an Excel workbook or a CSV file, one row per element, without an Interactive Schedule. Property Value Importer reads the edited file back.
 
+**What you end up with** An Excel workbook with one row per element and one column per property, which Property Value Importer can read back after you edit it.
+
 ## Open the script
 
 Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. Choose *Tapir Palette* from the *Tapir* menu.
@@ -27,7 +29,7 @@ The file has the columns *GUID*, *Element ID*, *Type* and *Story*, then one colu
 
 ## Bring the edited values back
 
-Edit the values in Excel, then run [Property Value Importer](https://archicad-api.com/scripts/?s=property-value-importer). It is not built in: download it from the Scripts page into a folder of your own, with copies of the `utilities/` and `aclib/` folders of [`builtin-scripts/`](https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts) next to it. Add that folder to `localFolders` in `Documents/Tapir/config.json`, as [Get started](https://archicad-api.com/start/#marketplace) shows, then choose *Reload scripts...* at the bottom of the palette's script list.
+Edit the values in Excel, then run [Property Value Importer](https://archicad-api.com/scripts/?s=property-value-importer). It is not built in: choose *Tapir > Script Manager...*, find it in the *Available* tab and click *Install*, as [Get started](https://archicad-api.com/start/#marketplace) shows. It then appears in the palette's list, under *Marketplace*.
 
   - Press *Open file...* and choose the `.xlsx` or `.csv` file. A row is matched to its element by its GUID, or by its Element ID when it has no GUID.
   - The list shows each value that would change as *Current* → *New*, and in red what cannot be written, with the reason. An empty cell leaves the value as it is.
