@@ -31,12 +31,8 @@
 
     // 2. Run a script
     'Run your first script': 'अपनी पहली script चलाएँ',
-    'Tapir adds a <em>Tapir</em> menu to Archicad. Choose <em>Tapir Palette</em> from it, pick a script in the palette\'s list and click <em>Run Script</em>. The built-in scripts are there from the start: try <em>ProjectHealthCheck</em>, which lists elements without an ID, zones with the same number, unclassified elements and more. It only reads the model.':
-        'Tapir, Archicad में एक <em>Tapir</em> menu जोड़ता है। उसमें से <em>Tapir Palette</em> चुनें, palette की सूची में एक script चुनें और <em>Run Script</em> पर क्लिक करें। Built-in scripts शुरू से मौजूद हैं: <em>ProjectHealthCheck</em> आज़माएँ, जो बिना ID वाले elements, एक ही नंबर वाले zones, अवर्गीकृत elements और बहुत कुछ की सूची बनाती है। यह मॉडल को सिर्फ़ पढ़ती है।',
     'Tapir runs the scripts with <a href="https://docs.astral.sh/uv/">uv</a>, which brings the Python and the packages each script needs. If uv is not installed yet, Tapir offers to install it the first time you run a script.':
         'Tapir scripts को <a href="https://docs.astral.sh/uv/">uv</a> से चलाता है, जो हर script के लिए ज़रूरी Python और packages ले आता है। अगर uv अभी इंस्टॉल नहीं है, तो पहली बार script चलाने पर Tapir उसे इंस्टॉल करने का विकल्प देता है।',
-    '<em>Manage Shortcuts</em> on the palette puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
-        'Palette पर <em>Manage Shortcuts</em> से छह तक scripts Tapir menu में <em>Run Script Shortcut 1</em> से <em>6</em> के रूप में रखी जा सकती हैं।',
 
     // 3. An AI assistant
     'Connect an AI assistant': 'AI assistant जोड़ें',
@@ -51,12 +47,6 @@
 
     // 4. More scripts
     'Add more scripts': 'और scripts जोड़ें',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. The Tapir palette is getting a window to find and install them in one click.':
-        '<a href="../scripts/">Scripts</a> पेज पर समुदाय द्वारा शेयर की गई scripts हैं, हर एक सूची में आने से पहले जाँची जाती है। Tapir palette में जल्द ही एक window आएगी जिससे इन्हें एक क्लिक में ढूँढकर इंस्टॉल किया जा सकेगा।',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Until then</strong> If your palette has no such window yet, add a script by hand, as below.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> तब तक</strong> अगर आपके palette में अभी ऐसी window नहीं है, तो नीचे बताए अनुसार script ख़ुद जोड़ें।',
-    'Download the scripts you want into a folder, then tell Tapir about that folder in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
-        'अपनी चाही scripts एक folder में डाउनलोड करें, फिर Tapir की configuration फ़ाइल में उस folder का नाम दें, जो आपके user folder में <code>Documents/Tapir/config.json</code> है (Tapir इसे पहली बार चलने पर लिखता है)। Folder को उसकी <code>localFolders</code> सूची में जोड़ें, और फ़ाइल का बाक़ी हिस्सा जैसा है वैसा ही रहने दें:',
     '<code>path</code> is the folder (on macOS for example <code>/Users/me/Documents/Tapir scripts</code>). In JSON, a Windows path\'s backslashes are doubled.':
         '<code>path</code> वह folder है (macOS पर उदाहरण के लिए <code>/Users/me/Documents/Tapir scripts</code>)। JSON में Windows path के backslashes दो बार लिखे जाते हैं।',
     '<code>displayName</code> is the name the palette shows for the folder\'s scripts; without it, the folder\'s name is used.':
@@ -101,5 +91,33 @@
 
     // The official Python client for Tapir (multiconn_archicad)
     'For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with its <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started page</a>: a short script that counts the walls of the open project. The <a href="../tutorials/first-python-script/">first Python script tutorial</a> runs it from the Tapir palette.':
-        'बड़ी scripts के लिए <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a> इस्तेमाल करें, जो Tapir का official Python client है: हर Tapir और official कमांड के लिए एक method, भेजने से पहले जाँचे गए parameters, और typed जवाब। इसके <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started पेज</a> से शुरू करें: एक छोटी script जो खुले project की walls गिनती है। <a href="../tutorials/first-python-script/">पहली Python script वाला tutorial</a> इसे Tapir palette से चलाता है।'
+        'बड़ी scripts के लिए <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a> इस्तेमाल करें, जो Tapir का official Python client है: हर Tapir और official कमांड के लिए एक method, भेजने से पहले जाँचे गए parameters, और typed जवाब। इसके <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started पेज</a> से शुरू करें: एक छोटी script जो खुले project की walls गिनती है। <a href="../tutorials/first-python-script/">पहली Python script वाला tutorial</a> इसे Tapir palette से चलाता है।',
+
+    // Drawn Archicad screens, the Script Manager and the folded setup text
+    'Tapir adds a <em>Tapir</em> menu to Archicad, with the <em>Tapir Palette</em>: a small bar with a list of scripts and a button that runs the one you pick. The built-in scripts are there from the start. Try <em>ProjectHealthCheck.py</em>: it lists elements without an ID, zones with the same number, unclassified elements and more, and changes the model only when you ask it to create Issues.':
+        'Tapir, Archicad में एक <em>Tapir</em> menu जोड़ता है, जिसमें <em>Tapir Palette</em> है: scripts की सूची और चुनी हुई script चलाने वाले बटन के साथ एक छोटी पट्टी। Built-in scripts शुरू से मौजूद हैं। <em>ProjectHealthCheck.py</em> आज़माएँ: यह बिना ID वाले elements, एक ही नंबर वाले zones, बिना classification वाले elements और बहुत कुछ सूची में दिखाती है, और model तभी बदलती है जब आप इससे Issues बनवाते हैं।',
+    'What this step looks like in Archicad':
+        'Archicad में यह चरण कैसा दिखता है',
+    '<strong>Open the palette.</strong> In Archicad\'s menu bar, choose <em>Tapir &gt; Tapir Palette</em>.':
+        '<strong>Palette खोलें।</strong> Archicad की menu bar में <em>Tapir &gt; Tapir Palette</em> चुनें।',
+    '<strong>Pick a script, run it.</strong> Choose <em>ProjectHealthCheck.py</em> in the palette\'s list, then click the triangle, <em>Run Script</em>.':
+        '<strong>Script चुनें, चलाएँ।</strong> Palette की सूची में <em>ProjectHealthCheck.py</em> चुनें, फिर त्रिकोण वाले बटन, <em>Run Script</em>, पर क्लिक करें।',
+    '<strong>See what it found.</strong> The script opens its own window: press <em>Run checks</em>, then click a finding to see it highlighted in the model.':
+        '<strong>देखें कि क्या मिला।</strong> Script अपनी खिड़की खोलती है: <em>Run checks</em> दबाएँ, फिर किसी नतीजे पर क्लिक करें ताकि वह model में हाइलाइट हो।',
+    '<em>Tapir &gt; Manage Script Shortcuts...</em> puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
+        '<em>Tapir &gt; Manage Script Shortcuts...</em> से छह तक scripts Tapir menu में <em>Run Script Shortcut 1</em> से <em>6</em> के रूप में आ जाती हैं।',
+    'Show the text to paste':
+        'चिपकाने वाला text दिखाएँ',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
+        '<a href="../scripts/">Scripts</a> पेज पर समुदाय द्वारा शेयर की गई scripts हैं, हर एक सूची में आने से पहले जाँची जाती है। इन्हें Archicad से install करें: <em>Tapir &gt; Script Manager...</em> चुनें, <em>Available</em> टैब खोलें, एक script चुनें और <em>Install</em> पर क्लिक करें। फिर वह palette की सूची में <em>Marketplace</em> के नीचे दिखती है।',
+    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
+        '<strong>Install करें।</strong> <em>Tapir &gt; Script Manager...</em> में <em>Available</em> टैब Scripts पेज की scripts दिखाता है। एक चुनें और <em>Install</em> पर क्लिक करें।',
+    '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
+        '<strong>Palette से चलाएँ।</strong> Script, palette की सूची में <em>Marketplace</em> के नीचे है।',
+    'A script from somewhere else, or a folder of your own':
+        'कहीं और से मिली script, या आपका अपना फ़ोल्डर',
+    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
+        'जो script आपने डाउनलोड की या ख़ुद लिखी: उसे अपने user फ़ोल्डर के <code>Documents/Tapir/custom-scripts</code> फ़ोल्डर में रखें (Script Manager में <em>Scripts folder</em> उसे खोलता है), फिर palette की सूची के नीचे <em>Reload scripts...</em> चुनें।',
+    'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
+        'किसी और जगह का फ़ोल्डर, जैसे आपके office का साझा फ़ोल्डर: उसे Tapir की configuration फ़ाइल, अपने user फ़ोल्डर में <code>Documents/Tapir/config.json</code>, में बताएँ (Tapir पहली बार चलने पर इसे लिखता है)। फ़ाइल का बाक़ी हिस्सा जैसा है वैसा रखते हुए फ़ोल्डर को उसकी <code>localFolders</code> सूची में जोड़ें:',
 });

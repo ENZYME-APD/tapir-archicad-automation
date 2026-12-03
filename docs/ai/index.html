@@ -73,6 +73,36 @@
     </div>
 
     <div class="wrap page-body">
+        <section aria-labelledby="ask">
+            <div class="sec-head">
+                <h2 id="ask" data-i18n>Ask in plain <em>words.</em></h2>
+                <p data-i18n>You write what you want to know or change. The assistant asks Archicad through Tapir, shows you what it found, and asks before it changes anything.</p>
+            </div>
+            <!-- A drawn example, not a real conversation: the chat is text (translated), the plan a drawing. -->
+            <figure class="ui-chat">
+                <div class="ui-chat-win">
+                    <div class="ui-win-title" data-i18n>AI assistant</div>
+                    <ol class="ui-chat-log">
+                        <li class="me" data-i18n>Which doors on the ground floor have no fire rating?</li>
+                        <li class="tool"><span data-i18n>Tapir: read the doors of the Ground Floor</span> <span class="ok" data-i18n>Allowed</span></li>
+                        <li class="ai" data-i18n>4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?</li>
+                        <li class="me" data-i18n>Yes, all four.</li>
+                        <li class="tool"><span data-i18n>Tapir: change the fire rating of 4 doors</span> <span class="ok" data-i18n>Allowed</span></li>
+                        <li class="ai" data-i18n>Done: D02, D03, D05 and D06 now have a fire rating of 30 minutes.</li>
+                    </ol>
+                </div>
+                <div class="ui-chat-plan">
+                    <svg viewBox="0 0 360 240" role="img" aria-labelledby="chat-plan-title">
+                        <title id="chat-plan-title" data-i18n>The ground floor plan with the four doors the assistant found marked: D02, D03, D05 and D06</title>
+                        <g><rect class="wall" x="10" y="10" width="340" height="6"/><rect class="wall" x="10" y="224" width="340" height="6"/><rect class="wall" x="10" y="10" width="6" height="220"/><rect class="wall" x="344" y="10" width="6" height="220"/><rect class="wall" x="10" y="108" width="340" height="3"/><rect class="wall" x="10" y="140" width="340" height="3"/><rect class="wall" x="128" y="10" width="3" height="100"/><rect class="wall" x="238" y="10" width="3" height="100"/><rect class="wall" x="170" y="142" width="3" height="84"/></g>
+                        <g><rect class="gap" x="60" y="224" width="22" height="6"/><path class="door" d="M60 224 v-22 A22 22 0 0 0 82 224"/><text x="86" y="210">D01</text><circle class="found" cx="71.0" cy="97.0" r="17"/><rect class="gap" x="60" y="108" width="22" height="3"/><path class="door" d="M60 108 v-22 A22 22 0 0 0 82 108"/><text x="92" y="94" class="found-label">D02</text><circle class="found" cx="186.0" cy="97.0" r="17"/><rect class="gap" x="175" y="108" width="22" height="3"/><path class="door" d="M175 108 v-22 A22 22 0 0 0 197 108"/><text x="207" y="94" class="found-label">D03</text><rect class="gap" x="290" y="108" width="22" height="3"/><path class="door" d="M290 108 v-22 A22 22 0 0 0 312 108"/><text x="316" y="94">D04</text><circle class="found" cx="111.0" cy="154.0" r="17"/><rect class="gap" x="100" y="140" width="22" height="3"/><path class="door" d="M100 143 v22 A22 22 0 0 1 122 143"/><text x="132" y="166" class="found-label">D05</text><circle class="found" cx="261.0" cy="154.0" r="17"/><rect class="gap" x="250" y="140" width="22" height="3"/><path class="door" d="M250 143 v22 A22 22 0 0 1 272 143"/><text x="282" y="166" class="found-label">D06</text><rect class="gap" x="344" y="175" width="6" height="22"/><path class="door" d="M344 175 h-22 A22 22 0 0 1 344 197"/><text x="300" y="206">D07</text><rect class="gap" x="128" y="50" width="3" height="22"/><path class="door" d="M131 50 h22 A22 22 0 0 0 131 72"/><text x="156" y="81">D08</text><rect class="gap" x="238" y="50" width="3" height="22"/><path class="door" d="M241 50 h22 A22 22 0 0 0 241 72"/><text x="266" y="81">D09</text></g>
+                    </svg>
+                </div>
+                <figcaption data-i18n>A drawn example. Your assistant's words will differ, but it works the same way: it reads first, and you allow each step.</figcaption>
+            </figure>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Two ways to connect</span><i></i></div>
         <section aria-labelledby="two-ways">
             <div class="sec-head">
                 <h2 id="two-ways" data-i18n>Two ways to <em>connect.</em></h2>
@@ -110,14 +140,17 @@
                             <li data-i18n><strong>uv:</strong> the tool that downloads and starts the MCP server. If you have run a script from the Tapir palette, it is already installed. If not, run the line below for your system, in PowerShell on Windows or in Terminal on macOS, then close that window.</li>
                             <li data-i18n><strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.</li>
                         </ul>
-                        <div class="term">
-                            <div class="bar"><span>Windows · PowerShell</span><span data-i18n>only if you do not have uv</span></div>
+                        <details class="reveal">
+                            <summary><span data-i18n>No uv yet? The line that installs it</span></summary>
+                            <div class="term">
+                                <div class="bar"><span>Windows · PowerShell</span><span data-i18n>only if you do not have uv</span></div>
 <pre><code>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</code></pre>
-                        </div>
-                        <div class="term">
-                            <div class="bar"><span>macOS · Terminal</span><span data-i18n>only if you do not have uv</span></div>
+                            </div>
+                            <div class="term gap-top-sm">
+                                <div class="bar"><span>macOS · Terminal</span><span data-i18n>only if you do not have uv</span></div>
 <pre><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code></pre>
-                        </div>
+                            </div>
+                        </details>
                     </div>
                 </li>
 
@@ -152,10 +185,13 @@
                         <p data-i18n>
                             <strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.
                         </p>
-                        <div class="term">
-                            <div class="bar"><span data-i18n>terminal</span><span>Claude Code</span></div>
+                        <details class="reveal">
+                            <summary><span data-i18n>Show the line for Claude Code</span></summary>
+                            <div class="term">
+                                <div class="bar"><span data-i18n>terminal</span><span>Claude Code</span></div>
 <pre><code>claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server</code></pre>
-                        </div>
+                            </div>
+                        </details>
                         <p data-i18n>
                             <strong>Other apps</strong>, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.
                         </p>
@@ -486,9 +522,8 @@ it would change.</code></pre>
                 <div data-i18n><b aria-hidden="true">2</b><strong>Share the command list</strong><span>Give the AI the <a href="../archicad-addon/">command reference</a> and the working example below. Ask for Python's standard library only, on port 19723.</span></div>
                 <div data-i18n><b aria-hidden="true">3</b><strong>Read it, then run it</strong><span>Read the script before you run it, from the Tapir palette or a terminal. Try one that changes the model on a copy of your project first.</span></div>
             </div>
-            <div class="two gap-top">
-                <div class="term">
-                    <div class="bar"><span data-i18n>prompt</span><span data-i18n>for Claude or any AI tool</span></div>
+            <div class="term gap-top">
+                <div class="bar"><span data-i18n>prompt</span><span data-i18n>for Claude or any AI tool</span></div>
 <pre><code data-i18n>Write a Python script that uses only the standard
 library and sends Tapir commands to Archicad on
 http://127.0.0.1:19723, like the example I attach.
@@ -498,7 +533,9 @@ Extract all composite exterior walls on level 2
 and calculate their net volume.
 
 Only read the model; change nothing.</code></pre>
-                </div>
+            </div>
+            <details class="reveal gap-top-sm">
+                <summary><span data-i18n>Show the working example to give the AI</span></summary>
                 <div class="term">
                     <div class="bar"><span>tapir_example.py</span><span>port 19723</span></div>
 <pre><code><span class="k">import</span> json
@@ -520,7 +557,7 @@ Only read the model; change nothing.</code></pre>
 
 <span class="b">print</span>(run_tapir_command(<span class="s">"GetAddOnVersion"</span>))</code></pre>
                 </div>
-            </div>
+            </details>
         </section>
 
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Next step</span><i></i></div>
