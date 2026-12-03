@@ -9,6 +9,12 @@
     "entry": "DrawingStatusReport.py",
     "versions": [
         {
+            "version": "1.1.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "Shows the right status right after a project is opened: Archicad knows a drawing's status only once its layout has been opened, so the layouts with a drawing read as Unknown are now opened and read again instead of listing their drawings as Unknown."
+        },
+        {
             "version": "1.1.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.0",

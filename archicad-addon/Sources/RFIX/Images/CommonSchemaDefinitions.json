@@ -7171,7 +7171,7 @@
             "Modified",
             "Unknown"
         ],
-        "description": "The Drawing Manager's Status column: UpToDate (OK) when the drawing matches its source, Modified when the source changed since the drawing was last updated, Unknown when the status cannot be determined (e.g. a missing external source)."
+        "description": "The Drawing Manager's Status column: UpToDate (OK) when the drawing matches its source, Modified when the source changed since the drawing was last updated, Unknown when the status cannot be determined (e.g. a missing external source). Archicad works out a drawing's status only once its layout has been opened since the project was opened, so a drawing read with readFromOtherDatabases on a layout not opened yet reads as Unknown; open the layout (ChangeWindow) and read it again for its real status."
     },
     "DrawingLinkType": {
         "type": "string",
