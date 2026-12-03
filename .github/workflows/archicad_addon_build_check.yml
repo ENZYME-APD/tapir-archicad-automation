@@ -327,3 +327,23 @@ jobs:
       with:
         name: Tapir Add-On AC${{ matrix.params.acVersion }} Mac
         path: archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.zip
+
+  # A failed build of main names the pull requests merged since its last green build
+  # (.github/actions/main-build-suspects): a newer push to main cancels the older run, so one
+  # failing run can hold several merges.
+  suspects:
+    needs: [generate_docs, devkits, build_win, build_mac]
+    if: ${{ failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+    - name: Checkout the action
+      uses: actions/checkout@v4
+      with:
+        sparse-checkout: .github/actions
+    - name: Name the merges
+      uses: ./.github/actions/main-build-suspects
+      with:
+        workflow: archicad_addon_build_check.yml

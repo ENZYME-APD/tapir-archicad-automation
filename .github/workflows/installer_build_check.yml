@@ -188,3 +188,23 @@ jobs:
         path: |
           dist/TapirInstaller.exe
           dist/TapirInstaller.app
+
+  # A failed build of main names the pull requests merged since its last green build
+  # (.github/actions/main-build-suspects): a newer push to main cancels the older run, so one
+  # failing run can hold several merges.
+  suspects:
+    needs: [changes, build_installer]
+    if: ${{ failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+    - name: Checkout the action
+      uses: actions/checkout@v4
+      with:
+        sparse-checkout: .github/actions
+    - name: Name the merges
+      uses: ./.github/actions/main-build-suspects
+      with:
+        workflow: installer_build_check.yml
