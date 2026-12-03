@@ -2505,3 +2505,32 @@ GS::UniString DeleteUnfinishedElement (const API_Guid& elementGuid)
     }
     return GS::UniString ("and Archicad refused to delete it again, so it was left in the project with elementId ") + APIGuidToString (elementGuid);
 }
+
+GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementLinksOfElement& links)
+{
+    GS::Array<API_Guid> operators;
+    if (ACAPI_Element_SolidLink_GetOperators (elemGuid, &operators) == NoError) {
+        for (const API_Guid& operatorGuid : operators) {
+            SolidElementLink link;
+            link.other = operatorGuid;
+            if (ACAPI_Element_SolidLink_GetOperation (elemGuid, operatorGuid, &link.operation) != NoError ||
+                ACAPI_Element_SolidLink_GetFlags (elemGuid, operatorGuid, &link.flags) != NoError) {
+                return APIERR_GENERAL;
+            }
+            links.operators.Push (link);
+        }
+    }
+    GS::Array<API_Guid> targets;
+    if (ACAPI_Element_SolidLink_GetTargets (elemGuid, &targets) == NoError) {
+        for (const API_Guid& targetGuid : targets) {
+            SolidElementLink link;
+            link.other = targetGuid;
+            if (ACAPI_Element_SolidLink_GetOperation (targetGuid, elemGuid, &link.operation) != NoError ||
+                ACAPI_Element_SolidLink_GetFlags (targetGuid, elemGuid, &link.flags) != NoError) {
+                return APIERR_GENERAL;
+            }
+            links.targets.Push (link);
+        }
+    }
+    return NoError;
+}

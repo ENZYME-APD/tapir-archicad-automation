@@ -14740,12 +14740,6 @@ GS::Optional<GS::UniString> RecreateStairsCommand::GetRawResponseSchema () const
 
 namespace {
 
-struct StairSolidLink {
-    API_Guid                other = APINULLGuid;
-    API_SolidOperationID    operation = APISolid_Substract;
-    GSFlags                 flags = 0;
-};
-
 struct StairTrim {
     API_Guid        trimming = APINULLGuid;
     API_TrimTypeID  trimType = APITrim_No;
@@ -14762,8 +14756,7 @@ struct StairDataToCarry {
     GS::Array<GS::Pair<API_Guid, API_Guid>>     classifications;
     GS::Array<API_Property>                     properties;
     GS::Array<API_ElemCategoryValue>            categoryValues;
-    GS::Array<StairSolidLink>                   operatorsOfStair;   // the stair is their target
-    GS::Array<StairSolidLink>                   targetsOfStair;     // the stair is their operator
+    SolidElementLinksOfElement                  solidLinks;
     GS::Array<StairTrim>                        trims;
     GS::Array<GS::Pair<GS::UniString, API_Guid>> notCarriedOver;
 };
@@ -14833,33 +14826,9 @@ GS::Optional<GS::UniString> ReadElementDataToCarry (const API_Guid& stairGuid, A
         }
     }
 
-    // On Archicad 27 ACAPI_Element_SolidLink_GetFlags is missing from the API library, and the shim in
-    // MigrationHelper.hpp answers 0: the links are recreated there without their flags.
-    GS::Array<API_Guid> operators;
-    if (ACAPI_Element_SolidLink_GetOperators (stairGuid, &operators) == NoError) {
-        for (const API_Guid& operatorGuid : operators) {
-            StairSolidLink link;
-            link.other = operatorGuid;
-            if (ACAPI_Element_SolidLink_GetOperation (stairGuid, operatorGuid, &link.operation) != NoError ||
-                ACAPI_Element_SolidLink_GetFlags (stairGuid, operatorGuid, &link.flags) != NoError) {
-                err = APIERR_GENERAL;
-                return "Failed to read a solid element operation of the " + noun + ".";
-            }
-            data.operatorsOfStair.Push (link);
-        }
-    }
-    GS::Array<API_Guid> targets;
-    if (ACAPI_Element_SolidLink_GetTargets (stairGuid, &targets) == NoError) {
-        for (const API_Guid& targetGuid : targets) {
-            StairSolidLink link;
-            link.other = targetGuid;
-            if (ACAPI_Element_SolidLink_GetOperation (targetGuid, stairGuid, &link.operation) != NoError ||
-                ACAPI_Element_SolidLink_GetFlags (targetGuid, stairGuid, &link.flags) != NoError) {
-                err = APIERR_GENERAL;
-                return "Failed to read a solid element operation of the " + noun + ".";
-            }
-            data.targetsOfStair.Push (link);
-        }
+    if (GetSolidElementLinksOfElement (stairGuid, data.solidLinks) != NoError) {
+        err = APIERR_GENERAL;
+        return "Failed to read a solid element operation of the " + noun + ".";
     }
 
     GS::Array<API_Guid> trimming;
@@ -15033,13 +15002,13 @@ GS::Optional<GS::ObjectState> CarryOverAndDeleteOld (const StairDataToCarry& dat
         }
     }
 
-    for (const StairSolidLink& link : data.operatorsOfStair) {
+    for (const SolidElementLink& link : data.solidLinks.operators) {
         err = ACAPI_Element_SolidLink_Create (newGuid, link.other, link.operation, link.flags);
         if (err != NoError) {
             return RecreateStairFailure ("Failed to link a solid element operator to the new " + noun, err);
         }
     }
-    for (const StairSolidLink& link : data.targetsOfStair) {
+    for (const SolidElementLink& link : data.solidLinks.targets) {
         err = ACAPI_Element_SolidLink_Create (link.other, newGuid, link.operation, link.flags);
         if (err != NoError) {
             return RecreateStairFailure ("Failed to link the new " + noun + " as a solid element operator", err);
