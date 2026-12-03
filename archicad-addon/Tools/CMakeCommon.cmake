@@ -28,9 +28,13 @@ function (SetCompilerOptions target acVersion)
             /Zc:wchar_t-
             /wd4499
             /EHsc
-            /MP   # compile the .cpp files in parallel, as Xcode does: MSVC builds one at a time without it
             -D_CRT_SECURE_NO_WARNINGS
         )
+        if (CMAKE_GENERATOR MATCHES "^Visual Studio")
+            # Compile the .cpp files in parallel, as Xcode does: MSBuild builds one at a time without
+            # it. Ninja (the build check's compiler cache) runs them in parallel itself.
+            target_compile_options (${target} PUBLIC /MP)
+        endif ()
     else ()
         target_compile_options (${target} PUBLIC -Wall -Wextra -Werror
             -fvisibility=hidden
