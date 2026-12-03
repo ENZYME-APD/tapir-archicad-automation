@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03 22:47 UTC",
+ "generatedAt": "2026-12-03 22:51 UTC",
  "versions": [
   25,
   26,
@@ -6110,7 +6110,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3359,
+     "title": "Drawing Status Report: list the drawings placed on master layouts"
+    }
+   ]
   },
   {
    "id": "ACAPI_Drawing_GetDrawingLink",
@@ -20409,7 +20414,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3359,
+     "title": "Drawing Status Report: list the drawings placed on master layouts"
+    }
+   ]
   },
   {
    "id": "ACAPI_ElemComponent_GetPropertyDefinitions",

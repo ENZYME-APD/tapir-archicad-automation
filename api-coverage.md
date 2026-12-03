@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 66 | 66 |  |  |  |  | 9 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 100 % | 1447 | 1447 |  |  |  |  | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-03 22:47 UTC.
+Archicad 25–30 DevKits; updated 2026-12-03 22:51 UTC.
 
 | | Status |
 |---|---|
@@ -536,7 +536,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI_UnregisterTeamworkReserveInterface` – Unregisters a previously registered interface. *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
 - ✅ `ACAPI_WriteReport` – Writes a report string into the Report Window or into a custom alert window.
 - ✅ `ACAPI_Automate` <sub>AC25–26</sub>
-- ✅ `ACAPI_Database` <sub>AC25–26</sub>
+- ✅ `ACAPI_Database` <sub>AC25–26</sub> — [#3359](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3359 "Drawing Status Report: list the drawings placed on master layouts")
 - ✅ `ACAPI_Environment` <sub>AC25–26</sub>
 - ✅ `ACAPI_Goodies` <sub>AC25–26</sub>
 - ✅ `ACAPI_Interface` <sub>AC25–26</sub>
@@ -974,7 +974,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 
 - ✅ `ACAPI_Drawing_ChangeDrawingScale` – Changes the drawing scale. <sub>(was `APIDb_ChangeDrawingScaleID`)</sub>
 - ✅ `ACAPI_Drawing_ChangeMarkerDrawingEnabled` – Sets whether attached objects (window/door markers, drawing titles, etc.) should be processed and returned during primitive decomposition. <sub>(was `APIEnv_ChangeMarkerDrawingEnabledID`)</sub>
-- ✅ `ACAPI_Drawing_CheckDrawingStatus` – Checks whether the given drawing is up-to-date. <sub>(was `APIDb_CheckDrawingStatusID`)</sub>
+- ✅ `ACAPI_Drawing_CheckDrawingStatus` – Checks whether the given drawing is up-to-date. <sub>(was `APIDb_CheckDrawingStatusID`)</sub> — [#3359](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3359 "Drawing Status Report: list the drawings placed on master layouts")
 - ✅ `ACAPI_Drawing_GetDrawingLink` – Returns various information about a drawing link. <sub>(was `APIDb_GetDrawingLinkID`)</sub>
 - ✅ `ACAPI_Drawing_GetDrawingScale` – Returns the drawing scale of the current database. <sub>(was `APIDb_GetDrawingScaleID`)</sub>
 - ✅ `ACAPI_Drawing_GetFullDrawingContentBox` – Returns the full boundary box of an IDF database. <sub>(was `APIDb_GetFullDrawingContentBoxID`)</sub>
