@@ -168,12 +168,14 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
 #else
         element.header.typeID = elemTypeID;
 #endif
-        GSErrCode err = ACAPI_Element_GetDefaults (&element, &memo);
+        GSErrCode err = NoError;
 
-        bool savedAutoTextFlag;
-        ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag);
+        bool savedAutoTextFlag = false;
+        const bool autoTextFlagRead = ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag) == NoError;
         bool setAutoTextFlag = false;
-        ACAPI_AutoText_ChangeAutoTextFlag (&setAutoTextFlag);
+        if (autoTextFlagRead) {
+            ACAPI_AutoText_ChangeAutoTextFlag (&setAutoTextFlag);
+        }
 
         // Per-item "favoriteName" support. Favorites can only be applied through the
         // tool defaults, which are global and outlive the command, so the defaults are
@@ -324,7 +326,9 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
             ACAPI_Element_ChangeDefaults (&defaultsSnapshot, &defaultsSnapshotMemo, &restoreMask);
         }
 
-        ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag);
+        if (autoTextFlagRead) {
+            ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag);
+        }
 
         return NoError;
     });
@@ -1951,6 +1955,9 @@ GS::Optional<GS::ObjectState> CreateZonesCommand::SetTypeSpecificParameters (API
         memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((element.zone.poly.nCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
         memo.pends = reinterpret_cast<Int32**> (BMAllocateHandle ((element.zone.poly.nSubPolys + 1) * sizeof (Int32), ALLOCATE_CLEAR, 0));
         memo.parcs = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (element.zone.poly.nArcs * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
+        if (memo.coords == nullptr || memo.pends == nullptr || (memo.parcs == nullptr && element.zone.poly.nArcs > 0)) {
+            return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the polygon of the zone.");
+        }
 
         Int32 iCoord = 1;
         Int32 iArc = 0;
@@ -2368,7 +2375,8 @@ GS::Optional<GS::UniString> CreatePolylinesCommand::GetInputParametersSchema () 
 })";
 }
 
-static void AddPolyToMemo (const GS::Array<GS::ObjectState>& coordinates,
+// Returns false when the memo handles could not be allocated.
+static bool AddPolyToMemo (const GS::Array<GS::ObjectState>& coordinates,
                            const GS::Array<GS::ObjectState>& arcs,
                            API_Polygon&                      poly,
                            API_ElementMemo& 				 memo)
@@ -2381,6 +2389,9 @@ static void AddPolyToMemo (const GS::Array<GS::ObjectState>& coordinates,
     memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((poly.nCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
     memo.pends = reinterpret_cast<Int32**> (BMAllocateHandle ((poly.nSubPolys + 1) * sizeof (Int32), ALLOCATE_CLEAR, 0));
     memo.parcs = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (poly.nArcs * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
+    if (memo.coords == nullptr || memo.pends == nullptr || (memo.parcs == nullptr && poly.nArcs > 0)) {
+        return false;
+    }
 
     Int32 iCoord = 0;
     for (const GS::ObjectState& c : coordinates) {
@@ -2392,6 +2403,7 @@ static void AddPolyToMemo (const GS::Array<GS::ObjectState>& coordinates,
     for (const API_PolyArc& a : polyArcs) {
         (*memo.parcs)[iArc++] = a;
     }
+    return true;
 }
 
 // Defined with the object commands below.
@@ -2511,16 +2523,15 @@ GS::Optional<GS::ObjectState> CreatePolylinesCommand::SetTypeSpecificParameters 
     parameters.Get ("coordinates", coordinates);
     parameters.Get ("arcs", arcs);
 
-    AddPolyToMemo(coordinates,
-                  arcs,
-                  element.polyLine.poly,
-                  memo);
+    if (!AddPolyToMemo (coordinates, arcs, element.polyLine.poly, memo)) {
+        return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the polygon of the polyline.");
+    }
 
     return {};
 }
 
-// The optional databaseId of ModifyPolylines and ModifyHatches, handled as CreateElementsCommandBase::Execute
-// and ModifyPictures handle it: the database is switched inside the undoable command and switched back
+// The optional databaseId of ModifyPolylines, ModifyHatches and ModifyPictures, handled as
+// CreateElementsCommandBase::Execute handles it: the database is switched inside the undoable command and switched back
 // afterwards, so the front window stays as it is; modify runs in the undoable command, in that database.
 // Returns the error response when Archicad cannot switch to it; nothing is changed then.
 static GS::Optional<GS::ObjectState> CallUndoableModifyInDatabase (const GS::ObjectState& parameters, const GS::UniString& undoName, const std::function<void ()>& modify)
@@ -4316,10 +4327,11 @@ GS::Optional<GS::ObjectState> CreateSplinesCommand::SetTypeSpecificParameters (A
 
     const Int32 nPoints = (Int32) coordinates.GetSize ();
     memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle (nPoints * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
-    if (memo.coords != nullptr) {
-        for (Int32 i = 0; i < nPoints; ++i) {
-            (*memo.coords)[i] = Get2DCoordinateFromObjectState (coordinates[i]);
-        }
+    if (memo.coords == nullptr) {
+        return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the points of the spline.");
+    }
+    for (Int32 i = 0; i < nPoints; ++i) {
+        (*memo.coords)[i] = Get2DCoordinateFromObjectState (coordinates[i]);
     }
 
     SetLineFamilySettingsParameters (parameters, element.spline.linePen, element.spline.ltypeInd, element.spline.roomSeparator);
@@ -4476,7 +4488,7 @@ constexpr const char* ParameterValueFieldName = "value";
 static void SetParamValueInteger (API_AddParType&        addPar,
 					              const GS::ObjectState& parameterDetails)
 {
-	Int32 value;
+	Int32 value = 0;
 	parameterDetails.Get (ParameterValueFieldName, value);
 	addPar.value.real = value;
 }
@@ -4484,7 +4496,7 @@ static void SetParamValueInteger (API_AddParType&        addPar,
 static void SetParamValueDouble (API_AddParType&        addPar,
 					             const GS::ObjectState&	parameterDetails)
 {
-	double value;
+	double value = 0.0;
 	parameterDetails.Get (ParameterValueFieldName, value);
 	addPar.value.real = value;
 }
@@ -4500,7 +4512,7 @@ static void SetParamValueOnOff (API_AddParType&         addPar,
 static void SetParamValueBool (API_AddParType&        addPar,
 				               const GS::ObjectState& parameterDetails)
 {
-	bool value;
+	bool value = false;
 	parameterDetails.Get (ParameterValueFieldName, value);
 	addPar.value.real = (value ? 0 : 1);
 }
@@ -5014,7 +5026,13 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
 
             API_ElementMemo memo = {};
             const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-            ACAPI_Element_GetMemo (element.header.guid, &memo, APIMemoMask_AddPars);
+            // The change below writes the parameter memo back (APIMemoMask_AddPars), so a memo that
+            // could not be read must not be written.
+            err = ACAPI_Element_GetMemo (element.header.guid, &memo, APIMemoMask_AddPars);
+            if (err != NoError) {
+                executionResults (CreateFailedExecutionResult (err, "Failed to read the parameters of the element."));
+                continue;
+            }
 
             auto applyErr = ApplyObjectLampDetails (element, memo, &mask, stories, item);
             if (applyErr.HasValue ()) {
@@ -5194,11 +5212,17 @@ GS::ObjectState ModifyTextsCommand::Execute (const GS::ObjectState& parameters, 
         // Same autotext flag handling as CreateTexts (CreateElementsCommandBase::Execute): with the
         // flag on, a content starting with a Project Info autotext key followed by a line break
         // failed to change or lost its later lines, while CreateTexts wrote it correctly (#1096).
-        bool savedAutoTextFlag;
-        ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag);
+        bool savedAutoTextFlag = false;
+        const bool autoTextFlagRead = ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag) == NoError;
         bool setAutoTextFlag = false;
-        ACAPI_AutoText_ChangeAutoTextFlag (&setAutoTextFlag);
-        const GS::OnExit autoTextGuard ([&savedAutoTextFlag] () { ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag); });
+        if (autoTextFlagRead) {
+            ACAPI_AutoText_ChangeAutoTextFlag (&setAutoTextFlag);
+        }
+        const GS::OnExit autoTextGuard ([&] () {
+            if (autoTextFlagRead) {
+                ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag);
+            }
+        });
 
         for (const GS::ObjectState& item : itemsWithDetails) {
             const GS::ObjectState* elementId = item.Get ("elementId");
@@ -5453,42 +5477,12 @@ GS::ObjectState ModifyPicturesCommand::Execute (const GS::ObjectState& parameter
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
-    // The optional databaseId is handled as CreatePictures does it (CreateElementsCommandBase::Execute):
-    // the database is switched inside the undoable command and switched back afterwards.
-    const GS::ObjectState* databaseIdOs = parameters.Get ("databaseId");
-    API_DatabaseInfo startingDatabase = {};
-    if (databaseIdOs != nullptr) {
-        API_WindowInfo startingWindow = {};
-        const bool hasStartingWindow = ACAPI_Window_GetCurrentWindow (&startingWindow) == NoError;
-        if (OpenDatabaseIfNeverOpened (GetGuidFromObjectState (*databaseIdOs)) && hasStartingWindow) {
-            ACAPI_Database_ChangeCurrentDatabase (&startingWindow);
-            ACAPI_Window_ChangeWindow (&startingWindow);
-        }
-        const GSErrCode currentErr = ACAPI_Database_GetCurrentDatabase (&startingDatabase);
-        if (currentErr != NoError) {
-            return CreateErrorResponse (currentErr, "Failed to get the current database.");
-        }
-    }
-    GSErrCode databaseErr = NoError;
-
+    // The optional databaseId is handled as for ModifyPolylines and ModifyHatches (CallUndoableModifyInDatabase).
     // ACAPI_Element_Change does not support pictures (API_PictureID is not in its list of element
     // types in ACAPinc.h, and Archicad answers APIERR_BADID), so a changed picture is replaced: a
     // copy with the new settings and the original's image (pictHdl memo) is created, then the
     // original is deleted, as ChangeDrawingLink replaces a Drawing.
-    ACAPI_CallUndoableCommand ("ModifyPictures", [&] () -> GSErrCode {
-        if (databaseIdOs != nullptr) {
-            databaseErr = ChangeCurrentDatabaseTo (GetGuidFromObjectState (*databaseIdOs));
-            if (databaseErr != NoError) {
-                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
-                return NoError;
-            }
-        }
-        const GS::OnExit databaseGuard ([&] () {
-            if (databaseIdOs != nullptr) {
-                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
-            }
-        });
-
+    const GS::Optional<GS::ObjectState> databaseError = CallUndoableModifyInDatabase (parameters, "ModifyPictures", [&] () {
         for (const GS::ObjectState& item : itemsWithDetails) {
             const GS::ObjectState* elementId = item.Get ("elementId");
             if (elementId == nullptr) {
@@ -5626,12 +5620,11 @@ GS::ObjectState ModifyPicturesCommand::Execute (const GS::ObjectState& parameter
             }
             elements (CreateElementIdObjectState (newGuid));
         }
-        return NoError;
     });
-
-    if (databaseErr != NoError) {
-        return CreateErrorResponse (databaseErr, "Failed to switch to the database given by databaseId, so nothing was changed. A worksheet or detail whose window was never opened can be opened once with ChangeWindow by its databaseId.");
+    if (databaseError.HasValue ()) {
+        return databaseError.Get ();
     }
+
     return response;
 }
 
