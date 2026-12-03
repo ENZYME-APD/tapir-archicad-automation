@@ -225,14 +225,23 @@ class Sources:
         # Returns (parameter names, body tokens) of a function definition.
         texts = [self.cpp[file]] if file else list (self.cpp.values ())
         pattern = re.compile (r'(?<![\w:])' + re.escape (qualifiedName).replace ('::', r'\s*::\s*') + r'\s*\(([^()]*)\)\s*(?:const\s*)?(?:override\s*)?\{')
+        # Every match starts with the name's first part, so the pattern is only tried where that text
+        # is (str.find), not at every character of the sources: the same matches as finditer, in a
+        # fraction of the time (the lookbehind keeps re from skipping ahead on its own).
+        first = qualifiedName.split ('::')[0]
         found = []
         for text in texts:
-            for m in pattern.finditer (text):
-                # skip calls: a definition is preceded by its return type
-                before = text[max (0, m.start () - 200):m.start ()].rstrip ()
-                if not re.search (r'[\w>*&]$', before) or re.search (r'\b(return|else|new)$', before):
-                    continue
-                found.append ((text, m))
+            position = text.find (first)
+            matchEnd = 0
+            while position != -1:
+                m = pattern.match (text, position) if position >= matchEnd else None
+                if m:
+                    matchEnd = m.end ()
+                    # skip calls: a definition is preceded by its return type
+                    before = text[max (0, m.start () - 200):m.start ()].rstrip ()
+                    if re.search (r'[\w>*&]$', before) and not re.search (r'\b(return|else|new)$', before):
+                        found.append ((text, m))
+                position = text.find (first, position + 1)
         if not found:
             return None
         if len (found) > 1:
@@ -257,7 +266,7 @@ class Sources:
 
     def FindStringConstant (self, name):
         pattern = re.compile (r'(?:static\s+)?(?:constexpr\s+)?(?:const\s+)?(?:char\s*(?:const\s*)?\*\s*(?:const\s+)?|char\s+(?=\w+\s*\[)|GS::UniString\s+|GS::String\s+)' + name + r'\s*(?:\[\s*\])?\s*=\s*')
-        matches = [(text, m) for text in self.cpp.values () for m in pattern.finditer (text)]
+        matches = [(text, m) for text in self.cpp.values () if name in text for m in pattern.finditer (text)]
         if len (matches) != 1:
             return None
         text, m = matches[0]
