@@ -577,18 +577,6 @@ Where to check
 
 Tapir is an Archicad add-on that turns native API functions into a stateless JSON server on port 19723. Anything that can send an HTTP request can drive Archicad.
 
-**Grasshopper**The tapir components
-
-**Python scripts**The palette, or your own
-
-**AI and MCP**Assistants and MCP servers
-
-**Tapir Add-On**A stateless JSON layer: one command per request
-
-**Archicad**The BIM model and its C++ API
-
-### Anatomy of a call
-
 requestPOST 127.0.0.1:19723
 
 ```

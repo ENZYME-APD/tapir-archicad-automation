@@ -10,19 +10,9 @@
     'Open the reference': '打开参考',
 
     // How it works
-    'How it works': '工作原理',
     'How it <em>works.</em>': '<em>工作原理。</em>',
     'Tapir is an Archicad add-on that turns native API functions into a stateless JSON server on port 19723. Anything that can send an HTTP request can drive Archicad.':
         'Tapir 是一个 Archicad 插件，它把原生 API 函数变成端口 19723 上的无状态 JSON 服务器。任何能发送 HTTP 请求的程序都能驱动 Archicad。',
-    'Grasshopper, Python scripts and AI tools send JSON over HTTP to the Tapir Add-On, which calls Archicad\'s C++ API on the BIM model.':
-        'Grasshopper、Python 脚本和 AI 工具通过 HTTP 向 Tapir 插件发送 JSON，插件再调用 Archicad 的 C++ API 操作 BIM 模型。',
-    '<strong>Grasshopper</strong><span>The tapir components</span>': '<strong>Grasshopper</strong><span>tapir 运算器</span>',
-    '<strong>Python scripts</strong><span>The palette, or your own</span>': '<strong>Python 脚本</strong><span>面板中的或你自己的</span>',
-    '<strong>AI and MCP</strong><span>Assistants and MCP servers</span>': '<strong>AI 与 MCP</strong><span>AI 助手和 MCP 服务器</span>',
-    '↓ JSON over HTTP ↓': '↓ 通过 HTTP 传输 JSON ↓',
-    '<strong>Tapir Add-On</strong><span>A stateless JSON layer: one command per request</span>':
-        '<strong>Tapir 插件</strong><span>无状态的 JSON 层：每个请求一个命令</span>',
-    '<strong>Archicad</strong><span>The BIM model and its C++ API</span>': '<strong>Archicad</strong><span>BIM 模型及其 C++ API</span>',
 
     // Anatomy of a call
     'Anatomy of a call': '一次调用的结构',
