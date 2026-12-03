@@ -139,46 +139,8 @@
     'Delete the folder, and delete the token on <a href="https://github.com/settings/tokens">GitHub</a>.':
         'Supprimez le dossier, et supprimez le jeton sur <a href="https://github.com/settings/tokens">GitHub</a>.',
 
-
-    // On a Mac
-    'Windows 10 or 11, or a Mac (see <a href="#mac">On a Mac</a>).':
-        'Windows 10 ou 11, ou un Mac (voir <a href="#mac">Sur un Mac</a>).',
-    'On a Mac':
-        'Sur un Mac',
-    'Set it up on a <em>Mac.</em>':
-        'L’installer sur un <em>Mac.</em>',
-    'The same three steps, with a Mac\'s own clicks. The Mac runner is newer than the Windows one, so tell us on Discord when something doesn\'t work.':
-        'Les trois mêmes étapes, avec les clics d’un Mac. Le runner pour Mac est plus récent que celui pour Windows : dites-le-nous sur Discord si quelque chose ne marche pas.',
-    'Go to <a href="https://www.python.org/downloads/macos/">python.org</a>, click the top <em>Download Python 3.x</em> button, open the downloaded file and click through the installer.':
-        'Allez sur <a href="https://www.python.org/downloads/macos/">python.org</a>, cliquez sur le bouton <em>Download Python 3.x</em> en haut, ouvrez le fichier téléchargé et suivez l’installateur.',
-    'Then open the <em>Python 3.x</em> folder in <em>Applications</em> and double-click <code>Install Certificates.command</code>. Without it, the runner can\'t reach GitHub.':
-        'Ouvrez ensuite le dossier <em>Python 3.x</em> dans <em>Applications</em> et double-cliquez sur <code>Install Certificates.command</code>. Sans cela, le runner ne peut pas joindre GitHub.',
-    'Already have Python 3.10 or newer from python.org? Skip this step. Homebrew\'s Python works too, after <code>brew install python-tk</code>.':
-        'Vous avez déjà Python 3.10 ou plus récent de python.org ? Passez cette étape. Le Python de Homebrew marche aussi, après <code>brew install python-tk</code>.',
-    'Download the runner. Safari unpacks it in your <em>Downloads</em> folder; with another browser, double-click the ZIP. Move the folder to a place you will find again, for example <em>Documents</em>.':
-        'Téléchargez le runner. Safari le décompresse dans votre dossier <em>Downloads</em> (<em>Téléchargements</em>) ; avec un autre navigateur, double-cliquez sur le ZIP. Déplacez le dossier à un endroit que vous retrouverez, par exemple <em>Documents</em>.',
-    'Right-click <code>Start Tapir Test Runner.command</code> in that folder, choose <em>Open</em>, then <em>Open</em> again. macOS asks this once for a file downloaded from the internet.':
-        'Faites un clic droit sur <code>Start Tapir Test Runner.command</code> dans ce dossier, choisissez <em>Open</em> (<em>Ouvrir</em>), puis encore <em>Open</em>. macOS le demande une fois pour un fichier téléchargé sur internet.',
-    'If macOS only offers <em>Done</em> or <em>Move to Trash</em>, open <em>System Settings &gt; Privacy &amp; Security</em>, scroll down and click <em>Open Anyway</em>.':
-        'Si macOS ne propose que <em>Done</em> ou <em>Move to Trash</em>, ouvrez <em>System Settings &gt; Privacy &amp; Security</em> (<em>Réglages Système &gt; Confidentialité et sécurité</em>), faites défiler vers le bas et cliquez sur <em>Open Anyway</em> (<em>Ouvrir quand même</em>).',
-    'A Terminal window asks the same questions as on Windows. Paste the token with Command-V, and the question about starting with Windows asks about logging in to your Mac instead.':
-        'Une fenêtre du Terminal pose les mêmes questions que sous Windows. Collez le jeton avec Commande-V ; la question sur le démarrage avec Windows porte ici sur l’ouverture de session sur votre Mac.',
-    'Then the runner\'s window opens. From now on, double-clicking <code>Start Tapir Test Runner.command</code> opens it directly.':
-        'La fenêtre du runner s’ouvre alors. Désormais, un double-clic sur <code>Start Tapir Test Runner.command</code> l’ouvre directement.',
-    'What is different on a Mac':
-        'Ce qui change sur un Mac',
-    '<strong>Archicad opens in front of your work</strong> while it tests. A Mac has no separate desktop for it, so there is no <em>Show Archicad</em> button.':
-        '<strong>Archicad s’ouvre devant votre travail</strong> pendant les tests. Un Mac n’a pas de bureau séparé pour lui, il n’y a donc pas de bouton <em>Show Archicad</em>.',
-    '<strong>The first time, macOS asks whether Terminal may control System Events.</strong> Click <em>OK</em>: the runner needs it to bring Archicad to the front. If you clicked <em>Don\'t Allow</em>, turn it on in <em>System Settings &gt; Privacy &amp; Security &gt; Automation</em>.':
-        '<strong>La première fois, macOS demande si le Terminal peut contrôler System Events.</strong> Cliquez sur <em>OK</em> : le runner en a besoin pour mettre Archicad au premier plan. Si vous avez cliqué sur <em>Don\'t Allow</em>, activez-le dans <em>System Settings &gt; Privacy &amp; Security &gt; Automation</em>.',
-    '<strong>The runner can\'t see Archicad\'s questions on a Mac yet.</strong> If Archicad stops at one while it starts, answer it yourself; otherwise the runner gives up after 5 minutes.':
-        '<strong>Sur un Mac, le runner ne voit pas encore les questions d’Archicad.</strong> Si Archicad s’arrête sur l’une d’elles au démarrage, répondez-y vous-même ; sinon le runner abandonne au bout de 5 minutes.',
-    'Removing it from a Mac':
-        'Le retirer d’un Mac',
-    'Open Terminal, type <code>cd</code> and a space, drag the runner\'s folder into the window and press Return.':
-        'Ouvrez le Terminal, tapez <code>cd</code> et une espace, faites glisser le dossier du runner dans la fenêtre et appuyez sur Retour.',
-    'Type <code>python3 tapir_test_runner.py uninstall</code> and press Return. It puts your Tapir back and removes the token from your keychain, the login item and the runner\'s files.':
-        'Tapez <code>python3 tapir_test_runner.py uninstall</code> et appuyez sur Retour. Cela remet votre Tapir en place et supprime le jeton de votre trousseau, l’ouverture à la connexion et les fichiers du runner.',
+    '<strong>On a Mac:</strong> right-click <code>Start Tapir Test Runner.command</code> and choose <em>Open</em>, then <em>Open</em> again: macOS asks this once for a file downloaded from the internet. It needs Python 3.10 or newer from python.org, which comes with the window toolkit; if it is missing, the download page opens. The questions are the same, and the last ones offer to open the runner when you log in to macOS.':
+        '<strong>Sur un Mac :</strong> faites un clic droit sur <code>Start Tapir Test Runner.command</code> et choisissez <em>Open</em>, puis <em>Open</em> encore : macOS le demande une fois pour un fichier téléchargé depuis internet. Il faut Python 3.10 ou plus récent de python.org, qui inclut la boîte à outils des fenêtres ; s\'il manque, la page de téléchargement s\'ouvre. Les questions sont les mêmes, et les dernières proposent d\'ouvrir le runner à l\'ouverture de session macOS.',
 
     // Next step
     'Next step': 'Étape suivante',

@@ -1415,13 +1415,6 @@ def uninstall(config_path: Path) -> int:
     if os.name == "nt":
         task = subprocess.run(["schtasks", "/delete", "/f", "/tn", "TapirTestRunner"], capture_output=True, text=True)
         print("logon task removed" if task.returncode == 0 else "no logon task")
-    if MACOS:  # the login item setup offers on macOS (runner_setup.login_agent)
-        import runner_setup
-        if runner_setup.LAUNCH_AGENT.exists():
-            runner_setup.LAUNCH_AGENT.unlink()
-            print(f"login item removed ({runner_setup.LAUNCH_AGENT})")
-        else:
-            print("no login item")
     folder = host.state_dir()
     shutil.rmtree(folder, ignore_errors=True)
     print(f"removed {folder}")

@@ -1431,7 +1431,7 @@ It only works while Archicad is closed, and it never opens your own projects.
 
 #### What you need
 
-- Windows 10 or 11, or a Mac (see [On a Mac](https://archicad-api.com/test/#mac)).
+- Windows 10 or 11.
 - Archicad 26 or newer, any versions you have installed.
 - A free [GitHub account](https://github.com/signup).
 - Python, a free program the runner is written in. Step 1 installs it.
@@ -1460,6 +1460,8 @@ The runner is also in Tapir's [source code](https://github.com/ENZYME-APD/tapir-
 
 Double-click `Start Tapir Test Runner.bat` in that folder. If Windows shows *Windows protected your PC*, click *More info*, then *Run anyway*: Windows shows this for any file downloaded from the internet that is not from the Store.
 
+**On a Mac:** right-click `Start Tapir Test Runner.command` and choose *Open*, then *Open* again: macOS asks this once for a file downloaded from the internet. It needs Python 3.10 or newer from python.org, which comes with the window toolkit; if it is missing, the download page opens. The questions are the same, and the last ones offer to open the runner when you log in to macOS.
+
 A black window asks a few questions. Press Enter to accept the suggestion shown in square brackets:
 
   - **Archicad versions:** press Enter to test every Archicad it found, or type the ones you want, for example `29,30`.
@@ -1469,47 +1471,6 @@ A black window asks a few questions. Press Enter to accept the suggestion shown 
   - **Claude Code skill:** press Enter. That one is for developers.
 
 Then the runner's window opens. From now on, double-clicking `Start Tapir Test Runner.bat` opens it directly.
-
-### Set it up on a *Mac.*
-
-The same three steps, with a Mac's own clicks. The Mac runner is newer than the Windows one, so tell us on Discord when something doesn't work.
-
-#### Install Python
-
-Go to [python.org](https://www.python.org/downloads/macos/), click the top *Download Python 3.x* button, open the downloaded file and click through the installer.
-
-Then open the *Python 3.x* folder in *Applications* and double-click `Install Certificates.command`. Without it, the runner can't reach GitHub.
-
-Already have Python 3.10 or newer from python.org? Skip this step. Homebrew's Python works too, after `brew install python-tk`.
-
-#### Download the test runner
-
-Download the runner. Safari unpacks it in your *Downloads* folder; with another browser, double-click the ZIP. Move the folder to a place you will find again, for example *Documents*.
-
-[Download the test runner](https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/site-data/TapirTestRunner.zip)
-
-#### Start it
-
-Right-click `Start Tapir Test Runner.command` in that folder, choose *Open*, then *Open* again. macOS asks this once for a file downloaded from the internet.
-
-If macOS only offers *Done* or *Move to Trash*, open *System Settings > Privacy & Security*, scroll down and click *Open Anyway*.
-
-A Terminal window asks the same questions as on Windows. Paste the token with Command-V, and the question about starting with Windows asks about logging in to your Mac instead.
-
-Then the runner's window opens. From now on, double-clicking `Start Tapir Test Runner.command` opens it directly.
-
-#### What is different on a Mac
-
-- **Archicad opens in front of your work** while it tests. A Mac has no separate desktop for it, so there is no *Show Archicad* button.
-- **The first time, macOS asks whether Terminal may control System Events.** Click *OK*: the runner needs it to bring Archicad to the front. If you clicked *Don't Allow*, turn it on in *System Settings > Privacy & Security > Automation*.
-- **The runner can't see Archicad's questions on a Mac yet.** If Archicad stops at one while it starts, answer it yourself; otherwise the runner gives up after 5 minutes.
-
-#### Removing it from a Mac
-
-1. Close Archicad and the runner's window.
-2. Open Terminal, type `cd` and a space, drag the runner's folder into the window and press Return.
-3. Type `python3 tapir_test_runner.py uninstall` and press Return. It puts your Tapir back and removes the token from your keychain, the login item and the runner's files.
-4. Delete the folder, and delete the token on [GitHub](https://github.com/settings/tokens).
 
 ### Using the *window.*
 
@@ -1739,8 +1700,6 @@ It is also what Tapir would like the Archicad API to offer, and the list Tapir s
 | Undo or redo, as Edit > Undo does | Not possible | Most Tapir commands change the model in an undo step, so the user can undo them in Archicad; the command reference says which cannot be undone. Save the project with [SaveProject](https://archicad-api.com/archicad-addon/#SaveProject) before a script that may need to be taken back. | `ACAPI_CallUndoableCommand` (`ACAPinc.h`) only opens an undo step; `APINotifyElement_Undo` and `APINotifyElement_Redo` (`APIdefs_Callback.h`) only notify. No function runs an undo or a redo (AC25–AC30). | [#1820](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/1820) |
 | Copy and paste through the clipboard | Workaround | In a project, copy 2D elements to another view with [CopyElementsToDatabase](https://archicad-api.com/archicad-addon/#CopyElementsToDatabase). Between projects, save the elements as a module with [SaveAsModuleFile](https://archicad-api.com/archicad-addon/#SaveAsModuleFile), place it in the other project with [CreateHotlinkNodes](https://archicad-api.com/archicad-addon/#CreateHotlinkNodes) and [CreateHotlinkInstances](https://archicad-api.com/archicad-addon/#CreateHotlinkInstances), and, to keep plain elements, [BreakHotlinkNodes](https://archicad-api.com/archicad-addon/#BreakHotlinkNodes). | No clipboard, copy or paste function in `ACAPinc.h`, the `ACAPI_*.h` headers or the `ACAPI::` modules (AC25–AC30). | – |
 | Merge a file into the project, as File > Interoperability > Merge does | Workaround | Place the file as a hotlink with [CreateHotlinkNodes](https://archicad-api.com/archicad-addon/#CreateHotlinkNodes) and [CreateHotlinkInstances](https://archicad-api.com/archicad-addon/#CreateHotlinkInstances), then [BreakHotlinkNodes](https://archicad-api.com/archicad-addon/#BreakHotlinkNodes). | The project functions (`ACAPI_ProjectOperation_*`; `APIDo_*ID` in AC25–AC26) open, create, save, close, print and publish, but none merges. `ACAPI_Element_Merge_Elements` is the Merge of construction elements, not of files. | – |
-| Save a copy of a Teamwork (BIMcloud) project as a current-version .pln and keep working in the shared project, or open a shared project from a script | Workaround | Back the project up as an archive with [SaveProjectAsArchive](https://archicad-api.com/archicad-addon/#SaveProjectAsArchive), which keeps the shared project open; with `includeLibraryParts` false the archive leaves out the full library and stays small, and on Archicad 27 it still held every library part placed in the project (151 MB instead of 1049 MB, in about 45 s). Do not use [SaveProject](https://archicad-api.com/archicad-addon/#SaveProject) with `projectPath` in a Teamwork project: the window switches to the new .pln while Archicad still behaves and reports as Teamwork, and the shared project has to be opened again from BIMcloud by hand. Open shared projects in Archicad, with Open/Join Teamwork Project. | `API_FileSavePars` (`APIdefs_Automate.h`, AC25–AC30) holds only `fileTypeID` and `file`, with no “save a copy” flag, and `ACAPI_ProjectOperation_Save` (`ACAPI_Automate.h`) saves the open project as Save As does. `API_SavePars_Archive.libraryPartsOn` is “Include full library while saving the archive”. `API_FileOpenPars` holds only `fileTypeID`, `libGiven`, `useStoredLib`, `file` and `archiveLib` (and `enableSaveAlert` in AC25–AC28), no `API_FTypeID` is a Teamwork project, and no `ACAPI_Teamwork_*` function opens or joins one (they reserve, release, send, receive and upload libraries). The only Teamwork state is `ACAPI_Teamwork_HasConnection`, `ACAPI_Teamwork_IsOnline`, `ACAPI_Teamwork_GetTeamworkProjectDetails` (`ACAPI_TeamworkControl_GetTeamworkProjectDetails` in AC25–AC26; it reads the server URL, project name and user name of a project location and cannot open or join one; `ACAPinc.h`) and `API_ProjectInfo.teamwork` and `location_team` (`APIdefs_Environment.h`). Tried on Archicad 27 (Mac) with a BIMcloud project: after a save with `APIFType_PlanFile` all of them still report the shared project, while an archive (`APIFType_A_PlanFile`) or a previous-version file keeps the shared project open; `ACAPI_ProjectOperation_Open` with `location_team` returns `APIERR_GENERAL` for `APIFType_PlanFile` and `APIFType_A_PlanFile`, and `APIERR_BADPARS` for `APIFType_None`. | [#3271](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3271) |
-| Open an archive (.pla) from a script without a dialog | Not possible | Open the archive with [OpenProject](https://archicad-api.com/archicad-addon/#OpenProject) while someone is at Archicad to answer its dialog for the archive's library parts (read them from the archive, extract them into a folder, or pick a library). | `API_FileOpenPars` (`APIdefs_Automate.h`) has only `libGiven`, `useStoredLib` and `archiveLib` (“library folder to create if archive open”, AC25–AC30) for the library, and no field that suppresses the dialog; the `useStoredLib` comment (AC27–AC30) says that for an archive “the folder chooser dialog appears for selecting the appropriate library folder”. Tried on Archicad 27 (Mac): `ACAPI_ProjectOperation_Open` with `APIFType_A_PlanFile` showed the dialog also with `libGiven` true and an `archiveLib` folder, whether or not the folder existed. | [#3271](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3271) |
 | Delete one offset modifier of a profile | Workaround | Rebuild the profile with [CreateProfiles](https://archicad-api.com/archicad-addon/#CreateProfiles)' `replaceSkins` and `newSkins`, which drops every modifier, then add the ones to keep again with `newProfileModifiers` (Archicad 27 and later). | `ProfileVectorImage` (`ProfileVectorImage.hpp`), `ProfileVectorImageOperations` and `VI::ProfileVectorImageBuilder` only add parameters, anchors and dimension control tools (`AddProfileParameter`, `AddOffsetParameter`, `AddOffsetParameterSetup`, `AddAnchor`, `AddDimControlTool`); none removes one, and `DisableControlViaParameter` only disables its control (AC25–AC30). | [#2586](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2586) |
 | Import an IFC translator from a file into the project, or export one to a file | Not possible | Keep the office translator in the project template, so new projects have it, and bring it into older projects once with Import… in the IFC Translators dialog. A script can check that a project has it with [GetIFCExportTranslators](https://archicad-api.com/archicad-addon/#GetIFCExportTranslators) and export with it by name with [IFCFileOperation](https://archicad-api.com/archicad-addon/#IFCFileOperation). | The IFC translator functions only list the export translators (`ACAPI_IFC_GetIFCExportTranslatorsList`, AC26–AC30; `APIAny_GetIFCExportTranslatorsListID` in AC25), read their relationship data (`ACAPI_IFC_GetIFCRelationshipData`) and open the export settings dialog (`ACAPI_IFC_InvokeIFCExportSettingsDlg`, AC28–AC30). `API_IFCTranslatorIdentifier` (`APIdefs_Automate.h`) has only an internal reference and a name. No function imports, exports, creates or deletes a translator, in `ACAPinc.h` or the `IFCInOutAPI` module (AC25–AC30). | [#2944](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2944) |
 | Read the settings of an IFC translator, such as its type mapping and property mapping, for example to check them as the IFC conformity check of the Missing BIM Data report does | Partly possible | Check what the translator gives the elements instead: their IFC type with [GetIFCTypeOfElements](https://archicad-api.com/archicad-addon/#GetIFCTypeOfElements), and from Archicad 28 the properties and classification references the preview translator maps to them with [GetIFCPropertiesOfElements](https://archicad-api.com/archicad-addon/#GetIFCPropertiesOfElements) and [GetIFCClassificationReferencesOfElements](https://archicad-api.com/archicad-addon/#GetIFCClassificationReferencesOfElements). [GetAllProperties](https://archicad-api.com/archicad-addon/#GetAllProperties) shows whether the properties a mapping needs exist in the project. | `API_IFCTranslatorIdentifier` (`APIdefs_Automate.h`) has only an internal reference and a name. The IFC translator functions only list the export translators (`ACAPI_IFC_GetIFCExportTranslatorsList`, AC26–AC30; `APIAny_GetIFCExportTranslatorsListID` in AC25) and open the export settings dialog (`ACAPI_IFC_InvokeIFCExportSettingsDlg`, AC28–AC30). The `IFCInOutAPI` module (AC28–AC30) reads what the preview translator maps to one element (`IFCAPI::PropertyAccessor::GetPreviewProperties`, `GetPreviewClassificationReferences`), not the mappings. No function reads a translator’s type mapping, property mapping or other settings, or runs a check of them (AC25–AC30). | [#2110](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2110) |

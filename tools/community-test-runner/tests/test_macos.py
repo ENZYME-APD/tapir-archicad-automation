@@ -212,6 +212,7 @@ class BundleTest(unittest.TestCase):
         self.assertEqual((bundle / "Contents" / "MacOS" / "TapirAddOn_AC29_Mac").read_bytes(), b"build")
 
 
+
 class LaunchAgentTest(unittest.TestCase):
     def test_opens_the_window_at_login(self):
         import runner_setup
@@ -222,22 +223,6 @@ class LaunchAgentTest(unittest.TestCase):
         self.assertTrue(plist["RunAtLoad"])
         self.assertEqual(plist["Label"], "com.enzyme-apd.tapir-test-runner")
         self.assertEqual(plistlib.loads(plistlib.dumps(plist)), plist)
-
-    def test_uninstall_removes_the_login_item(self):
-        import runner_setup
-        with tempfile.TemporaryDirectory() as tmp:
-            agent = Path(tmp) / "com.enzyme-apd.tapir-test-runner.plist"
-            agent.write_bytes(plistlib.dumps({"Label": agent.stem}))
-            state = Path(tmp) / "TapirRunner"
-            state.mkdir()
-            with unittest.mock.patch.object(runner_setup, "LAUNCH_AGENT", agent), \
-                    unittest.mock.patch.object(r, "MACOS", True), \
-                    unittest.mock.patch.object(r.host, "delete_token", return_value=True), \
-                    unittest.mock.patch.object(r.host, "state_dir", return_value=state):
-                r.uninstall(Path(tmp) / "missing.json")
-            self.assertFalse(agent.exists())
-            self.assertFalse(state.exists())
-
 
 if __name__ == "__main__":
     unittest.main()
