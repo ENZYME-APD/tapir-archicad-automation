@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03 18:33 UTC",
+ "generatedAt": "2026-12-03 18:37 UTC",
  "versions": [
   25,
   26,
@@ -3611,12 +3611,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3197,
-     "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -3685,12 +3680,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3197,
-     "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -4040,18 +4030,6 @@
    "reason": "",
    "pullRequests": [],
    "issues": [
-    {
-     "number": 3187,
-     "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
-    },
-    {
-     "number": 3185,
-     "title": "Audit of #2313, slice 8/12: ExtendedElementCommands.cpp lines 21111–26502"
-    },
-    {
-     "number": 3184,
-     "title": "Audit of #2313, slice 7/12: ExtendedElementCommands.cpp lines 15953–21110"
-    },
     {
      "number": 3178,
      "title": "Audit of #2313, slice 1/12: ElementCommands.cpp lines 1–5138"
@@ -5815,18 +5793,6 @@
    ],
    "issues": [
     {
-     "number": 3187,
-     "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
-    },
-    {
-     "number": 3185,
-     "title": "Audit of #2313, slice 8/12: ExtendedElementCommands.cpp lines 21111–26502"
-    },
-    {
-     "number": 3184,
-     "title": "Audit of #2313, slice 7/12: ExtendedElementCommands.cpp lines 15953–21110"
-    },
-    {
      "number": 3178,
      "title": "Audit of #2313, slice 1/12: ElementCommands.cpp lines 1–5138"
     },
@@ -7334,10 +7300,6 @@
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
     },
     {
-     "number": 3191,
-     "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
-    },
-    {
      "number": 2797,
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
     },
@@ -7840,10 +7802,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3191,
-     "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -7895,20 +7853,8 @@
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     },
     {
-     "number": 3200,
-     "title": "Audit of #2313, slice 8/12: ExtendedElementCommands.cpp ModifyCurtainWallPanel to SetInteriorElevationsDetails"
-    },
-    {
-     "number": 3197,
-     "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
-    },
-    {
      "number": 3194,
      "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
-    },
-    {
-     "number": 3191,
-     "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
     },
     {
      "number": 2712,
@@ -25397,12 +25343,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3191,
-     "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37365,10 +37306,6 @@
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     },
     {
-     "number": 3197,
-     "title": "Audit of #2313, slice 10/12: ElementCreationCommands.cpp lines 1–5599"
-    },
-    {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
     },
@@ -48541,12 +48478,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3191,
-     "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -53269,12 +53201,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3191,
-     "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -53309,12 +53236,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3191,
-     "title": "Audit of #2313, slice 7: ExtendedElementCommands.cpp RecreateAngleDimensions to ModifyCurtainWallFrames"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
