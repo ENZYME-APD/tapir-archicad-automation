@@ -17072,13 +17072,17 @@ static GS::Optional<GS::UniString> PutOpeningBottomAt (const API_Guid& openingGu
 #endif
 
 // Reads the parent element, the home story and the anchor altitude of an Opening (API_OpeningID).
-// False when it cannot be read or its constraint has no anchor altitude (ForcedVertical, Free).
-static bool ReadOpeningAnchor (const API_Guid& openingGuid, API_Guid& parentGuid, short& floorIndex, double& anchorAltitude)
+// False when it cannot be read, its constraint has no anchor altitude (ForcedVertical, Free), or
+// requiredParent is given and is not its parent (checked first, so the other openings cost no more).
+static bool ReadOpeningAnchor (const API_Guid& openingGuid, API_Guid& parentGuid, short& floorIndex, double& anchorAltitude, const API_Guid& requiredParent = APINULLGuid)
 {
 #ifndef ServerMainVers_2900
     API_Element element = {};
     element.header.guid = openingGuid;
     if (ACAPI_Element_Get (&element) != NoError || GetElemTypeId (element.header) != API_OpeningID) {
+        return false;
+    }
+    if (requiredParent != APINULLGuid && element.opening.owner != requiredParent) {
         return false;
     }
     const API_OpeningExtrusionParameters& extrusionParameters = element.opening.extrusionGeometryData.parameters;
@@ -17092,24 +17096,28 @@ static bool ReadOpeningAnchor (const API_Guid& openingGuid, API_Guid& parentGuid
 #else
     using ACAPI::Element::Opening;
 
-    API_Elem_Head header = {};
-    header.guid = openingGuid;
-    if (ACAPI_Element_GetHeader (&header) != NoError) {
-        return false;
-    }
     ACAPI::Result<Opening> opening = Opening::Get (ACAPI::UniqueID (APIGuid2GSGuid (openingGuid), ACAPI_GetToken ()));
     if (opening.IsErr ()) {
-        return false;
-    }
-    const std::optional<double> altitude = opening->GetExtrusionParameters ().GetAnchorAltitude ();
-    if (!altitude.has_value ()) {
         return false;
     }
     ACAPI::Result<ACAPI::UniqueID> parent = opening->GetParentElement ();
     if (parent.IsErr ()) {
         return false;
     }
-    parentGuid = GSGuid2APIGuid (parent.Unwrap ().GetGuid ());
+    const API_Guid openingParent = GSGuid2APIGuid (parent.Unwrap ().GetGuid ());
+    if (requiredParent != APINULLGuid && openingParent != requiredParent) {
+        return false;
+    }
+    const std::optional<double> altitude = opening->GetExtrusionParameters ().GetAnchorAltitude ();
+    if (!altitude.has_value ()) {
+        return false;
+    }
+    API_Elem_Head header = {};
+    header.guid = openingGuid;
+    if (ACAPI_Element_GetHeader (&header) != NoError) {
+        return false;
+    }
+    parentGuid = openingParent;
     floorIndex = header.floorInd;
     anchorAltitude = *altitude;
     return true;
@@ -17162,7 +17170,7 @@ GS::Array<OpeningAnchorLevel> GetOpeningAnchorLevelsOfParent (const API_Guid& pa
         API_Guid openingParent = APINULLGuid;
         short floorIndex = 0;
         double anchorAltitude = 0.0;
-        if (ReadOpeningAnchor (openingGuid, openingParent, floorIndex, anchorAltitude) && openingParent == parentGuid) {
+        if (ReadOpeningAnchor (openingGuid, openingParent, floorIndex, anchorAltitude, parentGuid)) {
             result.Push ({ openingGuid, GetZPos (floorIndex, anchorAltitude, stories) });
         }
     }
@@ -20590,7 +20598,11 @@ GS::ObjectState ModifySlabsCommand::Execute (const GS::ObjectState& parameters, 
                 const GS::OnExit cleanup ([&]() {
                     ACAPI_DisposeElemMemoHdls (&memo);
                 });
-                ACAPI_Element_GetMemo (element.header.guid, &memo);
+                err = ACAPI_Element_GetMemo (element.header.guid, &memo);
+                if (err != NoError) {
+                    results.Push (CreateFailedExecutionResult (err, "Failed to read the polygon of the slab."));
+                    continue;
+                }
 
                 // ApplySlabPolygonChange leaves every edge Vertical with the slab's side surface, so
                 // the Edge Angles and the custom edge surfaces set in Slab Settings were lost on every
@@ -21497,13 +21509,6 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
         return CreateFailedExecutionResult (APIERR_BADID, "Element is not a Curtain Wall Frame.");
     }
 
-    API_Element curtainWall = {};
-    curtainWall.header.guid = frameElement.cwFrame.owner;
-    err = ACAPI_Element_Get (&curtainWall);
-    if (err != NoError) {
-        return CreateFailedExecutionResult (err, "Failed to load the owner curtain wall of the frame.");
-    }
-
     // Everything is validated before anything is written.
     API_Element changed = frameElement;
     API_Element mask = {};
@@ -21538,6 +21543,13 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
     Int32 classIndex = 0;
     const bool hasClass = item.Get ("classIndex", classIndex);
     if (hasClass) {
+        // The owner curtain wall is only read for its frame classes.
+        API_Element curtainWall = {};
+        curtainWall.header.guid = frameElement.cwFrame.owner;
+        err = ACAPI_Element_Get (&curtainWall);
+        if (err != NoError) {
+            return CreateFailedExecutionResult (err, "Failed to load the owner curtain wall of the frame.");
+        }
         const UInt32 nFrameClasses = curtainWall.curtainWall.nFrameDefaults;
         const bool builtIn = classIndex == APICWFrameClass_Merged || classIndex == APICWFrameClass_Division ||
                              classIndex == APICWFrameClass_Corner || classIndex == APICWFrameClass_Boundary;
