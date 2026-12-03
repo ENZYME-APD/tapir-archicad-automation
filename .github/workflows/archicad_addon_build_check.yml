@@ -267,7 +267,7 @@ jobs:
       uses: actions/checkout@v4
     - name: Download Development Kit
       run: python3 archicad-addon/Tools/download_and_unzip.py ${{ matrix.params.devKitUrl }} archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}
-    # Ninja and ccache instead of Xcode (#3306): most pull requests change a few of the add-on's
+    # Ninja and ccache instead of Xcode (#3307): most pull requests change a few of the add-on's
     # ~80 source files, and ccache serves the rest from the cache main last saved, so a Mac build
     # takes seconds instead of minutes (and a macOS runner for that much shorter). The release
     # (archicad_addon.yml) still builds with Xcode, from scratch. Only pushes to main save the
