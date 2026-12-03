@@ -158,8 +158,46 @@
     'Delete the folder, and delete the token on <a href="https://github.com/settings/tokens">GitHub</a>.':
         'Folder डिलीट करें, और <a href="https://github.com/settings/tokens">GitHub</a> पर token भी डिलीट करें।',
 
-    '<strong>On a Mac:</strong> right-click <code>Start Tapir Test Runner.command</code> and choose <em>Open</em>, then <em>Open</em> again: macOS asks this once for a file downloaded from the internet. It needs Python 3.10 or newer from python.org, which comes with the window toolkit; if it is missing, the download page opens. The questions are the same, and the last ones offer to open the runner when you log in to macOS.':
-        '<strong>Mac पर:</strong> <code>Start Tapir Test Runner.command</code> पर राइट-क्लिक करें और <em>Open</em> चुनें, फिर दोबारा <em>Open</em>: इंटरनेट से डाउनलोड की गई फ़ाइल के लिए macOS यह एक बार पूछता है। इसके लिए python.org से Python 3.10 या नया चाहिए, जिसमें विंडो टूलकिट शामिल होता है; अगर यह नहीं है, तो डाउनलोड पेज खुल जाता है। सवाल वही हैं, और आख़िरी सवाल macOS में लॉग इन करने पर रनर खोलने की पेशकश करते हैं।',
+
+    // On a Mac
+    'Windows 10 or 11, or a Mac (see <a href="#mac">On a Mac</a>).':
+        'Windows 10 या 11, या एक Mac (<a href="#mac">Mac पर</a> देखें)।',
+    'On a Mac':
+        'Mac पर',
+    'Set it up on a <em>Mac.</em>':
+        'Mac पर <em>सेट अप करें।</em>',
+    'The same three steps, with a Mac\'s own clicks. The Mac runner is newer than the Windows one, so tell us on Discord when something doesn\'t work.':
+        'वही तीन चरण, Mac के अपने क्लिक के साथ। Mac वाला रनर Windows वाले से नया है, इसलिए कुछ काम न करे तो हमें Discord पर बताएँ।',
+    'Go to <a href="https://www.python.org/downloads/macos/">python.org</a>, click the top <em>Download Python 3.x</em> button, open the downloaded file and click through the installer.':
+        '<a href="https://www.python.org/downloads/macos/">python.org</a> पर जाएँ, सबसे ऊपर का <em>Download Python 3.x</em> बटन क्लिक करें, डाउनलोड हुई फ़ाइल खोलें और इंस्टॉलर के चरण पूरे करें।',
+    'Then open the <em>Python 3.x</em> folder in <em>Applications</em> and double-click <code>Install Certificates.command</code>. Without it, the runner can\'t reach GitHub.':
+        'फिर <em>Applications</em> में <em>Python 3.x</em> फ़ोल्डर खोलें और <code>Install Certificates.command</code> पर डबल-क्लिक करें। इसके बिना रनर GitHub तक नहीं पहुँच सकता।',
+    'Already have Python 3.10 or newer from python.org? Skip this step. Homebrew\'s Python works too, after <code>brew install python-tk</code>.':
+        'क्या आपके पास python.org का Python 3.10 या नया पहले से है? तो यह चरण छोड़ दें। Homebrew का Python भी चलता है, <code>brew install python-tk</code> के बाद।',
+    'Download the runner. Safari unpacks it in your <em>Downloads</em> folder; with another browser, double-click the ZIP. Move the folder to a place you will find again, for example <em>Documents</em>.':
+        'रनर डाउनलोड करें। Safari इसे आपके <em>Downloads</em> फ़ोल्डर में खोल देता है; किसी और ब्राउज़र में ZIP पर डबल-क्लिक करें। फ़ोल्डर को ऐसी जगह ले जाएँ जहाँ वह आपको फिर मिल जाए, जैसे <em>Documents</em>।',
+    'Right-click <code>Start Tapir Test Runner.command</code> in that folder, choose <em>Open</em>, then <em>Open</em> again. macOS asks this once for a file downloaded from the internet.':
+        'उस फ़ोल्डर में <code>Start Tapir Test Runner.command</code> पर राइट-क्लिक करें, <em>Open</em> चुनें, फिर दोबारा <em>Open</em>। इंटरनेट से डाउनलोड की गई फ़ाइल के लिए macOS यह एक बार पूछता है।',
+    'If macOS only offers <em>Done</em> or <em>Move to Trash</em>, open <em>System Settings &gt; Privacy &amp; Security</em>, scroll down and click <em>Open Anyway</em>.':
+        'अगर macOS सिर्फ़ <em>Done</em> या <em>Move to Trash</em> दिखाए, तो <em>System Settings &gt; Privacy &amp; Security</em> खोलें, नीचे स्क्रॉल करें और <em>Open Anyway</em> क्लिक करें।',
+    'A Terminal window asks the same questions as on Windows. Paste the token with Command-V, and the question about starting with Windows asks about logging in to your Mac instead.':
+        'एक Terminal विंडो वही सवाल पूछती है जो Windows पर। टोकन Command-V से पेस्ट करें; Windows के साथ शुरू होने वाला सवाल यहाँ आपके Mac में लॉग इन करने के बारे में है।',
+    'Then the runner\'s window opens. From now on, double-clicking <code>Start Tapir Test Runner.command</code> opens it directly.':
+        'फिर रनर की विंडो खुलती है। अब से <code>Start Tapir Test Runner.command</code> पर डबल-क्लिक करने से वह सीधे खुलती है।',
+    'What is different on a Mac':
+        'Mac पर क्या अलग है',
+    '<strong>Archicad opens in front of your work</strong> while it tests. A Mac has no separate desktop for it, so there is no <em>Show Archicad</em> button.':
+        '<strong>टेस्ट के दौरान Archicad आपके काम के सामने खुलता है।</strong> Mac पर उसके लिए अलग डेस्कटॉप नहीं होता, इसलिए <em>Show Archicad</em> बटन नहीं है।',
+    '<strong>The first time, macOS asks whether Terminal may control System Events.</strong> Click <em>OK</em>: the runner needs it to bring Archicad to the front. If you clicked <em>Don\'t Allow</em>, turn it on in <em>System Settings &gt; Privacy &amp; Security &gt; Automation</em>.':
+        '<strong>पहली बार macOS पूछता है कि क्या Terminal System Events को नियंत्रित कर सकता है।</strong> <em>OK</em> क्लिक करें: Archicad को सामने लाने के लिए रनर को इसकी ज़रूरत है। अगर आपने <em>Don\'t Allow</em> क्लिक किया था, तो इसे <em>System Settings &gt; Privacy &amp; Security &gt; Automation</em> में चालू करें।',
+    '<strong>The runner can\'t see Archicad\'s questions on a Mac yet.</strong> If Archicad stops at one while it starts, answer it yourself; otherwise the runner gives up after 5 minutes.':
+        '<strong>Mac पर रनर अभी Archicad के सवाल नहीं देख पाता।</strong> अगर Archicad शुरू होते समय किसी सवाल पर रुक जाए, तो खुद जवाब दें; नहीं तो रनर 5 मिनट बाद छोड़ देता है।',
+    'Removing it from a Mac':
+        'Mac से हटाना',
+    'Open Terminal, type <code>cd</code> and a space, drag the runner\'s folder into the window and press Return.':
+        'Terminal खोलें, <code>cd</code> और एक स्पेस टाइप करें, रनर का फ़ोल्डर विंडो में खींचकर डालें और Return दबाएँ।',
+    'Type <code>python3 tapir_test_runner.py uninstall</code> and press Return. It puts your Tapir back and removes the token from your keychain, the login item and the runner\'s files.':
+        '<code>python3 tapir_test_runner.py uninstall</code> टाइप करें और Return दबाएँ। यह आपका Tapir वापस रखता है और आपकी keychain से टोकन, लॉगिन आइटम और रनर की फ़ाइलें हटाता है।',
 
     // Next step
     'Next step':

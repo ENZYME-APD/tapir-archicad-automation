@@ -158,8 +158,46 @@
     'Delete the folder, and delete the token on <a href="https://github.com/settings/tokens">GitHub</a>.':
         '删除该文件夹，并在 <a href="https://github.com/settings/tokens">GitHub</a> 上删除 token。',
 
-    '<strong>On a Mac:</strong> right-click <code>Start Tapir Test Runner.command</code> and choose <em>Open</em>, then <em>Open</em> again: macOS asks this once for a file downloaded from the internet. It needs Python 3.10 or newer from python.org, which comes with the window toolkit; if it is missing, the download page opens. The questions are the same, and the last ones offer to open the runner when you log in to macOS.':
-        '<strong>在 Mac 上：</strong>右键点击 <code>Start Tapir Test Runner.command</code>，选择 <em>Open</em>，然后再次选择 <em>Open</em>：对于从互联网下载的文件，macOS 只会询问一次。需要来自 python.org 的 Python 3.10 或更新版本，它自带窗口工具包；如果缺少，会打开下载页面。问题相同，最后几个问题会询问是否在登录 macOS 时打开运行器。',
+
+    // On a Mac
+    'Windows 10 or 11, or a Mac (see <a href="#mac">On a Mac</a>).':
+        'Windows 10 或 11，或者 Mac（见 <a href="#mac">在 Mac 上</a>）。',
+    'On a Mac':
+        '在 Mac 上',
+    'Set it up on a <em>Mac.</em>':
+        '在 Mac 上<em>设置。</em>',
+    'The same three steps, with a Mac\'s own clicks. The Mac runner is newer than the Windows one, so tell us on Discord when something doesn\'t work.':
+        '同样的三个步骤，用 Mac 的操作完成。Mac 版运行器比 Windows 版新，遇到问题请在 Discord 上告诉我们。',
+    'Go to <a href="https://www.python.org/downloads/macos/">python.org</a>, click the top <em>Download Python 3.x</em> button, open the downloaded file and click through the installer.':
+        '打开 <a href="https://www.python.org/downloads/macos/">python.org</a>，点击顶部的 <em>Download Python 3.x</em> 按钮，打开下载的文件，按安装程序的步骤完成安装。',
+    'Then open the <em>Python 3.x</em> folder in <em>Applications</em> and double-click <code>Install Certificates.command</code>. Without it, the runner can\'t reach GitHub.':
+        '然后打开 <em>Applications</em>（应用程序）中的 <em>Python 3.x</em> 文件夹，双击 <code>Install Certificates.command</code>。不做这一步，运行器就连不上 GitHub。',
+    'Already have Python 3.10 or newer from python.org? Skip this step. Homebrew\'s Python works too, after <code>brew install python-tk</code>.':
+        '已经有 python.org 的 Python 3.10 或更新版本？那就跳过这一步。运行 <code>brew install python-tk</code> 之后，Homebrew 的 Python 也可以用。',
+    'Download the runner. Safari unpacks it in your <em>Downloads</em> folder; with another browser, double-click the ZIP. Move the folder to a place you will find again, for example <em>Documents</em>.':
+        '下载运行器。Safari 会把它解压到 <em>Downloads</em>（下载）文件夹；用其他浏览器时，双击 ZIP 文件。把文件夹移到你能再找到的地方，例如 <em>Documents</em>（文稿）。',
+    'Right-click <code>Start Tapir Test Runner.command</code> in that folder, choose <em>Open</em>, then <em>Open</em> again. macOS asks this once for a file downloaded from the internet.':
+        '在该文件夹中右键点击 <code>Start Tapir Test Runner.command</code>，选择 <em>Open</em>（打开），然后再选一次 <em>Open</em>。对于从互联网下载的文件，macOS 只会询问一次。',
+    'If macOS only offers <em>Done</em> or <em>Move to Trash</em>, open <em>System Settings &gt; Privacy &amp; Security</em>, scroll down and click <em>Open Anyway</em>.':
+        '如果 macOS 只给出 <em>Done</em> 或 <em>Move to Trash</em>，请打开 <em>System Settings &gt; Privacy &amp; Security</em>（系统设置 &gt; 隐私与安全性），向下滚动并点击 <em>Open Anyway</em>（仍要打开）。',
+    'A Terminal window asks the same questions as on Windows. Paste the token with Command-V, and the question about starting with Windows asks about logging in to your Mac instead.':
+        '终端窗口会问与 Windows 上相同的问题。用 Command-V 粘贴令牌；关于随 Windows 启动的问题，在这里改为是否在登录 Mac 时打开。',
+    'Then the runner\'s window opens. From now on, double-clicking <code>Start Tapir Test Runner.command</code> opens it directly.':
+        '然后运行器的窗口就会打开。以后双击 <code>Start Tapir Test Runner.command</code> 即可直接打开它。',
+    'What is different on a Mac':
+        'Mac 上的不同之处',
+    '<strong>Archicad opens in front of your work</strong> while it tests. A Mac has no separate desktop for it, so there is no <em>Show Archicad</em> button.':
+        '<strong>测试时，Archicad 会在你的工作窗口前面打开。</strong>Mac 没有为它准备单独的桌面，所以没有 <em>Show Archicad</em> 按钮。',
+    '<strong>The first time, macOS asks whether Terminal may control System Events.</strong> Click <em>OK</em>: the runner needs it to bring Archicad to the front. If you clicked <em>Don\'t Allow</em>, turn it on in <em>System Settings &gt; Privacy &amp; Security &gt; Automation</em>.':
+        '<strong>第一次时，macOS 会询问是否允许终端控制 System Events。</strong>请点击 <em>OK</em>：运行器需要它把 Archicad 调到前面。如果你点了 <em>Don\'t Allow</em>，请在 <em>System Settings &gt; Privacy &amp; Security &gt; Automation</em> 中打开。',
+    '<strong>The runner can\'t see Archicad\'s questions on a Mac yet.</strong> If Archicad stops at one while it starts, answer it yourself; otherwise the runner gives up after 5 minutes.':
+        '<strong>在 Mac 上，运行器还看不到 Archicad 的提问。</strong>如果 Archicad 启动时停在某个提问上，请自己回答；否则运行器会在 5 分钟后放弃。',
+    'Removing it from a Mac':
+        '从 Mac 上移除',
+    'Open Terminal, type <code>cd</code> and a space, drag the runner\'s folder into the window and press Return.':
+        '打开终端，输入 <code>cd</code> 和一个空格，把运行器的文件夹拖进窗口，然后按 Return 键。',
+    'Type <code>python3 tapir_test_runner.py uninstall</code> and press Return. It puts your Tapir back and removes the token from your keychain, the login item and the runner\'s files.':
+        '输入 <code>python3 tapir_test_runner.py uninstall</code> 并按 Return 键。它会把你的 Tapir 放回原处，并删除钥匙串中的令牌、登录项和运行器的文件。',
 
     // Next step
     'Next step':
