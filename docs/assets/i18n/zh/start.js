@@ -88,6 +88,6 @@
     'Join Discord': '加入 Discord',
 
     // The official Python client for Tapir (multiconn_archicad)
-    'For bigger scripts, use <a href="https://github.com/SzamosiMate/multiconn_archicad"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, typed answers, and several Archicads at once. Install it with <code>pip install multiconn_archicad</code>.':
-        '对于较大的脚本，请使用 Tapir 的官方 Python 客户端 <a href="https://github.com/SzamosiMate/multiconn_archicad"><code>multiconn_archicad</code></a>：每个 Tapir 命令和官方命令都有对应的方法，参数在发送前会经过检查，返回带类型的结果，并且可以同时操作多个 Archicad。用 <code>pip install multiconn_archicad</code> 安装。'
+    'For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with its <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started page</a>: a short script that counts the walls of the open project.':
+        '对于较大的脚本，请使用 Tapir 的官方 Python 客户端 <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>：每个 Tapir 命令和官方命令都有对应的方法，参数在发送前会经过检查，并返回带类型的结果。从它的<a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">入门页面</a>开始：一个统计当前打开项目中墙体数量的简短脚本。'
 });

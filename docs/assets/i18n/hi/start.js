@@ -88,6 +88,6 @@
     'Join Discord': 'Discord से जुड़ें',
 
     // The official Python client for Tapir (multiconn_archicad)
-    'For bigger scripts, use <a href="https://github.com/SzamosiMate/multiconn_archicad"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, typed answers, and several Archicads at once. Install it with <code>pip install multiconn_archicad</code>.':
-        'बड़ी scripts के लिए <a href="https://github.com/SzamosiMate/multiconn_archicad"><code>multiconn_archicad</code></a> इस्तेमाल करें, जो Tapir का official Python client है: हर Tapir और official कमांड के लिए एक method, भेजने से पहले जाँचे गए parameters, typed जवाब, और एक साथ कई Archicad। इसे <code>pip install multiconn_archicad</code> से install करें।'
+    'For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with its <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started page</a>: a short script that counts the walls of the open project.':
+        'बड़ी scripts के लिए <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a> इस्तेमाल करें, जो Tapir का official Python client है: हर Tapir और official कमांड के लिए एक method, भेजने से पहले जाँचे गए parameters, और typed जवाब। इसके <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started पेज</a> से शुरू करें: एक छोटी script जो खुले project की walls गिनती है।'
 });

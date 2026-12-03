@@ -80,15 +80,19 @@ Every Tapir command is called this way: change `commandName` and put the command
 
 #### The official Python client: multiconn_archicad
 
-For anything bigger than a short script, use [multiconn_archicad](https://github.com/SzamosiMate/multiconn_archicad), Tapir's official Python client (`pip install multiconn_archicad`, Python 3.12 or later). It has a method for every Tapir command and every official Archicad command, checks the parameters before it sends them, returns typed answers, and works with several Archicads at once. The [Tapir MCP server](https://archicad-api.com/ai/) is built on it.
+For anything bigger than a short script, use [multiconn_archicad](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client (`uv add multiconn_archicad` or `pip install multiconn_archicad`, Python 3.12 or later). It has a method for every Tapir command and every official Archicad command, checks the parameters before it sends them and returns typed answers. The [Tapir MCP server](https://archicad-api.com/ai/) is built on it. Start with its [getting started page](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/), which works with one open project:
 
 ```python
-from multiconn_archicad import MultiConn
+from multiconn_archicad import UnifiedApi
+from multiconn_archicad.models.official.types import ElementType
 
-conn = MultiConn()  # finds the running Archicads
-print(conn.unified.tapir.application.get_add_on_version())
-print(conn.core.post_tapir_command('GetElementsByType', {'elementType': 'Wall'}))  # any command, as plain JSON
+api = UnifiedApi()  # the palette's Archicad when run from the Tapir palette, else the first one found
+print(api.tapir.application.get_add_on_version())
+walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+print(f"Walls found: {len(walls)}")
 ```
+
+When a tool needs several projects or Archicads at once, its [documentation](https://szamosimate.github.io/multiconn_archicad/) shows how to add connection management.
 
 #### Preview a change with `dryRun`
 
