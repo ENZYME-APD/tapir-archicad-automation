@@ -28,6 +28,7 @@ function (SetCompilerOptions target acVersion)
             /Zc:wchar_t-
             /wd4499
             /EHsc
+            /MP   # compile the .cpp files in parallel, as Xcode does: MSVC builds one at a time without it
             -D_CRT_SECURE_NO_WARNINGS
         )
     else ()
