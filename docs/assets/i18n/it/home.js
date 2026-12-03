@@ -17,6 +17,8 @@
     '100% free': '100% gratuito',
     'Open source (MIT)': 'Open source (MIT)',
     'Watch the tutorials': 'Guarda i tutorial',
+    'Then run the installer, start Archicad and follow <a href="start/">Get started</a> to your first script, in about ten minutes.':
+        'Poi esegui il programma di installazione, avvia Archicad e segui <a href="start/">Inizia</a> fino al tuo primo script, in circa dieci minuti.',
     'All downloads': 'Tutti i download',
 
     // The floor-plan demo (the script names stay English, as in the palette)
@@ -95,6 +97,9 @@
     'Built-in script': 'Script incluso',
     'Workflow': 'Workflow',
     'Changes the model': 'Modifica il modello',
+    'In the palette:': 'Nella palette:',
+    'How to run it': 'Come eseguirlo',
+    'Its code': 'Il suo codice',
     'Read only': 'Sola lettura',
     'Writes files': 'Scrive file',
     'Number elements along a line': 'Numerare elementi lungo una linea',
@@ -119,8 +124,8 @@
     // What you can do today
     'What you can do today': 'Cosa puoi fare oggi',
     'What you can do <em>today.</em>': 'Cosa puoi fare <em>oggi.</em>',
-    'Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition.':
-        'Dodici tipi di lavoro che gli studi automatizzano con Tapir, da uno script della palette a una definizione Grasshopper.',
+    'Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition. Each leads to its tutorial, script or guide.':
+        'Dodici tipi di lavoro che gli studi automatizzano con Tapir, da uno script della palette a una definizione Grasshopper. Ognuno porta al suo tutorial, script o guida.',
     'Property management': 'Gestione delle proprietà',
     'Read and update the properties of hundreds of elements in seconds.': 'Leggi e aggiorna le proprietà di centinaia di elementi in pochi secondi.',
     'Geometry generation': 'Generazione di geometria',
@@ -158,8 +163,12 @@
     // More
     'More': 'Altro',
     'Where to go <em>next.</em>': 'Dove andare <em>dopo.</em>',
-    'The reference, sharing your own scripts, and the people who build Tapir.':
-        'Il riferimento, come condividere i tuoi script e le persone che costruiscono Tapir.',
+    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
+        'Il tuo primo script, il riferimento, come condividere i tuoi script e le persone che costruiscono Tapir.',
+    'New here?': 'Sei nuovo?',
+    'Your first script in ten minutes': 'Il tuo primo script in dieci minuti',
+    'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
+        'Installa Tapir, apri la palette di Tapir in Archicad ed esegui uno script incluso. Senza programmare.',
     'The reference': 'Il riferimento',
     'Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.':
         'Ogni comando con il suo schema e un esempio, la guida a Grasshopper e quanto Tapir copre dell\'API di Archicad.',

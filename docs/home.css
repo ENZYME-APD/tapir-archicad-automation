@@ -50,6 +50,9 @@
 .hero h1:lang(fr), .hero h1:lang(es), .hero h1:lang(it) { font-size: min(clamp(3.25rem, 8.4vw, 7rem), 14cqi) }
 .hero .lead { font-size: clamp(1.0625rem, 1.6vw, 1.1875rem); color: var(--cream-86); margin-top: 24px; max-width: 30em }
 .hero .ctas { margin-top: 32px }
+/* What to do once the installer is downloaded, right under the buttons. */
+.hero .then { margin-top: 16px; font-size: .9375rem; color: var(--cream-86); max-width: 34em }
+.hero .then a { color: var(--ochre-light); font-weight: 600 }
 .hero .meta { margin-top: 18px; font: 500 .75rem/1.7 var(--mono); color: var(--cream-72); letter-spacing: .04em; text-transform: uppercase }
 .hero .meta a { color: var(--ochre-light) }
 .hero .meta .sep { padding-inline: 6px }
@@ -164,10 +167,10 @@
 :root:not([data-style="legacy"])[data-theme="dark"] { --shadow-plan: none }
 @media (prefers-color-scheme: dark) { :root:not([data-style="legacy"]):not([data-theme="light"], [data-theme="contrast"]) { --shadow-plan: none } }
 :root:not([data-style="legacy"]) .hero { background-color: var(--subtle); color: var(--fg); border-bottom: 1px solid var(--line); --focus: var(--link) }
-:root:not([data-style="legacy"]) .hero .tagline, :root:not([data-style="legacy"]) .hero .meta a { color: var(--link) }
+:root:not([data-style="legacy"]) .hero .tagline, :root:not([data-style="legacy"]) .hero .meta a, :root:not([data-style="legacy"]) .hero .then a { color: var(--link) }
 :root:not([data-style="legacy"]) .hero h1 em { color: inherit }
 :root:not([data-style="legacy"]) .hero h1 { line-height: 1.02 }
-:root:not([data-style="legacy"]) .hero .lead, :root:not([data-style="legacy"]) .hero .meta { color: var(--muted) }
+:root:not([data-style="legacy"]) .hero .lead, :root:not([data-style="legacy"]) .hero .meta, :root:not([data-style="legacy"]) .hero .then { color: var(--muted) }
 :root:not([data-style="legacy"]) .hero .meta { font-family: var(--body); letter-spacing: normal; text-transform: none }
 :root:not([data-style="legacy"]) .plan-card { border-radius: var(--radius-card); border: 1px solid var(--line) }
 :root:not([data-style="legacy"]) .plan-bar { border-radius: 11px 11px 0 0 }

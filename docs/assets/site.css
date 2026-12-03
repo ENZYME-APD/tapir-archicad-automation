@@ -360,6 +360,13 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 .uses-grid h3 { font-size: 1.1875rem }
 .uses-grid p { color: var(--muted); font-size: .875rem }
 .uses-grid.three { grid-template-columns: repeat(3, 1fr) }
+/* A cell whose heading is a link is a link as a whole, like a way card. */
+.uses-grid li { position: relative }
+.uses-grid li:has(h3 > a) { transition: background .15s ease }
+.uses-grid h3 > a { color: var(--link); text-decoration: none }
+.uses-grid h3 > a::after { content: ""; position: absolute; inset: 0 }
+.uses-grid li:has(h3 > a):hover { background: var(--badge) }
+.uses-grid li:has(h3 > a):hover h3 > a, .uses-grid h3 > a:focus-visible { text-decoration: underline }
 
 /* ---------- one script ---------- */
 .detail { display: grid; grid-template-columns: 1.4fr .8fr; gap: 40px; align-items: start }
