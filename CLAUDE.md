@@ -20,9 +20,11 @@ It consists of two main components:
 
 The **official Python client** for Tapir is [multiconn_archicad](https://github.com/SzamosiMate/multiconn_archicad)
 (SzamosiMate, on PyPI): the Tapir and official commands with validated inputs and typed answers, for one or
-several Archicads; the Tapir MCP server is built on it. Point Python users to it (the README and the Get
-started page do), and to its documentation, <https://szamosimate.github.io/multiconn_archicad/>, whose
-getting started page (`getting-started/quickstart/`) starts with one Archicad and `UnifiedApi()`, not `MultiConn`. This repository has no Python client of its own: the generated one from #2987 was removed
+several Archicads; the Tapir MCP server is built on it. Point Python users to it: the website's Python guide
+(`docs/python/`, <https://archicad-api.com/python/>) is their first step, with one Archicad and `UnifiedApi()`, not
+`MultiConn`; the README and the Get started page link it, and it links multiconn_archicad's own documentation,
+<https://szamosimate.github.io/multiconn_archicad/>, for the rest. Keep the guide's code working with the package
+released on PyPI (a renamed method or group there is a fix to the guide). This repository has no Python client of its own: the generated one from #2987 was removed
 and is not published (#3001). Do not start another one here; what Python users need from Tapir goes to
 multiconn_archicad, agreed with its maintainer.
 
@@ -80,6 +82,7 @@ docs/                    Generated docs (archicad-addon command reference),
                          field-coverage/ page of the element field coverage,
                          limits/ page of what the Archicad API cannot do (hand-written),
                          community/ and about/ pages (growth chart, momentum, origin story),
+                         python/ page, the first steps with multiconn_archicad (Tapir's Python client),
                          test/ page, the testers' guide to the community test runner (GUIDE.md
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
