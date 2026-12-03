@@ -150,6 +150,7 @@
                         <option value="category" data-i18n>Sort: by category</option>
                         <option value="name" data-i18n>Sort: by name, A–Z</option>
                         <option value="author" data-i18n>Sort: by author</option>
+                        <option value="updated" data-i18n>Sort: recently updated</option>
                     </select>
                     <!-- Below 720 px wide the chip groups are behind this button (scripts.css). -->
                     <button class="chip filters-toggle" type="button" id="filters-toggle" aria-expanded="false" aria-controls="filters-panel"><span data-i18n>Filters</span><span id="filters-count"></span></button>
@@ -166,8 +167,9 @@
                     <table class="schedule">
                         <caption id="script-caption" data-i18n
                                  data-category="Marketplace · sorted by category" data-name="Marketplace · sorted by name"
-                                 data-author="Marketplace · sorted by author" data-i18n-attrs="data-category data-name data-author">Marketplace · sorted by category</caption>
-                        <thead><tr><th scope="col">ID</th><th scope="col" data-i18n>Script</th><th scope="col" data-i18n>Category</th><th scope="col" data-i18n>Effect</th><th scope="col">Archicad</th><th scope="col" data-i18n>Author</th></tr></thead>
+                                 data-author="Marketplace · sorted by author" data-updated="Marketplace · sorted by date updated"
+                                 data-i18n-attrs="data-category data-name data-author data-updated">Marketplace · sorted by category</caption>
+                        <thead><tr><th scope="col">ID</th><th scope="col" data-i18n>Script</th><th scope="col" data-i18n>Category</th><th scope="col" data-i18n>Effect</th><th scope="col">Archicad</th><th scope="col" data-i18n>Version</th><th scope="col" data-i18n>Author</th></tr></thead>
                         <tbody id="script-rows"></tbody>
                     </table>
                 </div>
@@ -327,6 +329,7 @@
             <td class="cell-category" data-label="Category" data-i18n-attrs="data-label"></td>
             <td class="cell-effect" data-label="Effect" data-i18n-attrs="data-label"></td>
             <td class="cell-archicad" data-label="Archicad"></td>
+            <td class="cell-version" data-label="Version" data-updated="Updated {date}" data-i18n-attrs="data-label data-updated"></td>
             <td class="cell-author" data-label="Author" data-i18n-attrs="data-label"></td>
         </tr>
     </template>
@@ -341,6 +344,7 @@
     <template id="script-version-template">
         <li>
             <p class="version-head" data-i18n>Version <span class="version-number"></span></p>
+            <p class="muted version-date"></p>
             <p class="muted" data-i18n>Archicad <span class="version-archicad"></span> · Tapir <span class="version-tapir"></span> or later</p>
             <p class="version-changelog"></p>
         </li>

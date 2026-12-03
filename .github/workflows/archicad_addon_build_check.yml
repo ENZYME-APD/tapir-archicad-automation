@@ -25,10 +25,13 @@ on:
   workflow_dispatch:
 
 # A newer push to the same pull request or branch supersedes a run still
-# queued or building; main keeps every run.
+# queued or building, on main too: when several pull requests merge in a row,
+# only the newest commit, which holds them all, is built. GitHub runs at most
+# 5 macOS jobs of the organisation at once, and every main run that went on
+# building an older commit kept pull requests waiting for them.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 jobs:
   generate_docs:
@@ -186,12 +189,24 @@ jobs:
         PY
 
   # The Archicad versions to build, from archicad-addon/devkits.json (the one
-  # list of supported versions; tools/devkits.py validates it).
+  # list of supported versions; tools/devkits.py validates it). Windows builds
+  # every version everywhere. The Mac add-on is built for every version on
+  # main, but on a pull request or a dispatch on a branch only for the oldest
+  # and the newest Archicad: GitHub runs at most 5 macOS jobs of the
+  # organisation at once, and six per pull request kept them waiting for half
+  # an hour. The code that differs between Archicad versions (#if
+  # ServerMainVers_..., the DevKit's functions and structs per version) is the
+  # same on both systems, so a version-specific compile error shows up in the
+  # Windows build of that version and its fix holds for the Mac one too. And
+  # the community test runner's results come mostly from Windows testers, who
+  # still get a build of every version; a Mac tester of another version tests
+  # the change once it is merged.
   devkits:
     runs-on: ubuntu-latest
     outputs:
       win: ${{ steps.list.outputs.win }}
       mac: ${{ steps.list.outputs.mac }}
+      newest: ${{ steps.list.outputs.newest }}
     steps:
     - name: Checkout repo
       uses: actions/checkout@v4
@@ -199,7 +214,12 @@ jobs:
       id: list
       run: |
         echo "win=$(python3 tools/devkits.py matrix WIN)" >> "$GITHUB_OUTPUT"
-        echo "mac=$(python3 tools/devkits.py matrix MAC)" >> "$GITHUB_OUTPUT"
+        mac=$(python3 tools/devkits.py matrix MAC)
+        if [ "$GITHUB_REF" != refs/heads/main ]; then
+          mac=$(printf '%s' "$mac" | python3 -c 'import json, sys; m = json.load (sys.stdin); print (json.dumps ([m[0], m[-1]] if len (m) > 1 else m))')
+        fi
+        echo "mac=$mac" >> "$GITHUB_OUTPUT"
+        echo "newest=$(python3 tools/devkits.py newest)" >> "$GITHUB_OUTPUT"
 
   build_win:
     needs: [devkits, changes]
@@ -220,7 +240,11 @@ jobs:
     - name: Generate Project >=AC29
       if: matrix.params.acVersion >= 29
       run: cmake -B archicad-addon/Build -G "Visual Studio 17 2022" -A "x64" -T "v143" -DAC_VERSION=${{ matrix.params.acVersion }} -DAC_API_DEVKIT_DIR="archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}/Support" archicad-addon
+    # Nothing uses the Debug build: it is built once, for the newest Archicad on Windows, so that code
+    # only a Debug build compiles (DBASSERT and the like) still cannot break unseen. It was about 45%
+    # of every build job's time.
     - name: Build Debug
+      if: matrix.params.acVersion == needs.devkits.outputs.newest
       run: cmake --build archicad-addon/Build --config Debug
     - name: Build RelWithDebInfo
       run: cmake --build archicad-addon/Build --config RelWithDebInfo
@@ -243,12 +267,55 @@ jobs:
       uses: actions/checkout@v4
     - name: Download Development Kit
       run: python3 archicad-addon/Tools/download_and_unzip.py ${{ matrix.params.devKitUrl }} archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}
+    # Ninja and ccache instead of Xcode (#3307): most pull requests change a few of the add-on's
+    # ~80 source files, and ccache serves the rest from the cache main last saved, so a Mac build
+    # takes seconds instead of minutes (and a macOS runner for that much shorter). The release
+    # (archicad_addon.yml) still builds with Xcode, from scratch. Only pushes to main save the
+    # cache, so a pull request's code never reaches another one's build.
+    - name: Install Ninja and ccache
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: 1
+        HOMEBREW_NO_INSTALL_CLEANUP: 1
+      run: |
+        command -v ninja || brew install ninja
+        command -v ccache || brew install ccache
+    - name: Restore the compiler cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ runner.temp }}/ccache
+        key: ccache-mac-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
+        restore-keys: ccache-mac-AC${{ matrix.params.acVersion }}-
+    # The precompiled header records the date of every header it reads, and a checkout or a
+    # DevKit download dates every file now: so the header, and every compile that uses it, would
+    # differ from the cached ones on every run. One fixed date for all of them; ccache still hashes
+    # the contents, so a changed file is compiled again.
+    - name: Give the sources and the DevKit one date
+      run: find archicad-addon/Sources archicad-addon/Build/DevKits -exec touch -h -t 202001010000 {} +
     - name: Generate Project
-      run: cmake -B archicad-addon/Build -G "Xcode" -DAC_VERSION=${{ matrix.params.acVersion }} -DAC_API_DEVKIT_DIR="archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}/Support" archicad-addon
-    - name: Build Debug
-      run: cmake --build archicad-addon/Build --config Debug
+      run: |
+        cmake -B archicad-addon/Build -G "Ninja Multi-Config" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DAC_VERSION=${{ matrix.params.acVersion }} -DAC_API_DEVKIT_DIR="archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}/Support" archicad-addon
+        # The header CMake writes for the precompiled header gets the same date.
+        find archicad-addon/Build/CMakeFiles -name 'cmake_pch*.hxx*' -exec touch -h -t 202001010000 {} +
     - name: Build RelWithDebInfo
-      run: cmake --build archicad-addon/Build --config RelWithDebInfo
+      id: build
+      env:
+        CCACHE_DIR: ${{ runner.temp }}/ccache
+        CCACHE_BASEDIR: ${{ github.workspace }}
+        CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+        CCACHE_MAXSIZE: 1G
+      run: |
+        ccache -z
+        cmake --build archicad-addon/Build --config RelWithDebInfo
+        ccache -s
+        echo "misses=$(ccache -s | awk '/^ *Misses:/ { print $2; exit }')" >> "$GITHUB_OUTPUT"
+    # main saves a new cache only when more than a few files were compiled again, so the
+    # repository's 10 GB of cache is not filled with near copies on every merge.
+    - name: Save the compiler cache
+      if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build.outputs.misses != '' && fromJSON(steps.build.outputs.misses) > 5 }}
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ runner.temp }}/ccache
+        key: ccache-mac-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
     - name: Create zip file
       run: ditto -c -k --keepParent archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.bundle archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.zip
     - name: Upload Artifact
@@ -256,3 +323,23 @@ jobs:
       with:
         name: Tapir Add-On AC${{ matrix.params.acVersion }} Mac
         path: archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.zip
+
+  # A failed build of main names the pull requests merged since its last green build
+  # (.github/actions/main-build-suspects): a newer push to main cancels the older run, so one
+  # failing run can hold several merges.
+  suspects:
+    needs: [generate_docs, devkits, build_win, build_mac]
+    if: ${{ failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+    - name: Checkout the action
+      uses: actions/checkout@v4
+      with:
+        sparse-checkout: .github/actions
+    - name: Name the merges
+      uses: ./.github/actions/main-build-suspects
+      with:
+        workflow: archicad_addon_build_check.yml

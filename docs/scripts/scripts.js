@@ -3,17 +3,19 @@
    GitHub's API):
        {"version": 1, "scripts": [{slug, name, summary, category, tags, author, license, entry,
                                    versions: [{version, archicadVersions, minTapirVersion, changelog,
-                                               commit, url, sha256}, ...]}, ...]}
+                                               commit, url, sha256, date}, ...]}, ...]}
    The listing fields are those of marketplace/<slug>/listing.json (see marketplace/README.md), where
    versions are listed newest first. The page does not rely on that order: it sorts the versions by
-   their number (x.y.z), and the highest one is the script's current version.
+   their number (x.y.z), and the highest one is the script's current version. A version's date
+   (YYYY-MM-DD) is the day it came out; the schedule shows the current version and that day.
    Optional fields it also shows when present: "changes" ("model", "read-only" or "files", from the
    script's # /// tapir header, on the script or on its newest version) and "screenshots" (file
    names in the script's screenshots/ folder).
 
    A script's ID in the schedule is its category's code (data-code in the page's category list) and
    its place in that category, by name: QA-01, QA-02, ... The schedule is in that order, or, chosen in
-   its Sort menu, by name or by author (the catalogue has no dates, so there is no order by time).
+   its Sort menu, by name, by author or by the day the current version came out (newest first; a
+   script without a date comes after the others).
 
    A script's README, screenshots and code are read at the commit its newest version names. Anything
    that is missing or does not look right is left out rather than shown wrong; when the catalogue
@@ -34,6 +36,7 @@
     var SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
     var ENTRY_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_-]*\.py$/;
     var COMMIT_PATTERN = /^[0-9a-f]{7,40}$/;
+    var DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
     var SHA256_PATTERN = /^[0-9a-f]{64}$/;
     var VERSION_PATTERN = /^[0-9]+\.[0-9]+\.[0-9]+$/;
     var GITHUB_LOGIN_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
@@ -58,6 +61,18 @@
         return String (text || '').replace (/\{(\w+)\}/g, function (match, key) {
             return Object.prototype.hasOwnProperty.call (values, key) ? String (values[key]) : match;
         });
+    }
+
+    // "2026-12-03" -> "3 December 2026" in the page's language (en-GB for English, as the site writes dates).
+    function formatDate (date) {
+        var lang = document.documentElement.lang || 'en';
+        var parts = date.split ('-').map (Number);
+        try {
+            return new Date (Date.UTC (parts[0], parts[1] - 1, parts[2])).toLocaleDateString (
+                lang.indexOf ('en') === 0 ? 'en-GB' : lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+        } catch (e) {
+            return date;
+        }
     }
 
     function fetchResponse (url) {
@@ -115,6 +130,7 @@
             changelog: version.changelog,
             commit: matches (COMMIT_PATTERN, version.commit) ? version.commit : null,
             sha256: typeof version.sha256 === 'string' && SHA256_PATTERN.test (version.sha256.toLowerCase ()) ? version.sha256.toLowerCase () : null,
+            date: matches (DATE_PATTERN, version.date) ? version.date : null,
             changes: version.changes
         };
     }
@@ -270,6 +286,14 @@
             row.querySelector ('.cell-effect').appendChild (effectPill (script.changes));
             row.querySelector ('.cell-archicad').appendChild (document.createTextNode (versionRanges (script.newest.archicadVersions)));
             row.querySelector ('.cell-author').appendChild (document.createTextNode (script.author.name));
+            var versionCell = row.querySelector ('.cell-version');
+            versionCell.appendChild (document.createTextNode (script.newest.version));
+            if (script.newest.date) {
+                var updated = document.createElement ('div');
+                updated.className = 'ds';
+                updated.textContent = format (versionCell.getAttribute ('data-updated'), { date: formatDate (script.newest.date) });
+                versionCell.appendChild (updated);
+            }
             var haystack = [script.name, script.summary, script.author.name, script.id, categories[script.category].name].concat (script.tags).join (' ').toLowerCase ();
             return { script: script, element: row, haystack: haystack };
         });
@@ -288,6 +312,12 @@
             author: rows.slice ().sort (function (a, b) {
                 return a.script.author.name.localeCompare (b.script.author.name, 'en', { sensitivity: 'base' }) ||
                     compareNames (a, b) || categoryOrder.indexOf (a) - categoryOrder.indexOf (b);
+            }),
+            // Newest first by the day the current version came out; scripts without a date last.
+            updated: rows.slice ().sort (function (a, b) {
+                var da = a.script.newest.date || '';
+                var db = b.script.newest.date || '';
+                return (da < db ? 1 : da > db ? -1 : 0) || categoryOrder.indexOf (a) - categoryOrder.indexOf (b);
             })
         };
         var sort = byId ('script-sort');
@@ -780,6 +810,11 @@
             item.querySelector ('.version-archicad').textContent = versionRanges (version.archicadVersions);
             item.querySelector ('.version-tapir').textContent = version.minTapirVersion;
             item.querySelector ('.version-changelog').textContent = version.changelog;
+            if (version.date) {
+                item.querySelector ('.version-date').textContent = formatDate (version.date);
+            } else {
+                item.querySelector ('.version-date').hidden = true;
+            }
             byId ('detail-versions').appendChild (item);
         });
 

@@ -6,7 +6,7 @@ function (SetGlobalCompilerDefinitions acVersion)
     else ()
         add_definitions (-Dmacintosh=1)
         if (${acVersion} GREATER_EQUAL 26)
-            set (CMAKE_OSX_ARCHITECTURES "x86_64;arm64" PARENT_SCOPE CACHE STRING "" FORCE)
+            set (CMAKE_OSX_ARCHITECTURES "x86_64;arm64" CACHE STRING "" FORCE)
         endif ()
     endif ()
     add_definitions (-DACExtension)
@@ -28,6 +28,7 @@ function (SetCompilerOptions target acVersion)
             /Zc:wchar_t-
             /wd4499
             /EHsc
+            /MP   # compile the .cpp files in parallel, as Xcode does: MSVC builds one at a time without it
             -D_CRT_SECURE_NO_WARNINGS
         )
     else ()
@@ -193,6 +194,14 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
         add_library (${target} MODULE ${AddOnFiles})
     endif ()
 
+    # A precompiled header of the Archicad API (APIEnvir.h, then ACAPinc.h and the GS headers it pulls
+    # in): every source file parsed them again, which was most of the compile time of the small ones.
+    # Only DevKit headers, which do not change between commits, so the header never goes stale.
+    target_precompile_headers (${target} PRIVATE
+        "${AddOnSourcesFolderAbsolute}/APIEnvir.h"
+        <ACAPinc.h>
+    )
+
     set_target_properties (${target} PROPERTIES OUTPUT_NAME ${addOnName})
     # The git commit the add-on is built from (ADDON_BUILD_COMMIT), shown in the About dialog so
     # a pull request's build can be told from a release. Read on every build, not only when the
@@ -249,6 +258,19 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
 
             LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>"
         )
+        # The Xcode attribute above sets the oldest macOS for Xcode builds only; Ninja builds
+        # (the build check's compiler cache) get it as a compiler and linker option.
+        if (NOT CMAKE_GENERATOR STREQUAL "Xcode")
+            target_compile_options (${target} PRIVATE -mmacosx-version-min=${lsMinimumSystemVersion})
+            target_link_options (${target} PRIVATE -mmacosx-version-min=${lsMinimumSystemVersion})
+            # No build time in the precompiled header, so ccache can reuse what was compiled with it.
+            target_compile_options (${target} PRIVATE "SHELL:-Xclang -fno-pch-timestamp")
+            # Xcode signs the bundle ad hoc ("Sign to Run Locally"); do the same.
+            add_custom_command (TARGET ${target} POST_BUILD
+                COMMAND codesign --force --sign - "$<TARGET_BUNDLE_DIR:${target}>"
+                VERBATIM
+            )
+        endif ()
     endif ()
 
     target_include_directories (${target} SYSTEM PUBLIC ${devKitDir}/Inc)

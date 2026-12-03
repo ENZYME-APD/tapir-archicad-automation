@@ -5310,52 +5310,66 @@ void MergeStoryVisibility (const GS::ObjectState& os, API_StoryVisibility& visib
 
 // Reads a Roof or Shell back after ModifyRoofs or ModifyShells changed it, and names each field
 // of 'visibility' and 'fillVisibility' given in item that Archicad did not apply (#3091). Archicad
-// always shows the contour on the element's home story, so a contour 'showOnHome' false is
-// dropped. With the automatic story visibility on, the visibilities are recomputed, so they are
-// not compared then.
+// always shows the contour on the element's home story: it may store a contour 'showOnHome' false
+// and read it back so, yet still draw the contour there, so a requested false is always named,
+// without relying on the read-back. With the automatic story visibility on, the visibilities are
+// recomputed, so the other fields are not compared then.
 GS::Optional<GS::UniString> GetUnappliedShellBaseVisibility (const API_Guid& guid, const GS::ObjectState& item, const char* elementName)
 {
     if (!item.Contains ("visibility") && !item.Contains ("fillVisibility")) {
         return {};
     }
+
+    GS::UniString list;
+    const auto add = [&list] (const GS::UniString& field) {
+        list += (list.IsEmpty () ? "" : ", ") + field;
+    };
+    bool contourOnHomeRequestedOff = false;
+    GS::ObjectState contourOs;
+    if (item.Get ("visibility", contourOs)) {
+        bool showOnHome = true;
+        if (contourOs.Get ("showOnHome", showOnHome) && !showOnHome) {
+            contourOnHomeRequestedOff = true;
+            add ("visibility.showOnHome");
+        }
+    }
+
     API_Element readBack = {};
     readBack.header.guid = guid;
     if (ACAPI_Element_Get (&readBack) != NoError) {
-        return GS::UniString ("Modified the ") + elementName + ", but failed to read it back to check 'visibility' and 'fillVisibility'.";
+        GS::UniString message = GS::UniString ("Modified the ") + elementName + ", but failed to read it back to check 'visibility' and 'fillVisibility'.";
+        if (contourOnHomeRequestedOff) {
+            message += " Archicad always shows the contour on the element's home story, so 'visibility.showOnHome' false is not applied.";
+        }
+        return message;
     }
     const API_ShellBaseType& base = GetElemTypeId (readBack.header) == API_RoofID ? readBack.roof.shellBase : readBack.shell.shellBase;
-    if (base.isAutoOnStoryVisibility) {
-        return {};
-    }
-
-    GS::UniString list;
-    bool contourOnHomeDropped = false;
-    const std::pair<const char*, const API_StoryVisibility*> visibilities[] = {
-        { "visibility", &base.visibilityCont },
-        { "fillVisibility", &base.visibilityFill }
-    };
-    for (const auto& visibility : visibilities) {
-        GS::ObjectState visibilityOs;
-        if (!item.Get (visibility.first, visibilityOs)) {
-            continue;
-        }
-        API_StoryVisibility requested = *visibility.second;
-        MergeStoryVisibility (visibilityOs, requested);
-        const API_StoryVisibility& actual = *visibility.second;
-        const std::pair<const char*, bool> flags[] = {
-            { "showOnHome", requested.showOnHome != actual.showOnHome },
-            { "showAllAbove", requested.showAllAbove != actual.showAllAbove },
-            { "showAllBelow", requested.showAllBelow != actual.showAllBelow },
-            { "showRelAbove", requested.showRelAbove != actual.showRelAbove },
-            { "showRelBelow", requested.showRelBelow != actual.showRelBelow }
+    if (!base.isAutoOnStoryVisibility) {
+        const std::pair<const char*, const API_StoryVisibility*> visibilities[] = {
+            { "visibility", &base.visibilityCont },
+            { "fillVisibility", &base.visibilityFill }
         };
-        for (const auto& flag : flags) {
-            if (!flag.second) {
+        for (const auto& visibility : visibilities) {
+            GS::ObjectState visibilityOs;
+            if (!item.Get (visibility.first, visibilityOs)) {
                 continue;
             }
-            list += (list.IsEmpty () ? "" : ", ") + GS::UniString (visibility.first) + "." + flag.first;
-            if (visibility.second == &base.visibilityCont && &flag == &flags[0] && !requested.showOnHome) {
-                contourOnHomeDropped = true;
+            const bool isContour = visibility.second == &base.visibilityCont;
+            API_StoryVisibility requested = *visibility.second;
+            MergeStoryVisibility (visibilityOs, requested);
+            const API_StoryVisibility& actual = *visibility.second;
+            const std::pair<const char*, bool> flags[] = {
+                // A contour showOnHome false is already named above, whatever was read back.
+                { "showOnHome", requested.showOnHome != actual.showOnHome && !(isContour && contourOnHomeRequestedOff) },
+                { "showAllAbove", requested.showAllAbove != actual.showAllAbove },
+                { "showAllBelow", requested.showAllBelow != actual.showAllBelow },
+                { "showRelAbove", requested.showRelAbove != actual.showRelAbove },
+                { "showRelBelow", requested.showRelBelow != actual.showRelBelow }
+            };
+            for (const auto& flag : flags) {
+                if (flag.second) {
+                    add (GS::UniString (visibility.first) + "." + flag.first);
+                }
             }
         }
     }
@@ -5363,7 +5377,7 @@ GS::Optional<GS::UniString> GetUnappliedShellBaseVisibility (const API_Guid& gui
         return {};
     }
     GS::UniString message = "Archicad did not apply " + list + " to the " + elementName + ".";
-    if (contourOnHomeDropped) {
+    if (contourOnHomeRequestedOff) {
         message += " Archicad always shows the contour on the element's home story, so 'visibility.showOnHome' stays true; use 'fillVisibility' to hide the cover fill there.";
     }
     message += " The other details given were applied.";
@@ -5484,6 +5498,10 @@ GS::Optional<GS::UniString> ApplyShellBaseFloorPlanAndSection (API_ShellBaseType
     GS::ObjectState visibilityOs;
     if (details.Get ("visibility", visibilityOs)) {
         MergeStoryVisibility (visibilityOs, base.visibilityCont);
+        // Archicad always draws the contour on the home story, also when it stores showOnHome
+        // false (#3091), so false is never written: the read-back then matches the drawing, and
+        // GetUnappliedShellBaseVisibility fails the item and names the field.
+        base.visibilityCont.showOnHome = true;
         ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.visibilityCont.showOnHome);
         ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.visibilityCont.showAllAbove);
         ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.visibilityCont.showAllBelow);
@@ -22360,8 +22378,9 @@ static GSErrCode RestoreRoofSurfaces (const API_Guid& roofGuid, const API_ShellB
 // API_ShellBaseType::cutBodyType) into cutBodyType. Only the given allowed values are
 // accepted: roofs offer ContoursDown and PivotLinesDown, shells UpwardsExtrusion and
 // DownwardsExtrusion (Editable needs an editable trimming body, which is not written here).
-// The input schemas' enums already refuse any other value for the whole call before
-// Execute runs; the checks here only guard against a schema that is loosened later.
+// The input schemas' enums (RoofCutBodyTypeUpdate / ShellCutBodyTypeUpdate) refuse any other value
+// before Execute runs; these checks still refuse it for a caller whose request skipped that
+// validation, as happened while the "$ref"s were not resolved (#3223).
 static GS::Optional<GS::UniString> GetShellBaseCutBodyType (
     const GS::ObjectState& details,
     const GS::Array<API_ShellBaseCutBodyTypeID>& allowed,

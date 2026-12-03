@@ -10,8 +10,11 @@ name: Tapir Installer Build Check
 # marketplace/**, branding/**, **/*.md - build nothing: the `changes` job
 # finds that out and build_installer is skipped by its `if:`, so its check
 # still appears, as skipped, which the bot PR steward, auto-merge and
-# GitHub's required checks all count as passing. Pushes to main always
-# build. Not paths-ignore: that would skip the whole workflow, and the check
+# GitHub's required checks all count as passing. A pull request that
+# touches nothing the installer build reads (the `installer` output of
+# build-gate: Installer/**, the legacy update script, tools/package_info.json,
+# this workflow, build-gate) skips it the same way, so an add-on change no
+# longer takes a macOS runner for it. Pushes to main always build. Not paths-ignore: that would skip the whole workflow, and the check
 # the steward and auto-merge wait for would never appear.
 on:
   # Pushes to main only: a pull request's branch is built by its
@@ -24,10 +27,13 @@ on:
   workflow_dispatch:
 
 # A newer push to the same pull request or branch supersedes a run still
-# queued or building; main keeps every run.
+# queued or building, on main too: when several pull requests merge in a row,
+# only the newest commit, which holds them all, is built. GitHub runs at most
+# 5 macOS jobs of the organisation at once, and every main run that went on
+# building an older commit kept pull requests waiting for them.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 jobs:
   # Whether this change needs the build below (see the top of this file).
@@ -36,6 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       build: ${{ steps.gate.outputs.build }}
+      installer: ${{ steps.gate.outputs.installer }}
     steps:
     - name: Checkout repo
       uses: actions/checkout@v4
@@ -49,7 +56,7 @@ jobs:
 
   build_installer:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' && needs.changes.outputs.installer != 'false' }}
     strategy:
       fail-fast: false
       matrix:
@@ -181,3 +188,23 @@ jobs:
         path: |
           dist/TapirInstaller.exe
           dist/TapirInstaller.app
+
+  # A failed build of main names the pull requests merged since its last green build
+  # (.github/actions/main-build-suspects): a newer push to main cancels the older run, so one
+  # failing run can hold several merges.
+  suspects:
+    needs: [changes, build_installer]
+    if: ${{ failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+    - name: Checkout the action
+      uses: actions/checkout@v4
+      with:
+        sparse-checkout: .github/actions
+    - name: Name the merges
+      uses: ./.github/actions/main-build-suspects
+      with:
+        workflow: installer_build_check.yml
