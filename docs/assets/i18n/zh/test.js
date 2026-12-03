@@ -131,6 +131,10 @@
         '<strong>运行器启动 Archicad 时，Archicad 提出了问题</strong>，例如崩溃后的 <em>Project Recovery</em>，或者许可证消息。请你自己回答，关闭 Archicad，然后点击 <em>Put my add-on back</em>。',
     '<strong>The log says "did not quit" or "stopped".</strong> Close Archicad yourself without saving the untitled project, then click <em>Put my add-on back</em>.':
         '<strong>日志显示“did not quit”或“stopped”。</strong>自己关闭 Archicad，不要保存未命名项目，然后点击 <em>Put my add-on back</em>。',
+    '<strong>The log says "has no Add-On Manager settings yet".</strong> Open that Archicad, choose <em>Options &gt; Add-On Manager</em>, close it and quit Archicad. The next test finds its add-on list.':
+        '<strong>日志显示“has no Add-On Manager settings yet”。</strong>打开该 Archicad，选择 <em>Options &gt; Add-On Manager</em>，关闭对话框并退出 Archicad。下一次测试就能找到它的插件列表。',
+    '<strong>The runner seems stuck</strong>, for example on <em>Testing ...</em> while the time next to the progress bar stands still. Close the runner, start it again and click <em>Put my add-on back</em> if you can. Then attach <code>runner-log.txt</code> and any <code>hang-….txt</code> from <code>%LOCALAPPDATA%\\TapirRunner</code> (on a Mac <code>~/.local/share/TapirRunner</code>) to your report: they say what the runner was doing.':
+        '<strong>Runner 似乎卡住了</strong>，例如停在 <em>Testing ...</em>，进度条旁边的时间不再走动。关闭 runner 并重新启动，如果可以，点击 <em>Put my add-on back</em>。然后把 <code>%LOCALAPPDATA%\\TapirRunner</code>（Mac 上是 <code>~/.local/share/TapirRunner</code>）中的 <code>runner-log.txt</code> 和所有 <code>hang-….txt</code> 附在你的报告里：它们记录了 runner 当时在做什么。',
     '<strong>Archicad crashed.</strong> Send the crash report if you like, then click <em>Put my add-on back</em>. The result on GitHub notes the crash.':
         '<strong>Archicad 崩溃了。</strong>如果愿意，可以发送崩溃报告，然后点击 <em>Put my add-on back</em>。GitHub 上的结果会注明这次崩溃。',
     '<strong>Your own Tapir is missing in Archicad.</strong> Close Archicad and click <em>Put my add-on back</em>. This always works, even after a power cut.':

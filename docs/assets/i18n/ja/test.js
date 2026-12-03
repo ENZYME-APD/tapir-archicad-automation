@@ -131,6 +131,10 @@
         '<strong>ランナーが Archicad を起動したときに、Archicad が質問を出す</strong>。たとえばクラッシュ後の <em>Project Recovery</em> や、ライセンスのメッセージです。自分で答えて Archicad を閉じ、<em>Put my add-on back</em> をクリックします。',
     '<strong>The log says "did not quit" or "stopped".</strong> Close Archicad yourself without saving the untitled project, then click <em>Put my add-on back</em>.':
         '<strong>ログに「did not quit」または「stopped」と表示される。</strong>名前のないプロジェクトを保存せずに自分で Archicad を閉じ、<em>Put my add-on back</em> をクリックします。',
+    '<strong>The log says "has no Add-On Manager settings yet".</strong> Open that Archicad, choose <em>Options &gt; Add-On Manager</em>, close it and quit Archicad. The next test finds its add-on list.':
+        '<strong>ログに「has no Add-On Manager settings yet」と表示される。</strong>その Archicad を開いて <em>Options &gt; Add-On Manager</em> を選び、ダイアログを閉じてから Archicad を終了します。次のテストではアドオンリストが見つかります。',
+    '<strong>The runner seems stuck</strong>, for example on <em>Testing ...</em> while the time next to the progress bar stands still. Close the runner, start it again and click <em>Put my add-on back</em> if you can. Then attach <code>runner-log.txt</code> and any <code>hang-….txt</code> from <code>%LOCALAPPDATA%\\TapirRunner</code> (on a Mac <code>~/.local/share/TapirRunner</code>) to your report: they say what the runner was doing.':
+        '<strong>Runner が止まったように見える。</strong>たとえば <em>Testing ...</em> のまま、進行状況バーの横の時間が進まない場合です。Runner を閉じて起動し直し、押せる場合は <em>Put my add-on back</em> をクリックします。そのうえで <code>%LOCALAPPDATA%\\TapirRunner</code>（Mac では <code>~/.local/share/TapirRunner</code>）にある <code>runner-log.txt</code> と <code>hang-….txt</code> をすべて報告に添付してください。Runner が何をしていたかが記録されています。',
     '<strong>Archicad crashed.</strong> Send the crash report if you like, then click <em>Put my add-on back</em>. The result on GitHub notes the crash.':
         '<strong>Archicad がクラッシュした。</strong>よければクラッシュレポートを送信してから、<em>Put my add-on back</em> をクリックします。GitHub 上の結果にはクラッシュが記録されます。',
     '<strong>Your own Tapir is missing in Archicad.</strong> Close Archicad and click <em>Put my add-on back</em>. This always works, even after a power cut.':
