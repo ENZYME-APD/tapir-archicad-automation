@@ -1,6 +1,6 @@
 {
   "title": "CreateColumns, ModifyColumns and GetDetailsOfElements write and read the column end cuts (#3299)",
-  "minTapir": "2.0.3",
+  "minTapir": "2.1.1",
   "requiresEmpty": [ "Column" ],
   "steps": [
     {
