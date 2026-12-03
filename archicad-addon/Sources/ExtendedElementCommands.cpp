@@ -19567,9 +19567,38 @@ GS::ObjectState CreateAssociativeDimensionsOnSectionCommand::Execute (const GS::
             GS::UniString presetName;
             data.Get ("preset", presetName);
             const bool facePreset = presetName == "SlabTopFace" || presetName == "SlabBottomFace" || presetName == "SlabOuterFaces";
+            // An Elevation dimension's stored witness points have no positions that tell them apart,
+            // while a Linear dimension's from the same points do (#3261, tested in Archicad 26 and
+            // 30). So the points of an Elevation dimension are chosen on a temporary Linear dimension
+            // made from the same points, which is deleted again; the levels are compared the
+            // Elevation way (elevation stays true). When it cannot be made, the Elevation dimension
+            // itself is read, as before.
+            API_Guid positionsGuid = element.header.guid;
+            API_Guid probeGuid = APINULLGuid;
+            if (elevation && (facePreset || mergeCoincidentPoints)) {
+                API_Element probe = element;
+                probe.header.guid = APINULLGuid;
+                probe.dimension.dimAppear = APIApp_Normal;
+                API_ElementMemo probeMemo = {};
+                const GS::OnExit probeCleanup ([&probeMemo] () { ACAPI_DisposeElemMemoHdls (&probeMemo); });
+                if (!PopulateAssociativeDimensionMemo (witnessPoints, probe, probeMemo).HasValue ()) {
+                    ApplyDimensionSettingsToWitnessPoints (data, probe, probeMemo);
+                    if (ACAPI_Element_Create (&probe, &probeMemo) == NoError) {
+                        API_Element createdProbe = {};
+                        createdProbe.header.guid = probe.header.guid;
+                        if (ACAPI_Element_Get (&createdProbe) == NoError) {
+                            probeGuid = probe.header.guid;
+                            positionsGuid = probeGuid;
+                        }
+                    }
+                }
+            }
             GS::Array<AssociativeDimensionPoint> keptPoints;
             const auto keepError = KeepSectionDimensionWitnessPoints (
-                element.header.guid, witnessPoints, presetName, mergeCoincidentPoints, elevation, directionCoord, keptPoints);
+                positionsGuid, witnessPoints, presetName, mergeCoincidentPoints, elevation, directionCoord, keptPoints);
+            if (probeGuid != APINULLGuid) {
+                ACAPI_Element_Delete ({ probeGuid });
+            }
             // Only the merge an Elevation dimension gets by default leaves the dimension as it was
             // created when the points cannot be chosen; a face preset or an explicit
             // mergeCoincidentPoints fails instead of returning a dimension it did not ask for.
