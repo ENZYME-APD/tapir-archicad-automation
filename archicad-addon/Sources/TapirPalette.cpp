@@ -32,6 +32,7 @@
 #include <map>
 #include <regex>
 #include <string>
+#include <utility>
 #include <vector>
 
 #if defined (WINDOWS)
@@ -92,6 +93,11 @@ static GS::UniString MarketplaceText (Int32 index)
 static GS::UniString FavouriteText (Int32 index)
 {
     return RSGetIndString (ID_PALETTE_FAVOURITE_STRINGS, index, ACAPI_GetOwnResModule ());
+}
+
+static GS::UniString EditText (Int32 index)
+{
+    return RSGetIndString (ID_PALETTE_EDIT_STRINGS, index, ACAPI_GetOwnResModule ());
 }
 
 static GS::UniString UpdateText (Int32 index)
@@ -542,6 +548,7 @@ TapirPalette::TapirPalette ()
     , runScriptButton (GetReference (), 3)
     , favouriteButton (GetReference (), ID_PALETTE_FAVOURITE_BUTTON)
     , scriptManagerButton (GetReference (), ID_PALETTE_SCRIPTMANAGER_BUTTON)
+    , editButton (GetReference (), ID_PALETTE_EDIT_BUTTON)
 {
     Attach (*this);
     AttachToAllItems (*this);
@@ -760,8 +767,35 @@ static IO::Location GetCustomScriptsFolder ()
     return folder;
 }
 
-// Opens a file in a text editor, for the Script Manager's Edit. Windows: the file type's "edit" verb, else
-// Notepad, never "open", which runs a .py file. macOS: the default text editor (open -t), the path in single quotes.
+#if defined (WINDOWS)
+// VS Code's Code.exe, from its per-user installer (%LOCALAPPDATA%\Programs) or its system installer
+// (%ProgramFiles%); empty when neither is there.
+static std::wstring FindVSCode ()
+{
+    const std::pair<const wchar_t*, const wchar_t*> candidates[] = {
+        { L"LOCALAPPDATA", L"\\Programs\\Microsoft VS Code\\Code.exe" },
+        { L"ProgramFiles", L"\\Microsoft VS Code\\Code.exe" },
+    };
+    for (const auto& candidate : candidates) {
+        wchar_t folder[MAX_PATH] = {};
+        const DWORD length = GetEnvironmentVariableW (candidate.first, folder, MAX_PATH);
+        if (length == 0 || length >= MAX_PATH) {
+            continue;
+        }
+        const std::wstring exe = std::wstring (folder) + candidate.second;
+        const DWORD attributes = GetFileAttributesW (exe.c_str ());
+        if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0) {
+            return exe;
+        }
+    }
+    return std::wstring ();
+}
+#endif
+
+// Opens a script in an editor, for the palette's Edit button and the Script Manager's Edit: VS Code when it is
+// installed (its Python extension then completes the multiconn_archicad commands and their parameters), else
+// Windows: the file type's "edit" verb, else Notepad, never "open", which runs a .py file; macOS: the default
+// text editor (open -t). The path is quoted for the command line in both.
 static void OpenFileInEditor (const IO::Location& file)
 {
     GS::UniString path;
@@ -771,17 +805,25 @@ static void OpenFileInEditor (const IO::Location& file)
     }
 #if defined (WINDOWS)
     // The UStr objects own the UTF-16 strings, they must live until ShellExecuteW returns
+    const GS::UniString quotedPath = GS::UniString ("\"") + path + "\"";
+    const auto quotedPathUStr = quotedPath.ToUStr ();
+    const std::wstring vsCode = FindVSCode ();
+    if (!vsCode.empty ()) {
+        const HINSTANCE result = ShellExecuteW (nullptr, L"open", vsCode.c_str (), reinterpret_cast<LPCWSTR> (quotedPathUStr.Get ()), nullptr, SW_SHOWNORMAL);
+        if (reinterpret_cast<INT_PTR> (result) > 32) {
+            return;
+        }
+    }
     const auto pathUStr = path.ToUStr ();
     const HINSTANCE result = ShellExecuteW (nullptr, L"edit", reinterpret_cast<LPCWSTR> (pathUStr.Get ()), nullptr, nullptr, SW_SHOWNORMAL);
     if (reinterpret_cast<INT_PTR> (result) <= 32) {
-        const GS::UniString quotedPath = GS::UniString ("\"") + path + "\"";
-        const auto quotedPathUStr = quotedPath.ToUStr ();
         ShellExecuteW (nullptr, L"open", L"notepad.exe", reinterpret_cast<LPCWSTR> (quotedPathUStr.Get ()), nullptr, SW_SHOWNORMAL);
     }
 #else
     GS::UniString quotedPath = path;
     quotedPath.ReplaceAll ("'", "'\\''");
-    const GS::UniString command = "open -t '" + quotedPath + "'";
+    // open -b fails when no app has VS Code's bundle id; the default text editor opens the file then
+    const GS::UniString command = "open -b com.microsoft.VSCode '" + quotedPath + "' 2>/dev/null || open -t '" + quotedPath + "'";
     system (command.ToCStr (CC_UTF8).Get ());
 #endif
 }
@@ -807,6 +849,11 @@ void TapirPalette::ButtonClicked (const DG::ButtonClickEvent& ev)
         ScriptManager::Instance ().Show ();
     } else if (ev.GetSource () == &favouriteButton) {
         ToggleFavourite ();
+    } else if (ev.GetSource () == &editButton) {
+        const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
+        if (selectedScript != nullptr && selectedScript->repo == nullptr) {
+            OpenFileInEditor (selectedScript->fileLocation);
+        }
     }
 }
 
@@ -834,11 +881,24 @@ void TapirPalette::SetFavouriteButtonIcon ()
     }
 }
 
+// A repository's script is replaced when it updates, so only the user's own scripts (custom-scripts, added files,
+// configured local folders) can be edited, as in the Script Manager.
+void TapirPalette::SetEditButtonState ()
+{
+    const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
+    if (selectedScript != nullptr && selectedScript->repo == nullptr) {
+        editButton.Enable ();
+    } else {
+        editButton.Disable ();
+    }
+}
+
 void TapirPalette::SelectedScriptChanged ()
 {
     SaveScriptsToPreferences ();
     SetRunButtonIcon ();   // Stop when the newly selected script runs
     SetFavouriteButtonIcon ();
+    SetEditButtonState ();
 }
 
 bool TapirPalette::IsPopUpContainsFile (const IO::Location& fileLocation) const
@@ -1002,6 +1062,7 @@ void TapirPalette::RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSel
     RefreshRunningMarks ();
     SetRunButtonIcon ();   // the selected script may have changed
     SetFavouriteButtonIcon ();
+    SetEditButtonState ();
     if (ScriptManager::HasInstance ()) {
         ScriptManager::Instance ().LocalScriptsChanged ();   // Add, Remove and Reload scripts all rebuild the dropdown
     }
@@ -1324,6 +1385,12 @@ void TapirPalette::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniStr
         const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
         const bool isFavourite = selectedScript != nullptr && paletteState.IsFavourite (GetScriptPath (*selectedScript));
         *toolTipText = FavouriteText (isFavourite ? ID_PALETTE_FAVOURITE_STRINGS_REMOVE : ID_PALETTE_FAVOURITE_STRINGS_ADD);
+        return;
+    }
+    if (toolTipText != nullptr && ev.GetSource () == &editButton) {
+        const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
+        const bool editable = selectedScript == nullptr || selectedScript->repo == nullptr;
+        *toolTipText = EditText (editable ? ID_PALETTE_EDIT_STRINGS_EDIT : ID_PALETTE_EDIT_STRINGS_NOT_EDITABLE);
         return;
     }
 
