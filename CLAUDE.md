@@ -87,6 +87,8 @@ docs/                    Generated docs (archicad-addon command reference),
 tools/                   Version bump scripts (update_version.py), package_info.json,
                          Add-On docs generator (generate_addon_docs.py),
                          expanded-schema dump and compare (expand_schemas.py),
+                         verbatim move of C++ definitions between files (move_functions.py)
+                         and the add-on's C++ lines per command (code_size.py), for #3214,
                          ordered schema merge queue (queue_schema_refinements.py),
                          command scaffolder (new_command.py),
                          one-example-per-command checker (check_examples.py),
@@ -298,8 +300,8 @@ python test_examples.py
 - Tests that need no Archicad at all, all standard-library `unittest`:
   `python -m unittest discover tools/community-test-runner/tests` (the runner) and
   `python -m unittest discover tools/tests` (the tooling itself: the version rewrite rules the
-  release runs, the schema expander a schema refactor is compared with, and the matching rules
-  of the field coverage). The add-on build
+  release runs, the schema expander a schema refactor is compared with, the matching rules
+  of the field coverage, and the C++ reader of move_functions.py, which parses every source file). The add-on build
   check runs the last one on every pull request.
 
 ## Grasshopper plugin
@@ -440,6 +442,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   checks count as passing (not `paths-ignore`, whose missing checks would hang
   them). `build_win` still runs when `archicad-addon/Test/checks/` changed, for the
   community test runner; pushes to `main` and the release workflows always build.
+  Its `schema_compare` job (pull requests and dispatches that build) compares every command's
+  expanded schemas with the base (`tools/check_schema_refinement.py`) and puts the C++ lines per
+  command before and after in the job summary (`tools/code_size.py`). It fails only a refactor:
+  a pull request labelled `refactor`, or one whose body says `Part <k> of <N> of #<n>` for an
+  issue in the `REFACTOR_ISSUES` repository variable (default `3214`), must not change what any
+  command accepts or returns; for any other pull request it is a report.
 - `archicad_addon.yml`, `grasshopper_plugin.yml` — release/publish pipelines.
   `archicad_addon.yml` also builds the Tapir Installer executables
   (`TapirInstaller_Win.exe`, `TapirInstaller_Mac.zip`), and attaches them a second time
@@ -741,6 +749,22 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   working, the colour, type and spacing scales, the page structure, the components, numbering,
   wording and its checklist. A change that removes an item of its "Known inconsistencies" list
   strikes it from that list.
+- **Less code, no freeze (#3214).** The add-on is being made smaller while fixes keep merging:
+  - New and changed code reuses what exists: the `CommandBase` helpers, the shared element loops
+    (`ExecuteCreateWithElements` / `ExecuteModifyWithResults`) and one apply function per element
+    type shared by its Create and Modify commands (`ApplyWallDetails`). A copied helper or a new
+    hand-written loop over `elements` is a review finding, blocking on a bot pull request.
+  - A refactor part moves or rewrites only definitions no open pull request changes:
+    `gh pr diff <n> | python3 -I tools/move_functions.py touched -` lists them for each open pull
+    request. Definitions move with `python3 -I tools/move_functions.py move <src> <dest> <names>`,
+    verbatim (with their comment and `#if` lines), never retyped; heed its warnings about
+    file-local helpers. New files go under `archicad-addon/Sources/` (CMake collects it
+    recursively). A part's body says `Part <k> of <N> of #3214` and gives the lines removed, and
+    the build check fails it if a schema changes.
+  - When `main` moved a definition an open pull request changes, take `main`'s side of the
+    conflict and carry the change along with `gh pr diff <n> | python3 -I tools/move_functions.py
+    port -` (the steward does this for bot pull requests). The bots run copies of these scripts
+    taken from the workflow's own commit (`$RUNNER_TEMP/tapir-tools/`), never the working tree's.
 - When a bot or a person finds that the DevKit has no function for something people ask
   for, add a row to [docs/limits/index.html](docs/limits/index.html) ("What the Archicad API
   can't do") in the same pull request: what people want, the status, what to do instead, the
