@@ -258,6 +258,12 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
 
             LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>"
         )
+        # The Xcode attribute above sets the oldest macOS for Xcode builds only; Ninja builds
+        # (the build check's compiler cache) get it as a compiler and linker option.
+        if (NOT CMAKE_GENERATOR STREQUAL "Xcode")
+            target_compile_options (${target} PRIVATE -mmacosx-version-min=${lsMinimumSystemVersion})
+            target_link_options (${target} PRIVATE -mmacosx-version-min=${lsMinimumSystemVersion})
+        endif ()
     endif ()
 
     target_include_directories (${target} SYSTEM PUBLIC ${devKitDir}/Inc)
