@@ -1,0 +1,127 @@
+{
+  "title": "GetElementPreviewImage and GetRoomImage return base64 PNG and JPEG images whose content follows the requested type, size and background",
+  "minTapir": "1.4.0",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "a wall and a manual zone beside it",
+      "command": "CreateWalls",
+      "params": { "wallsData": [ { "begCoordinate": { "x": 700, "y": 700 }, "endCoordinate": { "x": 706, "y": 700 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 } ] },
+      "save": { "wall": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "zone",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          { "name": "Tapir check room image", "numberStr": "TRI1", "floorIndex": 0, "height": 2.5, "bottomOffset": 0.0, "floorThickness": 0.0,
+            "geometry": { "polygonCoordinates": [ { "x": 710, "y": 700 }, { "x": 716, "y": 700 }, { "x": 716, "y": 705 }, { "x": 710, "y": 705 } ] } }
+        ]
+      },
+      "save": { "zone": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "3D preview of the wall, PNG, 64 x 64",
+      "command": "GetElementPreviewImage",
+      "creates": false,
+      "params": { "elementId": { "guid": "${wall}" }, "imageType": "3D", "format": "png", "width": 64, "height": 64 },
+      "save": { "img3d": "previewImage" },
+      "expect": [
+        { "path": "previewImage", "contains": "iVBORw0KGgo", "name": "base64 of the PNG signature" }
+      ]
+    },
+    {
+      "id": "3D preview of the wall, JPEG",
+      "command": "GetElementPreviewImage",
+      "creates": false,
+      "params": { "elementId": { "guid": "${wall}" }, "imageType": "3D", "format": "jpg", "width": 64, "height": 64 },
+      "expect": [
+        { "path": "previewImage", "contains": "/9j/", "name": "base64 of the JPEG signature" }
+      ]
+    },
+    {
+      "id": "2D preview of the wall, PNG, 64 x 64",
+      "command": "GetElementPreviewImage",
+      "creates": false,
+      "params": { "elementId": { "guid": "${wall}" }, "imageType": "2D", "format": "png", "width": 64, "height": 64 },
+      "expect": [
+        { "path": "previewImage", "contains": "iVBORw0KGgo", "name": "a PNG" },
+        { "path": "previewImage", "ne": "${img3d}", "name": "the 2D picture is not the 3D one" }
+      ]
+    },
+    {
+      "id": "3D preview of the wall, PNG, 32 x 32",
+      "command": "GetElementPreviewImage",
+      "creates": false,
+      "params": { "elementId": { "guid": "${wall}" }, "imageType": "3D", "format": "png", "width": 32, "height": 32 },
+      "expect": [
+        { "path": "previewImage", "contains": "iVBORw0KGgo", "name": "a PNG" },
+        { "path": "previewImage", "ne": "${img3d}", "name": "another size is another picture" }
+      ]
+    },
+    {
+      "id": "a nonexistent element has no preview",
+      "command": "GetElementPreviewImage",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } },
+      "expect": [
+        { "path": "previewImage", "exists": false, "name": "no image" }
+      ]
+    },
+    {
+      "id": "room image of the zone, PNG, 128 x 128",
+      "command": "GetRoomImage",
+      "creates": false,
+      "params": { "zoneId": { "guid": "${zone}" }, "format": "png", "width": 128, "height": 128 },
+      "save": { "roomPng": "roomImage" },
+      "expect": [
+        { "path": "roomImage", "contains": "iVBORw0KGgo", "name": "base64 of the PNG signature" }
+      ]
+    },
+    {
+      "id": "room image, JPEG",
+      "command": "GetRoomImage",
+      "creates": false,
+      "params": { "zoneId": { "guid": "${zone}" }, "format": "jpg", "width": 128, "height": 128 },
+      "expect": [
+        { "path": "roomImage", "contains": "/9j/", "name": "base64 of the JPEG signature" }
+      ]
+    },
+    {
+      "id": "room image with a red background",
+      "command": "GetRoomImage",
+      "creates": false,
+      "params": { "zoneId": { "guid": "${zone}" }, "format": "png", "width": 128, "height": 128, "backgroundColor": { "red": 1.0, "green": 0.0, "blue": 0.0 } },
+      "expect": [
+        { "path": "roomImage", "contains": "iVBORw0KGgo", "name": "a PNG" },
+        { "path": "roomImage", "ne": "${roomPng}", "name": "another background is another picture" }
+      ]
+    },
+    {
+      "id": "room image of 64 x 64 at another scale",
+      "command": "GetRoomImage",
+      "creates": false,
+      "params": { "zoneId": { "guid": "${zone}" }, "format": "png", "width": 64, "height": 64, "scale": 0.01, "offset": 0.1 },
+      "expect": [
+        { "path": "roomImage", "contains": "iVBORw0KGgo", "name": "a PNG" },
+        { "path": "roomImage", "ne": "${roomPng}", "name": "another size, scale and offset is another picture" }
+      ]
+    },
+    {
+      "id": "a wall is not a zone",
+      "command": "GetRoomImage",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": { "zoneId": { "guid": "${wall}" } },
+      "expect": [
+        { "path": "roomImage", "exists": false, "name": "no room image for a wall" }
+      ]
+    }
+  ]
+}

@@ -13,6 +13,7 @@
 #include "ElementGDLParameterCommands.hpp"
 #include "ObjectState.hpp"
 #include "MigrationHelper.hpp"
+#include "LibraryPartEditing.hpp"
 #include "Folder.hpp"
 #include "File.hpp"
 #include "FileSystem.hpp"
@@ -361,19 +362,25 @@ static auto GetLibPartByFileName (LibraryManagerResult& libraryManager, GS::UniS
 }
 
 // The DevKit (GSMObject::IsEditable) only says a part is editable when it is loaded from a writable
-// file on the file system, so the reasons below are the ones that rule that out.
-static const char* NotEditableLibraryPartHint = " Archicad only lets a library part loaded from a writable file be modified, e.g. one created or copied into the embedded library or a local library folder by Tapir. A part of a library package (.lcf), a BIMcloud or read-only library or a file that is not writable is not editable: copy it with CopyLibraryParts under a new name and modify the copy.";
+// file on the file system, so the reasons below are the ones that rule that out. A part of a local
+// library folder is modified in its own file and a part of the embedded library in a temporary copy
+// (LibraryPartFileChanges), so they are only refused when that file cannot be loaded or written.
+static const char* NotEditableLibraryPartHint = " Archicad only lets a library part loaded from a writable file be modified: a part of the embedded library, or of a local library folder whose file is writable. A part of a library package (.lcf), a BIMcloud, built-in or read-only library or a file that is not writable is not editable: copy it with CopyLibraryParts under a new name into the embedded library or a local library folder (targetFolder) and modify the copy. When a part of the same name is in more than one library, the one Archicad finds by that name is the one modified.";
 
-// Runs modify on the GSM object of the loaded library part called name, and returns the execution result.
-// A part that is not editable is refused. When modify fails, it sets failedWhat (e.g. "setting the '3d' script")
-// and failedText (the error text of the failed call), which go into the error message.
+// Runs modify on the GSM object of the loaded library part called name, and returns the execution result,
+// which the caller puts at resultIndex of its results. A part that is not editable is refused. When modify
+// fails, it sets failedWhat (e.g. "setting the '3d' script") and failedText (the error text of the failed
+// call), which go into the error message. A part changed in a file is recorded in fileChanges, which the
+// caller finishes after its undoable command.
 template <typename LibraryManagerResult>
 static GS::ObjectState ModifyLibraryPart (
     LibraryManagerResult& libraryManager,
     const GS::UniString& givenName,
     const std::function<GSErrCode (GSMObject::Modifier&)>& modify,
     const GS::UniString& failedWhat,
-    const GS::UniString& failedText)
+    const GS::UniString& failedText,
+    LibraryPartFileChanges& fileChanges,
+    UIndex resultIndex)
 {
     GS::UniString name = givenName;
     auto libPart = GetLibPartByFileName (libraryManager, name);
@@ -381,9 +388,10 @@ static GS::ObjectState ModifyLibraryPart (
         return CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName returned by GetAvailableLibraryParts.");
     }
 
-    auto gsmObject = libraryManager->GetGSMObjectOfLibPart (libPart.Unwrap ());
+    LibraryPartFileChanges::FileIndex fileIndex;
+    auto gsmObject = fileChanges.GetGSMObjectToModify (libraryManager.Unwrap (), libPart.Unwrap (), fileIndex);
     if (gsmObject.IsErr ()) {
-        return CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'.");
+        return CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'" + GetResultErrorText (gsmObject.UnwrapErr ()) + ".");
     }
 
     if (!gsmObject->IsEditable ()) {
@@ -392,6 +400,7 @@ static GS::ObjectState ModifyLibraryPart (
 
     ACAPI::Result<void> modifyResult = gsmObject->Modify (modify);
     if (!modifyResult.IsErr ()) {
+        fileChanges.Changed (fileIndex, resultIndex);
         return CreateSuccessfulExecutionResult ();
     }
 
@@ -1803,55 +1812,13 @@ GS::ObjectState ReloadLibrariesCommand::Execute (const GS::ObjectState& /*parame
 // already allowed 0, so it is a 0 month or day. The date read must always be accepted back.
 static const char* GDLDateComponentNames[] = { "year", "month", "day", "hour", "minute", "second" };
 static const USize GDLDateComponentCount = 6;
+// The limits of the GDLDate schema definition (no limit for the year). SetGDLDate checks them itself
+// too, for a request that skipped the schema validation, as happened while the "$ref"s were not
+// resolved (#3223).
+static const Int32 GDLDateComponentMinimums[] = { 0, 0, 0, 0, 0, 0 };
+static const Int32 GDLDateComponentMaximums[] = { 0, 12, 31, 23, 59, 59 };
 
-static GS::UniString GetGDLDateSchema (const char* description)
-{
-    return GS::UniString (R"({
-        "type": "object",
-        "description": ")") + description + R"(",
-        "properties": {
-            "year": {
-                "type": "integer"
-            },
-            "month": {
-                "type": "integer",
-                "description": "1 to 12. Archicad can also report 0, which SetGDLDate accepts back.",
-                "minimum": 0,
-                "maximum": 12
-            },
-            "day": {
-                "type": "integer",
-                "description": "1 to 31. Archicad can also report 0, which SetGDLDate accepts back.",
-                "minimum": 0,
-                "maximum": 31
-            },
-            "hour": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 23
-            },
-            "minute": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 59
-            },
-            "second": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 59
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "year",
-            "month",
-            "day",
-            "hour",
-            "minute",
-            "second"
-        ]
-    })";
-}
+
 
 GetGDLDateCommand::GetGDLDateCommand () :
     CommandBase (CommonSchema::Used)
@@ -1865,10 +1832,12 @@ GS::String GetGDLDateCommand::GetName () const
 
 GS::Optional<GS::UniString> GetGDLDateCommand::GetRawResponseSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
-            "date": )") + GetGDLDateSchema ("The date GDL scripts see.") + R"(
+            "date": {
+                "$ref": "#/GDLDate"
+            }
         },
         "additionalProperties": false,
         "required": [
@@ -1905,10 +1874,13 @@ GS::String SetGDLDateCommand::GetName () const
 
 GS::Optional<GS::UniString> SetGDLDateCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
-            "date": )") + GetGDLDateSchema ("The date GDL scripts should see, in the format GetGDLDate returns.") + R"(
+            "date": {
+                "$ref": "#/GDLDate",
+                "description": "The date GDL scripts should see, in the format GetGDLDate returns."
+            }
         },
         "additionalProperties": false,
         "required": [
@@ -1926,15 +1898,21 @@ GS::Optional<GS::UniString> SetGDLDateCommand::GetRawResponseSchema () const
 
 GS::ObjectState SetGDLDateCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
+    // The input schema already refuses a wrong date; every field and limit is checked here as well,
+    // so a request that skipped that validation (#3223) changes nothing either.
     GS::ObjectState dateOs;
     if (!parameters.Get ("date", dateOs)) {
-        return CreateFailedExecutionResult (APIERR_BADPARS, "The date parameter is missing.");
+        return CreateFailedExecutionResult (APIERR_BADPARS, "The date must be an object with year, month, day, hour, minute and second.");
     }
 
     Int32 date[GDLDateComponentCount] = {};
     for (USize i = 0; i < GDLDateComponentCount; ++i) {
         if (!dateOs.Get (GDLDateComponentNames[i], date[i])) {
             return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString ("The date has no ") + GDLDateComponentNames[i] + ".");
+        }
+        if (i > 0 && (date[i] < GDLDateComponentMinimums[i] || date[i] > GDLDateComponentMaximums[i])) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("The %s of the date must be between %d and %d, not %d.",
+                GDLDateComponentNames[i], (int) GDLDateComponentMinimums[i], (int) GDLDateComponentMaximums[i], (int) date[i]));
         }
     }
 
@@ -2504,26 +2482,7 @@ GS::Optional<GS::UniString> GetLibraryPartTypeDetailsCommand::GetRawResponseSche
                     "type": "object",
                     "oneOf": [
                         {
-                            "properties": {
-                                "index": { "type": "integer", "description": "The current index of the library part. It may change when the libraries are reloaded." },
-                                "name": { "type": "string", "description": "The name of the library part." },
-                                "fileName": { "type": "string", "description": "The file name of the library part." },
-                                "unId": { "type": "string", "description": "The full unique ID (main and revision GUID) of the library part." },
-                                "parentUnId": { "type": "string", "description": "The full unique ID of the direct parent subtype of the library part." },
-                                "typeId": { "$ref": "#/LibraryPartType" },
-                                "isPlaceable": { "type": "boolean" },
-                                "isTemplate": { "type": "boolean" },
-                                "objectDetails": {
-                                    "$ref": "#/LibraryPartObjectDetails"
-                                },
-                                "doorWindowDetails": {
-                                    "$ref": "#/LibraryPartDoorWindowDetails"
-                                },
-                                "creatorElementType": { "$ref": "#/ElementType", "description": "The type of the element the library part is placed as (its creator tool). Missing when Archicad does not report one." },
-                                "creatorVariation": { "type": "string", "description": "The four character variation ID of the creator tool, when it is not the generic variation." }
-                            },
-                            "additionalProperties": false,
-                            "required": [ "index", "name", "fileName", "unId", "parentUnId", "typeId", "isPlaceable", "isTemplate" ]
+                            "$ref": "#/LibraryPartTypeDetails"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -2688,12 +2647,7 @@ GS::Optional<GS::UniString> IsLibraryPartSubtypeOfCommand::GetRawResponseSchema 
                     "type": "object",
                     "oneOf": [
                         {
-                            "properties": {
-                                "unId": { "type": "string", "description": "The full unique ID of the checked library part." },
-                                "isSubtypeOf": { "type": "boolean", "description": "True if the ancestor is anywhere up the subtype hierarchy of the library part. False for the ancestor itself: a library part is not a subtype of itself." }
-                            },
-                            "additionalProperties": false,
-                            "required": [ "unId", "isSubtypeOf" ]
+                            "$ref": "#/LibraryPartSubtypeCheck"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4564,9 +4518,11 @@ GS::ObjectState SetLibraryPartScriptsCommand::Execute (const GS::ObjectState& pa
         return CreateErrorResponse (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
     }
 
-    GS::ObjectState response;
-    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    // The results go into the response after fileChanges.Finish, which may still turn one into a failure.
+    GS::Array<GS::ObjectState> results;
+    const auto executionResults = [&results] (const GS::ObjectState& result) { results.Push (result); };
 
+    LibraryPartFileChanges fileChanges;
     ACAPI_CallUndoableCommand ("Set Library Part Scripts", [&]() -> GSErrCode {
         for (const GS::ObjectState& libraryPart : libraryParts) {
             GS::UniString name;
@@ -4633,11 +4589,14 @@ GS::ObjectState SetLibraryPartScriptsCommand::Execute (const GS::ObjectState& pa
                     }
                 }
                 return NoError;
-            }, failedWhat, failedText));
+            }, failedWhat, failedText, fileChanges, results.GetSize ()));
         }
         return NoError;
     });
 
+    fileChanges.Finish (results);
+    GS::ObjectState response;
+    response.Add ("executionResults", results);
     return response;
 #else
     UNUSED_PARAMETER (parameters);
@@ -4704,9 +4663,11 @@ GS::ObjectState SetLibraryPartMetadataCommand::Execute (const GS::ObjectState& p
         return CreateErrorResponse (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
     }
 
-    GS::ObjectState response;
-    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    // The results go into the response after fileChanges.Finish, which may still turn one into a failure.
+    GS::Array<GS::ObjectState> results;
+    const auto executionResults = [&results] (const GS::ObjectState& result) { results.Push (result); };
 
+    LibraryPartFileChanges fileChanges;
     ACAPI_CallUndoableCommand ("Set Library Part Metadata", [&]() -> GSErrCode {
         for (const GS::ObjectState& libraryPart : libraryParts) {
             GS::UniString name;
@@ -4758,11 +4719,14 @@ GS::ObjectState SetLibraryPartMetadataCommand::Execute (const GS::ObjectState& p
                     }
                 }
                 return NoError;
-            }, failedWhat, failedText));
+            }, failedWhat, failedText, fileChanges, results.GetSize ()));
         }
         return NoError;
     });
 
+    fileChanges.Finish (results);
+    GS::ObjectState response;
+    response.Add ("executionResults", results);
     return response;
 #else
     UNUSED_PARAMETER (parameters);
@@ -4839,7 +4803,7 @@ GS::Optional<GS::UniString> SetLibraryPartParametersCommand::GetInputParametersS
                     "properties": {
                         "name": {
                             "type": "string",
-                            "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm'). A name without extension, as GetGDLParametersOfLibraryParts takes it, is looked up as '<name>.gsm' when no file has that name. The library part must be editable, i.e. loaded from a writable file (e.g. created or copied into the embedded library or a local library folder), not from a library package, a BIMcloud or read-only library."
+                            "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm'). A name without extension, as GetGDLParametersOfLibraryParts takes it, is looked up as '<name>.gsm' when no file has that name. The library part must be editable, i.e. loaded from a writable file, not from a library package, a BIMcloud or read-only library. When Archicad does not let the loaded part be modified, as in a saved project, a part of a local library folder is changed in its file, and a part of the embedded library in a temporary copy that then replaces it, keeping its main GUID; the libraries are reloaded after the call. When a part of the same name is in more than one library, the one Archicad finds by that name is changed."
                         },
                         "parameters": )") + SetGDLParameterValuesSchema + R"(,
                         "descriptions": {
@@ -4898,9 +4862,11 @@ GS::ObjectState SetLibraryPartParametersCommand::Execute (const GS::ObjectState&
         return CreateErrorResponse (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
     }
 
-    GS::ObjectState response;
-    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    // The results go into the response after fileChanges.Finish, which may still turn one into a failure.
+    GS::Array<GS::ObjectState> results;
+    const auto executionResults = [&results] (const GS::ObjectState& result) { results.Push (result); };
 
+    LibraryPartFileChanges fileChanges;
     ACAPI_CallUndoableCommand ("Set Library Part Parameters", [&]() -> GSErrCode {
         for (const GS::ObjectState& libraryPart : libraryParts) {
             GS::UniString name;
@@ -4929,9 +4895,10 @@ GS::ObjectState SetLibraryPartParametersCommand::Execute (const GS::ObjectState&
                 continue;
             }
 
-            auto gsmObject = libraryManager->GetGSMObjectOfLibPart (libPart.Unwrap ());
+            LibraryPartFileChanges::FileIndex fileIndex;
+            auto gsmObject = fileChanges.GetGSMObjectToModify (libraryManager.Unwrap (), libPart.Unwrap (), fileIndex);
             if (gsmObject.IsErr ()) {
-                executionResults (CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'."));
+                executionResults (CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'" + GetResultErrorText (gsmObject.UnwrapErr ()) + "."));
                 continue;
             }
 
@@ -4999,11 +4966,15 @@ GS::ObjectState SetLibraryPartParametersCommand::Execute (const GS::ObjectState&
                 continue;
             }
 
+            fileChanges.Changed (fileIndex, results.GetSize ());
             executionResults (CreateSuccessfulExecutionResult ());
         }
         return NoError;
     });
 
+    fileChanges.Finish (results);
+    GS::ObjectState response;
+    response.Add ("executionResults", results);
     return response;
 #else
     UNUSED_PARAMETER (parameters);
@@ -5021,6 +4992,8 @@ GS::String GetLibraryPartScriptsCommand::GetName () const
     return "GetLibraryPartScripts";
 }
 
+// The oneOf alternatives are written out, never a bare "$ref": Archicad's own schema validation
+// crashed on them (#1911, #3210).
 GS::Optional<GS::UniString> GetLibraryPartScriptsCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -5211,6 +5184,10 @@ GS::Optional<GS::UniString> GetLibraryPartFileInfoCommand::GetInputParametersSch
             "password": {
                 "type": "string",
                 "description": "The password of password protected library parts. Reading a script of a protected part without the right password is an error for that file."
+            },
+            "includeParameters": {
+                "type": "boolean",
+                "description": "Also returns the parameters of each file with their default values and descriptions, in the format of GetLibraryPartParameterValues. Default is false, so a caller that only wants the scripts gets them even when the parameters of a file cannot be read."
             }
         },
         "additionalProperties": false,
@@ -5265,6 +5242,9 @@ GS::ObjectState GetLibraryPartFileInfoCommand::Execute (const GS::ObjectState& p
     GS::UniString password;
     parameters.Get ("password", password);
 
+    bool includeParameters = false;
+    parameters.Get ("includeParameters", includeParameters);
+
     auto libraryManager = ACAPI::Library::GetLibraryManager ();
     if (libraryManager.IsErr ()) {
         return CreateErrorResponse (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
@@ -5299,6 +5279,25 @@ GS::ObjectState GetLibraryPartFileInfoCommand::Execute (const GS::ObjectState& p
             continue;
         }
 
+        // The parameters as stored in the file, read the way GetLibraryPartParameterValues reads those of a
+        // loaded part (#1265), when asked for. A file whose parameters cannot be read is then an error, not a file
+        // without parameters.
+        GS::Array<GS::ObjectState> parametersOut;
+        if (includeParameters) {
+            auto gdlParameters = object.GetParameters ();
+            if (gdlParameters.IsErr ()) {
+                filesOut (CreateErrorResponse (gdlParameters.UnwrapErr ().kind, "Failed to read the parameters of the file '" + path + "'" + GetResultErrorText (gdlParameters.UnwrapErr ()) + "."));
+                continue;
+            }
+            // The parameters are still returned when their descriptions cannot be read, only without them.
+            std::vector<GS::UniString> descriptions;
+            auto parameterDescriptions = object.GetParameterDescriptions ();
+            if (parameterDescriptions.IsOk ()) {
+                descriptions = parameterDescriptions.Unwrap ();
+            }
+            parametersOut = LibPartParametersToObjectStates (gdlParameters.Unwrap (), descriptions);
+        }
+
         GS::ObjectState fileOut;
         fileOut.Add ("path", path);
         auto unID = object.GetUnID ();
@@ -5310,6 +5309,12 @@ GS::ObjectState GetLibraryPartFileInfoCommand::Execute (const GS::ObjectState& p
             fileOut.Add ("subTypeUnID", subTypeUnID.Unwrap ().ToUniString ());
         }
         fileOut.Add ("scripts", scriptsOut);
+        if (includeParameters) {
+            const auto& parametersAdder = fileOut.AddList<GS::ObjectState> ("parameters");
+            for (const GS::ObjectState& parameter : parametersOut) {
+                parametersAdder (parameter);
+            }
+        }
         filesOut (fileOut);
     }
 
@@ -5589,17 +5594,7 @@ GS::Optional<GS::UniString> GetLibraryPartParameterValuesCommand::GetInputParame
                 "type": "array",
                 "description": "The library parts to read.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name"
-                    ]
+                    "$ref": "#/LibraryPartParameterValuesByName"
                 }
             }
         },
@@ -6092,9 +6087,11 @@ GS::ObjectState SetLibraryPartPictureImagesCommand::Execute (const GS::ObjectSta
         return CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts.");
     }
 
-    auto gsmObject = libraryManager->GetGSMObjectOfLibPart (libPart.Unwrap ());
+    LibraryPartFileChanges fileChanges;
+    LibraryPartFileChanges::FileIndex fileIndex;
+    auto gsmObject = fileChanges.GetGSMObjectToModify (libraryManager.Unwrap (), libPart.Unwrap (), fileIndex);
     if (gsmObject.IsErr ()) {
-        return CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'.");
+        return CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'" + GetResultErrorText (gsmObject.UnwrapErr ()) + ".");
     }
 
     if (!gsmObject->IsEditable ()) {
@@ -6145,9 +6142,14 @@ GS::ObjectState SetLibraryPartPictureImagesCommand::Execute (const GS::ObjectSta
             }
             modifyErrorMessage += ".";
             result = CreateFailedExecutionResult (modifyResult.UnwrapErr ().kind, modifyErrorMessage);
+        } else {
+            fileChanges.Changed (fileIndex, 0);
         }
         return NoError;
     });
+
+    // The object loaded from a file does not belong to the library, so it may stay alive meanwhile.
+    fileChanges.Finish (result);
 
     return result;
 #else

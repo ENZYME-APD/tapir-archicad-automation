@@ -75,17 +75,17 @@
     },
     {
       "get": "angle",
-      "set": null,
+      "set": "angle",
       "apiMember": "API_CurtainWallType::angle",
       "apiDescription": "Angle of the curtain wall (input only).",
-      "label": null,
-      "labelSource": null,
-      "group": null,
+      "label": "Slant Angle",
+      "labelSource": "https://help.graphisoft.com/AC/29/INT/_AC29_Help/040_ElementsVB/040_ElementsVB-175.htm (text \"Slant Angle\")",
+      "group": "Geometry and Positioning",
       "subgroup": null
     },
     {
       "get": "flipped",
-      "set": null,
+      "set": "flipped",
       "apiMember": "API_CurtainWallType::flipped",
       "apiDescription": "The curtain wall is flipped.",
       "label": null,
@@ -94,7 +94,27 @@
       "subgroup": null
     },
     {
-      "get": null,
+      "get": "offset",
+      "set": "offset",
+      "apiMember": "API_CurtainWallType::offset",
+      "apiDescription": "Panel offset to the reference plane.",
+      "label": null,
+      "labelSource": null,
+      "group": "Geometry and Positioning",
+      "subgroup": null
+    },
+    {
+      "get": "nominalWidth",
+      "set": "nominalWidth",
+      "apiMember": "API_CurtainWallType::nominalWidth",
+      "apiDescription": "Nominal width of the Curtain Wall.",
+      "label": null,
+      "labelSource": null,
+      "group": "Geometry and Positioning",
+      "subgroup": null
+    },
+    {
+      "get": "primaryPattern",
       "set": "primaryPattern",
       "apiMember": "API_ElementMemo::cWSegPrimaryPattern",
       "apiDescription": "Curtain Wall primary segment pattern.",
@@ -104,7 +124,7 @@
       "subgroup": null
     },
     {
-      "get": null,
+      "get": "secondaryPattern",
       "set": "secondaryPattern",
       "apiMember": "API_ElementMemo::cWSegSecondaryPattern",
       "apiDescription": "Curtain Wall secondary segment pattern.",
@@ -114,7 +134,7 @@
       "subgroup": null
     },
     {
-      "get": null,
+      "get": "cells",
       "set": "cells",
       "apiMember": "API_ElementMemo::cWSegPatternCells",
       "apiDescription": "Curtain Wall segment pattern cells.",

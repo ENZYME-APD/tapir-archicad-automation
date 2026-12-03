@@ -31,6 +31,10 @@
     'What the Archicad API can\'t do, such as undo, the clipboard or the rows of a schedule, with what to do instead and the DevKit evidence.':
         'Archicad API 做不到的事，例如撤销、剪贴板或清单中的行，附有替代办法和 DevKit 中的依据。',
     'See the limits': '查看限制',
+    'Written tutorials': '图文教程',
+    'Step by step: properties to Excel, Grasshopper, renaming views, numbering doors and windows, and your first Python script.':
+        '分步讲解：把属性导出到 Excel、Grasshopper、重命名视图、为门窗编号，以及您的第一个 Python 脚本。',
+    'Read the tutorials': '阅读教程',
 
     // How it works
     'How it works': '工作原理',
@@ -63,5 +67,13 @@
     'Use Tapir with AI': '用 AI 使用 Tapir',
     'Learn by watching': '看视频学习',
     'Six videos, from installing Tapir to whole workflows.': '六个视频，从安装 Tapir 到完整的工作流程。',
-    'Watch the tutorials': '观看教程'
+    'Watch the tutorials': '观看教程',
+
+    // The field coverage teaser
+    'Element settings':
+        '元素设置',
+    'Field coverage':
+        '字段覆盖率',
+    'Which settings of each Archicad element type a Tapir command has a key for, and which a script reaches only through the generic field commands.':
+        '每种 Archicad 元素类型的哪些设置在 Tapir 命令中有对应的键，哪些只能由脚本通过通用字段命令访问。'
 });

@@ -31,6 +31,10 @@
     'What the Archicad API can\'t do, such as undo, the clipboard or the rows of a schedule, with what to do instead and the DevKit evidence.':
         'Archicad API क्या नहीं कर सकता, जैसे undo, clipboard या किसी schedule की rows, साथ में उसकी जगह क्या करें और DevKit का सबूत।',
     'See the limits': 'सीमाएँ देखें',
+    'Written tutorials': 'लिखित ट्यूटोरियल',
+    'Step by step: properties to Excel, Grasshopper, renaming views, numbering doors and windows, and your first Python script.':
+        'Step by step: properties को Excel में, Grasshopper, views का नाम बदलना, doors और windows को number देना, और आपकी पहली Python script।',
+    'Read the tutorials': 'ट्यूटोरियल पढ़ें',
 
     // How it works
     'How it works': 'यह कैसे काम करता है',
@@ -63,5 +67,13 @@
     'Use Tapir with AI': 'AI के साथ Tapir इस्तेमाल करें',
     'Learn by watching': 'देखकर सीखें',
     'Six videos, from installing Tapir to whole workflows.': 'छह वीडियो, Tapir इंस्टॉल करने से लेकर पूरे workflows तक।',
-    'Watch the tutorials': 'ट्यूटोरियल देखें'
+    'Watch the tutorials': 'ट्यूटोरियल देखें',
+
+    // The field coverage teaser
+    'Element settings':
+        'Element की settings',
+    'Field coverage':
+        'Field कवरेज',
+    'Which settings of each Archicad element type a Tapir command has a key for, and which a script reaches only through the generic field commands.':
+        'हर Archicad element type की किन settings के लिए Tapir कमांड में key है, और किन तक script सिर्फ़ generic field कमांड से पहुँचती है।'
 });

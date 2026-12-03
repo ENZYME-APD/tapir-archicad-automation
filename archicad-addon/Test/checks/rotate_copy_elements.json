@@ -1,0 +1,94 @@
+{
+  "title": "RotateCopyElements makes rotated copies around a center (one copy, or a circular array with count), keeps the original, and reports a bad item",
+  "minTapir": "2.0.0",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "a 4 m wall from (704, 700) to (708, 700)",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 704, "y": 700 }, "endCoordinate": { "x": 708, "y": 700 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "circular array of 2 copies, 90 degrees apart, around (700, 700); a nonexistent guid is a failed item",
+      "command": "RotateCopyElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${w1}" } },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ],
+        "center": { "x": 700, "y": 700 },
+        "angle": 1.5707963267948966,
+        "count": 2
+      },
+      "save": { "cp1": "copies[0].elements[0].elementId.guid", "cp2": "copies[0].elements[1].elementId.guid" },
+      "expect": [
+        { "path": "copies", "len": 2, "name": "one item per given element" },
+        { "path": "copies[0].elements", "len": 2, "name": "the wall: two copies (count 2)" },
+        { "path": "copies[1].error", "exists": true, "name": "unknown element: an error item, the others are still copied" }
+      ]
+    },
+    {
+      "id": "the same wall again with a negative angle and the default count (one copy)",
+      "command": "RotateCopyElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${w1}" } } ],
+        "center": { "x": 700, "y": 700 },
+        "angle": -1.5707963267948966
+      },
+      "save": { "cp3": "copies[0].elements[0].elementId.guid" },
+      "expect": [
+        { "path": "copies", "len": 1, "name": "one item for the one wall" },
+        { "path": "copies[0].elements", "len": 1, "name": "count defaults to 1: one copy" }
+      ]
+    },
+    {
+      "id": "read the original and the three copies back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${w1}" } },
+          { "elementId": { "guid": "${cp1}" } },
+          { "elementId": { "guid": "${cp2}" } },
+          { "elementId": { "guid": "${cp3}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements", "len": 4, "name": "four elements read" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 704.0, "name": "original: begin x unchanged" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 708.0, "name": "original: end x unchanged" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 700.0, "name": "original: end y unchanged" },
+        { "path": "detailsOfElements[1].type", "eq": "Wall", "name": "copy 1 is a wall" },
+        { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 700.0, "name": "copy 1 (90 degrees ccw): begin x" },
+        { "path": "detailsOfElements[1].details.begCoordinate.y", "approx": 704.0, "name": "copy 1: begin y" },
+        { "path": "detailsOfElements[1].details.endCoordinate.x", "approx": 700.0, "name": "copy 1: end x" },
+        { "path": "detailsOfElements[1].details.endCoordinate.y", "approx": 708.0, "name": "copy 1: end y" },
+        { "path": "detailsOfElements[2].details.begCoordinate.x", "approx": 696.0, "name": "copy 2 (180 degrees): begin x" },
+        { "path": "detailsOfElements[2].details.begCoordinate.y", "approx": 700.0, "name": "copy 2: begin y" },
+        { "path": "detailsOfElements[2].details.endCoordinate.x", "approx": 692.0, "name": "copy 2: end x" },
+        { "path": "detailsOfElements[2].details.endCoordinate.y", "approx": 700.0, "name": "copy 2: end y" },
+        { "path": "detailsOfElements[3].details.begCoordinate.x", "approx": 700.0, "name": "copy 3 (-90 degrees): begin x" },
+        { "path": "detailsOfElements[3].details.begCoordinate.y", "approx": 696.0, "name": "copy 3: begin y" },
+        { "path": "detailsOfElements[3].details.endCoordinate.y", "approx": 692.0, "name": "copy 3: end y" },
+        { "path": "detailsOfElements[1].details.height", "approx": 3.0, "name": "copies keep the settings of the wall: height" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${cp1}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${cp2}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${cp3}" } } ] } }
+  ]
+}

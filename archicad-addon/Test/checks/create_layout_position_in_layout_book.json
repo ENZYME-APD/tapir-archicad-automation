@@ -1,0 +1,105 @@
+{
+  "title": "CreateLayout without parentNavigatorItemId places the new layout first or last in the Layout Book item, not under the Layout Map's root (#3235)",
+  "minTapir": "2.0.3",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "Layout Book item",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorMapId": "LayoutBook" },
+      "save": { "bookRoot": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid" },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.type", "eq": "BookItem", "name": "the Layout Book item" }
+      ]
+    },
+    {
+      "id": "a subset in the Layout Book, so it has a child besides the Masters folder",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "params": { "subsetsData": [ { "name": "Tapir check position subset" } ] },
+      "save": { "subset": "navigatorItems[0].navigatorItemId.guid" },
+      "expect": [
+        { "path": "navigatorItems[0].navigatorItemId.guid", "exists": true, "name": "id of the new subset" }
+      ]
+    },
+    {
+      "id": "layout with a new master of 420 x 297 mm, position last, no parent (the reported case)",
+      "command": "CreateLayout",
+      "creates": false,
+      "params": {
+        "layoutsData": [
+          {
+            "masterLayoutName": "Tapir check position master",
+            "layoutName": "Tapir check position last",
+            "position": "last",
+            "paperWidth": 420,
+            "paperHeight": 297
+          }
+        ]
+      },
+      "save": { "lastDb": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases", "len": 1, "name": "one result" },
+        { "path": "databases[0].error", "exists": false, "name": "created and placed, no error" },
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "id of the new layout" }
+      ]
+    },
+    {
+      "id": "layout on the same master, position first, no parent",
+      "command": "CreateLayout",
+      "creates": false,
+      "params": {
+        "layoutsData": [
+          {
+            "masterLayoutName": "Tapir check position master",
+            "layoutName": "Tapir check position first",
+            "position": "first"
+          }
+        ]
+      },
+      "expect": [
+        { "path": "databases[0].error", "exists": false, "name": "created and placed, no error" },
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "id of the new layout" }
+      ]
+    },
+    {
+      "id": "the layout placed first is the Layout Book item's first child",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "params": { "navigatorMapId": "LayoutBook" },
+      "save": { "firstLayout": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid" },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "LayoutItem", "name": "first child is a layout" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.name", "contains": "Tapir check position first", "name": "first child is the layout placed first" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[*].navigatorItem.navigatorItemId.guid", "contains": "${subset}", "name": "the subset is in the Layout Book item" }
+      ]
+    },
+    {
+      "id": "the layout placed last has its name, master and paper size",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": { "layoutDatabaseIds": [ { "databaseId": { "guid": "${lastDb}" } } ] },
+      "expect": [
+        { "path": "layoutSettings[0].layoutName", "contains": "Tapir check position last", "name": "layoutName (a template may put the layout ID in front)" },
+        { "path": "layoutSettings[0].masterLayoutName", "eq": "Tapir check position master", "name": "on the new master" },
+        { "path": "layoutSettings[0].horizontalSize", "approx": 420, "tol": 0.01, "name": "paperWidth" },
+        { "path": "layoutSettings[0].verticalSize", "approx": 297, "tol": 0.01, "name": "paperHeight" }
+      ]
+    },
+    {
+      "id": "parent of the layout placed first",
+      "command": "GetNavigatorParentItems",
+      "creates": false,
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${firstLayout}" } } ] },
+      "expect": [
+        { "path": "parentItems[0].type", "eq": "BookItem", "name": "the Layout Book item" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${firstLayout}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${subset}" } } ] } }
+  ]
+}

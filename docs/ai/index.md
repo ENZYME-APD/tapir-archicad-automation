@@ -14,9 +14,9 @@ While you chat
 
 ### An MCP server
 
-The AI tool calls Tapir's commands itself, while you chat. Works with tools that support the Model Context Protocol (MCP), such as Claude Desktop.
+The AI tool calls Tapir's commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude, Antigravity, Codex, and local models in LM Studio or Ollama.
 
-[Tapir MCP servers](https://archicad-api.com/ai/#mcp-servers)
+[Set it up](https://archicad-api.com/ai/#mcp-servers)
 
 Any AI tool
 
@@ -26,9 +26,186 @@ Any AI tool can write a short Python script that sends Tapir commands. You read 
 
 [How it works](https://archicad-api.com/ai/#scripts)
 
+## Connect it in *four steps.*
+
+The steps use Claude; for Antigravity, Codex, local models and other apps, only step 2 changes (see below). There is nothing to program, and the first time takes about ten minutes.
+
+### Check what you need
+
+  - **Archicad with Tapir:** the Tapir Add-On loaded and a project open. Not yet? [Install Tapir](https://archicad-api.com/start/#install) first.
+  - **uv:** the tool that downloads and starts the MCP server. If you have run a script from the Tapir palette, it is already installed. If not, run the line below for your system, in PowerShell on Windows or in Terminal on macOS, then close that window.
+  - **An AI app that works with MCP:** Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.
+
+Windows · PowerShellonly if you do not have uv
+
+```
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+macOS · Terminalonly if you do not have uv
+
+```
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+### Add Tapir to Claude
+
+**Claude Desktop:** open *Settings > Developer* and click *Edit Config*. It shows the file claude_desktop_config.json; open it in a text editor.
+
+Paste this into the file and save it. If the file already lists other servers, keep them: add only the ArchicadTapir entry inside mcpServers, with a comma after the entry before it.
+
+claude_desktop_config.jsonClaude Desktop
+
+```
+{
+  "mcpServers": {
+    "ArchicadTapir": {
+      "command": "uvx",
+      "args": ["--from", "tapir-archicad-mcp", "archicad-server"]
+    }
+  }
+}
+```
+
+**Claude Desktop from the Microsoft Store** does not read this file. Download tapir-archicad.mcpb from the server's [latest release](https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest) and open it with Claude Desktop instead.
+
+**Claude Code:** run this one line in a terminal instead of editing a file.
+
+terminalClaude Code
+
+```
+claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
+```
+
+**Other apps**, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see [Other AI apps](https://archicad-api.com/ai/#other-apps) below.
+
+### Restart the app
+
+Quit the app completely and open it again: closing its window is not enough. On Windows, right-click the Claude icon next to the clock and choose *Quit*. The first start takes a minute while uv downloads the server.
+
+### Ask a first question
+
+With a project open in Archicad, start a new chat and ask the question below. The AI asks before it uses a Tapir tool; allow it. It answers with the open Archicad and its project name. Then try the [prompt to start with](https://archicad-api.com/ai/#prompt).
+
+prompta first test
+
+```
+What Archicad projects do I have open?
+```
+
+**Careful** An MCP server can change your model. Try it on a copy of your project first, and read what the AI is about to do before you allow it.
+
+Problems and fixes
+
+| What you see | What to do |
+| --- | --- |
+| The app cannot find `uvx`, or Tapir is not in its list of servers | An app started from the Start menu or the Dock may not find uv. Run `where uvx` (Windows) or `which uvx` (macOS) in a terminal and put the path it prints in place of `"uvx"`, for example `"C:\\Users\\you\\.local\\bin\\uvx.exe"`. In the file, write each backslash twice. Then restart the app. |
+| The app reports an error in the settings file | A comma or bracket is missing or one too many. Every server entry but the last ends with a comma, and every `{` has its `}`. Compare the file with the text in step 2. |
+| The AI finds no Archicad | Open a project in Archicad, and check that Tapir is loaded: it is listed in *Options > Add-On Manager*. An Archicad without Tapir is reported as unavailable. |
+| Something else | The server writes a log to the folder `.tapir_mcp/logs` in your home folder. [Ask on Discord](https://discord.gg/NAnSennmpY) with its last lines. |
+
+## Other AI *apps.*
+
+Steps 1, 3 and 4 above stay the same for every app; only where you add Tapir in step 2 changes.
+
+### OpenAI: Codex and ChatGPT
+
+**Codex**, OpenAI's agent, starts the Tapir server on your computer: its app, the codex command and its editor extension all read the same settings file, ~/.codex/config.toml. Run the command in the first box once in a terminal, or paste the second box into that file.
+
+**Chats in ChatGPT** reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT [write a script](https://archicad-api.com/ai/#scripts) instead.
+
+terminalCodex
+
+```
+codex mcp add archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
+```
+
+~/.codex/config.tomlor this in the file
+
+```
+[mcp_servers.archicad-tapir]
+command = "uvx"
+args = ["--from", "tapir-archicad-mcp", "archicad-server"]
+```
+
+### Google: Antigravity
+
+In **Antigravity**'s Agent panel, click *…* at the top, then *MCP Servers*, *Manage MCP Servers* and *View raw config*. It opens the file mcp_config.json: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.
+
+mcp_config.jsonAntigravity
+
+```
+{
+  "mcpServers": {
+    "ArchicadTapir": {
+      "command": "uvx",
+      "args": ["--from", "tapir-archicad-mcp", "archicad-server"]
+    }
+  }
+}
+```
+
+### Local models: LM Studio
+
+With a local model, the AI runs on your own computer, so what it reads from your project stays there. **LM Studio** downloads open models and chats with them in one app, and connects to MCP servers from version 0.3.17.
+
+Open the *Program* tab in the right sidebar, click *Install > Edit mcp.json*, paste the text in the box (the same as in step 2) and save. LM Studio shows each Tapir call and waits for you to allow it.
+
+mcp.jsonLM Studio
+
+```
+{
+  "mcpServers": {
+    "ArchicadTapir": {
+      "command": "uvx",
+      "args": ["--from", "tapir-archicad-mcp", "archicad-server"]
+    }
+  }
+}
+```
+
+### Local models: Ollama
+
+**Ollama** runs the model but does not connect to MCP servers itself. Its ollama launch command starts Claude Code or Codex on a local model instead, and they connect to Tapir: add Tapir to Claude Code once, then start it through Ollama. For Codex, add Tapir as above and run ollama launch codex.
+
+Set the context length to at least 64000 tokens in Ollama's settings; with less, the agent loses track of the task.
+
+terminalonce
+
+```
+claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
+```
+
+terminaleach time
+
+```
+ollama launch claude
+```
+
+### Local models: Open WebUI
+
+**Open WebUI**, a chat page often used with Ollama, connects to MCP servers over HTTP only, from version 0.6.31. Start the Tapir server with the command in the box and keep that terminal open. Then, in Open WebUI's admin settings, add a server of the type *MCP (Streamable HTTP)* with the address http://127.0.0.1:8000/mcp. When Open WebUI runs in Docker, use http://host.docker.internal:8000/mcp.
+
+terminalkeep it open
+
+```
+uvx --from tapir-archicad-mcp archicad-server --transport streamable-http
+```
+
+**Which local model** Choose a model that supports tools: ollama.com marks them *tools*. Small models often call Tapir's tools wrongly or not at all; models of about 20B parameters and more, such as gpt-oss:20b or qwen3, are far more reliable, and need a computer with enough memory for them.
+
+More apps
+
+| App | Where to add Tapir |
+| --- | --- |
+| Cursor | The text of step 2, in the file `~/.cursor/mcp.json`. |
+| Gemini CLI | The `mcpServers` part of step 2, in the file `~/.gemini/settings.json`, next to the settings already in it. |
+| VS Code (GitHub Copilot) | The command *MCP: Add Server*, type *stdio*, with the command `uvx --from tapir-archicad-mcp archicad-server`. In VS Code's own `mcp.json` the key is `servers`, not `mcpServers`. |
+| Goose, Cline, Continue and others | A server in the app's MCP settings with the command `uvx` and the arguments `--from tapir-archicad-mcp archicad-server`. |
+
 ## Tapir MCP *servers.*
 
-These are community projects, not part of Tapir. Each has its own install steps in its README. Which one Tapir recommends is still being decided in [issue #2070](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2070), so they are listed here without a recommendation.
+These are community projects, not part of Tapir. The steps above use tapir-archicad-MCP; a fork's README says how to set it up and what it does differently.
 
 By SzamosiMate
 
@@ -45,8 +222,6 @@ By the community
 Versions of it that others changed and published. Check when each was last updated.
 
 [See the forks](https://github.com/SzamosiMate/tapir-archicad-MCP/forks)
-
-**Careful** An MCP server can change your model. Try it on a copy of your project first, and read what the AI is about to do before you allow it.
 
 ## Start by *reading.*
 
@@ -69,11 +244,11 @@ Tell me which Tapir commands you used.
 
 Your words rarely match the names in the project: "fire rating" may be a property called FireRating in one template and Feuerwiderstand in another, and "level 2" may be the story "02 First Floor". An AI that guesses the name still gets an answer, only a wrong one: no values found, so "no doors have a fire rating".
 
-**01** **Look the words up first**Before a command whose parameters come from your words (a story, property, classification, layer, building material, composite, surface, zone category or element type), the AI sends those words to [ResolveNames](https://archicad-api.com/archicad-addon/#ResolveNames), with the kind of each when it knows it. It only reads.
+**Look the words up first**Before a command whose parameters come from your words (a story, property, classification, layer, building material, composite, surface, zone category or element type), the AI sends those words to [ResolveNames](https://archicad-api.com/archicad-addon/#ResolveNames), with the kind of each when it knows it. It only reads.
 
-**02** **Use what it returns**found: the item named exactly so, with the ids the other commands take (story index, attribute id, elementType, propertyId, classification ids). closeMatches: only similar names, best first; the AI asks you which one you meant instead of picking one itself.
+**Use what it returns**found: the item named exactly so, with the ids the other commands take (story index, attribute id, elementType, propertyId, classification ids). closeMatches: only similar names, best first; the AI asks you which one you meant instead of picking one itself.
 
-**03** **Say "not in this project"**notFound: nothing in the project is close, so the project has no such item. The AI says "this project has no X" instead of guessing a name or reporting an empty result as the answer.
+**Say "not in this project"**notFound: nothing in the project is close, so the project has no such item. The AI says "this project has no X" instead of guessing a name or reporting an empty result as the answer.
 
 Add these lines to your prompt, or to the instructions of your MCP server, so the AI checks the names every time. They work the same when the AI writes a script: the script sends ResolveNames first and stops with a message on notFound.
 
@@ -99,11 +274,11 @@ it would change.
 
 Without an MCP server, describe the task, give the AI the command list, and run the script it writes.
 
-**01** **Describe what you want**For example: "Extract all composite exterior walls on level 2 and calculate their net volume."
+**Describe what you want**For example: "Extract all composite exterior walls on level 2 and calculate their net volume."
 
-**02** **Share the command list**Give the AI the [command reference](https://archicad-api.com/archicad-addon/) and the working example below. Ask for Python's standard library only, on port 19723.
+**Share the command list**Give the AI the [command reference](https://archicad-api.com/archicad-addon/) and the working example below. Ask for Python's standard library only, on port 19723.
 
-**03** **Read it, then run it**Read the script before you run it, from the Tapir palette or a terminal. Try one that changes the model on a copy of your project first.
+**Read it, then run it**Read the script before you run it, from the Tapir palette or a terminal. Try one that changes the model on a copy of your project first.
 
 promptfor Claude or any AI tool
 

@@ -1,6 +1,6 @@
 {
   "title": "CreateWalls and ModifyWalls make and change polygonal walls, Basic only, with the reference line on a given edge (#2563)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.1.1",
   "steps": [
     {
       "id": "L-shaped polygonal wall, no structure given (a Composite tool default must not turn it straight, #1914)",

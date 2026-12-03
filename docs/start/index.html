@@ -25,7 +25,9 @@
 <meta property="og:url" content="https://archicad-api.com/start/">
 <meta name="twitter:card" content="summary">
 <!-- site-assets -->
+<link rel="icon" href="../favicon.ico" sizes="32x32">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#11161D" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,7 +77,7 @@
             <strong class="callout-label"><span aria-hidden="true">&#9654;</span> Video</strong>
             Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it.
         </p>
-        <p class="callout" style="margin-top: 12px" data-i18n>
+        <p class="callout gap-top-xs" data-i18n>
             <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Tutorials</strong>
             Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.
         </p>
@@ -213,6 +215,14 @@
                             commands and finds the port by itself, if you prefer it.
                             Put your script in a <a href="#marketplace">local folder</a> to run it from the Tapir palette.
                         </p>
+                        <p data-i18n>
+                            For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>,
+                            Tapir's official Python client: a method for every Tapir and official command, parameters checked before they
+                            are sent, and typed answers. Start with its
+                            <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started page</a>:
+                            a short script that counts the walls of the open project. The
+                            <a href="../tutorials/first-python-script/">first Python script tutorial</a> runs it from the Tapir palette.
+                        </p>
                         <p data-i18n><a href="../archicad-addon/">All commands, with schemas and examples</a></p>
                     </div>
                 </li>
@@ -224,7 +234,8 @@
                         <p data-i18n>
                             In Rhino, open the Package Manager (the <code>PackageManager</code> command, or <em>Tools &gt; Package Manager</em>),
                             search for <span class="mono">tapir</span>, install it and restart Rhino. Its components are on the <em>Tapir</em> tab
-                            in Grasshopper and work with the Archicad that runs Tapir. The Walls, Doors, Windows and Railings components read
+                            in Grasshopper and work with the Archicad that runs Tapir. Its tool components, one per Archicad tool from Walls and Slabs
+                            to Lines and Texts, read
                             and change Archicad elements with the names you know from Archicad's settings dialogs.
                         </p>
                         <p data-i18n><a href="../grasshopper/">The Grasshopper guide</a></p>

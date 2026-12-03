@@ -68,7 +68,8 @@ private:
 // The marker (the stamp drawn next to a window or a door on the floor plan) is a Main
 // Marker sub-element with a library part and GDL parameters of its own, separate from
 // the opening's. Get/SetGDLParametersOfElements reach the opening only, so these two
-// commands read and write the marker's parameters.
+// commands read and write the marker's parameters. The marker head of a Change Marker
+// (revision cloud) is such a marker object too, and these commands reach it as well (#2930).
 class GetMarkerParametersOfElementsCommand : public CommandBase
 {
 public:
@@ -112,6 +113,29 @@ class ChangeLibraryPartOfElementsCommand : public CommandBase
 {
 public:
     ChangeLibraryPartOfElementsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+// The zone stamp (library part) and the zone category of the Zone tool defaults, which every new
+// Zone starts from: whether the stamp is in the loaded libraries, and the category's own stamp.
+class GetZoneStampOfDefaultsCommand : public CommandBase
+{
+public:
+    GetZoneStampOfDefaultsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+// Changes the zone stamp and/or the zone category of the Zone tool defaults, e.g. when the
+// template's default stamp is missing from the loaded libraries and CreateZones fails (#2780).
+class SetZoneStampOfDefaultsCommand : public CommandBase
+{
+public:
+    SetZoneStampOfDefaultsCommand ();
     virtual GS::String GetName () const override;
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;

@@ -19,7 +19,9 @@
 #include "ScriptRequirements.hpp"
 #include "ScriptUIPalette.hpp"
 #include "ScriptManager.hpp"
+#include "ScriptRunResults.hpp"
 #include "MarketplaceInstalls.hpp"
+#include "WebLinks.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -39,6 +41,13 @@
 #include <tlhelp32.h>
 #pragma warning (pop)
 #pragma comment (lib, "shell32.lib")
+#endif
+
+// ACAPI::UI::Menu::MenuItem (Archicad 29 and later) reads the keys of a menu item and names it in Work Environment.
+#if defined (ServerMainVers_2900) && __has_include ("ACAPI/UI/Menu/MenuItem.hpp")
+#include "ACAPI/UI/Menu/MenuManager.hpp"
+#include "ACAPI/UI/Menu/MenuItem.hpp"
+#define TAPIR_HAS_MENU_ITEM_API
 #endif
 
 #if defined (macintosh)
@@ -80,9 +89,9 @@ static GS::UniString MarketplaceText (Int32 index)
     return RSGetIndString (ID_SCRIPT_MANAGER_STRINGS, index, ACAPI_GetOwnResModule ());
 }
 
-static GS::UniString SearchText (Int32 index)
+static GS::UniString FavouriteText (Int32 index)
 {
-    return RSGetIndString (ID_PALETTE_SEARCH_STRINGS, index, ACAPI_GetOwnResModule ());
+    return RSGetIndString (ID_PALETTE_FAVOURITE_STRINGS, index, ACAPI_GetOwnResModule ());
 }
 
 static GS::UniString UpdateText (Int32 index)
@@ -211,7 +220,9 @@ static std::vector<char> ReadAllBytes (GS::IBinaryChannel& channel)
     return bytes;
 }
 
-static std::vector<char> DownloadFileContent (const GS::UniString& fileDownloadUrl, const std::map<GS::UniString, GS::UniString>& headers = {})
+// The body of the file at fileDownloadUrl, and the HTTP status code of the answer. Only a 200 answer is the file:
+// any other (e.g. 429 or 403 when GitHub limits the requests) is a page about the error.
+static std::vector<char> DownloadFileContent (const GS::UniString& fileDownloadUrl, const std::map<GS::UniString, GS::UniString>& headers, int& statusCode)
 {
     IO::URI::URI connectionUrl (fileDownloadUrl);
     HTTP::Client::ClientConnection clientConnection (connectionUrl);
@@ -229,6 +240,7 @@ static std::vector<char> DownloadFileContent (const GS::UniString& fileDownloadU
 
     HTTP::Client::Response response;
     std::vector<char> body = ReadAllBytes (clientConnection.BeginReceive (response));
+    statusCode = static_cast<int> (response.GetStatusCode ());
 
     clientConnection.FinishReceive ();
     clientConnection.Close (false);
@@ -432,11 +444,18 @@ static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, 
     return DownloadResult::Failed;
 }
 
+// The files below relativeLoc (the repository's relativeLoc when empty) of a GitHub repository, as their path in the
+// repository -> their download URL. listed is false when a folder could not be listed (no connection yet, a
+// timeout, GitHub's limit of unauthenticated requests, an answer that is not a listing): the result is then
+// incomplete, and the caller keeps the files it downloaded before (#2731). The answer is read as bytes, as the
+// files are (ReadAllBytes, which also takes an exception at the end of the body as its end), and parsed afterwards.
 static std::map<GS::UniString, GS::UniString> GetFilesFromGitHubInRelativeLocation (
     const Config::Repository& repository,
+    bool& listed,
     const GS::UniString& relativeLoc = GS::EmptyUniString)
 {
     std::map<GS::UniString, GS::UniString> files;
+    listed = false;
 
     try {
         IO::URI::URI connectionUrl ("https://api.github.com");
@@ -455,27 +474,54 @@ static std::map<GS::UniString, GS::UniString> GetFilesFromGitHubInRelativeLocati
         clientConnection.Send (request);
 
         HTTP::Client::Response response;
-        JSON::JDOMParser parser;
-        JSON::ValueRef parsed = parser.Parse (clientConnection.BeginReceive (response));
+        const std::vector<char> body = ReadAllBytes (clientConnection.BeginReceive (response));
+        const int statusCode = static_cast<int> (response.GetStatusCode ());
+        clientConnection.FinishReceive ();
+        clientConnection.Close (false);
 
-        if (response.GetStatusCode () == HTTP::MessageHeader::StatusCode::OK) {
-            JSON::ArrayValueRef arrayValue = GS::DynamicCast<JSON::ArrayValue> (parsed);
-            arrayValue->Enumerate ([&] (const JSON::ValueRef& assetValue) {
-                JSON::ObjectValueRef objectValue = GS::DynamicCast<JSON::ObjectValue> (assetValue);
-                JSON::StringValueRef typeValue = GS::DynamicCast<JSON::StringValue> (objectValue->Get ("type"));
-                JSON::StringValueRef pathValue = GS::DynamicCast<JSON::StringValue> (objectValue->Get ("path"));
-
-                if (typeValue->Get () == "dir") {
-                    auto subFiles = GetFilesFromGitHubInRelativeLocation (repository, pathValue->Get ());
-                    files.insert (subFiles.begin (), subFiles.end ());
-                } else {
-                    JSON::StringValueRef downloadUrlValue = GS::DynamicCast<JSON::StringValue> (objectValue->Get ("download_url"));
-                    files[pathValue->Get ()] = downloadUrlValue->Get ();
-                }
-            });
+        if (statusCode != 200) {
+            ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_LIST_FAILED_WITH_STATUS), false,
+                repository.repoOwner.ToPrintf (), repository.repoName.ToPrintf (), statusCode);
+            return files;
         }
 
-        clientConnection.Close (false);
+        JSON::ArrayValueRef arrayValue;
+        if (!body.empty ()) {
+            const GS::UniString text (body.data (), static_cast<GS::USize> (body.size ()), CC_UTF8);
+            JSON::JDOMStringParser parser;
+            arrayValue = GS::DynamicCast<JSON::ArrayValue> (parser.Parse (text));
+        }
+        if (arrayValue == nullptr) {
+            ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_LIST_FAILED), false, repository.repoOwner.ToPrintf (), repository.repoName.ToPrintf ());
+            return files;
+        }
+
+        bool allListed = true;
+        arrayValue->Enumerate ([&] (const JSON::ValueRef& assetValue) {
+            JSON::ObjectValueRef objectValue = GS::DynamicCast<JSON::ObjectValue> (assetValue);
+            if (objectValue == nullptr) {
+                return;
+            }
+            JSON::StringValueRef typeValue = GS::DynamicCast<JSON::StringValue> (objectValue->Get ("type"));
+            JSON::StringValueRef pathValue = GS::DynamicCast<JSON::StringValue> (objectValue->Get ("path"));
+            if (typeValue == nullptr || pathValue == nullptr) {
+                return;
+            }
+
+            if (typeValue->Get () == "dir") {
+                bool subListed = false;
+                auto subFiles = GetFilesFromGitHubInRelativeLocation (repository, subListed, pathValue->Get ());
+                allListed = allListed && subListed;
+                files.insert (subFiles.begin (), subFiles.end ());
+            } else {
+                // download_url is null for a submodule, which has nothing to download
+                JSON::StringValueRef downloadUrlValue = GS::DynamicCast<JSON::StringValue> (objectValue->Get ("download_url"));
+                if (downloadUrlValue != nullptr) {
+                    files[pathValue->Get ()] = downloadUrlValue->Get ();
+                }
+            }
+        });
+        listed = allListed;
     } catch (const GS::Exception& e) {
         ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_LIST_FAILED_WITH_ERROR), false,
             repository.repoOwner.ToPrintf (), repository.repoName.ToPrintf (), GetExceptionText (e).ToPrintf ());
@@ -483,6 +529,9 @@ static std::map<GS::UniString, GS::UniString> GetFilesFromGitHubInRelativeLocati
         ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_LIST_FAILED), false, repository.repoOwner.ToPrintf (), repository.repoName.ToPrintf ());
     }
 
+    if (!listed) {
+        files.clear ();
+    }
     return files;
 }
 
@@ -491,41 +540,22 @@ TapirPalette::TapirPalette ()
     , tapirButton (GetReference (), 1)
     , scriptSelectionPopUp (GetReference (), 2)
     , runScriptButton (GetReference (), 3)
-    , openScriptButton (GetReference (), 4)
-    , addScriptButton (GetReference (), 5)
-    , delScriptButton (GetReference (), 6)
-    , manageShortcutsButton (GetReference (), 7)
-    , installedVersionText (GetReference (), 8)
-    , checkForUpdatesButton (GetReference (), 9)
-    , searchEdit (GetReference (), ID_PALETTE_SEARCH_EDIT)
     , favouriteButton (GetReference (), ID_PALETTE_FAVOURITE_BUTTON)
-    , searchButton (GetReference (), ID_PALETTE_SEARCH_BUTTON)
     , scriptManagerButton (GetReference (), ID_PALETTE_SCRIPTMANAGER_BUTTON)
 {
     Attach (*this);
     AttachToAllItems (*this);
 
-    // The search field opens with the search button, in the left part of the dropdown's place (SetSearchOpen)
-    searchEdit.Hide ();
-    // The bar has no Open in Browser button any more; its dialog item stays, hidden, so that the items after it
-    // keep their numbers, and its room went to the dropdown.
-    openScriptButton.Hide ();
-
     paletteState.Load ();
     LoadScriptsToPopUp ();
 
-    installedVersionText.SetText (GS::UniString::Printf (
-        UpdateText (ID_AUTOUPDATE_INSTALLED_VERSION_TEXT), ADDON_VERSION));
     SetRunButtonIcon ();
-    SetUpdateButtonIcon ();
-    SetSearchButtonIcon ();
 
     BeginEventProcessing ();
 }
 
 TapirPalette::~TapirPalette ()
 {
-    SetSearchHotKeys (false);
     DetachFromAllItems (*this);
     EndEventProcessing ();
 }
@@ -649,6 +679,13 @@ void TapirPalette::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool*
 
 void TapirPalette::PanelOpened (const DG::PanelOpenEvent&)
 {
+    // A repository that could not be listed while Archicad started (no network yet, a timeout, GitHub's limit of
+    // requests) is listed again the first time the palette is opened, instead of only by "Reload scripts..." (#2731).
+    if (repositoryListingFailed && !repositoryListingRetried) {
+        repositoryListingRetried = true;
+        LoadScriptsToPopUp ();
+    }
+
     // The saved selection, else the one before (SelectScript finds it by its file), else the first script
     const GS::Ref<PopUpItemData> selectedBefore = GetSelectedScript ();
     const short savedItem = AddScriptsFromPreferences ();
@@ -692,6 +729,71 @@ static void OpenFileInExplorer (const IO::Location& file)
     system (command.ToCStr ().Get ());
 }
 
+// Opens a folder in Explorer or the Finder, for the Script Manager's Scripts folder button (#3048). Windows: the
+// folder's "open" verb, which takes a path with spaces as it is. macOS: open, the path in single quotes.
+static void OpenFolderInExplorer (const IO::Location& folder)
+{
+    GS::UniString path;
+    folder.ToPath (&path);
+    if (path.IsEmpty ()) {
+        return;
+    }
+#if defined (WINDOWS)
+    // The UStr object owns the UTF-16 string, it must live until ShellExecuteW returns
+    const auto pathUStr = path.ToUStr ();
+    ShellExecuteW (nullptr, L"open", reinterpret_cast<LPCWSTR> (pathUStr.Get ()), nullptr, nullptr, SW_SHOWNORMAL);
+#else
+    GS::UniString quotedPath = path;
+    quotedPath.ReplaceAll ("'", "'\\''");
+    const GS::UniString command = "open '" + quotedPath + "'";
+    system (command.ToCStr (CC_UTF8).Get ());
+#endif
+}
+
+// Documents/Tapir/custom-scripts: the Python scripts in it and in its subfolders are listed in the Tapir Palette.
+static IO::Location GetCustomScriptsFolder ()
+{
+    IO::Location folder;
+    IO::fileSystem.GetSpecialLocation (IO::FileSystem::UserDocuments, &folder);
+    folder.AppendToLocal (IO::Name ("Tapir"));
+    folder.AppendToLocal (IO::Name ("custom-scripts"));
+    return folder;
+}
+
+// Opens a file in a text editor, for the Script Manager's Edit. Windows: the file type's "edit" verb, else
+// Notepad, never "open", which runs a .py file. macOS: the default text editor (open -t), the path in single quotes.
+static void OpenFileInEditor (const IO::Location& file)
+{
+    GS::UniString path;
+    file.ToPath (&path);
+    if (path.IsEmpty ()) {
+        return;
+    }
+#if defined (WINDOWS)
+    // The UStr objects own the UTF-16 strings, they must live until ShellExecuteW returns
+    const auto pathUStr = path.ToUStr ();
+    const HINSTANCE result = ShellExecuteW (nullptr, L"edit", reinterpret_cast<LPCWSTR> (pathUStr.Get ()), nullptr, nullptr, SW_SHOWNORMAL);
+    if (reinterpret_cast<INT_PTR> (result) <= 32) {
+        const GS::UniString quotedPath = GS::UniString ("\"") + path + "\"";
+        const auto quotedPathUStr = quotedPath.ToUStr ();
+        ShellExecuteW (nullptr, L"open", L"notepad.exe", reinterpret_cast<LPCWSTR> (quotedPathUStr.Get ()), nullptr, SW_SHOWNORMAL);
+    }
+#else
+    GS::UniString quotedPath = path;
+    quotedPath.ReplaceAll ("'", "'\\''");
+    const GS::UniString command = "open -t '" + quotedPath + "'";
+    system (command.ToCStr (CC_UTF8).Get ());
+#endif
+}
+
+GS::UniString TapirPalette::GetScriptWebUrl (const PopUpItemData& popUpItemData)
+{
+    if (popUpItemData.repo == nullptr) {
+        return GS::EmptyUniString;
+    }
+    return "https://github.com/" + popUpItemData.repo->repoOwner + "/" + popUpItemData.repo->repoName + "/blob/main/" + popUpItemData.repoRelLoc;
+}
+
 void TapirPalette::ButtonClicked (const DG::ButtonClickEvent& ev)
 {
     if (ev.GetSource () == &runScriptButton) {
@@ -701,30 +803,10 @@ void TapirPalette::ButtonClicked (const DG::ButtonClickEvent& ev)
         }
     } else if (ev.GetSource () == &tapirButton) {
         OpenWebpage ("https://tapir-api.com");   // redirects to the Tapir website
-    } else if (ev.GetSource () == &openScriptButton) {
-        GS::Ref<PopUpItemData> popUpItemData = GetSelectedScript ();
-        if (popUpItemData == nullptr) {
-            return;
-        }
-        if (popUpItemData->repoRelLoc.IsEmpty ()) {
-            OpenFileInExplorer (popUpItemData->fileLocation);
-        } else {
-            OpenWebpage ("https://github.com/" + popUpItemData->repo->repoOwner + "/" + popUpItemData->repo->repoName + "/blob/main/" + popUpItemData->repoRelLoc);
-        }
-    } else if (ev.GetSource () == &addScriptButton) {
-        AddNewScript ();
-    } else if (ev.GetSource () == &delScriptButton) {
-        DeleteScriptFromPopUp ();
-    } else if (ev.GetSource () == &manageShortcutsButton) {
-        OpenShortcutsDialog ();
-    } else if (ev.GetSource () == &checkForUpdatesButton) {
-        CheckForUpdates ();
     } else if (ev.GetSource () == &scriptManagerButton) {
         ScriptManager::Instance ().Show ();
     } else if (ev.GetSource () == &favouriteButton) {
         ToggleFavourite ();
-    } else if (ev.GetSource () == &searchButton) {
-        SetSearchOpen (!searchEdit.IsVisible ());
     }
 }
 
@@ -755,160 +837,8 @@ void TapirPalette::SetFavouriteButtonIcon ()
 void TapirPalette::SelectedScriptChanged ()
 {
     SaveScriptsToPreferences ();
-    SetDeleteScriptButtonStatus ();
     SetRunButtonIcon ();   // Stop when the newly selected script runs
     SetFavouriteButtonIcon ();
-}
-
-void TapirPalette::MoveSelection (bool down)
-{
-    const Int32 itemCount = static_cast<Int32> (visibleItems.GetSize ());
-    const Int32 step = down ? 1 : -1;
-    for (Int32 index = static_cast<Int32> (scriptSelectionPopUp.GetSelectedItem ()) - DG::PopUp::TopItem + step;
-        index >= 0 && index < itemCount; index += step) {
-        if (visibleItems[static_cast<UIndex> (index)].kind == VisibleItem::Kind::Script) {
-            scriptSelectionPopUp.SelectItem (static_cast<short> (DG::PopUp::TopItem + index));
-            SelectedScriptChanged ();
-            return;
-        }
-    }
-}
-
-// The search: filters the dropdown as it is typed. The selected script stays selected while it matches.
-void TapirPalette::TextEditChanged (const DG::TextEditChangeEvent& ev)
-{
-    if (ev.GetSource () != &searchEdit) {
-        return;
-    }
-    RebuildScriptPopUp (GetSelectedScript ());
-    SelectedScriptChanged ();
-    SetSearchButtonIcon ();
-}
-
-GS::UniString TapirPalette::GetSearchText () const
-{
-    GS::UniString search = searchEdit.GetText ();
-    search.Trim ();
-    return search;
-}
-
-// The field takes the left part of the dropdown's place and the dropdown gets narrower, so the bar keeps its width
-// (it may be docked in a toolbar). Closing it keeps the filter; the search button shows that one is applied.
-void TapirPalette::SetSearchOpen (bool open)
-{
-    if (open == searchEdit.IsVisible ()) {
-        if (open) {
-            searchEdit.SetFocus ();
-        }
-        return;
-    }
-    const short shift = static_cast<short> (searchEdit.GetWidth () + 4);
-    if (open) {
-        scriptSelectionPopUp.MoveAndResize (shift, 0, -shift, 0);
-        searchEdit.Show ();
-        searchEdit.SetFocus ();
-    } else {
-        searchEdit.Hide ();
-        scriptSelectionPopUp.MoveAndResize (-shift, 0, shift, 0);
-    }
-}
-
-void TapirPalette::ClearSearch ()
-{
-    searchEdit.SetText (GS::EmptyUniString);
-    RebuildScriptPopUp (GetSelectedScript ());
-    SelectedScriptChanged ();
-    SetSearchButtonIcon ();
-    SetSearchOpen (false);
-}
-
-void TapirPalette::SetSearchButtonIcon ()
-{
-    const short resId = GetSearchText ().IsEmpty () ? ID_SEARCH_BUTTON_ICON : ID_SEARCHACTIVE_BUTTON_ICON;
-    searchButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), resId));
-}
-
-void TapirPalette::SetSearchHotKeys (bool registered)
-{
-    short* const hotKeys[] = { &returnHotKey, &enterHotKey, &escapeHotKey };
-    if (!registered) {
-        for (short* hotKey : hotKeys) {
-            if (*hotKey != 0) {
-                UnregisterHotKey (*hotKey);
-                *hotKey = 0;
-            }
-        }
-        if (searchKeyHandlerInstalled) {
-            DG::LowLevelKeyboardHandler::RemoveHandler (searchKeyHandler);
-            searchKeyHandlerInstalled = false;
-        }
-        return;
-    }
-    if (returnHotKey == 0) {
-        returnHotKey = RegisterHotKey (DG::Key::Return);
-    }
-    if (enterHotKey == 0) {
-        enterHotKey = RegisterHotKey (DG::Key::Enter);
-    }
-    if (escapeHotKey == 0) {
-        escapeHotKey = RegisterHotKey (DG::Key::Escape);
-    }
-    // Tracked here: DG::LowLevelKeyboardHandler::IsHandlerInstalled exists only from Archicad 28.
-    if (!searchKeyHandlerInstalled) {
-        DG::LowLevelKeyboardHandler::InstallHandler (searchKeyHandler);
-        searchKeyHandlerInstalled = true;
-    }
-}
-
-DG::EventHandlerResultType TapirPalette::SearchKeyHandler::KeyPressed (const DG::Key::Code& code, DG::Item** /*item*/)
-{
-    if (!palette.searchEdit.IsFocused () || !code.IsSpecial ()) {
-        return DG::NotProcessedEvent;
-    }
-    if (code.GetSpecialKey () == DG::Key::Up || code.GetSpecialKey () == DG::Key::Down) {
-        palette.MoveSelection (code.GetSpecialKey () == DG::Key::Down);
-        return DG::ProcessedEvent;
-    }
-    return DG::NotProcessedEvent;
-}
-
-// The keys are registered only while the search field has the focus, so the arrows and Enter work as usual
-// everywhere else.
-void TapirPalette::ItemFocusGained (const DG::ItemFocusEvent& ev)
-{
-    if (ev.GetSource () == &searchEdit) {
-        SetSearchHotKeys (true);
-    }
-}
-
-void TapirPalette::ItemFocusLost (const DG::ItemFocusEvent& ev)
-{
-    if (ev.GetSource () == &searchEdit) {
-        SetSearchHotKeys (false);
-    }
-}
-
-// While the search field has the focus: Enter runs the selected script, Escape clears the search and closes the
-// field. Up and Down come through searchKeyHandler.
-void TapirPalette::PanelHotkeyPressed (const DG::PanelHotKeyEvent& ev, bool* processed)
-{
-    if (processed == nullptr || !searchEdit.IsFocused ()) {
-        return;
-    }
-    const short keyId = ev.GetKeyId ();
-    if (keyId == 0) {
-        return;
-    }
-    if (keyId == escapeHotKey) {
-        ClearSearch ();
-        *processed = true;
-    } else if (keyId == returnHotKey || keyId == enterHotKey) {
-        GS::Ref<PopUpItemData> popUpItemData = GetSelectedScript ();
-        if (popUpItemData != nullptr) {
-            RunOrStopScript (*popUpItemData);
-        }
-        *processed = true;
-    }
 }
 
 bool TapirPalette::IsPopUpContainsFile (const IO::Location& fileLocation) const
@@ -932,66 +862,49 @@ TapirPalette::ScriptList TapirPalette::GetAllScripts () const
     return scripts;
 }
 
-static GS::UniString LowerCased (const GS::UniString& text)
-{
-#ifdef ServerMainVers_3000
-    return text.GetLowerCased ();
-#else
-    return text.ToLowerCase ();
-#endif
-}
-
 // The dropdown's sections: each list followed by its separator when shown, then "Reload scripts...".
 TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown) const
 {
-    GS::UniString search;
-    if (forDropdown) {
-        search = LowerCased (GetSearchText ());
-    }
-    const bool isSearching = !search.IsEmpty ();
-
-    // The scripts of the list that are shown in the section: the favourites only in their own section, and while
-    // searching only the matching ones, those whose name matches first, then those whose summary does.
+    // The scripts of the list that are shown in the section: the favourites only in their own section.
     const auto getSectionScripts = [&] (const ScriptList& scripts, bool favouritesSection) {
-        ScriptList nameMatches;
-        ScriptList summaryMatches;
+        ScriptList sectionScripts;
         for (const GS::Ref<PopUpItemData>& popUpItemData : scripts) {
             const bool isFavourite = forDropdown && paletteState.IsFavourite (GetScriptPath (*popUpItemData));
-            if (isFavourite != favouritesSection) {
-                continue;
-            }
-            if (!isSearching || LowerCased (popUpItemData->baseDisplayText).Contains (search)) {
-                nameMatches.Push (popUpItemData);
-            } else if (LowerCased (popUpItemData->info.summary).Contains (search)) {
-                summaryMatches.Push (popUpItemData);
+            if (isFavourite == favouritesSection) {
+                sectionScripts.Push (popUpItemData);
             }
         }
-        nameMatches.Append (summaryMatches);
-        return nameMatches;
+        return sectionScripts;
     };
 
     VisibleItemList items;
-    bool hasScript = false;
     // A section and its separator. In the dropdown a separator follows a section only when it shows a script;
     // otherwise, as every Tapir version did, when the section exists.
-    const auto appendSection = [&] (const ScriptList& scripts, bool hasSeparator) {
+    // A script of a subfolder of the custom-scripts folder follows a heading with the folder's name, which is shown
+    // before the first of its scripts in the custom-scripts section (#2963). The favourites section shows no headings.
+    const auto appendSection = [&] (const ScriptList& scripts, bool hasSeparator, bool withFolderHeadings) {
+        GS::UniString currentFolderName;
         for (const GS::Ref<PopUpItemData>& popUpItemData : scripts) {
+            if (withFolderHeadings && !popUpItemData->customFolderName.IsEmpty () && popUpItemData->customFolderName != currentFolderName) {
+                VisibleItem heading (VisibleItem::Kind::Heading);
+                heading.headingText = popUpItemData->customFolderName;
+                items.Push (heading);
+            }
+            currentFolderName = popUpItemData->customFolderName;
             items.Push (VisibleItem (VisibleItem::Kind::Script, popUpItemData));
-            hasScript = true;
         }
         if (forDropdown ? !scripts.IsEmpty () : hasSeparator) {
             items.Push (VisibleItem (VisibleItem::Kind::Separator));
         }
     };
     if (forDropdown) {
-        appendSection (getSectionScripts (GetAllScripts (), true), true);
+        appendSection (getSectionScripts (GetAllScripts (), true), true, false);
     }
-    appendSection (getSectionScripts (addedScripts, false), hasAddedScript);
-    appendSection (getSectionScripts (customScripts, false), hasCustomScript);
+    appendSection (getSectionScripts (addedScripts, false), hasAddedScript, false);
+    appendSection (getSectionScripts (customScripts, false), hasCustomScript, true);
     const ScriptList listed = getSectionScripts (listedScripts, false);
     for (const GS::Ref<PopUpItemData>& popUpItemData : listed) {
         items.Push (VisibleItem (VisibleItem::Kind::Script, popUpItemData));
-        hasScript = true;
     }
     // The marketplace scripts last, after a separator and their "Marketplace" heading (#2408), so the items before
     // them keep the numbers older Tapir versions saved. The section is left out while it shows no script.
@@ -1003,13 +916,9 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
         items.Push (VisibleItem (VisibleItem::Kind::Heading));
         for (const GS::Ref<PopUpItemData>& popUpItemData : marketplace) {
             items.Push (VisibleItem (VisibleItem::Kind::Script, popUpItemData));
-            hasScript = true;
         }
     }
 
-    if (isSearching && !hasScript) {
-        items.Push (VisibleItem (VisibleItem::Kind::NoMatch));
-    }
     items.Push (VisibleItem (VisibleItem::Kind::Separator));
     items.Push (VisibleItem (VisibleItem::Kind::Reload));
 
@@ -1046,19 +955,6 @@ GS::Ref<TapirPalette::PopUpItemData> TapirPalette::GetSelectedScript () const
     return GetScriptOfPopUpItem (scriptSelectionPopUp.GetSelectedItem ());
 }
 
-bool TapirPalette::IsAddedScript (const GS::Ref<PopUpItemData>& script) const
-{
-    if (script == nullptr) {
-        return false;
-    }
-    for (const GS::Ref<PopUpItemData>& popUpItemData : addedScripts) {
-        if (popUpItemData == script) {
-            return true;
-        }
-    }
-    return false;
-}
-
 GS::UniString TapirPalette::GetScriptLabel (const PopUpItemData& popUpData) const
 {
     GS::UniString label = popUpData.baseDisplayText;
@@ -1085,17 +981,12 @@ void TapirPalette::RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSel
                 scriptSelectionPopUp.AppendItem ();
                 scriptSelectionPopUp.SetItemText (DG::PopUp::BottomItem, PaletteText (ID_PALETTE_STRINGS_RELOAD_SCRIPTS));
                 break;
-            case VisibleItem::Kind::NoMatch:
-                scriptSelectionPopUp.AppendItem ();
-                scriptSelectionPopUp.SetItemText (DG::PopUp::BottomItem, SearchText (ID_PALETTE_SEARCH_STRINGS_NO_MATCH));
-                scriptSelectionPopUp.DisableItem (DG::PopUp::BottomItem);
-                break;
             case VisibleItem::Kind::Heading:
                 // DG::PopUp has no section headings, so the heading is a disabled item in bold.
             {
                 scriptSelectionPopUp.AppendItem ();
                 const short headingItem = scriptSelectionPopUp.GetItemCount ();
-                scriptSelectionPopUp.SetItemText (headingItem, MarketplaceText (ID_SCRIPT_MANAGER_STRINGS_PALETTE_SECTION));
+                scriptSelectionPopUp.SetItemText (headingItem, visibleItem.headingText.IsEmpty () ? MarketplaceText (ID_SCRIPT_MANAGER_STRINGS_PALETTE_SECTION) : visibleItem.headingText);
                 scriptSelectionPopUp.SetItemFontStyle (headingItem, DG::Font::Bold);
                 scriptSelectionPopUp.DisableItem (headingItem);
                 break;
@@ -1111,6 +1002,9 @@ void TapirPalette::RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSel
     RefreshRunningMarks ();
     SetRunButtonIcon ();   // the selected script may have changed
     SetFavouriteButtonIcon ();
+    if (ScriptManager::HasInstance ()) {
+        ScriptManager::Instance ().LocalScriptsChanged ();   // Add, Remove and Reload scripts all rebuild the dropdown
+    }
 }
 
 void TapirPalette::SelectScript (const GS::Ref<PopUpItemData>& script)
@@ -1199,31 +1093,40 @@ static GS::UniString JoinArchicadVersions (const GS::Array<Int32>& versions)
     return result;
 }
 
-GS::UniString TapirPalette::GetScriptDescription (const ScriptInfo& info)
+// The badge of the header's `changes` key; empty without one.
+static GS::UniString GetScriptBadge (const ScriptInfo& info)
 {
-    GS::UniString badge;
     if (info.ChangesModel ()) {
-        badge = PaletteText (ID_PALETTE_STRINGS_BADGE_CHANGES_MODEL);
+        return PaletteText (ID_PALETTE_STRINGS_BADGE_CHANGES_MODEL);
     } else if (info.WritesFiles ()) {
-        badge = PaletteText (ID_PALETTE_STRINGS_BADGE_WRITES_FILES);
+        return PaletteText (ID_PALETTE_STRINGS_BADGE_WRITES_FILES);
     } else if (info.IsReadOnly ()) {
-        badge = PaletteText (ID_PALETTE_STRINGS_BADGE_READ_ONLY);
+        return PaletteText (ID_PALETTE_STRINGS_BADGE_READ_ONLY);
     }
+    return GS::EmptyUniString;
+}
 
-    GS::UniString description = info.summary;
-    const auto addLine = [&description] (const GS::UniString& line) {
-        if (line.IsEmpty ()) {
-            return;
-        }
-        if (!description.IsEmpty ()) {
-            description += "\n";
-        }
-        description += line;
+// Adds line to text on a line of its own; an empty line adds nothing.
+static void AddLine (GS::UniString& text, const GS::UniString& line)
+{
+    if (line.IsEmpty ()) {
+        return;
+    }
+    if (!text.IsEmpty ()) {
+        text += "\n";
+    }
+    text += line;
+}
+
+// The requirements of the `# /// tapir` header, one per line, each with what the running Tapir or Archicad is when it
+// does not satisfy it. A key that is absent or malformed shows nothing.
+static GS::UniString GetScriptRequirements (const ScriptInfo& info)
+{
+    GS::UniString requirements;
+    const auto addLine = [&requirements] (const GS::UniString& line) {
+        AddLine (requirements, line);
     };
-    addLine (badge);
 
-    // The requirements of the `# /// tapir` header, each with what the running Tapir or Archicad is when it does not
-    // satisfy it. A key that is absent or malformed shows nothing.
     switch (CheckMinTapirVersion (info)) {
         case ScriptRequirements::MinTapirVersionResult::Satisfied:
             addLine (GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_NEEDS_TAPIR),
@@ -1246,7 +1149,122 @@ GS::UniString TapirPalette::GetScriptDescription (const ScriptInfo& info)
                 versionList.ToPrintf (), static_cast<int> (VersionChecker::ArchicadMainVersion ())));
         }
     }
+    return requirements;
+}
+
+GS::UniString TapirPalette::GetScriptDescription (const ScriptInfo& info)
+{
+    GS::UniString description = info.summary;
+    AddLine (description, GetScriptBadge (info));
+    AddLine (description, GetScriptRequirements (info));
     return description;
+}
+
+// Where a script comes from, for the Script Manager's Scripts tab: the scripts the user added and those of the custom-scripts folder
+// are the user's own; a script of this repository's builtin-scripts or marketplace folder is Built-in or Marketplace;
+// any other repository or local folder is shown by its name, as in the dropdown.
+static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::UniString& sourceName, bool isUsersOwn)
+{
+    if (isUsersOwn) {
+        return LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS);
+    }
+    if (repo == nullptr) {
+        return sourceName;
+    }
+    if (repo->repoOwner.Compare ("ENZYME-APD", CaseInsensitive) == GS::UniString::Equal &&
+        repo->repoName.Compare ("tapir-archicad-automation", CaseInsensitive) == GS::UniString::Equal) {
+        GS::UniString folder = repo->relativeLoc;
+        folder.Trim ();
+        if (folder.BeginsWith (GS::UniChar ('/'))) {
+            folder = GS::UniString (folder.GetSubstring (1, folder.GetLength () - 1));
+        }
+        if (folder.BeginsWith (GS::UniString ("builtin-scripts"))) {
+            return LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
+        }
+        if (folder.BeginsWith (GS::UniString ("marketplace"))) {
+            return LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE);
+        }
+    }
+    return repo->displayName.IsEmpty () ? repo->repoOwner + "/" + repo->repoName : repo->displayName;
+}
+
+GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
+{
+    GS::Array<LocalScript> scripts;
+    const std::pair<const ScriptList*, bool> lists[] = {
+        { &addedScripts, true },
+        { &customScripts, true },
+        { &listedScripts, false },
+        { &marketplaceScripts, false }
+    };
+    for (const auto& list : lists) {
+        for (const GS::Ref<PopUpItemData>& popUpItemData : *list.first) {
+            LocalScript script;
+            script.fileLocation = popUpItemData->fileLocation;
+            IO::Name name;
+            if (popUpItemData->fileLocation.GetLastLocalName (&name) == NoError) {
+                script.fileName = name.ToString ();
+            }
+            script.name = popUpItemData->info.title.IsEmpty () ? script.fileName : popUpItemData->info.title;
+            script.source = list.first == &marketplaceScripts
+                ? LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE)
+                : GetScriptSource (popUpItemData->repo, popUpItemData->sourceName, list.second);
+            if (!popUpItemData->repoRelLoc.IsEmpty ()) {
+                script.webUrl = GetScriptWebUrl (*popUpItemData);
+            }
+            script.isAdded = list.first == &addedScripts;
+            script.info = popUpItemData->info;
+            scripts.Push (script);
+        }
+    }
+    return scripts;
+}
+
+LocalScriptActions TapirPalette::GetLocalScriptActions ()
+{
+    LocalScriptActions actions;
+    actions.getScripts = [this] () { return GetLocalScripts (); };
+    actions.isRunning = [this] (const IO::Location& fileLocation) { return IsScriptRunning (fileLocation); };
+    actions.run = [this] (const IO::Location& fileLocation) { RunListedScript (fileLocation); };
+    actions.stop = [this] (const IO::Location& fileLocation) { StopScript (fileLocation); };
+    actions.openWebpage = [] (const GS::UniString& url) { OpenUrl (url); };
+    actions.openShortcuts = [this] () { OpenShortcutsDialog (); };
+    actions.shortcutKeys = [this] (const IO::Location& fileLocation) {
+        const short slot = FindShortcutSlot (fileLocation);
+        return slot < 0 ? GS::UniString () : GetShortcutKeys (slot);
+    };
+    actions.editFile = [] (const IO::Location& fileLocation) { OpenFileInEditor (fileLocation); };
+    actions.showInFolder = [] (const IO::Location& fileLocation) { OpenFileInExplorer (fileLocation); };
+    actions.openScriptsFolder = [] () {
+        const IO::Location folder = GetCustomScriptsFolder ();
+        IO::fileSystem.CreateFolderTree (folder);
+        OpenFolderInExplorer (folder);
+    };
+    actions.remove = [this] (const IO::Location& fileLocation) { RemoveAddedScript (fileLocation); };
+    actions.addScripts = [this] (const GS::Array<IO::Location>& files) { AddScriptFiles (files); };
+    actions.addScriptWithDialog = [this] () { AddNewScript (); };
+    return actions;
+}
+
+void TapirPalette::RunListedScript (const IO::Location& fileLocation)
+{
+    if (IsScriptRunning (fileLocation)) {
+        return;
+    }
+    for (const GS::Ref<PopUpItemData>& popUpItemData : GetAllScripts ()) {
+        if (popUpItemData->fileLocation == fileLocation) {
+            RunOrStopScript (*popUpItemData);
+            return;
+        }
+    }
+}
+
+void TapirPalette::StopScript (const IO::Location& fileLocation)
+{
+    RunningScript* runningScript = FindRunningScript (fileLocation);
+    if (runningScript != nullptr) {
+        KillScript (*runningScript, true);
+    }
 }
 
 // Runs before every script start (ExecuteScript), so the palette's Run button and the shortcut slots follow the same
@@ -1299,34 +1317,13 @@ bool TapirPalette::ConfirmScriptRequirements (const PopUpItemData& popUpItemData
 }
 
 // The selected script's summary and badge, on the script list and on the Run button (while the selected script
-// does not run, when the button is Stop), and the update button's "Check for Updates" or "Update to <version>".
+// does not run, when the button is Stop).
 void TapirPalette::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniString* toolTipText)
 {
-    if (toolTipText != nullptr && ev.GetSource () == &checkForUpdatesButton) {
-        if (VersionChecker::IsUsingLatestVersion ()) {
-            *toolTipText = UpdateText (ID_AUTOUPDATE_CHECK_BUTTON_TEXT);
-        } else {
-            *toolTipText = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_UPDATE_BUTTON_TEXT), VersionChecker::LatestVersion ().ToPrintf ());
-        }
-        return;
-    }
     if (toolTipText != nullptr && ev.GetSource () == &favouriteButton) {
         const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
         const bool isFavourite = selectedScript != nullptr && paletteState.IsFavourite (GetScriptPath (*selectedScript));
-        *toolTipText = SearchText (isFavourite ? ID_PALETTE_SEARCH_STRINGS_REMOVE_FAVOURITE : ID_PALETTE_SEARCH_STRINGS_ADD_FAVOURITE);
-        return;
-    }
-    // DG's text edit has no placeholder text, so the field tells what it is for in its tooltip
-    if (toolTipText != nullptr && ev.GetSource () == &searchEdit) {
-        *toolTipText = SearchText (ID_PALETTE_SEARCH_STRINGS_PLACEHOLDER);
-        return;
-    }
-    // The search button says what the list is filtered by, also while the field is closed
-    if (toolTipText != nullptr && ev.GetSource () == &searchButton) {
-        const GS::UniString search = GetSearchText ();
-        *toolTipText = search.IsEmpty ()
-            ? SearchText (ID_PALETTE_SEARCH_STRINGS_PLACEHOLDER)
-            : GS::UniString::Printf (SearchText (ID_PALETTE_SEARCH_STRINGS_FILTERED), search.ToPrintf ());
+        *toolTipText = FavouriteText (isFavourite ? ID_PALETTE_FAVOURITE_STRINGS_REMOVE : ID_PALETTE_FAVOURITE_STRINGS_ADD);
         return;
     }
 
@@ -1449,12 +1446,71 @@ void TapirPalette::RefreshScriptListShortcutLabels ()
     }
 }
 
-void TapirPalette::ApplyShortcutMenuItemText (short slotIndex)
+// The menu item of each shortcut slot (the menu commands 32020-32025 that keys are given to in Work Environment).
+static API_MenuItemRef ShortcutMenuItemRef (short slotIndex)
 {
-    static const short menuResIds[ScriptShortcutSlotCount] = {
+    static const short menuResIds[TapirPalette::ScriptShortcutSlotCount] = {
         ID_ADDON_MENU_RUNSCRIPT_1, ID_ADDON_MENU_RUNSCRIPT_2, ID_ADDON_MENU_RUNSCRIPT_3,
         ID_ADDON_MENU_RUNSCRIPT_4, ID_ADDON_MENU_RUNSCRIPT_5, ID_ADDON_MENU_RUNSCRIPT_6
     };
+    API_MenuItemRef itemRef = {};
+    itemRef.menuResID = menuResIds[slotIndex];
+    itemRef.itemIndex = ID_ADDON_MENU_RUNSCRIPT_ITEM;
+    return itemRef;
+}
+
+short TapirPalette::FindShortcutSlot (const IO::Location& location) const
+{
+    if (location.IsEmpty ()) {
+        return -1;
+    }
+    for (short slot = 0; slot < ScriptShortcutSlotCount; ++slot) {
+        if (scriptShortcutSlots[slot] == location) {
+            return slot;
+        }
+    }
+    return -1;
+}
+
+bool TapirPalette::CanReadShortcutKeys ()
+{
+#if defined (TAPIR_HAS_MENU_ITEM_API)
+    return true;
+#else
+    return false;
+#endif
+}
+
+// Archicad's API can read the keys of the add-on's menu items but cannot assign one: the keys are set by the
+// user in Options > Work Environment > Keyboard Shortcuts (docs/limits/).
+GS::UniString TapirPalette::GetShortcutKeys (short slotIndex) const
+{
+    GS::UniString keys;
+#if defined (TAPIR_HAS_MENU_ITEM_API)
+    if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount) {
+        return keys;
+    }
+    const auto menuItem = ACAPI::UI::Menu::CreateMenuManager ().GetMenuItem (ShortcutMenuItemRef (slotIndex));
+    if (menuItem.IsErr ()) {
+        return keys;
+    }
+    for (const GS::UniString& shortcut : menuItem->GetShortcuts ()) {
+        if (shortcut.IsEmpty ()) {
+            continue;
+        }
+        if (!keys.IsEmpty ()) {
+            keys += ", ";
+        }
+        keys += shortcut;
+    }
+#else
+    (void) slotIndex;
+#endif
+    return keys;
+}
+
+void TapirPalette::ApplyShortcutMenuItemText (short slotIndex)
+{
     if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount) {
         return;
     }
@@ -1464,10 +1520,23 @@ void TapirPalette::ApplyShortcutMenuItemText (short slotIndex)
         label = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_DEFAULT_LABEL), (int) (slotIndex + 1));
     }
 
-    API_MenuItemRef itemRef = {};
-    itemRef.menuResID = menuResIds[slotIndex];
-    itemRef.itemIndex = ID_ADDON_MENU_RUNSCRIPT_ITEM;
+    API_MenuItemRef itemRef = ShortcutMenuItemRef (slotIndex);
     ACAPI_MenuItem_SetMenuItemText (&itemRef, nullptr, &label);
+
+#if defined (TAPIR_HAS_MENU_ITEM_API)
+    // Work Environment lists the six commands under their resource names, all "Run Script Shortcut N", so each is
+    // named after the script of its slot, e.g. "Run Script Shortcut 1: element_heatmap".
+    auto menuItem = ACAPI::UI::Menu::CreateMenuManager ().GetMenuItem (itemRef);
+    if (menuItem.IsOk ()) {
+        GS::UniString workEnvironmentText = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_DEFAULT_LABEL), (int) (slotIndex + 1));
+        IO::Name scriptName;
+        if (!scriptShortcutSlots[slotIndex].IsEmpty () && scriptShortcutSlots[slotIndex].GetLastLocalName (&scriptName) == NoError) {
+            scriptName.DeleteExtension ();
+            workEnvironmentText = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_WE_TEXT), (int) (slotIndex + 1), scriptName.ToString ().ToPrintf ());
+        }
+        menuItem->SetWorkEnvironmentText (workEnvironmentText);
+    }
+#endif
 
     // The API offers no way to hide add-on menu items, so slots without an
     // assigned script are disabled (greyed out) instead.
@@ -1491,9 +1560,10 @@ void TapirPalette::ApplyAllShortcutMenuItemTexts ()
 namespace {
 
 // Dedicated dialog for assigning scripts to shortcut slots: each row shows the slot's currently
-// assigned script directly in its own popup (and "(unassigned)" when empty), plus an editable label
-// for the text shown in Archicad's menu/toolbar for that shortcut, so both "which slot is this" and
-// "what's already taken" are visible in one screen, instead of blind slot numbers.
+// assigned script directly in its own popup (and "(unassigned)" when empty), an editable name for
+// the slot's item in Archicad's Tapir menu, and (from Archicad 29) the key the user gave that menu
+// command in Work Environment, so both "which slot is this" and "what's already taken" are visible
+// in one screen, instead of blind slot numbers. The keys themselves are set in Work Environment.
 class TapirShortcutsDialog : public DG::ModalDialog,
     public DG::ButtonItemObserver,
     public DG::PopUpObserver,
@@ -1515,6 +1585,13 @@ public:
         , labelEdit5 (GetReference (), ID_SHORTCUTS_DIALOG_LABELEDIT_5)
         , labelEdit6 (GetReference (), ID_SHORTCUTS_DIALOG_LABELEDIT_6)
         , closeButton (GetReference (), ID_SHORTCUTS_DIALOG_CLOSE_BUTTON)
+        , keyHeader (GetReference (), ID_SHORTCUTS_DIALOG_KEY_HEADER)
+        , keyText1 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1)
+        , keyText2 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 1)
+        , keyText3 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 2)
+        , keyText4 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 3)
+        , keyText5 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 4)
+        , keyText6 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 5)
     {
         slotPopUps[0] = &slotPopUp1;
         slotPopUps[1] = &slotPopUp2;
@@ -1529,6 +1606,21 @@ public:
         labelEdits[3] = &labelEdit4;
         labelEdits[4] = &labelEdit5;
         labelEdits[5] = &labelEdit6;
+
+        keyTexts[0] = &keyText1;
+        keyTexts[1] = &keyText2;
+        keyTexts[2] = &keyText3;
+        keyTexts[3] = &keyText4;
+        keyTexts[4] = &keyText5;
+        keyTexts[5] = &keyText6;
+
+        // Before Archicad 29 the API cannot read the keys, so only the hint where to set them is shown.
+        if (!TapirPalette::CanReadShortcutKeys ()) {
+            keyHeader.Hide ();
+            for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
+                keyTexts[row]->Hide ();
+            }
+        }
 
         closeButton.Attach (*this);
         for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
@@ -1556,8 +1648,11 @@ private:
     DG::PopUp    slotPopUp1, slotPopUp2, slotPopUp3, slotPopUp4, slotPopUp5, slotPopUp6;
     DG::TextEdit labelEdit1, labelEdit2, labelEdit3, labelEdit4, labelEdit5, labelEdit6;
     DG::Button   closeButton;
+    DG::LeftText keyHeader;
+    DG::LeftText keyText1, keyText2, keyText3, keyText4, keyText5, keyText6;
     DG::PopUp*     slotPopUps[TapirPalette::ScriptShortcutSlotCount];
     DG::TextEdit*  labelEdits[TapirPalette::ScriptShortcutSlotCount];
+    DG::LeftText*  keyTexts[TapirPalette::ScriptShortcutSlotCount];
     GS::Array<std::pair<GS::UniString, IO::Location>> scripts;
 
     void BuildRowItems (DG::PopUp& popUp)
@@ -1590,6 +1685,13 @@ private:
                 label = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_DEFAULT_LABEL), (int) (row + 1));
             }
             labelEdits[row]->SetText (label);
+
+            // The keys are given in Work Environment, which cannot be open while this dialog is, so reading them
+            // here keeps them current.
+            if (TapirPalette::CanReadShortcutKeys ()) {
+                const GS::UniString keys = TapirPalette::Instance ().GetShortcutKeys (row);
+                keyTexts[row]->SetText (keys.IsEmpty () ? PaletteText (ID_PALETTE_STRINGS_SHORTCUT_NO_KEY) : keys);
+            }
         }
     }
 
@@ -1932,6 +2034,9 @@ void TapirPalette::KillScript (RunningScript& script, bool reportNotFound)
 {
     // Found before Kill: afterwards the descendants have no parent any more (macOS gives them to launchd), and
     // the id of the ended process may be reused
+    if (!quitting) {
+        ScriptRunResults::Instance ().ScriptStopRequested (script.fileLocation);   // its exit code then shows "Stopped", not an error
+    }
     GS::Array<ProcessId> descendants;
     const bool found = script.startedProcessFound &&
         FindDescendantsOfProcess (script.startedProcessId, script.startedProcessStartTime, descendants);
@@ -2147,14 +2252,19 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
         GS::Process& process;
         const GS::UniString scriptId;
         const GS::UniString scriptName;
+        const IO::Location fileLocation;   // a copy, read on the reader thread
         const bool runWithUv;
 
         // The script's Script UI window is free for other scripts once it ended or was stopped, and the palette
-        // forgets the script, so its Run button and shortcut slot start it again.
+        // forgets the script, so its Run button and shortcut slot start it again. The Script Manager shows how it
+        // ended.
         class ScriptEndedTask : public GS::Runnable {
             GS::UniString scriptId;
+            IO::Location fileLocation;
+            int exitCode;
         public:
-            explicit ScriptEndedTask (const GS::UniString& _scriptId) : scriptId(_scriptId)
+            ScriptEndedTask (const GS::UniString& _scriptId, const IO::Location& _fileLocation, int _exitCode)
+                : scriptId(_scriptId), fileLocation(_fileLocation), exitCode(_exitCode)
             {}
             virtual void Run ()
             {
@@ -2163,6 +2273,7 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
                 TapirPalette::Instance ().RemoveEndedScript (scriptId);
                 TapirPalette::Instance ().RefreshRunningMarks ();
                 TapirPalette::Instance ().SetRunButtonIcon ();
+                ScriptRunResults::Instance ().ScriptEnded (fileLocation, exitCode);
             }
         };
 
@@ -2175,16 +2286,21 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
                 TapirPalette::Instance ().SetRunButtonIcon ();
             }
         };
-        // The text is the script's output, never a format string.
+        // The text is the script's output, never a format string. The Report window gets it with the script's name
+        // before each line, the Script Manager as the script wrote it.
         class OutputUpdateTask : public GS::Runnable {
             short type;
             GS::UniString text;
+            IO::Location fileLocation;
+            GS::UniString output;
         public:
-            OutputUpdateTask (short _type, const GS::UniString& _text) : text(_text), type(_type)
+            OutputUpdateTask (short _type, const GS::UniString& _text, const IO::Location& _fileLocation, const GS::UniString& _output)
+                : type(_type), text(_text), fileLocation(_fileLocation), output(_output)
             {}
             virtual void Run ()
             {
                 ForgetPostedTask (this);
+                ScriptRunResults::Instance ().ScriptOutput (fileLocation, output);
                 TapirPalette::Instance ().WriteReport (type, "%T", text.ToPrintf ());
             }
         };
@@ -2231,14 +2347,14 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
 
             const GS::UniString text = PrefixLines (scriptName, stderrContent);
             if (lowerContent.Contains ("error:") || lowerContent.Contains ("failed") || lowerContent.Contains ("traceback (most recent call last)")) {
-                Post (new OutputUpdateTask (DG_ERROR, text));
+                Post (new OutputUpdateTask (DG_ERROR, text, fileLocation, stderrContent));
                 return;
             }
             if (lowerContent.Contains ("warning:")) {
-                Post (new OutputUpdateTask (DG_WARNING, text));
+                Post (new OutputUpdateTask (DG_WARNING, text, fileLocation, stderrContent));
                 return;
             }
-            Post (new OutputUpdateTask (DG_INFORMATION, text));
+            Post (new OutputUpdateTask (DG_INFORMATION, text, fileLocation, stderrContent));
         }
 
         // A task posted while Archicad is closing would only run after the add-on has been unloaded.
@@ -2252,7 +2368,7 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
 
     public:
         UIUpdaterThread (RunningScript& _script, bool _runWithUv)
-            : script(_script), process(_script.process), scriptId(_script.scriptId), scriptName(_script.scriptName), runWithUv(_runWithUv)
+            : script(_script), process(_script.process), scriptId(_script.scriptId), scriptName(_script.scriptName), fileLocation(_script.fileLocation), runWithUv(_runWithUv)
         {
         }
         GS::UniString ReadFromChannel (GS::IBinaryChannel& channel)
@@ -2274,7 +2390,7 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
 
             const GS::UniString stdOutput = ReadFromChannel (process.GetStandardOutputChannel ());
             if (!stdOutput.IsEmpty ()) {
-                Post (new OutputUpdateTask (DG_INFORMATION, PrefixLines (scriptName, stdOutput)));
+                Post (new OutputUpdateTask (DG_INFORMATION, PrefixLines (scriptName, stdOutput), fileLocation, stdOutput));
             }
         }
         virtual void Run () override final
@@ -2304,7 +2420,7 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
                 Post (new AbortedUvHintTask (scriptName));
             }
 #endif
-            Post (new ScriptEndedTask (scriptId));   // last: it removes the script once this has returned
+            Post (new ScriptEndedTask (scriptId, fileLocation, exitCode));   // last: it removes the script once this has returned
         }
     };
 
@@ -2323,6 +2439,7 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
             const GS::UniString uvCommand = uvManager.GetUvExecutablePath ();
             if (uvCommand.IsEmpty ()) {
                 // An alert was already shown to the user inside the manager, so we just exit.
+                ScriptRunResults::Instance ().ScriptNotStarted (popUpItemData.fileLocation, scriptName, true);
                 return;
             }
             command = uvCommand;
@@ -2389,6 +2506,7 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
         }
         if (!script->process.IsValid ()) {
             ScriptUIPalette::ReleaseScript (scriptId);
+            ScriptRunResults::Instance ().ScriptNotStarted (popUpItemData.fileLocation, scriptName, filePath.EndsWith (".py"));
             WriteReport (DG_ERROR, PaletteText (ID_PALETTE_STRINGS_UV_START_FAILED));
             return;
         }
@@ -2411,16 +2529,20 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
 
         RunningScript& startedScript = *script;
         runningScripts.push_back (std::move (script));
+        // Before the reader starts, so that the panel keeps all of the script's output.
+        ScriptRunResults::Instance ().ScriptStarted (popUpItemData.fileLocation, scriptName);
         startedScript.executor.Execute (new UIUpdaterThread (startedScript, filePath.EndsWith (".py")));
     } catch (const GS::ProcessException&) {
         if (!scriptId.IsEmpty ()) {
             ScriptUIPalette::ReleaseScript (scriptId);
         }
+        ScriptRunResults::Instance ().ScriptNotStarted (popUpItemData.fileLocation, scriptName, false);
         WriteReport (DG_ERROR, PaletteText (ID_PALETTE_STRINGS_EXECUTE_FAILED), filePath.ToPrintf ());
     } catch (...) {
         if (!scriptId.IsEmpty ()) {
             ScriptUIPalette::ReleaseScript (scriptId);
         }
+        ScriptRunResults::Instance ().ScriptNotStarted (popUpItemData.fileLocation, scriptName, false);
         WriteReport (DG_ERROR, PaletteText (ID_PALETTE_STRINGS_EXECUTE_UNEXPECTED), filePath.ToPrintf ());
     }
     RefreshRunningMarks ();
@@ -2499,12 +2621,81 @@ static GS::UniString GetUvProjectPath (const IO::Location& baseFolderLoc, const 
     return projectPath;
 }
 
+// Collects every file below folderLoc as (folder-relative path with '/' separators, file location),
+// mirroring what GetFilesFromGitHubInRelativeLocation returns for a repository.
+static void CollectFilesInFolder (const IO::Location& folderLoc, const GS::UniString& relativePrefix, std::map<GS::UniString, IO::Location>& files)
+{
+    IO::Folder folder (folderLoc);
+    if (folder.GetStatus () != NoError) {
+        return;
+    }
+
+    folder.Enumerate ([&] (const IO::Name& name, bool isFolder) {
+        const GS::UniString relativePath = relativePrefix.IsEmpty () ? name.ToString () : relativePrefix + "/" + name.ToString ();
+        const IO::Location entryLoc (folderLoc, name);
+        if (isFolder) {
+            CollectFilesInFolder (entryLoc, relativePath, files);
+        } else {
+            files[relativePath] = entryLoc;
+        }
+    });
+}
+
+// Deletes the downloads of the repositories that are no longer in the config: the folders <owner>/<name> of the
+// Tapir temporary folder that no configured repository downloads to. The folder used to be deleted as a whole on
+// every reload; now each repository's folder is kept until it has been listed again (AddScriptsFromRepositories).
+static void DeleteDownloadsOfRemovedRepositories (const IO::Location& tapirTempFolder, const std::vector<Config::Repository>& repositories)
+{
+    IO::Folder tempFolder (tapirTempFolder);
+    if (tempFolder.GetStatus () != NoError) {
+        return;
+    }
+
+    GS::Array<IO::Location> foldersToDelete;
+    tempFolder.Enumerate ([&] (const IO::Name& ownerName, bool isFolder) {
+        const IO::Location ownerLoc (tapirTempFolder, ownerName);
+        if (!isFolder) {
+            foldersToDelete.Push (ownerLoc);
+            return;
+        }
+        bool ownerUsed = false;
+        GS::Array<IO::Location> unusedRepoFolders;
+        IO::Folder ownerFolder (ownerLoc);
+        if (ownerFolder.GetStatus () == NoError) {
+            ownerFolder.Enumerate ([&] (const IO::Name& repoName, bool /*isFolder*/) {
+                bool used = false;
+                for (const Config::Repository& repo : repositories) {
+                    if (repo.repoOwner == ownerName.ToString () && repo.repoName == repoName.ToString ()) {
+                        used = true;
+                        break;
+                    }
+                }
+                if (used) {
+                    ownerUsed = true;
+                } else {
+                    unusedRepoFolders.Push (IO::Location (ownerLoc, repoName));
+                }
+            });
+        }
+        if (ownerUsed) {
+            foldersToDelete.Append (unusedRepoFolders);
+        } else {
+            foldersToDelete.Push (ownerLoc);
+        }
+    });
+
+    for (const IO::Location& folderLoc : foldersToDelete) {
+        IO::fileSystem.Delete (folderLoc);
+    }
+}
+
 void TapirPalette::AddScriptsFromRepositories ()
 {
-    IO::Location tapirTempFolder = GetTapirTemporaryFolder ();
-    IO::fileSystem.Delete (tapirTempFolder);
+    const IO::Location tapirTempFolder = GetTapirTemporaryFolder ();
+    repositoryListingFailed = false;
 
     const auto& repositories = Config::Instance ().Repositories ();
+    DeleteDownloadsOfRemovedRepositories (tapirTempFolder, repositories);
     for (auto& repo : repositories) {
         const std::unique_ptr<std::regex> excludeFromDownloadRegex = repo.excludeFromDownloadPattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (repo.excludeFromDownloadPattern.ToCStr ().Get ());
         const std::unique_ptr<std::regex> excludeRegex = repo.excludePattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (repo.excludePattern.ToCStr ().Get ());
@@ -2521,33 +2712,65 @@ void TapirPalette::AddScriptsFromRepositories ()
         IO::Location repoFolderLoc = tapirTempFolder;
         repoFolderLoc.AppendToLocal (repoFolderRelativeLoc);
         const GS::UniString uvProjectPath = GetUvProjectPath (repoFolderLoc, repo.uvProject);
+        // The folder of the repository's downloads, which hold the files under their path in the repository
+        IO::Location repoDownloadLoc = tapirTempFolder;
+        repoDownloadLoc.AppendToLocal (repoRelativeLoc);
         std::map<GS::UniString, GS::UniString> headers;
         if (!repo.token.IsEmpty ()) {
             headers.emplace ("Authorization", "Bearer " + repo.token);
         }
         ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOADING_REPOSITORY), false, repo.repoOwner.ToPrintf (), repo.repoName.ToPrintf ());
-        for (auto kv : GetFilesFromGitHubInRelativeLocation (repo)) {
+
+        // The repository's files on disk, by their path in the repository
+        std::map<GS::UniString, IO::Location> files;
+        bool listed = false;
+        const std::map<GS::UniString, GS::UniString> remoteFiles = GetFilesFromGitHubInRelativeLocation (repo, listed);
+        if (listed) {
+            IO::fileSystem.Delete (repoDownloadLoc);
+            for (const auto& kv : remoteFiles) {
+                const GS::UniString repoLoc = repo.repoOwner + "/" + repo.repoName + "/" + kv.first;
+                if (excludeFromDownloadRegex && std::regex_match (repoLoc.ToCStr ().Get (), *excludeFromDownloadRegex)) {
+                    ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_DOWNLOAD_EXCLUDED), false, repoLoc.ToPrintf ());
+                    continue;
+                }
+                // A failed download (e.g. the timeout) skips this file only: an exception here used to abort the
+                // creation of the whole palette, which runs during the Add-On's Initialize.
+                std::vector<char> content;
+                int statusCode = 0;
+                try {
+                    content = DownloadFileContent (kv.second, headers, statusCode);
+                } catch (const GS::Exception& e) {
+                    ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOAD_FAILED_WITH_ERROR), false, repoLoc.ToPrintf (), GetExceptionText (e).ToPrintf ());
+                    continue;
+                } catch (...) {
+                    ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOAD_FAILED), false, repoLoc.ToPrintf ());
+                    continue;
+                }
+                if (statusCode != 200) {
+                    ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOAD_FAILED_WITH_STATUS), false, repoLoc.ToPrintf (), statusCode);
+                    continue;
+                }
+                IO::RelativeLocation relLoc = repoRelativeLoc;
+                relLoc.Append (IO::RelativeLocation (kv.first));
+                const IO::Location fileLoc = SaveBuiltInScript (tapirTempFolder, relLoc, content);
+                ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOADED), false, repoLoc.ToPrintf ());
+                files[kv.first] = fileLoc;
+            }
+        } else {
+            // The repository could not be listed (offline, a timeout, GitHub's limit of requests): its scripts stay
+            // listed from the files downloaded before, if any, instead of disappearing from the palette (#2731).
+            repositoryListingFailed = true;
+            CollectFilesInFolder (repoDownloadLoc, GS::EmptyUniString, files);
+            if (!files.empty ()) {
+                ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_USING_EARLIER_DOWNLOAD), false, repo.repoOwner.ToPrintf (), repo.repoName.ToPrintf ());
+            }
+        }
+
+        for (const auto& kv : files) {
             const GS::UniString repoLoc = repo.repoOwner + "/" + repo.repoName + "/" + kv.first;
-            if (excludeFromDownloadRegex && std::regex_match (repoLoc.ToCStr ().Get (), *excludeFromDownloadRegex)) {
-                ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_DOWNLOAD_EXCLUDED), false, repoLoc.ToPrintf ());
-                continue;
-            }
-            // A failed download (e.g. the timeout) skips this file only: an exception here used to abort the
-            // creation of the whole palette, which runs during the Add-On's Initialize.
-            std::vector<char> content;
-            try {
-                content = DownloadFileContent (kv.second, headers);
-            } catch (const GS::Exception& e) {
-                ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOAD_FAILED_WITH_ERROR), false, repoLoc.ToPrintf (), GetExceptionText (e).ToPrintf ());
-                continue;
-            } catch (...) {
-                ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOAD_FAILED), false, repoLoc.ToPrintf ());
-                continue;
-            }
+            const IO::Location& fileLoc = kv.second;
             IO::RelativeLocation relLoc = repoRelativeLoc;
             relLoc.Append (IO::RelativeLocation (kv.first));
-            const IO::Location fileLoc = SaveBuiltInScript (tapirTempFolder, relLoc, content);
-            ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOADED), false, repoLoc.ToPrintf ());
             if (excludeRegex) {
                 if (std::regex_match (kv.first.ToCStr ().Get (), *excludeRegex)) {
                     ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_USE_EXCLUDED), false, repoLoc.ToPrintf ());
@@ -2578,26 +2801,6 @@ void TapirPalette::AddScriptsFromRepositories ()
             }
         }
     }
-}
-
-// Collects every file below folderLoc as (folder-relative path with '/' separators, file location),
-// mirroring what GetFilesFromGitHubInRelativeLocation returns for a repository.
-static void CollectFilesInFolder (const IO::Location& folderLoc, const GS::UniString& relativePrefix, std::map<GS::UniString, IO::Location>& files)
-{
-    IO::Folder folder (folderLoc);
-    if (folder.GetStatus () != NoError) {
-        return;
-    }
-
-    folder.Enumerate ([&] (const IO::Name& name, bool isFolder) {
-        const GS::UniString relativePath = relativePrefix.IsEmpty () ? name.ToString () : relativePrefix + "/" + name.ToString ();
-        const IO::Location entryLoc (folderLoc, name);
-        if (isFolder) {
-            CollectFilesInFolder (entryLoc, relativePath, files);
-        } else {
-            files[relativePath] = entryLoc;
-        }
-    });
 }
 
 void TapirPalette::AddScriptsFromLocalFolders ()
@@ -2664,17 +2867,21 @@ void TapirPalette::AddScriptsFromLocalFolders ()
 
 void TapirPalette::AddScriptsFromCustomScriptsFolder ()
 {
-    IO::Location docsFolderLoc;
-    IO::fileSystem.GetSpecialLocation (IO::FileSystem::UserDocuments, &docsFolderLoc);
-    IO::Location customScriptsFolderLoc = docsFolderLoc;
-    customScriptsFolderLoc.AppendToLocal (IO::Name ("Tapir"));
-    customScriptsFolderLoc.AppendToLocal (IO::Name ("custom-scripts"));
+    const IO::Location customScriptsFolderLoc = GetCustomScriptsFolder ();
 
     IO::fileSystem.CreateFolderTree (customScriptsFolderLoc);
 
+    std::vector<IO::Name> subfolderNames;
     IO::Folder customScriptsFolder (customScriptsFolderLoc);
     customScriptsFolder.Enumerate ([&] (const IO::Name& name, bool isFolder) {
         if (isFolder) {
+            // Folders starting with '.' or '_' (__pycache__, .venv) and utilities (the helper modules of the
+            // repository's and marketplace scripts) hold no scripts to list.
+            const GS::UniString folderName = name.ToString ();
+            if (!folderName.BeginsWith ('.') && !folderName.BeginsWith ('_') &&
+                folderName.Compare ("utilities", CaseInsensitive) != GS::UniString::Equal) {
+                subfolderNames.push_back (name);
+            }
             return;
         }
 
@@ -2686,6 +2893,39 @@ void TapirPalette::AddScriptsFromCustomScriptsFolder ()
             customScripts.Insert (0, popUpItemData);
         }
     });
+
+    // The .py files directly in each subfolder, after the files of the folder itself, by folder and file name; the
+    // dropdown shows each subfolder's name as a heading before its scripts (#2963). Deeper folders are not read.
+    const auto byName = [] (const IO::Name& a, const IO::Name& b) {
+        return a.ToString ().IsLess (b.ToString (), CaseInsensitive);
+    };
+    std::stable_sort (subfolderNames.begin (), subfolderNames.end (), byName);
+    for (const IO::Name& subfolderName : subfolderNames) {
+        const IO::Location subfolderLoc (customScriptsFolderLoc, subfolderName);
+        std::vector<IO::Name> fileNames;
+        IO::Folder subfolder (subfolderLoc);
+        if (subfolder.GetStatus () != NoError) {
+            continue;
+        }
+        subfolder.Enumerate ([&] (const IO::Name& name, bool isFolder) {
+#ifdef ServerMainVers_3000
+            if (!isFolder && name.GetExtension ().GetLowerCased () == "py") {
+#else
+            if (!isFolder && name.GetExtension ().ToLowerCase () == "py") {
+#endif
+                fileNames.push_back (name);
+            }
+        });
+        std::stable_sort (fileNames.begin (), fileNames.end (), byName);
+        for (const IO::Name& fileName : fileNames) {
+            GS::Ref<PopUpItemData> popUpItemData = GS::NewRef<PopUpItemData> (IO::Location (subfolderLoc, fileName));
+            if (PrepareScript (*popUpItemData)) {
+                popUpItemData->customFolderName = subfolderName.ToString ();
+                customScripts.Push (popUpItemData);
+                hasCustomScript = true;
+            }
+        }
+    }
 }
 
 // The enabled scripts of installed.json, by name; one whose entry file is missing is left out. Reads only local
@@ -2750,7 +2990,6 @@ void TapirPalette::LoadScriptsToPopUp ()
     AddScriptsFromMarketplace ();
 
     RebuildScriptPopUp (GetSavedSelection (savedItem));
-    SetDeleteScriptButtonStatus ();
 }
 
 void TapirPalette::SetRunButtonIcon ()
@@ -2766,13 +3005,6 @@ void TapirPalette::SetRunButtonIcon ()
         resId = ID_RUNWITHUPDATE_BUTTON_ICON;
     }
     runScriptButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), resId));
-}
-
-// Its tooltip, "Check for Updates" or "Update to <version>", is set by ItemToolTipRequested.
-void TapirPalette::SetUpdateButtonIcon ()
-{
-    const short resId = VersionChecker::IsUsingLatestVersion () ? ID_CHECKFORUPDATES_BUTTON_ICON : ID_UPDATEAVAILABLE_BUTTON_ICON;
-    checkForUpdatesButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), resId));
 }
 
 void TapirPalette::ApplyUpdateMenuItemState ()
@@ -3523,9 +3755,17 @@ bool TapirPalette::AddNewScript ()
     if (!dlg.Invoke ()) {
         return false;
     }
-    bool hasNew = false;
+    GS::Array<IO::Location> files;
     for (UIndex i = 0; i < dlg.GetSelectionCount (); ++i) {
-        IO::Location file = dlg.GetSelectedFile (i);
+        files.Push (dlg.GetSelectedFile (i));
+    }
+    return AddScriptFiles (files);
+}
+
+bool TapirPalette::AddScriptFiles (const GS::Array<IO::Location>& files)
+{
+    bool hasNew = false;
+    for (const IO::Location& file : files) {
         if (IsPopUpContainsFile (file)) {
             continue;
         }
@@ -3541,41 +3781,34 @@ bool TapirPalette::AddNewScript ()
         // The newest added script, the first of its section
         RebuildScriptPopUp (addedScripts.IsEmpty () ? GS::Ref<PopUpItemData> () : addedScripts[0]);
         SaveScriptsToPreferences ();
-        SetDeleteScriptButtonStatus ();
-    }
+        }
 
     return hasNew;
 }
 
-// The selected script is one of addedScripts: SetDeleteScriptButtonStatus enables the button only then.
-void TapirPalette::DeleteScriptFromPopUp ()
+// The Script Manager's Remove: as the Remove button, for any script the user added, whichever the dropdown shows. The
+// dropdown keeps its script unless that is the one removed.
+void TapirPalette::RemoveAddedScript (const IO::Location& fileLocation)
 {
-    const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
-    const UIndex index = IsAddedScript (selectedScript) ? addedScripts.FindFirst (selectedScript) : MaxUIndex;
+    UIndex index = 0;
+    while (index < addedScripts.GetSize () && !(addedScripts[index]->fileLocation == fileLocation)) {
+        ++index;
+    }
     if (index >= addedScripts.GetSize ()) {
         return;
     }
-    addedScripts.Delete (index);
 
-    // The next added script takes the deleted one's place; after the last added one the one above it is selected.
-    // When none is left, the section and its separator go, and the first script is selected.
-    GS::Ref<PopUpItemData> scriptToSelect;
+    GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
+    const IO::Location selectedLocation = selectedScript != nullptr ? selectedScript->fileLocation : IO::Location ();
+    addedScripts.Delete (index);
     if (addedScripts.IsEmpty ()) {
         hasAddedScript = false;
-    } else {
-        scriptToSelect = addedScripts[index < addedScripts.GetSize () ? index : addedScripts.GetSize () - 1];
     }
-    RebuildScriptPopUp (scriptToSelect);
+
+    // The dropdown keeps its script; when that is the removed one, it goes to the first item.
+    RebuildScriptPopUp (selectedScript != nullptr && selectedLocation == fileLocation ? GS::Ref<PopUpItemData> () : selectedScript);
+    SetRunButtonIcon ();
 
     SaveScriptsToPreferences ();
-    SetDeleteScriptButtonStatus ();
 }
 
-void TapirPalette::SetDeleteScriptButtonStatus ()
-{
-    if (IsAddedScript (GetSelectedScript ())) {
-        delScriptButton.Enable ();
-    } else {
-        delScriptButton.Disable ();
-    }
-}

@@ -2,6 +2,7 @@
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
 #include "GSUnID.hpp"
+#include "BuiltInLibrary.hpp"
 
 #ifdef ServerMainVers_2800
 #include "GDLParamInterface.hpp"
@@ -561,11 +562,28 @@ static bool IsRailingComponentType (API_ElemTypeID typeId)
     }
 }
 
+// The parameterNames input of GetGDLParametersOfElements: when given, only the parameters named
+// in it are returned (#2948); nullptr means all of them. GDL parameter names are case-insensitive.
+static bool IsRequestedParameter (const GS::Array<GS::UniString>* parameterNames, const char* name)
+{
+    if (parameterNames == nullptr) {
+        return true;
+    }
+
+    const GS::UniString nameStr (name);
+    for (const GS::UniString& requestedName : *parameterNames) {
+        if (requestedName.Compare (nameStr, CaseInsensitive) == GS::UniString::Equal) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // The parameters of a railing component, from the APIMemoMask_AddPars memo of the component
 // itself. Without a parameter session nothing reports locks or the Parameter Script's possible
 // values, so isLocked is false and possibleValues is left out. Returns false when the component
 // has no parameters there.
-static bool AddMemoParametersOfRailingComponent (const API_Guid& elemGuid, GS::ObjectState& gdlParameters)
+static bool AddMemoParametersOfRailingComponent (const API_Guid& elemGuid, const GS::Array<GS::UniString>* parameterNames, GS::ObjectState& gdlParameters)
 {
     API_ElementMemo memo = {};
     const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
@@ -581,7 +599,7 @@ static bool AddMemoParametersOfRailingComponent (const API_Guid& elemGuid, GS::O
     const auto& parameterListAdder = gdlParameters.AddList<GS::ObjectState> ("parameters");
     for (GSIndex ii = 0; ii < nParams; ++ii) {
         const API_AddParType& actParam = (*memo.params)[ii];
-        if (actParam.typeID == APIParT_Separator) {
+        if (actParam.typeID == APIParT_Separator || !IsRequestedParameter (parameterNames, actParam.name)) {
             continue;
         }
 
@@ -615,6 +633,17 @@ GS::Optional<GS::UniString> GetGDLParametersOfElementsCommand::GetInputParameter
     "properties": {
         "elements": {
             "$ref": "#/Elements"
+        },
+        "parameterNames": {
+            "type": "array",
+            "description": "Optional. Only the parameters with these GDL variable names are returned (case-insensitive), in the order of the library part. A name the element's library part does not have is left out. All parameters are returned when it is not given.",
+            "items": {
+                "type": "string"
+            }
+        },
+        "includePossibleValues": {
+            "type": "boolean",
+            "description": "Optional, true by default. When false, possibleValues (the value lists of the Parameter Script, e.g. every installed font for a font parameter) is left out of the answer, which makes it much smaller."
         }
     },
     "additionalProperties": false,
@@ -648,6 +677,13 @@ GS::ObjectState	GetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
 {
     GS::Array<GS::ObjectState> elements;
     parameters.Get ("elements", elements);
+
+    GS::Array<GS::UniString> requestedNames;
+    const bool hasParameterNames = parameters.Get ("parameterNames", requestedNames);
+    const GS::Array<GS::UniString>* parameterNames = hasParameterNames ? &requestedNames : nullptr;
+
+    bool includePossibleValues = true;
+    parameters.Get ("includePossibleValues", includePossibleValues);
 
     GS::ObjectState response;
     const auto& elemGdlParameterListAdder = response.AddList<GS::ObjectState> ("gdlParametersOfElements");
@@ -689,7 +725,7 @@ GS::ObjectState	GetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
 
         if (err != NoError && IsRailingComponentType (GetElemTypeId (apiElement.header))) {
             GS::ObjectState gdlParameters;
-            if (AddMemoParametersOfRailingComponent (paramOwner.guid, gdlParameters)) {
+            if (AddMemoParametersOfRailingComponent (paramOwner.guid, parameterNames, gdlParameters)) {
                 elemGdlParameterListAdder (gdlParameters);
             } else {
                 const GS::UniString errorMsg = GS::UniString::Printf ("Archicad gives no GDL parameters for the railing component with guid %T: neither a parameter session nor its element memo has them.", APIGuidToString (paramOwner.guid).ToPrintf ());
@@ -725,7 +761,7 @@ GS::ObjectState	GetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
             const API_AddParType& actParam = (*getParams.params)[ii];
             const API_AddParType& actLibPartParam = ii < nLibPartParams ? (*addPars)[ii] : actParam;
 
-            if (actParam.typeID == APIParT_Separator) {
+            if (actParam.typeID == APIParT_Separator || !IsRequestedParameter (parameterNames, actParam.name)) {
                 continue;
             }
 
@@ -747,6 +783,15 @@ GS::ObjectState	GetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
             if (getValues.nVals > 0) {
                 if (actParam.typeID == APIParT_PenCol && getValues.nVals == 255) {
                     BMhFree ((GSHandle)getValues.realValues);
+                } else if (!includePossibleValues) {
+                    // The lists are read anyway (isLocked comes from the same call), so they are freed here.
+                    if (getValues.uStrValues != nullptr) {
+                        BMhFree ((GSHandle)getValues.uStrValues);
+                    }
+                    if (getValues.realValues != nullptr) {
+                        BMhFree ((GSHandle)getValues.realValues);
+                    }
+                    gdlParameterDetails.Add ("canHaveCustomValue", getValues.custom);
                 } else {
                     if (getValues.uStrValues != nullptr) {
                         const auto& possibleValues = gdlParameterDetails.AddList<GS::UniString> ("possibleValues");
@@ -1763,8 +1808,17 @@ GSErrCode SetGDLParametersOfElementsCommand::ApplyArrayParameterChanges (
 // openingBase.markGuid, so it is read the way the opening itself is, with ACAPI_Element_Get
 // and ACAPI_Element_GetMemo. `memo` is left empty: none of the opening's own memo is needed.
 // `memo` and `marker.memo` are the caller's to dispose, whether or not this succeeds.
-static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Element& element, API_ElementMemo& memo, API_SubElement& marker, GS::UniString& errMessage)
+// With allowChangeMarker a Change Marker is accepted too (#2930): its marker head is the
+// object element changeMarker.markerGuid names, which ACAPI_Element_ChangeExt takes as the
+// ChangeMarker's marker sub-element the way it takes an opening's marker. A Change Marker
+// without a head (markerComponent CloudOnly) has no marker.
+// With a non-null `hasMarker` an element without a marker is not an error (#3236): `hasMarker`
+// is set to false and `marker` is left empty.
+static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Element& element, API_ElementMemo& memo, API_SubElement& marker, GS::UniString& errMessage, bool allowChangeMarker = false, bool* hasMarker = nullptr)
 {
+    if (hasMarker != nullptr) {
+        *hasMarker = false;
+    }
     element = {};
     memo = {};
     marker = {};
@@ -1777,13 +1831,21 @@ static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Elemen
     }
 
     const API_ElemTypeID elemTypeId = GetElemTypeId (element.header);
-    if (elemTypeId != API_WindowID && elemTypeId != API_DoorID) {
-        errMessage = GS::UniString::Printf ("Element with guid %T is not a window or a door, only those have a marker.", APIGuidToString (elemGuid).ToPrintf ());
+    const bool isChangeMarker = allowChangeMarker && elemTypeId == API_ChangeMarkerID;
+    if (elemTypeId != API_WindowID && elemTypeId != API_DoorID && !isChangeMarker) {
+        if (allowChangeMarker) {
+            errMessage = GS::UniString::Printf ("Element with guid %T is not a window, a door or a change marker, only those have a marker.", APIGuidToString (elemGuid).ToPrintf ());
+        } else {
+            errMessage = GS::UniString::Printf ("Element with guid %T is not a window or a door, only those have a marker.", APIGuidToString (elemGuid).ToPrintf ());
+        }
         return APIERR_BADELEMENTTYPE;
     }
 
-    const API_Guid markerGuid = element.window.openingBase.markGuid;
+    const API_Guid markerGuid = isChangeMarker ? element.changeMarker.markerGuid : element.window.openingBase.markGuid;
     if (markerGuid == APINULLGuid) {
+        if (hasMarker != nullptr) {
+            return NoError;
+        }
         errMessage = GS::UniString::Printf ("Element with guid %T has no marker.", APIGuidToString (elemGuid).ToPrintf ());
         return APIERR_GENERAL;
     }
@@ -1804,6 +1866,9 @@ static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Elemen
         return APIERR_GENERAL;
     }
 
+    if (hasMarker != nullptr) {
+        *hasMarker = true;
+    }
     return NoError;
 }
 
@@ -2148,7 +2213,7 @@ GS::Optional<GS::UniString> GetMarkerParametersOfElementsCommand::GetRawResponse
     "properties": {
         "markerParametersOfElements": {
             "type": "array",
-            "description": "The marker of each given element, in the order of the input, or an error for an element that is not a window or a door.",
+            "description": "The marker of each given element, in the order of the input, or an error for an element that is not a window, a door or a change marker, or has no marker (a change marker with only a cloud).",
             "items": {
                 "type": "object",
                 "oneOf": [
@@ -2211,7 +2276,7 @@ GS::ObjectState GetMarkerParametersOfElementsCommand::Execute (const GS::ObjectS
         });
 
         GS::UniString errMessage;
-        const GSErrCode err = GetWindowOrDoorWithMarker (elemGuid, apiElement, memo, marker, errMessage);
+        const GSErrCode err = GetWindowOrDoorWithMarker (elemGuid, apiElement, memo, marker, errMessage, true);
         if (err != NoError) {
             markerParametersListAdder (CreateErrorResponse (err, errMessage));
             continue;
@@ -2251,7 +2316,7 @@ GS::Optional<GS::UniString> SetMarkerParametersOfElementsCommand::GetInputParame
                     },
                     "markerParameters": {
                         "type": "array",
-                        "description": "The marker parameters to change, each given by name or by index. The other marker parameters and the opening's own settings are left as they are.",
+                        "description": "The marker parameters to change, each given by name or by index. The other marker parameters and the element's own settings are left as they are.",
                         "items": {
                             "oneOf": [
                                 {
@@ -2323,6 +2388,21 @@ GS::Optional<GS::UniString> SetMarkerParametersOfElementsCommand::GetRawResponse
     })";
 }
 
+// An element of a hotlinked module cannot be changed in the host project: Archicad refuses the
+// change and ACAPI_Element_ChangeExt only answers a general error. So the setters refuse it first,
+// before the marker is looked at, with a message that says why and where to change it. Reading its
+// marker works as for any opening.
+static GSErrCode RefuseElementFromHotlink (const API_Guid& elemGuid, GS::UniString& errMessage)
+{
+    API_Elem_Head header = {};
+    header.guid = elemGuid;
+    if (ACAPI_Element_GetHeader (&header) != NoError || header.hotlinkGuid == APINULLGuid) {
+        return NoError;
+    }
+    errMessage = GS::UniString::Printf ("Element with guid %T comes from a hotlinked module, so its marker cannot be changed in this project; change it in the module's source file and update the hotlink.", APIGuidToString (elemGuid).ToPrintf ());
+    return APIERR_BADPARS;
+}
+
 GS::ObjectState SetMarkerParametersOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementsWithMarkerParameters;
@@ -2360,7 +2440,10 @@ GS::ObjectState SetMarkerParametersOfElementsCommand::Execute (const GS::ObjectS
             });
 
             GS::UniString errMessage;
-            GSErrCode err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage);
+            GSErrCode err = RefuseElementFromHotlink (elemGuid, errMessage);
+            if (err == NoError) {
+                err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage, true);
+            }
 
             for (const GS::ObjectState& parameter : markerParameters) {
                 if (err != NoError) {
@@ -2371,7 +2454,7 @@ GS::ObjectState SetMarkerParametersOfElementsCommand::Execute (const GS::ObjectS
 
             if (err == NoError) {
                 // Only the marker changes: the cleared mask and the empty memo mask leave the
-                // opening's own fields and memo alone, and the marker goes back whole with the
+                // opening's (or the Change Marker's) own fields and memo alone, and the marker goes back whole with the
                 // parameters changed above - as ApplyWindowOrDoorFavoriteToDefaults hands a
                 // favorite's marker to ACAPI_Element_ChangeDefaultsExt with a full mask.
                 API_Element mask = {};
@@ -2418,17 +2501,7 @@ GS::Optional<GS::UniString> GetGDLParametersOfLibraryPartsCommand::GetInputParam
             "type": "array",
             "description": "The library parts to read the default GDL parameters of.",
             "items": {
-                "type": "object",
-                "properties": {
-                    "libraryPartName": {
-                        "type": "string",
-                        "description": "The name of the library part, the same name CreateObjects, CreateLamps, CreateWindows and CreateDoors take as libraryPartName. The file name with its .gsm extension, as GetAvailableLibraryParts returns it and SetLibraryPartParameters takes it, is accepted too."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "libraryPartName"
-                ]
+                "$ref": "#/LibraryPartGDLParameterQuery"
             }
         }
     },
@@ -2451,89 +2524,7 @@ GS::Optional<GS::UniString> GetGDLParametersOfLibraryPartsCommand::GetRawRespons
                 "type": "object",
                 "oneOf": [
                     {
-                        "type": "object",
-                        "properties": {
-                            "libPart": {
-                                "$ref": "#/LibPartDetails",
-                                "description": "The library part found by the name. Absent when it could not be read."
-                            },
-                            "parameters": {
-                                "type": "array",
-                                "description": "The GDL parameters of the library part with their default values as stored in the library part (its Parameter Script is not run). The description of each parameter is the displayName of the same entry.",
-                                "items": {
-                                    "type": "object",
-                                    "properties": {
-                                        "name": {
-                                            "type": "string",
-                                            "description": "The name of the parameter."
-                                        },
-                                        "displayName": {
-                                            "type": "string",
-                                            "description": "The display name (description) of the parameter."
-                                        },
-                                        "index": {
-                                            "type": "integer",
-                                            "description": "The index of the parameter."
-                                        },
-                                        "type": {
-                                            "type": "string",
-                                            "description": "The type of the parameter."
-                                        },
-                                        "dimension1": {
-                                            "type": "integer",
-                                            "description": "The 1st dimension of array (in case of array value)."
-                                        },
-                                        "dimension2": {
-                                            "type": "integer",
-                                            "description": "The 2nd dimension of array (in case of array value)."
-                                        },
-                                        "value": {
-                                            "description": "The default value of the parameter. An array value is a flat list of dimension1 x dimension2 items, as GetGDLParametersOfElements returns it. Absent for a Dictionary parameter."
-                                        },
-                                        "valueDescription": {
-                                            "type": "string",
-                                            "description": "The value description for numeric parameter."
-                                        },
-                                        "itemDescriptions": {
-                                            "type": "array",
-                                            "description": "Per-item text labels for an array-type parameter, one per array element in dim1xdim2 order. Only present when the library part defines them.",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        },
-                                        "flags": {
-                                            "type": "array",
-                                            "description": "The flags of the parameter.",
-                                            "items": {
-                                                "type": "string",
-                                                "enum": [
-                                                    "Hidden",
-                                                    "HiddenFromScript",
-                                                    "Disabled",
-                                                    "Child",
-                                                    "Unique",
-                                                    "Fixed",
-                                                    "BoldName",
-                                                    "Open"
-                                                ]
-                                            }
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "name",
-                                        "displayName",
-                                        "index",
-                                        "type",
-                                        "flags"
-                                    ]
-                                }
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "parameters"
-                        ]
+                        "$ref": "#/LibraryPartGDLParameters"
                     },
                     {
                         "$ref": "#/ErrorItem"
@@ -2654,7 +2645,7 @@ GS::Optional<GS::UniString> SetMarkerLibraryPartOfElementsCommand::GetInputParam
     "properties": {
         "elementsWithMarkerLibraryPart": {
             "type": "array",
-            "description": "The elements with the library part their marker should use.",
+            "description": "The elements with the library part their marker should use. A Window or Door without a marker gets one with this library part.",
             "items": {
                 "type": "object",
                 "properties": {
@@ -2741,6 +2732,45 @@ static bool IsMarkerLibraryPartOf (const API_Element& opening, const API_LibPart
 #endif
 }
 
+// The marker object a window or door without a marker gets (#3236): the marker of the opening
+// tool's defaults (its pens and other object settings), as CreateWindows and
+// CreateDoors place it. When the tool defaults have no marker to read (the tool's Dimension
+// Marker is set to none, or its library part is missing), a bare object with the library part's
+// own pens, as PrepareWindowOrDoorDefaults fills in an unset pen. The caller sets libInd and
+// the parameters. `marker.memo` is the caller's to dispose.
+static void PrepareNewMarkerOfOpening (const API_Element& opening, API_SubElement& marker)
+{
+    API_Element defaults = {};
+    API_ElementMemo defaultsMemo = {};
+#ifdef ServerMainVers_2600
+    defaults.header.type = opening.header.type;
+#else
+    defaults.header.typeID = opening.header.typeID;
+#endif
+    marker = {};
+    marker.subType = APISubElement_MainMarker;
+    const GSErrCode err = ACAPI_Element_GetDefaultsExt (&defaults, &defaultsMemo, 1UL, &marker);
+    ACAPI_DisposeElemMemoHdls (&defaultsMemo);
+    if (err != NoError) {
+        ACAPI_DisposeElemMemoHdls (&marker.memo);
+        marker = {};
+        marker.subType = APISubElement_MainMarker;
+#ifdef ServerMainVers_2600
+        marker.subElem.header.type = API_ObjectID;
+#else
+        marker.subElem.header.typeID = API_ObjectID;
+#endif
+    }
+
+    // A marker of its own: none of the defaults' links to an existing element.
+    marker.subElem.header.guid = APINULLGuid;
+    marker.subElem.header.floorInd = opening.header.floorInd;
+    if (marker.subElem.object.pen <= 0) {
+        marker.subElem.object.pen = 166;
+        marker.subElem.object.useObjPens = true;
+    }
+}
+
 GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementsWithMarkerLibraryPart;
@@ -2781,7 +2811,11 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
             });
 
             GS::UniString errMessage;
-            GSErrCode err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage);
+            bool hasMarker = false;
+            GSErrCode err = RefuseElementFromHotlink (elemGuid, errMessage);
+            if (err == NoError) {
+                err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage, false, &hasMarker);
+            }
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, errMessage));
                 continue;
@@ -2803,10 +2837,16 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
                 continue;
             }
 
-            if (libPart.index == marker.subElem.object.libInd) {
+            if (hasMarker && libPart.index == marker.subElem.object.libInd) {
                 // Already this library part: the marker's parameters are kept as they are.
                 executionResults (CreateSuccessfulExecutionResult ());
                 continue;
+            }
+
+            // An opening without a marker gets one (#3236), built like the tool's own marker.
+            if (!hasMarker) {
+                ACAPI_DisposeElemMemoHdls (&marker.memo);
+                PrepareNewMarkerOfOpening (element, marker);
             }
 
             // The parameters the marker was read with belong to its previous library part, so it
@@ -2825,7 +2865,9 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
                 executionResults (CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, GS::UniString::Printf ("Failed to get the parameters of library part '%T'", libName.ToPrintf ())));
                 continue;
             }
-            ACAPI_DisposeAddParHdl (&marker.memo.params);
+            if (marker.memo.params != nullptr) {
+                ACAPI_DisposeAddParHdl (&marker.memo.params);
+            }
             marker.memo.params = addPars;
             marker.subElem.object.libInd = libPart.index;
 
@@ -2837,6 +2879,16 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to change the marker of element with guid %T", APIGuidToString (elemGuid).ToPrintf ())));
                 continue;
+            }
+
+            if (!hasMarker) {
+                // Whether Archicad took the new marker: success only when the opening now links to one.
+                API_Element readBack = {};
+                readBack.header.guid = element.header.guid != APINULLGuid ? element.header.guid : elemGuid;
+                if (ACAPI_Element_Get (&readBack) != NoError || readBack.window.openingBase.markGuid == APINULLGuid) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Archicad did not add a marker to element with guid %T, which had none.", APIGuidToString (elemGuid).ToPrintf ())));
+                    continue;
+                }
             }
 
             changeReporter.MarkChanged (elemGuid);
@@ -2903,11 +2955,52 @@ struct LibraryPartGuidTable {
     GS::HashTable<API_Guid, Int32> indexOfGuid;
 };
 
+// The library part a search looks for: a descendant of the subtype parentUnID when that is not
+// empty, else a part of libTypeId.
+static void SetLibraryPartSearchAncestor (API_LibPart& libPart, LibPartTypeId libTypeId, const GS::UniString& parentUnID)
+{
+    if (parentUnID.IsEmpty ()) {
+        libPart.typeID = libTypeId;
+    } else {
+        CHTruncate (parentUnID.ToCStr ().Get (), libPart.parentUnID, sizeof (libPart.parentUnID));
+    }
+}
+
+// The unique ID of the Wall End subtype. Wall ends are windows (variation Wall End) whose library
+// parts are not of the Window subtype, so a search with the window typeID does not find them (#2634).
+static GS::UniString GetWallEndSubtypeUnID ()
+{
+    return BL::BuiltInLibraryMainGuidContainer::GetInstance ().GetUnIDWithNullRevGuid (BL::BuiltInLibPartID::WallEndLibPartID).ToUniString ();
+}
+
+// Whether the library part libInd is of the Wall End subtype: a search for its name among the
+// descendants of that subtype finds it.
+static bool IsWallEndLibraryPart (Int32 libInd)
+{
+    if (libInd <= 0) {
+        return false;
+    }
+    API_LibPart libPart = {};
+    libPart.index = libInd;
+    if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+        return false;
+    }
+    delete libPart.location;
+
+    API_LibPart searched = {};
+    SetLibraryPartSearchAncestor (searched, APILib_WindowID, GetWallEndSubtypeUnID ());
+    GS::ucscpy (searched.docu_UName, libPart.docu_UName);
+    const GSErrCode err = ACAPI_LibraryPart_Search (&searched, false, false);
+    delete searched.location;
+    return err == NoError;
+}
+
 // Resolves the library part given by name, index or main guid. The part has to be of libTypeId,
-// which a search with that typeID checks (see FindWindowOrDoorLibraryPart: the typeID
+// or a descendant of the subtype parentUnID when that is given (wall ends), which a search with
+// that typeID or parentUnID checks (see FindWindowOrDoorLibraryPart: the typeID
 // ACAPI_LibraryPart_Get returns does not tell a window from an object); a part given by index or
 // guid is checked by searching for its name.
-static GSErrCode ResolveLibraryPart (const GS::ObjectState& libraryPart, LibPartTypeId libTypeId, LibraryPartGuidTable& guidTable, Int32& libInd, GS::UniString& errMessage)
+static GSErrCode ResolveLibraryPart (const GS::ObjectState& libraryPart, LibPartTypeId libTypeId, const GS::UniString& parentUnID, LibraryPartGuidTable& guidTable, Int32& libInd, GS::UniString& errMessage)
 {
     GS::UniString name;
     GS::UniString guid;
@@ -2971,13 +3064,13 @@ static GSErrCode ResolveLibraryPart (const GS::ObjectState& libraryPart, LibPart
     }
 
     API_LibPart libPart = {};
-    libPart.typeID = libTypeId;
+    SetLibraryPartSearchAncestor (libPart, libTypeId, parentUnID);
     const USize maxNameLength = sizeof (libPart.docu_UName) / sizeof (libPart.docu_UName[0]) - 1;
     GS::ucscpy (libPart.docu_UName, name.ToUStr (0, GS::Min (name.GetLength (), maxNameLength)).Get ());
     const GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, true);
     delete libPart.location;
     if (err != NoError) {
-        errMessage = GS::UniString::Printf ("Not found a placeable library part named '%T' of the element's type in the loaded libraries", name.ToPrintf ());
+        errMessage = GS::UniString::Printf ("Not found a placeable library part named '%T' of the element's type%s in the loaded libraries", name.ToPrintf (), parentUnID.IsEmpty () ? "" : " (Wall End)");
         return err;
     }
 
@@ -3159,8 +3252,14 @@ static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithL
         return APIERR_BADELEMENTTYPE;
     }
 
+    // A wall end (a window whose part is of the Wall End subtype) can only get another wall end part.
+    GS::UniString parentUnID;
+    if (GetElemTypeId (element.header) == API_WindowID && IsWallEndLibraryPart (oldLibInd)) {
+        parentUnID = GetWallEndSubtypeUnID ();
+    }
+
     Int32 newLibInd = 0;
-    err = ResolveLibraryPart (*libraryPart, libTypeId, guidTable, newLibInd, errMessage);
+    err = ResolveLibraryPart (*libraryPart, libTypeId, parentUnID, guidTable, newLibInd, errMessage);
     if (err != NoError) {
         return err;
     }
@@ -3381,70 +3480,7 @@ GS::Optional<GS::UniString> ChangeLibraryPartOfElementsCommand::GetInputParamete
             "type": "array",
             "description": "The elements with the library part to change them to. Components of stairs and railings are not supported, even when they are reported as Objects.",
             "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "libraryPart": {
-                        "type": "object",
-                        "description": "The new library part, given by one of name, index or guid. It has to be a placeable library part of the element's type in the loaded libraries.",
-                        "oneOf": [
-                            {
-                                "type": "object",
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "description": "The name of the library part, as GetAvailableLibraryParts returns it in documentName."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "name"
-                                ]
-                            },
-                            {
-                                "type": "object",
-                                "properties": {
-                                    "index": {
-                                        "type": "integer",
-                                        "description": "The index of the library part, as GetAvailableLibraryParts returns it."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "index"
-                                ]
-                            },
-                            {
-                                "type": "object",
-                                "properties": {
-                                    "guid": {
-                                        "type": "string",
-                                        "description": "The main guid of the library part, as GetAvailableLibraryParts returns it in guid."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "guid"
-                                ]
-                            }
-                        ]
-                    },
-                    "keepParameters": {
-                        "type": "boolean",
-                        "description": "Copies the values of the element's GDL parameters to the parameters of the new library part that have the same name, type and array dimensions; the other parameters get the new part's defaults. Default: true."
-                    },
-                    "keepSize": {
-                        "type": "boolean",
-                        "description": "Keeps the size (A and B) of the element; when false, the element gets the new part's default size. Default: true."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId",
-                    "libraryPart"
-                ]
+                "$ref": "#/ElementLibraryPartChange"
             }
         }
     },
@@ -3505,6 +3541,314 @@ GS::ObjectState ChangeLibraryPartOfElementsCommand::Execute (const GS::ObjectSta
 
     changeReporter.Report ();
 
+    return response;
+}
+
+// --- Zone stamp of the Zone tool defaults (#2780) ---
+//
+// Every new Zone starts from the Zone tool defaults, including their zone stamp (zone.libInd).
+// A project from a template of an older Archicad can carry a default stamp that is not in the
+// loaded libraries, and then Archicad refuses to create any Zone ("Failed to create new Zone"),
+// whatever category or favorite CreateZones is given.
+
+static GSErrCode GetZoneDefaults (API_Element& element, API_ElementMemo* memo)
+{
+    element = {};
+#ifdef ServerMainVers_2600
+    element.header.type   = API_ZoneID;
+#else
+    element.header.typeID = API_ZoneID;
+#endif
+    return ACAPI_Element_GetDefaults (&element, memo);
+}
+
+// The stamp with index libInd: its index, whether it is missing, and its name and main guid when
+// Archicad can read the library part.
+static GS::ObjectState GetZoneStampDetails (Int32 libInd)
+{
+    GS::ObjectState stamp;
+    stamp.Add ("index", libInd);
+
+    API_LibPart libPart = {};
+    libPart.index = libInd;
+    const bool isRead = libInd > 0 && ACAPI_LibraryPart_Get (&libPart) == NoError;
+    delete libPart.location;
+    libPart.location = nullptr;
+
+    stamp.Add ("isMissing", !isRead || libPart.missingDef);
+    if (isRead) {
+        stamp.Add ("name", GS::UniString (libPart.docu_UName));
+        stamp.Add ("guid", APIGuidToString (GSGuid2APIGuid (GS::UnID (libPart.ownUnID).GetMainGuid ())));
+    }
+    return stamp;
+}
+
+// Reads the Zone Category with the given index.
+static GSErrCode GetZoneCategory (API_AttributeIndex catInd, API_Attribute& category, GS::UniString& name)
+{
+    category = {};
+    category.header.typeID = API_ZoneCatID;
+    category.header.index = catInd;
+    category.header.uniStringNamePtr = &name;
+    const GSErrCode err = ACAPI_Attribute_Get (&category);
+    category.header.uniStringNamePtr = nullptr;
+    return err;
+}
+
+// The index of the category's own stamp in the loaded libraries, found by its main guid.
+static GSErrCode ResolveStampOfZoneCategory (const API_Attribute& category, const GS::UniString& categoryName, LibraryPartGuidTable& guidTable, Int32& libInd, GS::UniString& errMessage)
+{
+    if (category.zoneCat.stampMainGuid == APINULLGuid) {
+        errMessage = GS::UniString::Printf ("The Zone Category '%T' has no zone stamp.", categoryName.ToPrintf ());
+        return APIERR_BADPARS;
+    }
+    GS::UniString ignoredMessage;
+    const GSErrCode err = ResolveLibraryPart (GS::ObjectState ("guid", APIGuidToString (category.zoneCat.stampMainGuid)), APILib_RoomID, GS::UniString (), guidTable, libInd, ignoredMessage);
+    if (err != NoError) {
+        errMessage = GS::UniString::Printf ("The zone stamp '%T' of the Zone Category '%T' is not in the loaded libraries.",
+            GS::UniString (category.zoneCat.stampName).ToPrintf (), categoryName.ToPrintf ());
+    }
+    return err;
+}
+
+GetZoneStampOfDefaultsCommand::GetZoneStampOfDefaultsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String GetZoneStampOfDefaultsCommand::GetName () const
+{
+    return "GetZoneStampOfDefaults";
+}
+
+GS::Optional<GS::UniString> GetZoneStampOfDefaultsCommand::GetRawResponseSchema () const
+{
+    return R"({
+    "type": "object",
+    "properties": {
+        "stamp": {
+            "$ref": "#/ZoneStampOfDefaults",
+            "description": "The zone stamp of the Zone tool defaults."
+        },
+        "category": {
+            "type": "object",
+            "description": "The Zone Category of the Zone tool defaults. Absent when the defaults refer to no existing Zone Category.",
+            "properties": {
+                "categoryAttributeId": {
+                    "$ref": "#/AttributeId"
+                },
+                "name": {
+                    "type": "string",
+                    "description": "The name of the Zone Category."
+                },
+                "categoryCode": {
+                    "type": "string",
+                    "description": "The code of the Zone Category."
+                },
+                "stampName": {
+                    "type": "string",
+                    "description": "The name of the zone stamp of the Zone Category."
+                },
+                "stampMainGuid": {
+                    "type": "string",
+                    "description": "The main guid of the zone stamp of the Zone Category."
+                },
+                "stampIndex": {
+                    "type": "integer",
+                    "description": "The index of the Zone Category's zone stamp in the loaded libraries. Absent when it is not loaded; then useStampOfCategory of SetZoneStampOfDefaults cannot be used with this category."
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "categoryAttributeId",
+                "name",
+                "categoryCode",
+                "stampName",
+                "stampMainGuid"
+            ]
+        }
+    },
+    "additionalProperties": false,
+    "required": [
+        "stamp"
+    ]
+})";
+}
+
+GS::ObjectState GetZoneStampOfDefaultsCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
+{
+    API_Element element = {};
+    const GSErrCode err = GetZoneDefaults (element, nullptr);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to read the Zone tool defaults.");
+    }
+
+    GS::ObjectState response;
+    response.Add ("stamp", GetZoneStampDetails (element.zone.libInd));
+
+    API_Attribute category = {};
+    GS::UniString categoryName;
+    if (GetZoneCategory (element.zone.catInd, category, categoryName) == NoError) {
+        GS::ObjectState categoryDetails;
+        categoryDetails.Add ("categoryAttributeId", CreateGuidObjectState (category.header.guid));
+        categoryDetails.Add ("name", categoryName);
+        categoryDetails.Add ("categoryCode", GS::UniString (category.zoneCat.catCode));
+        categoryDetails.Add ("stampName", GS::UniString (category.zoneCat.stampName));
+        categoryDetails.Add ("stampMainGuid", APIGuidToString (category.zoneCat.stampMainGuid));
+
+        LibraryPartGuidTable guidTable;
+        Int32 stampIndex = 0;
+        GS::UniString ignoredMessage;
+        if (ResolveStampOfZoneCategory (category, categoryName, guidTable, stampIndex, ignoredMessage) == NoError) {
+            categoryDetails.Add ("stampIndex", stampIndex);
+        }
+        response.Add ("category", categoryDetails);
+    }
+
+    return response;
+}
+
+SetZoneStampOfDefaultsCommand::SetZoneStampOfDefaultsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String SetZoneStampOfDefaultsCommand::GetName () const
+{
+    return "SetZoneStampOfDefaults";
+}
+
+GS::Optional<GS::UniString> SetZoneStampOfDefaultsCommand::GetInputParametersSchema () const
+{
+    return R"({
+    "type": "object",
+    "properties": {
+        "libraryPart": {
+            "$ref": "#/LibraryPartNameIndexOrGuid",
+            "description": "The new zone stamp of the Zone tool defaults, given by one of name, index or guid. It has to be a zone stamp library part in the loaded libraries. Do not combine with useStampOfCategory."
+        },
+        "useStampOfCategory": {
+            "type": "boolean",
+            "description": "When true, the Zone tool defaults get the zone stamp of their Zone Category (the one given in categoryAttributeId, else the current one), as Archicad does when a category is picked in the Zone Settings. Fails when that stamp is not in the loaded libraries. Do not combine with libraryPart."
+        },
+        "categoryAttributeId": {
+            "$ref": "#/AttributeId",
+            "description": "The new Zone Category of the Zone tool defaults. Without libraryPart or useStampOfCategory the zone stamp is kept."
+        }
+    },
+    "additionalProperties": false
+})";
+}
+
+GS::Optional<GS::UniString> SetZoneStampOfDefaultsCommand::GetRawResponseSchema () const
+{
+    return R"({
+    "type": "object",
+    "properties": {
+        "executionResult": {
+            "$ref": "#/ExecutionResult"
+        },
+        "stamp": {
+            "$ref": "#/ZoneStampOfDefaults",
+            "description": "The zone stamp of the Zone tool defaults, read back after the change. Present when the change succeeded."
+        }
+    },
+    "additionalProperties": false,
+    "required": [
+        "executionResult"
+    ]
+})";
+}
+
+GS::ObjectState SetZoneStampOfDefaultsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    const GS::ObjectState* libraryPart = parameters.Get ("libraryPart");
+    const GS::ObjectState* categoryAttributeId = parameters.Get ("categoryAttributeId");
+    bool useStampOfCategory = false;
+    parameters.Get ("useStampOfCategory", useStampOfCategory);
+
+    if (libraryPart != nullptr && useStampOfCategory) {
+        return GS::ObjectState ("executionResult", CreateFailedExecutionResult (APIERR_BADPARS, "Give either libraryPart or useStampOfCategory, not both."));
+    }
+    if (libraryPart == nullptr && !useStampOfCategory && categoryAttributeId == nullptr) {
+        return GS::ObjectState ("executionResult", CreateFailedExecutionResult (APIERR_BADPARS, "Give libraryPart, useStampOfCategory or categoryAttributeId."));
+    }
+
+    // The memo carries the parameters of the stamp; ACAPI_Element_ChangeDefaults refuses a new
+    // stamp without them, and they have to be the new stamp's own.
+    API_Element element = {};
+    API_ElementMemo memo = {};
+    const GS::OnExit disposeMemo ([&]() { ACAPI_DisposeElemMemoHdls (&memo); });
+    GSErrCode err = GetZoneDefaults (element, &memo);
+    if (err != NoError) {
+        return GS::ObjectState ("executionResult", CreateFailedExecutionResult (err, "Failed to read the Zone tool defaults."));
+    }
+
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+
+    if (categoryAttributeId != nullptr) {
+        API_Attribute category = {};
+        category.header.typeID = API_ZoneCatID;
+        category.header.guid = GetGuidFromObjectState (*categoryAttributeId);
+        if (category.header.guid == APINULLGuid || ACAPI_Attribute_Get (&category) != NoError) {
+            return GS::ObjectState ("executionResult", CreateFailedExecutionResult (APIERR_BADPARS, "No Zone Category attribute was found for categoryAttributeId."));
+        }
+        element.zone.catInd = category.header.index;
+        ACAPI_ELEMENT_MASK_SET (mask, API_ZoneType, catInd);
+    }
+
+    LibraryPartGuidTable guidTable;
+    Int32 newLibInd = 0;
+    GS::UniString errMessage;
+    if (libraryPart != nullptr) {
+        err = ResolveLibraryPart (*libraryPart, APILib_RoomID, GS::UniString (), guidTable, newLibInd, errMessage);
+        if (err != NoError) {
+            errMessage.ReplaceAll ("of the element's type", "of the zone stamp type");
+            return GS::ObjectState ("executionResult", CreateFailedExecutionResult (err, errMessage));
+        }
+    } else if (useStampOfCategory) {
+        API_Attribute category = {};
+        GS::UniString categoryName;
+        if (GetZoneCategory (element.zone.catInd, category, categoryName) != NoError) {
+            return GS::ObjectState ("executionResult", CreateFailedExecutionResult (APIERR_BADPARS, "The Zone tool defaults have no existing Zone Category to take the zone stamp from; give categoryAttributeId."));
+        }
+        err = ResolveStampOfZoneCategory (category, categoryName, guidTable, newLibInd, errMessage);
+        if (err != NoError) {
+            return GS::ObjectState ("executionResult", CreateFailedExecutionResult (err, errMessage));
+        }
+    }
+
+    if (newLibInd != 0) {
+        double a = 0.0;
+        double b = 0.0;
+        Int32 addParNum = 0;
+        API_AddParType** addPars = nullptr;
+        err = ACAPI_LibraryPart_GetParams (newLibInd, &a, &b, &addParNum, &addPars);
+        if (err != NoError || addPars == nullptr) {
+            if (addPars != nullptr) {
+                ACAPI_DisposeAddParHdl (&addPars);
+            }
+            return GS::ObjectState ("executionResult", CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL,
+                GS::UniString::Printf ("Failed to get the parameters of the library part with index %d.", newLibInd)));
+        }
+        ACAPI_DisposeAddParHdl (&memo.params);
+        memo.params = addPars;
+        element.zone.libInd = newLibInd;
+        ACAPI_ELEMENT_MASK_SET (mask, API_ZoneType, libInd);
+    }
+
+    // A change of the category alone needs no memo, as SetLayerOfElementDefaults changes its field.
+    err = ACAPI_Element_ChangeDefaults (&element, newLibInd != 0 ? &memo : nullptr, &mask);
+    if (err != NoError) {
+        return GS::ObjectState ("executionResult", CreateFailedExecutionResult (err, "Failed to change the Zone tool defaults."));
+    }
+
+    GS::ObjectState response ("executionResult", CreateSuccessfulExecutionResult ());
+    API_Element changed = {};
+    if (GetZoneDefaults (changed, nullptr) == NoError) {
+        response.Add ("stamp", GetZoneStampDetails (changed.zone.libInd));
+    }
     return response;
 }
 
@@ -3762,20 +4106,7 @@ GS::Optional<GS::UniString> GetHotspotsOfElementsCommand::GetRawResponseSchema (
                 "type": "object",
                 "oneOf": [
                     {
-                        "type": "object",
-                        "properties": {
-                            "hotspots": {
-                                "type": "array",
-                                "description": "The 2D hotspots of the placed library part instance, as Archicad returns them: in the library part's own coordinate system (scaled when the instance is resized), not in project coordinates, so they do not change when the element or its wall is moved. GetSnapPointsOfElements returns the points of an element in project coordinates.",
-                                "items": {
-                                    "$ref": "#/Coordinate2D"
-                                }
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "hotspots"
-                        ]
+                        "$ref": "#/ElementHotspots"
                     },
                     {
                         "$ref": "#/ErrorItem"

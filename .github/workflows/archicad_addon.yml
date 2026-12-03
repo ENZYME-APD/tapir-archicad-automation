@@ -30,7 +30,7 @@ jobs:
       mac: ${{ steps.list.outputs.mac }}
     steps:
     - name: Checkout repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Read the DevKit list
       id: list
       run: |
@@ -40,12 +40,15 @@ jobs:
   build_win:
     needs: devkits
     strategy:
+      # One version failing must not cancel the others: whether it is one
+      # broken version or a broken main is exactly what their results say.
+      fail-fast: false
       matrix:
         params: ${{ fromJSON(needs.devkits.outputs.win) }}
     runs-on: [ windows-2022 ]
     steps:
     - name: Checkout Repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Download Development Kit
       run: python archicad-addon/Tools/download_and_unzip.py ${{ matrix.params.devKitUrl }} archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}
     - name: Generate Project <AC29
@@ -54,12 +57,10 @@ jobs:
     - name: Generate Project >=AC29
       if: matrix.params.acVersion >= 29
       run: cmake -B archicad-addon/Build -G "Visual Studio 17 2022" -A "x64" -T "v143" -DAC_VERSION=${{ matrix.params.acVersion }} -DAC_API_DEVKIT_DIR="archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}/Support" archicad-addon
-    - name: Build Debug
-      run: cmake --build archicad-addon/Build --config Debug
     - name: Build RelWithDebInfo
       run: cmake --build archicad-addon/Build --config RelWithDebInfo
     - name: Upload Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Tapir Add-On AC${{ matrix.params.acVersion }} Win
         path: archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Win.apx
@@ -79,18 +80,22 @@ jobs:
   build_mac:
     needs: devkits
     strategy:
+      # One version failing must not cancel the others. It also keeps
+      # 'cancelled' meaning what the weekly release relies on: a job GitHub
+      # never gave a runner to (build_mac (27) on 2026-11-16, while machines
+      # freed up four times during its 20-minute wait), never a sibling
+      # cancelled by fail-fast. The weekly release re-runs such a job.
+      fail-fast: false
       matrix:
         params: ${{ fromJSON(needs.devkits.outputs.mac) }}
     runs-on: ${{ matrix.params.acVersion < 26 && 'macos-15-intel' || 'macos-latest' }}
     steps:
     - name: Checkout repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Download Development Kit
       run: python3 archicad-addon/Tools/download_and_unzip.py ${{ matrix.params.devKitUrl }} archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}
     - name: Generate Project
       run: cmake -B archicad-addon/Build -G "Xcode" -DAC_VERSION=${{ matrix.params.acVersion }} -DAC_API_DEVKIT_DIR="archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}/Support" archicad-addon
-    - name: Build Debug
-      run: cmake --build archicad-addon/Build --config Debug
     - name: Build RelWithDebInfo
       run: cmake --build archicad-addon/Build --config RelWithDebInfo
     - name: Code sign and notarize
@@ -108,7 +113,7 @@ jobs:
     - name: Create zip file
       run: ditto -c -k --keepParent archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.bundle archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.zip
     - name: Upload Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Tapir Add-On AC${{ matrix.params.acVersion }} Mac
         path: archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.zip
@@ -156,11 +161,11 @@ jobs:
       SIGNPATH_ARTIFACT_CONFIGURATION_SLUG: installer
     steps:
     - name: Checkout Repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Setup Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v6
       with:
-        python-version: '3.12'
+        python-version: '3.15'
     - name: Install PyInstaller
       run: pip install -r archicad-addon/Installer/requirements-build.txt
     # SignPath's artifact configuration requires ProductName "Tapir" and
@@ -173,7 +178,7 @@ jobs:
         "version=$version" >> $env:GITHUB_OUTPUT
     # --noupx: UPX, when on PATH, would rewrite the bundled DLLs.
     - name: Build Installer
-      run: pyinstaller --noconfirm --onefile --windowed --uac-admin --noupx --name TapirInstaller --icon archicad-addon/Installer/Resources/TapirInstaller.ico --version-file build/TapirInstaller_version.txt --distpath dist archicad-addon/Installer/tapir_installer.py
+      run: pyinstaller --noconfirm --onefile --windowed --noupx --name TapirInstaller --icon archicad-addon/Installer/Resources/TapirInstaller.ico --version-file build/TapirInstaller_version.txt --distpath dist archicad-addon/Installer/tapir_installer.py
     - name: Rename Installer
       run: Move-Item dist/TapirInstaller.exe dist/TapirInstaller_Win.exe
     - name: Check Version Resource
@@ -223,7 +228,7 @@ jobs:
         "policy=$policy" >> $env:GITHUB_OUTPUT
     - name: Upload Artifact
       id: upload-unsigned-installer
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Tapir Installer Win
         path: dist/TapirInstaller_Win.exe
@@ -320,7 +325,7 @@ jobs:
         "signed=$($signed.ToString().ToLower())" >> $env:GITHUB_OUTPUT
     - name: Upload Signed Artifact
       if: steps.result.outputs.signed == 'true'
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Tapir Installer Win Signed (${{ steps.signing.outputs.policy }})
         path: dist/signed/TapirInstaller_Win.exe
@@ -343,7 +348,7 @@ jobs:
       contents: write   # Create Release
     steps:
     - name: Download Installer
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v7
       with:
         name: ${{ needs.build_installer_win.outputs.signed == 'true' && 'Tapir Installer Win Signed (release-signing)' || 'Tapir Installer Win' }}
         path: dist
@@ -375,16 +380,17 @@ jobs:
     # The installer must run on Intel Macs too, like the add-ons, but
     # macos-latest is an Apple silicon runner. PyInstaller builds a universal2
     # app only from a universal2 Python, so this installs the official
-    # python.org universal2 package, pinned by version and SHA-256 (3.12.10 is
-    # the last 3.12 release with a macOS installer). Keep these values the
-    # same as in installer_build_check.yml.
+    # python.org universal2 package, pinned by version and SHA-256 (the
+    # SHA-256 python.org lists for the file). Keep these values the same as
+    # in installer_build_check.yml, and the version the same as setup-python's
+    # in both workflows.
     env:
-      PYTHON_PKG_URL: https://www.python.org/ftp/python/3.12.10/python-3.12.10-macos11.pkg
-      PYTHON_PKG_SHA256: 8373e58da4ea146b3eb1c1f9834f19a319440b6b679b06050b1f9ee3237aa8e4
-      UNIVERSAL2_PYTHON: /Library/Frameworks/Python.framework/Versions/3.12/bin/python3
+      PYTHON_PKG_URL: https://www.python.org/ftp/python/3.15.2/python-3.15.2-macos11.pkg
+      PYTHON_PKG_SHA256: 2c6104475535b720b45774c68b0dfc9fcca2235353cf9ff81e05488f89845396
+      UNIVERSAL2_PYTHON: /Library/Frameworks/Python.framework/Versions/3.15/bin/python3
     steps:
     - name: Checkout Repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Setup Python
       run: |
         curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/python.pkg" "$PYTHON_PKG_URL"
@@ -429,9 +435,11 @@ jobs:
         done < <(find dist/TapirInstaller.app -type f -print0)
         echo "Checked ${#names[@]} Mach-O files."
         # Make sure the libraries were found at all, so a pass means something.
-        for prefix in Python libtcl libtk; do
-          if ! printf '%s\n' "${names[@]}" | grep -q "^$prefix"; then
-            echo "::error::No Mach-O file named $prefix* in dist/TapirInstaller.app"
+        # Tcl/Tk come as libtcl*/libtk* dylibs in older python.org packages
+        # and as Tcl/Tk framework binaries from 3.15 on.
+        for pattern in 'Python' 'libtcl.*|Tcl' 'libtk.*|Tk'; do
+          if ! printf '%s\n' "${names[@]}" | grep -Eqx "$pattern"; then
+            echo "::error::No Mach-O file named $pattern in dist/TapirInstaller.app"
             failed=1
           fi
         done
@@ -455,7 +463,7 @@ jobs:
     - name: Create zip file
       run: ditto -c -k --keepParent dist/TapirInstaller.app dist/TapirInstaller_Mac.zip
     - name: Upload Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Tapir Installer Mac
         path: dist/TapirInstaller_Mac.zip

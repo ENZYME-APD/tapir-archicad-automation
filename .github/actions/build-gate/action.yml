@@ -1,9 +1,10 @@
 name: Decide whether to build
 description: >-
   Tells the build checks (archicad_addon_build_check.yml,
-  installer_build_check.yml) whether a pull request needs the expensive
-  Archicad Add-On and Tapir Installer builds: not when every file it changes is
-  in the skip list below. Needs a checkout with full history (blobs are not
+  installer_build_check.yml, grasshopper_plugin_build_check.yml) whether a
+  pull request needs the expensive Archicad Add-On, Tapir Installer and
+  Grasshopper plugin builds: not when every file it changes is in the skip
+  list below. Needs a checkout with full history (blobs are not
   needed: fetch-depth 0, filter blob:none).
 
 # The skip list - the one copy; the build checks' headers and CLAUDE.md
@@ -11,7 +12,7 @@ description: >-
 #   docs/**, archicad-addon/Test/**, archicad-addon/Examples/**,
 #   archicad-addon/Workflows/**, builtin-scripts/**, marketplace/**,
 #   branding/**, **/*.md
-# Nothing there is an input of the add-on or the installer build. Anything
+# Nothing there is an input of the add-on, installer or Grasshopper build. Anything
 # else - sources, CMake, tools/, .github/, Installer/, devkits.json - builds
 # as before, and so does every push to main and every run that is neither a
 # pull request nor a dispatch on a branch other than main. Changes that
@@ -26,6 +27,18 @@ description: >-
 # archicad-addon/Test/checks/, because the community test runner
 # (tools/community-test-runner) tests such a pull request with the add-on
 # the Archicad Add-On Build Check built for exactly its head commit.
+#
+# installer: the Tapir Installer is built and tested only when the change
+# touches what that build reads: archicad-addon/Installer/**, the legacy
+# update script it syntax-checks, tools/package_info.json (its version
+# resource), its workflow or this action. The add-on's sources are not among
+# them, and the installer's Mac job took one of the organisation's 5 macOS
+# runners on every add-on pull request.
+#
+# grasshopper: the Grasshopper plugin is built only when the change touches
+# what that build reads: grasshopper-plugin/** (the solution, its projects
+# and the Yak package), its workflow or this action. It reads nothing outside
+# its folder, and it took a Windows runner on every pull request.
 
 outputs:
   build:
@@ -34,6 +47,12 @@ outputs:
   win-build:
     description: "'false' when the Windows add-on build can be skipped too, else 'true'."
     value: ${{ steps.gate.outputs.win-build }}
+  installer:
+    description: "'false' when the change touches nothing the installer build reads, else 'true'."
+    value: ${{ steps.gate.outputs.installer }}
+  grasshopper:
+    description: "'false' when the change touches nothing the Grasshopper plugin build reads, else 'true'."
+    value: ${{ steps.gate.outputs.grasshopper }}
 
 runs:
   using: composite
@@ -47,7 +66,7 @@ runs:
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       run: |
-        build=true winBuild=true range=""
+        build=true winBuild=true installer=true grasshopper=true range=""
         case "$EVENT" in
           pull_request) range="$BASE_SHA...$HEAD_SHA" ;;
           workflow_dispatch)
@@ -63,6 +82,20 @@ runs:
         elif [ -z "$files" ]; then
           echo "Building: $range changes no files."
         else
+          installer=false
+          while IFS= read -r f; do
+            case "$f" in
+              archicad-addon/Installer/*|archicad-addon/Tools/update_addon_and_restart_archicad.py|tools/package_info.json|.github/workflows/installer_build_check.yml|.github/actions/build-gate/*)
+                installer=true; echo "Installer: $f is read by the installer build."; break ;;
+            esac
+          done <<<"$files"
+          grasshopper=false
+          while IFS= read -r f; do
+            case "$f" in
+              grasshopper-plugin/*|.github/workflows/grasshopper_plugin_build_check.yml|.github/actions/build-gate/*)
+                grasshopper=true; echo "Grasshopper: $f is read by the Grasshopper plugin build."; break ;;
+            esac
+          done <<<"$files"
           build=false winBuild=false
           while IFS= read -r f; do
             case "$f" in
@@ -78,6 +111,8 @@ runs:
         fi
         echo "build=$build" >> "$GITHUB_OUTPUT"
         echo "win-build=$winBuild" >> "$GITHUB_OUTPUT"
+        echo "installer=$installer" >> "$GITHUB_OUTPUT"
+        echo "grasshopper=$grasshopper" >> "$GITHUB_OUTPUT"
         if [ "$build" = false ]; then
           {
             echo "### Builds skipped"

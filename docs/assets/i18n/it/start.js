@@ -10,6 +10,8 @@
         'Dal download al tuo primo script in circa dieci minuti. I passi da 1 a 3 non richiedono programmazione.',
     '<strong class="callout-label"><span aria-hidden="true">▶</span> Video</strong> Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it.':
         '<strong class="callout-label"><span aria-hidden="true">▶</span> Video</strong> Preferisci guardare? I <a href="../tutorials/">video tutorial di Tapir</a> (in inglese) mostrano come installare Tapir e usarlo.',
+    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorials</strong> Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.':
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorial</strong> Tutorial scritti (in inglese), passo dopo passo: <a href="../tutorials/export-properties-to-excel/">proprietà in Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">rinominare le viste</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numerare porte e finestre</a> e <a href="../tutorials/first-python-script/">il tuo primo script Python</a>.',
 
     // 1. Install
     'Install Tapir': 'Installa Tapir',
@@ -51,6 +53,8 @@
         'Facoltativamente, <code>includePattern</code> ed <code>excludePattern</code> sono espressioni regolari che scelgono quali file della cartella la palette elenca.',
     'The palette lists the folder\'s scripts next to the built-in ones the next time it loads its scripts.':
         'La palette elenca gli script della cartella accanto a quelli integrati la prossima volta che carica i suoi script.',
+    'Many scripts use the helpers of the built-in scripts, the <code>utilities</code> and <code>aclib</code> folders. A Tapir newer than 2.0.0 gives them to every script it runs, so nothing more is needed. With Tapir 2.0.0 or older, copy those two folders from <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a> next to the script.':
+        'Molti script usano le funzioni di supporto degli script integrati, le cartelle <code>utilities</code> e <code>aclib</code>. Un Tapir più recente della 2.0.0 le fornisce a ogni script che esegue, quindi non serve altro. Con Tapir 2.0.0 o precedente, copia quelle due cartelle da <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a> accanto allo script.',
 
     // 4. Python
     'Write a script of your own': 'Scrivi un tuo script',
@@ -63,8 +67,8 @@
 
     // 5. Grasshopper
     'Use it from Grasshopper': 'Usalo da Grasshopper',
-    'In Rhino, open the Package Manager (the <code>PackageManager</code> command, or <em>Tools &gt; Package Manager</em>), search for <span class="mono">tapir</span>, install it and restart Rhino. Its components are on the <em>Tapir</em> tab in Grasshopper and work with the Archicad that runs Tapir. The Walls, Doors, Windows and Railings components read and change Archicad elements with the names you know from Archicad\'s settings dialogs.':
-        'In Rhino, apri il Package Manager (il comando <code>PackageManager</code>, oppure <em>Tools &gt; Package Manager</em>), cerca <span class="mono">tapir</span>, installalo e riavvia Rhino. I suoi componenti sono nella scheda <em>Tapir</em> di Grasshopper e lavorano con l\'Archicad in cui gira Tapir. I componenti Walls, Doors, Windows e Railings leggono e modificano gli elementi di Archicad con i nomi che conosci dalle finestre di impostazione di Archicad.',
+    'In Rhino, open the Package Manager (the <code>PackageManager</code> command, or <em>Tools &gt; Package Manager</em>), search for <span class="mono">tapir</span>, install it and restart Rhino. Its components are on the <em>Tapir</em> tab in Grasshopper and work with the Archicad that runs Tapir. Its tool components, one per Archicad tool from Walls and Slabs to Lines and Texts, read and change Archicad elements with the names you know from Archicad\'s settings dialogs.':
+        'In Rhino, apri il Package Manager (il comando <code>PackageManager</code>, oppure <em>Tools &gt; Package Manager</em>), cerca <span class="mono">tapir</span>, installalo e riavvia Rhino. I suoi componenti sono nella scheda <em>Tapir</em> di Grasshopper e lavorano con l\'Archicad in cui gira Tapir. I componenti strumento, uno per ogni strumento di Archicad, da Walls e Slabs a Lines e Texts, leggono e modificano gli elementi di Archicad con i nomi che conosci dalle finestre di impostazione di Archicad.',
     '<a href="../grasshopper/">The Grasshopper guide</a>': '<a href="../grasshopper/">La guida a Grasshopper</a>',
 
     // Next step
@@ -81,5 +85,9 @@
     'Ask on Discord': 'Chiedi su Discord',
     'Architects, developers and the maintainers answer there. Or open an issue on GitHub.':
         'Lì rispondono architetti, sviluppatori e i maintainer. Oppure apri una issue su GitHub.',
-    'Join Discord': 'Entra su Discord'
+    'Join Discord': 'Entra su Discord',
+
+    // The official Python client for Tapir (multiconn_archicad)
+    'For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with its <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started page</a>: a short script that counts the walls of the open project. The <a href="../tutorials/first-python-script/">first Python script tutorial</a> runs it from the Tapir palette.':
+        'Per script più grandi, usa <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, il client Python ufficiale di Tapir: un metodo per ogni comando Tapir e ufficiale, parametri controllati prima dell\'invio e risposte tipizzate. Inizia dalla sua <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">pagina per iniziare</a>: un breve script che conta i muri del progetto aperto. Il <a href="../tutorials/first-python-script/">tutorial sul primo script Python</a> lo esegue dalla palette di Tapir.'
 });

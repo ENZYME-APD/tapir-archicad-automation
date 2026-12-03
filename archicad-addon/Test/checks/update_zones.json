@@ -1,0 +1,415 @@
+{
+ "title": "UpdateZones recalculates only the given Zone, then every Zone when none is given: the outline of an out-of-date Zone follows the moved wall",
+ "minTapir": "2.0.2",
+ "steps": [
+  {
+   "id": "floor plan",
+   "command": "ChangeWindow",
+   "creates": false,
+   "params": {
+    "windowType": "FloorPlan",
+    "storyIndex": 0
+   }
+  },
+  {
+   "id": "a 10 m x 5 m room with a middle wall at x = 705",
+   "command": "CreateWalls",
+   "params": {
+    "wallsData": [
+     {
+      "begCoordinate": {
+       "x": 700,
+       "y": 700
+      },
+      "endCoordinate": {
+       "x": 710,
+       "y": 700
+      },
+      "height": 3.0,
+      "thickness": 0.2,
+      "floorIndex": 0,
+      "zCoordinate": 0,
+      "structureType": "Basic",
+      "referenceLineLocation": "Center",
+      "offset": 0.0
+     },
+     {
+      "begCoordinate": {
+       "x": 710,
+       "y": 700
+      },
+      "endCoordinate": {
+       "x": 710,
+       "y": 705
+      },
+      "height": 3.0,
+      "thickness": 0.2,
+      "floorIndex": 0,
+      "zCoordinate": 0,
+      "structureType": "Basic",
+      "referenceLineLocation": "Center",
+      "offset": 0.0
+     },
+     {
+      "begCoordinate": {
+       "x": 710,
+       "y": 705
+      },
+      "endCoordinate": {
+       "x": 700,
+       "y": 705
+      },
+      "height": 3.0,
+      "thickness": 0.2,
+      "floorIndex": 0,
+      "zCoordinate": 0,
+      "structureType": "Basic",
+      "referenceLineLocation": "Center",
+      "offset": 0.0
+     },
+     {
+      "begCoordinate": {
+       "x": 700,
+       "y": 705
+      },
+      "endCoordinate": {
+       "x": 700,
+       "y": 700
+      },
+      "height": 3.0,
+      "thickness": 0.2,
+      "floorIndex": 0,
+      "zCoordinate": 0,
+      "structureType": "Basic",
+      "referenceLineLocation": "Center",
+      "offset": 0.0
+     },
+     {
+      "begCoordinate": {
+       "x": 705,
+       "y": 700
+      },
+      "endCoordinate": {
+       "x": 705,
+       "y": 705
+      },
+      "height": 3.0,
+      "thickness": 0.2,
+      "floorIndex": 0,
+      "zCoordinate": 0,
+      "structureType": "Basic",
+      "referenceLineLocation": "Center",
+      "offset": 0.0
+     }
+    ]
+   },
+   "save": {
+    "wMiddle": "elements[4].elementId.guid"
+   },
+   "expect": [
+    {
+     "path": "elements[4].elementId.guid",
+     "exists": true,
+     "name": "five walls created"
+    }
+   ],
+   "stopOnFail": true
+  },
+  {
+   "id": "ENV: the zone stamp of the Zone tool defaults is loaded (otherwise Archicad refuses every new Zone, #2780)",
+   "command": "GetZoneStampOfDefaults",
+   "creates": false,
+   "params": {},
+   "stopOnFail": true,
+   "expect": [
+    {
+     "path": "stamp.isMissing",
+     "eq": false,
+     "name": "the template's default zone stamp is in the loaded libraries"
+    }
+   ]
+  },
+  {
+   "id": "two automatic zones, left and right of the middle wall",
+   "command": "CreateZones",
+   "params": {
+    "zonesData": [
+     {
+      "name": "Tapir check left",
+      "numberStr": "UL",
+      "floorIndex": 0,
+      "geometry": {
+       "referencePosition": {
+        "x": 702.5,
+        "y": 702.5
+       }
+      }
+     },
+     {
+      "name": "Tapir check right",
+      "numberStr": "UR",
+      "floorIndex": 0,
+      "geometry": {
+       "referencePosition": {
+        "x": 707.5,
+        "y": 702.5
+       }
+      }
+     }
+    ]
+   },
+   "save": {
+    "zLeft": "elements[0].elementId.guid",
+    "zRight": "elements[1].elementId.guid"
+   },
+   "stopOnFail": true,
+   "expect": [
+    {
+     "path": "elements[0].elementId.guid",
+     "exists": true,
+     "name": "left zone created"
+    },
+    {
+     "path": "elements[1].elementId.guid",
+     "exists": true,
+     "name": "right zone created"
+    }
+   ]
+  },
+  {
+   "id": "the zones as created",
+   "command": "Get2DBoundingBoxes",
+   "creates": false,
+   "params": {
+    "elements": [
+     {
+      "elementId": {
+       "guid": "${zLeft}"
+      }
+     },
+     {
+      "elementId": {
+       "guid": "${zRight}"
+      }
+     }
+    ]
+   },
+   "save": {
+    "leftXMax0": "boundingBoxes2D[0].boundingBox2D.xMax",
+    "rightXMin0": "boundingBoxes2D[1].boundingBox2D.xMin"
+   },
+   "expect": [
+    {
+     "path": "boundingBoxes2D[0].boundingBox2D.xMax",
+     "approx": 705.0,
+     "tol": 0.2,
+     "name": "the left zone ends at the middle wall"
+    },
+    {
+     "path": "boundingBoxes2D[1].boundingBox2D.xMin",
+     "approx": 705.0,
+     "tol": 0.2,
+     "name": "the right zone starts at the middle wall"
+    }
+   ]
+  },
+  {
+   "id": "move the middle wall 1 m to the right",
+   "command": "MoveElements",
+   "creates": false,
+   "params": {
+    "elementsWithMoveVectors": [
+     {
+      "elementId": {
+       "guid": "${wMiddle}"
+      },
+      "moveVector": {
+       "x": 1.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     }
+    ]
+   },
+   "expect": [
+    {
+     "path": "executionResults[0].success",
+     "eq": true,
+     "name": "wall moved"
+    }
+   ]
+  },
+  {
+   "id": "both zones are out of date: they still have their old outline",
+   "command": "Get2DBoundingBoxes",
+   "creates": false,
+   "params": {
+    "elements": [
+     {
+      "elementId": {
+       "guid": "${zLeft}"
+      }
+     },
+     {
+      "elementId": {
+       "guid": "${zRight}"
+      }
+     }
+    ]
+   },
+   "expect": [
+    {
+     "path": "boundingBoxes2D[0].boundingBox2D.xMax",
+     "approx": "${leftXMax0}",
+     "tol": 0.001,
+     "name": "left zone: not recalculated by itself"
+    },
+    {
+     "path": "boundingBoxes2D[1].boundingBox2D.xMin",
+     "approx": "${rightXMin0}",
+     "tol": 0.001,
+     "name": "right zone: not recalculated by itself"
+    }
+   ]
+  },
+  {
+   "id": "update only the left zone",
+   "command": "UpdateZones",
+   "creates": false,
+   "params": {
+    "zones": [
+     {
+      "elementId": {
+       "guid": "${zLeft}"
+      }
+     }
+    ]
+   },
+   "expect": [
+    {
+     "path": "success",
+     "eq": true,
+     "name": "the update was started"
+    }
+   ]
+  },
+  {
+   "id": "filler 1 after the update of the left zone",
+   "command": "GetProjectInfo",
+   "creates": false,
+   "params": {}
+  },
+  {
+   "id": "filler 2 after the update of the left zone",
+   "command": "GetProjectInfo",
+   "creates": false,
+   "params": {}
+  },
+  {
+   "id": "the left zone grew by 1 m, the right one was not updated",
+   "command": "Get2DBoundingBoxes",
+   "creates": false,
+   "params": {
+    "elements": [
+     {
+      "elementId": {
+       "guid": "${zLeft}"
+      }
+     },
+     {
+      "elementId": {
+       "guid": "${zRight}"
+      }
+     }
+    ]
+   },
+   "save": {
+    "leftXMax1": "boundingBoxes2D[0].boundingBox2D.xMax"
+   },
+   "expect": [
+    {
+     "expr": "${leftXMax1} - ${leftXMax0}",
+     "approx": 1.0,
+     "tol": 0.01,
+     "name": "left zone: its right edge moved with the wall, by 1 m"
+    },
+    {
+     "path": "boundingBoxes2D[0].boundingBox2D.xMax",
+     "gt": 705.5,
+     "name": "left zone: now ends at the moved wall (x = 706, not 705)"
+    },
+    {
+     "path": "boundingBoxes2D[1].boundingBox2D.xMin",
+     "approx": "${rightXMin0}",
+     "tol": 0.001,
+     "name": "right zone: still the old outline, it was not given"
+    }
+   ]
+  },
+  {
+   "id": "update every zone (nothing is selected)",
+   "command": "UpdateZones",
+   "creates": false,
+   "params": {
+    "keepStampPosition": true,
+    "undoTopTrim": false,
+    "undoBottomTrim": false
+   },
+   "expect": [
+    {
+     "path": "success",
+     "eq": true,
+     "name": "the update was started"
+    }
+   ]
+  },
+  {
+   "id": "filler 1 after the update of every zone",
+   "command": "GetProjectInfo",
+   "creates": false,
+   "params": {}
+  },
+  {
+   "id": "filler 2 after the update of every zone",
+   "command": "GetProjectInfo",
+   "creates": false,
+   "params": {}
+  },
+  {
+   "id": "the right zone now starts at the moved wall",
+   "command": "Get2DBoundingBoxes",
+   "creates": false,
+   "params": {
+    "elements": [
+     {
+      "elementId": {
+       "guid": "${zLeft}"
+      }
+     },
+     {
+      "elementId": {
+       "guid": "${zRight}"
+      }
+     }
+    ]
+   },
+   "save": {
+    "rightXMin1": "boundingBoxes2D[1].boundingBox2D.xMin"
+   },
+   "expect": [
+    {
+     "expr": "${rightXMin1} - ${rightXMin0}",
+     "approx": 1.0,
+     "tol": 0.01,
+     "name": "right zone: its left edge moved with the wall, by 1 m"
+    },
+    {
+     "path": "boundingBoxes2D[0].boundingBox2D.xMax",
+     "approx": "${leftXMax1}",
+     "tol": 0.001,
+     "name": "left zone: unchanged by the second update"
+    }
+   ]
+  }
+ ]
+}
