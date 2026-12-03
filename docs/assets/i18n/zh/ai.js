@@ -194,5 +194,39 @@
     'Open the reference': '打开参考',
     'Show what you built': '展示您的作品',
     'Ask about MCP servers and share your prompts.': '询问 MCP 服务器相关问题，分享您的提示词。',
-    'Join Discord': '加入 Discord'
+    'Join Discord': '加入 Discord',
+
+    // The drawn chat, and the folded commands and example
+    'Ask in plain <em>words.</em>':
+        '用平常的话<em>提问。</em>',
+    'You write what you want to know or change. The assistant asks Archicad through Tapir, shows you what it found, and asks before it changes anything.':
+        '你写下想了解或修改的内容。助手通过 Tapir 询问 Archicad，把找到的结果给你看，并在修改任何内容之前先征求你的同意。',
+    'AI assistant':
+        'AI 助手',
+    'Which doors on the ground floor have no fire rating?':
+        '首层哪些门没有防火等级？',
+    'Tapir: read the doors of the Ground Floor':
+        'Tapir：读取首层的门',
+    'Allowed':
+        '已允许',
+    '4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
+        '9 扇门中有 4 扇没有防火等级：D02、D03、D05 和 D06。我已在 Archicad 中选中它们。要把它们的防火等级设为 30 分钟吗？',
+    'Yes, all four.':
+        '好的，四扇都设。',
+    'Tapir: change the fire rating of 4 doors':
+        'Tapir：修改 4 扇门的防火等级',
+    'Done: D02, D03, D05 and D06 now have a fire rating of 30 minutes.':
+        '完成：D02、D03、D05 和 D06 现在的防火等级为 30 分钟。',
+    'The ground floor plan with the four doors the assistant found marked: D02, D03, D05 and D06':
+        '首层平面图，标出了助手找到的四扇门：D02、D03、D05 和 D06',
+    'A drawn example. Your assistant\'s words will differ, but it works the same way: it reads first, and you allow each step.':
+        '这是一个手绘示例。你的助手措辞会不同，但工作方式一样：先读取，每一步都由你允许。',
+    'Two ways to connect':
+        '两种连接方式',
+    'No uv yet? The line that installs it':
+        '还没有 uv？安装它的命令',
+    'Show the line for Claude Code':
+        '显示 Claude Code 的命令',
+    'Show the working example to give the AI':
+        '显示要提供给 AI 的可运行示例',
 });

@@ -194,5 +194,39 @@
     'Open the reference': 'Zur Referenz',
     'Show what you built': 'Zeigen Sie, was Sie gebaut haben',
     'Ask about MCP servers and share your prompts.': 'Fragen Sie zu MCP-Servern und teilen Sie Ihre Prompts.',
-    'Join Discord': 'Zum Discord'
+    'Join Discord': 'Zum Discord',
+
+    // The drawn chat, and the folded commands and example
+    'Ask in plain <em>words.</em>':
+        'Fragen Sie in <em>eigenen Worten.</em>',
+    'You write what you want to know or change. The assistant asks Archicad through Tapir, shows you what it found, and asks before it changes anything.':
+        'Sie schreiben, was Sie wissen oder ändern möchten. Der Assistent fragt Archicad über Tapir, zeigt Ihnen, was er gefunden hat, und fragt, bevor er etwas ändert.',
+    'AI assistant':
+        'KI-Assistent',
+    'Which doors on the ground floor have no fire rating?':
+        'Welche Türen im Erdgeschoss haben keine Feuerwiderstandsklasse?',
+    'Tapir: read the doors of the Ground Floor':
+        'Tapir: die Türen des Erdgeschosses lesen',
+    'Allowed':
+        'Erlaubt',
+    '4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
+        '4 der 9 Türen haben keine Feuerwiderstandsklasse: D02, D03, D05 und D06. Ich habe sie in Archicad ausgewählt. Soll ich ihnen 30 Minuten Feuerwiderstand geben?',
+    'Yes, all four.':
+        'Ja, allen vier.',
+    'Tapir: change the fire rating of 4 doors':
+        'Tapir: die Feuerwiderstandsklasse von 4 Türen ändern',
+    'Done: D02, D03, D05 and D06 now have a fire rating of 30 minutes.':
+        'Erledigt: D02, D03, D05 und D06 haben jetzt 30 Minuten Feuerwiderstand.',
+    'The ground floor plan with the four doors the assistant found marked: D02, D03, D05 and D06':
+        'Der Grundriss des Erdgeschosses mit den vier Türen markiert, die der Assistent gefunden hat: D02, D03, D05 und D06',
+    'A drawn example. Your assistant\'s words will differ, but it works the same way: it reads first, and you allow each step.':
+        'Ein gezeichnetes Beispiel. Ihr Assistent formuliert anders, arbeitet aber genauso: Er liest zuerst, und Sie erlauben jeden Schritt.',
+    'Two ways to connect':
+        'Zwei Wege zur Verbindung',
+    'No uv yet? The line that installs it':
+        'Noch kein uv? Die Zeile, die es installiert',
+    'Show the line for Claude Code':
+        'Die Zeile für Claude Code zeigen',
+    'Show the working example to give the AI':
+        'Das funktionierende Beispiel für die KI zeigen',
 });

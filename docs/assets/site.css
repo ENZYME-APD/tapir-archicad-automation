@@ -351,6 +351,137 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"], [data-theme="contrast"]) .stack .box.archicad { border-color: var(--cream-35) } }
 .stack .wire { font: 600 .75rem var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase }
 
+/* Drawn Archicad screens, so a step shows what you will see before it says it in words. .ui-board: a
+   step as two or three frames of drawn windows, each with its caption under it. .ui-chat: a chat with an
+   AI assistant next to the plan it works on. The drawn windows are decorative (aria-hidden) and keep
+   Archicad's English labels, as the add-on shows them (archicad-addon/Sources/RINT/AddOn.grc); the
+   captions say the same in words and are translated. */
+.ui-board, .timeline .body .ui-board {
+    list-style: none; margin: 8px 0 0; padding: 0; max-width: none; color: inherit;
+    display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.15fr) minmax(0, 1.45fr); gap: 16px }
+.ui-board > li { display: grid; grid-template-rows: 1fr auto; gap: 10px; min-width: 0 }
+.ui-frame {
+    display: grid; place-items: center; min-height: 230px; padding: 18px 14px; overflow: hidden;
+    background-color: var(--subtle, var(--bg)); background-image: var(--texture); background-size: 24px 24px;
+    border: 1px solid var(--line); border-radius: var(--radius-card, 4px) }
+.ui-board .ui-cap { font-size: .875rem; color: var(--muted) }
+.ui-cap strong { color: var(--fg) }
+
+/* A drawn window, menu or palette: Archicad's own small sans text in the site's colours. */
+.ui-win, .ui-menu, .ui-palette {
+    width: 100%; background: var(--surface); color: var(--fg); border: 1px solid var(--border-strong);
+    border-radius: 6px; box-shadow: var(--shadow-menu); font: 400 .75rem/1.35 var(--body); text-align: left; text-transform: none; letter-spacing: 0 }
+.ui-menu { max-width: 220px; padding-bottom: 4px }
+.ui-menubar { display: flex; gap: 2px; padding: 4px; border-bottom: 1px solid var(--line) }
+.ui-menubar span { padding: 2px 8px; border-radius: 4px; color: var(--muted) }
+.ui-menu .on, .ui-pop-list .on { background: var(--ochre); color: var(--charcoal) }
+.ui-menubar .on { font-weight: 600 }
+.ui-menu-items { display: grid; padding: 4px 4px 0 }
+.ui-menu-items span { padding: 3px 10px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ui-menu-items .sep { margin-top: 5px; box-shadow: 0 -3px 0 -2px var(--line) }
+.ui-menu-items .off { color: var(--muted) }
+
+.ui-palette { display: flex; align-items: stretch; max-width: 300px; overflow: hidden }
+.ui-palette .ui-caption {
+    writing-mode: vertical-rl; transform: rotate(180deg); padding: 4px 2px; font-size: .5625rem; white-space: nowrap;
+    background: var(--badge); color: var(--muted); border-left: 1px solid var(--line) }
+.ui-palette-row { display: flex; align-items: center; gap: 2px; padding: 4px; min-width: 0; flex: 1 }
+.ui-icon { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 4px }
+.ui-icon svg { width: 18px; height: 18px }
+.ui-icon.on { background: var(--ochre); color: var(--charcoal) }
+.ui-pop {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 3px 6px; border: 1px solid var(--border-strong);
+    border-radius: 4px; font-family: var(--body); white-space: nowrap }
+.ui-pop b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; flex: 1 }
+.ui-pop i { font-style: normal; color: var(--muted) }
+.ui-pop-wrap { display: grid; gap: 6px; width: 100%; max-width: 300px; justify-items: stretch }
+.ui-pop-list { display: grid; margin-left: 30px; margin-right: 56px; padding: 4px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px; box-shadow: var(--shadow-menu); font-size: .6875rem }
+.ui-pop-list span { padding: 2px 6px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ui-pop-list .head { font-weight: 700 }
+.ui-pointer { justify-self: end; margin-right: 52px; margin-top: -8px; color: var(--fg); font-size: .875rem; line-height: 1 }
+
+.ui-win { max-width: 340px }
+.ui-win-title { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-bottom: 1px solid var(--line); background: var(--badge); border-radius: 6px 6px 0 0; font-weight: 600 }
+.ui-win-title::before { content: ""; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1px var(--muted) }
+.ui-win-body { display: grid; gap: 8px; padding: 8px 10px 10px }
+.ui-win-body .lead { font: 700 .875rem/1.2 var(--body) }
+.ui-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px }
+.ui-stats span { display: grid; color: var(--muted); font-size: .625rem }
+.ui-stats b { color: var(--fg); font-size: .9375rem; line-height: 1.2 }
+.ui-tree { display: grid; border: 1px solid var(--line); border-radius: 4px; overflow: hidden }
+.ui-tree span { padding: 3px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 0 var(--line) }
+.ui-tree .sel { background: var(--badge) }
+.ui-tree .warn { color: var(--warning, var(--ochre-text)) }
+.ui-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px }
+.ui-buttons span { padding: 2px 7px; border: 1px solid var(--border-strong); border-radius: 4px; white-space: nowrap; font-size: .6875rem }
+.ui-buttons .primary { background: var(--ochre); border-color: var(--ochre); color: var(--charcoal); font-weight: 600 }
+
+/* Two frames, the first wide: a big window, then what it leads to. */
+.ui-board.two, .timeline .body .ui-board.two { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) }
+.ui-pop-list .sep { margin-top: 5px; box-shadow: 0 -3px 0 -2px var(--line) }
+.ui-pop-alone { margin: 0; width: 100%; max-width: 220px; font-size: .75rem }
+.ui-tree .head { font-weight: 600; background: var(--badge) }
+.ui-win .muted { color: var(--muted) }
+.ui-win.ui-manager { max-width: 560px }
+.ui-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px }
+.ui-tabs span:not(.ui-search)::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--muted) }
+.ui-tabs .on::before { box-shadow: inset 0 0 0 3px var(--fg) }
+.ui-search { flex: 0 1 120px; padding: 2px 6px; border: 1px solid var(--border-strong); border-radius: 4px; color: var(--muted) }
+.ui-manager-cols { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px; align-items: start }
+.ui-details { display: grid; gap: 4px; font-size: .6875rem }
+.ui-details > b { font-size: .8125rem }
+.ui-details .ui-buttons { margin-top: 4px }
+
+/* A chat with an AI assistant and the plan it works on. The chat is real text (translated); the plan
+   is a drawing with a title. */
+.ui-chat { margin: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: center }
+.ui-chat-win { background: var(--surface); border: 1.5px solid var(--fg); border-radius: 4px; overflow: hidden }
+.ui-chat-win .ui-win-title { border-radius: 0; font-size: .8125rem }
+.ui-chat-log { display: grid; gap: 10px; margin: 0; padding: 16px; list-style: none }
+.ui-chat-log li { max-width: 88%; font-size: .9375rem; line-height: 1.45 }
+.ui-chat-log .me { justify-self: end; padding: 8px 12px; border-radius: 12px 12px 2px 12px; background: var(--badge); color: var(--fg) }
+.ui-chat-log .ai { justify-self: start; color: var(--fg) }
+.ui-chat-log .tool {
+    justify-self: start; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px;
+    border: 1px dashed var(--border-strong); border-radius: 8px; font-size: .8125rem; color: var(--muted) }
+.ui-chat-log .tool .ok { padding: 1px 8px; border-radius: 999px; background: var(--ochre); color: var(--charcoal); font-weight: 600; font-size: .75rem }
+.ui-chat-plan { margin: 0; display: grid; gap: 8px }
+.ui-chat-plan svg { display: block; width: 100%; height: auto; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card, 4px) }
+.ui-chat-plan .wall { fill: var(--fg) }
+.ui-chat-plan .gap { fill: var(--surface) }
+.ui-chat-plan .door { fill: none; stroke: var(--muted); stroke-width: 1 }
+.ui-chat-plan .found { fill: var(--badge); stroke: var(--ochre); stroke-width: 2 }
+.ui-chat-plan text { fill: var(--muted); font: 600 9px var(--mono) }
+.ui-chat-plan .found-label { fill: var(--fg) }
+.ui-chat-plan figcaption, .ui-chat > figcaption { font-size: .875rem; color: var(--muted) }
+.ui-chat > figcaption { grid-column: 1 / -1 }
+
+/* Text the reader only needs sometimes (a setup file, a command to type, a script to read), folded
+   away behind one line that says what is in it. */
+details.reveal { border: 1px solid var(--line); border-radius: var(--radius-card, 4px); background: var(--surface); min-width: 0; max-width: none }
+details.reveal > summary {
+    display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; list-style: none;
+    color: var(--link); font-weight: 600 }
+details.reveal > summary::-webkit-details-marker { display: none }
+details.reveal > summary::before {
+    content: ""; flex: none; width: 7px; height: 7px; margin-left: 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg); transition: transform .15s ease }
+details.reveal[open] > summary::before { transform: rotate(45deg) }
+details.reveal > summary:hover { color: var(--link-hover) }
+details.reveal > summary:hover span, details.reveal > summary:focus-visible span { text-decoration: underline }
+details.reveal > :not(summary) { margin: 0 16px 16px }
+details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
+@media (max-width: 900px) {
+    .ui-board, .timeline .body .ui-board, .ui-board.two, .timeline .body .ui-board.two { grid-template-columns: minmax(0, 1fr) }
+    .ui-frame { min-height: 0 }
+    .ui-chat { grid-template-columns: minmax(0, 1fr) }
+}
+/* A phone shows the Script Manager in one column, as the Script Manager does when it is narrow. */
+@media (max-width: 640px) {
+    .ui-manager-cols { grid-template-columns: minmax(0, 1fr) }
+    .ui-cats { display: none }
+}
+
 /* ---------- use cases ---------- */
 .uses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
 .uses .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
@@ -808,6 +939,10 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
 :root:not([data-style="legacy"]) .teaser.dark p { color: var(--muted) }
 :root:not([data-style="legacy"]) .teaser.dark .go, :root:not([data-style="legacy"]) .teaser.dark .tagline { color: var(--link) }
 :root:not([data-style="legacy"]) .stack .box.addon { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
+:root:not([data-style="legacy"]) .ui-menu .on, :root:not([data-style="legacy"]) .ui-pop-list .on, :root:not([data-style="legacy"]) .ui-icon.on,
+:root:not([data-style="legacy"]) .ui-buttons .primary, :root:not([data-style="legacy"]) .ui-chat-log .tool .ok { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
+:root:not([data-style="legacy"]) .ui-chat-plan .found { stroke: var(--link) }
+:root:not([data-style="legacy"]) .ui-chat-win { border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-soft) }
 :root:not([data-style="legacy"]) .stack .box.addon span { color: var(--on-accent) }
 :root:not([data-style="legacy"]) .stack .box.archicad, :root:not([data-style="legacy"])[data-theme="dark"] .stack .box.archicad {
     background: var(--pre-bg); border-color: var(--pre-border); color: var(--pre-text) }

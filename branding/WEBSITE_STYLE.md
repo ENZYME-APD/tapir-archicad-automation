@@ -268,6 +268,8 @@ Use these from `site.css` before making a new one; a new component that a second
 | Pills, chips | `.pill`, `.chip` (a button with `aria-pressed`) | Tags, filters |
 | Keyboard | `.kbd` | A key or a button name in Archicad or Grasshopper |
 | Video | `a.video > .frame + .text` in `ul.videos` | Video links |
+| Drawn screens | `ol.ui-board > li > .ui-frame + p.ui-cap` (`.ui-board.two` for a wide frame and a narrow one); `figure.ui-chat > .ui-chat-win + .ui-chat-plan + figcaption` | What a step looks like in Archicad, drawn in the site's colours instead of a screenshot, so the reader sees it before reading it. The drawn windows (`.ui-menu`, `.ui-palette`, `.ui-win`, `.ui-pop-list`) are `aria-hidden` and keep the add-on's English labels, taken from `archicad-addon/Sources/RINT/AddOn.grc` (never invented); the caption under each frame says the same in words and is translated. A chat's text is translated; its plan is an `svg` with a `title` |
+| Reveal | `details.reveal > summary > span` + the folded content | Text a reader needs only sometimes: a setup file, a command to type, a script to read. The summary says what is inside ("Show the text to paste"); the step's own words stay outside it |
 
 A component is used whole: no extra wrapper, no inline style, no page-specific restyling of a shared
 class (a page that needs a variant adds a modifier class in `site.css`).

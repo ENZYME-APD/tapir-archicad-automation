@@ -31,12 +31,8 @@
 
     // 2. Run a script
     'Run your first script': 'Ejecuta tu primer script',
-    'Tapir adds a <em>Tapir</em> menu to Archicad. Choose <em>Tapir Palette</em> from it, pick a script in the palette\'s list and click <em>Run Script</em>. The built-in scripts are there from the start: try <em>ProjectHealthCheck</em>, which lists elements without an ID, zones with the same number, unclassified elements and more. It only reads the model.':
-        'Tapir añade un menú <em>Tapir</em> a Archicad. Elige en él <em>Tapir Palette</em>, selecciona un script en la lista de la paleta y haz clic en <em>Run Script</em>. Los scripts incluidos están ahí desde el principio: prueba <em>ProjectHealthCheck</em>, que lista los elementos sin ID, las zonas con el mismo número, los elementos sin clasificar y más. Solo lee el modelo.',
     'Tapir runs the scripts with <a href="https://docs.astral.sh/uv/">uv</a>, which brings the Python and the packages each script needs. If uv is not installed yet, Tapir offers to install it the first time you run a script.':
         'Tapir ejecuta los scripts con <a href="https://docs.astral.sh/uv/">uv</a>, que trae el Python y los paquetes que necesita cada script. Si uv aún no está instalado, Tapir ofrece instalarlo la primera vez que ejecutas un script.',
-    '<em>Manage Shortcuts</em> on the palette puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
-        '<em>Manage Shortcuts</em> en la paleta pone hasta seis scripts en el menú Tapir, como <em>Run Script Shortcut 1</em> a <em>6</em>.',
 
     // 3. An AI assistant
     'Connect an AI assistant': 'Conecta un asistente de IA',
@@ -51,12 +47,6 @@
 
     // 4. More scripts
     'Add more scripts': 'Añade más scripts',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. The Tapir palette is getting a window to find and install them in one click.':
-        'La página <a href="../scripts/">Scripts</a> reúne scripts compartidos por la comunidad, cada uno revisado antes de publicarse. La paleta de Tapir va a tener una ventana para encontrarlos e instalarlos con un clic.',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Until then</strong> If your palette has no such window yet, add a script by hand, as below.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Mientras tanto</strong> Si tu paleta aún no tiene esa ventana, añade un script a mano, como se indica abajo.',
-    'Download the scripts you want into a folder, then tell Tapir about that folder in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
-        'Descarga los scripts que quieras en una carpeta y luego indica esa carpeta a Tapir en su archivo de configuración, <code>Documents/Tapir/config.json</code> en tu carpeta de usuario (Tapir lo crea la primera vez que se ejecuta). Añade la carpeta a su lista <code>localFolders</code>, dejando el resto del archivo como está:',
     '<code>path</code> is the folder (on macOS for example <code>/Users/me/Documents/Tapir scripts</code>). In JSON, a Windows path\'s backslashes are doubled.':
         '<code>path</code> es la carpeta (en macOS, por ejemplo, <code>/Users/me/Documents/Tapir scripts</code>). En JSON, las barras invertidas de una ruta de Windows se escriben dobles.',
     '<code>displayName</code> is the name the palette shows for the folder\'s scripts; without it, the folder\'s name is used.':
@@ -101,5 +91,33 @@
 
     // The official Python client for Tapir (multiconn_archicad)
     'For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with its <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started page</a>: a short script that counts the walls of the open project. The <a href="../tutorials/first-python-script/">first Python script tutorial</a> runs it from the Tapir palette.':
-        'Para scripts más grandes, usa <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, el cliente oficial de Python de Tapir: un método para cada comando de Tapir y oficial, parámetros comprobados antes de enviarlos y respuestas tipadas. Empieza por su <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">página de primeros pasos</a>: un script corto que cuenta los muros del proyecto abierto. El <a href="../tutorials/first-python-script/">tutorial del primer script de Python</a> lo ejecuta desde la paleta de Tapir.'
+        'Para scripts más grandes, usa <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, el cliente oficial de Python de Tapir: un método para cada comando de Tapir y oficial, parámetros comprobados antes de enviarlos y respuestas tipadas. Empieza por su <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">página de primeros pasos</a>: un script corto que cuenta los muros del proyecto abierto. El <a href="../tutorials/first-python-script/">tutorial del primer script de Python</a> lo ejecuta desde la paleta de Tapir.',
+
+    // Drawn Archicad screens, the Script Manager and the folded setup text
+    'Tapir adds a <em>Tapir</em> menu to Archicad, with the <em>Tapir Palette</em>: a small bar with a list of scripts and a button that runs the one you pick. The built-in scripts are there from the start. Try <em>ProjectHealthCheck.py</em>: it lists elements without an ID, zones with the same number, unclassified elements and more, and changes the model only when you ask it to create Issues.':
+        'Tapir añade a Archicad un menú <em>Tapir</em>, con la <em>Tapir Palette</em>: una barra pequeña con una lista de scripts y un botón que ejecuta el que elijas. Los scripts integrados están ahí desde el principio. Prueba <em>ProjectHealthCheck.py</em>: lista los elementos sin ID, las zonas con el mismo número, los elementos sin clasificar y más, y solo cambia el modelo si le pides que cree Issues.',
+    'What this step looks like in Archicad':
+        'Cómo se ve este paso en Archicad',
+    '<strong>Open the palette.</strong> In Archicad\'s menu bar, choose <em>Tapir &gt; Tapir Palette</em>.':
+        '<strong>Abre la paleta.</strong> En la barra de menús de Archicad, elige <em>Tapir &gt; Tapir Palette</em>.',
+    '<strong>Pick a script, run it.</strong> Choose <em>ProjectHealthCheck.py</em> in the palette\'s list, then click the triangle, <em>Run Script</em>.':
+        '<strong>Elige un script y ejecútalo.</strong> Elige <em>ProjectHealthCheck.py</em> en la lista de la paleta y haz clic en el triángulo, <em>Run Script</em>.',
+    '<strong>See what it found.</strong> The script opens its own window: press <em>Run checks</em>, then click a finding to see it highlighted in the model.':
+        '<strong>Mira lo que ha encontrado.</strong> El script abre su propia ventana: pulsa <em>Run checks</em> y luego haz clic en un hallazgo para verlo resaltado en el modelo.',
+    '<em>Tapir &gt; Manage Script Shortcuts...</em> puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
+        '<em>Tapir &gt; Manage Script Shortcuts...</em> pone hasta seis scripts en el menú Tapir, como <em>Run Script Shortcut 1</em> a <em>6</em>.',
+    'Show the text to paste':
+        'Mostrar el texto que hay que pegar',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
+        'La página <a href="../scripts/">Scripts</a> reúne scripts compartidos por la comunidad, cada uno revisado antes de publicarse. Instálalos desde Archicad: elige <em>Tapir &gt; Script Manager...</em>, abre la pestaña <em>Available</em>, elige un script y haz clic en <em>Install</em>. Después aparece en la lista de la paleta, bajo <em>Marketplace</em>.',
+    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
+        '<strong>Instálalo.</strong> En <em>Tapir &gt; Script Manager...</em>, la pestaña <em>Available</em> lista los scripts de la página Scripts. Elige uno y haz clic en <em>Install</em>.',
+    '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
+        '<strong>Ejecútalo desde la paleta.</strong> El script está en la lista de la paleta, bajo <em>Marketplace</em>.',
+    'A script from somewhere else, or a folder of your own':
+        'Un script de otro sitio o una carpeta propia',
+    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
+        'Un script que has descargado o escrito tú: ponlo en la carpeta <code>Documents/Tapir/custom-scripts</code> de tu carpeta de usuario (<em>Scripts folder</em> en el Script Manager la abre) y elige <em>Reload scripts...</em> al final de la lista de la paleta.',
+    'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
+        'Una carpeta en otro sitio, como una que comparte tu estudio: indícasela a Tapir en su archivo de configuración, <code>Documents/Tapir/config.json</code> en tu carpeta de usuario (Tapir lo escribe la primera vez que se ejecuta). Añade la carpeta a su lista <code>localFolders</code>, dejando el resto del archivo como está:',
 });

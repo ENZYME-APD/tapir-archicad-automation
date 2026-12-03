@@ -113,7 +113,7 @@ Select a polyline and the doors, zones or objects to number. Each one gets its E
 
 Changes the model `SetPropertyValuesOfElements`
 
-In the palette: *Automatic Numbering Based on Polyline*
+In the palette: *AutomaticNumberingBasedOnPolyline.py*
 
 [How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/AutomaticNumberingBasedOnPolyline.py)
 
@@ -125,7 +125,7 @@ Pick a property; every element gets a colour for its value, with a legend of the
 
 Read only `HighlightElements`
 
-In the palette: *Property Highlighter*
+In the palette: *PropertyHighlighter.py*
 
 [How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/PropertyHighlighter.py)
 
@@ -137,7 +137,7 @@ Lists elements without an ID, zones with the same number, unclassified and dupli
 
 Read only `GetClassificationsOfElements`
 
-In the palette: *Project Health Check*
+In the palette: *ProjectHealthCheck.py*
 
 [How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/ProjectHealthCheck.py)
 
@@ -149,7 +149,7 @@ Publishes the chosen Publisher Sets now or on a schedule, every few hours or dai
 
 Writes files `PublishPublisherSet`
 
-In the palette: *Batch Publisher*
+In the palette: *BatchPublisher.py*
 
 [How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/BatchPublisher.py)
 
@@ -161,7 +161,7 @@ Finds the views that are neither placed on a layout nor published, and moves the
 
 Changes the model `API.MoveNavigatorItem`
 
-In the palette: *Unused View Cleaner*
+In the palette: *UnusedViewCleaner.py*
 
 [How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/UnusedViewCleaner.py)
 
@@ -325,17 +325,31 @@ Tapir keeps itself up to date: it tells you when a new version is out and instal
 
 ### Run your first script
 
-Tapir adds a *Tapir* menu to Archicad. Choose *Tapir Palette* from it, pick a script in the palette's list and click *Run Script*. The built-in scripts are there from the start: try *ProjectHealthCheck*, which lists elements without an ID, zones with the same number, unclassified elements and more. It only reads the model.
+Tapir adds a *Tapir* menu to Archicad, with the *Tapir Palette*: a small bar with a list of scripts and a button that runs the one you pick. The built-in scripts are there from the start. Try *ProjectHealthCheck.py*: it lists elements without an ID, zones with the same number, unclassified elements and more, and changes the model only when you ask it to create Issues.
+
+1.
+
+**Open the palette.** In Archicad's menu bar, choose *Tapir > Tapir Palette*.
+
+2.
+
+**Pick a script, run it.** Choose *ProjectHealthCheck.py* in the palette's list, then click the triangle, *Run Script*.
+
+3.
+
+**See what it found.** The script opens its own window: press *Run checks*, then click a finding to see it highlighted in the model.
 
 Tapir runs the scripts with [uv](https://docs.astral.sh/uv/), which brings the Python and the packages each script needs. If uv is not installed yet, Tapir offers to install it the first time you run a script.
 
-*Manage Shortcuts* on the palette puts up to six scripts in the Tapir menu, as *Run Script Shortcut 1* to *6*.
+*Tapir > Manage Script Shortcuts...* puts up to six scripts in the Tapir menu, as *Run Script Shortcut 1* to *6*.
 
 ### Connect an AI assistant
 
 Claude, Antigravity, Codex or a local model in LM Studio or Ollama can read and change your project through Tapir while you chat: you ask in plain words, and it sends the Tapir commands. It connects through the Tapir MCP server, which runs with uv, the tool from step 2: run a script once first, so that uv is installed.
 
 For **Claude Desktop**: open *Settings > Developer*, click *Edit Config*, paste this into claude_desktop_config.json and save. Then quit Claude completely (closing its window is not enough) and open it again.
+
+Show the text to paste
 
 claude_desktop_config.jsonClaude Desktop
 
@@ -356,11 +370,21 @@ With a project open in Archicad, ask it: "What Archicad projects do I have open?
 
 ### Add more scripts
 
-The [Scripts](https://archicad-api.com/scripts/) page collects scripts shared by the community, each one reviewed before it is listed. The Tapir palette is getting a window to find and install them in one click.
+The [Scripts](https://archicad-api.com/scripts/) page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose *Tapir > Script Manager...*, open the *Available* tab, pick a script and click *Install*. It then appears in the palette's list, under *Marketplace*.
 
-**Until then** If your palette has no such window yet, add a script by hand, as below.
+1.
 
-Download the scripts you want into a folder, then tell Tapir about that folder in its configuration file, `Documents/Tapir/config.json` in your user folder (Tapir writes it the first time it runs). Add the folder to its `localFolders` list, keeping the rest of the file as it is:
+**Install it.** In *Tapir > Script Manager...*, the *Available* tab lists the scripts of the Scripts page. Pick one and click *Install*.
+
+2.
+
+**Run it from the palette.** The script is in the palette's list, under *Marketplace*.
+
+A script from somewhere else, or a folder of your own
+
+A script you downloaded or wrote yourself: put it in the `Documents/Tapir/custom-scripts` folder in your user folder (*Scripts folder* in the Script Manager opens it), then choose *Reload scripts...* at the bottom of the palette's list.
+
+A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, `Documents/Tapir/config.json` in your user folder (Tapir writes it the first time it runs). Add the folder to its `localFolders` list, keeping the rest of the file as it is:
 
 Documents/Tapir/config.jsonJSON
 
@@ -634,7 +658,7 @@ Select a polyline and the doors, zones or objects to number. Each one gets its E
 
 Changes the model `SetPropertyValuesOfElements`
 
-In the palette: *Automatic Numbering Based on Polyline*
+In the palette: *AutomaticNumberingBasedOnPolyline.py*
 
 [How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/AutomaticNumberingBasedOnPolyline.py)
 
@@ -646,7 +670,7 @@ Pick a property; every element gets a colour for its value, with a legend of the
 
 Read only `HighlightElements`
 
-In the palette: *Property Highlighter*
+In the palette: *PropertyHighlighter.py*
 
 [How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/PropertyHighlighter.py)
 
@@ -658,7 +682,7 @@ Lists elements without an ID, zones with the same number, unclassified and dupli
 
 Read only `GetClassificationsOfElements`
 
-In the palette: *Project Health Check*
+In the palette: *ProjectHealthCheck.py*
 
 [How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/ProjectHealthCheck.py)
 
@@ -670,7 +694,7 @@ Publishes the chosen Publisher Sets now or on a schedule, every few hours or dai
 
 Writes files `PublishPublisherSet`
 
-In the palette: *Batch Publisher*
+In the palette: *BatchPublisher.py*
 
 [How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/BatchPublisher.py)
 
@@ -682,7 +706,7 @@ Finds the views that are neither placed on a layout nor published, and moves the
 
 Changes the model `API.MoveNavigatorItem`
 
-In the palette: *Unused View Cleaner*
+In the palette: *UnusedViewCleaner.py*
 
 [How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/UnusedViewCleaner.py)
 
@@ -954,6 +978,21 @@ Source: https://archicad-api.com/ai/
 
 An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.
 
+### Ask in plain *words.*
+
+You write what you want to know or change. The assistant asks Archicad through Tapir, shows you what it found, and asks before it changes anything.
+
+AI assistant
+
+1. Which doors on the ground floor have no fire rating?
+2. Tapir: read the doors of the Ground Floor Allowed
+3. 4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?
+4. Yes, all four.
+5. Tapir: change the fire rating of 4 doors Allowed
+6. Done: D02, D03, D05 and D06 now have a fire rating of 30 minutes.
+
+A drawn example. Your assistant's words will differ, but it works the same way: it reads first, and you allow each step.
+
 ### Two ways to *connect.*
 
 Both talk to the same Tapir commands on port 19723, on your own computer.
@@ -983,6 +1022,8 @@ The steps use Claude; for Antigravity, Codex, local models and other apps, only 
   - **Archicad with Tapir:** the Tapir Add-On loaded and a project open. Not yet? [Install Tapir](https://archicad-api.com/start/#install) first.
   - **uv:** the tool that downloads and starts the MCP server. If you have run a script from the Tapir palette, it is already installed. If not, run the line below for your system, in PowerShell on Windows or in Terminal on macOS, then close that window.
   - **An AI app that works with MCP:** Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.
+
+No uv yet? The line that installs it
 
 Windows · PowerShellonly if you do not have uv
 
@@ -1018,6 +1059,8 @@ claude_desktop_config.jsonClaude Desktop
 **Claude Desktop from the Microsoft Store** does not read this file. Download tapir-archicad.mcpb from the server's [latest release](https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest) and open it with Claude Desktop instead.
 
 **Claude Code:** run this one line in a terminal instead of editing a file.
+
+Show the line for Claude Code
 
 terminalClaude Code
 
@@ -1241,6 +1284,8 @@ and calculate their net volume.
 
 Only read the model; change nothing.
 ```
+
+Show the working example to give the AI
 
 tapir_example.pyport 19723
 
