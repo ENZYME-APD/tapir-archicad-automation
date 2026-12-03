@@ -88,6 +88,6 @@
     'Join Discord': 'Discord に参加',
 
     // The official Python client for Tapir (multiconn_archicad)
-    'For bigger scripts, use <a href="https://github.com/SzamosiMate/multiconn_archicad"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, typed answers, and several Archicads at once. Install it with <code>pip install multiconn_archicad</code>.':
-        '大きめのスクリプトには、Tapir の公式 Python クライアント <a href="https://github.com/SzamosiMate/multiconn_archicad"><code>multiconn_archicad</code></a> を使ってください。Tapir と公式のすべてのコマンドにメソッドがあり、パラメーターは送信前にチェックされ、型付きの結果が返り、複数の Archicad を同時に扱えます。<code>pip install multiconn_archicad</code> でインストールします。'
+    'For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with its <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started page</a>: a short script that counts the walls of the open project. The <a href="../tutorials/first-python-script/">first Python script tutorial</a> runs it from the Tapir palette.':
+        '大きめのスクリプトには、Tapir の公式 Python クライアント <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a> を使ってください。Tapir と公式のすべてのコマンドにメソッドがあり、パラメーターは送信前にチェックされ、型付きの結果が返ります。まずは<a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">入門ページ</a>から始めてください。開いているプロジェクトの壁を数える短いスクリプトです。<a href="../tutorials/first-python-script/">最初の Python スクリプトのチュートリアル</a>では、これを Tapir パレットから実行します。'
 });
