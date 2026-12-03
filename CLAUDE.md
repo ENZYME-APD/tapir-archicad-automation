@@ -18,6 +18,13 @@ It consists of two main components:
   Grasshopper (Rhino) plugin that exposes the above commands as visual components so
   non-programmers can use them. Work in progress.
 
+The **official Python client** for Tapir is [multiconn_archicad](https://github.com/SzamosiMate/multiconn_archicad)
+(SzamosiMate, on PyPI): the Tapir and official commands with validated inputs and typed answers, for one or
+several Archicads; the Tapir MCP server is built on it. Point Python users to it (the README and the Get
+started page do). This repository has no Python client of its own: the generated one from #2987 was removed
+and is not published (#3001). Do not start another one here; what Python users need from Tapir goes to
+multiconn_archicad, agreed with its maintainer.
+
 The Add-On uses the **Archicad API (DevKit)**. The API interface headers live under
 [archicad-addon/Build/DevKits/](archicad-addon/Build/DevKits/) — e.g.
 `archicad-addon/Build/DevKits/AC29/Support` for Archicad 29, with one folder per
@@ -72,6 +79,8 @@ docs/                    Generated docs (archicad-addon command reference),
                          field-coverage/ page of the element field coverage,
                          limits/ page of what the Archicad API cannot do (hand-written),
                          community/ and about/ pages (growth chart, momentum, origin story),
+                         test/ page, the testers' guide to the community test runner (GUIDE.md
+                         in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
                          commands.md, <page>/index.md, sitemap.xml, robots.txt; generated,
                          never hand-edited); .nojekyll, so Pages serves the files as they are
@@ -90,6 +99,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          field_coverage_rules.json),
                          Archicad version list reader and updater (devkits.py),
                          Community page data (generate_community_data.py),
+                         the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py) and
                          Scripts page catalogue (generate_catalogue.py),
                          site copies for AI assistants (generate_llm_files.py),
@@ -280,12 +290,12 @@ python test_examples.py
   [tools/community-test-runner/](tools/community-test-runner/) (JSON checks in
   `archicad-addon/Test/checks/`). Use its `--brief` output (`prs`, `test … --brief --no-post`,
   `trial … --brief`, `check --brief`) rather than reading reports or its source; its skill is
-  `tools/community-test-runner/claude-skill/tapir-pr-test/SKILL.md`. Runners test what is
+  `tools/community-test-runner/claude-skill/tapir-pr-test/SKILL.md`; testers set it up with the
+  website's guide, <https://archicad-api.com/test/> (`docs/test/index.html`). Runners test what is
   labelled `needs-test`: a person sets it on a PR, and the bot PR steward sets it by itself on a
   bot PR with a check once its builds are green, so testers' runners install those bot builds
   without a person looking first (see `claude_bot_pr_steward.yml` under CI).
 - Tests that need no Archicad at all, all standard-library `unittest`:
-  `python -m unittest discover python-client/tests` (the generated Python client),
   `python -m unittest discover tools/community-test-runner/tests` (the runner) and
   `python -m unittest discover tools/tests` (the tooling itself: the version rewrite rules the
   release runs, the schema expander a schema refactor is compared with, and the matching rules
@@ -501,7 +511,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `workflow_dispatch` with an `issue_number` runs it on that issue. Its header
   documents the security bounds and the repository rulesets they rely on.
 - `claude_pr_review.yml` — the PR review bot. Reviews on open/push and re-reviews on
-  any human PR comment, without re-posting open findings, and resolves the threads it
+  any human PR comment, and on a community test result that failed (a `tapir-test:` comment
+  with FAIL and something scored; a PASS starts none): it then names the cause of each
+  failing check and blocks when the change or its check must change, which on a bot PR
+  starts the steward's fix round. It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
   drafts; a manual dispatch with `pr_number` can review a draft. On the issue bot's PRs it
   also records its verdict as the `claude-review` commit status (set by a job
@@ -679,7 +692,13 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   marketplace scripts, read by `docs/scripts/scripts.js` and the site's live
   script count) to the same branch with `tools/generate_catalogue.py`, which needs
   the full history for each version's commit, URL and SHA-256; a push run writes
-  only that and leaves `community.json` as it is. Daily and by hand it also writes
+  only that (and `TapirTestRunner.zip`, below) and leaves `community.json` as it is. Every run also
+  writes `TapirTestRunner.zip` with `tools/package_test_runner.py`: the files of
+  `tools/community-test-runner/` without its tests, plus a `VERSION` file (the date and commit of the
+  runner's last change, which the runner shows and names under each result), the download the
+  testers' guide (`docs/test/`) links to; it is the same bytes for the same files, and it is never attached to a release (the
+  releases are what Windows and virus scanners judge Tapir by). Pushes to `main` that change the
+  runner start it too. Daily and by hand it also writes
   `user-map.json` with `tools/generate_user_map.py`: the towns people name on Discord
   (the /where slash command of tools/discord-where/, answers to the location question in #welcome-and-rules, and "I'm from ..." anywhere),
   placed with OpenStreetMap's Nominatim and counted per town, never a name or a message,

@@ -194,6 +194,14 @@ def kept_original(addon: Path, version: str) -> Path:
     return state_dir() / "originals" / f"AC{version}" / addon.name
 
 
+def addon_version(addon: Path) -> str | None:  # twin: tapir_installer.ReadAddOnVersionMac
+    """CFBundleShortVersionString of the bundle (CMakeCommon.cmake sets it to ADDON_VERSION). Older
+    add-ons put Archicad's four-part build there, which is no Tapir version: None."""
+    with open(addon / "Contents" / "Info.plist", "rb") as file:
+        version = plistlib.load(file).get("CFBundleShortVersionString")
+    return version if isinstance(version, str) and re.fullmatch(r"\d+\.\d+\.\d+", version) else None
+
+
 # --- builds --------------------------------------------------------------------------------------
 
 def copy_bundle(source: Path, target: Path) -> None:
@@ -258,7 +266,7 @@ def activate(pids: set[int]) -> None:
             pass
 
 
-def dialogs(pids: set[int]) -> list[str]:
+def dialogs(pids: set[int], text: bool = False) -> list[str]:
     """Titles of the dialogs these processes show. Not known on macOS yet: a start that waits at one runs
     into 'startTimeout'."""
     return []

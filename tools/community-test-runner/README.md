@@ -5,7 +5,7 @@ the pull request. It needs Archicad, Python 3.10+ and a GitHub account. No Claud
 the checks are plain JSON, run against the Tapir API. Claude Code can drive it too, cheaply
 (see [For Claude Code](#for-claude-code)).
 
-**New to this? Read [GUIDE.md](GUIDE.md)**: a step-by-step guide without the command line
+**New to this? Read the guide on the website, [Help test Tapir](https://archicad-api.com/test/)**: a step-by-step guide without the command line
 (install Python, download, double-click `Start Tapir Test Runner.bat`).
 
 ## Quick start
@@ -34,6 +34,12 @@ The window lists the open pull requests with their checks, builds and last resul
 fork you don't trust). **Test selected**, **Test everything due**, **Pause automatic testing**
 (otherwise it tests what is labelled `needs-test` every 15 minutes), **Stop after this test**,
 **Put my add-on back**, and whether to post results on GitHub. Double-click a row to open it.
+While a test runs, a line under the buttons shows what it does (getting the build, starting
+Archicad, check 2 of 6, step 37 of 160, quitting, putting the add-on back) with the time it has
+taken, and **Stop now** ends it at the next safe point: between two steps, or while it waits for
+Archicad. The Archicad the test started is asked to quit and closed by force if it has not after a
+minute (`stopQuitTimeout`, never an Archicad that ran before the test), the add-on is put back
+and nothing is posted.
 
 The runner only works while the Archicad it tests is closed, and never touches an open one: close
 Archicad and the next pass runs.
@@ -92,9 +98,12 @@ place; they say some add-ons could not be loaded and load neither (#1150). `setu
 not tested yet. A Tapir that is only in the add-on list is no problem on any version.
 
 Ports follow the order in which Archicads start, so the runner asks each connection for its
-Archicad version and finds the right port itself. It never kills Archicad. If Archicad does not
-quit (a dialog, for instance), the runner stops and leaves the test build loaded; close Archicad
-and use **Put my add-on back** (or `restore`). A dialog during the start (project recovery,
+Archicad version and finds the right port itself. It only ever closes the Archicad a test started,
+never one you run yourself, and waits only for that one to quit. When it shows a dialog at the end
+of a test, or has not quit after `quitTimeout`, the runner writes what the dialog says into the
+result (a failed `quit` row) and closes that Archicad by force; its untitled project is never
+saved. Only if that fails too does the test build stay loaded: close Archicad and use **Put my
+add-on back** (or `restore`). A dialog during the start (project recovery,
 licence, add-ons that could not be loaded) stops it within seconds, naming the dialog, instead of
 waiting out `startTimeout` (Windows; on macOS the runner does not see dialogs yet and waits).
 
@@ -232,6 +241,19 @@ The runner installs native code from a pull request. Hence:
 - the token is kept in Windows Credential Manager for your Windows user (on macOS in your login
   keychain); `TAPIR_RUNNER_TOKEN` still overrides it;
 - use a separate user account for the runner if you can.
+- it names its version (the date and commit of its last change, e.g. `2026-12-02 (98019b9)`) in
+  the window's title, with `--version` and under every result it posts. The website's zip carries it
+  in `VERSION`; a git checkout reads it from git.
+- a result is posted only when something was tested. When every check of a pull request needs a
+  newer Archicad (`minArchicad`), Archicad is not started at all, and a run that scored nothing
+  posts nothing (it posted `FAIL 0/0` before). It remembers such a commit in `untested.json` in its
+  state folder, so the next pass does not start Archicad for it again (`test --retest` does). A posted FAIL starts the review bot, which reads
+  the failing rows and says what causes them (`claude_pr_review.yml`).
+- it never updates itself. At start (the window, `prs`, `test`, `once`, `poll`) it compares its own
+  Python files with `main`'s, through GitHub's listing of this folder, and says when a newer runner is
+  there; downloading it is left to the tester (the website's guide, step 2, links to
+  `TapirTestRunner.zip`, which `site_data.yml` packs from `main` with `tools/package_test_runner.py`). A git checkout is not
+  checked: git shows what changed.
 
 ## Verified so far (Windows)
 

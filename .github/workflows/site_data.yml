@@ -28,6 +28,12 @@
 # use Tapir: the towns people name on Discord (answers to the question in #welcome-and-rules,
 # and "I'm from ..." anywhere), counted per town. Never a name, an id or a message.
 #
+# tools/package_test_runner.py writes TapirTestRunner.zip, the community test runner's files, which
+# the testers' guide (docs/test/index.html) links to, so a tester needs not download the whole
+# repository. It is the same bytes for the same files, so a run commits it only when the runner
+# changed. It is published here and never in a release: the releases are what Windows and virus
+# scanners judge Tapir by, and the runner installs untested pull request builds.
+#
 # Security: it runs with a write token, so it never checks out or runs code
 # from a pull request; it only runs on schedule, by hand and on pushes to main,
 # on main. SITE_DATA=false turns the workflow off.
@@ -44,6 +50,8 @@ on:
       - 'marketplace/**'
       - 'tools/generate_catalogue.py'
       - 'tools/check_marketplace.py'
+      - 'tools/community-test-runner/**'
+      - 'tools/package_test_runner.py'
 
 # A running run is never cancelled: a push that lists a script waits for the
 # daily count and the other way round, as both publish to site-data.
@@ -111,6 +119,9 @@ jobs:
       - name: List the marketplace scripts
         run: python3 tools/generate_catalogue.py --repo "$GITHUB_REPOSITORY" --out out/catalogue.json
 
+      - name: Pack the test runner
+        run: python3 tools/package_test_runner.py --out out/TapirTestRunner.zip
+
       - name: Publish to the site-data branch
         run: |
           set -eu
@@ -124,8 +135,9 @@ jobs:
             # -f: on the new orphan branch the files of main are staged, not committed.
             git -C publish rm -rqf .
           fi
-          # On a push only catalogue.json is written; community.json and user-map.json stay.
-          for file in community.json catalogue.json user-map.json; do
+          # On a push only catalogue.json and TapirTestRunner.zip are written; community.json and
+          # user-map.json stay.
+          for file in community.json catalogue.json user-map.json TapirTestRunner.zip; do
             if [ -f "out/$file" ]; then
               cp "out/$file" publish/
               git -C publish add "$file"

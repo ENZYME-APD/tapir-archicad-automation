@@ -1,0 +1,261 @@
+{
+  "title": "SetMarkerParametersOfElements and SetMarkerLibraryPartOfElements refuse a window of a hotlinked module with a message that says so",
+  "minTapir": "2.0.3",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "the temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "folderTypes": [
+          "Temporary"
+        ]
+      },
+      "save": {
+        "tmp": "folderPaths[0].path"
+      },
+      "expect": [
+        {
+          "path": "folderPaths[0].path",
+          "exists": true,
+          "name": "a temporary folder"
+        }
+      ]
+    },
+    {
+      "id": "host wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 960,
+              "y": 960
+            },
+            "endCoordinate": {
+              "x": 966,
+              "y": 960
+            },
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {
+        "wall": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "window",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          {
+            "ownerWallId": {
+              "guid": "${wall}"
+            },
+            "centerOffset": 1.5,
+            "sillHeight": 0.9,
+            "width": 1.0,
+            "height": 1.2
+          }
+        ]
+      },
+      "save": {
+        "window": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "window created"
+        }
+      ]
+    },
+    {
+      "id": "save the wall and the window as a module",
+      "command": "SaveAsModuleFile",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "moduleFilePath": "${tmp}/TapirCheckHotlinkedMarker.mod",
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wall}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${window}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "module saved"
+        }
+      ]
+    },
+    {
+      "id": "hotlink node of the module",
+      "command": "CreateHotlinkNodes",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "hotlinkNodes": [
+          {
+            "sourceLocation": "${tmp}/TapirCheckHotlinkedMarker.mod"
+          }
+        ]
+      },
+      "save": {
+        "node": "hotlinkNodes[0].hotlinkNodeId.guid"
+      },
+      "expect": [
+        {
+          "path": "hotlinkNodes[0].hotlinkNodeId.guid",
+          "exists": true,
+          "name": "hotlink node created"
+        }
+      ]
+    },
+    {
+      "id": "an instance of the module 10 m north",
+      "command": "CreateHotlinkInstances",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "hotlinkInstances": [
+          {
+            "hotlinkNodeId": {
+              "guid": "${node}"
+            },
+            "origin": {
+              "x": 0,
+              "y": 10
+            },
+            "rotationAngle": 0,
+            "mirrored": false
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "hotlink instance placed"
+        }
+      ]
+    },
+    {
+      "id": "all windows",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {
+        "elementType": "Window"
+      },
+      "save": {
+        "windows": "elements"
+      }
+    },
+    {
+      "id": "the window of the module",
+      "command": "FilterElements",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "elements": "${windows}",
+        "fromHotlink": true
+      },
+      "save": {
+        "moduleWindow": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements",
+          "len": 1,
+          "name": "one window comes from the module"
+        }
+      ]
+    },
+    {
+      "id": "give the module's window a marker",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          {
+            "elementId": {
+              "guid": "${moduleWindow}"
+            },
+            "libraryPartName": "any marker"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "comes from a hotlinked module",
+          "name": "the message says the window comes from a hotlinked module (before, the library part was looked up first)"
+        }
+      ]
+    },
+    {
+      "id": "change a marker parameter of the module's window",
+      "command": "SetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerParameters": [
+          {
+            "elementId": {
+              "guid": "${moduleWindow}"
+            },
+            "markerParameters": [
+              {
+                "name": "AC_MarkerText_1",
+                "value": "TAPIR"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "comes from a hotlinked module",
+          "name": "the message says the window comes from a hotlinked module, not only that the change failed"
+        }
+      ]
+    },
+    {
+      "command": "DeleteHotlinkNodes",
+      "creates": false,
+      "params": {
+        "hotlinkNodes": [
+          {
+            "hotlinkNodeId": {
+              "guid": "${node}"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -899,6 +899,14 @@ static std::optional<Domain> DomainFromString (const GS::UniString& domain)
     return std::nullopt;
 }
 
+// Archicad has a Flexible Segment tool for ducts and pipes only. Asked for the flexible segment default
+// of the CableCarrier domain, FlexibleSegmentDefault::Create ends Archicad (BugReporter::Terminate,
+// "Default does not exists with CableCarrier domain.") instead of returning an error, so nothing asks.
+static bool HasFlexibleSegmentTool (Domain domain)
+{
+    return domain == Domain::Ventilation || domain == Domain::Piping;
+}
+
 // Calls a modifier function that returns either nothing or an ACAPI::Result, and gives back its error code, if any.
 template <typename CallT>
 static std::optional<GSErrCode> GetErrorOfCall (CallT&& call)
@@ -8124,13 +8132,15 @@ GS::ObjectState GetMEPToolDefaultsCommand::Execute (const GS::ObjectState& param
         AddMEPToolDefault (domainOs, "branch", CreateBranchDefault (domain), [] (const BranchDefault& d) {
             return CreateMEPElementDefaultDetails (d);
         });
-        AddMEPToolDefault (domainOs, "flexibleSegment", CreateFlexibleSegmentDefault (domain), [] (const FlexibleSegmentDefault& d) {
-            GS::ObjectState flexibleSegmentOs;
-            flexibleSegmentOs.Add ("shape", ConnectorShapeToString (d.GetShape ()));
-            flexibleSegmentOs.Add ("width", d.GetWidth ());
-            flexibleSegmentOs.Add ("height", d.GetHeight ());
-            return flexibleSegmentOs;
-        });
+        if (HasFlexibleSegmentTool (domain)) {
+            AddMEPToolDefault (domainOs, "flexibleSegment", CreateFlexibleSegmentDefault (domain), [] (const FlexibleSegmentDefault& d) {
+                GS::ObjectState flexibleSegmentOs;
+                flexibleSegmentOs.Add ("shape", ConnectorShapeToString (d.GetShape ()));
+                flexibleSegmentOs.Add ("width", d.GetWidth ());
+                flexibleSegmentOs.Add ("height", d.GetHeight ());
+                return flexibleSegmentOs;
+            });
+        }
         AddMEPToolDefault (domainOs, "terminal", CreateTerminalDefault (domain), [] (const TerminalDefault& d) {
             return CreateMEPElementDefaultDetails (d);
         });
@@ -8489,6 +8499,10 @@ GS::ObjectState CreateMEPFlexibleSegmentsCommand::Execute (const GS::ObjectState
             const std::optional<Domain> domain = DomainFromString (domainStr);
             if (!domain.has_value ()) {
                 elements (CreateErrorResponse (APIERR_BADPARS, "Invalid 'domain' parameter."));
+                continue;
+            }
+            if (!HasFlexibleSegmentTool (domain.value ())) {
+                elements (CreateErrorResponse (APIERR_BADPARS, "Archicad has no Flexible Segment tool in the CableCarrier domain."));
                 continue;
             }
 

@@ -85,5 +85,9 @@
     'Ask on Discord': 'Discord पर पूछें',
     'Architects, developers and the maintainers answer there. Or open an issue on GitHub.':
         'वहाँ आर्किटेक्ट्स, डेवलपर्स और maintainers जवाब देते हैं। या GitHub पर एक issue खोलें।',
-    'Join Discord': 'Discord से जुड़ें'
+    'Join Discord': 'Discord से जुड़ें',
+
+    // The official Python client for Tapir (multiconn_archicad)
+    'For bigger scripts, use <a href="https://github.com/SzamosiMate/multiconn_archicad"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, typed answers, and several Archicads at once. Install it with <code>pip install multiconn_archicad</code>.':
+        'बड़ी scripts के लिए <a href="https://github.com/SzamosiMate/multiconn_archicad"><code>multiconn_archicad</code></a> इस्तेमाल करें, जो Tapir का official Python client है: हर Tapir और official कमांड के लिए एक method, भेजने से पहले जाँचे गए parameters, typed जवाब, और एक साथ कई Archicad। इसे <code>pip install multiconn_archicad</code> से install करें।'
 });

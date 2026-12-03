@@ -63,7 +63,6 @@ The Grasshopper plugin builds with the solution in
 **Without Archicad** — these need nothing but Python and run in seconds:
 
 ```bash
-python3 -m unittest discover python-client/tests
 python3 -m unittest discover -s tools/community-test-runner/tests
 python3 -m unittest discover -s archicad-addon/Installer -p "test_*.py"
 
@@ -114,7 +113,6 @@ whenever the command reference changes:
 ```bash
 python3 tools/generate_addon_docs.py          # docs/archicad-addon/*.js  (add --check to test)
 python3 tools/generate_llm_files.py           # docs/llms*.txt, docs/commands.* , sitemap.xml
-python3 python-client/generate.py             # python-client/tapir_archicad/commands.py
 python3 tools/generate_gh_docs.py             # Grasshopper component docs
 ```
 
