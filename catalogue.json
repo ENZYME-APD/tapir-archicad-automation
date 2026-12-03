@@ -467,6 +467,42 @@
       ]
     },
     {
+      "slug": "hatch-to-3d",
+      "name": "Hatch to 3D",
+      "summary": "Turns selected floor plan hatches into Morph volumes, with each height taken from the hatch's foreground fill pen or its Element ID.",
+      "category": "modeling-geometry",
+      "tags": [
+        "hatches",
+        "morphs",
+        "3d",
+        "floor-plan"
+      ],
+      "author": {
+        "name": "radry",
+        "github": "radry"
+      },
+      "license": "MIT",
+      "entry": "HatchTo3D.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.7.3",
+          "changelog": "First version.",
+          "commit": "3fceacd6a3472a4ffc9bf3247993d23a42d651ec",
+          "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/3fceacd6a3472a4ffc9bf3247993d23a42d651ec/marketplace/hatch-to-3d/HatchTo3D.py",
+          "sha256": "1e5865ec387c6dd08cb998d6a47366fb04094834f83c5ebc529b21afe659d53d",
+          "date": "2026-12-03"
+        }
+      ]
+    },
+    {
       "slug": "label-finder",
       "name": "Label Finder",
       "summary": "Finds labels by text in the current view, whole project or selection, lists them, highlights chosen rows in red and selects them in Archicad.",
