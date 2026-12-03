@@ -234,5 +234,9 @@
     'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
         '以选定的分辨率或线宽保存窗口的图片，使细的点线和虚线保持可见',
     'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
-        '先用 <a href="../archicad-addon/#SetZoom">SetZoom</a> 或 <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> 放大，或把 Archicad 窗口调大，再用 <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> 保存；需要打印质量时，用 <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> 发布图片或 PDF。'
+        '先用 <a href="../archicad-addon/#SetZoom">SetZoom</a> 或 <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> 放大，或把 Archicad 窗口调大，再用 <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> 保存；需要打印质量时，用 <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> 发布图片或 PDF。',
+    'Read the Drawing Manager status of a drawing placed on a master layout':
+        '读取放置在主布局上的图纸在 Drawing Manager 中的状态',
+    'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
+        '请在 Archicad 的 Drawing Manager 中查看。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 仍会读取图纸的来源和路径，但不返回其 <code>status</code>。'
 });

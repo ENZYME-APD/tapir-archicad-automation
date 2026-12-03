@@ -237,5 +237,9 @@
     'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
         '細い点線や破線が見えるように、選んだ解像度や線の太さでウィンドウの画像を保存する',
     'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
-        '先に <a href="../archicad-addon/#SetZoom">SetZoom</a> または <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> でズームインするか、Archicad のウィンドウを大きくしてから <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> で保存します。印刷品質が必要なら、<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> で画像または PDF をパブリッシュします。'
+        '先に <a href="../archicad-addon/#SetZoom">SetZoom</a> または <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> でズームインするか、Archicad のウィンドウを大きくしてから <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> で保存します。印刷品質が必要なら、<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> で画像または PDF をパブリッシュします。',
+    'Read the Drawing Manager status of a drawing placed on a master layout':
+        'マスタレイアウトに配置された図面の Drawing Manager のステータスを読む',
+    'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
+        'Archicad の Drawing Manager で確認してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> は図面のソースとパスは読みますが、<code>status</code> は返しません。'
 });

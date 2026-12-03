@@ -242,5 +242,9 @@
     'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
         'Salvare un’immagine di una finestra con una risoluzione o uno spessore di linea scelti, perché le linee sottili punteggiate e tratteggiate restino visibili',
     'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
-        'Prima ingrandisci con <a href="../archicad-addon/#SetZoom">SetZoom</a> o <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, oppure allarga la finestra di Archicad, poi salva con <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; per la qualità di stampa, pubblica un’immagine o un PDF con <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.'
+        'Prima ingrandisci con <a href="../archicad-addon/#SetZoom">SetZoom</a> o <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, oppure allarga la finestra di Archicad, poi salva con <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; per la qualità di stampa, pubblica un’immagine o un PDF con <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.',
+    'Read the Drawing Manager status of a drawing placed on a master layout':
+        'Leggere lo stato nel Drawing Manager di un disegno posizionato su un layout master',
+    'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
+        'Controllalo nel Drawing Manager di Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> legge comunque l’origine e il percorso del disegno, e ne omette lo <code>status</code>.'
 });

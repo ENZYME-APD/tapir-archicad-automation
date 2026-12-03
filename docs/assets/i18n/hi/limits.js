@@ -239,5 +239,9 @@
     'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
         'Window की picture चुने हुए resolution या line weight पर save करना, ताकि पतली dotted और dashed lines दिखती रहें',
     'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
-        'पहले <a href="../archicad-addon/#SetZoom">SetZoom</a> या <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> से zoom in करें, या Archicad window बड़ी करें, फिर <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> से save करें; print quality के लिए <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> से image या PDF publish करें।'
+        'पहले <a href="../archicad-addon/#SetZoom">SetZoom</a> या <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> से zoom in करें, या Archicad window बड़ी करें, फिर <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> से save करें; print quality के लिए <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> से image या PDF publish करें।',
+    'Read the Drawing Manager status of a drawing placed on a master layout':
+        'master layout पर रखी drawing का Drawing Manager status पढ़ना',
+    'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
+        'इसे Archicad के Drawing Manager में देखें। <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> drawing का source और path फिर भी पढ़ता है, और उसका <code>status</code> छोड़ देता है।'
 });
