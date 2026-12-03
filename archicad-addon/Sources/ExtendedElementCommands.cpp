@@ -23413,7 +23413,11 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 const GS::OnExit cleanup ([&]() {
                     ACAPI_DisposeElemMemoHdls (&memo);
                 });
-                ACAPI_Element_GetMemo (element.header.guid, &memo);
+                err = ACAPI_Element_GetMemo (element.header.guid, &memo);
+                if (err != NoError) {
+                    results.Push (CreateFailedExecutionResult (err, "Failed to read the polygon of the roof."));
+                    continue;
+                }
 
                 GS::Array<GS::ObjectState> polygonArcs;
                 if (hasNewOutline) {
@@ -24035,7 +24039,10 @@ GS::ObjectState GetDimensionDataCommand::Execute (const GS::ObjectState& paramet
         const auto& witnessPoints = dimensionData.AddList<GS::ObjectState> ("witnessPoints");
 
         if (memo.dimElems != nullptr && *memo.dimElems != nullptr) {
-            for (Int32 i = 0; i < element.dimension.nDimElem; ++i) {
+            // nDimElem is read only up to the size of the memo's handle.
+            const Int32 nDimElems = std::min<Int32> (element.dimension.nDimElem,
+                static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.dimElems)) / sizeof (API_DimElem)));
+            for (Int32 i = 0; i < nDimElems; ++i) {
                 const API_DimElem& dimElem = (*memo.dimElems)[i];
 
                 GS::ObjectState witnessPoint;
@@ -24612,6 +24619,12 @@ GS::ObjectState ModifyWindowsCommand::Execute (const GS::ObjectState& parameters
                 results.Push (CreateFailedExecutionResult (err, "Failed to load window."));
                 continue;
             }
+            // The fields are written into element.window (API_DoorType is the same struct), so any
+            // other element would get unrelated bytes of its own union member changed.
+            if (GetElemTypeId (element.header) != API_WindowID && GetElemTypeId (element.header) != API_DoorID) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADID, "The element is not a Window or a Door."));
+                continue;
+            }
 
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
@@ -24692,6 +24705,11 @@ GS::ObjectState ModifyDoorsCommand::Execute (const GS::ObjectState& parameters, 
             GSErrCode err = ACAPI_Element_Get (&element);
             if (err != NoError) {
                 results.Push (CreateFailedExecutionResult (err, "Failed to load door."));
+                continue;
+            }
+            // As in ModifyWindows: the fields are written into element.window.
+            if (GetElemTypeId (element.header) != API_WindowID && GetElemTypeId (element.header) != API_DoorID) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADID, "The element is not a Window or a Door."));
                 continue;
             }
 
@@ -25087,6 +25105,12 @@ GS::ObjectState ModifyMorphsCommand::Execute (const GS::ObjectState& parameters,
             GSErrCode err = ACAPI_Element_Get (&element);
             if (err != NoError) {
                 results.Push (CreateFailedExecutionResult (err, "Failed to load morph."));
+                continue;
+            }
+            // The fields are written into element.morph, which on another element would change
+            // unrelated bytes of its own union member.
+            if (GetElemTypeId (element.header) != API_MorphID) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADID, "The element is not a Morph."));
                 continue;
             }
 
