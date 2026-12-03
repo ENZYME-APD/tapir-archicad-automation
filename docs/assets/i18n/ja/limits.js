@@ -229,5 +229,13 @@
 
 
     'Found something else the Archicad API cannot do? Say so in an issue, with the DevKit headers you checked, and it is added here. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Open an issue</a>':
-        'Archicad API にできないことをほかにも見つけましたか？確認した DevKit のヘッダーを添えて issue で知らせてください。ここに追加します。<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">issue を作成</a>'
+        'Archicad API にできないことをほかにも見つけましたか？確認した DevKit のヘッダーを添えて issue で知らせてください。ここに追加します。<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">issue を作成</a>',
+    'Be told cheaply that the model was edited, without reacting to zooming, orbiting or selecting':
+        'ズーム、オービット、選択には反応せずに、モデルが編集されたことを低コストで知る',
+    'Poll <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> with a stamp from <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a>, or have the changes of just the elements you need sent to you with <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>); its <code>notifyOnNewElement</code> reports new elements on a model of any size.':
+        '<a href="../archicad-addon/#CaptureElementState">CaptureElementState</a> のスタンプを使って <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> を定期的に呼び出すか、<a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a>（<code>elementsToObserve</code>）で必要な要素だけの変更を受け取ります。その <code>notifyOnNewElement</code> は、どんな規模のモデルでも新しい要素を知らせます。',
+    'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
+        '細い点線や破線が見えるように、選んだ解像度や線の太さでウィンドウの画像を保存する',
+    'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
+        '先に <a href="../archicad-addon/#SetZoom">SetZoom</a> または <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> でズームインするか、Archicad のウィンドウを大きくしてから <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> で保存します。印刷品質が必要なら、<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> で画像または PDF をパブリッシュします。'
 });
