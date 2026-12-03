@@ -17,6 +17,8 @@
     '100% free': '完全無料',
     'Open source (MIT)': 'オープンソース (MIT)',
     'Watch the tutorials': 'チュートリアルを見る',
+    'Then run the installer, start Archicad and follow <a href="start/">Get started</a> to your first script, in about ten minutes.':
+        'インストーラーを実行して Archicad を起動したら、<a href="start/">はじめる</a>に沿って最初のスクリプトまで進みましょう。約 10 分です。',
     'All downloads': 'すべてのダウンロード',
 
     // The floor-plan demo (the script names stay English, as in the palette)
@@ -95,6 +97,9 @@
     'Built-in script': '組み込みスクリプト',
     'Workflow': 'ワークフロー',
     'Changes the model': 'モデルを変更',
+    'In the palette:': 'パレットでの名前：',
+    'How to run it': '実行方法',
+    'Its code': 'コード',
     'Read only': '読み取りのみ',
     'Writes files': 'ファイルを書き出し',
     'Number elements along a line': '線に沿って要素に番号を付ける',
@@ -119,8 +124,8 @@
     // What you can do today
     'What you can do today': '今日からできること',
     'What you can do <em>today.</em>': '<em>今日から</em>できること。',
-    'Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition.':
-        '事務所が Tapir で自動化している 12 種類の仕事。パレットのスクリプトから Grasshopper の定義まで。',
+    'Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition. Each leads to its tutorial, script or guide.':
+        '事務所が Tapir で自動化している 12 種類の仕事。パレットのスクリプトから Grasshopper の定義まで。それぞれのチュートリアル、スクリプト、ガイドにつながります。',
     'Property management': 'プロパティ管理',
     'Read and update the properties of hundreds of elements in seconds.': '数百の要素のプロパティを数秒で読み取り、更新します。',
     'Geometry generation': 'ジオメトリ生成',
@@ -158,8 +163,12 @@
     // More
     'More': 'さらに',
     'Where to go <em>next.</em>': '<em>次に</em>進む。',
-    'The reference, sharing your own scripts, and the people who build Tapir.':
-        'リファレンス、自作スクリプトの共有、そして Tapir を作る人たち。',
+    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
+        '最初のスクリプト、リファレンス、自作スクリプトの共有、そして Tapir を作る人たち。',
+    'New here?': 'はじめての方へ',
+    'Your first script in ten minutes': '10 分で最初のスクリプト',
+    'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
+        'Tapir をインストールし、Archicad で Tapir パレットを開いて、付属のスクリプトを実行します。プログラミングは不要です。',
     'The reference': 'リファレンス',
     'Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.':
         'すべてのコマンドのスキーマと例、Grasshopper ガイド、そして Tapir が Archicad API のどこまでをカバーしているか。',

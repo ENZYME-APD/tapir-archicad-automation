@@ -18,6 +18,8 @@
         '<strong>インストーラーを使う（推奨）。</strong>コンピューター上のすべての Archicad バージョンを見つけ、それぞれに対応するアドオンをインストールします。Archicad は次回起動時にそれを読み込みます。',
     'Download <span class="os">Windows</span>': 'ダウンロード <span class="os">Windows</span>',
     'Download <span class="os">macOS</span>': 'ダウンロード <span class="os">macOS</span>',
+    'Tapir works with Archicad <span data-live-value="archicad-range"></span>, on Windows and macOS.':
+        'Tapir は Archicad <span data-live-value="archicad-range"></span> に対応し、Windows と macOS で動きます。',
     '<strong>Windows:</strong> the installer asks for administrator rights, because it copies the add-on into the Archicad folder under Program Files.':
         '<strong>Windows：</strong>インストーラーは Program Files 内の Archicad フォルダーにアドオンをコピーするため、管理者権限を求めます。',
     '<strong>macOS:</strong> unzip the download and open the app.':

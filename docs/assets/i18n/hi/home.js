@@ -16,6 +16,8 @@
     '100% free': '100% मुफ़्त',
     'Open source (MIT)': 'ओपन सोर्स (MIT)',
     'Watch the tutorials': 'ट्यूटोरियल देखें',
+    'Then run the installer, start Archicad and follow <a href="start/">Get started</a> to your first script, in about ten minutes.':
+        'फिर installer चलाएँ, Archicad शुरू करें और <a href="start/">शुरू करें</a> गाइड के साथ लगभग दस मिनट में अपनी पहली script तक पहुँचें।',
     'All downloads': 'सभी डाउनलोड',
 
     // The floor-plan demo (the script names stay English, as in the palette)
@@ -94,6 +96,9 @@
     'Built-in script': 'बिल्ट-इन script',
     'Workflow': 'वर्कफ़्लो',
     'Changes the model': 'मॉडल बदलती है',
+    'In the palette:': 'Palette में:',
+    'How to run it': 'इसे कैसे चलाएँ',
+    'Its code': 'इसका code',
     'Read only': 'सिर्फ़ पढ़ती है',
     'Writes files': 'फ़ाइलें लिखती है',
     'Number elements along a line': 'एक लाइन के साथ elements को नंबर दें',
@@ -118,8 +123,8 @@
     // What you can do today
     'What you can do today': 'आज आप क्या कर सकते हैं',
     'What you can do <em>today.</em>': 'आप <em>आज</em> क्या कर सकते हैं।',
-    'Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition.':
-        'बारह तरह के काम जिन्हें ऑफ़िस Tapir से automate करते हैं, palette script से लेकर Grasshopper definition तक।',
+    'Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition. Each leads to its tutorial, script or guide.':
+        'बारह तरह के काम जिन्हें ऑफ़िस Tapir से automate करते हैं, palette script से लेकर Grasshopper definition तक। हर एक अपने ट्यूटोरियल, script या गाइड तक ले जाता है।',
     'Property management': 'Property प्रबंधन',
     'Read and update the properties of hundreds of elements in seconds.': 'सैकड़ों elements की properties कुछ ही सेकंड में पढ़ें और अपडेट करें।',
     'Geometry generation': 'Geometry बनाना',
@@ -157,8 +162,12 @@
     // More
     'More': 'और',
     'Where to go <em>next.</em>': 'आगे <em>कहाँ जाएँ।</em>',
-    'The reference, sharing your own scripts, and the people who build Tapir.':
-        'संदर्भ, अपनी scripts शेयर करना, और वे लोग जो Tapir बनाते हैं।',
+    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
+        'आपकी पहली script, संदर्भ, अपनी scripts शेयर करना, और वे लोग जो Tapir बनाते हैं।',
+    'New here?': 'नए हैं?',
+    'Your first script in ten minutes': 'दस मिनट में आपकी पहली script',
+    'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
+        'Tapir install करें, Archicad में Tapir palette खोलें और उसके साथ आने वाली एक script चलाएँ। Programming की ज़रूरत नहीं।',
     'The reference': 'संदर्भ',
     'Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.':
         'हर कमांड अपने schema और एक उदाहरण के साथ, Grasshopper गाइड, और Tapir, Archicad API का कितना हिस्सा cover करता है।',
