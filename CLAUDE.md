@@ -468,8 +468,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   with Ninja and ccache, not Xcode: the cache `main` saved serves every source file a pull request
   did not change (one fixed file date for the sources and the DevKit keeps the precompiled header
   the same between runs), only pushes to `main` save it (when more than 5 files were compiled
-  again), and the release still builds with Xcode from scratch. `build_win` does the same with Ninja
-  and ccache in depend mode (`CCACHE_DEPEND`, reading MSVC's `/showIncludes`, so an empty cache
+  again), and the release still builds with Xcode from scratch. `build_mac` runs on Intel runners
+  (`macos-15-intel`) for every version, which build the universal add-on just as well: GitHub's
+  Apple-silicon runners were often short (a median 7.8 min wait on 3 December), and PRs and `main`
+  must share one runner kind for the cache. That image is kept until about August 2027.
+  `build_win` builds like `build_mac`, with Ninja and ccache in depend mode (`CCACHE_DEPEND`, reading MSVC's `/showIncludes`, so an empty cache
   costs about what Visual Studio does), the precompiled header kept and `/Z7` debug info; the
   release still builds with Visual Studio. Both compare the compiler by content or version, not
   date (`CCACHE_COMPILERCHECK`), as a new runner image dates the same compiler anew.

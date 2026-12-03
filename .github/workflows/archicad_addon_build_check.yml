@@ -328,7 +328,16 @@ jobs:
       fail-fast: false
       matrix:
         params: ${{ fromJSON(needs.devkits.outputs.mac) }}
-    runs-on: ${{ matrix.params.acVersion < 26 && 'macos-15-intel' || 'macos-latest' }}
+    # Intel runners for every version (#3319): on 3 December GitHub's Apple-silicon runners
+    # (macos-latest) were short, and Mac jobs of this check waited a median 7.8 minutes for one,
+    # up to 58, or were never started; Intel jobs waited a median 0.9 minutes. Xcode's clang on an
+    # Intel Mac compiles the universal add-on (x86_64 and arm64) just as well, and this check only
+    # compiles it. ccache identifies the compiler by its version output, which names the host's
+    # chip, so pull requests and main must build on the same kind of runner to share the cache
+    # (hence the ccache-macintel key). macos-15-intel is GitHub's last Intel image, kept until about
+    # August 2027: switch back to macos-latest before then. The release (archicad_addon.yml) still
+    # builds on Apple silicon.
+    runs-on: macos-15-intel
     steps:
     - name: Checkout repo
       uses: actions/checkout@v6
@@ -350,8 +359,8 @@ jobs:
       uses: actions/cache/restore@v5
       with:
         path: ${{ runner.temp }}/ccache
-        key: ccache-mac-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
-        restore-keys: ccache-mac-AC${{ matrix.params.acVersion }}-
+        key: ccache-macintel-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
+        restore-keys: ccache-macintel-AC${{ matrix.params.acVersion }}-
     # The precompiled header records the date of every header it reads, and a checkout or a
     # DevKit download dates every file now: so the header, and every compile that uses it, would
     # differ from the cached ones on every run. One fixed date for all of them; ccache still hashes
@@ -384,7 +393,7 @@ jobs:
       uses: actions/cache/save@v5
       with:
         path: ${{ runner.temp }}/ccache
-        key: ccache-mac-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
+        key: ccache-macintel-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
     - name: Create zip file
       run: ditto -c -k --keepParent archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.bundle archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.zip
     - name: Upload Artifact
