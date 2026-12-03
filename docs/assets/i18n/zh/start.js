@@ -8,10 +8,9 @@
     'Get <em>started.</em>': '<em>快速开始。</em>',
     'From download to your first script in about ten minutes. Steps 1 to 4 need no programming.':
         '从下载到运行第一个脚本,大约十分钟。第 1 到第 4 步无需编程。',
-    '<strong class="callout-label"><span aria-hidden="true">▶</span> Video</strong> Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it.':
-        '<strong class="callout-label"><span aria-hidden="true">▶</span> 视频</strong> 更喜欢看视频？<a href="../tutorials/">Tapir 视频教程</a>（英文）演示了如何安装和使用 Tapir。',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorials</strong> Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 教程</strong> 图文教程（英文），分步讲解：<a href="../tutorials/export-properties-to-excel/">把属性导出到 Excel</a>、<a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>、<a href="../tutorials/batch-rename-views/">重命名视图</a>、<a href="../tutorials/number-doors-and-windows-by-zone/">为门窗编号</a>以及<a href="../tutorials/first-python-script/">您的第一个 Python 脚本</a>。',
+    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorials</strong> Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it. Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.':
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 教程</strong> 更喜欢看视频？<a href="../tutorials/">Tapir 视频教程</a>（英文）演示了如何安装和使用 Tapir。图文教程（英文），分步讲解：<a href="../tutorials/export-properties-to-excel/">把属性导出到 Excel</a>、<a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>、<a href="../tutorials/batch-rename-views/">重命名视图</a>、<a href="../tutorials/number-doors-and-windows-by-zone/">为门窗编号</a>以及<a href="../tutorials/first-python-script/">您的第一个 Python 脚本</a>。',
+    'Steps': '步骤',
 
     // 1. Install
     'Install Tapir': '安装 Tapir',
