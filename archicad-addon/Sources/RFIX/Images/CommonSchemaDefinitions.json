@@ -17123,28 +17123,766 @@
             "verticalPosition"
         ]
     },
+    "StairTreadSettings": {
+        "type": "object",
+        "description": "The tread settings of the flights (Run) or of the landings (Landing) of a stair (API_StairType::tread[role]). CreateStairs and ModifyStairs change only the given fields of the given part.",
+        "properties": {
+            "role": {
+                "$ref": "#/StairPartRole"
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the treads are present."
+            },
+            "thickness": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The thickness of the treads."
+            },
+            "offset": {
+                "type": "number",
+                "description": "The offset of the treads."
+            },
+            "nosingType": {
+                "$ref": "#/StairTreadNosingType"
+            },
+            "nosingValue": {
+                "type": "number",
+                "description": "The length of the nosing."
+            },
+            "nosingSlant": {
+                "type": "number",
+                "description": "The slant of the nosing in radians."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "role"
+        ]
+    },
+    "StairRiserSettings": {
+        "type": "object",
+        "description": "The riser settings of the flights (Run) or of the landings (Landing) of a stair (API_StairType::riser[role]). CreateStairs and ModifyStairs change only the given fields of the given part.",
+        "properties": {
+            "role": {
+                "$ref": "#/StairPartRole"
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the risers are present."
+            },
+            "thickness": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The thickness of the risers."
+            },
+            "offset": {
+                "type": "number",
+                "description": "The offset of the risers."
+            },
+            "crossSection": {
+                "$ref": "#/StairRiserCrossSection"
+            },
+            "angle": {
+                "type": "number",
+                "description": "The angle of a slanted riser in radians."
+            },
+            "position": {
+                "$ref": "#/StairRiserPositionInput"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "role"
+        ]
+    },
+    "StairStructureSettings": {
+        "type": "object",
+        "properties": {
+            "role": {
+                "$ref": "#/StairPartRole"
+            },
+            "side": {
+                "$ref": "#/StairStructureSideInput"
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the structure is present."
+            },
+            "structureType": {
+                "$ref": "#/StairStructureType"
+            },
+            "bottomType": {
+                "$ref": "#/StairStructureBottomTypeInput"
+            },
+            "thickness": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The thickness of the structure."
+            },
+            "horizontalThickness": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The horizontal thickness of the structure."
+            },
+            "monolith": {
+                "$ref": "#/StairMonolithStructureSettings",
+                "description": "The monolith data of the structure: only for a Monolith structure (its structureType, given in the same item or already set), refused otherwise."
+            },
+            "sideStair": {
+                "$ref": "#/StairSideStructureSettings",
+                "description": "The stringer data of the structure: only for a Side structure (its structureType, given in the same item or already set), refused otherwise."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "role",
+            "side"
+        ],
+        "description": "The structure settings applied when creating or modifying a stair."
+    },
+    "StairStructureType": {
+        "type": "string",
+        "enum": [
+            "Side",
+            "Monolith",
+            "BeamSupport",
+            "CantileveredSupport"
+        ],
+        "description": "The type of the structure: side stringers, monolithic, beam supported or cantilevered."
+    },
+    "RailingSegmentPatternsResult": {
+        "type": "object",
+        "properties": {
+            "segments": {
+                "type": "array",
+                "description": "The segments of the railing, in the order of GetDetailsOfElements' segments.",
+                "items": {
+                    "$ref": "#/RailingSegmentPattern"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "segments"
+        ],
+        "description": "The segment patterns returned for one railing."
+    },
+    "RailingSegmentPattern": {
+        "type": "object",
+        "properties": {
+            "segmentIndex": {
+                "type": "integer",
+                "description": "The index of the segment in the railing, from 0, as in GetDetailsOfElements' segments."
+            },
+            "segmentId": {
+                "$ref": "#/ElementId",
+                "description": "The RailingSegment subelement."
+            },
+            "entry": {
+                "$ref": "#/RailingPatternEntry"
+            },
+            "instances": {
+                "$ref": "#/RailingPatternInstances"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "segmentIndex",
+            "segmentId",
+            "entry",
+            "instances"
+        ],
+        "description": "The pattern and generated instances of one railing segment."
+    },
+    "RailingPatternInstances": {
+        "type": "object",
+        "description": "The subelements Archicad generated for this segment from its entry. Their own settings are read with GetDetailsOfElements.",
+        "properties": {
+            "patterns": {
+                "$ref": "#/Elements",
+                "description": "The RailingPattern subelements the segment owns."
+            },
+            "panels": {
+                "$ref": "#/Elements",
+                "description": "The RailingPanel subelements owned by the segment or by one of its patterns."
+            },
+            "balusterSets": {
+                "$ref": "#/Elements",
+                "description": "The RailingBalusterSet subelements owned by the segment or by one of its patterns."
+            },
+            "innerPosts": {
+                "$ref": "#/Elements",
+                "description": "The RailingInnerPost subelements owned by the segment or by one of its patterns."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "patterns",
+            "panels",
+            "balusterSets",
+            "innerPosts"
+        ]
+    },
+    "RailingSegmentUpdate": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The index of the segment in the segments list GetDetailsOfElements returns (0 is the segment from the first to the second node)."
+            },
+            "height": {
+                "type": "number",
+                "minimum": 0.0,
+                "exclusiveMinimum": true,
+                "description": "The new height of this segment."
+            },
+            "lateralOffset": {
+                "type": "number",
+                "description": "The new sideways offset of this segment from the reference line (API_RailingSegmentType::yOffset). Archicad only applies it while the segment's referenceLineLocation is Left or Right (confirmed on Archicad 29); with Center the offset stays 0 and the item is reported as a failure, so give referenceLineLocation with it."
+            },
+            "referenceLineLocation": {
+                "$ref": "#/RailingReferenceLineLocation",
+                "description": "The new location of this segment relative to the reference line. Applied before lateralOffset."
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether this segment is shown (API_RailingSegmentType::visible), as GetDetailsOfElements reads it."
+            },
+            "verticalOffset": {
+                "type": "number",
+                "description": "The new vertical offset of this segment (API_RailingSegmentType::zOffset), as GetDetailsOfElements reads it."
+            },
+            "toprail": {
+                "$ref": "#/RailingToprailUpdate",
+                "description": "Applied after the fields of the segment."
+            },
+            "rails": {
+                "type": "array",
+                "description": "Changes to single rails of this segment (API_RailingRailType), applied after the top rail. Only the given fields of the given rails change.",
+                "items": {
+                    "$ref": "#/RailingRailUpdate"
+                }
+            },
+            "handrails": {
+                "type": "array",
+                "description": "Changes to single handrails of this segment (API_RailingHandrailType), applied after the rails. Only the given fields of the given handrails change.",
+                "items": {
+                    "$ref": "#/RailingHandrailUpdate"
+                }
+            },
+            "innerPosts": {
+                "type": "array",
+                "description": "Changes to single inner posts of this segment (API_RailingInnerPostType), applied after the handrails. Only the given fields of the given inner posts change.",
+                "items": {
+                    "$ref": "#/RailingInnerPostUpdate"
+                }
+            },
+            "panels": {
+                "type": "array",
+                "description": "Changes to single panels of this segment (API_RailingPanelType), applied after the inner posts. Only the given fields of the given panels change.",
+                "items": {
+                    "$ref": "#/RailingPanelUpdate"
+                }
+            },
+            "balusterSets": {
+                "type": "array",
+                "description": "Changes to single baluster sets of this segment (API_RailingBalusterSetType), applied after the panels. Only the given fields of the given baluster sets change.",
+                "items": {
+                    "$ref": "#/RailingBalusterSetUpdate"
+                }
+            },
+            "pattern": {
+                "$ref": "#/RailingPatternUpdate",
+                "description": "Applied after balusterSets."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index"
+        ],
+        "description": "Partial changes to one railing segment."
+    },
+    "RailingToprailUpdate": {
+        "type": "object",
+        "description": "Changes to the top rail of a segment (API_RailingToprailType).",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the top rail of this segment is shown (API_RailingToprailType::visible)."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "visible"
+        ]
+    },
+    "RailingRailUpdate": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The index of the rail among the rails of this segment: the railingRails GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment, in the order they are listed."
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the rail is shown (API_RailingRailType::visible)."
+            },
+            "relative": {
+                "type": "boolean",
+                "description": "Whether the rail is relative (API_RailingRailType::relative)."
+            },
+            "horizontalOffset": {
+                "type": "number",
+                "description": "The horizontal offset of the rail from the segment (API_RailingRailType::horizontalOffset)."
+            },
+            "height": {
+                "type": "number",
+                "description": "The height of the rail (API_RailingRailType::height), as GetDetailsOfElements returns it."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index"
+        ],
+        "description": "Partial changes to a rail in a railing segment."
+    },
+    "RailingHandrailUpdate": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The index of the handrail among the handrails of this segment: the railingHandrails GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment, in the order they are listed."
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the handrail is shown (API_RailingHandrailType::visible)."
+            },
+            "doubleHandrail": {
+                "type": "boolean",
+                "description": "API_RailingHandrailType::doubleHandrail, as GetDetailsOfElements returns it."
+            },
+            "horizontalOffset": {
+                "type": "number",
+                "description": "The horizontal offset of the handrail from the segment (API_RailingHandrailType::horizontalOffset)."
+            },
+            "height": {
+                "type": "number",
+                "description": "The height of the handrail (API_RailingHandrailType::height), as GetDetailsOfElements returns it."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index"
+        ],
+        "description": "Partial changes to a handrail in a railing segment."
+    },
+    "RailingInnerPostUpdate": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The index of the inner post among the inner posts of this segment: the railingInnerPosts GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment or a railingPattern of this segment, in the order they are listed."
+            },
+            "doublePostOffset": {
+                "type": "number",
+                "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
+            },
+            "postCount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2,
+                "description": "The number of posts in this inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
+            },
+            "verticalPosition": {
+                "$ref": "#/RailingVerticalPositionChange"
+            },
+            "horizontalPosition": {
+                "$ref": "#/RailingHorizontalPositionChange"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index"
+        ],
+        "description": "Partial changes to an inner post in a railing segment."
+    },
+    "RailingPanelUpdate": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The index of the panel among the panels of this segment: the railingPanels GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment or a railingPattern of this segment, in the order they are listed."
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the panel is shown (API_RailingPanelType::visible)."
+            },
+            "frame": {
+                "$ref": "#/RailingFrameChange"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index"
+        ],
+        "description": "Partial changes to a panel in a railing segment."
+    },
+    "RailingBalusterSetUpdate": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The index of the baluster set among the baluster sets of this segment: the railingBalusterSets GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment or a railingPattern of this segment, in the order they are listed."
+            },
+            "frame": {
+                "$ref": "#/RailingFrameChange"
+            },
+            "distribution": {
+                "$ref": "#/RailingDistributionChange"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index"
+        ],
+        "description": "Partial changes to a baluster set in a railing segment."
+    },
+    "RailingPatternUpdate": {
+        "type": "object",
+        "description": "The railing pattern of a segment (API_RailingSegmentType::defPattern): the models of its inner posts, panels and baluster sets and its distribution. The model is written, then the inner posts, panels and baluster sets the railing already has are changed through the railing's memo, and each of them is read back. Archicad 29 does not take a change to a single one of them (innerPosts, panels, balusterSets), and makes every segment of a railing follow the pattern of its first segment: a pattern change of segment 0 reaches every segment, one of another segment is not kept and is reported as a failure.",
+        "properties": {
+            "distribution": {
+                "$ref": "#/RailingDistributionChange",
+                "description": "How the pattern repeats along the segment (API_RailingPatternType::distribution)."
+            },
+            "innerPost": {
+                "$ref": "#/RailingPatternInnerPostUpdate"
+            },
+            "panel": {
+                "$ref": "#/RailingPatternPanelUpdate"
+            },
+            "balusterSet": {
+                "$ref": "#/RailingPatternBalusterSetUpdate"
+            }
+        },
+        "additionalProperties": false
+    },
+    "RailingPatternPanelUpdate": {
+        "type": "object",
+        "description": "The panel model of the pattern (API_RailingPatternType::defPanel).",
+        "properties": {
+            "symbolId": {
+                "type": "string",
+                "description": "The library part the panels are made of (API_RailingPanelType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.panel or GetDetailsOfElements for a RailingPanel. Only the symbol of a railing panel already in the project is taken, for example one copied from another railing; any other GUID is refused before anything is changed. The panels of the segment are read back, so a symbol Archicad does not take is reported as a failure. Untested in Archicad (#2447)."
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the panels are shown (API_RailingPanelType::visible)."
+            },
+            "frame": {
+                "$ref": "#/RailingFrameChange"
+            }
+        },
+        "additionalProperties": false
+    },
+    "RailingPatternBalusterSetUpdate": {
+        "type": "object",
+        "description": "The baluster set model of the pattern (API_RailingPatternType::defBalusterSet).",
+        "properties": {
+            "frame": {
+                "$ref": "#/RailingFrameChange"
+            },
+            "distribution": {
+                "$ref": "#/RailingDistributionChange"
+            }
+        },
+        "additionalProperties": false
+    },
+    "RailingPatternInnerPostUpdate": {
+        "type": "object",
+        "description": "The inner post model of the pattern (API_RailingPatternType::defInnerPost).",
+        "properties": {
+            "doublePostOffset": {
+                "type": "number",
+                "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
+            },
+            "postCount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2,
+                "description": "The number of posts in each inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
+            },
+            "verticalPosition": {
+                "$ref": "#/RailingVerticalPositionChange"
+            },
+            "horizontalPosition": {
+                "$ref": "#/RailingHorizontalPositionChange"
+            }
+        },
+        "additionalProperties": false
+    },
+    "RailingNodeUpdate": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The index of the node in the nodes list GetDetailsOfElements returns (one node per vertex of the reference line)."
+            },
+            "postOffset": {
+                "type": "number",
+                "description": "The new offset of the node's post from the node (API_RailingNodeType::postOffset)."
+            },
+            "elevation": {
+                "type": "number",
+                "description": "The new vertical offset of the node (API_RailingNodeType::elevation)."
+            },
+            "unifyPatterns": {
+                "type": "boolean",
+                "description": "True continues the pattern of the segments across the node, false crops the segments at it (API_RailingNodeType::unifyPatterns)."
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether this node is shown (API_RailingNodeType::visible), as GetDetailsOfElements reads it."
+            },
+            "tiltedPost": {
+                "type": "boolean",
+                "description": "Whether the node's post follows the slope of the segments (API_RailingNodeType::tiltedPost)."
+            },
+            "autoConnectionOffset": {
+                "type": "boolean",
+                "description": "Whether Archicad sets the connection offset of the rails at the node (API_RailingNodeType::autoConnectionOffset). Give false with connectionOffset to set it yourself."
+            },
+            "connectionOffset": {
+                "type": "number",
+                "description": "The new connection offset of the rails at the node (API_RailingNodeType::connectionOffset)."
+            },
+            "endingOffset": {
+                "type": "number",
+                "description": "The new ending offset of the rails at the node (API_RailingNodeType::endingOffset)."
+            },
+            "posts": {
+                "type": "array",
+                "description": "Changes to the posts of this node (API_RailingPostType), applied after the fields of the node. Only the given fields of the given posts change.",
+                "items": {
+                    "$ref": "#/RailingPostUpdate"
+                }
+            },
+            "post": {
+                "$ref": "#/RailingNodePostUpdate",
+                "description": "Applied after posts."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index"
+        ],
+        "description": "Partial changes to one railing node."
+    },
+    "RailingPostUpdate": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The index of the post among the posts of this node: the railingPosts GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this node, in the order they are listed. A node usually has one post, index 0."
+            },
+            "verticalPosition": {
+                "$ref": "#/RailingVerticalPositionChange"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index",
+            "verticalPosition"
+        ],
+        "description": "Partial changes to a post in a railing node."
+    },
+    "RailingNodePostUpdate": {
+        "type": "object",
+        "description": "The post model of a node (API_RailingNodeType::defPost). Archicad generates the posts of a node from it; Archicad 29 does not take a change to a single post (posts) and regenerates it from this model.",
+        "properties": {
+            "verticalPosition": {
+                "$ref": "#/RailingVerticalPositionChange"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "verticalPosition"
+        ]
+    },
+    "RailingDistributionType": {
+        "type": "string",
+        "description": "The distribution method (API_DistribTypeID): a number of Divisions, a fixed PatternLength, or the BestDivisionByLength (equal divisions no longer than length).",
+        "enum": [
+            "Divisions",
+            "PatternLength",
+            "BestDivisionByLength"
+        ]
+    },
+    "RailingDistributionAlignment": {
+        "type": "string",
+        "description": "How the repetitions are aligned (API_PatternAlignID).",
+        "enum": [
+            "StartWithPattern",
+            "StartFromCenter",
+            "CenterAligned",
+            "EndWithPattern"
+        ]
+    },
+    "RailingRailConnectionType": {
+        "type": "string",
+        "description": "The kind of connection (API_RailConnectionTypeID).",
+        "enum": [
+            "NoRailConnection",
+            "GooseneckRailConnection",
+            "DirectRailConnection"
+        ]
+    },
+    "RailingRailConnectionBase": {
+        "type": "string",
+        "description": "How the connection meets the rail (API_RailBaseBaseConnectionID).",
+        "enum": [
+            "Horizontal",
+            "Tangential"
+        ]
+    },
+    "RailingRailEndType": {
+        "type": "string",
+        "description": "The shape of the end (API_RailEndTypeID).",
+        "enum": [
+            "Extension",
+            "Curve",
+            "FullReturn",
+            "ConnectWithDuplicate"
+        ]
+    },
+    "RailingRailEndFixtureConnection": {
+        "type": "string",
+        "description": "The direction the end curves in (API_RailEndFixtureConnectionID).",
+        "enum": [
+            "SegmentPlane",
+            "HorizontalRight",
+            "HorizontalLeft"
+        ]
+    },
+    "RailingRailEndArcAngleMode": {
+        "type": "string",
+        "description": "Whether the arc of the end is set to vertical or has a custom angle (API_RailEndArcAngleModeID).",
+        "enum": [
+            "SetToVertical",
+            "CustomAngle"
+        ]
+    },
+    "RailingRailEndSecondExtrusionMode": {
+        "type": "string",
+        "description": "How the length of the second extrusion is set (API_RailEndExtrusionModeID).",
+        "enum": [
+            "CustomLength",
+            "ToReferenceLine",
+            "ToHandrailSibling"
+        ]
+    },
+    "StairPartRole": {
+        "type": "string",
+        "enum": [
+            "Run",
+            "Landing"
+        ],
+        "description": "The part of the stair: the flights (Run) or the landings (Landing)."
+    },
+    "StairRiserPositionInput": {
+        "type": "string",
+        "enum": [
+            "OnTread",
+            "BehindTread"
+        ],
+        "description": "Whether the risers stand on the treads or behind them."
+    },
+    "StairRiserCrossSection": {
+        "type": "string",
+        "enum": [
+            "Simple",
+            "Slanted"
+        ],
+        "description": "The cross section of the risers."
+    },
+    "StairTreadNosingType": {
+        "type": "string",
+        "enum": [
+            "ByValue",
+            "BySlanting"
+        ],
+        "description": "Whether the nosing is given by its length (nosingValue) or by the slant of the riser (nosingSlant)."
+    },
+    "StairStructureSideInput": {
+        "type": "string",
+        "enum": [
+            "LeftSide",
+            "RightSide",
+            "UnderSide"
+        ],
+        "description": "The side of the structure."
+    },
+    "StairStructureBottomTypeInput": {
+        "type": "string",
+        "enum": [
+            "Stepped",
+            "Flat",
+            "Smooth"
+        ],
+        "description": "The shape of the underside of the structure."
+    },
+    "StairWalkingLinePosition": {
+        "type": "string",
+        "enum": [
+            "Left",
+            "Right",
+            "Center",
+            "Auto"
+        ],
+        "description": "Where the walking line runs on the flight: offset from the left or the right side (walkingLineOffset), centered, or placed by Archicad (Auto). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)."
+    },
+    "StairNumberingType": {
+        "type": "string",
+        "enum": [
+            "Treads",
+            "Risers"
+        ],
+        "description": "Whether the steps are numbered on their treads or on their risers."
+    },
+    "StairInputDirection": {
+        "type": "string",
+        "enum": [
+            "Upward",
+            "Inverse"
+        ],
+        "description": "The walking direction along the baseline: upward from its first point, or inverse (downward). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)."
+    },
+    "StairDisplayTypeInput": {
+        "type": "string",
+        "enum": [
+            "Custom",
+            "ByModelViewOptions"
+        ],
+        "description": "Whether the floor plan display of the stair is set in the stair itself (Custom) or comes from the Model View Options (ByModelViewOptions). While it is ByModelViewOptions, Archicad may show the stair by the Model View Options instead of floorPlanLayout and reflectedCeilingPlanLayout; give Custom in the same call to use them."
+    },
     "RailingDistribution": {
         "type": "object",
         "description": "How a railing pattern or baluster set is repeated along its segment (API_RailingDistributionData).",
         "properties": {
             "type": {
-                "type": "string",
-                "description": "The distribution method (API_DistribTypeID): a number of Divisions, a fixed PatternLength, or the BestDivisionByLength (equal divisions no longer than length).",
-                "enum": [
-                    "Divisions",
-                    "PatternLength",
-                    "BestDivisionByLength"
-                ]
+                "$ref": "#/RailingDistributionType"
             },
             "alignment": {
-                "type": "string",
-                "description": "How the repetitions are aligned (API_PatternAlignID).",
-                "enum": [
-                    "StartWithPattern",
-                    "StartFromCenter",
-                    "CenterAligned",
-                    "EndWithPattern"
-                ]
+                "$ref": "#/RailingDistributionAlignment"
             },
             "length": {
                 "type": "number",
@@ -17230,23 +17968,10 @@
         "description": "Changes to how a baluster set is repeated (API_RailingDistributionData), with the fields GetDetailsOfElements returns in distribution. Only the given fields change.",
         "properties": {
             "type": {
-                "type": "string",
-                "description": "The distribution method (API_DistribTypeID): a number of Divisions, a fixed PatternLength, or the BestDivisionByLength (equal divisions no longer than length).",
-                "enum": [
-                    "Divisions",
-                    "PatternLength",
-                    "BestDivisionByLength"
-                ]
+                "$ref": "#/RailingDistributionType"
             },
             "alignment": {
-                "type": "string",
-                "description": "How the repetitions are aligned (API_PatternAlignID).",
-                "enum": [
-                    "StartWithPattern",
-                    "StartFromCenter",
-                    "CenterAligned",
-                    "EndWithPattern"
-                ]
+                "$ref": "#/RailingDistributionAlignment"
             },
             "length": {
                 "type": "number",
@@ -17550,22 +18275,11 @@
                 "$ref": "#/RailingComponentLibPart"
             },
             "endType": {
-                "type": "string",
-                "description": "The shape of the end (API_RailEndTypeID).",
-                "enum": [
-                    "Extension",
-                    "Curve",
-                    "FullReturn",
-                    "ConnectWithDuplicate"
-                ]
+                "$ref": "#/RailingRailEndType"
             },
             "baseConnection": {
-                "type": "string",
-                "description": "How the end connects to the rail (API_RailEndBaseConnectionID).",
-                "enum": [
-                    "Horizontal",
-                    "Tangential"
-                ]
+                "$ref": "#/RailingRailConnectionBase",
+                "description": "How the end connects to the rail (API_RailEndBaseConnectionID)."
             },
             "firstExtrusionOffset": {
                 "type": "number",
@@ -17580,21 +18294,10 @@
                 "description": "API_RailingRailEndType::filletRadius."
             },
             "fixtureConnection": {
-                "type": "string",
-                "description": "The direction the end curves in (API_RailEndFixtureConnectionID).",
-                "enum": [
-                    "SegmentPlane",
-                    "HorizontalRight",
-                    "HorizontalLeft"
-                ]
+                "$ref": "#/RailingRailEndFixtureConnection"
             },
             "arcAngleMode": {
-                "type": "string",
-                "description": "Whether the arc of the end is set to vertical or has a custom angle (API_RailEndArcAngleModeID).",
-                "enum": [
-                    "SetToVertical",
-                    "CustomAngle"
-                ]
+                "$ref": "#/RailingRailEndArcAngleMode"
             },
             "arcAngle": {
                 "type": "number",
@@ -17613,13 +18316,7 @@
                 "description": "API_RailingRailEndType::thirdExtrusionLength."
             },
             "secondExtrusionMode": {
-                "type": "string",
-                "description": "How the length of the second extrusion is set (API_RailEndExtrusionModeID).",
-                "enum": [
-                    "CustomLength",
-                    "ToReferenceLine",
-                    "ToHandrailSibling"
-                ]
+                "$ref": "#/RailingRailEndSecondExtrusionMode"
             }
         },
         "additionalProperties": false,
@@ -17655,21 +18352,10 @@
                 "$ref": "#/RailingComponentLibPart"
             },
             "connectionType": {
-                "type": "string",
-                "description": "The kind of connection (API_RailConnectionTypeID).",
-                "enum": [
-                    "NoRailConnection",
-                    "GooseneckRailConnection",
-                    "DirectRailConnection"
-                ]
+                "$ref": "#/RailingRailConnectionType"
             },
             "baseConnection": {
-                "type": "string",
-                "description": "How the connection meets the rail (API_RailBaseBaseConnectionID).",
-                "enum": [
-                    "Horizontal",
-                    "Tangential"
-                ]
+                "$ref": "#/RailingRailConnectionBase"
             },
             "railEndOffset": {
                 "type": "number",
@@ -19859,8 +20545,7 @@
         "description": "A tread of a stair (API_StairTreadType), as GetSubelementsOfHierarchicalElements lists them in stairTreads. Its GDL parameters are read by GetGDLParametersOfElements.",
         "properties": {
             "role": {
-                "type": "string",
-                "enum": [ "Run", "Landing" ],
+                "$ref": "#/StairPartRole",
                 "description": "Whether the tread is on a flight (Run) or a landing."
             },
             "visible": {
@@ -19872,8 +20557,7 @@
                 "description": "Whether the tread has its own settings instead of those of the stair."
             },
             "nosingType": {
-                "type": "string",
-                "enum": [ "ByValue", "BySlanting" ],
+                "$ref": "#/StairTreadNosingType",
                 "description": "How the nosing is defined: by a value (nosingValue) or by slanting the riser (nosingSlant)."
             },
             "nosingValue": {
@@ -19920,8 +20604,7 @@
         "description": "A riser of a stair (API_StairRiserType), as GetSubelementsOfHierarchicalElements lists them in stairRisers. Its GDL parameters are read by GetGDLParametersOfElements.",
         "properties": {
             "role": {
-                "type": "string",
-                "enum": [ "Run", "Landing" ],
+                "$ref": "#/StairPartRole",
                 "description": "Whether the riser is on a flight (Run) or a landing."
             },
             "visible": {
@@ -19932,8 +20615,7 @@
                 "$ref": "#/StairRiserPosition"
             },
             "crossSection": {
-                "type": "string",
-                "enum": [ "Simple", "Slanted" ],
+                "$ref": "#/StairRiserCrossSection",
                 "description": "The cross section of the riser."
             },
             "angle": {
@@ -20014,8 +20696,7 @@
                 "description": "Whether the stair has an extra tread at its bottom, as CreateStairs and ModifyStairs take it."
             },
             "walkingLinePosition": {
-                "type": "string",
-                "enum": [ "Left", "Right", "Center", "Auto" ],
+                "$ref": "#/StairWalkingLinePosition",
                 "description": "Where the walking line runs on the flight, as CreateStairs and ModifyStairs take it."
             },
             "walkingLineOffset": {
@@ -20026,8 +20707,7 @@
                 "$ref": "#/StairWalkingLineSymbolPosition"
             },
             "numberingType": {
-                "type": "string",
-                "enum": [ "Treads", "Risers" ],
+                "$ref": "#/StairNumberingType",
                 "description": "Whether the steps are numbered on their treads or on their risers, as CreateStairs and ModifyStairs take it."
             },
             "uniformFinish": {
@@ -20116,8 +20796,7 @@
                 "description": "The offset of the baseline from that edge (API_StairType::baselineOffset)."
             },
             "inputDirection": {
-                "type": "string",
-                "enum": [ "Upward", "Inverse" ],
+                "$ref": "#/StairInputDirection",
                 "description": "The walking direction along the baseline, as CreateStairs and ModifyStairs take it. Upward: baseLinePoints run from the bottom of the stair to its top. Inverse: they run from the top down. The walking lines and the boundaries run from the bottom up either way (seen on a stair drawn in Archicad 27); Archicad 29 creates and keeps stairs Upward even when Inverse is given."
             },
             "leftBoundary": {
@@ -20786,11 +21465,15 @@
         "type": "object",
         "description": "The tread settings of the flights (Run) or of the landings (Landing) of a stair (API_StairType::tread[role]). CreateStairs and ModifyStairs change only the given fields of the given part.",
         "properties": {
-            "role": { "type": "string", "enum": [ "Run", "Landing" ], "description": "The part of the stair: the flights (Run) or the landings (Landing)." },
+            "role": {
+                "$ref": "#/StairPartRole"
+            },
             "visible": { "type": "boolean", "description": "Whether the treads are present." },
             "thickness": { "type": "number", "minimum": 0.0, "description": "The thickness of the treads." },
             "offset": { "type": "number", "description": "The offset of the treads." },
-            "nosingType": { "type": "string", "enum": [ "ByValue", "BySlanting" ], "description": "Whether the nosing is given by its length (nosingValue) or by the slant of the riser (nosingSlant)." },
+            "nosingType": {
+                "$ref": "#/StairTreadNosingType"
+            },
             "nosingValue": { "type": "number", "description": "The length of the nosing." },
             "nosingSlant": { "type": "number", "description": "The slant of the nosing in radians." }
         },
@@ -20801,13 +21484,19 @@
         "type": "object",
         "description": "The riser settings of the flights (Run) or of the landings (Landing) of a stair (API_StairType::riser[role]). CreateStairs and ModifyStairs change only the given fields of the given part.",
         "properties": {
-            "role": { "type": "string", "enum": [ "Run", "Landing" ], "description": "The part of the stair: the flights (Run) or the landings (Landing)." },
+            "role": {
+                "$ref": "#/StairPartRole"
+            },
             "visible": { "type": "boolean", "description": "Whether the risers are present." },
             "thickness": { "type": "number", "minimum": 0.0, "description": "The thickness of the risers." },
             "offset": { "type": "number", "description": "The offset of the risers." },
-            "crossSection": { "type": "string", "enum": [ "Simple", "Slanted" ], "description": "The cross section of the risers." },
+            "crossSection": {
+                "$ref": "#/StairRiserCrossSection"
+            },
             "angle": { "type": "number", "description": "The angle of a slanted riser in radians." },
-            "position": { "type": "string", "enum": [ "OnTread", "BehindTread" ], "description": "Whether the risers stand on the treads or behind them." }
+            "position": {
+                "$ref": "#/StairRiserPositionInput"
+            }
         },
         "additionalProperties": false,
         "required": [ "role" ]
