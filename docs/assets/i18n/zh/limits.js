@@ -226,5 +226,13 @@
 
 
     'Found something else the Archicad API cannot do? Say so in an issue, with the DevKit headers you checked, and it is added here. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Open an issue</a>':
-        '发现了 Archicad API 做不到的其他事情？请在 issue 中说明，并写出你查过的 DevKit 头文件，它就会被添加到这里。<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">提交 issue</a>'
+        '发现了 Archicad API 做不到的其他事情？请在 issue 中说明，并写出你查过的 DevKit 头文件，它就会被添加到这里。<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">提交 issue</a>',
+    'Be told cheaply that the model was edited, without reacting to zooming, orbiting or selecting':
+        '以很小的开销得知模型已被编辑，而不对缩放、环绕或选择做出反应',
+    'Poll <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> with a stamp from <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a>, or have the changes of just the elements you need sent to you with <a href="../archicad-addon/#AddElementNotificationClient">AddElementNotificationClient</a> (<code>elementsToObserve</code>); its <code>notifyOnNewElement</code> reports new elements on a model of any size.':
+        '用 <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a> 的时间戳定期调用 <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a>，或用 <a href="../archicad-addon/#AddElementNotificationClient">AddElementNotificationClient</a>（<code>elementsToObserve</code>）只接收你需要的元素的更改；它的 <code>notifyOnNewElement</code> 能在任何规模的模型上报告新元素。',
+    'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
+        '以选定的分辨率或线宽保存窗口的图片，使细的点线和虚线保持可见',
+    'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
+        '先用 <a href="../archicad-addon/#SetZoom">SetZoom</a> 或 <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> 放大，或把 Archicad 窗口调大，再用 <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> 保存；需要打印质量时，用 <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> 发布图片或 PDF。'
 });
