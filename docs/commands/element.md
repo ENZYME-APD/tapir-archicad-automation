@@ -509,7 +509,7 @@ Returns:
 
 - `polygonVertexIdsOfElements` (array of object or ErrorItem, required): The polygon vertices of each element, aligned with the input array of elements, or an error for an element without a polygon that has vertex IDs.
 
-Example: [archicad-addon/Examples/Element/GetPolygonVertexIdsOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetPolygonVertexIdsOfElements.py): Reads the polygon vertex IDs of a slab with GetPolygonVertexIdsOfElements and dimensions its first edge. The inIndex and vertexId of each point are what a witness point of CreateAssociativeDimensions needs (as inIndex and nodeId) to attach to a vertex of the slab; for a point on the edge that starts at the point (line true) give its edgeId as nodeId instead. Needs at least one Slab.
+Example: [archicad-addon/Examples/Element/GetPolygonVertexIdsOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetPolygonVertexIdsOfElements.py): Reads the polygon vertex IDs of a slab with GetPolygonVertexIdsOfElements and dimensions its first edge. The inIndex and vertexId of each point are what a witness point of CreateAssociativeDimensions needs (as inIndex and nodeId) to attach to a vertex of the slab; a point on the edge that starts at the point (line true) takes the same inIndex and vertexId. Needs at least one Slab.
 
 ### ConvertRevealOffsets
 
@@ -1956,7 +1956,7 @@ Returns:
 
 Grasshopper: `SetMarkerLibraryPartOfElementsComponent`
 
-Example: [archicad-addon/Examples/Element/SetMarkerLibraryPartOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetMarkerLibraryPartOfElements.py): Sets the marker of the first window or door to the library part it already uses with SetMarkerLibraryPartOfElements. Needs at least one Window or Door. Give the name of another marker library part (see GetAvailableLibraryParts) to replace it. The marker gets the library part's default parameters.
+Example: [archicad-addon/Examples/Element/SetMarkerLibraryPartOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetMarkerLibraryPartOfElements.py): Sets the marker of the first window or door to the library part it already uses with SetMarkerLibraryPartOfElements. Needs at least one Window or Door. Give the name of another marker library part (see GetAvailableLibraryParts) to replace it. The marker gets the library part's default parameters. A window or door without a marker gets one with the given library part.
 
 ### RunParameterScriptOfElements
 
@@ -3007,7 +3007,7 @@ Returns:
 
 Grasshopper: `CreateAssociativeDimensionsComponent`
 
-Example: [archicad-addon/Examples/Element/CreateAssociativeDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateAssociativeDimensions.py): Creates a wall and dimensions its length with CreateAssociativeDimensions. The dimension follows the wall: inIndex 1 and 2 are the end points of the wall's reference line. A witness point given only by a coordinate is static. direction is the direction of the dimension line.
+Example: [archicad-addon/Examples/Element/CreateAssociativeDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateAssociativeDimensions.py): Creates a wall and a slab and dimensions them with CreateAssociativeDimensions. The wall dimension follows the wall: inIndex 1 and 2 are the end points of the wall's reference line. A witness point given only by a coordinate is static. direction is the direction of the dimension line. The slab dimension refers to the slab's vertices by vertexIndex, their 0-based position in the slab's polygonOutline: the command looks up the inIndex and vertex ID Archicad needs. With line true, vertexIndex is the edge that starts at that vertex.
 
 ### CreateAssociativeDimensionsOnSection
 
@@ -3145,7 +3145,7 @@ Returns:
 
 Grasshopper: `ModifyAssociativeDimensionsComponent`
 
-Example: [archicad-addon/Examples/Element/ModifyAssociativeDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyAssociativeDimensions.py): Creates a linear dimension, then changes its pens, marker, texts and witness lines with ModifyAssociativeDimensions. The keys are the ones the dimension creation commands take, and GetDetailsOfElements returns them, so the settings read from one dimension can be written to others. The text settings (height, pen, frame and textStyle: font, bold/italic/underline, width factor), the text box (textBox: background, frame pen, alignment and leader line style) and the witness line settings are applied to every witness point; witnessPointTexts changes the text of single witness points (here the second one gets a custom text, which GetDimensionData reads back). In a custom text, {MeasuredValue} stands for the measured value (Archicad 26 and later), so "approx. {MeasuredValue}" adds a prefix to it. Run it with a floor plan window active.
+Example: [archicad-addon/Examples/Element/ModifyAssociativeDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyAssociativeDimensions.py): Creates a linear dimension, then changes its pens, marker, texts and witness lines with ModifyAssociativeDimensions. The keys are the ones the dimension creation commands take, and GetDetailsOfElements returns them, so the settings read from one dimension can be written to others. The text settings (height, pen, frame and textStyle: font, bold/italic/underline, width factor), the text box (textBox: background, frame pen, alignment and leader line style) and the witness line settings are applied to every witness point; witnessPointTexts changes the text of single witness points (here the second one gets a custom text, which GetDimensionData reads back), and witnessPointCoordinates moves single static witness points (here the second one, 0.5 m further up) while the others stay. In a custom text, {MeasuredValue} stands for the measured value (Archicad 26 and later), so "approx. {MeasuredValue}" adds a prefix to it. Run it with a floor plan window active.
 
 ### GetDimensionData
 

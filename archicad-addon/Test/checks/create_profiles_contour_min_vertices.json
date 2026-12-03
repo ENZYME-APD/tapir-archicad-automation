@@ -14,6 +14,7 @@
     {
       "id": "A: a hole of 2 vertices with two semicircle arcs is refused, nothing is created",
       "command": "CreateProfiles",
+      "allowEnvelopeError": true,
       "creates": false,
       "params": {
         "profileDataArray": [
@@ -41,16 +42,14 @@
         ]
       },
       "expect": [
-        {"path": "attributeIds", "len": 1},
-        {"path": "attributeIds[0].error", "exists": true, "name": "failed"},
-        {"path": "attributeIds[0].error.message", "contains": "#/profileDataArray/0/newSkins/0/contours/1/polygonCoordinates", "name": "the error names the hole"},
-        {"path": "attributeIds[0].error.message", "contains": "at least 3 vertices", "name": "the error says why"},
-        {"path": "attributeIds[0].attributeId", "exists": false, "name": "nothing created"}
+        { "path": "__envelopeError__.code", "eq": 4002, "name": "refused by the input schema: the hole has fewer than 3 vertices" },
+        { "path": "attributeIds", "exists": false, "name": "the command did not run" }
       ]
     },
     {
       "id": "B: an outer contour of 2 vertices is refused",
       "command": "CreateProfiles",
+      "allowEnvelopeError": true,
       "creates": false,
       "params": {
         "profileDataArray": [
@@ -67,15 +66,14 @@
         ]
       },
       "expect": [
-        {"path": "attributeIds", "len": 1},
-        {"path": "attributeIds[0].error", "exists": true, "name": "failed"},
-        {"path": "attributeIds[0].error.message", "contains": "#/profileDataArray/0/newSkins/0/contours/0/polygonCoordinates", "name": "the error names the contour"},
-        {"path": "attributeIds[0].attributeId", "exists": false, "name": "nothing created"}
+        { "path": "__envelopeError__.code", "eq": 4002, "name": "refused by the input schema: the contour has fewer than 3 vertices" },
+        { "path": "attributeIds", "exists": false, "name": "the command did not run" }
       ]
     },
     {
       "id": "C: a new skin without contours is refused",
       "command": "CreateProfiles",
+      "allowEnvelopeError": true,
       "creates": false,
       "params": {
         "profileDataArray": [
@@ -92,9 +90,8 @@
         ]
       },
       "expect": [
-        {"path": "attributeIds", "len": 1},
-        {"path": "attributeIds[0].error", "exists": true, "name": "failed"},
-        {"path": "attributeIds[0].attributeId", "exists": false, "name": "nothing created"}
+        { "path": "__envelopeError__.code", "eq": 4002, "name": "refused by the input schema: contours is empty" },
+        { "path": "attributeIds", "exists": false, "name": "the command did not run" }
       ]
     },
     {

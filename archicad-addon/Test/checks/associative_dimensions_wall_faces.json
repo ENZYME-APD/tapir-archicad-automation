@@ -70,7 +70,7 @@
     },
     {
       "id": "only that one dimension is in the project",
-      "command": "API.GetElementsByType",
+      "command": "GetElementsByType",
       "creates": false,
       "params": { "elementType": "Dimension" },
       "expect": [

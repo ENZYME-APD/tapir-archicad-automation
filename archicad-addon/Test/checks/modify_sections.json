@@ -112,6 +112,7 @@
     {
       "id": "SetDetailsOfElements refuses the geometry of a section",
       "command": "SetDetailsOfElements",
+      "allowEnvelopeError": true,
       "creates": false,
       "params": {
         "elementsWithDetails": [
@@ -122,7 +123,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "refused, not ignored" }
+        { "path": "__envelopeError__.code", "eq": 4002, "name": "refused by the input schema: section geometry matches no TypeSpecificSettings choice" },
+        { "path": "executionResults", "exists": false, "name": "the command did not run" }
       ]
     },
     {

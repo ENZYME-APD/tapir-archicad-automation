@@ -100,6 +100,7 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
         }
     }
     GSErrCode databaseErr = NoError;
+    GS::UniString databaseRefusal;
 
     // Model elements that only live on the floor plan (and in the 3D window) cannot be created
     // while a 2D database is current: from a 3D Document, ACAPI_Element_Create refused
@@ -146,6 +147,17 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
                 ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
             }
         });
+
+        // A type that cannot be placed in the target database is refused here, before anything is
+        // created: Archicad put a level dimension asked for in a section or 3D Document on the floor
+        // plan and answered success (#3250).
+        API_DatabaseInfo targetDatabase = {};
+        if (ACAPI_Database_GetCurrentDatabase (&targetDatabase) == NoError) {
+            databaseRefusal = GetDatabaseRefusal (targetDatabase);
+            if (!databaseRefusal.IsEmpty ()) {
+                return NoError;
+            }
+        }
 
         API_Element element = {};
         API_ElementMemo memo = {};
@@ -323,6 +335,9 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
 
     if (databaseErr != NoError) {
         return CreateErrorResponse (databaseErr, "Failed to switch to the database given by databaseId, so nothing was created. A worksheet or detail whose window was never opened can be opened once with ChangeWindow by its databaseId.");
+    }
+    if (!databaseRefusal.IsEmpty ()) {
+        return CreateErrorResponse (APIERR_BADDATABASE, databaseRefusal);
     }
     return response;
 }
@@ -9754,7 +9769,7 @@ GS::Optional<GS::UniString> CreateLevelDimensionsCommand::GetInputParametersSche
     "properties": {
         "levelDimensionsData": {
             "type": "array",
-            "description": "Array of data to create Level Dimensions (the Level Dimension tool of the floor plan).",
+            "description": "Array of data to create Level Dimensions (the Level Dimension tool). They are created in the current database (the floor plan, or the worksheet or detail whose window is active; from the 3D window on the floor plan), or in the one given by databaseId. Archicad has no Level Dimensions in sections, elevations, interior elevations, 3D Documents and layouts: with one of those current or given, nothing is created and the call fails.",
             "items": {
                 "type": "object",
                 "description": "The parameters of the new Level Dimension.",
@@ -9793,6 +9808,10 @@ GS::Optional<GS::UniString> CreateLevelDimensionsCommand::GetInputParametersSche
                     "position"
                 ]
             }
+        },
+        "databaseId": {
+            "$ref": "#/DatabaseId",
+            "description": "Optional database to create the elements in: the floor plan, a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, or it is a database without Level Dimensions (a section, an elevation, a 3D Document, a layout), nothing is created and the call fails."
         }
     },
     "additionalProperties": false,
@@ -9867,6 +9886,23 @@ GS::UniString CreateLevelDimensionsCommand::GetSettingsNotKept (const API_Elemen
         return " (the new level dimension could not be read back)";
     }
     return GetLevelDimensionTextBoxesNotKept (parameters, requestedElement.levelDimension, created.levelDimension);
+}
+
+// The Level Dimension tool works in the floor plan, worksheets and details only (Archicad Help). In a
+// section or a 3D Document Archicad created the dimension on the floor plan and answered success
+// (#3250), so those databases are refused. From the 3D window it is created on the floor plan, as
+// the other model elements are.
+GS::UniString CreateLevelDimensionsCommand::GetDatabaseRefusal (const API_DatabaseInfo& database) const
+{
+    switch (database.typeID) {
+        case APIWind_FloorPlanID:
+        case APIWind_3DModelID:
+        case APIWind_WorksheetID:
+        case APIWind_DetailID:
+            return {};
+        default:
+            return "Level Dimensions can only be placed in the floor plan, a worksheet or a detail, not in the database given by databaseId or the active window (e.g. a section, an elevation, a 3D Document or a layout), so nothing was created. Give the databaseId of the floor plan, a worksheet or a detail (see GetDatabases), or activate one of them.";
+    }
 }
 
 CreateAngleDimensionsCommand::CreateAngleDimensionsCommand () :

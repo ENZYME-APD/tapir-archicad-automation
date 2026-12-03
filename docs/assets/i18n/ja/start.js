@@ -85,5 +85,9 @@
     'Ask on Discord': 'Discord で質問',
     'Architects, developers and the maintainers answer there. Or open an issue on GitHub.':
         '建築家、開発者、メンテナーが答えてくれます。GitHub で issue を作成することもできます。',
-    'Join Discord': 'Discord に参加'
+    'Join Discord': 'Discord に参加',
+
+    // The official Python client for Tapir (multiconn_archicad)
+    'For bigger scripts, use <a href="https://github.com/SzamosiMate/multiconn_archicad"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, typed answers, and several Archicads at once. Install it with <code>pip install multiconn_archicad</code>.':
+        '大きめのスクリプトには、Tapir の公式 Python クライアント <a href="https://github.com/SzamosiMate/multiconn_archicad"><code>multiconn_archicad</code></a> を使ってください。Tapir と公式のすべてのコマンドにメソッドがあり、パラメーターは送信前にチェックされ、型付きの結果が返り、複数の Archicad を同時に扱えます。<code>pip install multiconn_archicad</code> でインストールします。'
 });

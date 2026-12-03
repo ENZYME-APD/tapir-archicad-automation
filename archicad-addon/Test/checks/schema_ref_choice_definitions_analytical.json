@@ -1,0 +1,165 @@
+{
+  "title": "Input schemas whose oneOf/anyOf choices are $refs (PR #2520), Archicad 27 and later: GetAnalyticalModel (GetAnalyticalModelVariation needs a model guid before Archicad 27), with Archicad still answering after each step",
+  "minTapir": "2.0.3",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "analytical model variation",
+      "command": "GetAnalyticalModelVariation",
+      "params": {},
+      "creates": false,
+      "save": {
+        "variation": "variation.amVariationGuid.guid"
+      }
+    },
+    {
+      "id": "analytical model variation / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "GetAnalyticalModel with both kinds of layer connection class",
+      "command": "GetAnalyticalModel",
+      "params": {
+        "variation": {
+          "amVariationGuid": {
+            "guid": "${variation}"
+          },
+          "layerConnectionClassIds": [
+            1,
+            {
+              "layerIndex": 1,
+              "connectionClassId": 1
+            }
+          ]
+        }
+      },
+      "creates": false
+    },
+    {
+      "id": "GetAnalyticalModel with both kinds of layer connection class / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "GetAnalyticalModel class id matches no choice",
+      "command": "GetAnalyticalModel",
+      "params": {
+        "variation": {
+          "amVariationGuid": {
+            "guid": "${variation}"
+          },
+          "layerConnectionClassIds": [
+            "one"
+          ]
+        }
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: class id is a string"
+        }
+      ]
+    },
+    {
+      "id": "GetAnalyticalModel class id matches no choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "GetAnalyticalModel wrong type in a choice",
+      "command": "GetAnalyticalModel",
+      "params": {
+        "variation": {
+          "amVariationGuid": {
+            "guid": "${variation}"
+          },
+          "layerConnectionClassIds": [
+            {
+              "layerIndex": "a",
+              "connectionClassId": 1
+            }
+          ]
+        }
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: layerIndex is a string"
+        }
+      ]
+    },
+    {
+      "id": "GetAnalyticalModel wrong type in a choice / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "GetAnalyticalModel unknown field in the variation",
+      "command": "GetAnalyticalModel",
+      "params": {
+        "variation": {
+          "amVariationGuid": {
+            "guid": "${variation}"
+          },
+          "foo": 1
+        }
+      },
+      "creates": false,
+      "allowEnvelopeError": true,
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: AnalyticalModelVariation additionalProperties"
+        }
+      ]
+    },
+    {
+      "id": "GetAnalyticalModel unknown field in the variation / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    }
+  ]
+}
