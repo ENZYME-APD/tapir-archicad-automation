@@ -2,73 +2,120 @@
 
 [Tapir](https://archicad-api.com/) / Docs
 
-# The *reference.*
+# The *docs.*
 
-Every command, what Tapir covers of the Archicad API, and how the Grasshopper components map to it.
+Guides to learn Tapir, references to look things up, and what Tapir covers of the Archicad API.
+
+## Learn it *step by step.*
+
+New to Tapir? Each guide goes from installing to a result in Archicad.
+
+No programming
+
+### Get started
+
+From download to your first script in about ten minutes.
+
+- [Install Tapir](https://archicad-api.com/start/#install)
+- [Run your first script](https://archicad-api.com/start/#palette)
+- [Connect an AI assistant](https://archicad-api.com/start/#ai)
+- [Add more scripts](https://archicad-api.com/start/#marketplace)
+- [Write a script of your own](https://archicad-api.com/start/#python)
+
+One task each
+
+### Tutorials
+
+A whole task in Archicad, from start to finish, with the script that does it.
+
+- [Export properties to Excel](https://archicad-api.com/tutorials/export-properties-to-excel/)
+- [Connect Grasshopper to Archicad](https://archicad-api.com/tutorials/connect-grasshopper-to-archicad/)
+- [Batch rename views](https://archicad-api.com/tutorials/batch-rename-views/)
+- [Number doors and windows by room](https://archicad-api.com/tutorials/number-doors-and-windows-by-zone/)
+- [Your first Python script](https://archicad-api.com/tutorials/first-python-script/)
+- [The videos](https://archicad-api.com/tutorials/#videos)
+
+Visual scripting
+
+### Grasshopper
+
+Read, change and create Archicad elements from Rhino, without writing code.
+
+- [Install the plugin](https://archicad-api.com/grasshopper/#install)
+- [One component per Archicad tool](https://archicad-api.com/grasshopper/#tool-components)
+- [A first definition: one wall](https://archicad-api.com/grasshopper/#sample)
+- [Every component and its inputs](https://archicad-api.com/grasshopper-components/)
+
+Plain words
+
+### Tapir and AI
+
+Let an AI assistant read and change your model, or write a script for you.
+
+- [Connect Claude, Codex or Antigravity](https://archicad-api.com/ai/#mcp-servers)
+- [Other AI apps and local models](https://archicad-api.com/ai/#other-apps)
+- [A first prompt](https://archicad-api.com/ai/#prompt)
+- [Let an AI write a script](https://archicad-api.com/ai/#scripts)
+
+## Look it *up.*
+
+When you know what you want to do: the names, the parameters and an example.
 
 Commands
 
-### [Tapir commands](https://archicad-api.com/archicad-addon/)
+### Tapir commands
 
 Search by name, filter by the version a command came in, and open any command for its input and output schema and a Python example.
 
-Open the reference
+- [Elements](https://archicad-api.com/archicad-addon/#group-element-commands)
+- [Views, layouts and the Navigator](https://archicad-api.com/archicad-addon/#group-navigator-commands)
+- [Attributes](https://archicad-api.com/archicad-addon/#group-attribute-commands)
+- [Properties](https://archicad-api.com/archicad-addon/#group-property-commands)
+- [Classifications](https://archicad-api.com/archicad-addon/#group-classification-commands)
+- [IFC](https://archicad-api.com/archicad-addon/#group-ifc-commands)
+
+[All commands](https://archicad-api.com/archicad-addon/)
 
 Grasshopper
 
-### [Grasshopper guide](https://archicad-api.com/grasshopper/)
-
-The tool components, one per Archicad tool, with inputs named after the settings dialog. Install, a first definition, and what the buttons do.
-
-Read the guide
-
-Grasshopper
-
-### [Grasshopper components](https://archicad-api.com/grasshopper-components/)
+### Grasshopper components
 
 Every component of the plugin with its inputs, outputs and the Tapir commands it calls, and the JSON keys of the tool components.
 
-Open the reference
+[Open the reference](https://archicad-api.com/grasshopper-components/)
 
-Archicad API
+Python
 
-### [API coverage](https://archicad-api.com/api-coverage/)
+### The Python client
 
-Every function of Graphisoft's Archicad API and whether Tapir uses it, is working on it, or skipped it, updated every hour.
+multiconn_archicad is Tapir's official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers.
 
-See the coverage
+- [Its getting started page](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/)
+- [Its documentation](https://szamosimate.github.io/multiconn_archicad/)
+- [On PyPI](https://pypi.org/project/multiconn-archicad/)
 
-Components
+For AI tools
 
-### [Grasshopper coverage](https://archicad-api.com/gh-coverage/)
+### Docs for machines
 
-Which Tapir commands have a Grasshopper component, and which inputs each component still lacks.
+Every command with its schemas and example, in files an AI assistant or a script can read.
 
-See the coverage
+- [llms.txt](https://archicad-api.com/llms.txt)
+- [llms-full.txt](https://archicad-api.com/llms-full.txt)
+- [commands.json](https://archicad-api.com/commands.json)
 
-Element settings
+## What it *covers.*
 
-### [Field coverage](https://archicad-api.com/field-coverage/)
+Four pages that answer whether Tapir reaches something, each kept up to date from the code.
 
-Which settings of each Archicad element type a Tapir command has a key for, and which a script reaches only through the generic field commands.
+Where to check
 
-See the coverage
-
-Archicad API
-
-### [API limits](https://archicad-api.com/limits/)
-
-What the Archicad API can't do, such as undo, the clipboard or the rows of a schedule, with what to do instead and the DevKit evidence.
-
-See the limits
-
-Tutorials
-
-### [Written tutorials](https://archicad-api.com/tutorials/#written)
-
-Step by step: properties to Excel, Grasshopper, renaming views, numbering doors and windows, and your first Python script.
-
-Read the tutorials
+| Your question | Where to look |
+| --- | --- |
+| Can the Archicad API do it at all? | [API limits](https://archicad-api.com/limits/): what people ask for that the Archicad API does not offer, with what to do instead. |
+| Does Tapir use this function of the Archicad API? | [API coverage](https://archicad-api.com/api-coverage/): every function of the API and whether Tapir uses it, is working on it or skipped it, updated every hour. |
+| Can a command change this setting of an element? | [Field coverage](https://archicad-api.com/field-coverage/): the settings of each element type, and which a command has a key for. |
+| Is there a Grasshopper component for this command? | [Grasshopper coverage](https://archicad-api.com/gh-coverage/): which commands have a component, and which inputs each component still lacks. |
 
 ## How it *works.*
 
@@ -112,26 +159,10 @@ response200
 
 Every Tapir command is sent the same way; only `commandName` and `addOnCommandParameters` change. [Your first Python script](https://archicad-api.com/start/#python)
 
-Get started
+Stuck?
 
-### [Install and run a script](https://archicad-api.com/start/)
+### Ask on Discord
 
-Install Tapir, run a script from the palette and write your first Python script.
+Architects, developers and the maintainers answer there. Or open an issue on GitHub.
 
-Get started
-
-AI
-
-### [Tapir and AI](https://archicad-api.com/ai/)
-
-MCP servers and scripts an AI assistant writes for you.
-
-Use Tapir with AI
-
-Tutorials
-
-### [Learn by watching](https://archicad-api.com/tutorials/)
-
-Six videos, from installing Tapir to whole workflows.
-
-Watch the tutorials
+[Join Discord](https://discord.gg/NAnSennmpY) [Open an issue](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose)

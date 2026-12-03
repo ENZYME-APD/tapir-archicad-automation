@@ -10,8 +10,8 @@ request that changes what it describes. This checks what a script can compare:
   every tool component has) and what Execute writes (the settings, or only the element ID,
   layer and draw order when the tool has no Modify command).
 - The links of the hand-written pages and their translations to a command
-  (archicad-addon/#<Command>) or a Grasshopper component (grasshopper-components/#<Name>):
-  each must name one that exists. Commands are read from the add-on's sources, not from the
+  (archicad-addon/#<Command>), a command group (archicad-addon/#group-<group>) or a
+  Grasshopper component (grasshopper-components/#<Name>): each must name one that exists. Commands are read from the add-on's sources, not from the
   weekly command reference, so a pull request can link a command it adds.
 
 It reads the sources, it builds nothing, and it needs no Archicad. Standard library only:
@@ -121,13 +121,23 @@ def hand_written_pages ():
         yield relative, path.read_text (encoding='utf-8', errors='replace')
 
 
-def check_links (pages, commands, components):
+def group_anchor (group):
+    """The anchor of a command group in the command reference, as archicad-addon/renderer.js makes it."""
+    return 'group-' + re.sub (r'[^a-z0-9]+', '-', group.lower ()).strip ('-')
+
+
+def check_links (pages, commands, components, groups=()):
     errors = []
+    anchors = {group_anchor (g) for g in groups}
     for relative, text in pages:
         for kind, target, names in (('command', 'archicad-addon', commands),
                                     ('Grasshopper component', 'grasshopper-components', components)):
-            for name in sorted (set (re.findall (target + r'/#([A-Za-z][A-Za-z0-9_]*)', text))):
-                if name not in names:
+            for name in sorted (set (re.findall (target + r'/#([A-Za-z][A-Za-z0-9_-]*)', text))):
+                if target == 'archicad-addon' and name.startswith ('group-'):
+                    if name not in anchors:
+                        errors.append (f'docs/{relative}: links to the command group {name} ({target}/#{name}), '
+                                       f'which does not exist. Link the one that replaced it, or remove the link.')
+                elif name not in names:
                     errors.append (f'docs/{relative}: links to the {kind} {name} ({target}/#{name}), '
                                    f'which does not exist. Link the one that replaced it, or remove the link.')
     return errors
@@ -136,10 +146,12 @@ def check_links (pages, commands, components):
 def main ():
     plugin = generate_gh_docs.Plugin (generate_gh_docs.PLUGIN)
     components = generate_gh_docs.build ()
-    commands = {name for _, names in check_examples.GetRegisteredCommands () for name in names}
+    registered = check_examples.GetRegisteredCommands ()
+    commands = {name for _, names in registered for name in names}
     tools = tool_components (components, plugin)
     errors = check_guide (tools, GUIDE.read_text (encoding='utf-8'))
-    errors += check_links (hand_written_pages (), commands, {c['name'] for c in components})
+    errors += check_links (hand_written_pages (), commands, {c['name'] for c in components},
+                          [group for group, _ in registered])
     for error in errors:
         print (error)
     if errors:
