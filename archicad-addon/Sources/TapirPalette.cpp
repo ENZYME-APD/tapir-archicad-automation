@@ -916,7 +916,9 @@ TapirPalette::ScriptList TapirPalette::GetAllScripts () const
     ScriptList scripts;
     for (const ScriptList* list : { &addedScripts, &customScripts, &listedScripts, &marketplaceScripts }) {
         for (const GS::Ref<PopUpItemData>& popUpItemData : *list) {
-            scripts.Push (popUpItemData);
+            if (!popUpItemData->hiddenByKeptCopy) {
+                scripts.Push (popUpItemData);
+            }
         }
     }
     return scripts;
@@ -925,10 +927,14 @@ TapirPalette::ScriptList TapirPalette::GetAllScripts () const
 // The dropdown's sections: each list followed by its separator when shown, then "Reload scripts...".
 TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown) const
 {
-    // The scripts of the list that are shown in the section: the favourites only in their own section.
+    // The scripts of the list that are shown in the section: the favourites only in their own section, and never a
+    // built-in script the user keeps a copy of.
     const auto getSectionScripts = [&] (const ScriptList& scripts, bool favouritesSection) {
         ScriptList sectionScripts;
         for (const GS::Ref<PopUpItemData>& popUpItemData : scripts) {
+            if (popUpItemData->hiddenByKeptCopy) {
+                continue;
+            }
             const bool isFavourite = forDropdown && paletteState.IsFavourite (GetScriptPath (*popUpItemData));
             if (isFavourite == favouritesSection) {
                 sectionScripts.Push (popUpItemData);
@@ -1221,6 +1227,28 @@ GS::UniString TapirPalette::GetScriptDescription (const ScriptInfo& info)
     return description;
 }
 
+static bool IsTapirRepository (const Config::Repository* repo)
+{
+    return repo != nullptr &&
+        repo->repoOwner.Compare ("ENZYME-APD", CaseInsensitive) == GS::UniString::Equal &&
+        repo->repoName.Compare ("tapir-archicad-automation", CaseInsensitive) == GS::UniString::Equal;
+}
+
+// The file name of a script directly in the Tapir repository's builtin-scripts folder (path: its path in the
+// repository), which the user can keep a copy of (#3047); empty for any other script.
+static GS::UniString GetBuiltInEntry (const Config::Repository* repo, const GS::UniString& path)
+{
+    static const GS::UniString folder ("builtin-scripts/");
+    if (!IsTapirRepository (repo) || !path.BeginsWith (folder)) {
+        return GS::EmptyUniString;
+    }
+    const GS::UniString entry (path.GetSubstring (folder.GetLength (), path.GetLength () - folder.GetLength ()));
+    if (entry.Contains ("/") || !MarketplaceInstalls::IsSafeName (entry)) {
+        return GS::EmptyUniString;
+    }
+    return entry;
+}
+
 // Where a script comes from, for the Script Manager's Scripts tab: the scripts the user added and those of the custom-scripts folder
 // are the user's own; a script of this repository's builtin-scripts or marketplace folder is Built-in or Marketplace;
 // any other repository or local folder is shown by its name, as in the dropdown.
@@ -1232,8 +1260,7 @@ static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::
     if (repo == nullptr) {
         return sourceName;
     }
-    if (repo->repoOwner.Compare ("ENZYME-APD", CaseInsensitive) == GS::UniString::Equal &&
-        repo->repoName.Compare ("tapir-archicad-automation", CaseInsensitive) == GS::UniString::Equal) {
+    if (IsTapirRepository (repo)) {
         GS::UniString folder = repo->relativeLoc;
         folder.Trim ();
         if (folder.BeginsWith (GS::UniChar ('/'))) {
@@ -1260,6 +1287,9 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
     };
     for (const auto& list : lists) {
         for (const GS::Ref<PopUpItemData>& popUpItemData : *list.first) {
+            if (popUpItemData->hiddenByKeptCopy) {
+                continue;
+            }
             LocalScript script;
             script.fileLocation = popUpItemData->fileLocation;
             IO::Name name;
@@ -1274,6 +1304,9 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
                 script.webUrl = GetScriptWebUrl (*popUpItemData);
             }
             script.isAdded = list.first == &addedScripts;
+            if (list.first == &listedScripts) {
+                script.builtInEntry = GetBuiltInEntry (popUpItemData->repo, popUpItemData->repoRelLoc);
+            }
             script.info = popUpItemData->info;
             scripts.Push (script);
         }
@@ -3009,6 +3042,17 @@ void TapirPalette::AddScriptsFromMarketplace ()
             installed.push_back (script);
         }
     }
+
+    // A built-in script the user keeps a copy of (#3047) is not listed, the copy is, also while it is disabled.
+    for (GS::Ref<PopUpItemData>& popUpItemData : listedScripts) {
+        const GS::UniString entry = GetBuiltInEntry (popUpItemData->repo, popUpItemData->repoRelLoc);
+        popUpItemData->hiddenByKeptCopy = false;
+        for (const MarketplaceInstalls::InstalledScript& script : state.scripts) {
+            if (!entry.IsEmpty () && script.builtIn && script.entry == entry) {
+                popUpItemData->hiddenByKeptCopy = true;
+            }
+        }
+    }
     std::stable_sort (installed.begin (), installed.end (),
         [] (const MarketplaceInstalls::InstalledScript& a, const MarketplaceInstalls::InstalledScript& b) {
             return a.name.IsLess (b.name, CaseInsensitive);
@@ -3022,7 +3066,7 @@ void TapirPalette::AddScriptsFromMarketplace ()
             continue;
         }
         popUpItemData->baseDisplayText = script.name;
-        if (MarketplaceInstalls::HasUpdate (script.slug)) {
+        if (MarketplaceInstalls::HasUpdate (script.slug) || MarketplaceInstalls::HasBuiltInUpdate (script)) {
             popUpItemData->baseDisplayText = GS::UniString::Printf (MarketplaceText (ID_SCRIPT_MANAGER_STRINGS_UPDATE_AVAILABLE), script.name.ToPrintf ());
         }
         marketplaceScripts.Push (popUpItemData);

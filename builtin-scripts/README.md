@@ -25,6 +25,15 @@ not exist yet. Its list of scripts is built when Archicad starts and again when 
   Every file below `relativeLoc` in the repository's default branch is downloaded into a temporary
   folder, keeping its path, so a script finds the files next to it. The scripts are listed as
   `<file name> (<displayName>)`, or `<file name> (<repoOwner>/<repoName>)` without a `displayName`.
+
+  So the built-in scripts always follow `main`. To stay on the version of a built-in script you
+  have now, right-click it on the Script Manager's Scripts tab and choose *Keep This Version*: a
+  copy is kept like an installed marketplace script (in `Documents/Tapir/marketplace/builtin-<name>/`,
+  with copies of `aclib` and `utilities` when it imports them), the palette lists the copy in its
+  Marketplace section instead of the built-in script, and a shortcut assigned to the script runs
+  the copy. When `main` has a changed version, the palette shows *(update available)* after its
+  name and the Script Manager lists it on its Updates tab, where *Update* copies the new version
+  in. *Remove* there deletes the copy and brings the built-in script back.
 - **`localFolders`:** folders on your computer or a network drive (`displayName`, `path`). The
   scripts run from where they are; nothing is copied.
 - The `Documents/Tapir/custom-scripts` folder and the scripts added with the Script Manager's

@@ -85,6 +85,9 @@ private:
         GS::UniString uvProjectPath;     // the folder of the uv project (uvProject in the config) the script runs in; empty: run it with --script
         GS::UniString customFolderName;  // the subfolder of the custom-scripts folder the script is in, shown as its heading; empty: directly in it
         ScriptInfo info;                 // the script's docstring summary and `# /// tapir` header, read by PrepareScript
+        // A built-in script the user keeps a copy of (Keep This Version, #3047): not listed, the copy is listed in the
+        // Marketplace section instead. Set by AddScriptsFromMarketplace.
+        bool hiddenByKeptCopy = false;
 
         explicit PopUpItemData (
             const IO::Location& _fileLocation,
@@ -179,7 +182,8 @@ private:
     void AddScriptsFromRepositories ();
     void AddScriptsFromLocalFolders ();
     void AddScriptsFromCustomScriptsFolder ();
-    void AddScriptsFromMarketplace ();   // fills marketplaceScripts from installed.json
+    // Fills marketplaceScripts from installed.json, and hides the built-in scripts it keeps a copy of
+    void AddScriptsFromMarketplace ();
     void LoadScriptsToPopUp ();
     // The dropdown's items for the script list. forDropdown: the favourites first. Otherwise the layout every Tapir
     // version builds, without favourites, which the item index in the preferences counts in.

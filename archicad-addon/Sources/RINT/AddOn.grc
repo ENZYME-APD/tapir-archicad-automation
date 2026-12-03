@@ -186,6 +186,7 @@
 /* [ 26] */ "Open on GitHub"
 /* [ 27] */ "Remove"
 /* [ 28] */ "Assign Shortcut... (%T)"
+/* [ 29] */ "Keep This Version"
 }
 
 'STR#' ID_AUTOUPDATE_STRINGS "Tapir Update Strings" {
@@ -307,6 +308,8 @@
 /* [ 60] */ "Source"
 /* [ 61] */ "File"
 /* [ 62] */ "All sources"
+/* [ 63] */ "%T could not be read."
+/* [ 64] */ "Built-in script, kept at %T - %T on main"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {

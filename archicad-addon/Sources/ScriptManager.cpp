@@ -117,7 +117,8 @@ enum LocalMenuCommand : ULong {
     EditCommand,
     ShowInFolderCommand,
     OpenOnGitHubCommand,
-    RemoveCommand
+    RemoveCommand,
+    KeepVersionCommand
 };
 
 static void OpenWebpage (const GS::UniString& webpage)
@@ -279,26 +280,6 @@ static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS
         error = UpdateText (ID_AUTOUPDATE_ERROR_UNEXPECTED);
     }
     return false;
-}
-
-static bool ReadFileBytes (const IO::Location& location, std::vector<char>& bytes)
-{
-    bool exists = false;
-    if (IO::fileSystem.Contains (location, &exists) != NoError || !exists) {
-        return false;
-    }
-    IO::File file (location);
-    if (file.GetStatus () != NoError || file.Open (IO::File::ReadMode) != NoError) {
-        return false;
-    }
-    UInt64 length = 0;
-    bool ok = file.GetDataLength (&length) == NoError && length > 0 && length < 64ull * 1024 * 1024;
-    if (ok) {
-        bytes.resize (static_cast<size_t> (length));
-        ok = file.ReadBin (bytes.data (), static_cast<USize> (length)) == NoError;
-    }
-    file.Close ();
-    return ok;
 }
 
 // The last good catalogue, kept as {"fetchedAt": <seconds since 1970>, "catalogue": <the catalogue as fetched>}.
@@ -813,7 +794,7 @@ void ScriptManager::LoadCatalogue ()
         GS::ObjectState cacheOS;
         GS::ObjectState cachedCatalogueOS;
         std::vector<Script> cachedScripts;
-        if (ReadFileBytes (GetCatalogueCacheLocation (), cached) &&
+        if (MarketplaceInstalls::ReadFileBytes (GetCatalogueCacheLocation (), cached) &&
             BytesToObjectState (cached, cacheOS) &&
             cacheOS.Get ("catalogue", cachedCatalogueOS) &&
             ParseCatalogue (cachedCatalogueOS, cachedScripts))
@@ -875,6 +856,18 @@ void ScriptManager::MergeInstalledScripts ()
         script.name = installed.name;
         script.entry = installed.entry;
         script.inCatalogue = false;
+        script.builtIn = installed.builtIn;
+        // A kept built-in script: the built-in script downloaded from main comes first, as the newer version, when
+        // it differs from the kept copy (see GetUpdate).
+        if (installed.builtIn) {
+            const GS::UniString downloadVersion = MarketplaceInstalls::GetBuiltInDownloadVersion (installed.entry);
+            if (!downloadVersion.IsEmpty () && downloadVersion != installed.version) {
+                ScriptVersion download;
+                download.version = downloadVersion;
+                download.localFile = MarketplaceInstalls::GetBuiltInDownload (installed.entry);
+                script.versions.push_back (download);
+            }
+        }
         ScriptVersion version;
         version.version = installed.version;
         script.versions.push_back (version);
@@ -890,7 +883,7 @@ const MarketplaceInstalls::InstalledScript* ScriptManager::GetInstalled (const S
 const ScriptManager::ScriptVersion* ScriptManager::GetUpdate (const Script& script) const
 {
     const MarketplaceInstalls::InstalledScript* installed = GetInstalled (script);
-    if (installed == nullptr || !script.inCatalogue) {
+    if (installed == nullptr || (!script.inCatalogue && !script.builtIn)) {
         return nullptr;
     }
     // The catalogue lists the versions newest first, so the ones before the installed version are newer. When the
@@ -910,7 +903,8 @@ const ScriptManager::ScriptVersion* ScriptManager::GetUpdate (const Script& scri
             continue;
         }
         GS::UniString reason;
-        if (!version.url.IsEmpty () && !version.sha256.IsEmpty () && FitsThisArchicad (version, reason)) {
+        const bool canInstall = !version.localFile.IsEmpty () || (!version.url.IsEmpty () && !version.sha256.IsEmpty ());
+        if (canInstall && FitsThisArchicad (version, reason)) {
             return &version;
         }
     }
@@ -1272,7 +1266,11 @@ void ScriptManager::RefreshDetailsOfTab ()
     const MarketplaceInstalls::InstalledScript* installed = GetInstalled (*script);
     const ScriptVersion& newest = script->versions.front ();
     nameText.SetText (script->name);
-    if (!script->inCatalogue) {
+    if (script->builtIn && installed != nullptr) {
+        // Its versions are the kept one and, first when it differs, the built-in script downloaded from main.
+        bylineText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE_KEPT_BUILT_IN),
+            installed->version.ToPrintf (), newest.version.ToPrintf ()));
+    } else if (!script->inCatalogue) {
         bylineText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE_NOT_IN_CATALOGUE),
             installed != nullptr ? installed->version.ToPrintf () : newest.version.ToPrintf ()));
     } else if (installed != nullptr) {
@@ -1332,6 +1330,11 @@ void ScriptManager::RefreshDetailsOfTab ()
     }
     whatIsNewTitle.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_WHAT_IS_NEW), newest.version.ToPrintf ()));
     changelogText.SetText (changelog);
+    // A built-in script has no change log.
+    if (script->builtIn) {
+        whatIsNewTitle.SetVisibility (false);
+        changelogText.SetVisibility (false);
+    }
 }
 
 void ScriptManager::RefreshReadme (const Script* script)
@@ -1365,8 +1368,10 @@ bool ScriptManager::Install (const Script& script, const ScriptVersion& version)
         }
     }
     const bool isUpdate = !oldVersion.IsEmpty ();
+    // A kept built-in script's version is copied from the Tapir Palette's download, not downloaded (#3047).
+    const bool isLocalCopy = !version.localFile.IsEmpty ();
 
-    if (version.url.IsEmpty () || version.sha256.IsEmpty ()) {
+    if (!isLocalCopy && (version.url.IsEmpty () || version.sha256.IsEmpty ())) {
         ShowInstallError (script, isUpdate, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_NO_DOWNLOAD), version.version.ToPrintf ()));
         return false;
     }
@@ -1379,9 +1384,9 @@ bool ScriptManager::Install (const Script& script, const ScriptVersion& version)
         }
     }
 
-    // Asked once per author, before their first script is installed.
+    // Asked once per author, before their first script is installed; never for a built-in script, which is Tapir's own.
     const GS::UniString authorKey = AuthorKey (script);
-    if (!installs.IsAuthorAllowed (authorKey)) {
+    if (!script.builtIn && !installs.IsAuthorAllowed (authorKey)) {
         const GS::UniString author = script.authorName.IsEmpty () ? script.authorGithub : script.authorName;
         const short response = DGAlert (DG_WARNING, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALERT_TITLE),
             GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALLOW_AUTHOR), author.ToPrintf (), author.ToPrintf ()),
@@ -1396,24 +1401,46 @@ bool ScriptManager::Install (const Script& script, const ScriptVersion& version)
     // Everything is downloaded and checked before anything is written.
     std::vector<char> code;
     GS::UniString error;
-    if (!DownloadBytes (version.url, code, error)) {
-        ShowInstallError (script, isUpdate, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_DOWNLOAD_FAILED), script.entry.ToPrintf (), error.ToPrintf ()));
-        return false;
-    }
-    const GS::UniString actualHash (Sha256::HexDigest (code.data (), code.size ()).c_str ());
-    const GS::UniString expectedHash = ToLowerCased (version.sha256);
-    if (actualHash != expectedHash) {
-        ShowInstallError (script, isUpdate, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_HASH_MISMATCH),
-            script.entry.ToPrintf (), actualHash.ToPrintf (), expectedHash.ToPrintf ()));
-        return false;
+    if (isLocalCopy) {
+        // The version is the hash of the code, so a file that changed since it was listed is not copied under it.
+        if (!MarketplaceInstalls::ReadFileBytes (version.localFile, code) || MarketplaceInstalls::BuiltInVersion (code) != version.version) {
+            ShowInstallError (script, isUpdate, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_READ_FAILED), LocationText (version.localFile).ToPrintf ()));
+            return false;
+        }
+    } else {
+        if (!DownloadBytes (version.url, code, error)) {
+            ShowInstallError (script, isUpdate, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_DOWNLOAD_FAILED), script.entry.ToPrintf (), error.ToPrintf ()));
+            return false;
+        }
+        const GS::UniString actualHash (Sha256::HexDigest (code.data (), code.size ()).c_str ());
+        const GS::UniString expectedHash = ToLowerCased (version.sha256);
+        if (actualHash != expectedHash) {
+            ShowInstallError (script, isUpdate, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_HASH_MISMATCH),
+                script.entry.ToPrintf (), actualHash.ToPrintf (), expectedHash.ToPrintf ()));
+            return false;
+        }
     }
 
-    // The helpers of the built-in scripts, from main, when the script imports them.
+    // The helpers of the built-in scripts when the script imports them: from main, or for a kept built-in script the
+    // copies downloaded next to it, which are the ones it ran with (from main when one is missing).
     std::vector<std::pair<IO::RelativeLocation, std::vector<char>>> helpers;
     if (ImportsHelpers (code)) {
         for (const auto& helper : HelperFiles) {
             const GS::UniString relativePath = GS::UniString (helper[0]) + "/" + helper[1];
             std::vector<char> content;
+            if (isLocalCopy) {
+                IO::Location localHelper = version.localFile;
+                localHelper.DeleteLastLocalName ();
+                localHelper.AppendToLocal (IO::Name (helper[0]));
+                localHelper.AppendToLocal (IO::Name (helper[1]));
+                if (MarketplaceInstalls::ReadFileBytes (localHelper, content, true)) {
+                    IO::RelativeLocation relativeLocation;
+                    relativeLocation.Append (IO::Name (helper[0]));
+                    relativeLocation.Append (IO::Name (helper[1]));
+                    helpers.emplace_back (relativeLocation, std::move (content));
+                    continue;
+                }
+            }
             if (!DownloadBytes (GS::UniString (HelpersBaseUrl) + relativePath, content, error, true)) {
                 ShowInstallError (script, isUpdate, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_DOWNLOAD_FAILED), relativePath.ToPrintf (), error.ToPrintf ()));
                 return false;
@@ -1474,12 +1501,13 @@ bool ScriptManager::Install (const Script& script, const ScriptVersion& version)
     installed.entry = script.entry;
     installed.enabled = existing != nullptr ? existing->enabled : true;
     installed.authorAllowed = true;
+    installed.builtIn = script.builtIn;
     if (existing != nullptr) {
         *existing = installed;
     } else {
         installs.scripts.push_back (installed);
     }
-    if (!installs.IsAuthorAllowed (authorKey)) {
+    if (!script.builtIn && !installs.IsAuthorAllowed (authorKey)) {
         installs.allowedAuthors.Push (authorKey);
     }
     if (!MarketplaceInstalls::Save (installs)) {
@@ -1567,6 +1595,49 @@ bool ScriptManager::Remove (const Script& script)
     IO::fileSystem.Delete (scriptFolder);
     ACAPI_WriteReport (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVED_REPORT), false, script.name.ToPrintf ());
     return true;
+}
+
+void ScriptManager::KeepBuiltIn (const LocalScript& localScript)
+{
+    const GS::UniString& entry = localScript.builtInEntry;
+    GS::UniString stem = entry;
+    if (ToLowerCased (stem).EndsWith (GS::UniString (".py"))) {
+        stem = GS::UniString (stem.GetSubstring (0, stem.GetLength () - 3));
+    }
+    Script script;
+    script.slug = "builtin-" + stem;
+    script.name = localScript.name;
+    script.entry = entry;
+    script.inCatalogue = false;
+    script.builtIn = true;
+
+    std::vector<char> code;
+    if (!MarketplaceInstalls::ReadFileBytes (localScript.fileLocation, code)) {
+        ShowInstallError (script, false, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_READ_FAILED), LocationText (localScript.fileLocation).ToPrintf ()));
+        return;
+    }
+    ScriptVersion version;
+    version.version = MarketplaceInstalls::BuiltInVersion (code);
+    version.localFile = localScript.fileLocation;
+    script.versions.push_back (version);
+    if (!Install (script, version)) {
+        return;
+    }
+
+    // A shortcut slot of the built-in script runs the kept copy from now on, as the built-in script is no longer listed.
+    if (TapirPalette::HasInstance ()) {
+        IO::Location keptEntry = MarketplaceInstalls::GetVersionFolder (script.slug, version.version);
+        keptEntry.AppendToLocal (IO::Name (entry));
+        TapirPalette& palette = TapirPalette::Instance ();
+        for (short slot = 0; slot < TapirPalette::ScriptShortcutSlotCount; ++slot) {
+            if (palette.GetShortcutSlot (slot) == localScript.fileLocation) {
+                palette.SetShortcutSlot (slot, keptEntry);
+            }
+        }
+    }
+    LoadInstalls ();
+    NotifyPalette ();   // the palette lists the kept copy in place of the built-in script, and refills the Scripts tab
+    RefreshAll ();
 }
 
 // ---- The Scripts tab ----
@@ -1906,7 +1977,7 @@ void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEve
 }
 
 // Run (Stop while it runs), Assign Shortcut, Edit and Show in Folder for a local file or Open on GitHub for a
-// repository's script, and Remove for a script the user added.
+// repository's script, Keep This Version for a built-in script, and Remove for a script the user added.
 void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
 {
     const bool isRunning = localActions.isRunning (script.fileLocation);
@@ -1940,6 +2011,10 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
         addCommand (ShowInFolderCommand, ID_LOCAL_SCRIPT_STRINGS_MENU_SHOW_IN_FOLDER);
     } else {
         addCommand (OpenOnGitHubCommand, ID_LOCAL_SCRIPT_STRINGS_MENU_OPEN_ON_GITHUB);
+    }
+    if (!script.builtInEntry.IsEmpty ()) {
+        menu.AddMenuItem (DG::MenuSeparatorItem ());
+        addCommand (KeepVersionCommand, ID_LOCAL_SCRIPT_STRINGS_MENU_KEEP_VERSION);
     }
     if (script.isAdded) {
         menu.AddMenuItem (DG::MenuSeparatorItem ());
@@ -1983,6 +2058,9 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
             break;
         case RemoveCommand:
             localActions.remove (script.fileLocation);   // refills the palette's list, and with it this one
+            break;
+        case KeepVersionCommand:
+            KeepBuiltIn (script);   // refills the palette's list, and with it this one
             break;
         default:
             break;

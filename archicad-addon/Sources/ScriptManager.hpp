@@ -27,6 +27,9 @@
 // version's folder; Enabled is kept, and a Tapir Palette shortcut slot that pointed at the old version points at the
 // new one. Remove clears the slot.
 //
+// Keep This Version on the Scripts tab's right-click menu of a built-in script copies the Tapir Palette's download of it
+// in the same way (KeepBuiltIn, #3047); Update copies the newer download, Remove deletes the copy.
+//
 // The enabled installed scripts are listed in the Tapir Palette's Marketplace section, with "(update available)" after
 // the name of one that has an update (NotifyPalette).
 //
@@ -53,6 +56,8 @@ public:
         GS::UniString    commit;
         GS::UniString    url;
         GS::UniString    sha256;
+        // A kept built-in script's version (#3047): the file copied instead of downloading url; empty otherwise.
+        IO::Location     localFile;
     };
 
     // A script of the catalogue: the fields of its marketplace/<slug>/listing.json, the changes key of its entry
@@ -73,6 +78,10 @@ public:
         // False for an installed script the catalogue no longer lists (or no catalogue could be loaded): it is only
         // on the Installed tab, with its installed version as its one version.
         bool                       inCatalogue = true;
+        // A kept copy of a built-in script (MarketplaceInstalls::InstalledScript::builtIn, #3047): never in the
+        // catalogue; its versions are the built-in script's download, when it differs from the kept copy, and the
+        // kept version.
+        bool                       builtIn = false;
     };
 
     virtual ~ScriptManager ();
@@ -180,6 +189,10 @@ private:
     // shortcut slot pointing at it are kept. False when it was not installed (the reason was shown).
     bool Install (const Script& script, const ScriptVersion& version);
     bool Remove (const Script& script);
+    // Keep This Version of a built-in script on the Scripts tab (#3047): installs its downloaded file as a kept copy
+    // (see MarketplaceInstalls.hpp), which the Tapir Palette lists in place of the built-in script, and points a
+    // shortcut slot of the built-in script at the copy.
+    void KeepBuiltIn (const LocalScript& script);
     // Updates every installed script on the Updates tab; true when any was updated.
     bool UpdateAll ();
     void ShowInstallError (const Script& script, bool isUpdate, const GS::UniString& reason) const;

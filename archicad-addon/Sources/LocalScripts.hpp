@@ -15,6 +15,7 @@ struct LocalScript
     GS::UniString source;        // Built-in, Marketplace, My scripts, or the folder's or repository's name
     GS::UniString webUrl;        // the script's page on GitHub for a repository's script; empty for a local file
     bool          isAdded = false;     // added with the Add script button (or dropped on the list): Remove removes it
+    GS::UniString builtInEntry;        // the file name of a built-in script of the Tapir repository, which Keep This Version keeps (#3047); empty for any other
     ScriptInfo    info;
 };
 
