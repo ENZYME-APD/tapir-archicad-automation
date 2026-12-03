@@ -216,9 +216,17 @@ Every page has, in order:
 3. `<div class="wrap page-body">` with the sections.
 4. The footer.
 
-The breadcrumb is `Tapir / <section> / <page>`, every part but the last a link, the section being the
-nav item the page sits under (the same one that has `aria-current`): Docs for the references, guides
-and limits, Community for tutorials and the roadmap. The JSON-LD `BreadcrumbList` repeats it.
+The header's six nav links are the ways into Tapir: Get started, Scripts, Grasshopper, AI, Docs and
+Community. Every page sits under one of them, which has `aria-current` (`"page"` on the section's own
+page, `"true"` on the pages under it): Scripts for the script schedule and Share, Grasshopper for the
+guide and the component reference, AI for the AI page, Docs for the references, the coverage pages,
+the limits and the tutorials, Community for the roadmap, Help test and About. The footer lists every
+page, in its Product (Get started, Scripts, Grasshopper, AI), Docs and Community columns; a new page
+gets a footer link in the column of its section, on every page.
+
+The breadcrumb is `Tapir / <section> / <page>` (with one more part for a page under a page, as the
+tutorials are under Tutorials), every part but the last a link, the section being the nav item the page
+sits under. A section's own page is `Tapir / <section>`. The JSON-LD `BreadcrumbList` repeats it.
 
 Sections:
 

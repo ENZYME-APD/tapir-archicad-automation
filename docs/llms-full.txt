@@ -749,7 +749,7 @@ Share it in `#share-a-script` on Discord, and we take it from there.
 
 Source: https://archicad-api.com/grasshopper/
 
-[Tapir](https://archicad-api.com/) / [Docs](https://archicad-api.com/docs/) / Grasshopper
+[Tapir](https://archicad-api.com/) / Grasshopper
 
 ## Grasshopper, *visually.*
 
@@ -876,7 +876,7 @@ Watch the tutorials
 
 Source: https://archicad-api.com/ai/
 
-[Tapir](https://archicad-api.com/) / [Docs](https://archicad-api.com/docs/) / AI
+[Tapir](https://archicad-api.com/) / AI
 
 ## Tapir and *AI.*
 
@@ -1222,7 +1222,7 @@ Join Discord
 
 Source: https://archicad-api.com/tutorials/
 
-[Tapir](https://archicad-api.com/) / [Community](https://archicad-api.com/community/) / Tutorials
+[Tapir](https://archicad-api.com/) / [Docs](https://archicad-api.com/docs/) / Tutorials
 
 ## Learn by *watching.*
 
@@ -1732,7 +1732,7 @@ Testers, developers and the maintainers answer there. Or open an issue on GitHub
 
 Source: https://archicad-api.com/about/
 
-[Tapir](https://archicad-api.com/) / About
+[Tapir](https://archicad-api.com/) / [Community](https://archicad-api.com/community/) / About
 
 ## About *Tapir.*
 
@@ -1935,7 +1935,7 @@ Found something else the Archicad API cannot do? Say so in an issue, with the De
 
 Source: https://archicad-api.com/tutorials/batch-rename-views/
 
-[Tapir](https://archicad-api.com/) / [Tutorials](https://archicad-api.com/tutorials/) / Batch rename views
+[Tapir](https://archicad-api.com/) / [Docs](https://archicad-api.com/docs/) / [Tutorials](https://archicad-api.com/tutorials/) / Batch rename views
 
 ## Batch rename views in *Archicad.*
 
@@ -1998,7 +1998,7 @@ Join Discord
 
 Source: https://archicad-api.com/tutorials/connect-grasshopper-to-archicad/
 
-[Tapir](https://archicad-api.com/) / [Tutorials](https://archicad-api.com/tutorials/) / Connect Grasshopper
+[Tapir](https://archicad-api.com/) / [Docs](https://archicad-api.com/docs/) / [Tutorials](https://archicad-api.com/tutorials/) / Connect Grasshopper
 
 ## Connect Grasshopper to *Archicad.*
 
@@ -2072,7 +2072,7 @@ Join Discord
 
 Source: https://archicad-api.com/tutorials/export-properties-to-excel/
 
-[Tapir](https://archicad-api.com/) / [Tutorials](https://archicad-api.com/tutorials/) / Export properties to Excel
+[Tapir](https://archicad-api.com/) / [Docs](https://archicad-api.com/docs/) / [Tutorials](https://archicad-api.com/tutorials/) / Export properties to Excel
 
 ## Export Archicad element properties to Excel with *Python.*
 
@@ -2140,7 +2140,7 @@ Join Discord
 
 Source: https://archicad-api.com/tutorials/first-python-script/
 
-[Tapir](https://archicad-api.com/) / [Tutorials](https://archicad-api.com/tutorials/) / First Python script
+[Tapir](https://archicad-api.com/) / [Docs](https://archicad-api.com/docs/) / [Tutorials](https://archicad-api.com/tutorials/) / First Python script
 
 ## Your first Archicad *Python script.*
 
@@ -2262,7 +2262,7 @@ Join Discord
 
 Source: https://archicad-api.com/tutorials/number-doors-and-windows-by-zone/
 
-[Tapir](https://archicad-api.com/) / [Tutorials](https://archicad-api.com/tutorials/) / Number doors and windows
+[Tapir](https://archicad-api.com/) / [Docs](https://archicad-api.com/docs/) / [Tutorials](https://archicad-api.com/tutorials/) / Number doors and windows
 
 ## Number doors and windows by room in *Archicad.*
 

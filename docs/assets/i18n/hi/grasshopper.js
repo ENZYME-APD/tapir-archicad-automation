@@ -4,8 +4,7 @@
     'Archicad Grasshopper live connection | Tapir': 'Archicad और Grasshopper का live connection | Tapir',
     'Connect Grasshopper live to a running Archicad with the Tapir plugin: read, change and create Archicad elements from Rhino geometry, without writing code.':
         'Tapir plugin से Grasshopper को चल रहे Archicad से live जोड़ें: Rhino geometry से Archicad elements पढ़ें, बदलें और बनाएँ, बिना code लिखे।',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Grasshopper':
-        '<a href="../">Tapir</a> / <a href="../docs/">दस्तावेज़</a> / Grasshopper',
+    '<a href="../">Tapir</a> / Grasshopper': '<a href="../">Tapir</a> / Grasshopper',
     'Grasshopper, <em>visually.</em>': 'Grasshopper, <em>दृश्य रूप में।</em>',
     'The Tapir plugin connects Grasshopper to a running Archicad: read elements and their settings, change them, and create new ones from Rhino geometry, without writing code.':
         'Tapir plugin, Grasshopper को चल रहे Archicad से जोड़ता है: elements और उनकी settings पढ़ें, उन्हें बदलें, और Rhino geometry से नए elements बनाएँ, बिना code लिखे।',

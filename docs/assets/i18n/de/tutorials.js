@@ -4,8 +4,7 @@
     'Archicad automation tutorials | Tapir': 'Tutorials zur Archicad-Automatisierung | Tapir',
     'Videos that show Tapir at work in Archicad and Grasshopper: installing it, selecting elements, columns, Grasshopper, spreadsheet sync and filtering.':
         'Videos, die Tapir in Archicad und Grasshopper bei der Arbeit zeigen: Installation, Elemente auswählen, Stützen, Grasshopper, Abgleich mit Tabellen und Filtern.',
-    '<a href="../">Tapir</a> / <a href="../community/">Community</a> / Tutorials':
-        '<a href="../">Tapir</a> / <a href="../community/">Community</a> / Tutorials',
+    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Tutorials': '<a href="../">Tapir</a> / <a href="../docs/">Doku</a> / Tutorials',
     'Learn by <em>watching.</em>': 'Lernen durch <em>Zuschauen.</em>',
     'Short videos that show Tapir at work in Archicad and Grasshopper, all in one playlist on YouTube.':
         'Kurze Videos (auf Englisch), die Tapir in Archicad und Grasshopper bei der Arbeit zeigen, alle in einer Playlist auf YouTube.',
