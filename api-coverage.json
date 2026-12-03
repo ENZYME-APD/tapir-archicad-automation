@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03 14:23 UTC",
+ "generatedAt": "2026-12-03 14:55 UTC",
  "versions": [
   25,
   26,
@@ -30958,6 +30958,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3312,
+     "title": "DeleteElements: delete elements the renovation filter hides"
+    },
+    {
      "number": 3311,
      "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
     },
@@ -44186,6 +44190,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3312,
+     "title": "DeleteElements: delete elements the renovation filter hides"
+    },
+    {
      "number": 3311,
      "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
     },
@@ -47339,6 +47347,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3312,
+     "title": "DeleteElements: delete elements the renovation filter hides"
+    },
     {
      "number": 3311,
      "title": "RebuildMEPRoutingElements: keep the Solid Element Operation links"
