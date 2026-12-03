@@ -447,8 +447,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   all in the skip list of [.github/actions/build-gate](.github/actions/build-gate/action.yml)
   — `docs/**`, `archicad-addon/Test/**`, `archicad-addon/Examples/**`,
   `archicad-addon/Workflows/**`, `builtin-scripts/**`, `marketplace/**`,
-  `branding/**`, `**/*.md` — skips the add-on and installer builds: a cheap
-  `changes` job gates `build_win`, `build_mac` and `build_installer` by `if:`, so
+  `branding/**`, `**/*.md` — skips the add-on, installer and Grasshopper builds: a cheap
+  `changes` job gates `build_win`, `build_mac`, `build_installer` and the Grasshopper check's
+  `build` by `if:`, so
   their checks still appear as skipped, which the steward, auto-merge and required
   checks count as passing (not `paths-ignore`, whose missing checks would hang
   them). `build_win` still runs when `archicad-addon/Test/checks/` changed, for the
@@ -461,7 +462,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `main` builds every Mac version; the community test runner skips a Mac version a pull request
   did not build. `build_installer` runs only
   when the change touches what it reads (`installer` output of build-gate: `Installer/**`,
-  the legacy update script, `tools/package_info.json`, its workflow, build-gate), and a newer
+  the legacy update script, `tools/package_info.json`, its workflow, build-gate), the
+  Grasshopper check's `build` likewise (`grasshopper` output: `grasshopper-plugin/**`, its
+  workflow, build-gate), and a newer
   push to `main` cancels the add-on and installer runs of the older one; when a build of `main`
   then fails, its `suspects` job (`.github/actions/main-build-suspects`, no model) lists the pull
   requests merged since the last green build of `main` in the run's summary. `build_mac` builds
