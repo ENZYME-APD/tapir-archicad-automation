@@ -20,6 +20,23 @@ GS::Optional<GS::UniString> ChangeSlabPolygonKeepingEdges (
     const GS::Array<GS::ObjectState>& holes,
     GSErrCode& err);
 
+// The begCut and endCut of CreateBeams, ModifyBeams (#3238), CreateColumns and ModifyColumns
+// (#3299): the cut at the start and at the end of a beam, at the bottom and at the top of a
+// column, the first and the last of its nSegments + 1 cuts.
+struct EndCuts {
+    GS::Optional<API_AssemblySegmentCutData> begCut;
+    GS::Optional<API_AssemblySegmentCutData> endCut;
+
+    bool HasAny () const { return begCut.HasValue () || endCut.HasValue (); }
+};
+
+// Reads begCut and endCut of an item; returns an error text for a wrong one.
+GS::Optional<GS::UniString> GetEndCuts (const GS::ObjectState& item, EndCuts& cuts);
+
+// Writes the given end cuts into a Beam or a Column and reads them back; a cut Archicad did not
+// keep returns APIERR_REFUSEDPAR with errorMessage naming the value sent and read back.
+GSErrCode ApplyEndCuts (const API_Guid& elemGuid, const EndCuts& cuts, GS::UniString& errorMessage);
+
 void BuildMeshSublinesMemoFromGeometry (
     API_Element& elem,
     API_ElementMemo& memo,

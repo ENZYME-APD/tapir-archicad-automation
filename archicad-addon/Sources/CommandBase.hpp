@@ -225,7 +225,7 @@ void AddBeamHolesFromMemo (const API_Guid& elemGuid, GS::ObjectState& os, const 
 void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCutData& cut);
-void AddBeamEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
+void AddEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 GS::UniString AnchorIdToString (API_AnchorID anchorId);
 API_AnchorID AnchorIdFromString (const GS::UniString& str, API_AnchorID defaultValue = APIAnc_MM);
 GS::UniString WallReferenceLineLocationToString (API_WallReferenceLineLocationID location);
