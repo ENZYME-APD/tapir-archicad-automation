@@ -1,0 +1,122 @@
+{
+  "title": "DeleteElements deletes an element the Floor Plan's renovation filter hides, and the window keeps its filter (#3310)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the window's filter and the template's second filter (01 Existing Plan in the INT template)",
+      "command": "GetRenovationFilters",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": {
+        "ownFilter": "activeRenovationFilterId.guid",
+        "existingPlan": "renovationFilters[1].renovationFilterId.guid"
+      },
+      "expect": [
+        { "path": "renovationFilters[1].renovationFilterId.guid", "exists": true, "name": "the template has at least two renovation filters" }
+      ]
+    },
+    {
+      "id": "a 1 m Morph",
+      "command": "CreateMorphs",
+      "stopOnFail": true,
+      "params": {
+        "morphsData": [
+          { "basePoint": { "x": 980.0, "y": 980.0, "z": 0.0 }, "size": { "x": 1.0, "y": 1.0, "z": 1.0 } }
+        ]
+      },
+      "save": { "m": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "Morph created" }
+      ]
+    },
+    {
+      "id": "the Morph is New",
+      "command": "SetCategoryValuesOfElements",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "elementCategoryValues": [
+          { "elementId": { "guid": "${m}" }, "type": "RenovationStatus", "categoryValueId": { "guid": "913BE5A9-C24C-DD41-AE08-079792A58CF6" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "the plan shows the second filter",
+      "command": "SetActiveRenovationFilter",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "renovationFilterId": { "guid": "${existingPlan}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "that filter hides the New Morph",
+      "command": "FilterElements",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "elements": [ { "elementId": { "guid": "${m}" } } ], "filters": [ "IsVisibleByRenovation" ] },
+      "expect": [
+        { "path": "elements", "len": 0, "name": "hidden by the filter" }
+      ]
+    },
+    {
+      "id": "dry run",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${m}" } } ], "dryRun": true },
+      "expect": [
+        { "path": "executionResults[0].wouldDelete", "eq": true }
+      ]
+    },
+    {
+      "id": "delete the hidden Morph",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${m}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "deleted (2.1.0: 'Failed to delete the element.')" }
+      ]
+    },
+    {
+      "id": "it is gone: a second delete finds nothing",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${m}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false }
+      ]
+    },
+    {
+      "id": "the window keeps the filter it had",
+      "command": "GetRenovationFilters",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "activeRenovationFilterId.guid", "eq": "${existingPlan}" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "id": "the window's own filter back",
+      "command": "SetActiveRenovationFilter",
+      "creates": false,
+      "params": { "renovationFilterId": { "guid": "${ownFilter}" } }
+    }
+  ]
+}

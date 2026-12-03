@@ -2474,7 +2474,7 @@ static bool IsAutoRebuild (API_CutPlanePlanConn currPlanConn, API_CutPlanePlanCo
 // or suppress it, so such a window is refused up front, as CreateZones (#822) and
 // DeleteElements (#901) refuse their dialogs. Returns the kind of the window when it is such a
 // viewpoint, nothing otherwise (also when its status cannot be read).
-static GS::Optional<GS::UniString> GetNonAutoRebuildViewpointOfCurrentWindow ()
+GS::Optional<GS::UniString> GetNonAutoRebuildViewpointOfCurrentWindow ()
 {
     API_DatabaseInfo dbInfo = {};
     if (ACAPI_Database_GetCurrentDatabase (&dbInfo) != NoError) {

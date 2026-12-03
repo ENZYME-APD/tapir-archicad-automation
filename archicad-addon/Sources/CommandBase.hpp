@@ -537,6 +537,11 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
 // ACAPI_Favorite_Get goes through it. Defined in FavoritesCommands.cpp.
 GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite);
 
+// The kind of the current window ("section", "3D document", ...) when it is a viewpoint that is not
+// set to Auto-rebuild Model: changing its renovation filter makes Archicad open a modal warning that a
+// JSON command cannot answer (#3107). Nothing otherwise. Defined in NavigatorCommands.cpp.
+GS::Optional<GS::UniString> GetNonAutoRebuildViewpointOfCurrentWindow ();
+
 // Pushes the named favorite into the tool defaults of expectedTypeId, so a subsequent
 // ACAPI_Element_GetDefaults returns the favorite's settings as the baseline for a new
 // element. Mirrors ApplyFavoritesToElementDefaultsCommand: the element state plus the
