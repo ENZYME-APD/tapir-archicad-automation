@@ -34,7 +34,8 @@
           "changelog": "First version in the marketplace.",
           "commit": "d71d150dac6b0a48df9468d9d6d1532cb6defcee",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/d71d150dac6b0a48df9468d9d6d1532cb6defcee/marketplace/assign-home-story/AssignHomeStory.py",
-          "sha256": "76716a87a51a0b494efba261a00c3133fa57518d8670fdfbb9163427e5cf0f96"
+          "sha256": "76716a87a51a0b494efba261a00c3133fa57518d8670fdfbb9163427e5cf0f96",
+          "date": "2026-11-12"
         }
       ]
     },
@@ -72,7 +73,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/building-material-property-audit/BuildingMaterialPropertyAudit.py",
-          "sha256": "be5b86d6c4d1f88083bc8ae332d9c98191bf3d9de2a88e834c94b38fb26bd856"
+          "sha256": "be5b86d6c4d1f88083bc8ae332d9c98191bf3d9de2a88e834c94b38fb26bd856",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -110,7 +112,8 @@
           "changelog": "A Rename choice, Name or ID (one field per run): the find and replace, prefix and suffix and counter modes, the preview and the clash check work on the ID too. An ID that would become empty is skipped.",
           "commit": "f2769e34849194bf054b353fe19098927d7a19dc",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/f2769e34849194bf054b353fe19098927d7a19dc/marketplace/bulk-view-renamer/BulkViewRenamer.py",
-          "sha256": "7a38f9bab68b86102228a4d4ddd765200b3bc0338272f17c6e868acf1d29a27f"
+          "sha256": "7a38f9bab68b86102228a4d4ddd765200b3bc0338272f17c6e868acf1d29a27f",
+          "date": "2026-11-15"
         },
         {
           "version": "1.2.0",
@@ -126,7 +129,8 @@
           "changelog": "A Map choice: works on the View Map or on the Project Map, with the same folders that open and close. In the Project Map the sections, elevations, interior elevations, details and worksheets are renamed; the other viewpoints are listed as cannot rename.",
           "commit": "26a6bdabb6f84e4b3b34b5c9bd55b08a1a5514b8",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/26a6bdabb6f84e4b3b34b5c9bd55b08a1a5514b8/marketplace/bulk-view-renamer/BulkViewRenamer.py",
-          "sha256": "5eea122238e30fbd00e62e4a8702175709dd321217c00bfe9a775e26dcf0a6f3"
+          "sha256": "5eea122238e30fbd00e62e4a8702175709dd321217c00bfe9a775e26dcf0a6f3",
+          "date": "2026-11-14"
         },
         {
           "version": "1.1.0",
@@ -142,7 +146,8 @@
           "changelog": "Shows the views in the View Map's folders, which open and close, with a Type column, and a Type choice that lists only one type of view (floor plan, section, elevation, schedule, ...). Selecting a folder selects its views.",
           "commit": "e64fcdfaa3c130c459db25d0e4e8490d21c82d92",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/e64fcdfaa3c130c459db25d0e4e8490d21c82d92/marketplace/bulk-view-renamer/BulkViewRenamer.py",
-          "sha256": "dc3afd4ea5f20a40b7b48af20a29cca90a0716a2683fe1fae79ddb8c249afd2c"
+          "sha256": "dc3afd4ea5f20a40b7b48af20a29cca90a0716a2683fe1fae79ddb8c249afd2c",
+          "date": "2026-11-12"
         },
         {
           "version": "1.0.0",
@@ -158,7 +163,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/bulk-view-renamer/BulkViewRenamer.py",
-          "sha256": "f4b22e49db56d8819fbe3fcc8aa351982a4b868f31beb09856fea6dba11220d0"
+          "sha256": "f4b22e49db56d8819fbe3fcc8aa351982a4b868f31beb09856fea6dba11220d0",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -195,7 +201,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/classification-overview/ClassificationOverview.py",
-          "sha256": "e24f5c29f4fe53616e69bdc13681e3eff3435bde479a6e064485cf3dddec952b"
+          "sha256": "e24f5c29f4fe53616e69bdc13681e3eff3435bde479a6e064485cf3dddec952b",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -227,7 +234,8 @@
           "changelog": "First version.",
           "commit": "91d07197bd5f04de3f7096d05eeb0b38066818ef",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/91d07197bd5f04de3f7096d05eeb0b38066818ef/marketplace/contour-mesh/contour_mesh.py",
-          "sha256": "659a9d81af1f37ac7db9d6f67122c35bed514ce2785a3a8adc751adf42d15068"
+          "sha256": "659a9d81af1f37ac7db9d6f67122c35bed514ce2785a3a8adc751adf42d15068",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -264,7 +272,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/copy-settings-to-selection/CopySettingsToSelection.py",
-          "sha256": "c6b55bd66429a7a558307623864035c00a3f95cb9e3da5445a59a16ed56532a8"
+          "sha256": "c6b55bd66429a7a558307623864035c00a3f95cb9e3da5445a59a16ed56532a8",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -303,7 +312,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/distribution-board-schedule/DistributionBoardSchedule.py",
-          "sha256": "179b3b22df0c78dd321fbef8e7631a0796930f90e3debee4000ca0f76c20d764"
+          "sha256": "179b3b22df0c78dd321fbef8e7631a0796930f90e3debee4000ca0f76c20d764",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -340,7 +350,8 @@
           "changelog": "Uses the current Element ID as {id} in the patterns, lets you choose which zone side comes first (\"To zone\" now follows Archicad's To Zone property), writes to the Element ID or a text property, and can number repeated IDs (.01, .02, ...).",
           "commit": "5b5acb7810d5d3b2a2a34ba99165c2b68b16c707",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/5b5acb7810d5d3b2a2a34ba99165c2b68b16c707/marketplace/door-window-numbering-by-zone/DoorWindowNumberingByZone.py",
-          "sha256": "3b2d55787229257fa6efa1ca783d70c1448c469d1693257fd4e8cdaf0ef891b9"
+          "sha256": "3b2d55787229257fa6efa1ca783d70c1448c469d1693257fd4e8cdaf0ef891b9",
+          "date": "2026-11-26"
         },
         {
           "version": "1.0.0",
@@ -355,7 +366,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/door-window-numbering-by-zone/DoorWindowNumberingByZone.py",
-          "sha256": "91ee830fc203a2fd3371413e25b00e63907d6bc3611715d69cf5a8502027a7e6"
+          "sha256": "91ee830fc203a2fd3371413e25b00e63907d6bc3611715d69cf5a8502027a7e6",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -392,7 +404,8 @@
           "changelog": "With Tapir 2.0.2 or later it reads every drawing in one pass, without opening each layout, so a project with many layouts is read much faster. Older Tapir versions still open the layouts one by one.",
           "commit": "337a77d0734042595f523d63a9cea3d8dadcc9e1",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/337a77d0734042595f523d63a9cea3d8dadcc9e1/marketplace/drawing-status-report/DrawingStatusReport.py",
-          "sha256": "9fc3cf779eae38eddc83b4c13ac51f85b77ea66c808e622d2e8bd3ff36e6b6b3"
+          "sha256": "9fc3cf779eae38eddc83b4c13ac51f85b77ea66c808e622d2e8bd3ff36e6b6b3",
+          "date": "2026-11-20"
         },
         {
           "version": "1.0.0",
@@ -408,7 +421,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/drawing-status-report/DrawingStatusReport.py",
-          "sha256": "73e42f65d084c86c38d85e014591ffef64183be318133bc307907a4937a72dc4"
+          "sha256": "73e42f65d084c86c38d85e014591ffef64183be318133bc307907a4937a72dc4",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -447,7 +461,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/electrical-plumbing-check/ElectricalPlumbingCheck.py",
-          "sha256": "a815d98b75a6f3fd1055202c519ebe222dfbbffc637a6bc537445ff716111487"
+          "sha256": "a815d98b75a6f3fd1055202c519ebe222dfbbffc637a6bc537445ff716111487",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -480,7 +495,8 @@
           "changelog": "Initial release.",
           "commit": "52369e9fa632795040fb61e48e11bd46a425ccd6",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/52369e9fa632795040fb61e48e11bd46a425ccd6/marketplace/label-finder/label-finder.py",
-          "sha256": "91c51ea87ef8117f9cca127ac23e6c7493bfa6ca5ede8de7910712e6b8840512"
+          "sha256": "91c51ea87ef8117f9cca127ac23e6c7493bfa6ca5ede8de7910712e6b8840512",
+          "date": "2026-11-30"
         }
       ]
     },
@@ -518,7 +534,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/material-take-off/MaterialTakeOff.py",
-          "sha256": "d9af986db576de67d99eafdd0aabc2f3eb7c88ba520e068d7547a318f41641e1"
+          "sha256": "d9af986db576de67d99eafdd0aabc2f3eb7c88ba520e068d7547a318f41641e1",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -557,7 +574,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/missing-library-parts/MissingLibraryParts.py",
-          "sha256": "39fb5b4034f4cc4cbbdf4b652b2e3ca31ef3ae87170d741dcfcc506713d49ea5"
+          "sha256": "39fb5b4034f4cc4cbbdf4b652b2e3ca31ef3ae87170d741dcfcc506713d49ea5",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -598,7 +616,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/object-counter/ObjectCounter.py",
-          "sha256": "37c718f5c2f74c7d5be7bc5e693a893e9825f06bece0b76a646efec468ebfa49"
+          "sha256": "37c718f5c2f74c7d5be7bc5e693a893e9825f06bece0b76a646efec468ebfa49",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -637,7 +656,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/place-symbols-in-rooms/PlaceSymbolsInRooms.py",
-          "sha256": "1d1c593fb4c42fab77769dd0325b0b7c45e11db7a94d78cb3b2ac37d252e07b8"
+          "sha256": "1d1c593fb4c42fab77769dd0325b0b7c45e11db7a94d78cb3b2ac37d252e07b8",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -674,7 +694,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/property-value-exporter/PropertyValueExporter.py",
-          "sha256": "e2d28f13db4cf1a5ad212f16424fc7ae03f4b794fa589f59264d032dd9170778"
+          "sha256": "e2d28f13db4cf1a5ad212f16424fc7ae03f4b794fa589f59264d032dd9170778",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -711,7 +732,8 @@
           "changelog": "First version.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/property-value-importer/PropertyValueImporter.py",
-          "sha256": "c6ff5aaf15a9934d41a164fffc4b360d7df5362aea6626485c8784b9058057d5"
+          "sha256": "c6ff5aaf15a9934d41a164fffc4b360d7df5362aea6626485c8784b9058057d5",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -750,7 +772,8 @@
           "changelog": "First version.",
           "commit": "bbf05f58d632af07727c1a92ec2da957ceaf1c10",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/bbf05f58d632af07727c1a92ec2da957ceaf1c10/marketplace/reduce-polyline-points/reduce_polyline_points.py",
-          "sha256": "0fd368d6ca753135d9a0bf8a0efe731a8cbc182cf164b129c5fa647f747a1159"
+          "sha256": "0fd368d6ca753135d9a0bf8a0efe731a8cbc182cf164b129c5fa647f747a1159",
+          "date": "2026-11-26"
         }
       ]
     },
@@ -786,7 +809,8 @@
           "changelog": "First version.",
           "commit": "4d568876fcc30044b00f3bd5d4d180991e372a38",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/4d568876fcc30044b00f3bd5d4d180991e372a38/marketplace/relink-drawing-keep-placement/relink_drawing_keep_placement.py",
-          "sha256": "07483daac5670b53476b9a59c7c926638c57ad8469017c828286d106fce41ede"
+          "sha256": "07483daac5670b53476b9a59c7c926638c57ad8469017c828286d106fce41ede",
+          "date": "2026-11-18"
         }
       ]
     },
@@ -827,7 +851,8 @@
           "changelog": "The window opens smaller (760 x 700, at most 85 % of the screen), can be made as small as 640 x 520: the four finish panels are two by two, and the content scrolls when the window is short.",
           "commit": "3d1a0ca729aa44653a153a228c1196d9e7df038c",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/3d1a0ca729aa44653a153a228c1196d9e7df038c/marketplace/room-finishes-from-zones/RoomFinishesFromZones.py",
-          "sha256": "fed184babdc4f2787b5a92ad39035ff66872a2c89df584b18a298664ee957c95"
+          "sha256": "fed184babdc4f2787b5a92ad39035ff66872a2c89df584b18a298664ee957c95",
+          "date": "2026-11-11"
         },
         {
           "version": "1.3.0",
@@ -843,7 +868,8 @@
           "changelog": "Cove: an optional Beam or Wall favorite along every straight room edge, standing on the ceiling's bottom, with the ceiling moved off the room edge by the offset typed in the window so that the cove sits in the gap.",
           "commit": "85f6ea0976c3f3c1582b972132fb4aeefcb51a13",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/85f6ea0976c3f3c1582b972132fb4aeefcb51a13/marketplace/room-finishes-from-zones/RoomFinishesFromZones.py",
-          "sha256": "87bd2ec27afc8aefb97dc1f6663246f45ec40df8b88b3ebe191cc3e786c1f5f1"
+          "sha256": "87bd2ec27afc8aefb97dc1f6663246f45ec40df8b88b3ebe191cc3e786c1f5f1",
+          "date": "2026-11-08"
         },
         {
           "version": "1.2.0",
@@ -859,7 +885,8 @@
           "changelog": "Doors, windows and openings kept clear: each wall finish gets an opening, cutting only the finish, for every door, window and opening behind it, with a margin for frames (Archicad 29 and later). The summary lists them per zone and gives the wall finish area with the openings deducted.",
           "commit": "b1f6e476693a72638bc2a5b9cc1486999f74c10b",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/b1f6e476693a72638bc2a5b9cc1486999f74c10b/marketplace/room-finishes-from-zones/RoomFinishesFromZones.py",
-          "sha256": "9b32cc7b599f1adea2b79d1b7ab2f56e01781f1c465769def86fe49519959260"
+          "sha256": "9b32cc7b599f1adea2b79d1b7ab2f56e01781f1c465769def86fe49519959260",
+          "date": "2026-11-07"
         },
         {
           "version": "1.1.0",
@@ -875,7 +902,8 @@
           "changelog": "Wall finishes: a wall along every part of a zone edge with a wall behind it, growing into the room from the floor finish's top to the ceiling's bottom (Archicad 28 and later).",
           "commit": "83a6d7926534b39e91f5b1fdf912536c30310f57",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/83a6d7926534b39e91f5b1fdf912536c30310f57/marketplace/room-finishes-from-zones/RoomFinishesFromZones.py",
-          "sha256": "215c3241b63aeda0e2e86ca681d6cb4d422d94cce77ac94e30837f29eb27d6b2"
+          "sha256": "215c3241b63aeda0e2e86ca681d6cb4d422d94cce77ac94e30837f29eb27d6b2",
+          "date": "2026-11-07"
         },
         {
           "version": "1.0.0",
@@ -926,7 +954,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/room-finishes-schedule/RoomFinishesSchedule.py",
-          "sha256": "eab8e22e2500066370c540d6b9237d3669ceff5026d3a2aad073bbb3d2c64f74"
+          "sha256": "eab8e22e2500066370c540d6b9237d3669ceff5026d3a2aad073bbb3d2c64f74",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -966,7 +995,8 @@
           "changelog": "Reads the MEP system of a route in both shapes Tapir returns it, so the System column also works with Tapir 2.0.1 and later.",
           "commit": "bc63903ce14f842d7d88e33247b169f9e252e9d3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/bc63903ce14f842d7d88e33247b169f9e252e9d3/marketplace/run-lengths/RunLengths.py",
-          "sha256": "5f03b83f146ee887a258a3362bd31e94b43aa4b39bd7d890ff7920e3e8603874"
+          "sha256": "5f03b83f146ee887a258a3362bd31e94b43aa4b39bd7d890ff7920e3e8603874",
+          "date": "2026-11-10"
         },
         {
           "version": "1.0.0",
@@ -982,7 +1012,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/run-lengths/RunLengths.py",
-          "sha256": "d3206b916fff8f2d7715ee4d9e74ec719a7972340940d9dc6b61f1ae364d0c63"
+          "sha256": "d3206b916fff8f2d7715ee4d9e74ec719a7972340940d9dc6b61f1ae364d0c63",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -1019,7 +1050,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/sheet-index-export/SheetIndexExport.py",
-          "sha256": "aded883a79a77fb740100d121d46f1fdb259d924f8ce8dc664655f7333894856"
+          "sha256": "aded883a79a77fb740100d121d46f1fdb259d924f8ce8dc664655f7333894856",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -1057,7 +1089,8 @@
           "changelog": "First version.",
           "commit": "d722869fd264b0f8ea8ada68a6dda281a27d6da8",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/d722869fd264b0f8ea8ada68a6dda281a27d6da8/marketplace/stories-to-stl/stories_to_stl.py",
-          "sha256": "0d3fd1a8ed15c7595d9cbf54222df59d2a083cb93f9c1431dcaf8358f48f2c48"
+          "sha256": "0d3fd1a8ed15c7595d9cbf54222df59d2a083cb93f9c1431dcaf8358f48f2c48",
+          "date": "2026-11-24"
         }
       ]
     },
@@ -1095,7 +1128,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/story-setup/StorySetup.py",
-          "sha256": "adb64da536891b6d5f2b24eafa7656ff21b7a5389b4e0ee5011ed2c99e7dbaab"
+          "sha256": "adb64da536891b6d5f2b24eafa7656ff21b7a5389b4e0ee5011ed2c99e7dbaab",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -1134,7 +1168,8 @@
           "changelog": "First version.",
           "commit": "979628f3e8a1d68899be167aac4f828eb7164588",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/979628f3e8a1d68899be167aac4f828eb7164588/marketplace/symbol-legend/SymbolLegend.py",
-          "sha256": "e31dba2f819199e5ac60f25c52d03ca12250d1a351f7b87017013af7b8c62333"
+          "sha256": "e31dba2f819199e5ac60f25c52d03ca12250d1a351f7b87017013af7b8c62333",
+          "date": "2026-11-08"
         }
       ]
     },
@@ -1175,7 +1210,8 @@
           "changelog": "First version.",
           "commit": "91ee9b104e55f87c1f5b6eafae86b8daf625e3f6",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/91ee9b104e55f87c1f5b6eafae86b8daf625e3f6/marketplace/symbol-numbering-by-circuit-and-zone/SymbolNumbering.py",
-          "sha256": "25c8d93748985f2ac8a0ecd1a651168fbd3522cff15ae1a9ba0253cb0dfea17d"
+          "sha256": "25c8d93748985f2ac8a0ecd1a651168fbd3522cff15ae1a9ba0253cb0dfea17d",
+          "date": "2026-11-08"
         }
       ]
     },
@@ -1212,7 +1248,8 @@
           "changelog": "First version.",
           "commit": "3f8cfda5a23f204ca78bf0b447d606e4565fe31a",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/3f8cfda5a23f204ca78bf0b447d606e4565fe31a/marketplace/tapir-note/TapirNote.py",
-          "sha256": "fb62abe2fc6e472df7bf150290bcb9a4052cb7692049d43e07adc26451bb7ee7"
+          "sha256": "fb62abe2fc6e472df7bf150290bcb9a4052cb7692049d43e07adc26451bb7ee7",
+          "date": "2026-11-20"
         }
       ]
     },
@@ -1249,7 +1286,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/text-find-replace/TextFindReplace.py",
-          "sha256": "6b064247d3b51c613f398100fb8ffef60a3d7a4224a20d70d4b6554c8187d566"
+          "sha256": "6b064247d3b51c613f398100fb8ffef60a3d7a4224a20d70d4b6554c8187d566",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -1288,7 +1326,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name, with doors and windows measured by their opening in the wall.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/wall-clearance/WallClearance.py",
-          "sha256": "b50ac0699ae14ba3aae5b5eeed362acf2cfd89c5ea30a91e3089dbfe54896e48"
+          "sha256": "b50ac0699ae14ba3aae5b5eeed362acf2cfd89c5ea30a91e3089dbfe54896e48",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -1326,7 +1365,8 @@
           "changelog": "New Dimension perimeters button: places a linear dimension along each straight edge of the zones, inside the room, with one dimension for parallel edges of the same length, and skips the edges that already have a dimension. You can choose a Dimension favorite, a layer, the offset from the edge, the shortest edge and whether to dimension holes. Curved edges and zones measured to the walls' reference lines are not dimensioned. The script now changes the model when you press that button.",
           "commit": "30271967ee88cd8fb7356ed9ddbb3a22f7cb2c04",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/30271967ee88cd8fb7356ed9ddbb3a22f7cb2c04/marketplace/zone-area-check/ZoneAreaCheck.py",
-          "sha256": "8c75b3160c4cfc58eedcb39780481c1fde129eab4c18339b61cc226974c7bba8"
+          "sha256": "8c75b3160c4cfc58eedcb39780481c1fde129eab4c18339b61cc226974c7bba8",
+          "date": "2026-11-26"
         },
         {
           "version": "1.0.1",
@@ -1342,7 +1382,8 @@
           "changelog": "When the Tapir helpers utilities and aclib are not found, it says so and how to fix it, instead of failing with \"No module named 'utilities'\".",
           "commit": "aab98344c0db42fb703f62df0925452f93dc1021",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/aab98344c0db42fb703f62df0925452f93dc1021/marketplace/zone-area-check/ZoneAreaCheck.py",
-          "sha256": "80f914e2ce98dfa3f9d7c50ec1d899d8903544b9b6c08dd097aeeec6ee8768f6"
+          "sha256": "80f914e2ce98dfa3f9d7c50ec1d899d8903544b9b6c08dd097aeeec6ee8768f6",
+          "date": "2026-11-10"
         },
         {
           "version": "1.0.0",
@@ -1358,7 +1399,8 @@
           "changelog": "First version in the marketplace, the same as the built-in script of the same name.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/zone-area-check/ZoneAreaCheck.py",
-          "sha256": "8f0bba3365688af844e2ee6e62e6e0d3dae2c451d8d78e1c68dea10ce402c3e4"
+          "sha256": "8f0bba3365688af844e2ee6e62e6e0d3dae2c451d8d78e1c68dea10ce402c3e4",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -1398,7 +1440,8 @@
           "changelog": "The window opens smaller (800 x 700, at most 85 % of the screen), can be made as small as 800 x 520, and its content scrolls when the window is short.",
           "commit": "3d1a0ca729aa44653a153a228c1196d9e7df038c",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/3d1a0ca729aa44653a153a228c1196d9e7df038c/marketplace/zone-area-dashboard/ZoneAreaDashboard.py",
-          "sha256": "d19f9ee1e6161a7f076ca0b91ebf78635ad37438f1d1dfd01fc2f4382741e138"
+          "sha256": "d19f9ee1e6161a7f076ca0b91ebf78635ad37438f1d1dfd01fc2f4382741e138",
+          "date": "2026-11-11"
         },
         {
           "version": "1.1.1",
@@ -1414,7 +1457,8 @@
           "changelog": "When the Tapir helpers utilities and aclib are not found, it says so and how to fix it, instead of failing with \"No module named 'utilities'\".",
           "commit": "aab98344c0db42fb703f62df0925452f93dc1021",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/aab98344c0db42fb703f62df0925452f93dc1021/marketplace/zone-area-dashboard/ZoneAreaDashboard.py",
-          "sha256": "18c974b8b967417e957123d496a038496b28cc38f5df8999f6fe6b0df136162f"
+          "sha256": "18c974b8b967417e957123d496a038496b28cc38f5df8999f6fe6b0df136162f",
+          "date": "2026-11-10"
         },
         {
           "version": "1.1.0",
@@ -1430,7 +1474,8 @@
           "changelog": "Charts: a donut of the share per group, a bar chart of the area per group, the area per story split by the colour-by value and a treemap of the zones, with legends; a click highlights their zones in Archicad. The Excel export adds the area per story as a sheet.",
           "commit": "2917ff739b9823ec96e257163e783a687b46708a",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/2917ff739b9823ec96e257163e783a687b46708a/marketplace/zone-area-dashboard/ZoneAreaDashboard.py",
-          "sha256": "f4506d711f2f337e2c2899cd8ba608f15ed562d04180039eb9d9fc7362ad622d"
+          "sha256": "f4506d711f2f337e2c2899cd8ba608f15ed562d04180039eb9d9fc7362ad622d",
+          "date": "2026-11-07"
         },
         {
           "version": "1.0.0",
@@ -1446,7 +1491,8 @@
           "changelog": "First version: summary cards, a grouped table, highlight and colour by parameter in Archicad, Excel and CSV export.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/zone-area-dashboard/ZoneAreaDashboard.py",
-          "sha256": "a7759d58b8dc1e54deb63eb8ff872c701fa3ca64830532b58e7e666c544bbfef"
+          "sha256": "a7759d58b8dc1e54deb63eb8ff872c701fa3ca64830532b58e7e666c544bbfef",
+          "date": "2026-11-07"
         }
       ]
     },
@@ -1487,7 +1533,8 @@
           "changelog": "Doors between zones: with Doors between zones ticked, each pair of zones on a story that share an edge gets one door in the partition between them, in the middle of their longest shared segment, made with a Door favorite or the Door tool's defaults with a width. A segment shorter than the door and 10 cm at each end gets no door, and the pair is counted as skipped. The doors are a fourth Undo step.",
           "commit": "a06d5d43c3c79b6c01ec28c3905e5e1482db9ef0",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/a06d5d43c3c79b6c01ec28c3905e5e1482db9ef0/marketplace/zones-to-walls-and-slabs/ZonesToWallsAndSlabs.py",
-          "sha256": "6c6b224b415278f90232eff3650639f960b838af5fe9d647d4e588ab99252aaf"
+          "sha256": "6c6b224b415278f90232eff3650639f960b838af5fe9d647d4e588ab99252aaf",
+          "date": "2026-11-20"
         },
         {
           "version": "0.4.0",
@@ -1503,7 +1550,8 @@
           "changelog": "Wall favorites for the internal partitions and the external walls: the walls are made with the favorite, and its thickness, read from the favorite, places the external walls outside the zones. The settings are remembered between runs. The window opens smaller (760 x 620, at most 85 % of the screen), can be made as small as 640 x 520, and its settings scroll when the window is short.",
           "commit": "3d1a0ca729aa44653a153a228c1196d9e7df038c",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/3d1a0ca729aa44653a153a228c1196d9e7df038c/marketplace/zones-to-walls-and-slabs/ZonesToWallsAndSlabs.py",
-          "sha256": "50e887d748403d177a027bc485abe64b6dc3f08c4e82ccbfabe3c53d51c10ec7"
+          "sha256": "50e887d748403d177a027bc485abe64b6dc3f08c4e82ccbfabe3c53d51c10ec7",
+          "date": "2026-11-11"
         },
         {
           "version": "0.3.1",
@@ -1519,7 +1567,8 @@
           "changelog": "When the Tapir helpers utilities and aclib are not found, it says so and how to fix it, instead of failing with \"No module named 'utilities'\".",
           "commit": "aab98344c0db42fb703f62df0925452f93dc1021",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/aab98344c0db42fb703f62df0925452f93dc1021/marketplace/zones-to-walls-and-slabs/ZonesToWallsAndSlabs.py",
-          "sha256": "4a379d43f0248cfe0549116822a7e3ed792ab79669b869bae4f2105253ef9fcb"
+          "sha256": "4a379d43f0248cfe0549116822a7e3ed792ab79669b869bae4f2105253ef9fcb",
+          "date": "2026-11-10"
         },
         {
           "version": "0.3.0",
@@ -1535,7 +1584,8 @@
           "changelog": "Terraces and balustrades: the part of a story's slab over a setback is a terrace, and its edges that no zone of the story stands on get a balustrade, made with the Railing tool or as a low wall, with its own favorite.",
           "commit": "7fa4dfe1325f98f95bae8f5d9145bc65598870a3",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/zones-to-walls-and-slabs/ZonesToWallsAndSlabs.py",
-          "sha256": "da51670bf941d3c30bbc9f2bb40a9cf8b0cec4af6141cb2acfb5839333d9ec23"
+          "sha256": "da51670bf941d3c30bbc9f2bb40a9cf8b0cec4af6141cb2acfb5839333d9ec23",
+          "date": "2026-11-07"
         },
         {
           "version": "0.2.0",
@@ -1551,7 +1601,8 @@
           "changelog": "The slabs: a floor slab under each story's zones, extended over the setbacks of the story below, and a roof slab over the highest zones, with their layer and thickness or a Slab favorite.",
           "commit": "961e1e9491ff685fd6b524549cfae30429b827bb",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/961e1e9491ff685fd6b524549cfae30429b827bb/marketplace/zones-to-walls-and-slabs/ZonesToWallsAndSlabs.py",
-          "sha256": "0248771127ece8fbe7f3526fc32e4d5a9e7d91f6224cbba2d8d62e652397a6cf"
+          "sha256": "0248771127ece8fbe7f3526fc32e4d5a9e7d91f6224cbba2d8d62e652397a6cf",
+          "date": "2026-11-07"
         },
         {
           "version": "0.1.0",
@@ -1567,7 +1618,8 @@
           "changelog": "First version: the walls. The slabs follow in the next version.",
           "commit": "565972c1f9d6bcf23832cd4f767c133023696b9f",
           "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/565972c1f9d6bcf23832cd4f767c133023696b9f/marketplace/zones-to-walls-and-slabs/ZonesToWallsAndSlabs.py",
-          "sha256": "02f162c4c58496f886a89914b36175b2cb455858cb15b858a1eeb66798b8ac69"
+          "sha256": "02f162c4c58496f886a89914b36175b2cb455858cb15b858a1eeb66798b8ac69",
+          "date": "2026-11-07"
         }
       ]
     }
