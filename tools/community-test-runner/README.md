@@ -6,7 +6,7 @@ the checks are plain JSON, run against the Tapir API. Claude Code can drive it t
 (see [For Claude Code](#for-claude-code)).
 
 **New to this? Read the guide on the website, [Help test Tapir](https://archicad-api.com/test/)**: a step-by-step guide without the command line
-(install Python, download, double-click `Start Tapir Test Runner.bat`).
+(install Python, download, double-click `Start Tapir Test Runner.bat`, or `Start Tapir Test Runner.command` on macOS).
 
 ## Quick start
 
@@ -296,5 +296,7 @@ The runner installs native code from a pull request. Hence:
 - `once`/`poll`/`test` posting end to end: no pull request carries the `needs-test` label yet,
   and bot pull requests get no build today; the build check has to be dispatched for them.
 - macOS: only Archicad 29 was tried; the add-on list with a tester's Tapir that is only in the list
-  (a dev build), posting, and start-up dialogs (the runner does not see them on macOS). The window (`gui`, which needs Python with tkinter) is not tried on macOS; the start at
-  logon and the double-click start are Windows only.
+  (a dev build), posting, and start-up dialogs (the runner does not see them on macOS). The window (`gui`, which needs Python with tkinter, as python.org's Python has) is not tried on macOS
+  yet; on macOS it starts from `Start Tapir Test Runner.command`, its Settings button runs `setup` in
+  Terminal, and `setup` offers a launch agent (`~/Library/LaunchAgents/com.enzyme-apd.tapir-test-runner.plist`)
+  that opens it at login.

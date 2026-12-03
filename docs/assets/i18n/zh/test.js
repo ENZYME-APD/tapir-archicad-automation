@@ -158,6 +158,9 @@
     'Delete the folder, and delete the token on <a href="https://github.com/settings/tokens">GitHub</a>.':
         '删除该文件夹，并在 <a href="https://github.com/settings/tokens">GitHub</a> 上删除 token。',
 
+    '<strong>On a Mac:</strong> right-click <code>Start Tapir Test Runner.command</code> and choose <em>Open</em>, then <em>Open</em> again: macOS asks this once for a file downloaded from the internet. It needs Python 3.10 or newer from python.org, which comes with the window toolkit; if it is missing, the download page opens. The questions are the same, and the last ones offer to open the runner when you log in to macOS.':
+        '<strong>在 Mac 上：</strong>右键点击 <code>Start Tapir Test Runner.command</code>，选择 <em>Open</em>，然后再次选择 <em>Open</em>：对于从互联网下载的文件，macOS 只会询问一次。需要来自 python.org 的 Python 3.10 或更新版本，它自带窗口工具包；如果缺少，会打开下载页面。问题相同，最后几个问题会询问是否在登录 macOS 时打开运行器。',
+
     // Next step
     'Next step':
         '下一步',

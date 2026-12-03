@@ -138,6 +138,9 @@
     'Delete the folder, and delete the token on <a href="https://github.com/settings/tokens">GitHub</a>.':
         'Elimina la cartella, ed elimina il token su <a href="https://github.com/settings/tokens">GitHub</a>.',
 
+    '<strong>On a Mac:</strong> right-click <code>Start Tapir Test Runner.command</code> and choose <em>Open</em>, then <em>Open</em> again: macOS asks this once for a file downloaded from the internet. It needs Python 3.10 or newer from python.org, which comes with the window toolkit; if it is missing, the download page opens. The questions are the same, and the last ones offer to open the runner when you log in to macOS.':
+        '<strong>Su un Mac:</strong> fai clic con il tasto destro su <code>Start Tapir Test Runner.command</code> e scegli <em>Open</em>, poi di nuovo <em>Open</em>: macOS lo chiede una volta per un file scaricato da internet. Serve Python 3.10 o successivo da python.org, che include il toolkit delle finestre; se manca, si apre la pagina di download. Le domande sono le stesse, e le ultime propongono di aprire il runner all\'accesso a macOS.',
+
     // Next step
     'Next step': 'Passo successivo',
     'Questions?': 'Domande?',
