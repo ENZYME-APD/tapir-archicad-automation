@@ -287,6 +287,26 @@
             </div>
         </section>
 
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>How it works</span><i></i></div>
+        <section aria-labelledby="how-it-works">
+            <div class="sec-head">
+                <h2 id="how-it-works" data-i18n>How it <em>works.</em></h2>
+                <p data-i18n>Tapir is an add-on that runs inside Archicad. Grasshopper, Python scripts and AI assistants send it commands, and it carries them out in the open project.</p>
+            </div>
+            <!-- The same drawing as on the Docs page (docs/docs/index.html), styled by .stack in site.css. -->
+            <div class="stack" role="img" aria-label="Grasshopper, Python scripts and AI tools send JSON over HTTP to the Tapir Add-On, which calls Archicad's C++ API on the BIM model." data-i18n-attrs="aria-label">
+                <div class="clients">
+                    <div class="box" data-i18n><strong>Grasshopper</strong><span>The tapir components</span></div>
+                    <div class="box" data-i18n><strong>Python scripts</strong><span>The palette, or your own</span></div>
+                    <div class="box" data-i18n><strong>AI and MCP</strong><span>Assistants and MCP servers</span></div>
+                </div>
+                <p class="wire" aria-hidden="true" data-i18n>&darr; JSON over HTTP &darr;</p>
+                <div class="box addon" data-i18n><strong>Tapir Add-On</strong><span>A stateless JSON layer: one command per request</span></div>
+                <p class="wire" aria-hidden="true">&darr;</p>
+                <div class="box archicad" data-i18n><strong>Archicad</strong><span>The BIM model and its C++ API</span></div>
+            </div>
+        </section>
+
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Four ways in</span><i></i></div>
         <section aria-labelledby="ways">
             <div class="sec-head">

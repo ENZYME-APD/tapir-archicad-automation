@@ -51,6 +51,20 @@ Then run the installer, start Archicad and follow [Get started](https://archicad
 
 **Mon** [A new release every week](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
 
+### How it *works.*
+
+Tapir is an add-on that runs inside Archicad. Grasshopper, Python scripts and AI assistants send it commands, and it carries them out in the open project.
+
+**Grasshopper**The tapir components
+
+**Python scripts**The palette, or your own
+
+**AI and MCP**Assistants and MCP servers
+
+**Tapir Add-On**A stateless JSON layer: one command per request
+
+**Archicad**The BIM model and its C++ API
+
 ### Start where you *already work.*
 
 Three of the four need no programming. All of them use the same commands.
