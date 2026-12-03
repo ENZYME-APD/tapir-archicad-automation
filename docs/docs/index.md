@@ -22,14 +22,6 @@ The tool components, one per Archicad tool, with inputs named after the settings
 
 Read the guide
 
-Python
-
-### [Python guide](https://archicad-api.com/python/)
-
-Your first script with multiconn_archicad, Tapir's official Python client: install it, count the walls of a project and run it from the Tapir palette.
-
-Read the guide
-
 Grasshopper
 
 ### [Grasshopper components](https://archicad-api.com/grasshopper-components/)

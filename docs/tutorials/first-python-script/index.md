@@ -70,6 +70,37 @@ print ('{} walls in the project.'.format (len (walls)))
 
 [The command reference](https://archicad-api.com/archicad-addon/) lists every command with its parameters, its response and an example like the one above. To send the commands without `aclib`, see [Write a script of your own](https://archicad-api.com/start/#python).
 
+## With multiconn_archicad
+
+For bigger scripts, [`multiconn_archicad`](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client, has a method for every Tapir and Archicad command, checks the parameters before it sends them and returns Python objects. It needs no `aclib` folder: uv installs it from the script's header. Save this as `WallCount.py` in the same folder and run it from the palette as above:
+
+WallCount.pyPython
+
+```
+# /// script
+# requires-python = ">=3.12,<3.15"
+# dependencies = ["multiconn_archicad"]
+# ///
+
+# /// tapir
+# changes = "read-only"
+# ///
+
+"""
+Wall Count
+
+Prints how many walls the project has, with multiconn_archicad.
+"""
+from multiconn_archicad import UnifiedApi
+from multiconn_archicad.models.official.types import ElementType
+
+api = UnifiedApi()
+walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+print(f"{len(walls)} walls in the project.")
+```
+
+`api` is the client: `api.tapir` holds Tapir's commands and `api.official` Archicad's own. `UnifiedApi()` reads `--port` as `aclib` does, so this script too works on the Archicad whose palette started it. multiconn_archicad's [getting started page](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/) and [documentation](https://szamosimate.github.io/multiconn_archicad/) take it from there.
+
 Data
 
 ### [Export Archicad element properties to Excel with Python](https://archicad-api.com/tutorials/export-properties-to-excel/)

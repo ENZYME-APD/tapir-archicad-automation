@@ -80,7 +80,7 @@ Every Tapir command is called this way: change `commandName` and put the command
 
 #### The official Python client: multiconn_archicad
 
-For anything bigger than a short script, use [multiconn_archicad](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client (`uv add multiconn_archicad` or `pip install multiconn_archicad`, Python 3.12 or later). It has a method for every Tapir command and every official Archicad command, checks the parameters before it sends them and returns typed answers. The [Tapir MCP server](https://archicad-api.com/ai/) is built on it. Start with the [Python guide](https://archicad-api.com/python/) on Tapir's website, which works with one open project and runs the same script from the Tapir palette:
+For anything bigger than a short script, use [multiconn_archicad](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client (`uv add multiconn_archicad` or `pip install multiconn_archicad`, Python 3.12 or later). It has a method for every Tapir command and every official Archicad command, checks the parameters before it sends them and returns typed answers. The [Tapir MCP server](https://archicad-api.com/ai/) is built on it. Start with its [getting started page](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/), which works with one open project:
 
 ```python
 from multiconn_archicad import UnifiedApi
@@ -92,7 +92,7 @@ walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
 print(f"Walls found: {len(walls)}")
 ```
 
-When a tool needs several projects or Archicads at once, its [documentation](https://szamosimate.github.io/multiconn_archicad/) shows how to add connection management.
+To run it from the Tapir palette, see the last step of the [first Python script tutorial](https://archicad-api.com/tutorials/first-python-script/#multiconn). When a tool needs several projects or Archicads at once, its [documentation](https://szamosimate.github.io/multiconn_archicad/) shows how to add connection management.
 
 #### Preview a change with `dryRun`
 
