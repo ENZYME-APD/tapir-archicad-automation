@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03 09:32 UTC",
+ "generatedAt": "2026-12-03 09:55 UTC",
  "versions": [
   25,
   26,
@@ -17860,7 +17860,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3285,
+     "title": "[1/3] Add checks for the Teamwork commands in a solo project"
+    }
+   ],
    "issues": []
   },
   {
@@ -17957,7 +17962,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3285,
+     "title": "[1/3] Add checks for the Teamwork commands in a solo project"
+    }
+   ],
    "issues": []
   },
   {
@@ -17980,7 +17990,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3285,
+     "title": "[1/3] Add checks for the Teamwork commands in a solo project"
+    }
+   ],
    "issues": []
   },
   {
