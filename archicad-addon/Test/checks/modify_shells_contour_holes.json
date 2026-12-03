@@ -1,6 +1,6 @@
 {
   "title": "GetDetailsOfElements reads a shell's contour and holes, ModifyShells replaces them and keeps the shell (#2431)",
-  "minTapir": "2.0.3",
+  "minTapir": "2.1.1",
   "requiresEmpty": [ "Shell" ],
   "steps": [
     {
