@@ -3,8 +3,8 @@
    example stays as it is. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'Control Archicad with AI assistants (MCP) | Tapir': '用 AI 助手（MCP）控制 Archicad | Tapir',
-    'Control Archicad with Claude, Antigravity and other AI assistants through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
-        '通过 Tapir 用 Claude、Antigravity 等 AI 助手控制 Archicad:一步步设置 Tapir 的 MCP 服务器、一个入门提示词,以及如何让 AI 编写脚本。',
+    'Control Archicad with Claude, Antigravity, Codex or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
+        '通过 Tapir 用 Claude、Antigravity、Codex 或本地模型(LM Studio、Ollama)控制 Archicad:一步步设置 Tapir 的 MCP 服务器、一个入门提示词,以及如何让 AI 编写脚本。',
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / AI': '<a href="../">Tapir</a> / <a href="../docs/">文档</a> / AI',
     'Tapir and <em>AI.</em>': 'Tapir 与 <em>AI。</em>',
     'An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.':
@@ -16,8 +16,8 @@
         '两者都在您自己的电脑上，通过端口 19723 使用相同的 Tapir 命令。',
     'While you chat': '边聊边用',
     'An MCP server': 'MCP 服务器',
-    'The AI tool calls Tapir\'s commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude Desktop, Claude Code and Antigravity.':
-        '在您聊天时,AI 工具自己调用 Tapir 的命令。适用于支持 Model Context Protocol (MCP) 的应用,例如 Claude Desktop、Claude Code 和 Antigravity。',
+    'The AI tool calls Tapir\'s commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude, Antigravity, Codex, and local models in LM Studio or Ollama.':
+        '在您聊天时,AI 工具自己调用 Tapir 的命令。适用于支持 Model Context Protocol (MCP) 的应用,例如 Claude、Antigravity、Codex,以及 LM Studio 或 Ollama 中的本地模型。',
     'Set it up': '开始设置',
     'Any AI tool': '任何 AI 工具',
     'A script the AI writes': '由 AI 编写的脚本',
@@ -49,8 +49,8 @@
     '<strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.':
         '<strong>Claude Code:</strong>不用编辑文件,在终端中运行这一行即可。',
     'terminal': '终端',
-    '<strong>Other apps:</strong> add a server in the app\'s MCP settings with the command <span class="mono">uvx</span> and the arguments <span class="mono">--from tapir-archicad-mcp archicad-server</span>.':
-        '<strong>其他应用:</strong>在应用的 MCP 设置中添加一个服务器,命令为 <span class="mono">uvx</span>,参数为 <span class="mono">--from tapir-archicad-mcp archicad-server</span>。',
+    '<strong>Other apps</strong>, such as Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.':
+        '<strong>其他应用</strong>,例如 Codex、LM Studio、Ollama、Cursor 或 VS Code:见下方的<a href="#other-apps">其他 AI 应用</a>。',
     '<strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download <span class="mono">tapir-archicad.mcpb</span> from the server\'s <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.':
         '<strong>Microsoft Store 版的 Claude Desktop</strong> 不读取此文件。请改为从服务器的<a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">最新版本</a>下载 <span class="mono">tapir-archicad.mcpb</span>,并用 Claude Desktop 打开它。',
     'Restart the app': '重启应用',
@@ -77,6 +77,48 @@
     'Something else': '其他问题',
     'The server writes a log to the folder <code>.tapir_mcp/logs</code> in your home folder. <a href="https://discord.gg/NAnSennmpY">Ask on Discord</a> with its last lines.':
         '服务器会在您的用户文件夹下的 <code>.tapir_mcp/logs</code> 文件夹中写日志。带上日志的最后几行,<a href="https://discord.gg/NAnSennmpY">到 Discord 提问</a>。',
+
+    // Other AI apps
+    'OpenAI, local models and more': 'OpenAI、本地模型及更多',
+    'Other AI <em>apps.</em>': '其他 AI <em>应用。</em>',
+    'Steps 1, 3 and 4 above stay the same for every app; only where you add Tapir in step 2 changes.':
+        '上面的第 1、3、4 步对所有应用都相同;只有第 2 步中添加 Tapir 的位置不同。',
+    'OpenAI: Codex and ChatGPT': 'OpenAI:Codex 和 ChatGPT',
+    '<strong>Codex</strong>, OpenAI\'s agent, starts the Tapir server on your computer: its app, the <span class="mono">codex</span> command and its editor extension all read the same settings file, <span class="mono">~/.codex/config.toml</span>. Run the command in the first box once in a terminal, or paste the second box into that file.':
+        '<strong>Codex</strong> 是 OpenAI 的智能体,它会在您的电脑上启动 Tapir 服务器:它的应用、<span class="mono">codex</span> 命令和编辑器扩展都读取同一个设置文件 <span class="mono">~/.codex/config.toml</span>。在终端中运行一次第一个框中的命令,或把第二个框的内容粘贴到该文件中。',
+    '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="#scripts">write a script</a> instead.':
+        '<strong>ChatGPT 中的对话</strong>只能连接互联网上的 MCP 服务器,无法连接您电脑上的服务器。在 ChatGPT 中,请改为让它<a href="#scripts">编写脚本</a>。',
+    'or this in the file': '或者把这段写入文件',
+    'Local models: LM Studio': '本地模型:LM Studio',
+    'With a local model, the AI runs on your own computer, so what it reads from your project stays there. <strong>LM Studio</strong> downloads open models and chats with them in one app, and connects to MCP servers from version 0.3.17.':
+        '使用本地模型时,AI 运行在您自己的电脑上,它从项目中读取的内容不会离开电脑。<strong>LM Studio</strong> 在一个应用中下载开源模型并与之对话,从 0.3.17 版起可以连接 MCP 服务器。',
+    'Open the <em>Program</em> tab in the right sidebar, click <em>Install &gt; Edit mcp.json</em>, paste the text in the box (the same as in step 2) and save. LM Studio shows each Tapir call and waits for you to allow it.':
+        '打开右侧边栏的 <em>Program</em> 选项卡,点击 <em>Install &gt; Edit mcp.json</em>,粘贴框中的文本(与第 2 步相同)并保存。LM Studio 会显示每次 Tapir 调用,并等待您允许。',
+    'Local models: Ollama': '本地模型:Ollama',
+    '<strong>Ollama</strong> runs the model but does not connect to MCP servers itself. Its <span class="mono">ollama launch</span> command starts Claude Code or Codex on a local model instead, and they connect to Tapir: add Tapir to Claude Code once, then start it through Ollama. For Codex, add Tapir as above and run <span class="mono">ollama launch codex</span>.':
+        '<strong>Ollama</strong> 负责运行模型,但它本身不连接 MCP 服务器。它的 <span class="mono">ollama launch</span> 命令会改为用本地模型启动 Claude Code 或 Codex,由它们连接 Tapir:先把 Tapir 添加到 Claude Code 一次,然后通过 Ollama 启动它。若用 Codex,请按上文添加 Tapir,然后运行 <span class="mono">ollama launch codex</span>。',
+    'Set the context length to at least 64000 tokens in Ollama\'s settings; with less, the agent loses track of the task.':
+        '在 Ollama 的设置中把上下文长度设为至少 64000 个 token;更短的话,智能体会忘记任务进行到哪里。',
+    'once': '一次',
+    'each time': '每次',
+    'Local models: Open WebUI': '本地模型:Open WebUI',
+    '<strong>Open WebUI</strong>, a chat page often used with Ollama, connects to MCP servers over HTTP only, from version 0.6.31. Start the Tapir server with the command in the box and keep that terminal open. Then, in Open WebUI\'s admin settings, add a server of the type <em>MCP (Streamable HTTP)</em> with the address <span class="mono">http://127.0.0.1:8000/mcp</span>. When Open WebUI runs in Docker, use <span class="mono">http://host.docker.internal:8000/mcp</span>.':
+        '<strong>Open WebUI</strong> 是常与 Ollama 搭配使用的聊天页面,从 0.6.31 版起只通过 HTTP 连接 MCP 服务器。用框中的命令启动 Tapir 服务器并保持该终端打开。然后在 Open WebUI 的管理设置中添加一个类型为 <em>MCP (Streamable HTTP)</em> 的服务器,地址为 <span class="mono">http://127.0.0.1:8000/mcp</span>。如果 Open WebUI 运行在 Docker 中,请使用 <span class="mono">http://host.docker.internal:8000/mcp</span>。',
+    'keep it open': '保持打开',
+    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Which local model</strong> Choose a model that supports tools: ollama.com marks them <em>tools</em>. Small models often call Tapir\'s tools wrongly or not at all; models of about 20B parameters and more, such as gpt-oss:20b or qwen3, are far more reliable, and need a computer with enough memory for them.':
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 选择哪个本地模型</strong> 请选择支持工具的模型:ollama.com 会用 <em>tools</em> 标记它们。小模型经常错误地调用 Tapir 的工具,或根本不调用;约 20B 参数及以上的模型(例如 gpt-oss:20b 或 qwen3)可靠得多,但需要内存足够的电脑。',
+    'More apps': '更多应用',
+    'App': '应用',
+    'Where to add Tapir': '在哪里添加 Tapir',
+    'The text of step 2, in the file <code>~/.cursor/mcp.json</code>.':
+        '第 2 步的文本,写入文件 <code>~/.cursor/mcp.json</code>。',
+    'The <code>mcpServers</code> part of step 2, in the file <code>~/.gemini/settings.json</code>, next to the settings already in it.':
+        '第 2 步中的 <code>mcpServers</code> 部分,写入文件 <code>~/.gemini/settings.json</code>,与其中已有的设置并列。',
+    'The command <em>MCP: Add Server</em>, type <em>stdio</em>, with the command <code>uvx --from tapir-archicad-mcp archicad-server</code>. In VS Code\'s own <code>mcp.json</code> the key is <code>servers</code>, not <code>mcpServers</code>.':
+        '使用 <em>MCP: Add Server</em> 命令,类型选 <em>stdio</em>,命令为 <code>uvx --from tapir-archicad-mcp archicad-server</code>。在 VS Code 自己的 <code>mcp.json</code> 中,键名是 <code>servers</code>,而不是 <code>mcpServers</code>。',
+    'Goose, Cline, Continue and others': 'Goose、Cline、Continue 等',
+    'A server in the app\'s MCP settings with the command <code>uvx</code> and the arguments <code>--from tapir-archicad-mcp archicad-server</code>.':
+        '在应用的 MCP 设置中添加一个服务器,命令为 <code>uvx</code>,参数为 <code>--from tapir-archicad-mcp archicad-server</code>。',
 
     // MCP servers
     'MCP servers': 'MCP 服务器',

@@ -3,8 +3,8 @@
    example stays as it is. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'Control Archicad with AI assistants (MCP) | Tapir': 'Piloter Archicad avec des assistants IA (MCP) | Tapir',
-    'Control Archicad with Claude, Antigravity and other AI assistants through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
-        'Piloter Archicad avec Claude, Antigravity et d\'autres assistants IA grâce à Tapir : installer le serveur MCP pour Tapir pas à pas, un prompt pour commencer, et comment faire écrire un script à une IA.',
+    'Control Archicad with Claude, Antigravity, Codex or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
+        'Piloter Archicad avec Claude, Antigravity, Codex ou un modèle local (LM Studio, Ollama) grâce à Tapir : installer le serveur MCP pour Tapir pas à pas, un prompt pour commencer, et comment faire écrire un script à une IA.',
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / AI': '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / IA',
     'Tapir and <em>AI.</em>': 'Tapir et l\'<em>IA.</em>',
     'An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.':
@@ -16,8 +16,8 @@
         'Les deux utilisent les mêmes commandes Tapir sur le port 19723, sur votre propre ordinateur.',
     'While you chat': 'Pendant la conversation',
     'An MCP server': 'Un serveur MCP',
-    'The AI tool calls Tapir\'s commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude Desktop, Claude Code and Antigravity.':
-        'L\'outil d\'IA appelle lui-même les commandes de Tapir pendant que vous discutez. Fonctionne avec les applications qui prennent en charge le Model Context Protocol (MCP), comme Claude Desktop, Claude Code et Antigravity.',
+    'The AI tool calls Tapir\'s commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude, Antigravity, Codex, and local models in LM Studio or Ollama.':
+        'L\'outil d\'IA appelle lui-même les commandes de Tapir pendant que vous discutez. Fonctionne avec les applications qui prennent en charge le Model Context Protocol (MCP), comme Claude, Antigravity, Codex et les modèles locaux dans LM Studio ou Ollama.',
     'Set it up': 'L\'installer',
     'Any AI tool': 'Tout outil d\'IA',
     'A script the AI writes': 'Un script écrit par l\'IA',
@@ -49,8 +49,8 @@
     '<strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.':
         '<strong>Claude Code :</strong> au lieu de modifier un fichier, lancez cette seule ligne dans un terminal.',
     'terminal': 'terminal',
-    '<strong>Other apps:</strong> add a server in the app\'s MCP settings with the command <span class="mono">uvx</span> and the arguments <span class="mono">--from tapir-archicad-mcp archicad-server</span>.':
-        '<strong>Autres applications :</strong> ajoutez un serveur dans les réglages MCP de l\'application avec la commande <span class="mono">uvx</span> et les arguments <span class="mono">--from tapir-archicad-mcp archicad-server</span>.',
+    '<strong>Other apps</strong>, such as Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.':
+        '<strong>Autres applications</strong>, comme Codex, LM Studio, Ollama, Cursor ou VS Code : voir <a href="#other-apps">Autres applications d\'IA</a> plus bas.',
     '<strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download <span class="mono">tapir-archicad.mcpb</span> from the server\'s <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.':
         '<strong>Claude Desktop du Microsoft Store</strong> ne lit pas ce fichier. Téléchargez plutôt <span class="mono">tapir-archicad.mcpb</span> depuis la <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">dernière version</a> du serveur et ouvrez-le avec Claude Desktop.',
     'Restart the app': 'Redémarrer l\'application',
@@ -78,6 +78,48 @@
     'Something else': 'Autre chose',
     'The server writes a log to the folder <code>.tapir_mcp/logs</code> in your home folder. <a href="https://discord.gg/NAnSennmpY">Ask on Discord</a> with its last lines.':
         'Le serveur écrit un journal dans le dossier <code>.tapir_mcp/logs</code> de votre dossier personnel. <a href="https://discord.gg/NAnSennmpY">Demandez sur Discord</a> avec ses dernières lignes.',
+
+    // Other AI apps
+    'OpenAI, local models and more': 'OpenAI, modèles locaux et plus',
+    'Other AI <em>apps.</em>': 'Autres applications <em>d\'IA.</em>',
+    'Steps 1, 3 and 4 above stay the same for every app; only where you add Tapir in step 2 changes.':
+        'Les étapes 1, 3 et 4 ci-dessus restent les mêmes pour toute application ; seul l\'endroit où vous ajoutez Tapir à l\'étape 2 change.',
+    'OpenAI: Codex and ChatGPT': 'OpenAI : Codex et ChatGPT',
+    '<strong>Codex</strong>, OpenAI\'s agent, starts the Tapir server on your computer: its app, the <span class="mono">codex</span> command and its editor extension all read the same settings file, <span class="mono">~/.codex/config.toml</span>. Run the command in the first box once in a terminal, or paste the second box into that file.':
+        '<strong>Codex</strong>, l\'agent d\'OpenAI, lance le serveur Tapir sur votre ordinateur : son application, la commande <span class="mono">codex</span> et son extension d\'éditeur lisent toutes le même fichier de réglages, <span class="mono">~/.codex/config.toml</span>. Lancez une fois la commande du premier cadre dans un terminal, ou collez le second cadre dans ce fichier.',
+    '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="#scripts">write a script</a> instead.':
+        '<strong>Les conversations dans ChatGPT</strong> n\'atteignent que des serveurs MCP sur Internet, pas celui de votre ordinateur. Là, faites plutôt <a href="#scripts">écrire un script</a> à ChatGPT.',
+    'or this in the file': 'ou ceci dans le fichier',
+    'Local models: LM Studio': 'Modèles locaux : LM Studio',
+    'With a local model, the AI runs on your own computer, so what it reads from your project stays there. <strong>LM Studio</strong> downloads open models and chats with them in one app, and connects to MCP servers from version 0.3.17.':
+        'Avec un modèle local, l\'IA tourne sur votre propre ordinateur : ce qu\'elle lit de votre projet y reste. <strong>LM Studio</strong> télécharge des modèles ouverts et discute avec eux dans une seule application ; il se connecte aux serveurs MCP depuis la version 0.3.17.',
+    'Open the <em>Program</em> tab in the right sidebar, click <em>Install &gt; Edit mcp.json</em>, paste the text in the box (the same as in step 2) and save. LM Studio shows each Tapir call and waits for you to allow it.':
+        'Ouvrez l\'onglet <em>Program</em> dans la barre latérale de droite, cliquez sur <em>Install &gt; Edit mcp.json</em>, collez le texte du cadre (le même qu\'à l\'étape 2) et enregistrez. LM Studio montre chaque appel à Tapir et attend que vous l\'autorisiez.',
+    'Local models: Ollama': 'Modèles locaux : Ollama',
+    '<strong>Ollama</strong> runs the model but does not connect to MCP servers itself. Its <span class="mono">ollama launch</span> command starts Claude Code or Codex on a local model instead, and they connect to Tapir: add Tapir to Claude Code once, then start it through Ollama. For Codex, add Tapir as above and run <span class="mono">ollama launch codex</span>.':
+        '<strong>Ollama</strong> fait tourner le modèle mais ne se connecte pas lui-même aux serveurs MCP. Sa commande <span class="mono">ollama launch</span> lance plutôt Claude Code ou Codex sur un modèle local, et eux se connectent à Tapir : ajoutez Tapir une fois à Claude Code, puis lancez-le via Ollama. Pour Codex, ajoutez Tapir comme ci-dessus et lancez <span class="mono">ollama launch codex</span>.',
+    'Set the context length to at least 64000 tokens in Ollama\'s settings; with less, the agent loses track of the task.':
+        'Réglez la longueur de contexte sur au moins 64000 tokens dans les réglages d\'Ollama ; en dessous, l\'agent perd le fil de la tâche.',
+    'once': 'une fois',
+    'each time': 'à chaque fois',
+    'Local models: Open WebUI': 'Modèles locaux : Open WebUI',
+    '<strong>Open WebUI</strong>, a chat page often used with Ollama, connects to MCP servers over HTTP only, from version 0.6.31. Start the Tapir server with the command in the box and keep that terminal open. Then, in Open WebUI\'s admin settings, add a server of the type <em>MCP (Streamable HTTP)</em> with the address <span class="mono">http://127.0.0.1:8000/mcp</span>. When Open WebUI runs in Docker, use <span class="mono">http://host.docker.internal:8000/mcp</span>.':
+        '<strong>Open WebUI</strong>, une page de discussion souvent utilisée avec Ollama, ne se connecte aux serveurs MCP qu\'en HTTP, depuis la version 0.6.31. Lancez le serveur Tapir avec la commande du cadre et laissez ce terminal ouvert. Puis, dans les réglages d\'administration d\'Open WebUI, ajoutez un serveur de type <em>MCP (Streamable HTTP)</em> avec l\'adresse <span class="mono">http://127.0.0.1:8000/mcp</span>. Si Open WebUI tourne dans Docker, utilisez <span class="mono">http://host.docker.internal:8000/mcp</span>.',
+    'keep it open': 'à laisser ouvert',
+    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Which local model</strong> Choose a model that supports tools: ollama.com marks them <em>tools</em>. Small models often call Tapir\'s tools wrongly or not at all; models of about 20B parameters and more, such as gpt-oss:20b or qwen3, are far more reliable, and need a computer with enough memory for them.':
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Quel modèle local</strong> Choisissez un modèle qui prend en charge les outils : ollama.com les marque <em>tools</em>. Les petits modèles appellent souvent mal les outils de Tapir, ou pas du tout ; les modèles d\'environ 20B paramètres et plus, comme gpt-oss:20b ou qwen3, sont bien plus fiables, et demandent un ordinateur avec assez de mémoire.',
+    'More apps': 'Autres applications',
+    'App': 'Application',
+    'Where to add Tapir': 'Où ajouter Tapir',
+    'The text of step 2, in the file <code>~/.cursor/mcp.json</code>.':
+        'Le texte de l\'étape 2, dans le fichier <code>~/.cursor/mcp.json</code>.',
+    'The <code>mcpServers</code> part of step 2, in the file <code>~/.gemini/settings.json</code>, next to the settings already in it.':
+        'La partie <code>mcpServers</code> de l\'étape 2, dans le fichier <code>~/.gemini/settings.json</code>, à côté des réglages qui s\'y trouvent déjà.',
+    'The command <em>MCP: Add Server</em>, type <em>stdio</em>, with the command <code>uvx --from tapir-archicad-mcp archicad-server</code>. In VS Code\'s own <code>mcp.json</code> the key is <code>servers</code>, not <code>mcpServers</code>.':
+        'La commande <em>MCP: Add Server</em>, type <em>stdio</em>, avec la commande <code>uvx --from tapir-archicad-mcp archicad-server</code>. Dans le <code>mcp.json</code> propre à VS Code, la clé est <code>servers</code>, pas <code>mcpServers</code>.',
+    'Goose, Cline, Continue and others': 'Goose, Cline, Continue et d\'autres',
+    'A server in the app\'s MCP settings with the command <code>uvx</code> and the arguments <code>--from tapir-archicad-mcp archicad-server</code>.':
+        'Un serveur dans les réglages MCP de l\'application, avec la commande <code>uvx</code> et les arguments <code>--from tapir-archicad-mcp archicad-server</code>.',
 
     // MCP servers
     'MCP servers': 'Serveurs MCP',
