@@ -1,9 +1,9 @@
 {
  "version": 1,
- "generatedAt": "2026-12-01T21:14:55Z",
+ "generatedAt": "2026-12-03T02:26:21Z",
  "totals": {
-  "people": 55,
-  "places": 51,
+  "people": 56,
+  "places": 52,
   "countries": 32
  },
  "places": [
@@ -357,6 +357,15 @@
    "countryOnly": true
   },
   {
+   "name": "Spain",
+   "country": "Spain",
+   "countryCode": "ES",
+   "lat": 39.33,
+   "lon": -4.84,
+   "people": 1,
+   "countryOnly": true
+  },
+  {
    "name": "Stuttgart",
    "country": "Germany",
    "countryCode": "DE",
@@ -448,6 +457,11 @@
    "people": 4
   },
   {
+   "name": "Spain",
+   "code": "ES",
+   "people": 4
+  },
+  {
    "name": "Australia",
    "code": "AU",
    "people": 3
@@ -455,11 +469,6 @@
   {
    "name": "Hungary",
    "code": "HU",
-   "people": 3
-  },
-  {
-   "name": "Spain",
-   "code": "ES",
    "people": 3
   },
   {
@@ -958,6 +967,14 @@
    "countryCode": "KR",
    "lat": 36.64,
    "lon": 127.7,
+   "kind": "country"
+  },
+  "spain": {
+   "name": "Spain",
+   "country": "Spain",
+   "countryCode": "ES",
+   "lat": 39.33,
+   "lon": -4.84,
    "kind": "country"
   },
   "stuttgart": {

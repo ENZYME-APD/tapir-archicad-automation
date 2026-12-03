@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-01T20:58:14Z",
+ "generatedAt": "2026-12-03T02:09:39Z",
  "months": [
   {
    "month": "2022-07",
@@ -415,68 +415,68 @@
    "commits": 253,
    "issuesOpened": 406,
    "pullRequestsMerged": 380,
-   "discordMembers": 609,
+   "discordMembers": 608,
    "discordMessages": 834
   },
   {
    "month": "2026-11",
-   "commits": 339,
+   "commits": 341,
    "issuesOpened": 529,
    "pullRequestsMerged": 1071,
-   "discordMembers": 712,
+   "discordMembers": 711,
    "discordMessages": 1385
   }
  ],
  "totals": {
-  "commits": 1555,
-  "discordMessages": 12736,
-  "discordMembers": 715,
+  "commits": 1578,
+  "discordMessages": 12776,
+  "discordMembers": 717,
   "discordMembersChange": {
-   "diff": 75,
-   "days": 25
+   "diff": 77,
+   "days": 27
   },
-  "participants": 570
+  "participants": 577
  },
  "topContributors": [
   {
    "name": "tlorantfy",
    "login": "tlorantfy",
-   "commits": 450,
+   "commits": 451,
    "reports": 16,
    "tests": 0
   },
   {
    "name": "archispatialist",
    "login": "archispatialist",
-   "commits": 156,
-   "reports": 212,
+   "commits": 169,
+   "reports": 223,
    "tests": 0
   },
   {
    "name": "parikshit99",
    "login": "parikshit99",
-   "commits": 126,
+   "commits": 131,
    "reports": 194,
-   "tests": 0
+   "tests": 3
   },
   {
    "name": "weltmaister",
    "login": "weltmaister",
    "commits": 56,
    "reports": 23,
-   "tests": 165
+   "tests": 177
   },
   {
    "name": "MathiasJon",
    "login": "MathiasJon",
-   "commits": 117,
-   "reports": 27,
+   "commits": 130,
+   "reports": 28,
    "tests": 1
   },
   {
    "name": "Cri5chan",
    "login": "Cri5chan",
-   "commits": 135,
+   "commits": 137,
    "reports": 2,
    "tests": 0
   },
@@ -497,8 +497,8 @@
   {
    "name": "Ben Tristem",
    "login": "BenTristem",
-   "commits": 84,
-   "reports": 22,
+   "commits": 88,
+   "reports": 24,
    "tests": 0
   },
   {
@@ -695,6 +695,13 @@
    "tests": 0
   },
   {
+   "name": "guimoretao",
+   "login": "guimoretao",
+   "commits": 2,
+   "reports": 3,
+   "tests": 0
+  },
+  {
    "name": "fabfer1965",
    "login": "fabfer1965",
    "commits": 1,
@@ -706,12 +713,6 @@
    "login": "Hcf-Archi",
    "commits": 0,
    "reports": 5,
-   "tests": 0
-  },
-  {
-   "name": "Review",
-   "commits": 4,
-   "reports": 0,
    "tests": 0
   }
  ],
@@ -819,6 +820,10 @@
   {
    "date": "2026-12-01",
    "members": 715
+  },
+  {
+   "date": "2026-12-03",
+   "members": 717
   }
  ]
 }
