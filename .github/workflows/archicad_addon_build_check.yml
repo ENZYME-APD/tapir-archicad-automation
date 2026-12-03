@@ -262,9 +262,11 @@ jobs:
     - name: Restore the compiler cache
       uses: actions/cache/restore@v4
       with:
-        path: ${{ runner.temp }}\ccache
-        key: ccache-winexp2-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
-        restore-keys: ccache-winexp2-AC${{ matrix.params.acVersion }}-
+        path: |
+          ${{ runner.temp }}\ccache
+          ${{ runner.temp }}\ccache-depend
+        key: ccache-winexp3-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
+        restore-keys: ccache-winexp3-AC${{ matrix.params.acVersion }}-
     - name: Give the sources and the DevKit one date
       shell: bash
       run: find archicad-addon/Sources archicad-addon/Build/DevKits -exec touch -h -t 202001010000 {} +
@@ -273,9 +275,24 @@ jobs:
       run: |
         call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64 ${{ matrix.params.acVersion < 29 && '-vcvars_ver=14.29' || '' }} > nul || exit /b 1
         cmake -B build-ccache -G "Ninja Multi-Config" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=/Z7 /O2 /Ob1 /DNDEBUG" "-DCMAKE_C_FLAGS_RELWITHDEBINFO=/Z7 /O2 /Ob1 /DNDEBUG" -DAC_VERSION=${{ matrix.params.acVersion }} "-DAC_API_DEVKIT_DIR=%GITHUB_WORKSPACE%\archicad-addon\Build\DevKits\AC${{ matrix.params.acVersion }}\Support" archicad-addon > nul || exit /b 1
+        cmake -B build-depend -G "Ninja Multi-Config" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=/Z7 /O2 /Ob1 /DNDEBUG" "-DCMAKE_C_FLAGS_RELWITHDEBINFO=/Z7 /O2 /Ob1 /DNDEBUG" -DAC_VERSION=${{ matrix.params.acVersion }} "-DAC_API_DEVKIT_DIR=%GITHUB_WORKSPACE%\archicad-addon\Build\DevKits\AC${{ matrix.params.acVersion }}\Support" archicad-addon > nul || exit /b 1
     - name: Date CMake's precompiled header source too
       shell: bash
-      run: find build-ccache/CMakeFiles -name 'cmake_pch*' -exec touch -h -t 202001010000 {} +
+      run: find build-ccache/CMakeFiles build-depend/CMakeFiles -name 'cmake_pch*' -exec touch -h -t 202001010000 {} +
+    - name: Ninja + ccache in depend mode, with the precompiled header
+      shell: cmd
+      env:
+        CCACHE_BASEDIR: ${{ github.workspace }}
+        CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+        CCACHE_MAXSIZE: 1G
+        CCACHE_COMPILERCHECK: content
+        CCACHE_DEPEND: "1"
+      run: |
+        set CCACHE_DIR=%RUNNER_TEMP%\ccache-depend
+        call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64 ${{ matrix.params.acVersion < 29 && '-vcvars_ver=14.29' || '' }} > nul || exit /b 1
+        ccache -z > nul
+        cmake --build build-depend --config RelWithDebInfo || exit /b 1
+        ccache -s -v
     - name: Ninja + ccache, with the precompiled header
       shell: cmd
       env:
@@ -292,8 +309,10 @@ jobs:
       if: always()
       uses: actions/cache/save@v4
       with:
-        path: ${{ runner.temp }}\ccache
-        key: ccache-winexp2-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
+        path: |
+          ${{ runner.temp }}\ccache
+          ${{ runner.temp }}\ccache-depend
+        key: ccache-winexp3-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
