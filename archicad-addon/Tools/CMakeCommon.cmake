@@ -263,6 +263,11 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
         if (NOT CMAKE_GENERATOR STREQUAL "Xcode")
             target_compile_options (${target} PRIVATE -mmacosx-version-min=${lsMinimumSystemVersion})
             target_link_options (${target} PRIVATE -mmacosx-version-min=${lsMinimumSystemVersion})
+            # Xcode signs the bundle ad hoc ("Sign to Run Locally"); do the same.
+            add_custom_command (TARGET ${target} POST_BUILD
+                COMMAND codesign --force --sign - "$<TARGET_BUNDLE_DIR:${target}>"
+                VERBATIM
+            )
         endif ()
     endif ()
 
