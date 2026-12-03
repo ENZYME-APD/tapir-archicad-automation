@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03 19:34 UTC",
+ "generatedAt": "2026-12-03 20:02 UTC",
  "versions": [
   25,
   26,
@@ -4031,10 +4031,6 @@
    "pullRequests": [],
    "issues": [
     {
-     "number": 2313,
-     "title": "Self-audit of the whole repository: AI slop, performance and safety"
-    },
-    {
      "number": 1820,
      "title": "Run several commands as one undo step"
     }
@@ -5783,12 +5779,7 @@
      "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
     }
    ],
-   "issues": [
-    {
-     "number": 2313,
-     "title": "Self-audit of the whole repository: AI slop, performance and safety"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_DisposeParagraphsHdl",

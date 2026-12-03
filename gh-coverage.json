@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03 19:34 UTC",
+ "generatedAt": "2026-12-03 20:02 UTC",
  "counts": {
   "done": 789,
   "open": 46,
@@ -1215,12 +1215,7 @@
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
-   "issues": [
-    {
-     "number": 2313,
-     "title": "Self-audit of the whole repository: AI slop, performance and safety"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "SetStories",

@@ -34,7 +34,7 @@ Parameters of the 789 used commands: 🟢 715 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 1 |  |  |  |
 
-Updated 2026-12-03 19:34 UTC.
+Updated 2026-12-03 20:02 UTC.
 
 | | Status |
 |---|---|
@@ -110,7 +110,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `RenameProjectInfoGroups` 🟢 1/1 parameters – `RenameProjectInfoGroupsComponent`
 - ✅ `DeleteProjectInfoGroups` 🟢 1/1 parameters – `DeleteProjectInfoGroupsComponent`
 - ✅ `MoveProjectInfoGroups` 🟢 1/1 parameters – `MoveProjectInfoGroupsComponent`
-- ✅ `GetStories` 🟢 0/0 parameters – `GetDetailsOfElementsComponent`, `GetStoriesComponent` — [#2313](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2313 "Self-audit of the whole repository: AI slop, performance and safety")
+- ✅ `GetStories` 🟢 0/0 parameters – `GetDetailsOfElementsComponent`, `GetStoriesComponent`
 - ✅ `SetStories` 🟠 1/2 parameters – `SetStoriesComponent`<br><sub>no input: `dryRun`</sub>
 - ⬜ `InsertStory`
 - ⬜ `DeleteStory`
