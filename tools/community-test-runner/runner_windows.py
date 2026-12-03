@@ -153,10 +153,18 @@ REG_SZ = 1  # winreg.REG_SZ, also when winreg is missing
 
 def manager_key(registry: Registry, version: str) -> str | None:
     """The Add-On Manager key of this Archicad version (the one with the longest add-on list, if several)."""
-    names = [n for n in registry.subkeys(ARCHICAD_KEY) if n.startswith(f"Archicad {version}.")]
+    # Not by case: a key named "ARCHICAD 25.0.0 GER R1" is Archicad 25's too, and Windows reads it either way.
+    names = [n for n in registry.subkeys(ARCHICAD_KEY) if n.lower().startswith(f"archicad {version}.")]
     keys = [f"{ARCHICAD_KEY}\\{n}\\Add-On Manager" for n in names]
     keys = [k for k in keys if registry.read(k + "\\Include") or registry.read(k)]
     return max(keys, key=lambda k: len(registry.read(k + "\\Include")), default=None)
+
+
+def no_manager(version: str) -> str:
+    """The error when this Archicad has no add-on list yet. Starting Archicad need not write one, so the
+    tester opens the Add-On Manager once (an Archicad 25 that starts fine still had none)."""
+    return (f"Archicad {version} has no Add-On Manager settings yet: start it, open Options > Add-On Manager "
+            "once and close it, quit Archicad, then run the runner again")
 
 
 def entries(values: dict[str, list]) -> list[str]:
@@ -188,7 +196,7 @@ class AddOnList:
     def key(self) -> str:
         key = manager_key(self.registry, self.version)
         if key is None:
-            raise RuntimeError(f"Archicad {self.version} has no Add-On Manager settings yet; start it once, then run the runner again")
+            raise RuntimeError(no_manager(self.version))
         return key
 
     def tapirs(self) -> list[Path]:

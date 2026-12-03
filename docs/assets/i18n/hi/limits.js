@@ -112,6 +112,10 @@
     'Change, rename or create a stored Model View Options combination': 'Model View Options का कोई saved combination बदलना, उसका नाम बदलना या नया बनाना',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         'Combinations को <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> से पढ़ें; मौजूदा window के options <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> से बदलें।',
+    'Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)':
+        'Dimension standard बनाना, बदलना या import करना (Options &gt; Project Preferences &gt; Dimensions)',
+    'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
+        'Dimension standards को <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> से पढ़ें (Archicad 27 से) और उन्हें Archicad में हाथ से बनाएँ। कोई view किसी मौजूदा standard को उसके नाम से <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> के ज़रिए लेता है।',
     'Make a 3D style the current one': 'किसी 3D style को current style बनाना',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         '<a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) से किसी view को वह 3D style दें और <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, Archicad 27 से) से वह view खोलें।',

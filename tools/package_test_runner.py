@@ -60,7 +60,8 @@ def WriteZip (runnerDir, outPath, version=None):
         for relative in files:
             info = zipfile.ZipInfo (relative, DATE)
             info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o644 << 16
+            # A .command file is the macOS launcher: Finder runs it only when it is executable.
+            info.external_attr = (0o755 if relative.endswith ('.command') else 0o644) << 16
             with open (os.path.join (runnerDir, relative), 'rb') as file:
                 archive.writestr (info, file.read ())
     return files

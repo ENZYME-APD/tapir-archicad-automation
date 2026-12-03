@@ -1265,6 +1265,14 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
             return outcome(pull, ac, "skipped", f"every check needs Archicad {newer} or newer")
         build = gh.build_artifact(sha, ac["version"], work)
         if build is None:
+            # On a pull request the build check makes the Mac add-on for the oldest and the newest
+            # Archicad only (GitHub's 5 macOS runners): a finished build without this version stays so.
+            run = gh.build_run(sha)
+            built = gh.artifact_versions(run["id"]) if run else []
+            if built:
+                why = f"its build check made the {host.PLATFORM} add-on for AC{', AC'.join(built)} only"
+                remember_untested(sha, ac["version"], why)
+                return outcome(pull, ac, "skipped", f"no AC{ac['version']} build for {sha[:7]}: {why}")
             return outcome(pull, ac, "skipped", f"no finished AC{ac['version']} build for {sha[:7]} yet")
         rows, version, label = run_installed(ac, build, checks, control)
     if not any(r["ok"] is not None for r in rows):  # nothing scored: no verdict to post (it read "FAIL 0/0")

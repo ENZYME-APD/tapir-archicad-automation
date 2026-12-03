@@ -1,0 +1,145 @@
+{
+  "title": "IFC reads of a wall and a slab: GetIFCIdsOfElements and GetElementsByIFCIds find each element by its own IFC id, GetIFCTypeOfElements gives IfcWall and IfcSlab, the IFC properties, attributes and classification references of the wall are read, GetIFCExportTranslators lists the preview translator first, and a missing element gets an error item in each (#3283)",
+  "minTapir": "2.0.0",
+  "steps": [
+    {
+      "id": "wall",
+      "command": "CreateWalls",
+      "stopOnFail": true,
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1500.0, "y": 1500.0 }, "endCoordinate": { "x": 1505.0, "y": 1500.0 },
+            "zCoordinate": 0, "height": 2.5, "structureType": "Basic", "thickness": 0.2 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "slab",
+      "command": "CreateSlabs",
+      "stopOnFail": true,
+      "params": {
+        "slabsData": [
+          { "level": 0, "floorIndex": 0, "thickness": 0.3, "structureType": "Basic",
+            "polygonCoordinates": [ { "x": 1510, "y": 1500 }, { "x": 1514, "y": 1500 }, { "x": 1514, "y": 1504 }, { "x": 1510, "y": 1504 } ] }
+        ]
+      },
+      "save": { "slab": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "IFC ids of [wall, slab, missing]",
+      "command": "GetIFCIdsOfElements",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${wall}" } },
+          { "elementId": { "guid": "${slab}" } },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ]
+      },
+      "save": { "wallIfcId": "elementIFCIds[0].ifcId", "slabIfcId": "elementIFCIds[1].ifcId" },
+      "expect": [
+        { "path": "elementIFCIds[0].elementId.guid", "eq": "${wall}", "name": "the wall's item names the wall" },
+        { "path": "elementIFCIds[1].elementId.guid", "eq": "${slab}", "name": "the slab's item names the slab" },
+        { "path": "elementIFCIds[0].ifcId", "ne": "", "name": "the wall has an IFC id" },
+        { "path": "elementIFCIds[1].ifcId", "ne": "", "name": "the slab has an IFC id" },
+        { "path": "elementIFCIds[0].ifcId", "ne": "${slabIfcId}", "name": "the two elements have different IFC ids" },
+        { "path": "elementIFCIds[2].error.message", "contains": "not found", "name": "a missing element gets an error item" }
+      ]
+    },
+    {
+      "id": "elements by the IFC ids just read, and by an id no element has",
+      "command": "GetElementsByIFCIds",
+      "creates": false,
+      "params": { "ifcIds": [ "${wallIfcId}", "${slabIfcId}", "0TapirCheck3283NoSuchI" ] },
+      "expect": [
+        { "path": "elementsByIFCIds[0].ifcId", "eq": "${wallIfcId}", "name": "the wall's IFC id is echoed" },
+        { "path": "elementsByIFCIds[0].elements[*].elementId.guid", "contains": "${wall}", "name": "the wall's IFC id finds the wall" },
+        { "path": "elementsByIFCIds[1].elements[*].elementId.guid", "contains": "${slab}", "name": "the slab's IFC id finds the slab" },
+        { "path": "elementsByIFCIds[2].elements", "len": 0, "name": "an id no element has finds nothing" }
+      ]
+    },
+    {
+      "id": "IFC types of [wall, slab, missing]",
+      "command": "GetIFCTypeOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${wall}" } },
+          { "elementId": { "guid": "${slab}" } },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ]
+      },
+      "expect": [
+        { "path": "elementIFCTypes[0].elementId.guid", "eq": "${wall}" },
+        { "path": "elementIFCTypes[0].ifcType", "contains": "IfcWall", "name": "the wall is an IfcWall" },
+        { "path": "elementIFCTypes[1].ifcType", "contains": "IfcSlab", "name": "the slab is an IfcSlab" },
+        { "path": "elementIFCTypes[2].error.message", "contains": "not found", "name": "a missing element gets an error item" }
+      ]
+    },
+    {
+      "id": "IFC properties of [wall, missing]",
+      "command": "GetIFCPropertiesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${wall}" } },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ]
+      },
+      "expect": [
+        { "path": "elementIFCProperties[0].error", "exists": false, "name": "the wall's properties are read" },
+        { "path": "elementIFCProperties[0].elementId.guid", "eq": "${wall}" },
+        { "path": "elementIFCProperties[0].ifcProperties[*].propertySetName", "contains": "Pset_WallCommon", "name": "the wall has the standard Pset_WallCommon" },
+        { "path": "elementIFCProperties[1].error.message", "contains": "not found", "name": "a missing element gets an error item" }
+      ]
+    },
+    {
+      "id": "IFC attributes of [wall, missing]",
+      "command": "GetIFCAttributesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${wall}" } },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ]
+      },
+      "expect": [
+        { "path": "elementIFCAttributes[0].error", "exists": false, "name": "the wall's attributes are read" },
+        { "path": "elementIFCAttributes[0].elementId.guid", "eq": "${wall}" },
+        { "path": "elementIFCAttributes[0].ifcAttributes[*].name", "contains": "Name", "name": "the wall has the IFC attribute Name" },
+        { "path": "elementIFCAttributes[0].ifcAttributes[0].valueType", "exists": true, "name": "each attribute has its IFC value type" },
+        { "path": "elementIFCAttributes[1].error.message", "contains": "not found", "name": "a missing element gets an error item" }
+      ]
+    },
+    {
+      "id": "IFC classification references of [wall, missing]",
+      "command": "GetIFCClassificationReferencesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${wall}" } },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ]
+      },
+      "expect": [
+        { "path": "elementIFCClassificationReferences[0].error", "exists": false, "name": "the wall's references are read" },
+        { "path": "elementIFCClassificationReferences[0].elementId.guid", "eq": "${wall}" },
+        { "path": "elementIFCClassificationReferences[0].ifcClassificationReferences", "exists": true, "name": "a list of references, empty or not" },
+        { "path": "elementIFCClassificationReferences[1].error.message", "contains": "not found", "name": "a missing element gets an error item" }
+      ]
+    },
+    {
+      "id": "IFC export translators",
+      "command": "GetIFCExportTranslators",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "error", "exists": false, "name": "the translators are listed" },
+        { "path": "translators[0].name", "ne": "", "name": "the first translator has a name" },
+        { "path": "translators[0].preview", "eq": true, "name": "the first one is the preview translator" }
+      ]
+    }
+  ]
+}

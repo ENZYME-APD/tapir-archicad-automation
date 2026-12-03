@@ -314,6 +314,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/781">#781</a></td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill" data-i18n>Partly possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPinc.h</code> has only <code>ACAPI_Navigator_DimStand_Get</code>, <code>_GetNum</code> and <code>_Search</code> (AC27&ndash;AC30); no function creates, changes or deletes one. From AC27 they are not attributes, so <code>ACAPI_Attribute_GetAttributesFromProject</code> does not read them from another project file either (the same holds for Model View Options). In AC25&ndash;AC26 <code>API_DimStandID</code> is an attribute type, but <code>API_Attribute</code> has no member for its data.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3318">#3318</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Read or set the floor plan cut plane or the structural analytical model settings saved in a view</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Set them in the view's View Settings in Archicad. The project's floor plan cut plane can be set with <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.</td>

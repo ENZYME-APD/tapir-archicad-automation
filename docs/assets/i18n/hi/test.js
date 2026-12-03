@@ -131,6 +131,10 @@
         '<strong>Runner जब Archicad शुरू करता है तो Archicad कोई सवाल पूछता है</strong>, जैसे crash के बाद <em>Project Recovery</em>, या licence का कोई संदेश। उसका जवाब ख़ुद दें, Archicad बंद करें, फिर <em>Put my add-on back</em> पर क्लिक करें।',
     '<strong>The log says "did not quit" or "stopped".</strong> Close Archicad yourself without saving the untitled project, then click <em>Put my add-on back</em>.':
         '<strong>Log में "did not quit" या "stopped" लिखा है।</strong> Untitled प्रोजेक्ट को save किए बिना Archicad ख़ुद बंद करें, फिर <em>Put my add-on back</em> पर क्लिक करें।',
+    '<strong>The log says "has no Add-On Manager settings yet".</strong> Open that Archicad, choose <em>Options &gt; Add-On Manager</em>, close it and quit Archicad. The next test finds its add-on list.':
+        '<strong>Log में "has no Add-On Manager settings yet" लिखा है।</strong> उस Archicad को खोलें, <em>Options &gt; Add-On Manager</em> चुनें, dialog बंद करें और Archicad से बाहर निकलें। अगला test उसकी add-on list ढूँढ लेगा।',
+    '<strong>The runner seems stuck</strong>, for example on <em>Testing ...</em> while the time next to the progress bar stands still. Close the runner, start it again and click <em>Put my add-on back</em> if you can. Then attach <code>runner-log.txt</code> and any <code>hang-….txt</code> from <code>%LOCALAPPDATA%\\TapirRunner</code> (on a Mac <code>~/.local/share/TapirRunner</code>) to your report: they say what the runner was doing.':
+        '<strong>Runner अटका हुआ लगता है</strong>, जैसे <em>Testing ...</em> पर, जबकि progress bar के पास का समय आगे नहीं बढ़ता। Runner बंद करें, फिर से शुरू करें और हो सके तो <em>Put my add-on back</em> पर क्लिक करें। फिर <code>%LOCALAPPDATA%\\TapirRunner</code> (Mac पर <code>~/.local/share/TapirRunner</code>) से <code>runner-log.txt</code> और हर <code>hang-….txt</code> अपनी report के साथ जोड़ें: इनमें लिखा है कि runner क्या कर रहा था।',
     '<strong>Archicad crashed.</strong> Send the crash report if you like, then click <em>Put my add-on back</em>. The result on GitHub notes the crash.':
         '<strong>Archicad crash हो गया।</strong> चाहें तो crash report भेजें, फिर <em>Put my add-on back</em> पर क्लिक करें। GitHub पर नतीजे में crash दर्ज होता है।',
     '<strong>Your own Tapir is missing in Archicad.</strong> Close Archicad and click <em>Put my add-on back</em>. This always works, even after a power cut.':
@@ -157,6 +161,9 @@
         '<code>python tapir_test_runner.py uninstall</code> टाइप करें और Enter दबाएँ। यह आपका Tapir वापस लगा देता है और token, logon task और runner की फ़ाइलें हटा देता है।',
     'Delete the folder, and delete the token on <a href="https://github.com/settings/tokens">GitHub</a>.':
         'Folder डिलीट करें, और <a href="https://github.com/settings/tokens">GitHub</a> पर token भी डिलीट करें।',
+
+    '<strong>On a Mac:</strong> right-click <code>Start Tapir Test Runner.command</code> and choose <em>Open</em>, then <em>Open</em> again: macOS asks this once for a file downloaded from the internet. It needs Python 3.10 or newer from python.org, which comes with the window toolkit; if it is missing, the download page opens. The questions are the same, and the last ones offer to open the runner when you log in to macOS.':
+        '<strong>Mac पर:</strong> <code>Start Tapir Test Runner.command</code> पर राइट-क्लिक करें और <em>Open</em> चुनें, फिर दोबारा <em>Open</em>: इंटरनेट से डाउनलोड की गई फ़ाइल के लिए macOS यह एक बार पूछता है। इसके लिए python.org से Python 3.10 या नया चाहिए, जिसमें विंडो टूलकिट शामिल होता है; अगर यह नहीं है, तो डाउनलोड पेज खुल जाता है। सवाल वही हैं, और आख़िरी सवाल macOS में लॉग इन करने पर रनर खोलने की पेशकश करते हैं।',
 
     // Next step
     'Next step':

@@ -117,7 +117,7 @@ class AddOnListTest(unittest.TestCase):
         self.assertEqual(self.list.swap_files(), [self.folder_tapir])  # Archicad 29 on macOS too
 
     def test_an_archicad_never_started_is_said_plainly(self):
-        with self.assertRaisesRegex(RuntimeError, "start it once"):
+        with self.assertRaisesRegex(RuntimeError, "open Options > Add-On Manager once"):
             rm.AddOnList("30", self.addons, self.prefs, Path(self.tmp.name)).install(self.build)
 
     def test_urls_round_trip(self):
@@ -211,6 +211,18 @@ class BundleTest(unittest.TestCase):
         self.assertEqual(bundle, dest / "TapirAddOn_AC29_Mac.bundle")
         self.assertEqual((bundle / "Contents" / "MacOS" / "TapirAddOn_AC29_Mac").read_bytes(), b"build")
 
+
+
+class LaunchAgentTest(unittest.TestCase):
+    def test_opens_the_window_at_login(self):
+        import runner_setup
+        script = Path("/Users/t/tapir/tools/community-test-runner/tapir_test_runner.py")
+        plist = runner_setup.launch_agent_plist("/usr/local/bin/python3", script, Path("/Users/t/.local/share/TapirRunner/runner.json"))
+        self.assertEqual(plist["ProgramArguments"], ["/usr/local/bin/python3", str(script), "gui", "--config",
+                                                     "/Users/t/.local/share/TapirRunner/runner.json"])
+        self.assertTrue(plist["RunAtLoad"])
+        self.assertEqual(plist["Label"], "com.enzyme-apd.tapir-test-runner")
+        self.assertEqual(plistlib.loads(plistlib.dumps(plist)), plist)
 
 if __name__ == "__main__":
     unittest.main()

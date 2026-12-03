@@ -942,7 +942,7 @@ object: 2D coordinate.
 object: 3D coordinate.
 - `x` (number, required): X value of the coordinate.
 - `y` (number, required): Y value of the coordinate.
-- `z` (number, required): Z value of the coordinate.
+- `z` (number): Z value of the coordinate. 0 when left out.
 
 ### Error
 
@@ -984,7 +984,7 @@ string ("FloorPlan", "Section", "Details", "3DModel", "Layout", "Drawing", "Cust
 
 ### NavigatorItemIdOrDatabaseIdAndWindowType
 
-NavigatorItemIdArrayItem or DatabaseIdAndWindowType: Identifies the window to change to. Either a navigatorItemId on its own (the navigator item's saved view settings are applied), or a windowType optionally narrowed to a specific databaseId, or a databaseId on its own (its window type is resolved automatically).
+object or DatabaseIdAndWindowType: Identifies the window to change to. Either a navigatorItemId (the navigator item's saved view settings are applied; a windowType, databaseId or storyIndex given with it is ignored), or a windowType optionally narrowed to a specific databaseId, or a databaseId on its own (its window type is resolved automatically).
 
 ### DatabaseIdAndWindowType
 
@@ -992,11 +992,6 @@ any or any: Selects a database by window type or ID. Both may be supplied.
 - `windowType` (WindowType)
 - `databaseId` (DatabaseId): The database to activate. When windowType is omitted, the window type is taken from the database; when both are given, they must match.
 - `storyIndex` (integer): Story index to activate. Only valid when windowType is 'FloorPlan'. As returned by GetStories.
-
-### NavigatorItemIdArrayItem
-
-object
-- `navigatorItemId` (NavigatorItemId, required)
 
 ### NavigatorItemId
 

@@ -382,7 +382,7 @@ Parameters, results and examples: [commands/element.md](https://archicad-api.com
 - **RegularizePolygons** (since 1.7.3): Regularizes polygons with Archicad's own polygon regularization, before they are used to create slabs, zones or fills: removes duplicate points, fixes the orientation, resolves self-intersections and touching holes.
 - **RegularizePolylines** (since 1.7.3): Regularizes polylines with Archicad's own polyline regularization: removes repeated consecutive points.
 - **GetSplineMaxDistances** (since 2.0.0): Measures how far the given 2D coordinates are from a segment of a Spline element, between two of its fit points, with its own Bezier handles: returns the largest distance, for example to check how well a polyline follows the spline.
-- **GetProfileValuesOfElements** (since 2.0.1): Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers (one per Profile wall, one per Profile segment of a beam or column).
+- **GetProfileValuesOfElements** (since 2.0.1): Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on the profile attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column).
 
 ## Element grouping Commands
 
@@ -749,7 +749,7 @@ Parameters, results and examples: [commands/navigator.md](https://archicad-api.c
 - **SetZoom** (since 1.7.3): Zooms the current 2D window to the given box in model coordinates.
 - **ResetZoom** (since 1.7.3): Steps back in the zoom history of the current window, like Archicad's Zoom Back.
 - **CreateSections** (since 1.5.0): Creates Section elements on the floor plan, from any window.
-- **ModifySections** (since 2.0.0): Changes the name and the reference ID of Section and Elevation elements, which the Project Map and the markers show, and moves their section line (startCoordinate, endCoordinate) and depth line (depth, only with the horizontal range Limited, which SetSectionsAndElevationsDetails sets).
+- **ModifySections** (since 2.0.0): Changes the name and the reference ID of Section and Elevation elements, which the Project Map and the markers show, and moves their section line (startCoordinate, endCoordinate, which move the ends of a staggered line along its first and last segment, or every point with mainCoordinates) and depth line (depth, only with the horizontal range Limited, which SetSectionsAndElevationsDetails sets).
 - **CreateInteriorElevations** (since 1.5.8): Creates Interior Elevation elements on the floor plan.
 - **CreateElevations** (since 2.0.0): Creates Elevation elements on the floor plan.
 - **GetSectionsAndElevationsDetails** (since 2.0.0): Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID.

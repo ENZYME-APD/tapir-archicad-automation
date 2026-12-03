@@ -37,7 +37,7 @@ jobs:
       base: ${{ steps.request.outputs.base }}
       head: ${{ steps.request.outputs.head }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -59,7 +59,7 @@ jobs:
                   assert re.fullmatch('[0-9a-f]{40}', value)
                   output.write(f'{key}={value}\n')
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: schema-request
           path: schema-request.json
@@ -76,13 +76,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
           sparse-checkout: tools
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Fetch the pinned source commits
@@ -95,7 +95,7 @@ jobs:
           BASE: ${{ needs.prepare.outputs.base }}
           HEAD: ${{ needs.prepare.outputs.head }}
         run: python tools/check_schema_refinement.py --base "$BASE" --head "$HEAD" --out schema-report.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: schema-report
@@ -111,20 +111,20 @@ jobs:
       pull-requests: write
       actions: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
           sparse-checkout: tools
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: schema-request
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         if: needs.validate.result == 'success'
         with:
           name: schema-report
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         if: needs.validate.result != 'success'
         continue-on-error: true
         with:

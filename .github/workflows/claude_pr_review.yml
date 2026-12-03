@@ -436,6 +436,21 @@ jobs:
                one that calls a command neither main nor the pull request
                provides.
 
+            7. No new copies (#3214, the add-on is being made smaller). A
+               change to archicad-addon/Sources/ reuses what exists: the
+               CommandBase helpers, the shared element loops
+               (ExecuteCreateWithElements / ExecuteModifyWithResults, in
+               ExtendedElementCommands.cpp until #3214 moves them) and an
+               element type's one apply function shared by its Create and
+               Modify commands (ApplyWallDetails for walls). A copied or
+               near-copied helper, a new hand-written loop over `elements`
+               that repeats the GUID check, element read and error items, or a
+               Modify that re-implements what its Create already applies, is a
+               finding; on a pull request opened by the issue bot it is
+               blocking. Name the existing function to use instead. A pull
+               request that only moves code (a part of #3214) must not change
+               the moved text: compare it with what was removed.
+
             Post inline comments on the specific lines, and exactly one summary
             comment, written once when the review is finished. Do not post a
             comment when you start, do not post progress updates, and do not

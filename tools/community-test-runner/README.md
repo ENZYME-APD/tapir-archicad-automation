@@ -6,7 +6,7 @@ the checks are plain JSON, run against the Tapir API. Claude Code can drive it t
 (see [For Claude Code](#for-claude-code)).
 
 **New to this? Read the guide on the website, [Help test Tapir](https://archicad-api.com/test/)**: a step-by-step guide without the command line
-(install Python, download, double-click `Start Tapir Test Runner.bat`).
+(install Python, download, double-click `Start Tapir Test Runner.bat`, or `Start Tapir Test Runner.command` on macOS).
 
 ## Quick start
 
@@ -106,6 +106,13 @@ saved. Only if that fails too does the test build stay loaded: close Archicad an
 add-on back** (or `restore`). A dialog during the start (project recovery,
 licence, add-ons that could not be loaded) stops it within seconds, naming the dialog, instead of
 waiting out `startTimeout` (Windows; on macOS the runner does not see dialogs yet and waits).
+
+**When the window seems stuck.** The window writes every line of its log, with the date, to
+`runner-log.txt` in `%LOCALAPPDATA%\TapirRunner` (`~/.local/share/TapirRunner` on macOS), and the
+questions it asked with their answers. When the window has not redrawn for a minute, or a test has
+reported nothing for 20 minutes, it writes where each of its threads is to a `hang-<date>-<time>.txt`
+next to it, once per such stretch, and says so in the log. Attach both files to a report about a runner
+that stopped moving.
 
 ## Command line
 
@@ -296,5 +303,7 @@ The runner installs native code from a pull request. Hence:
 - `once`/`poll`/`test` posting end to end: no pull request carries the `needs-test` label yet,
   and bot pull requests get no build today; the build check has to be dispatched for them.
 - macOS: only Archicad 29 was tried; the add-on list with a tester's Tapir that is only in the list
-  (a dev build), posting, and start-up dialogs (the runner does not see them on macOS). The window (`gui`, which needs Python with tkinter) is not tried on macOS; the start at
-  logon and the double-click start are Windows only.
+  (a dev build), posting, and start-up dialogs (the runner does not see them on macOS). The window (`gui`, which needs Python with tkinter, as python.org's Python has) is not tried on macOS
+  yet; on macOS it starts from `Start Tapir Test Runner.command`, its Settings button runs `setup` in
+  Terminal, and `setup` offers a launch agent (`~/Library/LaunchAgents/com.enzyme-apd.tapir-test-runner.plist`)
+  that opens it at login.

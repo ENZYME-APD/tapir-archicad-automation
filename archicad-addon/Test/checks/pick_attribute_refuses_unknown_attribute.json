@@ -1,0 +1,36 @@
+{
+  "title": "PickAttribute refuses an attributeId that is not an attribute of the project, with an error before it opens its dialog (the dialog itself is untested: it waits for a user)",
+  "minTapir": "2.0.0",
+  "minArchicad": "26",
+  "steps": [
+    {
+      "id": "PickAttribute with an unknown layer",
+      "command": "PickAttribute",
+      "creates": false,
+      "params": {
+        "attributeType": "Layer",
+        "attributeId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }
+      },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused" },
+        { "path": "error.message", "contains": "is not a Layer of the project", "name": "the error names the attribute type" },
+        { "path": "cancelled", "exists": false, "name": "no dialog answer" }
+      ]
+    },
+    {
+      "id": "PickAttribute with an unknown surface",
+      "command": "PickAttribute",
+      "creates": false,
+      "params": {
+        "attributeType": "Surface",
+        "attributeId": { "guid": "00000000-0000-0000-0000-00000000BEEF" },
+        "title": "Tapir check"
+      },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused" },
+        { "path": "error.message", "contains": "is not a Surface of the project", "name": "the error names the attribute type" },
+        { "path": "cancelled", "exists": false, "name": "no dialog answer" }
+      ]
+    }
+  ]
+}
