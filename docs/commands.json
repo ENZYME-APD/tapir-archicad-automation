@@ -3072,7 +3072,7 @@
    "name": "GetProfileValuesOfElements",
    "group": "Element Commands",
    "version": "2.0.1",
-   "description": "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers (one per Profile wall, one per Profile segment of a beam or column).",
+   "description": "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on the profile attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column).",
    "groupFile": "https://archicad-api.com/commands/element.json",
    "groupMarkdown": "https://archicad-api.com/commands/element.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetProfileValuesOfElements"
@@ -5970,7 +5970,7 @@
    "name": "ModifySections",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Changes the name and the reference ID of Section and Elevation elements, which the Project Map and the markers show, and moves their section line (startCoordinate, endCoordinate) and depth line (depth, only with the horizontal range Limited, which SetSectionsAndElevationsDetails sets).",
+   "description": "Changes the name and the reference ID of Section and Elevation elements, which the Project Map and the markers show, and moves their section line (startCoordinate, endCoordinate, which move the ends of a staggered line along its first and last segment, or every point with mainCoordinates) and depth line (depth, only with the horizontal range Limited, which SetSectionsAndElevationsDetails sets).",
    "groupFile": "https://archicad-api.com/commands/navigator.json",
    "groupMarkdown": "https://archicad-api.com/commands/navigator.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifySections"

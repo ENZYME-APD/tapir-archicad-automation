@@ -47,7 +47,8 @@ editing that list yourself: it decides whose native code is installed on their c
 
 `#869 AC30 FAIL 10/12 build bf11c1e tapir 1.7.2` then `  x <check title> / <step id> / <what>: <actual> (want <expectation>)`.
 `skipped: no finished AC30 build` means CI has not built that commit (bot pull requests get no
-build today). `skipped: no check files` means the pull request has no checks; offer `--every-check`
+build today). `skipped: no AC27 build …: its build check made the Mac add-on for AC25, AC30 only` is
+expected: pull requests build the Mac add-on for the oldest and newest Archicad only. `skipped: no check files` means the pull request has no checks; offer `--every-check`
 or writing one.
 
 ## Writing a check without reading other checks

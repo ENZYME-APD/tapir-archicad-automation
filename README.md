@@ -78,6 +78,22 @@ with urllib.request.urlopen(request, json.dumps(body).encode()) as response:
 
 Every Tapir command is called this way: change `commandName` and put the command's parameters in `addOnCommandParameters`. The [examples](archicad-addon/Examples/) use `aclib`, a small helper that does this for you.
 
+#### The official Python client: multiconn_archicad
+
+For anything bigger than a short script, use [multiconn_archicad](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client (`uv add multiconn_archicad` or `pip install multiconn_archicad`, Python 3.12 or later). It has a method for every Tapir command and every official Archicad command, checks the parameters before it sends them and returns typed answers. The [Tapir MCP server](https://archicad-api.com/ai/) is built on it. Start with its [getting started page](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/), which works with one open project:
+
+```python
+from multiconn_archicad import UnifiedApi
+from multiconn_archicad.models.official.types import ElementType
+
+api = UnifiedApi()  # the palette's Archicad when run from the Tapir palette, else the first one found
+print(api.tapir.application.get_add_on_version())
+walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+print(f"Walls found: {len(walls)}")
+```
+
+To run a script like it from the Tapir palette, follow the [first Python script tutorial](https://archicad-api.com/tutorials/first-python-script/). When a tool needs several projects or Archicads at once, its [documentation](https://szamosimate.github.io/multiconn_archicad/) shows how to add connection management.
+
 #### Preview a change with `dryRun`
 
 The commands that delete or change can be asked what they would do first. With `"dryRun": true` among its parameters such a command makes all the checks of a real run, with the same errors, but changes nothing in the project and adds no undo step; its response is a real run's plus `"dryRun": true`, and says for each target what would happen (`"wouldDelete": true` for an element `DeleteElements` would delete; for the bulk setters `SetPropertyValuesOfElements`, `SetClassificationsOfElements`, `SetCategoryValuesOfElements` and `SetGDLParametersOfElements`, `"wouldChange"` with the target's `oldValue` and the `newValue` a real run would write). Without `dryRun`, or with `false`, the command works as before. The [command reference](https://archicad-api.com/archicad-addon/) says which commands take it.
@@ -160,7 +176,7 @@ The diagram below explains the components and their dependencies.
 
 ## Contributing
 
-Tapir is developed in this repository: the Add-On, the Grasshopper plugin, the Python client, the
+Tapir is developed in this repository: the Add-On, the Grasshopper plugin, the
 installer, the marketplace scripts and the docs. [CONTRIBUTING.md](CONTRIBUTING.md) has how to build
 it, how to run the tests, how to add a command and what a pull request needs. Testing a pull request's
 build on your Archicad is a contribution on its own — the

@@ -2,6 +2,7 @@
 
 Needs at least one Window or Door. Give the name of another marker library part (see
 GetAvailableLibraryParts) to replace it. The marker gets the library part's default parameters.
+A window or door without a marker gets one with the given library part.
 """
 import aclib
 

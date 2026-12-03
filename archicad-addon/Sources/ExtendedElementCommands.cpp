@@ -505,7 +505,7 @@ static GSErrCode ApplyWindowOrDoorFavoriteToDefaults (const GS::ObjectState& dat
     favorite.classifications.New ();
     favorite.elemCategoryValues.New ();
 
-    GSErrCode err = ACAPI_Favorite_Get (&favorite);
+    GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     const auto disposeFavoriteMemos = [&]() {
         ACAPI_DisposeElemMemoHdls (&favorite.memo.Get ());
         if (favorite.memoMarker.HasValue ()) {
@@ -617,7 +617,7 @@ GSErrCode WindowOrDoorDefaultsWithFavorite::ApplyFavorite (const GS::ObjectState
     favorite.name = favoriteName;
     favorite.properties.New ();
     favorite.elemCategoryValues.New ();
-    GSErrCode err = ACAPI_Favorite_Get (&favorite);
+    GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     if (err != NoError) {
         return err;
     }
@@ -3071,6 +3071,105 @@ GS::Optional<GS::ObjectState> DimensionDefaults::Read (const GS::ObjectState& da
     return {};
 }
 
+// Fills the inIndex and nodeId of a witness point given by vertexIndex: the 0-based position of a
+// vertex in contour contourIndex (0 the outline, 1 and up the holes) of the element's polygon, in
+// the order of GetPolygonVertexIdsOfElements, the closing point of a closed contour not counted.
+// Archicad attaches a point to a polygon vertex only by its index in the memo's coords (inIndex)
+// together with its vertex ID (node_id), which a caller cannot know from the polygon's coordinates
+// (#3004); an edge (line true) by the index of its start point and the vertex ID of that point:
+// API_Base documents node_id as the polygon vertex id, and #3004's edge points ran in Archicad
+// that way, while a hole edge given its edge ID failed in a tester's AC30 (#633). An edge point without a
+// coordinate gets the middle of the straight edge, as Archicad places it at (0, 0) without one. nodeType and nodeStatus stay as given (0 by default): the DevKit's
+// Element_Test only shows other values for section dimensions.
+GS::Optional<GS::UniString> ResolveWitnessPointVertex (AssociativeDimensionPoint& point, Int32 vertexIndex, Int32 contourIndex)
+{
+    // ACAPI_Element_GetMemo gives a zone's polygon without vertexIDs (its table in ACAPinc.h,
+    // AC27 to AC30; AC25 and AC26 have no such table), API_Base documents node_id as the polygon vertex id, and a tester's AC30
+    // did not attach a zone point given its inIndex with nodeId 0 (#633), so a zone is refused.
+    if (point.elementType == API_ZoneID) {
+        return "vertexIndex does not work on a Zone: the Archicad API gives no vertex IDs for a zone's polygon, "
+            "and Archicad does not attach a dimension point to a zone vertex without one. "
+            "Give the vertex's coordinate instead (a static point), see https://archicad-api.com/limits/.";
+    }
+
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (point.elementGuid, &memo, APIMemoMask_Polygon) != NoError) {
+        return "vertexIndex: failed to get the polygon of the element.";
+    }
+
+    // The memo's coords, pends and vertexIDs are 1-based, as in GetPolygonVertexIdsOfElements.
+    const Int32 nCoords = memo.coords == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.coords)) / sizeof (API_Coord)) - 1;
+    const Int32 nVertexIds = memo.vertexIDs == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.vertexIDs)) / sizeof (UInt32)) - 1;
+    if (nCoords < 1) {
+        return "vertexIndex: the element has no polygon (a Slab, Roof, Mesh, Fill or Polyline has one).";
+    }
+    // ACAPI_Element_GetMemo's table lists no vertexIDs for a Polyline either. Such a point gets its
+    // inIndex with nodeId 0.
+    const bool hasVertexIds = nVertexIds >= nCoords;
+
+    GS::Array<Int32> contourEnds;
+    if (memo.pends == nullptr) {
+        contourEnds.Push (nCoords);
+    } else {
+        const Int32 nContours = static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.pends)) / sizeof (Int32)) - 1;
+        for (Int32 i = 1; i <= nContours; ++i) {
+            contourEnds.Push (std::min ((*memo.pends)[i], nCoords));
+        }
+    }
+    if (contourIndex < 0 || contourIndex >= static_cast<Int32> (contourEnds.GetSize ())) {
+        return GS::UniString::Printf ("contourIndex %d is out of range: the element's polygon has %d contours (0 is the outline, 1 and up the holes).",
+            (int) contourIndex, (int) contourEnds.GetSize ());
+    }
+
+    const Int32 startIndex = contourIndex == 0 ? 1 : contourEnds[contourIndex - 1] + 1;
+    const Int32 endIndex = contourEnds[contourIndex];
+    Int32 nVertices = endIndex - startIndex + 1;
+    // The closing point of a closed contour repeats the first vertex with its vertex ID (or, without
+    // vertex IDs, its coordinate).
+    if (nVertices > 1) {
+        const bool closed = hasVertexIds
+            ? (*memo.vertexIDs)[endIndex] == (*memo.vertexIDs)[startIndex]
+            : std::abs ((*memo.coords)[endIndex].x - (*memo.coords)[startIndex].x) < 1e-9 &&
+              std::abs ((*memo.coords)[endIndex].y - (*memo.coords)[startIndex].y) < 1e-9;
+        if (closed) {
+            --nVertices;
+        }
+    }
+    if (vertexIndex < 0 || vertexIndex >= nVertices) {
+        return GS::UniString::Printf ("vertexIndex %d is out of range: contour %d of the element's polygon has %d vertices (0 to %d).",
+            (int) vertexIndex, (int) contourIndex, (int) nVertices, (int) nVertices - 1);
+    }
+
+    const Int32 coordIndex = startIndex + vertexIndex;
+    point.inIndex = coordIndex;
+    point.nodeId = hasVertexIds ? (*memo.vertexIDs)[coordIndex] : 0;
+    if (!point.line) {
+        return {};
+    }
+
+    if (coordIndex + 1 > endIndex) {
+        return GS::UniString::Printf ("vertexIndex %d is the last point of an open contour: no edge starts there (line true).", (int) vertexIndex);
+    }
+
+    if (!point.hasCoordinate) {
+        if (memo.parcs != nullptr) {
+            const Int32 nArcs = static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.parcs)) / sizeof (API_PolyArc));
+            for (Int32 i = 0; i < nArcs; ++i) {
+                const API_PolyArc& arc = (*memo.parcs)[i];
+                if (arc.begIndex == coordIndex && arc.endIndex == coordIndex + 1 && arc.arcAngle != 0.0) {
+                    return GS::UniString::Printf ("The edge that starts at vertexIndex %d is an arc: give coordinate, a point on the arc.", (int) vertexIndex);
+                }
+            }
+        }
+        const API_Coord& begC = (*memo.coords)[coordIndex];
+        const API_Coord& endC = (*memo.coords)[coordIndex + 1];
+        point.hasCoordinate = true;
+        point.coordinate = { (begC.x + endC.x) / 2.0, (begC.y + endC.y) / 2.0 };
+    }
+    return {};
+}
+
 GS::Optional<GS::UniString> ParseAssociativeDimensionPoint (const GS::ObjectState& pointData, AssociativeDimensionPoint& point)
 {
     const GS::ObjectState* elementId = pointData.Get ("elementId");
@@ -3136,7 +3235,21 @@ GS::Optional<GS::UniString> ParseAssociativeDimensionPoint (const GS::ObjectStat
         point.nodeId = static_cast<UInt32> (nodeId.Get ());
     }
 
-    return {};
+    const GS::Optional<double> vertexIndex = GetOptionalDouble (pointData, "vertexIndex");
+    const GS::Optional<double> contourIndex = GetOptionalDouble (pointData, "contourIndex");
+    if (!vertexIndex.HasValue ()) {
+        if (contourIndex.HasValue ()) {
+            return "The 'contourIndex' field is only used together with 'vertexIndex'.";
+        }
+        return {};
+    }
+    if (pointData.Contains ("inIndex") || nodeId.HasValue ()) {
+        return "Give either 'vertexIndex' or 'inIndex' and 'nodeId', not both: 'vertexIndex' looks up the inIndex and nodeId itself.";
+    }
+    return ResolveWitnessPointVertex (
+        point,
+        static_cast<Int32> (vertexIndex.Get ()),
+        contourIndex.HasValue () ? static_cast<Int32> (contourIndex.Get ()) : 0);
 }
 
 GS::Optional<GS::UniString> PopulateAssociativeDimensionMemo (
@@ -3227,18 +3340,19 @@ GS::Optional<GS::UniString> CheckAssociativeDimensionPoints (
         if (!dimElemIndex.HasValue ()) {
             return GS::UniString::Printf (
                 "Witness point %d was not attached to its element, so the dimension was not created. "
-                "On a polygon element (a Slab, for example) give inIndex and nodeId together: the index and the vertexId "
-                "of the vertex, or with line true the index of the edge's start point and its edgeId, as "
+                "On a polygon element (a Slab, for example) give vertexIndex, or inIndex and nodeId together: the index and the vertexId "
+                "of the vertex, or with line true the index and the vertexId of the edge's start point, as "
                 "GetPolygonVertexIdsOfElements returns them.", (int) pointIndex);
         }
         used[dimElemIndex.Get ()] = true;
         const API_DimElem& dimElem = (*memo.dimElems)[dimElemIndex.Get ()];
         const bool polygonElement = point.elementType == API_SlabID || point.elementType == API_ZoneID ||
-            point.elementType == API_RoofID || point.elementType == API_MeshID || point.elementType == API_HatchID;
+            point.elementType == API_RoofID || point.elementType == API_MeshID || point.elementType == API_HatchID ||
+            point.elementType == API_PolyLineID; // a polyline edge without a coordinate also lands at (0, 0) (#633)
         if (polygonElement && point.line && !point.hasCoordinate && dimElem.base.loc.x == 0.0 && dimElem.base.loc.y == 0.0) {
             return GS::UniString::Printf (
                 "Witness point %d is on an edge of its element (line true) but Archicad placed it at (0, 0), so the dimension "
-                "was not created. Give a coordinate on the edge.", (int) pointIndex);
+                "was not created. Give a coordinate on the edge, or vertexIndex instead of inIndex and nodeId.", (int) pointIndex);
         }
     }
 
@@ -5196,52 +5310,66 @@ void MergeStoryVisibility (const GS::ObjectState& os, API_StoryVisibility& visib
 
 // Reads a Roof or Shell back after ModifyRoofs or ModifyShells changed it, and names each field
 // of 'visibility' and 'fillVisibility' given in item that Archicad did not apply (#3091). Archicad
-// always shows the contour on the element's home story, so a contour 'showOnHome' false is
-// dropped. With the automatic story visibility on, the visibilities are recomputed, so they are
-// not compared then.
+// always shows the contour on the element's home story: it may store a contour 'showOnHome' false
+// and read it back so, yet still draw the contour there, so a requested false is always named,
+// without relying on the read-back. With the automatic story visibility on, the visibilities are
+// recomputed, so the other fields are not compared then.
 GS::Optional<GS::UniString> GetUnappliedShellBaseVisibility (const API_Guid& guid, const GS::ObjectState& item, const char* elementName)
 {
     if (!item.Contains ("visibility") && !item.Contains ("fillVisibility")) {
         return {};
     }
+
+    GS::UniString list;
+    const auto add = [&list] (const GS::UniString& field) {
+        list += (list.IsEmpty () ? "" : ", ") + field;
+    };
+    bool contourOnHomeRequestedOff = false;
+    GS::ObjectState contourOs;
+    if (item.Get ("visibility", contourOs)) {
+        bool showOnHome = true;
+        if (contourOs.Get ("showOnHome", showOnHome) && !showOnHome) {
+            contourOnHomeRequestedOff = true;
+            add ("visibility.showOnHome");
+        }
+    }
+
     API_Element readBack = {};
     readBack.header.guid = guid;
     if (ACAPI_Element_Get (&readBack) != NoError) {
-        return GS::UniString ("Modified the ") + elementName + ", but failed to read it back to check 'visibility' and 'fillVisibility'.";
+        GS::UniString message = GS::UniString ("Modified the ") + elementName + ", but failed to read it back to check 'visibility' and 'fillVisibility'.";
+        if (contourOnHomeRequestedOff) {
+            message += " Archicad always shows the contour on the element's home story, so 'visibility.showOnHome' false is not applied.";
+        }
+        return message;
     }
     const API_ShellBaseType& base = GetElemTypeId (readBack.header) == API_RoofID ? readBack.roof.shellBase : readBack.shell.shellBase;
-    if (base.isAutoOnStoryVisibility) {
-        return {};
-    }
-
-    GS::UniString list;
-    bool contourOnHomeDropped = false;
-    const std::pair<const char*, const API_StoryVisibility*> visibilities[] = {
-        { "visibility", &base.visibilityCont },
-        { "fillVisibility", &base.visibilityFill }
-    };
-    for (const auto& visibility : visibilities) {
-        GS::ObjectState visibilityOs;
-        if (!item.Get (visibility.first, visibilityOs)) {
-            continue;
-        }
-        API_StoryVisibility requested = *visibility.second;
-        MergeStoryVisibility (visibilityOs, requested);
-        const API_StoryVisibility& actual = *visibility.second;
-        const std::pair<const char*, bool> flags[] = {
-            { "showOnHome", requested.showOnHome != actual.showOnHome },
-            { "showAllAbove", requested.showAllAbove != actual.showAllAbove },
-            { "showAllBelow", requested.showAllBelow != actual.showAllBelow },
-            { "showRelAbove", requested.showRelAbove != actual.showRelAbove },
-            { "showRelBelow", requested.showRelBelow != actual.showRelBelow }
+    if (!base.isAutoOnStoryVisibility) {
+        const std::pair<const char*, const API_StoryVisibility*> visibilities[] = {
+            { "visibility", &base.visibilityCont },
+            { "fillVisibility", &base.visibilityFill }
         };
-        for (const auto& flag : flags) {
-            if (!flag.second) {
+        for (const auto& visibility : visibilities) {
+            GS::ObjectState visibilityOs;
+            if (!item.Get (visibility.first, visibilityOs)) {
                 continue;
             }
-            list += (list.IsEmpty () ? "" : ", ") + GS::UniString (visibility.first) + "." + flag.first;
-            if (visibility.second == &base.visibilityCont && &flag == &flags[0] && !requested.showOnHome) {
-                contourOnHomeDropped = true;
+            const bool isContour = visibility.second == &base.visibilityCont;
+            API_StoryVisibility requested = *visibility.second;
+            MergeStoryVisibility (visibilityOs, requested);
+            const API_StoryVisibility& actual = *visibility.second;
+            const std::pair<const char*, bool> flags[] = {
+                // A contour showOnHome false is already named above, whatever was read back.
+                { "showOnHome", requested.showOnHome != actual.showOnHome && !(isContour && contourOnHomeRequestedOff) },
+                { "showAllAbove", requested.showAllAbove != actual.showAllAbove },
+                { "showAllBelow", requested.showAllBelow != actual.showAllBelow },
+                { "showRelAbove", requested.showRelAbove != actual.showRelAbove },
+                { "showRelBelow", requested.showRelBelow != actual.showRelBelow }
+            };
+            for (const auto& flag : flags) {
+                if (flag.second) {
+                    add (GS::UniString (visibility.first) + "." + flag.first);
+                }
             }
         }
     }
@@ -5249,7 +5377,7 @@ GS::Optional<GS::UniString> GetUnappliedShellBaseVisibility (const API_Guid& gui
         return {};
     }
     GS::UniString message = "Archicad did not apply " + list + " to the " + elementName + ".";
-    if (contourOnHomeDropped) {
+    if (contourOnHomeRequestedOff) {
         message += " Archicad always shows the contour on the element's home story, so 'visibility.showOnHome' stays true; use 'fillVisibility' to hide the cover fill there.";
     }
     message += " The other details given were applied.";
@@ -5370,6 +5498,10 @@ GS::Optional<GS::UniString> ApplyShellBaseFloorPlanAndSection (API_ShellBaseType
     GS::ObjectState visibilityOs;
     if (details.Get ("visibility", visibilityOs)) {
         MergeStoryVisibility (visibilityOs, base.visibilityCont);
+        // Archicad always draws the contour on the home story, also when it stores showOnHome
+        // false (#3091), so false is never written: the read-back then matches the drawing, and
+        // GetUnappliedShellBaseVisibility fails the item and names the field.
+        base.visibilityCont.showOnHome = true;
         ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.visibilityCont.showOnHome);
         ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.visibilityCont.showAllAbove);
         ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.visibilityCont.showAllBelow);
@@ -7844,15 +7976,6 @@ static GSErrCode ApplyBeamSegmentsToBeam (const API_Guid& beamGuid, const GS::Ar
     return err;
 }
 
-// The begCut and endCut of CreateBeams and ModifyBeams (#3238): the cut at the start and at the
-// end of the beam, the first and the last of its nSegments + 1 cuts.
-struct BeamEndCuts {
-    GS::Optional<API_AssemblySegmentCutData> begCut;
-    GS::Optional<API_AssemblySegmentCutData> endCut;
-
-    bool HasAny () const { return begCut.HasValue () || endCut.HasValue (); }
-};
-
 // Reads one of begCut and endCut of an item, so a wrong one is refused before anything is written.
 // Archicad does not check the input schema behind a "$ref", so it is checked here.
 static GS::Optional<GS::UniString> GetBeamEndCut (const GS::ObjectState& item, const char* key, GS::Optional<API_AssemblySegmentCutData>& cut)
@@ -7889,7 +8012,11 @@ static GS::Optional<GS::UniString> GetBeamEndCut (const GS::ObjectState& item, c
     return {};
 }
 
-static GS::Optional<GS::UniString> GetBeamEndCuts (const GS::ObjectState& item, BeamEndCuts& cuts)
+} // namespace
+
+// GetEndCuts and ApplyEndCuts are declared in ExtendedElementCommands.hpp, for CreateColumns too,
+// so they are defined outside the anonymous namespace.
+GS::Optional<GS::UniString> GetEndCuts (const GS::ObjectState& item, EndCuts& cuts)
 {
     GS::Optional<GS::UniString> error = GetBeamEndCut (item, "begCut", cuts.begCut);
     if (error.HasValue ()) {
@@ -7917,30 +8044,39 @@ static GS::UniString BeamCutToString (const API_AssemblySegmentCutData& cut)
     }
 }
 
-// Writes begCut and endCut into a beam, as the DevKit's Element_Test changes the cut angles of a
-// beam (an empty element mask, the segment and cut memo), then reads them back: a cut Archicad did
-// not keep fails with a message naming the value sent and the value read back (#3238).
-static GSErrCode ApplyBeamEndCutsToBeam (const API_Guid& beamGuid, const BeamEndCuts& cuts, GS::UniString& errorMessage)
+// Writes begCut and endCut into a beam or a column, as the DevKit's Element_Test changes the cut
+// angles of a beam (an empty element mask, the segment and cut memo), then reads them back: a cut
+// Archicad did not keep fails with a message naming the value sent and the value read back
+// (#3238, columns #3299).
+GSErrCode ApplyEndCuts (const API_Guid& elemGuid, const EndCuts& cuts, GS::UniString& errorMessage)
 {
     API_Element element = {};
-    element.header.guid = beamGuid;
+    element.header.guid = elemGuid;
     GSErrCode err = ACAPI_Element_Get (&element);
     if (err != NoError) {
-        errorMessage = "Failed to load the beam to modify its end cuts.";
+        errorMessage = "Failed to load the element to modify its end cuts.";
         return err;
     }
+    const bool isColumn = GetElemTypeId (element.header) == API_ColumnID;
+    if (!isColumn && GetElemTypeId (element.header) != API_BeamID) {
+        errorMessage = "'begCut' and 'endCut' can only be given for a Beam or a Column.";
+        return APIERR_BADPARS;
+    }
+    const GS::UniString typeName = isColumn ? "column" : "beam";
+    const UInt64 segmentMask = isColumn ? APIMemoMask_ColumnSegment : APIMemoMask_BeamSegment;
 
     {
         API_ElementMemo memo = {};
         const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-        err = ACAPI_Element_GetMemo (beamGuid, &memo, APIMemoMask_BeamSegment | APIMemoMask_AssemblySegmentCut);
-        if (err != NoError || memo.beamSegments == nullptr || memo.assemblySegmentCuts == nullptr) {
-            errorMessage = "Failed to read the cuts of the beam.";
+        err = ACAPI_Element_GetMemo (elemGuid, &memo, segmentMask | APIMemoMask_AssemblySegmentCut);
+        const bool hasSegments = isColumn ? memo.columnSegments != nullptr : memo.beamSegments != nullptr;
+        if (err != NoError || !hasSegments || memo.assemblySegmentCuts == nullptr) {
+            errorMessage = "Failed to read the cuts of the " + typeName + ".";
             return err != NoError ? err : APIERR_GENERAL;
         }
         const GSSize nCuts = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.assemblySegmentCuts)) / sizeof (API_AssemblySegmentCutData);
         if (nCuts < 2) {
-            errorMessage = GS::UniString::Printf ("The beam has %d cut(s), not one at each end, so its end cuts cannot be set.", static_cast<int> (nCuts));
+            errorMessage = "The " + typeName + GS::UniString::Printf (" has %d cut(s), not one at each end, so its end cuts cannot be set.", static_cast<int> (nCuts));
             return APIERR_GENERAL;
         }
         if (cuts.begCut.HasValue ()) {
@@ -7952,23 +8088,23 @@ static GSErrCode ApplyBeamEndCutsToBeam (const API_Guid& beamGuid, const BeamEnd
 
         API_Element mask = {};
         ACAPI_ELEMENT_MASK_CLEAR (mask);
-        err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_BeamSegment | APIMemoMask_AssemblySegmentCut, true);
+        err = ACAPI_Element_Change (&element, &mask, &memo, segmentMask | APIMemoMask_AssemblySegmentCut, true);
         if (err != NoError) {
-            errorMessage = "Failed to modify the end cuts of the beam.";
+            errorMessage = "Failed to modify the end cuts of the " + typeName + ".";
             return err;
         }
     }
 
     API_ElementMemo stored = {};
     const GS::OnExit storedGuard ([&stored] () { ACAPI_DisposeElemMemoHdls (&stored); });
-    err = ACAPI_Element_GetMemo (beamGuid, &stored, APIMemoMask_AssemblySegmentCut);
+    err = ACAPI_Element_GetMemo (elemGuid, &stored, APIMemoMask_AssemblySegmentCut);
     if (err != NoError || stored.assemblySegmentCuts == nullptr) {
-        errorMessage = "Failed to read the end cuts of the beam back after the change.";
+        errorMessage = "Failed to read the end cuts of the " + typeName + " back after the change.";
         return err != NoError ? err : APIERR_GENERAL;
     }
     const GSSize nStored = BMGetPtrSize (reinterpret_cast<GSPtr> (stored.assemblySegmentCuts)) / sizeof (API_AssemblySegmentCutData);
     if (nStored < 2) {
-        errorMessage = "Failed to read the end cuts of the beam back after the change.";
+        errorMessage = "Failed to read the end cuts of the " + typeName + " back after the change.";
         return APIERR_GENERAL;
     }
     GS::UniString notKept;
@@ -7979,11 +8115,13 @@ static GSErrCode ApplyBeamEndCutsToBeam (const API_Guid& beamGuid, const BeamEnd
         notKept += " endCut: sent " + BeamCutToString (cuts.endCut.Get ()) + ", read back " + BeamCutToString (stored.assemblySegmentCuts[nStored - 1]) + ".";
     }
     if (!notKept.IsEmpty ()) {
-        errorMessage = "Archicad did not keep the given end cut of the beam." + notKept;
+        errorMessage = "Archicad did not keep the given end cut of the " + typeName + "." + notKept;
         return APIERR_REFUSEDPAR;
     }
     return NoError;
 }
+
+namespace {
 
 bool BuildCuboidMorphMemo (double sizeX, double sizeY, double sizeZ, API_AttributeIndex buildingMaterial, API_ElementMemo& memo, double topExpansion, API_AttributeIndex surface)
 {
@@ -10055,7 +10193,7 @@ GS::Optional<GS::UniString> CreateBeamsCommand::GetInputParametersSchema () cons
                         },
                         "profileId": {
                             "$ref": "#/AttributeId",
-                            "description": "Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments."
+                            "description": "Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments. A profileId that names no Profile attribute fails the item."
                         },
                         "segmentCount": {
                             "type": "integer",
@@ -10183,6 +10321,12 @@ GS::Optional<GS::ObjectState> CreateBeamsCommand::SetTypeSpecificParameters (API
     const bool hasIsWidthAndHeightLinked = parameters.Get ("isWidthAndHeightLinked", isWidthAndHeightLinked);
     const GS::ObjectState* buildingMaterialIdOs = parameters.Get ("buildingMaterialId");
     const GS::ObjectState* profileIdOs = parameters.Get ("profileId");
+    // A profileId that names no profile left a Profile segment without a profile and still
+    // succeeded (#3085); it fails the item instead.
+    API_AttributeIndex profileAttr = APIInvalidAttributeIndex;
+    if (profileIdOs != nullptr && !ResolveAttributeIndex (*profileIdOs, API_ProfileID, profileAttr)) {
+        return CreateErrorResponse (APIERR_BADPARS, "'profileId' is not a Profile attribute.");
+    }
 
     if ((width.HasValue () || height.HasValue () || hasCircleBased || hasIsWidthAndHeightLinked || buildingMaterialIdOs != nullptr || profileIdOs != nullptr) && memo.beamSegments != nullptr) {
         GSSize nSegments = BMGetPtrSize (reinterpret_cast<GSPtr>(memo.beamSegments)) / sizeof (API_BeamSegmentType);
@@ -10193,8 +10337,11 @@ GS::Optional<GS::ObjectState> CreateBeamsCommand::SetTypeSpecificParameters (API
                 segment.circleBased = circleBased;
             }
             if (profileIdOs != nullptr) {
+                // A profiled cross section, as ModifyBeams and segments[].geometry.profileId write it:
+                // without APISect_Poly the new segment kept the basic cross section (#3085).
                 segment.modelElemStructureType = API_ProfileStructure;
-                segment.profileAttr = GetAttributeIndexFromGuid (API_ProfileID, GetGuidFromObjectState (*profileIdOs));
+                segment.profileType = APISect_Poly;
+                segment.profileAttr = profileAttr;
                 segment.circleBased = false;
             } else if (buildingMaterialIdOs != nullptr) {
                 segment.modelElemStructureType = API_BasicStructure;
@@ -10218,8 +10365,8 @@ GS::Optional<GS::ObjectState> CreateBeamsCommand::SetTypeSpecificParameters (API
 
     // The end cuts are written on the new beam by AfterCreateWithReason (#3238); a wrong one is
     // refused here, before the beam is created.
-    BeamEndCuts endCuts;
-    const GS::Optional<GS::UniString> endCutsError = GetBeamEndCuts (parameters, endCuts);
+    EndCuts endCuts;
+    const GS::Optional<GS::UniString> endCutsError = GetEndCuts (parameters, endCuts);
     if (endCutsError.HasValue ()) {
         return CreateErrorResponse (APIERR_BADPARS, endCutsError.Get ());
     }
@@ -10350,12 +10497,12 @@ GSErrCode CreateBeamsCommand::AfterCreateWithReason (const API_Element& requeste
     if (err != NoError) {
         return err;
     }
-    BeamEndCuts endCuts;
-    if (GetBeamEndCuts (parameters, endCuts).HasValue () || !endCuts.HasAny ()) {
+    EndCuts endCuts;
+    if (GetEndCuts (parameters, endCuts).HasValue () || !endCuts.HasAny ()) {
         // A wrong cut was refused by SetTypeSpecificParameters already.
         return NoError;
     }
-    return ApplyBeamEndCutsToBeam (newElementGuid, endCuts, failureReason);
+    return ApplyEndCuts (newElementGuid, endCuts, failureReason);
 }
 
 // The settings CreateStairs and ModifyStairs share (#2220): this fragment ends the item schema of
@@ -14599,12 +14746,6 @@ GS::Optional<GS::UniString> RecreateStairsCommand::GetRawResponseSchema () const
 
 namespace {
 
-struct StairSolidLink {
-    API_Guid                other = APINULLGuid;
-    API_SolidOperationID    operation = APISolid_Substract;
-    GSFlags                 flags = 0;
-};
-
 struct StairTrim {
     API_Guid        trimming = APINULLGuid;
     API_TrimTypeID  trimType = APITrim_No;
@@ -14621,8 +14762,7 @@ struct StairDataToCarry {
     GS::Array<GS::Pair<API_Guid, API_Guid>>     classifications;
     GS::Array<API_Property>                     properties;
     GS::Array<API_ElemCategoryValue>            categoryValues;
-    GS::Array<StairSolidLink>                   operatorsOfStair;   // the stair is their target
-    GS::Array<StairSolidLink>                   targetsOfStair;     // the stair is their operator
+    SolidElementLinksOfElement                  solidLinks;
     GS::Array<StairTrim>                        trims;
     GS::Array<GS::Pair<GS::UniString, API_Guid>> notCarriedOver;
 };
@@ -14692,33 +14832,9 @@ GS::Optional<GS::UniString> ReadElementDataToCarry (const API_Guid& stairGuid, A
         }
     }
 
-    // On Archicad 27 ACAPI_Element_SolidLink_GetFlags is missing from the API library, and the shim in
-    // MigrationHelper.hpp answers 0: the links are recreated there without their flags.
-    GS::Array<API_Guid> operators;
-    if (ACAPI_Element_SolidLink_GetOperators (stairGuid, &operators) == NoError) {
-        for (const API_Guid& operatorGuid : operators) {
-            StairSolidLink link;
-            link.other = operatorGuid;
-            if (ACAPI_Element_SolidLink_GetOperation (stairGuid, operatorGuid, &link.operation) != NoError ||
-                ACAPI_Element_SolidLink_GetFlags (stairGuid, operatorGuid, &link.flags) != NoError) {
-                err = APIERR_GENERAL;
-                return "Failed to read a solid element operation of the " + noun + ".";
-            }
-            data.operatorsOfStair.Push (link);
-        }
-    }
-    GS::Array<API_Guid> targets;
-    if (ACAPI_Element_SolidLink_GetTargets (stairGuid, &targets) == NoError) {
-        for (const API_Guid& targetGuid : targets) {
-            StairSolidLink link;
-            link.other = targetGuid;
-            if (ACAPI_Element_SolidLink_GetOperation (targetGuid, stairGuid, &link.operation) != NoError ||
-                ACAPI_Element_SolidLink_GetFlags (targetGuid, stairGuid, &link.flags) != NoError) {
-                err = APIERR_GENERAL;
-                return "Failed to read a solid element operation of the " + noun + ".";
-            }
-            data.targetsOfStair.Push (link);
-        }
+    if (GetSolidElementLinksOfElement (stairGuid, data.solidLinks) != NoError) {
+        err = APIERR_GENERAL;
+        return "Failed to read a solid element operation of the " + noun + ".";
     }
 
     GS::Array<API_Guid> trimming;
@@ -14892,13 +15008,13 @@ GS::Optional<GS::ObjectState> CarryOverAndDeleteOld (const StairDataToCarry& dat
         }
     }
 
-    for (const StairSolidLink& link : data.operatorsOfStair) {
+    for (const SolidElementLink& link : data.solidLinks.operators) {
         err = ACAPI_Element_SolidLink_Create (newGuid, link.other, link.operation, link.flags);
         if (err != NoError) {
             return RecreateStairFailure ("Failed to link a solid element operator to the new " + noun, err);
         }
     }
-    for (const StairSolidLink& link : data.targetsOfStair) {
+    for (const SolidElementLink& link : data.solidLinks.targets) {
         err = ACAPI_Element_SolidLink_Create (link.other, newGuid, link.operation, link.flags);
         if (err != NoError) {
             return RecreateStairFailure ("Failed to link the new " + noun + " as a solid element operator", err);
@@ -20031,8 +20147,8 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
             }
             // The end cuts are checked before anything is written too, and written after the
             // segments (#3238).
-            BeamEndCuts endCuts;
-            const GS::Optional<GS::UniString> endCutsError = GetBeamEndCuts (item, endCuts);
+            EndCuts endCuts;
+            const GS::Optional<GS::UniString> endCutsError = GetEndCuts (item, endCuts);
             if (endCutsError.HasValue ()) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, endCutsError.Get ()));
                 continue;
@@ -20061,7 +20177,7 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
                 }
                 if (endCuts.HasAny ()) {
                     GS::UniString endCutsMessage;
-                    const GSErrCode endCutsErr = ApplyBeamEndCutsToBeam (element.header.guid, endCuts, endCutsMessage);
+                    const GSErrCode endCutsErr = ApplyEndCuts (element.header.guid, endCuts, endCutsMessage);
                     if (endCutsErr != NoError) {
                         return CreateFailedExecutionResult (endCutsErr, endCutsMessage);
                     }
@@ -22231,8 +22347,9 @@ static GSErrCode RestoreRoofSurfaces (const API_Guid& roofGuid, const API_ShellB
 // API_ShellBaseType::cutBodyType) into cutBodyType. Only the given allowed values are
 // accepted: roofs offer ContoursDown and PivotLinesDown, shells UpwardsExtrusion and
 // DownwardsExtrusion (Editable needs an editable trimming body, which is not written here).
-// The input schemas' enums already refuse any other value for the whole call before
-// Execute runs; the checks here only guard against a schema that is loosened later.
+// The input schemas' enums (RoofCutBodyTypeUpdate / ShellCutBodyTypeUpdate) refuse any other value
+// before Execute runs; these checks still refuse it for a caller whose request skipped that
+// validation, as happened while the "$ref"s were not resolved (#3223).
 static GS::Optional<GS::UniString> GetShellBaseCutBodyType (
     const GS::ObjectState& details,
     const GS::Array<API_ShellBaseCutBodyTypeID>& allowed,
@@ -24228,6 +24345,8 @@ GS::Optional<GS::UniString> ModifyColumnsCommand::GetInputParametersSchema () co
                         "buildingMaterialId": { "$ref": "#/AttributeId", "description": "Cross section building material (round or rectangular, per circleBased). Applied to all segments." },
                         "profileId": { "$ref": "#/AttributeId", "description": "Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments." },
                         "veneer": { "$ref": "#/ColumnVeneer", "description": "Veneer of the column (type, thickness, building material); only the given fields change, thickness 0 removes it. Applied to all segments." },
+                        "begCut": { "$ref": "#/BeamEndCut", "description": "The cut at the bottom of the column. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied)." },
+                        "endCut": { "$ref": "#/BeamEndCut", "description": "The cut at the top of the column, for example a Custom cut under a sloped beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied)." },
                         "segments": {
                             "type": "array",
                             "description": "Writes single segments of the column: their surfaces, veneer, cross section, taper and length. Each item writes the segment given by its segmentIndex, else the segment at its position in this list, so the segments GetDetailsOfElements returns can be sent back as they are; segments not listed stay as they are. Applied after the fields above, so a segment's own values win over the ones applied to all segments.",
@@ -24315,6 +24434,18 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, segmentsError.Get ()));
                 continue;
             }
+            // The end cuts are checked before anything is written too, and written after the
+            // segments (#3299).
+            EndCuts endCuts;
+            const GS::Optional<GS::UniString> endCutsError = GetEndCuts (item, endCuts);
+            if (endCutsError.HasValue ()) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, endCutsError.Get ()));
+                continue;
+            }
+            if (endCuts.HasAny () && GetElemTypeId (element.header) != API_ColumnID) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'begCut' and 'endCut' can only be given for a Column."));
+                continue;
+            }
 
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
@@ -24339,7 +24470,7 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                 displayChecks.Push (check);
             }
             const bool hasSectionFields = item.Contains ("width") || item.Contains ("depth") || item.Contains ("isWidthAndHeightLinked") || item.Contains ("circleBased") || item.Contains ("buildingMaterialId") || item.Contains ("profileId") || item.Contains ("veneer") || item.Contains ("segments");
-            if (!changed && !hasSectionFields) {
+            if (!changed && !hasSectionFields && !endCuts.HasAny ()) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No column fields to modify."));
                 continue;
             }
@@ -24355,6 +24486,7 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                 }
             }
 
+            GS::Optional<GS::UniString> ignoredSize;
             if (hasSectionFields) {
                 GS::UniString sectionError;
                 GSErrCode sectionErrorCode = APIERR_BADPARS;
@@ -24372,14 +24504,21 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                     }
                     continue;
                 }
-                const GS::Optional<GS::UniString> ignoredSize = GetIgnoredColumnSectionSize (element.header.guid, item);
-                results.Push (ignoredSize.HasValue ()
-                    ? CreateFailedExecutionResult (APIERR_REFUSEDPAR, ignoredSize.Get ())
-                    : CreateSuccessfulExecutionResult ());
-                continue;
+                ignoredSize = GetIgnoredColumnSectionSize (element.header.guid, item);
             }
 
-            results.Push (CreateSuccessfulExecutionResult ());
+            // A failed end cut change is reported first, else the ignored size, as ModifyBeams does.
+            if (endCuts.HasAny ()) {
+                GS::UniString endCutsMessage;
+                const GSErrCode endCutsErr = ApplyEndCuts (element.header.guid, endCuts, endCutsMessage);
+                if (endCutsErr != NoError) {
+                    results.Push (CreateFailedExecutionResult (endCutsErr, endCutsMessage));
+                    continue;
+                }
+            }
+            results.Push (ignoredSize.HasValue ()
+                ? CreateFailedExecutionResult (APIERR_REFUSEDPAR, ignoredSize.Get ())
+                : CreateSuccessfulExecutionResult ());
         }
     }, [&](GS::Array<GS::ObjectState>& results) {
         // Read back after the undoable command has ended, so a display setting Archicad did not
@@ -25207,7 +25346,7 @@ GSErrCode SectionDefaultsWithFavorite::ApplyFavorite (const GS::ObjectState& dat
     API_Favorite favorite;
     favorite.name = favoriteName;
     favorite.memo.New ();
-    err = ACAPI_Favorite_Get (&favorite);
+    err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     if (err == NoError) {
         API_Element mask;
         ACAPI_ELEMENT_MASK_SETFULL (mask);
@@ -28129,7 +28268,7 @@ GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API
     favorite.classifications.New ();
     favorite.elemCategoryValues.New ();
 
-    GSErrCode err = ACAPI_Favorite_Get (&favorite);
+    GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     const auto disposeFavoriteMemos = [&] () {
         ACAPI_DisposeElemMemoHdls (&favorite.memo.Get ());
     };

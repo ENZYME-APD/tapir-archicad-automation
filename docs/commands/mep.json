@@ -2865,14 +2865,13 @@
     },
     "z": {
      "type": "number",
-     "description": "Z value of the coordinate."
+     "description": "Z value of the coordinate. 0 when left out."
     }
    },
    "additionalProperties": false,
    "required": [
     "x",
-    "y",
-    "z"
+    "y"
    ]
   },
   "Error": {
@@ -5213,7 +5212,8 @@
    "type": "object",
    "properties": {
     "domain": {
-     "$ref": "#/MEPDomain"
+     "$ref": "#/MEPDomain",
+     "description": "Ventilation or Piping: Archicad has no Flexible Segment tool in the CableCarrier domain, and a segment asked for in it gets an error item."
     },
     "controlPoints": {
      "type": "array",

@@ -100,6 +100,7 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
         }
     }
     GSErrCode databaseErr = NoError;
+    GS::UniString databaseRefusal;
 
     // Model elements that only live on the floor plan (and in the 3D window) cannot be created
     // while a 2D database is current: from a 3D Document, ACAPI_Element_Create refused
@@ -146,6 +147,17 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
                 ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
             }
         });
+
+        // A type that cannot be placed in the target database is refused here, before anything is
+        // created: Archicad put a level dimension asked for in a section or 3D Document on the floor
+        // plan and answered success (#3250).
+        API_DatabaseInfo targetDatabase = {};
+        if (ACAPI_Database_GetCurrentDatabase (&targetDatabase) == NoError) {
+            databaseRefusal = GetDatabaseRefusal (targetDatabase);
+            if (!databaseRefusal.IsEmpty ()) {
+                return NoError;
+            }
+        }
 
         API_Element element = {};
         API_ElementMemo memo = {};
@@ -324,6 +336,9 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
     if (databaseErr != NoError) {
         return CreateErrorResponse (databaseErr, "Failed to switch to the database given by databaseId, so nothing was created. A worksheet or detail whose window was never opened can be opened once with ChangeWindow by its databaseId.");
     }
+    if (!databaseRefusal.IsEmpty ()) {
+        return CreateErrorResponse (APIERR_BADDATABASE, databaseRefusal);
+    }
     return response;
 }
 
@@ -462,6 +477,8 @@ GS::Optional<GS::UniString> CreateColumnsCommand::GetInputParametersSchema () co
                             "$ref": "#/ColumnVeneer",
                             "description": "Veneer of the column (type, thickness, building material); the fields not given come from the tool defaults or favoriteName, thickness 0 creates the column without veneer. Applied to all segments."
                         },
+                        "begCut": { "$ref": "#/BeamEndCut", "description": "Optional cut at the bottom of the new column. When omitted, the column has the bottom cut of the Column tool defaults or the favorite. Written right after the column is created and read back; a cut Archicad does not keep deletes the column again and fails the item." },
+                        "endCut": { "$ref": "#/BeamEndCut", "description": "Optional cut at the top of the new column, for example a Custom cut under a sloped beam. When omitted, the column has the top cut of the Column tool defaults or the favorite. Written right after the column is created and read back; a cut Archicad does not keep deletes the column again and fails the item." },
                         "floorIndex": {
                             "type": "integer",
                             "description": "Optional floor index. If omitted, derived from the coordinate's z value."
@@ -554,6 +571,14 @@ GS::Optional<GS::ObjectState> CreateColumnsCommand::SetTypeSpecificParameters (A
         return CreateErrorResponse (APIERR_BADPARS, settingsError.Get ());
     }
 
+    // The end cuts are written on the new column by AfterCreateWithReason (#3299); a wrong one is
+    // refused here, before the column is created.
+    EndCuts endCuts;
+    const GS::Optional<GS::UniString> endCutsError = GetEndCuts (parameters, endCuts);
+    if (endCutsError.HasValue ()) {
+        return CreateErrorResponse (APIERR_BADPARS, endCutsError.Get ());
+    }
+
     double width = 0.0;
     double depth = 0.0;
     bool hasWidth = parameters.Get ("width", width);
@@ -594,6 +619,19 @@ GS::Optional<GS::ObjectState> CreateColumnsCommand::SetTypeSpecificParameters (A
     }
 
     return {};
+}
+
+// The begCut and endCut of the item (#3299), written on the new column as ModifyColumns writes
+// them, so the create itself stays as it was. A cut Archicad did not keep deletes the new column
+// again, and the item's error names it.
+GSErrCode CreateColumnsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    EndCuts endCuts;
+    if (GetEndCuts (parameters, endCuts).HasValue () || !endCuts.HasAny ()) {
+        // A wrong cut was refused by SetTypeSpecificParameters already.
+        return NoError;
+    }
+    return ApplyEndCuts (newElementGuid, endCuts, failureReason);
 }
 
 CreateSlabsCommand::CreateSlabsCommand () :
@@ -9754,7 +9792,7 @@ GS::Optional<GS::UniString> CreateLevelDimensionsCommand::GetInputParametersSche
     "properties": {
         "levelDimensionsData": {
             "type": "array",
-            "description": "Array of data to create Level Dimensions (the Level Dimension tool of the floor plan).",
+            "description": "Array of data to create Level Dimensions (the Level Dimension tool). They are created in the current database (the floor plan, or the worksheet or detail whose window is active; from the 3D window on the floor plan), or in the one given by databaseId. Archicad has no Level Dimensions in sections, elevations, interior elevations, 3D Documents and layouts: with one of those current or given, nothing is created and the call fails.",
             "items": {
                 "type": "object",
                 "description": "The parameters of the new Level Dimension.",
@@ -9793,6 +9831,10 @@ GS::Optional<GS::UniString> CreateLevelDimensionsCommand::GetInputParametersSche
                     "position"
                 ]
             }
+        },
+        "databaseId": {
+            "$ref": "#/DatabaseId",
+            "description": "Optional database to create the elements in: the floor plan, a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, or it is a database without Level Dimensions (a section, an elevation, a 3D Document, a layout), nothing is created and the call fails."
         }
     },
     "additionalProperties": false,
@@ -9867,6 +9909,23 @@ GS::UniString CreateLevelDimensionsCommand::GetSettingsNotKept (const API_Elemen
         return " (the new level dimension could not be read back)";
     }
     return GetLevelDimensionTextBoxesNotKept (parameters, requestedElement.levelDimension, created.levelDimension);
+}
+
+// The Level Dimension tool works in the floor plan, worksheets and details only (Archicad Help). In a
+// section or a 3D Document Archicad created the dimension on the floor plan and answered success
+// (#3250), so those databases are refused. From the 3D window it is created on the floor plan, as
+// the other model elements are.
+GS::UniString CreateLevelDimensionsCommand::GetDatabaseRefusal (const API_DatabaseInfo& database) const
+{
+    switch (database.typeID) {
+        case APIWind_FloorPlanID:
+        case APIWind_3DModelID:
+        case APIWind_WorksheetID:
+        case APIWind_DetailID:
+            return {};
+        default:
+            return "Level Dimensions can only be placed in the floor plan, a worksheet or a detail, not in the database given by databaseId or the active window (e.g. a section, an elevation, a 3D Document or a layout), so nothing was created. Give the databaseId of the floor plan, a worksheet or a detail (see GetDatabases), or activate one of them.";
+    }
 }
 
 CreateAngleDimensionsCommand::CreateAngleDimensionsCommand () :

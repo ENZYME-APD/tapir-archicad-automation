@@ -44,13 +44,14 @@ plugin send the same JSON. Every command is listed in [commands.md](https://arch
 - [Batch rename views in Archicad | Tapir](https://archicad-api.com/tutorials/batch-rename-views/index.md): Rename the views of the Archicad View Map in one go with a Tapir script: find and replace, a prefix and a suffix, or a pattern with a counter, checked first.
 - [Connect Grasshopper to Archicad | Tapir](https://archicad-api.com/tutorials/connect-grasshopper-to-archicad/index.md): Install the Tapir Add-On and the tapir package for Rhino, then build a first Grasshopper definition that reads an Archicad wall and changes its height.
 - [Export Archicad element properties to Excel with Python | Tapir](https://archicad-api.com/tutorials/export-properties-to-excel/index.md): Write the property values of Archicad elements into an Excel or CSV file, one row per element, with a Tapir script; edit them in Excel and read them back.
-- [Your first Archicad Python script | Tapir](https://archicad-api.com/tutorials/first-python-script/index.md): Install Tapir, write a short Python script that calls one Tapir command through aclib, and run it from the Tapir palette in Archicad, no packages needed.
+- [Your first Archicad Python script | Tapir](https://archicad-api.com/tutorials/first-python-script/index.md): Install Tapir, save a short Python script in Tapir's scripts folder and run it from the Tapir palette in Archicad: it counts the walls of the project with multiconn_archicad, Tapir's Python client.
 - [Number doors and windows by room in Archicad | Tapir](https://archicad-api.com/tutorials/number-doors-and-windows-by-zone/index.md): Give every Archicad door and window an Element ID from the zone it opens into, such as 1.04-D1, numbered within each zone, with a Tapir script.
 
 ## Project
 
 - [Archicad automation community | Tapir](https://archicad-api.com/community/index.md): Ask on Discord, report a bug, test a fix in your Archicad: how Tapir's community and its bots turn a report into a release, and how the project grew.
 - [Archicad automation roadmap | Tapir](https://archicad-api.com/roadmap/index.md): How to ask for a feature in Tapir, the Archicad add-on, what people are asking for now, what shipped from the old list and which ideas are still open.
+- [Help test Tapir in your own Archicad | Tapir](https://archicad-api.com/test/index.md): Set up the Tapir test runner on Windows: it tries new Tapir features and fixes in your own Archicad while it is closed, puts your Tapir back and posts the result on GitHub.
 - [About the open-source Archicad add-on | Tapir](https://archicad-api.com/about/index.md): Why the open-source Archicad add-on Tapir exists, how it grew from Enzyme's R&D and Tibor Lorántfy's JSON template, who builds it and how to support it.
 
 ## Reference

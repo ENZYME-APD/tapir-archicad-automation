@@ -56,6 +56,9 @@ GS::Optional<GS::UniString> CommandBase::GetSchemaDefinitions () const
             schemas.Push (responseSchema.Get ());
         }
         mSchemaDefinitions = GetCommonSchemaDefinitionsFor (schemas);
+        if (mSchemaDefinitions.HasValue ()) {
+            mSchemaDefinitions = ToArchicadSchemaReferences (mSchemaDefinitions.Get ());
+        }
     });
     return mSchemaDefinitions;
 }
@@ -75,6 +78,70 @@ GS::Optional<GS::UniString> CommandBase::GetRawResponseSchema () const
 GS::Optional<GS::UniString> CommandBase::GetResponseSchema () const
 {
     return {};
+}
+
+ArchicadSchemaCommand::ArchicadSchemaCommand (GS::Owner<CommandBase> command) :
+    mCommand (std::move (command))
+{
+}
+
+GS::String ArchicadSchemaCommand::GetName () const
+{
+    return mCommand->GetName ();
+}
+
+GS::String ArchicadSchemaCommand::GetNamespace () const
+{
+    return mCommand->GetNamespace ();
+}
+
+GS::Optional<GS::UniString> ArchicadSchemaCommand::GetSchemaDefinitions () const
+{
+    return mCommand->GetSchemaDefinitions ();
+}
+
+GS::Optional<GS::UniString> ArchicadSchemaCommand::GetInputParametersSchema () const
+{
+    // The schema never changes; call_once because Archicad may ask from more than one thread.
+    std::call_once (mInputParametersSchemaOnce, [this] () {
+        mInputParametersSchema = mCommand->GetInputParametersSchema ();
+        if (mInputParametersSchema.HasValue ()) {
+            mInputParametersSchema = ToArchicadSchemaReferences (mInputParametersSchema.Get ());
+        }
+    });
+    return mInputParametersSchema;
+}
+
+GS::Optional<GS::UniString> ArchicadSchemaCommand::GetResponseSchema () const
+{
+    return mCommand->GetResponseSchema ();
+}
+
+API_AddOnCommandExecutionPolicy ArchicadSchemaCommand::GetExecutionPolicy () const
+{
+    return mCommand->GetExecutionPolicy ();
+}
+
+#ifdef ServerMainVers_2600
+bool ArchicadSchemaCommand::IsProcessWindowVisible () const
+{
+    return mCommand->IsProcessWindowVisible ();
+}
+#endif
+
+GS::ObjectState ArchicadSchemaCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
+{
+    return mCommand->Execute (parameters, processControl);
+}
+
+void ArchicadSchemaCommand::OnResponseValidationFailed (const GS::ObjectState& response) const
+{
+    mCommand->OnResponseValidationFailed (response);
+}
+
+GSErrCode InstallArchicadSchemaCommand (GS::Owner<CommandBase> command)
+{
+    return ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler (GS::NewOwned<ArchicadSchemaCommand> (std::move (command)));
 }
 
 GS::ObjectState CreateErrorResponse (GSErrCode errorCode, const GS::UniString& errorMessage)
@@ -904,9 +971,10 @@ GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCu
     return os;
 }
 
-// The cuts at the start and at the end of a Beam (#3238): the first and the last of its
-// nSegments + 1 cuts; the ones between are the joints of its segments.
-void AddBeamEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
+// The cuts at the start and at the end of a Beam (#3238), or at the bottom and at the top of a
+// Column (#3299): the first and the last of its nSegments + 1 cuts; the ones between are the
+// joints of its segments.
+void AddEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
 {
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
@@ -2437,4 +2505,33 @@ GS::UniString DeleteUnfinishedElement (const API_Guid& elementGuid)
         return "so it was not created";
     }
     return GS::UniString ("and Archicad refused to delete it again, so it was left in the project with elementId ") + APIGuidToString (elementGuid);
+}
+
+GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementLinksOfElement& links)
+{
+    GS::Array<API_Guid> operators;
+    if (ACAPI_Element_SolidLink_GetOperators (elemGuid, &operators) == NoError) {
+        for (const API_Guid& operatorGuid : operators) {
+            SolidElementLink link;
+            link.other = operatorGuid;
+            if (ACAPI_Element_SolidLink_GetOperation (elemGuid, operatorGuid, &link.operation) != NoError ||
+                ACAPI_Element_SolidLink_GetFlags (elemGuid, operatorGuid, &link.flags) != NoError) {
+                return APIERR_GENERAL;
+            }
+            links.operators.Push (link);
+        }
+    }
+    GS::Array<API_Guid> targets;
+    if (ACAPI_Element_SolidLink_GetTargets (elemGuid, &targets) == NoError) {
+        for (const API_Guid& targetGuid : targets) {
+            SolidElementLink link;
+            link.other = targetGuid;
+            if (ACAPI_Element_SolidLink_GetOperation (targetGuid, elemGuid, &link.operation) != NoError ||
+                ACAPI_Element_SolidLink_GetFlags (targetGuid, elemGuid, &link.flags) != NoError) {
+                return APIERR_GENERAL;
+            }
+            links.targets.Push (link);
+        }
+    }
+    return NoError;
 }

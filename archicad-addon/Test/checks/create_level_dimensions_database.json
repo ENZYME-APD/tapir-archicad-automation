@@ -1,0 +1,161 @@
+{
+  "title": "CreateLevelDimensions: databaseId puts the dimension in a worksheet without changing the front window, and a section (given or active) is refused instead of placing it on the floor plan (#3250)",
+  "minTapir": "2.0.3",
+  "requiresEmpty": [ "CutPlane" ],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "level dimension on the floor plan, no databaseId",
+      "command": "CreateLevelDimensions",
+      "params": {
+        "levelDimensionsData": [ { "position": { "x": 880.0, "y": 880.0 }, "level": 1.0, "floorIndex": 0 } ]
+      },
+      "save": { "planDim": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "created on the floor plan as before" }
+      ]
+    },
+    {
+      "id": "worksheet",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "params": {
+        "worksheetsData": [
+          { "name": "Tapir check level dimension worksheet", "referenceId": "TCLD1" }
+        ]
+      },
+      "save": {
+        "wsDb": "databases[0].databaseId.guid",
+        "ws": "databases[0].navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "worksheet created" }
+      ]
+    },
+    {
+      "id": "back to the floor plan after the worksheet",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "level dimension in the worksheet by databaseId",
+      "command": "CreateLevelDimensions",
+      "params": {
+        "databaseId": { "guid": "${wsDb}" },
+        "levelDimensionsData": [ { "position": { "x": 2.0, "y": 1.0 }, "level": 1.0 } ]
+      },
+      "save": { "wsDim": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "created" }
+      ]
+    },
+    {
+      "id": "where the two dimensions are",
+      "command": "GetContainingDatabases",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${wsDim}" } },
+          { "elementId": { "guid": "${planDim}" } }
+        ]
+      },
+      "expect": [
+        { "path": "databases[0].windowType", "eq": "Worksheet", "name": "the databaseId one is in a worksheet" },
+        { "path": "databases[0].databaseId.guid", "eq": "${wsDb}", "name": "in the given worksheet" },
+        { "path": "databases[1].windowType", "eq": "FloorPlan", "name": "the other one on the floor plan" }
+      ]
+    },
+    {
+      "id": "the front window stayed the floor plan",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "FloorPlan" }
+      ]
+    },
+    {
+      "id": "section",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 890.0, "y": 885.0 }, "endCoordinate": { "x": 890.0, "y": 895.0 }, "depth": 3.0, "name": "TapirCheck level dimension section", "floorIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "its viewpoint",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Section" ] },
+      "save": { "sectionDb": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "level dimension with the section's databaseId is refused",
+      "command": "CreateLevelDimensions",
+      "creates": false,
+      "params": {
+        "databaseId": { "guid": "${sectionDb}" },
+        "levelDimensionsData": [ { "position": { "x": 1330.0, "y": 5.0 }, "level": 1.0, "floorIndex": 0 } ]
+      },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused with an error item" },
+        { "path": "elements", "exists": false, "name": "nothing created on the floor plan" },
+        { "path": "error.message", "contains": "floor plan, a worksheet or a detail", "name": "says where Level Dimensions can be placed" }
+      ]
+    },
+    {
+      "id": "the Section window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${sectionDb}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "level dimension with the section active is refused",
+      "command": "CreateLevelDimensions",
+      "creates": false,
+      "params": {
+        "levelDimensionsData": [ { "position": { "x": 1330.0, "y": 5.0 }, "level": 1.0, "floorIndex": 0 } ]
+      },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused with an error item (#3250)" },
+        { "path": "elements", "exists": false, "name": "nothing created on the floor plan (#3250)" },
+        { "path": "error.message", "contains": "floor plan, a worksheet or a detail" }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${ws}" } } ] } }
+  ]
+}
