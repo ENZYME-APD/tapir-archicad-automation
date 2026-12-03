@@ -1,4 +1,4 @@
-**2819 of 3701** fields of the Archicad element types that a command can write or read have a command key of their own (76 %; 3906 fields in all): ✏️ 1912 key, written, 👁️ 907 key, read, 🔧 882 generic only, ➖ 93 not needed, 🔒 112 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
+**2819 of 3701** fields of the Archicad element types that a command can write or read have a command key of their own (76 %; 3906 fields in all): ✏️ 1914 key, written, 👁️ 905 key, read, 🔧 882 generic only, ➖ 93 not needed, 🔒 112 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
 
 **Measured** on Archicad 30 3001 by `archicad-addon/Test/FieldAudit/field_round_trip_audit.py`: of the 104 fields written through their own key, 95 took effect (91 %) and 5 silently did not (success without a warning); through SetElementFields, 651 of 883 took effect (74 %).
 
@@ -6,11 +6,11 @@
 |---|---|---|---|---|---|---|---|
 | [`API_StairType`](#api_stairtype) | 88 % | 833 | 341 | 386 | 96 |  | 10 |
 | [`API_RailingType`](#api_railingtype) | 8 % | 228 | 13 | 2 | 182 |  | 31 |
-| [`API_ShellType`](#api_shelltype) | 94 % | 189 | 107 | 71 | 11 |  |  |
+| [`API_ShellType`](#api_shelltype) | 94 % | 189 | 108 | 70 | 11 |  |  |
 | [`API_CurtainWallType`](#api_curtainwalltype) | 37 % | 187 | 42 | 6 | 81 | 48 | 10 |
 | [`API_RailingNodeType`](#api_railingnodetype) | 8 % | 133 | 8 | 1 | 108 |  | 16 |
 | [`API_AngleDimensionType`](#api_angledimensiontype) | 82 % | 113 | 59 | 1 | 13 | 36 | 4 |
-| [`API_RoofType`](#api_rooftype) | 94 % | 108 | 78 | 24 | 6 |  |  |
+| [`API_RoofType`](#api_rooftype) | 94 % | 108 | 79 | 23 | 6 |  |  |
 | [`API_LabelType`](#api_labeltype) | 45 % | 107 | 47 |  | 58 |  | 2 |
 | [`API_InteriorElevationType`](#api_interiorelevationtype) | 88 % | 102 | 20 | 65 | 12 |  | 5 |
 | [`API_DimensionType`](#api_dimensiontype) | 76 % | 101 | 68 | 1 | 22 | 9 | 1 |
@@ -72,4 +72,4 @@
 | [`API_RailingFinishType`](#api_railingfinishtype) | 100 % | 2 |  | 2 |  |  |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 1 |  |  | 1 |  |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-03 09:56 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-03 10:26 UTC.
