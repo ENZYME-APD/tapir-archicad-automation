@@ -130,7 +130,7 @@ api = UnifiedApi()
 <span class="c"># Ask Archicad for every wall. The answer is a list with one item per wall.</span>
 walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
 
-<span class="c"># Count the items in the list and show the number in the palette.</span>
+<span class="c"># Count the items in the list and print the number, for Archicad to show.</span>
 <span class="b">print</span>(<span class="s">f"{len(walls)} walls in the project."</span>)</code></pre>
                         </div>
                         <p data-i18n>The lines that start with <code>#</code> are comments: Python skips them, and each one says what the lines under it do. The script uses <a href="https://szamosimate.github.io/multiconn_archicad/">multiconn_archicad</a>, Tapir's official Python client, which uv installs for you.</p>
@@ -141,7 +141,7 @@ walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
                     <div class="body">
                         <h2 id="run" data-i18n>Run it from the palette</h2>
                         <p data-i18n>In Archicad, choose <em>Tapir Palette</em> from the <em>Tapir</em> menu, then <em>Reload scripts...</em> at the bottom of its script list. Pick <em>CountWalls</em> and click <em>Run Script</em>.</p>
-                        <p data-i18n>The first run takes a little longer, while uv downloads Python and multiconn_archicad; later runs start at once. The palette shows what the script prints, such as <code>42 walls in the project.</code> It also tells the script which Archicad started it, so the script works on that one even with several open. Edits to the file take effect the next time you run it.</p>
+                        <p data-i18n>The first run takes a little longer, while uv downloads Python and multiconn_archicad; later runs start at once. What the script prints, such as <code>42 walls in the project.</code>, appears in Archicad's Session Report window, after the script's name. The palette also tells the script which Archicad started it, so the script works on that one even with several open. Edits to the file take effect the next time you run it.</p>
                     </div>
                 </li>
                 <li>
@@ -154,13 +154,58 @@ walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
 <pre><code><span class="c"># Ask Tapir for the elements selected in Archicad, as a list.</span>
 selected = api.tapir.element.get_selected_elements()
 
-<span class="c"># Count them and show the number in the palette.</span>
+<span class="c"># Count them and print the number.</span>
 <span class="b">print</span>(<span class="s">f"{len(selected)} elements are selected."</span>)</code></pre>
                         </div>
                         <p data-i18n><a href="../../archicad-addon/">The command reference</a> says what every Tapir command does. multiconn_archicad's <a href="https://szamosimate.github.io/multiconn_archicad/reference/commands/">command catalogue</a> gives the method of each one, and its <a href="https://szamosimate.github.io/multiconn_archicad/">documentation</a> shows how to read properties, find elements and more.</p>
                     </div>
                 </li>
             </ol>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>If you get stuck</span><i></i></div>
+        <section aria-labelledby="stuck">
+            <div class="sec-head">
+                <h2 id="stuck" data-i18n>When it does not <em>work.</em></h2>
+                <p data-i18n>What you may see on the first try, and what to do about it.</p>
+            </div>
+            <div class="schedule-wrap">
+                <table class="schedule">
+                    <caption data-i18n>Problems and fixes</caption>
+                    <thead><tr><th scope="col" data-i18n>What you see</th><th scope="col" data-i18n>What to do</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n><em>CountWalls</em> is not in the palette's list</div></td>
+                            <td data-label="What to do" data-i18n data-i18n-attrs="data-label">Check that the file is in <code>Documents/Tapir/custom-scripts</code> and that its name ends in <code>.py</code>, not <code>.py.txt</code>: in Windows Notepad, choose <em>All files</em> as the file type when you save. Then choose <em>Reload scripts...</em> again.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n>“uv is not installed, so the script cannot run.”</div></td>
+                            <td data-label="What to do" data-i18n data-i18n-attrs="data-label">Let Tapir install uv when it offers to, or click <em>Install uv</em> next to the message in the Script Manager (<em>Tapir &gt; Script Manager...</em>, <em>Scripts</em> tab). Then run the script again.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n>The first run fails, or takes a long time</div></td>
+                            <td data-label="What to do" data-i18n data-i18n-attrs="data-label">The first run downloads Python and multiconn_archicad, which needs an internet connection and can take a minute or two. Check the connection and run the script again; later runs need neither.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n>“The script failed (exit code 1).”</div></td>
+                            <td data-label="What to do" data-i18n data-i18n-attrs="data-label">Python stopped at an error. Click <em>Details</em> next to the message in the Script Manager, or look in Archicad's Session Report window: the last line says what went wrong. Compare your file with the script above; a missing quote or bracket is the usual cause.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n><code>APIConnectionError</code> in the output</div></td>
+                            <td data-label="What to do" data-i18n data-i18n-attrs="data-label">The script could not reach Archicad. Run it from the Tapir palette of an Archicad with a project open, not by double-clicking the file.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n><code>ModuleNotFoundError: No module named 'multiconn_archicad'</code></div></td>
+                            <td data-label="What to do" data-i18n data-i18n-attrs="data-label">The script was started with plain Python, which does not read its first block. Run it from the Tapir palette, or in a terminal with <code>uv run CountWalls.py</code>.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What you see" data-i18n-attrs="data-label"><div class="nm" data-i18n>“Archicad did not answer. It may be busy.”</div></td>
+                            <td data-label="What to do" data-i18n data-i18n-attrs="data-label">Close any dialog that is open in Archicad, let it finish what it is doing, and click <em>Try again</em>.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="callout gap-top-sm" data-i18n><strong class="callout-label"><span aria-hidden="true">&#9432;</span> Still stuck?</strong> Ask on <a href="https://discord.gg/NAnSennmpY">Discord</a> and paste the last lines from the Session Report window: architects, developers and the maintainers answer there. If you think Tapir itself is at fault, click <em>Report a problem</em> in the Script Manager: it opens a GitHub issue with the script's name, your Tapir and Archicad versions and those lines filled in.</p>
         </section>
 
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Next tutorial</span><i></i></div>
