@@ -5326,11 +5326,11 @@ var gSchemaDefinitions = {
             },
             "width": {
                 "type": "number",
-                "minimum": 0.0, "exclusiveMinimum": true
+                "minimum": 0.0, "not": {"enum": [0.0]}
             },
             "height": {
                 "type": "number",
-                "minimum": 0.0, "exclusiveMinimum": true,
+                "minimum": 0.0, "not": {"enum": [0.0]},
                 "description": "Only used for the Rectangular type."
             }
         },
@@ -8309,7 +8309,7 @@ var gSchemaDefinitions = {
             "depth": {
                 "type": "number",
                 "description": "How far each segment looks. Applied to every segment. Defaults to 1.0.",
-                "minimum": 0.0, "exclusiveMinimum": true
+                "minimum": 0.0, "not": {"enum": [0.0]}
             },
             "name": {
                 "type": "string",
@@ -14024,8 +14024,7 @@ var gSchemaDefinitions = {
     },
     "CurtainWallPatternSize": {
         "type": "number",
-        "minimum": 0.0,
-        "exclusiveMinimum": true
+        "minimum": 0.0, "not": {"enum": [0.0]}
     },
     "CurtainWallFlexibleIndex": {
         "type": "integer",
@@ -15177,6 +15176,14 @@ var gSchemaDefinitions = {
                 "$ref": "#/ColumnVeneer",
                 "description": "The veneer of the first segment, the key ModifyColumns and CreateColumns write to all segments, so it can be sent back as it is read. Each segment's own veneer is in segments."
             },
+            "begCut": {
+                "$ref": "#/BeamEndCut",
+                "description": "The cut at the bottom of the column (the first of its cuts)."
+            },
+            "endCut": {
+                "$ref": "#/BeamEndCut",
+                "description": "The cut at the top of the column (the last of its cuts)."
+            },
             "segments": {
                 "type": "array",
                 "description": "The segments of the column, in the order Archicad keeps them: the surfaces, the cross section, the taper and the length of each.",
@@ -15195,7 +15202,7 @@ var gSchemaDefinitions = {
     },
     "BeamEndCut": {
         "type": "object",
-        "description": "The cut at one end of a beam (the Beam Settings' end cut): horizontal, vertical, or at a custom angle, for example a 45 degree cut tip.",
+        "description": "The cut at one end of a beam or a column (the end cuts of the Beam Settings and the Column Settings): horizontal, vertical, or at a custom angle, for example a 45 degree cut tip.",
         "properties": {
             "cutType": {
                 "type": "string",
@@ -15208,7 +15215,7 @@ var gSchemaDefinitions = {
             },
             "customAngle": {
                 "type": "number",
-                "description": "The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam whose end you cut by hand in Archicad to see which angle gives which cut."
+                "description": "The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam or column whose end you cut by hand in Archicad to see which angle gives which cut."
             }
         },
         "additionalProperties": false,
@@ -15463,12 +15470,12 @@ var gSchemaDefinitions = {
             },
             "width": {
                 "type": "number",
-                "minimum": 0.0, "exclusiveMinimum": true,
+                "minimum": 0.0, "not": {"enum": [0.0]},
                 "description": "Cross section width of this segment (at its start when it is tapered)."
             },
             "depth": {
                 "type": "number",
-                "minimum": 0.0, "exclusiveMinimum": true,
+                "minimum": 0.0, "not": {"enum": [0.0]},
                 "description": "Cross section depth (height) of this segment (at its start when it is tapered)."
             },
             "isWidthAndHeightLinked": {
@@ -15693,12 +15700,12 @@ var gSchemaDefinitions = {
             },
             "width": {
                 "type": "number",
-                "minimum": 0.0, "exclusiveMinimum": true,
+                "minimum": 0.0, "not": {"enum": [0.0]},
                 "description": "Cross section width of the segment (at its start, for a tapered segment)."
             },
             "height": {
                 "type": "number",
-                "minimum": 0.0, "exclusiveMinimum": true,
+                "minimum": 0.0, "not": {"enum": [0.0]},
                 "description": "Cross section height of the segment (at its start, for a tapered segment)."
             },
             "isWidthAndHeightLinked": {
@@ -15723,12 +15730,12 @@ var gSchemaDefinitions = {
             },
             "endWidth": {
                 "type": "number",
-                "minimum": 0.0, "exclusiveMinimum": true,
+                "minimum": 0.0, "not": {"enum": [0.0]},
                 "description": "Cross section width at the end of a tapered segment. Archicad uses it only when isHomogeneous is false."
             },
             "endHeight": {
                 "type": "number",
-                "minimum": 0.0, "exclusiveMinimum": true,
+                "minimum": 0.0, "not": {"enum": [0.0]},
                 "description": "Cross section height at the end of a tapered segment. Archicad uses it only when isHomogeneous is false."
             },
             "isEndWidthAndHeightLinked": {
@@ -16430,7 +16437,7 @@ var gSchemaDefinitions = {
             },
             "size": {
                 "type": "number",
-                "minimum": 0, "exclusiveMinimum": true,
+                "minimum": 0, "not": {"enum": [0]},
                 "description": "The arrowhead size in mm."
             },
             "pen": {
@@ -17242,7 +17249,7 @@ var gSchemaDefinitions = {
             },
             "length": {
                 "type": "number",
-                "minimum": 0.0, "exclusiveMinimum": true,
+                "minimum": 0.0, "not": {"enum": [0.0]},
                 "description": "The length of one repetition (API_RailingDistributionData::length)."
             },
             "patternAmount": {
@@ -19461,12 +19468,12 @@ var gSchemaDefinitions = {
             },
             "widthFactor": {
                 "type": "number",
-                "minimum": 0, "exclusiveMinimum": true,
+                "minimum": 0, "not": {"enum": [0]},
                 "description": "Width scale of the characters (1 is 100 %)."
             },
             "spacingFactor": {
                 "type": "number",
-                "minimum": 0, "exclusiveMinimum": true,
+                "minimum": 0, "not": {"enum": [0]},
                 "description": "Spacing scale between the characters (1 is 100 %)."
             }
         },
@@ -19489,7 +19496,7 @@ var gSchemaDefinitions = {
             },
             "size": {
                 "type": "number",
-                "minimum": 0, "exclusiveMinimum": true,
+                "minimum": 0, "not": {"enum": [0]},
                 "description": "The marker size, the API's markerData.markerSize, which the DevKit calls the size in millimeters at the drawing scale. Compare it with the marker size of the Dimension Settings before relying on it: on Archicad 29 a linear dimension whose dialog showed 1.0 read 2.5 here."
             }
         },
@@ -19594,7 +19601,7 @@ var gSchemaDefinitions = {
             },
             "arrowSize": {
                 "type": "number",
-                "minimum": 0, "exclusiveMinimum": true,
+                "minimum": 0, "not": {"enum": [0]},
                 "description": "The size of the arrowhead in millimeters (API arrowData.arrowSize)."
             }
         },
@@ -20848,7 +20855,7 @@ var gSchemaDefinitions = {
             "method": {
                 "$ref": "#/StairHeadroomMethod"
             },
-            "height": { "type": "number", "minimum": 0.0, "exclusiveMinimum": true, "description": "The height of the headroom." },
+            "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The height of the headroom." },
             "leftOffset": { "type": "number", "description": "The offset of the headroom from the left side of the stair." },
             "rightOffset": { "type": "number", "description": "The offset of the headroom from the right side of the stair." }
         },
@@ -22016,8 +22023,7 @@ var gSchemaDefinitions = {
             },
             "levelAngle": {
                 "type": "number",
-                "minimum": 0.0,
-                "exclusiveMinimum": true
+                "minimum": 0.0, "not": {"enum": [0.0]}
             },
             "height": {
                 "type": "number",
@@ -22025,8 +22031,7 @@ var gSchemaDefinitions = {
             },
             "angle": {
                 "type": "number",
-                "minimum": 0.0,
-                "exclusiveMinimum": true,
+                "minimum": 0.0, "not": {"enum": [0.0]},
                 "description": "The same as levelAngle, as GetDetailsOfElements reads it."
             }
         },
@@ -22936,7 +22941,7 @@ var gSchemaDefinitions = {
             },
             "roomLSize": {
                 "type": "number",
-                "minimum": 0.0, "exclusiveMinimum": true,
+                "minimum": 0.0, "not": {"enum": [0.0]},
                 "description": "Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks."
             },
             "referencePosition": {
@@ -23421,7 +23426,7 @@ var gSchemaDefinitions = {
             },
             "rasterizeDPI": {
                 "type": "number",
-                "minimum": 0, "exclusiveMinimum": true,
+                "minimum": 0, "not": {"enum": [0]},
                 "description": "The resolution, in dots per inch, a PDF drawing is rasterized at (API_DrawingType::rasterizeDPI)."
             },
             "anchorPoint": {
@@ -27630,7 +27635,7 @@ var gSchemaDefinitions = {
             "length": {
                 "type": "number",
                 "description": "Optional length of the take-off in meters, set after placing it; must be positive. The length of the Take-Off tool when not given.",
-                "minimum": 0, "exclusiveMinimum": true
+                "minimum": 0, "not": {"enum": [0]}
             },
             "defaults": {
                 "type": "object",
@@ -34911,12 +34916,12 @@ var gSchemaDefinitions = {
             "totalHeight": {
                 "type": "number",
                 "description": "Total height of the stair.",
-                "minimum": 0.0, "exclusiveMinimum": true
+                "minimum": 0.0, "not": {"enum": [0.0]}
             },
             "flightWidth": {
                 "type": "number",
                 "description": "Width of the stair flight.",
-                "minimum": 0.0, "exclusiveMinimum": true
+                "minimum": 0.0, "not": {"enum": [0.0]}
             },
             "stepNum": {
                 "type": "integer",
@@ -34926,12 +34931,12 @@ var gSchemaDefinitions = {
             "riserHeight": {
                 "type": "number",
                 "description": "Height of each riser.",
-                "minimum": 0.0, "exclusiveMinimum": true
+                "minimum": 0.0, "not": {"enum": [0.0]}
             },
             "treadDepth": {
                 "type": "number",
                 "description": "Depth (going) of each tread.",
-                "minimum": 0.0, "exclusiveMinimum": true
+                "minimum": 0.0, "not": {"enum": [0.0]}
             },
             "finishVisible": {
                 "type": "boolean",

@@ -438,12 +438,20 @@ function DescriptionText(schema) {
             }
         }
     }
-    // Archicad validates the schemas as JSON Schema draft 4, where an exclusive limit is
-    // "minimum": x with "exclusiveMinimum": true (a number there is ignored, #3054).
+    // Archicad validates the schemas as JSON Schema draft 4, where a number in exclusiveMinimum is
+    // ignored (#3054). Tapir writes an exclusive limit as "minimum": x with "not": {"enum": [x]},
+    // which every draft accepts (#3282); "exclusiveMinimum": true is draft 4's own form.
+    function IsExclusive(source, exclusiveKey, value) {
+        if (source[exclusiveKey] === true) {
+            return true;
+        }
+        let excluded = source.not && Array.isArray(source.not.enum) ? source.not.enum : [];
+        return excluded.indexOf(value) !== -1;
+    }
     function Bound(key, exclusiveKey, label, exclusiveLabel) {
         for (let source of sources) {
             if (source[key] !== undefined) {
-                limits.push((source[exclusiveKey] === true ? exclusiveLabel : label) + ' ' + ValueText(source[key]));
+                limits.push((IsExclusive(source, exclusiveKey, source[key]) ? exclusiveLabel : label) + ' ' + ValueText(source[key]));
                 return;
             }
         }
@@ -680,7 +688,8 @@ function SampleValue(schema, refs, depth) {
     }
     if (type === 'number' || type === 'integer') {
         if (schema.minimum !== undefined) {
-            return schema.exclusiveMinimum === true ? schema.minimum + 1 : schema.minimum;
+            let excluded = schema.not && Array.isArray(schema.not.enum) ? schema.not.enum : [];
+            return schema.exclusiveMinimum === true || excluded.indexOf(schema.minimum) !== -1 ? schema.minimum + 1 : schema.minimum;
         }
         if (typeof schema.exclusiveMinimum === 'number') {
             return schema.exclusiveMinimum + 1;
