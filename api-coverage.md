@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 66 | 66 |  |  |  |  | 9 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 100 % | 1447 | 1447 |  |  |  |  | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-02 22:13 UTC.
+Archicad 25–30 DevKits; updated 2026-12-03 00:31 UTC.
 
 | | Status |
 |---|---|
@@ -1392,7 +1392,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::AngleSetBase::GetSize` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::IsAngleDefined` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"), [#3194](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3194 "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#3194](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3194 "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::Delete` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modify` <sub>AC29–30</sub>
@@ -1415,7 +1415,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI::MEP::BranchUIManager::ApplyBranchDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::BranchUIManager::CreateBranchDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ✅ `ACAPI::MEP::CableCarrierPort::Get` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::CableCarrierPortDefault::GetHeight` <sub>AC28–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
+- ✅ `ACAPI::MEP::CableCarrierPortDefault::GetHeight` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierPortDefault::Modifier::SetHeight` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierPortDefault::Modify` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Exists` <sub>AC28–30</sub>
@@ -1452,7 +1452,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI::MEP::CreateEquipmentUIManager` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ✅ `ACAPI::MEP::CreateFittingDefault` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::CreateFittingUIManager` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::CreateFlexibleSegmentDefault` <sub>AC27–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
+- ✅ `ACAPI::MEP::CreateFlexibleSegmentDefault` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::CreateFlexibleSegmentUIManager` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ✅ `ACAPI::MEP::CreateRigidSegmentDefault` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::CreateRigidSegmentUIManager` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
@@ -1660,13 +1660,13 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::Elbow::Get` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::Get`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetDomain` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetDomain`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetFactorRadius` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetFactorRadius`)</sub>
-- ✅ `ACAPI::MEP::Elbow::GetHeight` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetHeight`)</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
+- ✅ `ACAPI::MEP::Elbow::GetHeight` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetHeight`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetInsulationThickness` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetInsulationThickness`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetPreferenceTable` <sub>AC28–30</sub> <sub>(was `ACAPI::MEP::Bend::GetPreferenceTable`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetRadius` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetRadius`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetRoutingNodeId` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetRoutingNodeId`)</sub>
-- ✅ `ACAPI::MEP::Elbow::GetShape` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetShape`)</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
-- ✅ `ACAPI::MEP::Elbow::GetWidth` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetWidth`)</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
+- ✅ `ACAPI::MEP::Elbow::GetShape` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetShape`)</sub>
+- ✅ `ACAPI::MEP::Elbow::GetWidth` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetWidth`)</sub>
 - ✅ `ACAPI::MEP::Elbow::PickUpDefault` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::PickUpDefault`)</sub>
 - ✅ `ACAPI::MEP::ElbowDefault::GetFactorRadius` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::BendDefault::GetFactorRadius`)</sub>
 - ✅ `ACAPI::MEP::ElbowDefault::GetPreferenceTable` <sub>AC28–30</sub> <sub>(was `ACAPI::MEP::BendDefault::GetPreferenceTable`)</sub>
@@ -1821,9 +1821,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::FlexibleSegment::Get` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::GetControlPoints` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::GetDomain` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::FlexibleSegment::GetHeight` <sub>AC27–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
+- ✅ `ACAPI::MEP::FlexibleSegment::GetHeight` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::GetPolyline` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::FlexibleSegment::GetWidth` <sub>AC27–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
+- ✅ `ACAPI::MEP::FlexibleSegment::GetWidth` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::Modifier::Inject` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::Modifier::SetControlPoints` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::Modifier::SetHeight` <sub>AC27–30</sub>
@@ -1831,9 +1831,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::FlexibleSegment::Modifier::SetWidth` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::Modify` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::PickUpDefault` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::FlexibleSegmentDefault::GetHeight` <sub>AC27–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
-- ✅ `ACAPI::MEP::FlexibleSegmentDefault::GetShape` <sub>AC27–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
-- ✅ `ACAPI::MEP::FlexibleSegmentDefault::GetWidth` <sub>AC27–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
+- ✅ `ACAPI::MEP::FlexibleSegmentDefault::GetHeight` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::FlexibleSegmentDefault::GetShape` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::FlexibleSegmentDefault::GetWidth` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegmentDefault::Place` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegmentDefault::PlacePolyline` <sub>AC28–30</sub>
 - ➖ `ACAPI::MEP::FlexibleSegmentUIManager::ApplyFlexibleSegmentDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
@@ -2089,14 +2089,14 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PortBase::GetConnectionStyle` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetDomain` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetElemId` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::PortBase::GetHeight` <sub>AC27–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
+- ✅ `ACAPI::MEP::PortBase::GetHeight` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetMEPElementId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetMEPSystem` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetName` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetOrientation` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetPosition` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::PortBase::GetShape` <sub>AC27–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
-- ✅ `ACAPI::MEP::PortBase::GetWidth` <sub>AC27–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
+- ✅ `ACAPI::MEP::PortBase::GetShape` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::PortBase::GetWidth` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::IsConnectable` <sub>AC27</sub>
 - ✅ `ACAPI::MEP::PortBase::IsConnected` <sub>AC27</sub>
 - ✅ `ACAPI::MEP::PortBase::IsPhysicallyConnectable` <sub>AC28–30</sub>
@@ -2111,8 +2111,8 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PortDefaultBase::GetDomain` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PortDefaultBase::GetMEPSystem` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PortDefaultBase::GetName` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PortDefaultBase::GetShape` <sub>AC28–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
-- ✅ `ACAPI::MEP::PortDefaultBase::GetWidth` <sub>AC28–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
+- ✅ `ACAPI::MEP::PortDefaultBase::GetShape` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PortDefaultBase::GetWidth` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PortDefaultBase::Modifier::SetConnectionStyle` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::PortDefaultBase::Modifier::SetMEPSystem` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PortDefaultBase::Modifier::SetShape` <sub>AC28–30</sub>
@@ -2141,22 +2141,22 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ReferenceSetBase::GetSize` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsEditable` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsReferenceIdDefined` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"), [#3194](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3194 "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#3194](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3194 "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Delete` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::SetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modify` <sub>AC28–30</sub>
 - ➖ `ACAPI::MEP::RegisterCalculationCallback` <sub>AC29–30</sub> *(interfaces an add-on implements or registers, not commands: classes the add-on writes so that Archicad can call it (calculations, model checks, keynotes, imports), not calls a script could make)*
 - ✅ `ACAPI::MEP::RigidSegment::Get` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RigidSegment::GetDomain` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RigidSegment::GetHeight` <sub>AC27–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
+- ✅ `ACAPI::MEP::RigidSegment::GetHeight` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RigidSegment::GetInsulationThickness` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RigidSegment::GetLength` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RigidSegment::GetRoutingSegmentId` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RigidSegment::GetWidth` <sub>AC27–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
+- ✅ `ACAPI::MEP::RigidSegment::GetWidth` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RigidSegment::PickUpDefault` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RigidSegmentDefault::GetHeight` <sub>AC27–28</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
-- ✅ `ACAPI::MEP::RigidSegmentDefault::GetShape` <sub>AC27–28</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
-- ✅ `ACAPI::MEP::RigidSegmentDefault::GetWidth` <sub>AC27–28</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
+- ✅ `ACAPI::MEP::RigidSegmentDefault::GetHeight` <sub>AC27–28</sub>
+- ✅ `ACAPI::MEP::RigidSegmentDefault::GetShape` <sub>AC27–28</sub>
+- ✅ `ACAPI::MEP::RigidSegmentDefault::GetWidth` <sub>AC27–28</sub>
 - ➖ `ACAPI::MEP::RigidSegmentUIManager::ApplyRigidSegmentDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::RigidSegmentUIManager::CreateRigidSegmentDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ✅ `ACAPI::MEP::RoutingElement::Get` <sub>AC27–30</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
@@ -2310,7 +2310,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::SystemGroup::GetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::GetSystemIDs` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers"), [#3194](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3194 "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#3194](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3194 "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::Remove` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modify` <sub>AC29–30</sub>
@@ -2366,7 +2366,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::VentilationPort::Modify` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::VentilationPortDefault::GetFlangeSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::VentilationPortDefault::GetFlowDirection` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::VentilationPortDefault::GetHeight` <sub>AC28–30</sub> — [#3292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3292 "GetMEPToolDefaults, CreateMEPFlexibleSegments: no flexible segment default for cable carriers")
+- ✅ `ACAPI::MEP::VentilationPortDefault::GetHeight` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::VentilationPortDefault::GetWallThickness` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::VentilationPortDefault::Modifier::SetFlangeSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::VentilationPortDefault::Modifier::SetFlowDirection` <sub>AC28–30</sub>
