@@ -4295,6 +4295,10 @@ var gSchemaDefinitions = {
             "modifiersIncludeStretch": {
                 "type": "boolean",
                 "description": "True when profileModifiers were measured on the stretched profile, so a modifier whose dimension crosses a stretch zone includes the stretch; false when they were measured on the element's original (unstretched) profile, without the stretch. Absent when neither profile carries modifiers."
+            },
+            "measuredOnProfileAttribute": {
+                "type": "boolean",
+                "description": "True when Archicad returned no profile of this beam or column segment, or one without its profile attribute and modifiers, so width, height and profileModifiers were measured on the profile attribute itself, as GetProfiles measures them: they leave out the segment's own size and stretch (its nominal size is in GetDetailsOfElements). Absent otherwise."
             }
         },
         "additionalProperties": false,
@@ -5742,14 +5746,13 @@ var gSchemaDefinitions = {
             },
             "z": {
                 "type": "number",
-                "description": "Z value of the coordinate."
+                "description": "Z value of the coordinate. 0 when left out."
             }
         },
         "additionalProperties": false,
         "required": [
             "x",
-            "y",
-            "z"
+            "y"
         ]
     },
     "CoordinateSystem3D": {
@@ -6592,10 +6595,31 @@ var gSchemaDefinitions = {
         ]
     },
     "NavigatorItemIdOrDatabaseIdAndWindowType": {
-        "description": "Identifies the window to change to. Either a navigatorItemId on its own (the navigator item's saved view settings are applied), or a windowType optionally narrowed to a specific databaseId, or a databaseId on its own (its window type is resolved automatically).",
-        "oneOf": [
+        "description": "Identifies the window to change to. Either a navigatorItemId (the navigator item's saved view settings are applied; a windowType, databaseId or storyIndex given with it is ignored), or a windowType optionally narrowed to a specific databaseId, or a databaseId on its own (its window type is resolved automatically).",
+        "anyOf": [
             {
-                "$ref": "#/NavigatorItemIdArrayItem"
+                "type": "object",
+                "properties": {
+                    "navigatorItemId": {
+                        "$ref": "#/NavigatorItemId"
+                    },
+                    "windowType": {
+                        "$ref": "#/WindowType",
+                        "description": "Ignored when navigatorItemId is given."
+                    },
+                    "databaseId": {
+                        "$ref": "#/DatabaseId",
+                        "description": "Ignored when navigatorItemId is given."
+                    },
+                    "storyIndex": {
+                        "type": "integer",
+                        "description": "Ignored when navigatorItemId is given."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "navigatorItemId"
+                ]
             },
             {
                 "$ref": "#/DatabaseIdAndWindowType"
@@ -7899,7 +7923,7 @@ var gSchemaDefinitions = {
     },
     "AssociativeWitnessPoint": {
         "type": "object",
-        "description": "A witness point of a dimension. Give elementId (with line, inIndex, special, nodeType, nodeStatus and nodeId as needed) for a point associated with an element, or only coordinate for a static point that is not associated with any element, like a point added by hand on empty space. elementId together with coordinate gives an associative point at that location on the element. Points on wall faces (line true) only work on a dimension whose direction is perpendicular to the faces: Archicad rejects or removes a dimension that is even slightly oblique to them (#2505).",
+        "description": "A witness point of a dimension. Give elementId (with line, inIndex, special, nodeType, nodeStatus and nodeId as needed, or on a polygon element vertexIndex instead of inIndex and nodeId) for a point associated with an element, or only coordinate for a static point that is not associated with any element, like a point added by hand on empty space. elementId together with coordinate gives an associative point at that location on the element. Points on wall faces (line true) only work on a dimension whose direction is perpendicular to the faces: Archicad rejects or removes a dimension that is even slightly oblique to them (#2505).",
         "properties": {
             "elementId": {
                 "$ref": "#/ElementId"
@@ -7910,11 +7934,11 @@ var gSchemaDefinitions = {
             },
             "line": {
                 "type": "boolean",
-                "description": "True for a point on an edge of the element rather than on a node (API_Base line), e.g. on a wall face or on an edge of a slab. On a polygon edge (a Slab, Zone, Roof, Mesh or Fill) give coordinate too, a point on that edge: without it Archicad places the point at (0, 0), and the command reports an error instead of creating the dimension (#3004)."
+                "description": "True for a point on an edge of the element rather than on a node (API_Base line), e.g. on a wall face or on an edge of a slab. On a polygon edge (a Slab, Zone, Roof, Mesh, Fill or Polyline) give coordinate too, a point on that edge, or vertexIndex, which puts the point in the middle of a straight edge: without either Archicad places the point at (0, 0), and the command reports an error instead of creating the dimension (#3004, #633)."
             },
             "inIndex": {
                 "type": "integer",
-                "description": "Subindex of the element's node (API_Base inIndex). On a polygon element (a Slab, for example) the 1-based index of the vertex among all the coordinates of the element's polygon, as GetPolygonVertexIdsOfElements returns it; with line true it is the edge from that vertex to the next. Always give it together with nodeId there: the vertexId of that vertex, or with line true the edgeId of that edge."
+                "description": "Subindex of the element's node (API_Base inIndex). On a polygon element (a Slab, for example) the 1-based index of the vertex among all the coordinates of the element's polygon, as GetPolygonVertexIdsOfElements returns it; with line true it is the edge from that vertex to the next. Always give it together with nodeId there: the vertexId of that vertex, also with line true."
             },
             "special": {
                 "type": "integer"
@@ -7928,7 +7952,17 @@ var gSchemaDefinitions = {
             "nodeId": {
                 "type": "number",
                 "minimum": 0.0,
-                "description": "Polygon vertex or edge ID (API_Base node_id), for elements with a polygon: the vertexId of the vertex at inIndex, or with line true the edgeId of the edge that starts at inIndex, as GetPolygonVertexIdsOfElements returns them. It is the ID Archicad keeps for the vertex or edge, not its position in the polygon: on an edited slab it can be any number, and an edge's ID differs from the ID of its start vertex (#3034). With a nodeId that is not the ID of the vertex or edge at inIndex, or without inIndex, Archicad does not attach the point to the element, and the command reports an error instead of creating the dimension (#3004)."
+                "description": "Polygon vertex ID (API_Base node_id), for elements with a polygon: the vertexId of the vertex at inIndex, as GetPolygonVertexIdsOfElements returns it, also with line true, where inIndex is the start point of the edge (the DevKit documents node_id as the polygon vertex id, not the edgeId, #633). It is the ID Archicad keeps for the vertex, not its position in the polygon: on an edited slab it can be any number. With a nodeId that is not the vertexId of the point at inIndex, or without inIndex, Archicad does not attach the point to the element, and the command reports an error instead of creating the dimension (#3004)."
+            },
+            "vertexIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Instead of inIndex and nodeId: the 0-based position of a vertex in a contour of the element's polygon (contourIndex, the outline by default), for a Slab, Roof, Mesh, Fill or Polyline. It counts the vertices in the order of polygonOutline in GetDetailsOfElements, starting at 0 with its first point, as GetPolygonVertexIdsOfElements lists the points of the contour; the closing point that repeats the first vertex is not counted. The command looks up the inIndex and the vertex ID (nodeId) itself; a polygon without vertex IDs (a Polyline, for example) gets nodeId 0. Not on a Zone: the Archicad API gives no vertex IDs for a zone's polygon and Archicad 30 did not attach a zone point by its inIndex alone, so vertexIndex on a Zone is an error (https://archicad-api.com/limits/). With line true it is the edge from this vertex to the next one, which the command refers to by the vertexId of this vertex; without a coordinate the point is put in the middle of a straight edge (an arc edge needs coordinate). A vertexIndex out of range, or on an element without a polygon, is an error. Not together with inIndex or nodeId (#633)."
+            },
+            "contourIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The contour vertexIndex counts in: 0 (the default) for the outline, 1 and up for the holes in the order of holes in GetDetailsOfElements, as the contours of GetPolygonVertexIdsOfElements. Only with vertexIndex."
             }
         },
         "additionalProperties": false
@@ -13960,6 +13994,14 @@ var gSchemaDefinitions = {
                 "$ref": "#/AttributeId",
                 "description": "Present when the cross section uses a custom extruded profile rather than a building material."
             },
+            "begCut": {
+                "$ref": "#/BeamEndCut",
+                "description": "The cut at the start (begCoordinate) of the beam."
+            },
+            "endCut": {
+                "$ref": "#/BeamEndCut",
+                "description": "The cut at the end (endCoordinate) of the beam."
+            },
             "segments": {
                 "type": "array",
                 "description": "The surfaces and the geometry (cross section, taper and length) of each segment of the beam, in the order of the beam's segments (segmentIndex of a BeamSegment).",
@@ -15151,6 +15193,29 @@ var gSchemaDefinitions = {
             "bottomOffset"
         ]
     },
+    "BeamEndCut": {
+        "type": "object",
+        "description": "The cut at one end of a beam (the Beam Settings' end cut): horizontal, vertical, or at a custom angle, for example a 45 degree cut tip.",
+        "properties": {
+            "cutType": {
+                "type": "string",
+                "enum": [
+                    "Horizontal",
+                    "Vertical",
+                    "Custom"
+                ],
+                "description": "Horizontal or Vertical cut the end along that plane; Custom cuts it at customAngle."
+            },
+            "customAngle": {
+                "type": "number",
+                "description": "The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam whose end you cut by hand in Archicad to see which angle gives which cut."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "cutType"
+        ]
+    },
     "BeamSegmentSurfaces": {
         "type": "object",
         "description": "The surfaces of a beam segment, and its geometry when read.",
@@ -15428,7 +15493,7 @@ var gSchemaDefinitions = {
             },
             "length": {
                 "$ref": "#/AssemblySegmentLengthModification",
-                "description": "The length scheme of this segment. Refused when Archicad returns no scheme for the segment."
+                "description": "The length scheme of this segment. Refused when Archicad returns no scheme for the segment. The lengths are read back after the write and written once more when Archicad stored others; the item fails, naming the stored lengths, when it still keeps others (proportions count by their share of the Proportional segments)."
             }
         },
         "additionalProperties": false
@@ -23404,7 +23469,7 @@ var gSchemaDefinitions = {
     "TypeSpecificSettings": {
         "description": "Defines the modifiable type-specific settings for an element. Used as input for SET requests.",
         "type": "object",
-        "oneOf": [
+        "anyOf": [
             {
                 "$ref": "#/WallSettings"
             },
@@ -27505,7 +27570,8 @@ var gSchemaDefinitions = {
         "type": "object",
         "properties": {
             "domain": {
-                "$ref": "#/MEPDomain"
+                "$ref": "#/MEPDomain",
+                "description": "Ventilation or Piping: Archicad has no Flexible Segment tool in the CableCarrier domain, and a segment asked for in it gets an error item."
             },
             "controlPoints": {
                 "type": "array",
@@ -38258,12 +38324,12 @@ var gSchemaDefinitions = {
             },
             "winderStepNumBackward": {
                 "type": "integer",
-                "description": "Optional, 1 by default. The number of winder steps before a Winder turn (Number of Winder Steps backward).",
+                "description": "Optional, 1 by default. The number of winder steps before a Winder turn (Number of Winder Steps backward), used when numOfWindersType is Fixed. With Fixed, Archicad often refuses a stair with fewer than 2 winder steps on a side (#3152): give 2 or more on both sides.",
                 "minimum": 0
             },
             "winderStepNumForward": {
                 "type": "integer",
-                "description": "Optional, 1 by default. The number of winder steps after a Winder turn (Number of Winder Steps forward).",
+                "description": "Optional, 1 by default. The number of winder steps after a Winder turn (Number of Winder Steps forward), used when numOfWindersType is Fixed. With Fixed, Archicad often refuses a stair with fewer than 2 winder steps on a side (#3152): give 2 or more on both sides.",
                 "minimum": 0
             },
             "numOfWindersType": {
@@ -38286,6 +38352,10 @@ var gSchemaDefinitions = {
                 "type": "integer",
                 "description": "Optional, 2 by default. The number of steps on a DividedLanding turn when dividedLandingNumOfWindersType is Fixed (Fixed Number of Goings).",
                 "minimum": 0
+            },
+            "symmetricalLandingOffset": {
+                "type": "boolean",
+                "description": "Optional, false by default. Whether the lead edge offset and the trail edge offset of the landing of this turn are linked (Lead Edge Offset and Trail Edge Offset are linked)."
             }
         },
         "additionalProperties": false,
@@ -38453,6 +38523,10 @@ var gSchemaDefinitions = {
             "dividedLandingFixedNumOfSteps": {
                 "type": "integer",
                 "description": "The number of steps on a DividedLanding turn whose division method is Fixed."
+            },
+            "symmetricalLandingOffset": {
+                "type": "boolean",
+                "description": "Whether the lead edge offset and the trail edge offset of the landing of this turn are linked."
             }
         },
         "additionalProperties": false,

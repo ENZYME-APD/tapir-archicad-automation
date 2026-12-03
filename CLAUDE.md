@@ -104,6 +104,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py) and
                          Scripts page catalogue (generate_catalogue.py),
+                         Grasshopper component reference (generate_gh_docs.py),
                          site copies for AI assistants (generate_llm_files.py),
                          release notes summary (release_notes.py)
   discord-issue-bot/     Discord -> GitHub issue bot (run by .github/workflows/discord_issue_bot.yml)
@@ -471,13 +472,15 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   "Code signing policy" section is required by the SignPath Foundation.
 - `weekly_release.yml` — tags and releases `main` every Monday when it changed
   (see Versioning for which version it ships); first regenerates
-  `docs/archicad-addon` with `tools/generate_addon_docs.py`, then the site's copies
+  `docs/archicad-addon` with `tools/generate_addon_docs.py`, then the Grasshopper
+  component reference `docs/grasshopper-components` with `tools/generate_gh_docs.py`
+  (a failure there only warns), then the site's copies
   for AI assistants with `tools/generate_llm_files.py` (`llms.txt`, `llms-full.txt`,
   `commands.json`/`.md`, an index with one file per command group under `docs/commands/`
   that holds every command's schemas, Grasshopper components and example, each page as
   `index.md`, `sitemap.xml`, `robots.txt`; a failure there only
   warns), and pushes them to `main` when they changed (never hand-edit those docs).
-  Run both scripts yourself to update them earlier; `--check` reports stale files.
+  Run the three scripts yourself to update them earlier; `--check` reports stale files.
   A release that stops on a failed build job (not a runner that never started)
   opens one `release-failure` issue for its version, with the failed jobs and
   their error lines, and starts the issue bot on it (`request_fix` job;
