@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03 21:48 UTC",
+ "generatedAt": "2026-12-03 21:54 UTC",
  "counts": {
   "done": 789,
   "open": 46,
@@ -5230,7 +5230,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 50,
+   "parameterCount": 52,
    "coveredParameters": [
     "wallsData",
     "wallsData.aboveViewLinePen",
@@ -5265,6 +5265,8 @@
     "wallsData.offset",
     "wallsData.oppositeMaterial",
     "wallsData.polyCanChange",
+    "wallsData.polygonArcs",
+    "wallsData.polygonOutline",
     "wallsData.profileId",
     "wallsData.profileType",
     "wallsData.referenceLineLocation",
@@ -7499,7 +7501,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 47,
+   "parameterCount": 49,
    "coveredParameters": [
     "wallsWithDetails",
     "wallsWithDetails.aboveViewLinePen",
@@ -7532,6 +7534,8 @@
     "wallsWithDetails.offset",
     "wallsWithDetails.oppositeMaterial",
     "wallsWithDetails.polyCanChange",
+    "wallsWithDetails.polygonArcs",
+    "wallsWithDetails.polygonOutline",
     "wallsWithDetails.profileId",
     "wallsWithDetails.profileType",
     "wallsWithDetails.referenceLineLocation",

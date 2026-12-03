@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-12-03 21:49 UTC",
+ "generatedAt": "2026-12-03 21:55 UTC",
  "devkit": 30,
  "counts": {
-  "key, written": 1914,
-  "generic only": 882,
-  "key, read": 905,
+  "key, written": 1924,
+  "generic only": 876,
+  "key, read": 904,
   "not needed": 93,
-  "read only": 112
+  "read only": 109
  },
  "types": [
   {
@@ -29735,7 +29735,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read",
+     "status": "key, written",
      "measured": {
       "generic": "applied"
      }
@@ -30174,28 +30174,28 @@
      "kind": "SignedInt",
      "readOnly": true,
      "variant": null,
-     "status": "read only"
+     "status": "key, written"
     },
     {
      "path": "poly.nSubPolys",
      "kind": "SignedInt",
      "readOnly": true,
      "variant": null,
-     "status": "read only"
+     "status": "key, written"
     },
     {
      "path": "poly.nArcs",
      "kind": "SignedInt",
      "readOnly": true,
      "variant": null,
-     "status": "read only"
+     "status": "key, written"
     },
     {
      "path": "rLinInd",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "refused"
      }
@@ -30205,7 +30205,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "refused"
      }
@@ -30215,7 +30215,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "refused"
      }
@@ -30225,7 +30225,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "refused"
      }
@@ -30235,7 +30235,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "refused"
      }
@@ -30245,7 +30245,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "refused"
      }
@@ -30377,10 +30377,8 @@
     }
    ],
    "counts": {
-    "key, written": 51,
-    "key, read": 5,
-    "read only": 3,
-    "generic only": 6
+    "key, written": 61,
+    "key, read": 4
    }
   },
   {
