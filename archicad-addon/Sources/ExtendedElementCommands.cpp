@@ -3720,8 +3720,8 @@ GS::Optional<GS::UniString> BuildSectionAssociativeDimensionPoints (
 // so where they are is only known once Archicad has placed them: this reads the created dimension
 // back. SlabTopFace and SlabBottomFace keep, of each section element, the points at its highest or
 // lowest Y in the section, SlabOuterFaces both. mergeCoincidentPoints keeps one of the points that
-// lie at the same position, within 1 mm: their Y for an Elevation dimension, which marks each point's
-// level, else their position along the dimension's direction. Without it an Elevation dimension draws
+// lie at the same position, within 1 mm: their level for an Elevation dimension, else their position
+// along the dimension's direction (which stored coordinate gives them is chosen below). Without it an Elevation dimension draws
 // one marker on top of another for every point at the same level (both ends of a slab, or the top of
 // a slab and the bottom of the one stacked on it). keptPoints gets the points to keep, in the order
 // Archicad stored them (each the input point it was made from, or the stored point when none matches
@@ -3812,31 +3812,76 @@ static GS::Optional<GS::UniString> KeepSectionDimensionWitnessPoints (
         keep.Push (true);
     }
 
-    if (keepTop || keepBottom) {
+    // Where each stored point lies. In Archicad 30 the base.loc of every stored section witness point
+    // was the same, so a 4-slab Elevation chain merged to 1 point (#3261, tested in Archicad). The
+    // level (and the position along the dimension) is therefore taken from the first of these that
+    // tells the stored points apart: base.loc, then pos (the point's place on the dimension line),
+    // then base.loc3D (its level as z). When none does, the points cannot be chosen, and nothing is
+    // left out on a guess.
+    const double length = std::sqrt (direction.x * direction.x + direction.y * direction.y);
+    const auto levelFrom = [] (const API_DimElem& dimElem, int source) {
+        switch (source) {
+            case 0: return dimElem.base.loc.y;
+            case 1: return dimElem.pos.y;
+            default: return dimElem.base.loc3D.z;
+        }
+    };
+    const auto alongFrom = [&] (const API_DimElem& dimElem, int source) {
+        if (elevation || length == 0.0 || source > 1) {
+            return levelFrom (dimElem, source);
+        }
+        const API_Coord& c = source == 0 ? dimElem.base.loc : dimElem.pos;
+        return (c.x * direction.x + c.y * direction.y) / length;
+    };
+    const auto findSource = [&] (bool along) -> GS::Optional<int> {
+        for (int source = 0; source < 3; ++source) {
+            if (along && !elevation && length != 0.0 && source > 1) {
+                break;
+            }
+            for (UIndex i = 1; i < nDimElems; ++i) {
+                const double a = along ? alongFrom ((*memo.dimElems)[0], source) : levelFrom ((*memo.dimElems)[0], source);
+                const double b = along ? alongFrom ((*memo.dimElems)[i], source) : levelFrom ((*memo.dimElems)[i], source);
+                if (std::abs (a - b) >= tolerance) {
+                    return source;
+                }
+            }
+        }
+        return {};
+    };
+    const GS::UniString notApart ("Archicad stored the witness points of the new dimension without positions that tell them apart, so the points to keep could not be chosen.");
+
+    if ((keepTop || keepBottom) && nDimElems > 1) {
+        const GS::Optional<int> levelSource = findSource (false);
+        if (!levelSource.HasValue ()) {
+            return notApart;
+        }
+        const int source = levelSource.Get ();
         for (UIndex i = 0; i < nDimElems; ++i) {
             const API_DimElem& dimElem = (*memo.dimElems)[i];
-            double top = dimElem.base.loc.y;
-            double bottom = dimElem.base.loc.y;
+            const double level = levelFrom (dimElem, source);
+            double top = level;
+            double bottom = level;
             for (UIndex k = 0; k < nDimElems; ++k) {
                 const API_DimElem& other = (*memo.dimElems)[k];
                 if (other.base.base.guid == dimElem.base.base.guid) {
-                    top = std::max (top, other.base.loc.y);
-                    bottom = std::min (bottom, other.base.loc.y);
+                    top = std::max (top, levelFrom (other, source));
+                    bottom = std::min (bottom, levelFrom (other, source));
                 }
             }
-            const bool isTop = dimElem.base.loc.y > top - tolerance;
-            const bool isBottom = dimElem.base.loc.y < bottom + tolerance;
+            const bool isTop = level > top - tolerance;
+            const bool isBottom = level < bottom + tolerance;
             keep[i] = (keepTop && isTop) || (keepBottom && isBottom);
         }
     }
 
-    if (mergeCoincidentPoints) {
-        const double length = std::sqrt (direction.x * direction.x + direction.y * direction.y);
+    if (mergeCoincidentPoints && nDimElems > 1) {
+        const GS::Optional<int> alongSource = findSource (true);
+        if (!alongSource.HasValue ()) {
+            return notApart;
+        }
+        const int source = alongSource.Get ();
         const auto position = [&] (const API_DimElem& dimElem) {
-            if (elevation || length == 0.0) {
-                return dimElem.base.loc.y;
-            }
-            return (dimElem.base.loc.x * direction.x + dimElem.base.loc.y * direction.y) / length;
+            return alongFrom (dimElem, source);
         };
         for (UIndex i = 0; i < nDimElems; ++i) {
             if (!keep[i]) {

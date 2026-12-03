@@ -27,6 +27,19 @@
       ]
     },
     {
+      "id": "a second slab, 0.3 m thick, 1 m above the first",
+      "command": "CreateSlabs",
+      "params": {
+        "slabsData": [
+          { "level": 1.0, "floorIndex": 0, "thickness": 0.3, "structureType": "Basic",
+            "polygonCoordinates": [ { "x": 960, "y": 960 }, { "x": 964, "y": 960 }, { "x": 964, "y": 964 }, { "x": 960, "y": 964 } ] }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
       "id": "section cutting the slab",
       "command": "CreateSections",
       "params": {
@@ -62,10 +75,11 @@
       "command": "GetSectionElements",
       "creates": false,
       "params": {},
-      "save": { "sectElem": "sectionElements[0].sectionElementId.guid" },
+      "save": { "sectElem": "sectionElements[0].sectionElementId.guid", "sectElem2": "sectionElements[1].sectionElementId.guid" },
       "expect": [
         { "path": "sectionElements[0].sectionElementId.guid", "exists": true, "name": "the section shows the slab" },
-        { "path": "sectionElements[0].ownerElementType", "eq": "Slab" }
+        { "path": "sectionElements[0].ownerElementType", "eq": "Slab" },
+        { "path": "sectionElements[1].ownerElementType", "eq": "Slab", "name": "the section shows the second slab" }
       ]
     },
     {
@@ -136,6 +150,29 @@
       "save": { "unmerged": "elements[0].elementId.guid" },
       "expect": [
         { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "SlabOuterFaces on both slabs, Elevation, mergeCoincidentPoints true",
+      "command": "CreateAssociativeDimensionsOnSection",
+      "params": {
+        "dimensionsData": [
+          { "sectionElementIds": [ { "guid": "${sectElem}" }, { "guid": "${sectElem2}" } ], "preset": "SlabOuterFaces", "appearance": "Elevation", "mergeCoincidentPoints": true,
+            "referencePoint": { "x": 0.0, "y": 0.0 }, "direction": { "x": 0.0, "y": 1.0 } }
+        ]
+      },
+      "save": { "twoSlabs": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "two-slab outer faces dimension created" }
+      ]
+    },
+    {
+      "id": "two slabs keep four levels",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${twoSlabs}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 4, "name": "top and bottom of each slab, four distinct levels not merged into one" }
       ]
     },
     {
