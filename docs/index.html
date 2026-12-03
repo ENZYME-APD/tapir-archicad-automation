@@ -401,38 +401,38 @@
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Your first script</span><i></i></div>
         <section class="try" aria-labelledby="python">
             <div class="prose">
-                <h2 id="python" data-i18n>One file, <em>no packages.</em></h2>
+                <h2 id="python" data-i18n>One file, <em>run from the palette.</em></h2>
                 <p data-i18n>
-                    With a project open, Archicad answers JSON commands on <code>http://127.0.0.1:19723</code>.
-                    Tapir's commands go through Archicad's <code>API.ExecuteAddOnCommand</code>. Save this as
-                    <code>walls.py</code> and run it with any Python 3.
+                    Save this as <code>CountWalls.py</code> in <code>Documents/Tapir/custom-scripts</code>, pick it in the Tapir
+                    palette and click <em>Run Script</em>. It uses <code>multiconn_archicad</code>, Tapir's official Python client,
+                    which the palette installs for you on the first run.
                 </p>
-                <p data-i18n>With several Archicads open, the next ones answer on 19724, 19725 and so on.</p>
-                <p><a href="start/#python" data-i18n>Your first Python script, step by step</a></p>
+                <p data-i18n>No package, or another language? Every command is plain JSON on <code>http://127.0.0.1:19723</code>: <a href="start/#without-packages">Get started</a> shows how.</p>
+                <p><a href="tutorials/first-python-script/" data-i18n>Your first Python script, step by step</a></p>
             </div>
             <div class="term">
-                <div class="bar"><span>walls.py</span><span>port 19723</span></div>
-<pre><code><span class="k">import</span> json
-<span class="k">import</span> urllib.request
+                <div class="bar"><span>CountWalls.py</span><span>Python</span></div>
+<pre><code><span class="c"># /// script</span>
+<span class="c"># requires-python = "&gt;=3.12,&lt;3.15"</span>
+<span class="c"># dependencies = ["multiconn_archicad"]</span>
+<span class="c"># ///</span>
 
-<span class="k">def</span> <span class="b">run_tapir_command</span>(command, parameters=None):
-    body = json.dumps({
-        <span class="s">'command'</span>: <span class="s">'API.ExecuteAddOnCommand'</span>,
-        <span class="s">'parameters'</span>: {
-            <span class="s">'addOnCommandId'</span>: {<span class="s">'commandNamespace'</span>: <span class="s">'TapirCommand'</span>, <span class="s">'commandName'</span>: command},
-            <span class="s">'addOnCommandParameters'</span>: parameters <span class="k">or</span> {}
-        }
-    }).encode(<span class="s">'utf-8'</span>)
-    request = urllib.request.Request(<span class="s">'http://127.0.0.1:19723'</span>, body, {<span class="s">'Content-Type'</span>: <span class="s">'application/json'</span>})
-    <span class="k">with</span> urllib.request.urlopen(request) <span class="k">as</span> response:
-        result = json.loads(response.read())
-    <span class="k">if not</span> result[<span class="s">'succeeded'</span>]:
-        <span class="k">raise</span> <span class="b">RuntimeError</span>(result[<span class="s">'error'</span>])
-    <span class="k">return</span> result[<span class="s">'result'</span>][<span class="s">'addOnCommandResponse'</span>]
+<span class="c"># /// tapir</span>
+<span class="c"># changes = "read-only"</span>
+<span class="c"># ///</span>
 
-<span class="b">print</span>(run_tapir_command(<span class="s">'GetAddOnVersion'</span>))
-walls = run_tapir_command(<span class="s">'GetElementsByType'</span>, {<span class="s">'elementType'</span>: <span class="s">'Wall'</span>})[<span class="s">'elements'</span>]
-<span class="b">print</span>(<span class="b">len</span>(walls),<span class="s">'walls'</span>)</code></pre>
+<span class="s">"""
+Count Walls
+
+Prints how many walls the project has.
+"""</span>
+
+<span class="k">from</span> multiconn_archicad <span class="k">import</span> UnifiedApi
+<span class="k">from</span> multiconn_archicad.models.official.types <span class="k">import</span> ElementType
+
+api = UnifiedApi()
+walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+<span class="b">print</span>(<span class="s">f"{len(walls)} walls in the project."</span>)</code></pre>
             </div>
         </section>
 

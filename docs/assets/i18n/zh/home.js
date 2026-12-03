@@ -147,11 +147,11 @@
 
     // Your first script
     'Your first script': '你的第一个脚本',
-    'One file, <em>no packages.</em>': '一个文件，<em>无需任何包。</em>',
-    'With a project open, Archicad answers JSON commands on <code>http://127.0.0.1:19723</code>. Tapir\'s commands go through Archicad\'s <code>API.ExecuteAddOnCommand</code>. Save this as <code>walls.py</code> and run it with any Python 3.':
-        '打开项目后，Archicad 在 <code>http://127.0.0.1:19723</code> 上响应 JSON 命令。Tapir 的命令通过 Archicad 的 <code>API.ExecuteAddOnCommand</code> 执行。将下面的代码保存为 <code>walls.py</code>，用任意 Python 3 运行即可。',
-    'With several Archicads open, the next ones answer on 19724, 19725 and so on.':
-        '如果打开了多个 Archicad，其余的依次在 19724、19725 等端口响应。',
+    'One file, <em>run from the palette.</em>': '一个文件，<em>从面板运行。</em>',
+    'Save this as <code>CountWalls.py</code> in <code>Documents/Tapir/custom-scripts</code>, pick it in the Tapir palette and click <em>Run Script</em>. It uses <code>multiconn_archicad</code>, Tapir\'s official Python client, which the palette installs for you on the first run.':
+        '将下面的代码保存为 <code>Documents/Tapir/custom-scripts</code> 中的 <code>CountWalls.py</code>，在 Tapir 面板中选中它并点击 <em>Run Script</em>。它使用 Tapir 的官方 Python 客户端 <code>multiconn_archicad</code>，面板会在第一次运行时为你安装。',
+    'No package, or another language? Every command is plain JSON on <code>http://127.0.0.1:19723</code>: <a href="start/#without-packages">Get started</a> shows how.':
+        '不想用包，或使用其他语言？每个命令都是发送到 <code>http://127.0.0.1:19723</code> 的普通 JSON：<a href="start/#without-packages">快速开始</a>介绍了具体做法。',
     'Your first Python script, step by step': '一步步编写你的第一个 Python 脚本',
 
     // More
