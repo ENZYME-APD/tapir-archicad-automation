@@ -223,6 +223,8 @@ main { display: block }
 .way > a:hover, .way .go-links a:hover { text-decoration: underline }
 .way .go-links { display: flex; flex-wrap: wrap; gap: 6px 20px }
 .way svg { width: 44px; height: 44px; color: var(--fg) }
+.way .accent { fill: var(--ochre) }
+.way .accent-line { stroke: var(--ochre) }
 .way ul, .way ol { margin: 0; padding-left: 20px; display: grid; gap: 6px }
 .comm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
 .comm .way h3 { font-size: 1.625rem }
@@ -499,10 +501,24 @@ details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
 .ui-draw .label { fill: var(--fg) }
 .ui-draw .on-hi { fill: var(--charcoal) }
 .ui-draw .sans { font: 600 10px var(--body) }
+/* A tutorial's result as the thumbnail of its card. */
+.teaser > .ui-draw { width: 100%; height: 160px }
 /* A drawing in a frame keeps a size whose text can be read: on a phone the frame scrolls sideways, as a
    code box does, instead of shrinking it. */
 .ui-frame > .ui-draw { min-width: 440px }
-.ui-frame:has(> .ui-draw) { overflow-x: auto; place-items: safe center }
+.ui-frame:has(> .ui-draw, > .ui-runner) { overflow-x: auto; place-items: safe center }
+/* The community test runner's window (tools/community-test-runner/runner_gui.py): its list, buttons,
+   options, progress and log, with the runner's own English labels. */
+.ui-win.ui-runner { max-width: 720px; min-width: 560px }
+.ui-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px }
+.ui-row .ui-buttons { justify-content: flex-start }
+.ui-table { display: grid; grid-template-columns: auto minmax(0, 2fr) minmax(0, 1.2fr) auto minmax(0, 1fr) minmax(0, 1.4fr); border: 1px solid var(--line); border-radius: var(--radius-small); overflow: hidden }
+.ui-table span { padding: 2px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--line) }
+.ui-table .head { font-weight: 600; background: var(--badge); border-top: 0 }
+.ui-table .sel { background: var(--badge) }
+.ui-table .off { color: var(--muted) }
+.ui-progress { flex: 0 1 160px; height: 8px; border: 1px solid var(--border-strong) }
+.ui-log { display: grid; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-small); font: 400 .75rem/1.5 var(--mono) }
 .ui-result { margin: 0; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: center }
 .ui-result .ui-frame { padding: 24px }
 .ui-result .ui-draw { max-width: 560px }
@@ -983,6 +999,8 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
 :root:not([data-style="legacy"]) .ui-draw .hi { fill: var(--accent-fill) }
 :root:not([data-style="legacy"]) .ui-draw .hi-line, :root:not([data-style="legacy"]) .ui-draw .dash { stroke: var(--link) }
 :root:not([data-style="legacy"]) .ui-draw .on-hi { fill: var(--on-accent) }
+:root:not([data-style="legacy"]) .way .accent { fill: var(--accent-fill) }
+:root:not([data-style="legacy"]) .way .accent-line { stroke: var(--accent-fill) }
 :root:not([data-style="legacy"]) .stack .box.addon span { color: var(--on-accent) }
 :root:not([data-style="legacy"]) .stack .box.archicad, :root:not([data-style="legacy"])[data-theme="dark"] .stack .box.archicad {
     background: var(--pre-bg); border-color: var(--pre-border); color: var(--pre-text) }
