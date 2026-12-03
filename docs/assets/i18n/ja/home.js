@@ -9,8 +9,8 @@
     // The hero
     'Automation for Archicad': 'Archicad のための自動化',
     'Archicad, on <em>autopilot.</em>': 'Archicad を<em>自動操縦に。</em>',
-    'Number every door along a line. Colour the model by any property. Check a project before it goes out. Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click.':
-        '線に沿ってすべてのドアに番号を付ける。任意のプロパティでモデルを色分けする。提出前にプロジェクトをチェックする。Tapir は Archicad に数百のコマンドと、ワンクリックでスクリプトを実行するパレットを追加します。',
+    'Number every door along a line. Colour the model by any property. Check a project before it goes out. Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click, and lets AI assistants such as Claude work in your model.':
+        '線に沿ってすべてのドアに番号を付ける。任意のプロパティでモデルを色分けする。提出前にプロジェクトをチェックする。Tapir は Archicad に数百のコマンドと、ワンクリックでスクリプトを実行するパレットを追加します。さらに、Claude などの AI アシスタントがモデルの中で作業できるようになります。',
     'Download the Tapir Installer': 'Tapir Installer をダウンロード',
     'Download <span class="os">Windows</span>': 'ダウンロード <span class="os">Windows</span>',
     'Download <span class="os">macOS</span>': 'ダウンロード <span class="os">macOS</span>',
@@ -62,16 +62,21 @@
     'Mon': '月曜',
     'A new release every week': '毎週新しいリリース',
 
-    // Three ways in
-    'Three ways in': '3 つの入口',
+    // Four ways in
+    'Four ways in': '4 つの入口',
     'Start where you <em>already work.</em>': '<em>いつもの環境</em>から始めましょう。',
-    'Two of the three need no programming. All of them use the same commands.':
-        '3 つのうち 2 つはプログラミング不要です。どれも同じコマンドを使います。',
+    'Three of the four need no programming. All of them use the same commands.':
+        '4 つのうち 3 つはプログラミング不要です。どれも同じコマンドを使います。',
     'For architects': '建築家向け',
     'Scripts in the palette': 'パレットのスクリプト',
     'Open the Tapir palette, pick a script and press Run Script. The built-in scripts are there from the start, and more are shared by the community.':
         'Tapir パレットを開き、スクリプトを選んで Run Script を押します。組み込みスクリプトは最初から入っており、コミュニティがさらに多くを共有しています。',
     'Browse scripts': 'スクリプトを見る',
+    'For everyone': 'すべての人に',
+    'An AI assistant': 'AI アシスタント',
+    'Connect Claude, Codex, Antigravity or a local model through the Tapir MCP server, then ask in plain words: list the walls, fill in properties, check the model.':
+        'Tapir MCP サーバーを通じて Claude、Codex、Antigravity またはローカルモデルを接続し、普段の言葉で頼みます。壁の一覧、プロパティの入力、モデルのチェックなど。',
+    'Connect an AI assistant': 'AI アシスタントを接続する',
     'For computational designers': 'コンピュテーショナルデザイナー向け',
     'The <span class="mono">tapir</span> package in Rhino\'s Package Manager. Walls, doors, windows and more as components that read and change the model, with the names of Archicad\'s settings dialogs.':
         'Rhino の Package Manager にある <span class="mono">tapir</span> パッケージ。壁、ドア、窓などを、モデルを読み取り変更するコンポーネントとして、Archicad の設定ダイアログと同じ名前で使えます。',

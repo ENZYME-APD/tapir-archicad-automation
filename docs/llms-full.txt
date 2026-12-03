@@ -39,7 +39,7 @@ Automation for Archicad
 
 ## Archicad, on *autopilot.*
 
-Number every door along a line. Colour the model by any property. Check a project before it goes out. Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click.
+Number every door along a line. Colour the model by any property. Check a project before it goes out. Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click, and lets AI assistants such as Claude work in your model.
 
 [Download Windows](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Win.exe) [Download macOS](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Mac.zip)
 
@@ -51,7 +51,7 @@ Number every door along a line. Colour the model by any property. Check a projec
 
 ### Start where you *already work.*
 
-Two of the three need no programming. All of them use the same commands.
+Three of the four need no programming. All of them use the same commands.
 
 For architects
 
@@ -60,6 +60,14 @@ For architects
 Open the Tapir palette, pick a script and press Run Script. The built-in scripts are there from the start, and more are shared by the community.
 
 [Browse scripts](https://archicad-api.com/scripts/)
+
+For everyone
+
+#### An AI assistant
+
+Connect Claude, Codex, Antigravity or a local model through the Tapir MCP server, then ask in plain words: list the walls, fill in properties, check the model.
+
+[Connect an AI assistant](https://archicad-api.com/ai/#mcp-servers)
 
 For computational designers
 

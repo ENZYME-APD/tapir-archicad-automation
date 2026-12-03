@@ -8,8 +8,8 @@
     // The hero
     'Automation for Archicad': 'Archicad 自动化',
     'Archicad, on <em>autopilot.</em>': 'Archicad，<em>自动驾驶。</em>',
-    'Number every door along a line. Colour the model by any property. Check a project before it goes out. Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click.':
-        '沿一条线为所有门编号。按任意属性为模型着色。在项目交付前进行检查。Tapir 为 Archicad 增加了数百条命令，以及一个一键运行脚本的面板。',
+    'Number every door along a line. Colour the model by any property. Check a project before it goes out. Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click, and lets AI assistants such as Claude work in your model.':
+        '沿一条线为所有门编号。按任意属性为模型着色。在项目交付前进行检查。Tapir 为 Archicad 增加了数百条命令，以及一个一键运行脚本的面板。它还让 Claude 等 AI 助手在你的模型中工作。',
     'Download the Tapir Installer': '下载 Tapir Installer',
     'Download <span class="os">Windows</span>': '下载 <span class="os">Windows</span>',
     'Download <span class="os">macOS</span>': '下载 <span class="os">macOS</span>',
@@ -61,16 +61,21 @@
     'Mon': '周一',
     'A new release every week': '每周发布新版本',
 
-    // Three ways in
-    'Three ways in': '三种入门方式',
+    // Four ways in
+    'Four ways in': '四种入门方式',
     'Start where you <em>already work.</em>': '从你<em>熟悉的地方</em>开始。',
-    'Two of the three need no programming. All of them use the same commands.':
-        '其中两种无需编程。三者使用相同的命令。',
+    'Three of the four need no programming. All of them use the same commands.':
+        '其中三种无需编程。四者使用相同的命令。',
     'For architects': '面向建筑师',
     'Scripts in the palette': '面板中的脚本',
     'Open the Tapir palette, pick a script and press Run Script. The built-in scripts are there from the start, and more are shared by the community.':
         '打开 Tapir 面板，选择一个脚本，然后点击 Run Script。内置脚本开箱即用，社区还分享了更多脚本。',
     'Browse scripts': '浏览脚本',
+    'For everyone': '适合所有人',
+    'An AI assistant': 'AI 助手',
+    'Connect Claude, Codex, Antigravity or a local model through the Tapir MCP server, then ask in plain words: list the walls, fill in properties, check the model.':
+        '通过 Tapir MCP 服务器连接 Claude、Codex、Antigravity 或本地模型，然后用日常语言提问：列出墙体、填写属性、检查模型。',
+    'Connect an AI assistant': '连接 AI 助手',
     'For computational designers': '面向参数化设计师',
     'The <span class="mono">tapir</span> package in Rhino\'s Package Manager. Walls, doors, windows and more as components that read and change the model, with the names of Archicad\'s settings dialogs.':
         'Rhino Package Manager 中的 <span class="mono">tapir</span> 包。墙、门、窗等作为读取和修改模型的运算器，使用 Archicad 设置对话框中的名称。',
