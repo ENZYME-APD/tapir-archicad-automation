@@ -1979,7 +1979,7 @@ Example: [archicad-addon/Examples/Element/RunParameterScriptOfElements.py](https
 
 ### CreateColumns
 
-Creates Column elements based on the given parameters. Takes the same cut fill pens and cover fill as ModifyColumns, besides the position, size, top link (relativeTopStory, topOffset), slant, cross section and veneer; settings not given come from the Column tool defaults or the favorite. ModifyColumns writes single column segments (its segments list). Not written by either command: the cut fill pens before Archicad 27.
+Creates Column elements based on the given parameters. Takes the same cut fill pens and cover fill as ModifyColumns, besides the position, size, top link (relativeTopStory, topOffset), slant, cross section and veneer; settings not given come from the Column tool defaults or the favorite. ModifyColumns writes single column segments (its segments list). Both commands take the same begCut and endCut, the cut at the bottom and at the top of the column (horizontal, vertical or at a custom angle), which are read back. Not written by either command: the cut fill pens before Archicad 27.
 
 Group: Element Commands. Added in Tapir 1.0.3. Docs: https://archicad-api.com/archicad-addon/#CreateColumns
 
@@ -2005,6 +2005,8 @@ Parameters:
   - `buildingMaterialId` (AttributeId): Cross section building material (round or rectangular, per circleBased). Applied to all segments.
   - `profileId` (AttributeId): Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments.
   - `veneer` (ColumnVeneer): Veneer of the column (type, thickness, building material); the fields not given come from the tool defaults or favoriteName, thickness 0 creates the column without veneer. Applied to all segments.
+  - `begCut` (BeamEndCut): Optional cut at the bottom of the new column. When omitted, the column has the bottom cut of the Column tool defaults or the favorite. Written right after the column is created and read back; a cut Archicad does not keep deletes the column again and fails the item.
+  - `endCut` (BeamEndCut): Optional cut at the top of the new column, for example a Custom cut under a sloped beam. When omitted, the column has the top cut of the Column tool defaults or the favorite. Written right after the column is created and read back; a cut Archicad does not keep deletes the column again and fails the item.
   - `floorIndex` (integer): Optional floor index. If omitted, derived from the coordinate's z value.
   - `cutFillPen` (OverriddenPen): Overrides the pen of the cut fill. Written from Archicad 27.
   - `cutFillBackgroundPen` (OverriddenPen): Overrides the background pen of the cut fill. Written from Archicad 27.
@@ -4241,7 +4243,7 @@ Example: [archicad-addon/Examples/Element/ModifySlabs.py](https://github.com/ENZ
 
 ### ModifyColumns
 
-Modifies Column elements based on the given parameters. CreateColumns takes the same cut fill pens and cover fill. Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, display option, view depth, and the pens and line types of the contour, veneer, uncut, overhead and hidden lines, and the core symbol pen; each is read back after the change, and one Archicad did not take fails the item. The segments list writes a given column segment in the shape GetDetailsOfElements returns it: its extrusion and ends surfaces, veneer, cross section, taper and length. A column Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason. isFlipped, which Archicad does not apply to a column, and a slantAngle above pi/2, which Archicad stores as pi/2, leave the item a success with a warning naming the field, the value sent and read back and the reason. Not written: the cut fill pens before Archicad 27.
+Modifies Column elements based on the given parameters. CreateColumns takes the same cut fill pens and cover fill, and the same begCut and endCut, the cut at the bottom and at the top of the column (horizontal, vertical or at a custom angle), read back after the change: one Archicad did not keep fails the item. Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, display option, view depth, and the pens and line types of the contour, veneer, uncut, overhead and hidden lines, and the core symbol pen; each is read back after the change, and one Archicad did not take fails the item. The segments list writes a given column segment in the shape GetDetailsOfElements returns it: its extrusion and ends surfaces, veneer, cross section, taper and length. A column Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason. isFlipped, which Archicad does not apply to a column, and a slantAngle above pi/2, which Archicad stores as pi/2, leave the item a success with a warning naming the field, the value sent and read back and the reason. Not written: the cut fill pens before Archicad 27.
 
 Group: Element Commands. Added in Tapir 1.4.0. Docs: https://archicad-api.com/archicad-addon/#ModifyColumns
 
@@ -4270,6 +4272,8 @@ Parameters:
   - `buildingMaterialId` (AttributeId): Cross section building material (round or rectangular, per circleBased). Applied to all segments.
   - `profileId` (AttributeId): Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments.
   - `veneer` (ColumnVeneer): Veneer of the column (type, thickness, building material); only the given fields change, thickness 0 removes it. Applied to all segments.
+  - `begCut` (BeamEndCut): The cut at the bottom of the column. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied).
+  - `endCut` (BeamEndCut): The cut at the top of the column, for example a Custom cut under a sloped beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied).
   - `segments` (array of ColumnSegmentSurfacesModification): Writes single segments of the column: their surfaces, veneer, cross section, taper and length. Each item writes the segment given by its segmentIndex, else the segment at its position in this list, so the segments GetDetailsOfElements returns can be sent back as they are; segments not listed stay as they are. Applied after the fields above, so a segment's own values win over the ones applied to all segments.
   - `visibility` (StoryVisibility): The stories the column is shown on (Show On Stories), for example { "showOnHome": true } for the home story only. Setting it without isAutoOnStoryVisibility turns the automatic story visibility off, which Archicad would otherwise recompute it from. The item fails when Archicad does not take the given combination.
   - `isAutoOnStoryVisibility` (boolean): When true, Archicad recomputes visibility automatically from the actual elevation of the column and ignores a visibility given together with it.
@@ -4555,7 +4559,7 @@ Parameters:
   - `thickness` (number): The new thickness of a Basic shell, in meters (or of a shell this item makes Basic with 'structureType'). The shell's reference surface (the surface its profile and base plane define) stays in place and the thickness is measured from it to the side 'isFlipped' selects, so only the opposite face moves. A Composite shell takes its thickness from its composite: the item fails, and nothing of it is written; change the skins of the composite attribute, or make the shell Basic in the same item.
   - `isFlipped` (boolean): The side of the reference surface the thickness is applied to, as CreateShells takes it and GetDetailsOfElements returns it. Changing it keeps the reference surface in place and moves the body to its other side.
   - `contour` (ShellCutPolygon): Replaces the clipping contour (or adds one): only the part of the shell inside this polygon, seen along the Z axis of its plane, is kept. Its 'depth' is ignored. The polygon and its plane are in the coordinates of the shell's base plane, as GetDetailsOfElements returns them. The holes and the profile are kept.
-  - `removeContour` (boolean): True removes the clipping contour, so the whole shell is shown again. Not together with 'contour'.
+  - `removeContour` (boolean): Not supported: Archicad does not remove a shell's clipping contour through the API, so an item with true fails and nothing of it is written. Give a 'contour' that encloses the whole shell instead.
   - `holes` (array of ShellCutPolygon): Replaces all holes of the shell, each requiring 'depth' to extrude its cutting polygon along the Z axis of its plane; an empty array removes every hole. To change one hole, send all holes as GetDetailsOfElements returns them with that one changed. The contour and the profile are kept.
   - `topMaterial` (OverriddenMaterial): Overrides the surface of one face of the shell (topMaterial of GetDetailsOfElements); overridden false clears the override.
   - `sideMaterial` (OverriddenMaterial): Overrides the surface of the edges of the shell; overridden false clears the override.
@@ -7045,13 +7049,15 @@ object
 - `buildingMaterialId` (AttributeId): Present when the cross section uses a building material rather than a custom profile.
 - `profileId` (AttributeId): Present when the cross section uses a custom extruded profile rather than a building material.
 - `veneer` (ColumnVeneer): The veneer of the first segment, the key ModifyColumns and CreateColumns write to all segments, so it can be sent back as it is read. Each segment's own veneer is in segments.
+- `begCut` (BeamEndCut): The cut at the bottom of the column (the first of its cuts).
+- `endCut` (BeamEndCut): The cut at the top of the column (the last of its cuts).
 - `segments` (array of ColumnSegmentSurfaces): The segments of the column, in the order Archicad keeps them: the surfaces, the cross section, the taper and the length of each.
 
 ### BeamEndCut
 
-object: The cut at one end of a beam (the Beam Settings' end cut): horizontal, vertical, or at a custom angle, for example a 45 degree cut tip.
+object: The cut at one end of a beam or a column (the end cuts of the Beam Settings and the Column Settings): horizontal, vertical, or at a custom angle, for example a 45 degree cut tip.
 - `cutType` (string ("Horizontal", "Vertical", "Custom"), required): Horizontal or Vertical cut the end along that plane; Custom cuts it at customAngle.
-- `customAngle` (number): The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam whose end you cut by hand in Archicad to see which angle gives which cut.
+- `customAngle` (number): The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam or column whose end you cut by hand in Archicad to see which angle gives which cut.
 
 ### BeamSegmentSurfaces
 
