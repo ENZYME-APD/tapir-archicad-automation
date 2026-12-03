@@ -1,6 +1,6 @@
 {
   "title": "Lockable object sets and the Hotlink and XRef management in a solo project: reserve and release fail, the status never says reservable (the Teamwork paths themselves are untested: the runner has no shared project) (#3283)",
-  "minTapir": "1.7.1",
+  "minTapir": "1.7.3",
   "requiresEmpty": [],
   "steps": [
     {

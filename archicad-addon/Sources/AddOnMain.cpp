@@ -2669,7 +2669,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetTeamworkOwnersOfDatabasesCommand> (
             teamworkCommands, "1.8.0",
-            "Returns the Teamwork owner (user id and name) of each given database, e.g. of a layout or a view database. The user id is 0 when nobody owns the database."
+            "Returns the Teamwork owner (user id and name) of each given database, e.g. of a layout or a view database. The user id is 0 when nobody owns the database, as for every database of a solo project."
         );
         err |= RegisterCommand<UploadLibrariesToBIMcloudCommand> (
             teamworkCommands, "1.8.0",
@@ -2681,7 +2681,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetTeamworkRightsOfObjectsCommand> (
             teamworkCommands, "2.0.0",
-            "Returns for each given object, for example an element, whether the current Teamwork user has the right to create objects of its kind and to delete or modify it."
+            "Returns for each given object, for example an element, whether the current Teamwork user has the right to create objects of its kind and to delete or modify it. In a solo project both are true."
         );
         err |= RegisterCommand<GetTeamworkAccessRightsCommand> (
             teamworkCommands, "2.0.0",

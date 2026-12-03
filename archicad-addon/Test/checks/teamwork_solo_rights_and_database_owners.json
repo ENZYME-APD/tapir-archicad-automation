@@ -1,6 +1,6 @@
 {
   "title": "GetTeamworkAccessRights, GetTeamworkRightsOfObjects and GetTeamworkOwnersOfDatabases in a solo project: every right is granted and nobody owns a database (the Teamwork paths themselves are untested: the runner has no shared project) (#3283)",
-  "minTapir": "2.0.0",
+  "minTapir": "2.0.3",
   "steps": [
     {
       "id": "GetTeamworkAccessRights of two rights",
