@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03 20:14 UTC",
+ "generatedAt": "2026-12-03 21:48 UTC",
  "versions": [
   25,
   26,
@@ -9715,12 +9715,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3301,
-     "title": "Palette: an Edit button, and VS Code as the script editor when installed"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
