@@ -14128,7 +14128,7 @@ GS::Optional<GS::UniString> DeleteElementsCommand::GetRawResponseSchema () const
 // A renovation filter of the project under which every one of guids is shown in the current window,
 // set as the window's filter; APINULLGuid when no filter shows them all, and the window keeps its own.
 // ACAPI_Element_Delete skips an element the window's renovation filter hides, with NoError (a New
-// element on a Current State plan), so DeleteElements shows them first (#ISSUE). Each filter is tried
+// element on a Current State plan), so DeleteElements shows them first (#3310). Each filter is tried
 // in turn, starting from the window's own; the caller puts the window's own filter back.
 static API_Guid ShowByRenovationFilter (const GS::Array<API_Guid>& guids, const API_Guid& ownFilter)
 {
