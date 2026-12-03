@@ -14,9 +14,9 @@ While you chat
 
 ### An MCP server
 
-The AI tool calls Tapir's commands itself, while you chat. Works with tools that support the Model Context Protocol (MCP), such as Claude Desktop.
+The AI tool calls Tapir's commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude Desktop, Claude Code and Antigravity.
 
-[Tapir MCP servers](https://archicad-api.com/ai/#mcp-servers)
+[Set it up](https://archicad-api.com/ai/#mcp-servers)
 
 Any AI tool
 
@@ -26,9 +26,89 @@ Any AI tool can write a short Python script that sends Tapir commands. You read 
 
 [How it works](https://archicad-api.com/ai/#scripts)
 
+## Connect it in *four steps.*
+
+Add Tapir to Claude, Antigravity or another AI app by pasting one block of text into its settings; there is nothing to program. The first time takes about ten minutes.
+
+### Check what you need
+
+  - **Archicad with Tapir:** the Tapir Add-On loaded and a project open. Not yet? [Install Tapir](https://archicad-api.com/start/#install) first.
+  - **uv:** the tool that downloads and starts the MCP server. If you have run a script from the Tapir palette, it is already installed. If not, run the line below for your system, in PowerShell on Windows or in Terminal on macOS, then close that window.
+  - **An AI app that works with MCP:** Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.
+
+Windows · PowerShellonly if you do not have uv
+
+```
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+macOS · Terminalonly if you do not have uv
+
+```
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+### Add Tapir to your AI app
+
+**Claude Desktop:** open *Settings > Developer* and click *Edit Config*. It shows the file claude_desktop_config.json; open it in a text editor.
+
+**Antigravity:** in the Agent panel, click *…* at the top, then *MCP Servers*, *Manage MCP Servers* and *View raw config*. It opens the file mcp_config.json.
+
+Paste this into the file and save it. If the file already lists other servers, keep them: add only the ArchicadTapir entry inside mcpServers, with a comma after the entry before it.
+
+claude_desktop_config.json · mcp_config.jsonthe same text for both
+
+```
+{
+  "mcpServers": {
+    "ArchicadTapir": {
+      "command": "uvx",
+      "args": ["--from", "tapir-archicad-mcp", "archicad-server"]
+    }
+  }
+}
+```
+
+**Claude Code:** run this one line in a terminal instead of editing a file.
+
+terminalClaude Code
+
+```
+claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
+```
+
+**Other apps:** add a server in the app's MCP settings with the command uvx and the arguments --from tapir-archicad-mcp archicad-server.
+
+**Claude Desktop from the Microsoft Store** does not read this file. Download tapir-archicad.mcpb from the server's [latest release](https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest) and open it with Claude Desktop instead.
+
+### Restart the app
+
+Quit the app completely and open it again: closing its window is not enough. On Windows, right-click the Claude icon next to the clock and choose *Quit*. The first start takes a minute while uv downloads the server.
+
+### Ask a first question
+
+With a project open in Archicad, start a new chat and ask the question below. The AI asks before it uses a Tapir tool; allow it. It answers with the open Archicad and its project name. Then try the [prompt to start with](https://archicad-api.com/ai/#prompt).
+
+prompta first test
+
+```
+What Archicad projects do I have open?
+```
+
+**Careful** An MCP server can change your model. Try it on a copy of your project first, and read what the AI is about to do before you allow it.
+
+Problems and fixes
+
+| What you see | What to do |
+| --- | --- |
+| The app cannot find `uvx`, or Tapir is not in its list of servers | An app started from the Start menu or the Dock may not find uv. Run `where uvx` (Windows) or `which uvx` (macOS) in a terminal and put the path it prints in place of `"uvx"`, for example `"C:\\Users\\you\\.local\\bin\\uvx.exe"`. In the file, write each backslash twice. Then restart the app. |
+| The app reports an error in the settings file | A comma or bracket is missing or one too many. Every server entry but the last ends with a comma, and every `{` has its `}`. Compare the file with the text in step 2. |
+| The AI finds no Archicad | Open a project in Archicad, and check that Tapir is loaded: it is listed in *Options > Add-On Manager*. An Archicad without Tapir is reported as unavailable. |
+| Something else | The server writes a log to the folder `.tapir_mcp/logs` in your home folder. [Ask on Discord](https://discord.gg/NAnSennmpY) with its last lines. |
+
 ## Tapir MCP *servers.*
 
-These are community projects, not part of Tapir. Each has its own install steps in its README. Which one Tapir recommends is still being decided in [issue #2070](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2070), so they are listed here without a recommendation.
+These are community projects, not part of Tapir. The steps above use tapir-archicad-MCP; a fork's README says how to set it up and what it does differently.
 
 By SzamosiMate
 
@@ -45,8 +125,6 @@ By the community
 Versions of it that others changed and published. Check when each was last updated.
 
 [See the forks](https://github.com/SzamosiMate/tapir-archicad-MCP/forks)
-
-**Careful** An MCP server can change your model. Try it on a copy of your project first, and read what the AI is about to do before you allow it.
 
 ## Start by *reading.*
 

@@ -3,8 +3,8 @@
    example stays as it is. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'Control Archicad with AI assistants (MCP) | Tapir': 'Piloter Archicad avec des assistants IA (MCP) | Tapir',
-    'Control Archicad with Claude and other AI assistants through Tapir: the Tapir MCP servers, a prompt to start with, and how to let an AI write a script.':
-        'Piloter Archicad avec Claude et d\'autres assistants IA grâce à Tapir : les serveurs MCP pour Tapir, un prompt pour commencer, et comment faire écrire un script à une IA.',
+    'Control Archicad with Claude, Antigravity and other AI assistants through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
+        'Piloter Archicad avec Claude, Antigravity et d\'autres assistants IA grâce à Tapir : installer le serveur MCP pour Tapir pas à pas, un prompt pour commencer, et comment faire écrire un script à une IA.',
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / AI': '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / IA',
     'Tapir and <em>AI.</em>': 'Tapir et l\'<em>IA.</em>',
     'An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.':
@@ -16,20 +16,74 @@
         'Les deux utilisent les mêmes commandes Tapir sur le port 19723, sur votre propre ordinateur.',
     'While you chat': 'Pendant la conversation',
     'An MCP server': 'Un serveur MCP',
-    'The AI tool calls Tapir\'s commands itself, while you chat. Works with tools that support the Model Context Protocol (MCP), such as Claude Desktop.':
-        'L\'outil d\'IA appelle lui-même les commandes de Tapir pendant que vous discutez. Fonctionne avec les outils qui prennent en charge le Model Context Protocol (MCP), comme Claude Desktop.',
-    'Tapir MCP servers': 'Serveurs MCP pour Tapir',
+    'The AI tool calls Tapir\'s commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude Desktop, Claude Code and Antigravity.':
+        'L\'outil d\'IA appelle lui-même les commandes de Tapir pendant que vous discutez. Fonctionne avec les applications qui prennent en charge le Model Context Protocol (MCP), comme Claude Desktop, Claude Code et Antigravity.',
+    'Set it up': 'L\'installer',
     'Any AI tool': 'Tout outil d\'IA',
     'A script the AI writes': 'Un script écrit par l\'IA',
     'Any AI tool can write a short Python script that sends Tapir commands. You read it, then run it from the Tapir palette or a terminal.':
         'Tout outil d\'IA peut écrire un court script Python qui envoie des commandes Tapir. Vous le lisez, puis vous le lancez depuis la palette Tapir ou un terminal.',
     'How it works': 'Comment ça marche',
 
+    // Set up the MCP server
+    'Set up the MCP server': 'Installer le serveur MCP',
+    'Connect it in <em>four steps.</em>': 'Le connecter en <em>quatre étapes.</em>',
+    'Add Tapir to Claude, Antigravity or another AI app by pasting one block of text into its settings; there is nothing to program. The first time takes about ten minutes.':
+        'Ajoutez Tapir à Claude, Antigravity ou une autre application d\'IA en collant un bloc de texte dans ses réglages ; il n\'y a rien à programmer. La première fois prend une dizaine de minutes.',
+    'Check what you need': 'Vérifier ce qu\'il vous faut',
+    '<strong>Archicad with Tapir:</strong> the Tapir Add-On loaded and a project open. Not yet? <a href="../start/#install">Install Tapir</a> first.':
+        '<strong>Archicad avec Tapir :</strong> l\'Add-On Tapir chargé et un projet ouvert. Pas encore ? <a href="../start/#install">Installez Tapir</a> d\'abord.',
+    '<strong>uv:</strong> the tool that downloads and starts the MCP server. If you have run a script from the Tapir palette, it is already installed. If not, run the line below for your system, in PowerShell on Windows or in Terminal on macOS, then close that window.':
+        '<strong>uv :</strong> l\'outil qui télécharge et lance le serveur MCP. Si vous avez déjà lancé un script depuis la palette Tapir, il est déjà installé. Sinon, lancez la ligne ci-dessous pour votre système, dans PowerShell sous Windows ou dans le Terminal sous macOS, puis fermez cette fenêtre.',
+    '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
+        '<strong>Une application d\'IA compatible MCP :</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code et d\'autres.',
+    'only if you do not have uv': 'seulement si vous n\'avez pas uv',
+    'Add Tapir to your AI app': 'Ajouter Tapir à votre application d\'IA',
+    '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
+        '<strong>Claude Desktop :</strong> ouvrez <em>Settings &gt; Developer</em> et cliquez sur <em>Edit Config</em>. Cela affiche le fichier <span class="mono">claude_desktop_config.json</span> ; ouvrez-le dans un éditeur de texte.',
+    '<strong>Antigravity:</strong> in the Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>.':
+        '<strong>Antigravity :</strong> dans le panneau Agent, cliquez sur <em>…</em> en haut, puis sur <em>MCP Servers</em>, <em>Manage MCP Servers</em> et <em>View raw config</em>. Cela ouvre le fichier <span class="mono">mcp_config.json</span>.',
+    'Paste this into the file and save it. If the file already lists other servers, keep them: add only the <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.':
+        'Collez ceci dans le fichier et enregistrez-le. Si le fichier contient déjà d\'autres serveurs, gardez-les : ajoutez seulement l\'entrée <span class="mono">ArchicadTapir</span> dans <span class="mono">mcpServers</span>, avec une virgule après l\'entrée qui la précède.',
+    'the same text for both': 'le même texte pour les deux',
+    '<strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.':
+        '<strong>Claude Code :</strong> au lieu de modifier un fichier, lancez cette seule ligne dans un terminal.',
+    'terminal': 'terminal',
+    '<strong>Other apps:</strong> add a server in the app\'s MCP settings with the command <span class="mono">uvx</span> and the arguments <span class="mono">--from tapir-archicad-mcp archicad-server</span>.':
+        '<strong>Autres applications :</strong> ajoutez un serveur dans les réglages MCP de l\'application avec la commande <span class="mono">uvx</span> et les arguments <span class="mono">--from tapir-archicad-mcp archicad-server</span>.',
+    '<strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download <span class="mono">tapir-archicad.mcpb</span> from the server\'s <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.':
+        '<strong>Claude Desktop du Microsoft Store</strong> ne lit pas ce fichier. Téléchargez plutôt <span class="mono">tapir-archicad.mcpb</span> depuis la <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">dernière version</a> du serveur et ouvrez-le avec Claude Desktop.',
+    'Restart the app': 'Redémarrer l\'application',
+    'Quit the app completely and open it again: closing its window is not enough. On Windows, right-click the Claude icon next to the clock and choose <em>Quit</em>. The first start takes a minute while uv downloads the server.':
+        'Quittez complètement l\'application et rouvrez-la : fermer sa fenêtre ne suffit pas. Sous Windows, faites un clic droit sur l\'icône de Claude près de l\'horloge et choisissez <em>Quit</em>. Le premier démarrage prend une minute, le temps que uv télécharge le serveur.',
+    'Ask a first question': 'Poser une première question',
+    'With a project open in Archicad, start a new chat and ask the question below. The AI asks before it uses a Tapir tool; allow it. It answers with the open Archicad and its project name. Then try the <a href="#prompt">prompt to start with</a>.':
+        'Avec un projet ouvert dans Archicad, ouvrez une nouvelle conversation et posez la question ci-dessous. L\'IA demande avant d\'utiliser un outil Tapir ; autorisez-le. Elle répond avec l\'Archicad ouvert et le nom de son projet. Essayez ensuite le <a href="#prompt">prompt pour commencer</a>.',
+    'a first test': 'un premier test',
+    'What Archicad projects do I have open?': 'Quels projets Archicad ai-je ouverts ?',
+    'Problems and fixes': 'Problèmes et solutions',
+    'What you see': 'Ce que vous voyez',
+    'What to do': 'Que faire',
+    'The app cannot find <code>uvx</code>, or Tapir is not in its list of servers':
+        'L\'application ne trouve pas <code>uvx</code>, ou Tapir n\'est pas dans sa liste de serveurs',
+    'An app started from the Start menu or the Dock may not find uv. Run <code>where uvx</code> (Windows) or <code>which uvx</code> (macOS) in a terminal and put the path it prints in place of <code>"uvx"</code>, for example <code>"C:\\\\Users\\\\you\\\\.local\\\\bin\\\\uvx.exe"</code>. In the file, write each backslash twice. Then restart the app.':
+        'Une application lancée depuis le menu Démarrer ou le Dock peut ne pas trouver uv. Lancez <code>where uvx</code> (Windows) ou <code>which uvx</code> (macOS) dans un terminal et mettez le chemin affiché à la place de <code>"uvx"</code>, par exemple <code>"C:\\\\Users\\\\you\\\\.local\\\\bin\\\\uvx.exe"</code>. Dans le fichier, écrivez chaque barre oblique inverse deux fois. Puis redémarrez l\'application.',
+    'The app reports an error in the settings file':
+        'L\'application signale une erreur dans le fichier de réglages',
+    'A comma or bracket is missing or one too many. Every server entry but the last ends with a comma, and every <code>{</code> has its <code>}</code>. Compare the file with the text in step 2.':
+        'Il manque une virgule ou un crochet, ou il y en a un de trop. Chaque entrée de serveur sauf la dernière finit par une virgule, et chaque <code>{</code> a sa <code>}</code>. Comparez le fichier avec le texte de l\'étape 2.',
+    'The AI finds no Archicad': 'L\'IA ne trouve aucun Archicad',
+    'Open a project in Archicad, and check that Tapir is loaded: it is listed in <em>Options &gt; Add-On Manager</em>. An Archicad without Tapir is reported as unavailable.':
+        'Ouvrez un projet dans Archicad et vérifiez que Tapir est chargé : il figure dans <em>Options &gt; Gestionnaire d\'Add-On</em>. Un Archicad sans Tapir est signalé comme indisponible.',
+    'Something else': 'Autre chose',
+    'The server writes a log to the folder <code>.tapir_mcp/logs</code> in your home folder. <a href="https://discord.gg/NAnSennmpY">Ask on Discord</a> with its last lines.':
+        'Le serveur écrit un journal dans le dossier <code>.tapir_mcp/logs</code> de votre dossier personnel. <a href="https://discord.gg/NAnSennmpY">Demandez sur Discord</a> avec ses dernières lignes.',
+
     // MCP servers
     'MCP servers': 'Serveurs MCP',
     'Tapir MCP <em>servers.</em>': 'Serveurs MCP <em>pour Tapir.</em>',
-    'These are community projects, not part of Tapir. Each has its own install steps in its README. Which one Tapir recommends is still being decided in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2070">issue #2070</a>, so they are listed here without a recommendation.':
-        'Ce sont des projets de la communauté, qui ne font pas partie de Tapir. Chacun décrit son installation dans son README. Celui que Tapir recommande est encore en discussion dans l\'<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2070">issue #2070</a> ; ils sont donc listés ici sans recommandation.',
+    'These are community projects, not part of Tapir. The steps above use tapir-archicad-MCP; a fork\'s README says how to set it up and what it does differently.':
+        'Ce sont des projets de la communauté, qui ne font pas partie de Tapir. Les étapes ci-dessus utilisent tapir-archicad-MCP ; le README d\'un fork dit comment l\'installer et ce qu\'il fait autrement.',
     'By SzamosiMate': 'Par SzamosiMate',
     'The MCP server for Tapir that the others started from. It is also published on PyPI as the <span class="mono">tapir-archicad-mcp</span> package.':
         'Le serveur MCP pour Tapir dont les autres sont partis. Il est aussi publié sur PyPI sous le nom de paquet <span class="mono">tapir-archicad-mcp</span>.',

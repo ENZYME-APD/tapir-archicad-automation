@@ -3,8 +3,8 @@
    example stays as it is. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'Control Archicad with AI assistants (MCP) | Tapir': 'AI assistants (MCP) से Archicad नियंत्रित करें | Tapir',
-    'Control Archicad with Claude and other AI assistants through Tapir: the Tapir MCP servers, a prompt to start with, and how to let an AI write a script.':
-        'Tapir के ज़रिए Claude और दूसरे AI assistants से Archicad नियंत्रित करें: Tapir के MCP सर्वर, शुरुआत के लिए एक प्रॉम्प्ट, और AI से script कैसे लिखवाएँ।',
+    'Control Archicad with Claude, Antigravity and other AI assistants through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
+        'Tapir के ज़रिए Claude, Antigravity और दूसरे AI assistants से Archicad नियंत्रित करें: Tapir का MCP सर्वर step by step setup करें, शुरुआत के लिए एक प्रॉम्प्ट, और AI से script कैसे लिखवाएँ।',
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / AI':
         '<a href="../">Tapir</a> / <a href="../docs/">दस्तावेज़</a> / AI',
     'Tapir and <em>AI.</em>': 'Tapir और <em>AI।</em>',
@@ -17,20 +17,73 @@
         'दोनों आपके अपने कंप्यूटर पर, port 19723 पर, उन्हीं Tapir कमांड से बात करते हैं।',
     'While you chat': 'Chat करते हुए',
     'An MCP server': 'एक MCP सर्वर',
-    'The AI tool calls Tapir\'s commands itself, while you chat. Works with tools that support the Model Context Protocol (MCP), such as Claude Desktop.':
-        'आपके chat करते समय AI tool ख़ुद Tapir के कमांड चलाता है। यह उन tools के साथ काम करता है जो Model Context Protocol (MCP) को support करते हैं, जैसे Claude Desktop।',
-    'Tapir MCP servers': 'Tapir के MCP सर्वर',
+    'The AI tool calls Tapir\'s commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude Desktop, Claude Code and Antigravity.':
+        'आपके chat करते समय AI tool ख़ुद Tapir के कमांड चलाता है। यह उन apps के साथ काम करता है जो Model Context Protocol (MCP) को support करते हैं, जैसे Claude Desktop, Claude Code और Antigravity।',
+    'Set it up': 'Setup करें',
     'Any AI tool': 'कोई भी AI tool',
     'A script the AI writes': 'AI की लिखी script',
     'Any AI tool can write a short Python script that sends Tapir commands. You read it, then run it from the Tapir palette or a terminal.':
         'कोई भी AI tool एक छोटी Python script लिख सकता है जो Tapir कमांड भेजे। आप उसे पढ़ते हैं, फिर Tapir palette या terminal से चलाते हैं।',
     'How it works': 'यह कैसे काम करता है',
 
+    // Set up the MCP server
+    'Set up the MCP server': 'MCP सर्वर setup करें',
+    'Connect it in <em>four steps.</em>': '<em>चार steps में जोड़ें।</em>',
+    'Add Tapir to Claude, Antigravity or another AI app by pasting one block of text into its settings; there is nothing to program. The first time takes about ten minutes.':
+        'Claude, Antigravity या किसी दूसरे AI app की settings में text का एक block paste करके Tapir जोड़ें; कुछ भी program नहीं करना है। पहली बार इसमें लगभग दस मिनट लगते हैं।',
+    'Check what you need': 'देखें कि क्या चाहिए',
+    '<strong>Archicad with Tapir:</strong> the Tapir Add-On loaded and a project open. Not yet? <a href="../start/#install">Install Tapir</a> first.':
+        '<strong>Tapir के साथ Archicad:</strong> Tapir Add-On loaded हो और एक project खुला हो। अभी नहीं? पहले <a href="../start/#install">Tapir install करें</a>।',
+    '<strong>uv:</strong> the tool that downloads and starts the MCP server. If you have run a script from the Tapir palette, it is already installed. If not, run the line below for your system, in PowerShell on Windows or in Terminal on macOS, then close that window.':
+        '<strong>uv:</strong> वह tool जो MCP सर्वर download करके चलाता है। अगर आपने Tapir palette से कोई script चलाई है, तो यह पहले से install है। नहीं तो अपने system के लिए नीचे की line चलाएँ, Windows पर PowerShell में या macOS पर Terminal में, फिर वह window बंद कर दें।',
+    '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
+        '<strong>MCP के साथ काम करने वाला AI app:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code और दूसरे।',
+    'only if you do not have uv': 'सिर्फ़ तब जब uv आपके पास नहीं है',
+    'Add Tapir to your AI app': 'Tapir को अपने AI app में जोड़ें',
+    '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
+        '<strong>Claude Desktop:</strong> <em>Settings &gt; Developer</em> खोलें और <em>Edit Config</em> पर click करें। यह file <span class="mono">claude_desktop_config.json</span> दिखाता है; उसे किसी text editor में खोलें।',
+    '<strong>Antigravity:</strong> in the Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>.':
+        '<strong>Antigravity:</strong> Agent panel में ऊपर <em>…</em> पर click करें, फिर <em>MCP Servers</em>, <em>Manage MCP Servers</em> और <em>View raw config</em> पर। इससे file <span class="mono">mcp_config.json</span> खुलती है।',
+    'Paste this into the file and save it. If the file already lists other servers, keep them: add only the <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.':
+        'इसे file में paste करके save करें। अगर file में पहले से दूसरे सर्वर हैं, तो उन्हें रहने दें: <span class="mono">mcpServers</span> के अंदर सिर्फ़ <span class="mono">ArchicadTapir</span> वाली entry जोड़ें, और उससे पहले वाली entry के बाद एक comma लगाएँ।',
+    'the same text for both': 'दोनों के लिए एक ही text',
+    '<strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.':
+        '<strong>Claude Code:</strong> file edit करने के बजाय terminal में यह एक line चलाएँ।',
+    'terminal': 'terminal',
+    '<strong>Other apps:</strong> add a server in the app\'s MCP settings with the command <span class="mono">uvx</span> and the arguments <span class="mono">--from tapir-archicad-mcp archicad-server</span>.':
+        '<strong>दूसरे apps:</strong> app की MCP settings में command <span class="mono">uvx</span> और arguments <span class="mono">--from tapir-archicad-mcp archicad-server</span> के साथ एक सर्वर जोड़ें।',
+    '<strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download <span class="mono">tapir-archicad.mcpb</span> from the server\'s <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.':
+        '<strong>Microsoft Store वाला Claude Desktop</strong> यह file नहीं पढ़ता। उसकी जगह सर्वर के <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> से <span class="mono">tapir-archicad.mcpb</span> download करें और उसे Claude Desktop से खोलें।',
+    'Restart the app': 'App को restart करें',
+    'Quit the app completely and open it again: closing its window is not enough. On Windows, right-click the Claude icon next to the clock and choose <em>Quit</em>. The first start takes a minute while uv downloads the server.':
+        'App को पूरी तरह बंद करके फिर से खोलें: सिर्फ़ उसकी window बंद करना काफ़ी नहीं है। Windows पर घड़ी के पास वाले Claude icon पर right-click करके <em>Quit</em> चुनें। पहली बार शुरू होने में एक मिनट लगता है, जब uv सर्वर download करता है।',
+    'Ask a first question': 'पहला सवाल पूछें',
+    'With a project open in Archicad, start a new chat and ask the question below. The AI asks before it uses a Tapir tool; allow it. It answers with the open Archicad and its project name. Then try the <a href="#prompt">prompt to start with</a>.':
+        'Archicad में एक project खुला रखकर नया chat शुरू करें और नीचे वाला सवाल पूछें। AI किसी Tapir tool को इस्तेमाल करने से पहले पूछता है; अनुमति दें। वह खुले Archicad और उसके project का नाम बताता है। फिर <a href="#prompt">शुरुआत का प्रॉम्प्ट</a> आज़माएँ।',
+    'a first test': 'पहला test',
+    'What Archicad projects do I have open?': 'मेरे कौन-से Archicad projects खुले हैं?',
+    'Problems and fixes': 'समस्याएँ और हल',
+    'What you see': 'आपको क्या दिखता है',
+    'What to do': 'क्या करें',
+    'The app cannot find <code>uvx</code>, or Tapir is not in its list of servers':
+        'App को <code>uvx</code> नहीं मिलता, या उसकी सर्वर list में Tapir नहीं है',
+    'An app started from the Start menu or the Dock may not find uv. Run <code>where uvx</code> (Windows) or <code>which uvx</code> (macOS) in a terminal and put the path it prints in place of <code>"uvx"</code>, for example <code>"C:\\\\Users\\\\you\\\\.local\\\\bin\\\\uvx.exe"</code>. In the file, write each backslash twice. Then restart the app.':
+        'Start menu या Dock से शुरू किया गया app शायद uv न ढूँढ पाए। Terminal में <code>where uvx</code> (Windows) या <code>which uvx</code> (macOS) चलाएँ और जो path दिखे उसे <code>"uvx"</code> की जगह लिखें, जैसे <code>"C:\\\\Users\\\\you\\\\.local\\\\bin\\\\uvx.exe"</code>। File में हर backslash दो बार लिखें। फिर app को restart करें।',
+    'The app reports an error in the settings file': 'App settings file में error बताता है',
+    'A comma or bracket is missing or one too many. Every server entry but the last ends with a comma, and every <code>{</code> has its <code>}</code>. Compare the file with the text in step 2.':
+        'कोई comma या bracket छूट गया है या ज़्यादा है। आख़िरी को छोड़कर हर सर्वर entry comma पर ख़त्म होती है, और हर <code>{</code> का अपना <code>}</code> होता है। File को step 2 के text से मिलाएँ।',
+    'The AI finds no Archicad': 'AI को कोई Archicad नहीं मिलता',
+    'Open a project in Archicad, and check that Tapir is loaded: it is listed in <em>Options &gt; Add-On Manager</em>. An Archicad without Tapir is reported as unavailable.':
+        'Archicad में एक project खोलें और देखें कि Tapir loaded है: वह <em>Options &gt; Add-On Manager</em> में दिखता है। बिना Tapir वाला Archicad unavailable बताया जाता है।',
+    'Something else': 'कुछ और',
+    'The server writes a log to the folder <code>.tapir_mcp/logs</code> in your home folder. <a href="https://discord.gg/NAnSennmpY">Ask on Discord</a> with its last lines.':
+        'सर्वर आपके home folder में <code>.tapir_mcp/logs</code> folder में log लिखता है। उसकी आख़िरी lines के साथ <a href="https://discord.gg/NAnSennmpY">Discord पर पूछें</a>।',
+
     // MCP servers
     'MCP servers': 'MCP सर्वर',
     'Tapir MCP <em>servers.</em>': 'Tapir के MCP <em>सर्वर।</em>',
-    'These are community projects, not part of Tapir. Each has its own install steps in its README. Which one Tapir recommends is still being decided in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2070">issue #2070</a>, so they are listed here without a recommendation.':
-        'ये समुदाय के projects हैं, Tapir का हिस्सा नहीं। हर एक के README में उसके अपने install steps हैं। Tapir किसकी सिफ़ारिश करेगा, यह अभी <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2070">issue #2070</a> में तय हो रहा है, इसलिए इन्हें यहाँ बिना सिफ़ारिश के दिया गया है।',
+    'These are community projects, not part of Tapir. The steps above use tapir-archicad-MCP; a fork\'s README says how to set it up and what it does differently.':
+        'ये समुदाय के projects हैं, Tapir का हिस्सा नहीं। ऊपर के steps tapir-archicad-MCP इस्तेमाल करते हैं; किसी fork का README बताता है कि उसे कैसे setup करें और वह क्या अलग करता है।',
     'By SzamosiMate': 'SzamosiMate द्वारा',
     'The MCP server for Tapir that the others started from. It is also published on PyPI as the <span class="mono">tapir-archicad-mcp</span> package.':
         'Tapir का वह MCP सर्वर जिससे बाक़ी सब शुरू हुए। यह PyPI पर <span class="mono">tapir-archicad-mcp</span> पैकेज के रूप में भी प्रकाशित है।',
