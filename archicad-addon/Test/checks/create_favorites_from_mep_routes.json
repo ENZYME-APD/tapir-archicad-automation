@@ -7,7 +7,10 @@
       "id": "floor plan",
       "command": "ChangeWindow",
       "creates": false,
-      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
     },
     {
       "id": "a pipe route",
@@ -15,48 +18,107 @@
       "stopOnFail": true,
       "params": {
         "routingElementsData": [
-          { "domain": "Piping", "nodeCoordinates": [ { "x": 940, "y": 940, "z": 1 }, { "x": 942, "y": 940, "z": 1 } ] }
+          {
+            "domain": "Piping",
+            "nodeCoordinates": [
+              {
+                "x": 940,
+                "y": 940,
+                "z": 1
+              },
+              {
+                "x": 942,
+                "y": 940,
+                "z": 1
+              }
+            ]
+          }
         ]
       },
-      "save": { "route": "elements[0].elementId.guid" },
+      "save": {
+        "route": "elements[0].elementId.guid"
+      },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true }
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
       ]
     },
     {
       "id": "a Favorite from the route",
       "command": "CreateFavoritesFromElements",
       "creates": false,
-      "params": { "favoritesFromElements": [ { "elementId": { "guid": "${route}" }, "favorite": "TapirCheck Pipe route favorite" } ] },
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${route}"
+            },
+            "favorite": "TapirCheck Pipe route favorite"
+          }
+        ]
+      },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "created (2.1.0: 'Failed to get details of the element')" }
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "created (2.1.0: 'Failed to get details of the element')"
+        }
       ]
     },
     {
       "id": "the Favorite is listed",
-      "command": "SearchFavorites",
+      "command": "GetAllFavorites",
       "creates": false,
-      "params": { "query": "TapirCheck Pipe route favorite" },
+      "params": {},
       "expect": [
-        { "path": "favorites[*].name", "contains": "TapirCheck Pipe route favorite" }
+        {
+          "path": "favorites[*].name",
+          "contains": "TapirCheck Pipe route favorite"
+        }
       ]
     },
     {
       "id": "updated from the route",
       "command": "UpdateFavoritesFromElements",
       "creates": false,
-      "params": { "favoritesFromElements": [ { "elementId": { "guid": "${route}" }, "favorite": "TapirCheck Pipe route favorite" } ] },
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${route}"
+            },
+            "favorite": "TapirCheck Pipe route favorite"
+          }
+        ]
+      },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true }
+        {
+          "path": "executionResults[0].success",
+          "eq": true
+        }
       ]
     },
     {
       "id": "a second Favorite of the same name is refused",
       "command": "CreateFavoritesFromElements",
       "creates": false,
-      "params": { "favoritesFromElements": [ { "elementId": { "guid": "${route}" }, "favorite": "TapirCheck Pipe route favorite" } ] },
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${route}"
+            },
+            "favorite": "TapirCheck Pipe route favorite"
+          }
+        ]
+      },
       "expect": [
-        { "path": "executionResults[0].success", "eq": false }
+        {
+          "path": "executionResults[0].success",
+          "eq": false
+        }
       ]
     }
   ],
@@ -65,7 +127,11 @@
       "id": "delete the Favorite",
       "command": "DeleteFavorites",
       "creates": false,
-      "params": { "favorites": [ "TapirCheck Pipe route favorite" ] }
+      "params": {
+        "favorites": [
+          "TapirCheck Pipe route favorite"
+        ]
+      }
     }
   ]
 }
