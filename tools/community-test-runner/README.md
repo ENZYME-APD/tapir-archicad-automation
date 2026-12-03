@@ -107,6 +107,13 @@ add-on back** (or `restore`). A dialog during the start (project recovery,
 licence, add-ons that could not be loaded) stops it within seconds, naming the dialog, instead of
 waiting out `startTimeout` (Windows; on macOS the runner does not see dialogs yet and waits).
 
+**When the window seems stuck.** The window writes every line of its log, with the date, to
+`runner-log.txt` in `%LOCALAPPDATA%\TapirRunner` (`~/.local/share/TapirRunner` on macOS), and the
+questions it asked with their answers. When the window has not redrawn for a minute, or a test has
+reported nothing for 20 minutes, it writes where each of its threads is to a `hang-<date>-<time>.txt`
+next to it, once per such stretch, and says so in the log. Attach both files to a report about a runner
+that stopped moving.
+
 ## Command line
 
 | | |

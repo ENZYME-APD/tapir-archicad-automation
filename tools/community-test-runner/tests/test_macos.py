@@ -117,7 +117,7 @@ class AddOnListTest(unittest.TestCase):
         self.assertEqual(self.list.swap_files(), [self.folder_tapir])  # Archicad 29 on macOS too
 
     def test_an_archicad_never_started_is_said_plainly(self):
-        with self.assertRaisesRegex(RuntimeError, "start it once"):
+        with self.assertRaisesRegex(RuntimeError, "open Options > Add-On Manager once"):
             rm.AddOnList("30", self.addons, self.prefs, Path(self.tmp.name)).install(self.build)
 
     def test_urls_round_trip(self):
