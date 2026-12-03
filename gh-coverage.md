@@ -4,14 +4,14 @@ Every JSON command of the Tapir Add-On, whether a Grasshopper component calls it
 
 **789 of 835** applicable Tapir commands have a Grasshopper component (94 %): ✅ 789 done, ⬜ 46 open, ➖ 1 not applicable.
 
-Parameters of the 789 used commands: 🟢 716 every parameter has an input, 🟡 62 the rest through a JSON input, 🟠 11 some parameters missing.
+Parameters of the 789 used commands: 🟢 715 every parameter has an input, 🟡 63 the rest through a JSON input, 🟠 11 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Application Commands | 100 % | 42 | 42 |  |  |  |  |  |  | 42 |  |  |
 | Project Commands | 94 % | 70 | 66 |  |  |  | 4 |  |  | 65 |  | 1 |
 | Custom Data Commands | 100 % | 2 | 2 |  |  |  |  |  |  | 2 |  |  |
-| Element Commands | 86 % | 202 | 175 |  |  |  | 27 |  |  | 128 | 46 | 1 |
+| Element Commands | 86 % | 202 | 175 |  |  |  | 27 |  |  | 127 | 47 | 1 |
 | Element grouping Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Favorites Commands | 100 % | 27 | 27 |  |  |  |  |  |  | 26 |  | 1 |
 | Property Commands | 96 % | 32 | 31 |  |  |  | 1 |  |  | 31 |  |  |
@@ -34,7 +34,7 @@ Parameters of the 789 used commands: 🟢 716 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 1 |  |  |  |
 
-Updated 2026-12-03 11:32 UTC.
+Updated 2026-12-03 12:41 UTC.
 
 | | Status |
 |---|---|
@@ -280,7 +280,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetHotspotsOfElements` 🟢 1/1 parameters – `GetHotspotsOfElementsComponent`
 - ✅ `SetMarkerLibraryPartOfElements` 🟢 3/3 parameters – `SetMarkerLibraryPartOfElementsComponent`
 - ✅ `RunParameterScriptOfElements` 🟢 1/1 parameters – `RunParameterScriptOfElementsComponent`
-- ✅ `CreateColumns` 🟢 27/27 parameters – `ColumnsComponent`, `CreateColumnsComponent`
+- ✅ `CreateColumns` 🟡 27/29 parameters – `ColumnsComponent`, `CreateColumnsComponent`<br><sub>no input: `columnsData.begCut`, `columnsData.endCut`</sub>
 - ✅ `CreateWalls` 🟡 49/50 parameters – `CreateWallsComponent`, `WallsApiComponent`, `WallsComponent`<br><sub>no input: `wallsData.endThickness`</sub>
 - ✅ `CreateBeams` 🟡 25/29 parameters – `BeamsComponent`, `CreateBeamsComponent`<br><sub>no input: `beamsData.begCut`, `beamsData.endCut`, `beamsData.segmentCount`, `beamsData.segments`</sub>
 - ✅ `CreateStairs` 🟡 17/65 parameters – `CreateStairsComponent`<br><sub>no input: `stairsData.baseLineEdges`, `stairsData.baseLineVertices`, `stairsData.baselineOffset`, `stairsData.baselinePosition`, `stairsData.centerWalkingLine`, `stairsData.customWalkingLine`, `stairsData.extraBottomTread`, `stairsData.extraTopTread`, `stairsData.floorPlanLayout`, `stairsData.headroom`, `stairsData.id`, `stairsData.inputDirection`, `stairsData.layerIndex`, `stairsData.leftBoundary`, `stairsData.monolithStructureSymbols`, `stairsData.numberingType`, `stairsData.reflectedCeilingPlanLayout`, `stairsData.relativeTopStory`, `stairsData.rightBoundary`, `stairsData.risers`, `stairsData.risers.crossSection`, `stairsData.rules`, `stairsData.stairDisplayType`, `stairsData.structureSymbols`, `stairsData.structureVisibility`, `stairsData.structureVisibilityOnStories`, `stairsData.structures`, `stairsData.structures.bottomType`, `stairsData.structures.horizontalThickness`, `stairsData.structures.monolith`, `stairsData.structures.side`, `stairsData.structures.sideStair`, `stairsData.topOffset`, `stairsData.totalHeightLocked`, `stairsData.treadDepthLocked`, `stairsData.treads`, `stairsData.treads.nosingSlant`, `stairsData.treads.nosingType`, `stairsData.treads.nosingValue`, `stairsData.treads.role`, `stairsData.treads.visible`, `stairsData.uniformDrainings`, `stairsData.uniformFinish`, `stairsData.uniformMonolithAttributes`, `stairsData.walkingLine`, `stairsData.walkingLineOffset`, `stairsData.walkingLinePosition`, `stairsData.walkingLineSymbolPosition`</sub>
@@ -340,7 +340,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `ModifyWalls` 🟡 46/47 parameters – `ModifyWallsComponent`, `WallsApiComponent`, `WallsComponent`<br><sub>no input: `wallsWithDetails.endThickness`</sub>
 - ✅ `ModifyBeams` 🟡 26/47 parameters – `BeamsComponent`, `ModifyBeamsComponent`<br><sub>no input: `beamsWithDetails.aboveViewLinePen`, `beamsWithDetails.aboveViewLineTypeId`, `beamsWithDetails.begCut`, `beamsWithDetails.belowViewLinePen`, `beamsWithDetails.belowViewLineTypeId`, `beamsWithDetails.cutContourLinePen`, `beamsWithDetails.cutContourLineTypeId`, `beamsWithDetails.displayOption`, `beamsWithDetails.endCut`, `beamsWithDetails.hiddenLinePen`, `beamsWithDetails.hiddenLineTypeId`, `beamsWithDetails.isAutoOnStoryVisibility`, `beamsWithDetails.overheadProjectionMode`, `beamsWithDetails.referenceLinePen`, `beamsWithDetails.referenceLineTypeId`, `beamsWithDetails.segments`, `beamsWithDetails.showContourLines`, `beamsWithDetails.showReferenceAxis`, `beamsWithDetails.uncutProjectionMode`, `beamsWithDetails.viewDepthLimitation`, `beamsWithDetails.visibility`</sub>
 - ✅ `ModifySlabs` 🟡 18/32 parameters – `ModifySlabsComponent`, `SlabsComponent`<br><sub>no input: `slabsWithDetails.contourLineTypeId`, `slabsWithDetails.contourPen`, `slabsWithDetails.edgeSideMaterials`, `slabsWithDetails.edgeTrim`, `slabsWithDetails.edgeTrims`, `slabsWithDetails.fillVisibility`, `slabsWithDetails.hiddenContourLinePen`, `slabsWithDetails.hiddenContourLineTypeId`, `slabsWithDetails.isAutoOnStoryVisibility`, `slabsWithDetails.linkToSettings`, `slabsWithDetails.materialsChained`, `slabsWithDetails.sectionContourLineTypeId`, `slabsWithDetails.sectionContourPen`, `slabsWithDetails.visibility`</sub>
-- ✅ `ModifyColumns` 🟡 44/45 parameters – `ColumnsComponent`, `ModifyColumnsComponent`<br><sub>no input: `columnsWithDetails.segments`</sub>
+- ✅ `ModifyColumns` 🟡 44/47 parameters – `ColumnsComponent`, `ModifyColumnsComponent`<br><sub>no input: `columnsWithDetails.begCut`, `columnsWithDetails.endCut`, `columnsWithDetails.segments`</sub>
 - ✅ `ModifyWindows` 🟡 26/34 parameters – `WindowsComponent`<br><sub>no input: `windowsWithDetails.directionType`, `windowsWithDetails.fixPoint`, `windowsWithDetails.revealDepthLocation`, `windowsWithDetails.subFloorThickness`, `windowsWithDetails.surfaceId`, `windowsWithDetails.useObjectMaterials`, `windowsWithDetails.verticalLink`, `windowsWithDetails.verticalLinkStoryIndex`</sub>
 - ✅ `ModifyDoors` 🟡 26/34 parameters – `DoorsComponent`<br><sub>no input: `doorsWithDetails.directionType`, `doorsWithDetails.fixPoint`, `doorsWithDetails.revealDepthLocation`, `doorsWithDetails.subFloorThickness`, `doorsWithDetails.surfaceId`, `doorsWithDetails.useObjectMaterials`, `doorsWithDetails.verticalLink`, `doorsWithDetails.verticalLinkStoryIndex`</sub>
 - ✅ `ModifyOpenings` 🟢 5/5 parameters – `ModifyOpeningsComponent`

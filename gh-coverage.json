@@ -1,14 +1,14 @@
 {
- "generatedAt": "2026-12-03 11:32 UTC",
+ "generatedAt": "2026-12-03 12:41 UTC",
  "counts": {
   "done": 789,
   "open": 46,
   "not applicable": 1
  },
  "parameters": {
-  "all": 716,
+  "all": 715,
   "partial": 11,
-  "json": 62
+  "json": 63
  },
  "items": [
   {
@@ -5162,7 +5162,7 @@
    "id": "CreateColumns",
    "group": "Element Commands",
    "version": "1.0.3",
-   "brief": "Creates Column elements based on the given parameters. Takes the same cut fill pens and cover fill as ModifyColumns, besides the position, size, top link (relativeTopStory, topOffset), slant, cross section and veneer; settings not given come from the Column tool defaults or the favorite. ModifyColumns writes single column segments (its segments list). Not written by either command: the cut fill pens before Archicad 27.",
+   "brief": "Creates Column elements based on the given parameters. Takes the same cut fill pens and cover fill as ModifyColumns, besides the position, size, top link (relativeTopStory, topOffset), slant, cross section and veneer; settings not given come from the Column tool defaults or the favorite. ModifyColumns writes single column segments (its segments list). Both commands take the same begCut and endCut, the cut at the bottom and at the top of the column (horizontal, vertical or at a custom angle), which are read back. Not written by either command: the cut fill pens before Archicad 27.",
    "status": "done",
    "reason": "",
    "components": [
@@ -5175,8 +5175,8 @@
      "path": "Components/ElementsComponents/CreateColumnsComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 27,
+   "parameters": "json",
+   "parameterCount": 29,
    "coveredParameters": [
     "columnsData",
     "columnsData.axisRotationAngle",
@@ -5206,7 +5206,10 @@
     "columnsData.veneer",
     "columnsData.width"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "columnsData.begCut",
+    "columnsData.endCut"
+   ],
    "pullRequests": [],
    "issues": []
   },
@@ -7691,7 +7694,7 @@
    "id": "ModifyColumns",
    "group": "Element Commands",
    "version": "1.4.0",
-   "brief": "Modifies Column elements based on the given parameters. CreateColumns takes the same cut fill pens and cover fill. Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, display option, view depth, and the pens and line types of the contour, veneer, uncut, overhead and hidden lines, and the core symbol pen; each is read back after the change, and one Archicad did not take fails the item. The segments list writes a given column segment in the shape GetDetailsOfElements returns it: its extrusion and ends surfaces, veneer, cross section, taper and length. A column Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason. isFlipped, which Archicad does not apply to a column, and a slantAngle above pi/2, which Archicad stores as pi/2, leave the item a success with a warning naming the field, the value sent and read back and the reason. Not written: the cut fill pens before Archicad 27.",
+   "brief": "Modifies Column elements based on the given parameters. CreateColumns takes the same cut fill pens and cover fill, and the same begCut and endCut, the cut at the bottom and at the top of the column (horizontal, vertical or at a custom angle), read back after the change: one Archicad did not keep fails the item. Also writes the floor plan display settings GetDetailsOfElements reads, under the same names: story visibility, display option, view depth, and the pens and line types of the contour, veneer, uncut, overhead and hidden lines, and the core symbol pen; each is read back after the change, and one Archicad did not take fails the item. The segments list writes a given column segment in the shape GetDetailsOfElements returns it: its extrusion and ends surfaces, veneer, cross section, taper and length. A column Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason. isFlipped, which Archicad does not apply to a column, and a slantAngle above pi/2, which Archicad stores as pi/2, leave the item a success with a warning naming the field, the value sent and read back and the reason. Not written: the cut fill pens before Archicad 27.",
    "status": "done",
    "reason": "",
    "components": [
@@ -7705,7 +7708,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 45,
+   "parameterCount": 47,
    "coveredParameters": [
     "columnsWithDetails",
     "columnsWithDetails.aboveViewLinePen",
@@ -7753,6 +7756,8 @@
     "columnsWithDetails.zCoordinate"
    ],
    "missingParameters": [
+    "columnsWithDetails.begCut",
+    "columnsWithDetails.endCut",
     "columnsWithDetails.segments"
    ],
    "pullRequests": [],
