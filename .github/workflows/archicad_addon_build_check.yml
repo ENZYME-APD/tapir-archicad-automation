@@ -51,6 +51,11 @@ jobs:
       run: |
         python3 tools/check_marketplace.py
         python3 tools/generate_catalogue.py --self-test
+    # The website's hand-written pages against the code: the Grasshopper guide's table of tool
+    # components, and every link to a command or a component. A pull request that adds, removes or
+    # changes one updates the page in the same change, instead of the site falling behind.
+    - name: Check the website's hand-written lists
+      run: python3 tools/check_site_lists.py
     # The tooling's own tests, standard library only: the version rewrite rules the release runs
     # (tools/update_version.py) and the schema expander a schema refactor is compared with
     # (tools/expand_schemas.py). Both fail silently - a rule that stops matching is found on

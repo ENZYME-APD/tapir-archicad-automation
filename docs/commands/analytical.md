@@ -601,7 +601,7 @@ Group: Analytical Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com
 
 Parameters:
 
-- `loads` (array of AnalyticalPointLoadData or AnalyticalEdgeLoadData or AnalyticalSurfaceLoadData, required): The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load needs the curve and a surface load the contour it is applied on, in customData.
+- `loads` (array of object or object or object, required): The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load needs the curve and a surface load the contour it is applied on, in customData.
 
 Returns:
 
@@ -669,7 +669,7 @@ string: A Globally Unique Identifier (or Universally Unique Identifier) in its s
 object: 3D coordinate.
 - `x` (number, required): X value of the coordinate.
 - `y` (number, required): Y value of the coordinate.
-- `z` (number, required): Z value of the coordinate.
+- `z` (number): Z value of the coordinate. 0 when left out.
 
 ### Error
 
@@ -705,23 +705,6 @@ array of ExecutionResult: A list of execution results.
 
 object
 - `link` (AnalyticalLink, required)
-
-### AnalyticalPointLoadData
-
-object
-- `pointLoad` (AnalyticalPointLoad, required)
-
-### AnalyticalEdgeLoadData
-
-object
-- `edgeLoad` (AnalyticalEdgeLoad, required)
-- `customData` (AnalyticalEdgeLoadCustomData, required)
-
-### AnalyticalSurfaceLoadData
-
-object
-- `surfaceLoad` (AnalyticalSurfaceLoad, required)
-- `customData` (AnalyticalSurfaceLoadCustomData, required)
 
 ### AnalyticalMemberPartNode
 

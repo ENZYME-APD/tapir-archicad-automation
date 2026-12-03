@@ -823,9 +823,9 @@ Group: Navigator Commands. Added in Tapir 1.1.7. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `viewsData` (array of object, required): Array of views to clone from the Project Map to the View Map.
-  - `navigatorItemId` (NavigatorItemId, required): Navigator item ID of the Project Map viewpoint to clone.
-  - `parentNavigatorItemId` (NavigatorItemId, required): Navigator item ID of the View Map folder to place the clone in. Required - Archicad's CloneProjectMapItemToViewMap API leaves a clone created directly at the View Map root in a broken state (it cannot be deleted or moved afterwards, by API or by hand), so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target.
+- `viewsData` (array of object, required): Array of Project Map items to clone to the View Map: viewpoints, which give views, or folders, which give clone folders.
+  - `navigatorItemId` (NavigatorItemId, required): Navigator item ID of the Project Map item to clone. A viewpoint (a story, section, 3D view, ...) gives a view. A folder (the stories group, the sections group, ...) gives a clone folder, whose views Archicad keeps in step with the Project Map folder (a new story gets its view).
+  - `parentNavigatorItemId` (NavigatorItemId, required): Navigator item ID of the View Map folder to place the clone in. Required - Archicad's CloneProjectMapItemToViewMap API leaves a clone created directly at the View Map root in a broken state (it cannot be deleted or moved afterwards, by API or by hand), so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target. MoveNavigatorItem refuses to move a clone to the root later for the same reason.
 
 Returns:
 
@@ -1537,9 +1537,9 @@ Parameters:
   - `startCoordinate` (Coordinate2D): The start point of a straight section line. Give it with endCoordinate, or give mainCoordinates instead.
   - `endCoordinate` (Coordinate2D): The end point of a straight section line. Give it with startCoordinate, or give mainCoordinates instead.
   - `mainCoordinates` (array of Coordinate2D): The points of the section line, from start to end, instead of startCoordinate and endCoordinate: more than two make a staggered section line. Each segment must be at a right angle to the one before it, as Archicad draws the breaks of a staggered section, and the line starts and ends on a main segment, so the number of points is even (2, 4, 6 and so on). The section looks to the left of the first segment. GetDetailsOfElements reads them back as mainCoordinates.
-  - `depth` (number): The distance of the depth line from the first segment of the section line, on the left of its start to end direction, which is the direction the section looks in. The depth line is straight and as wide as the whole section line. Default is 1.
-  - `name` (string)
-  - `id` (string): The reference ID shown in the section marker and in the Project Map. A '/' splits it between the start and the end marker. Without it the section takes the ID of the Section tool defaults, or none with a favoriteName, as a Section favorite carries no ID.
+  - `depth` (number): The distance of the depth line from the first segment of the section line, on the left of its start to end direction, which is the direction the section looks in. The depth line is straight and as wide as the whole section line. A depth only applies with the horizontal range Limited, so a given depth makes the section's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no section is made. Without it the section keeps the horizontal range of the Section tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own.
+  - `name` (string): The name shown in the Project Map. A given name that Archicad does not keep fails the item, and no section is made.
+  - `id` (string): The reference ID shown in the section marker and in the Project Map. A '/' splits it between the start and the end marker. Without it the section takes the ID of the Section tool defaults (or the next automatic ID), or none with a favoriteName, as a Section favorite carries no ID. A given ID that Archicad does not keep fails the item, and no section is made.
   - `favoriteName` (string): Optional name of a Section favorite to base the new section on, marker included. Its settings are applied first, then the explicitly given fields override them. The Section tool defaults are restored afterwards.
   - `floorIndex` (integer)
   - `details` (SectionElevationSettableDetails)
@@ -1554,7 +1554,7 @@ Example: [archicad-addon/Examples/Navigator/CreateSections.py](https://github.co
 
 ### ModifySections
 
-Changes the name and the reference ID of Section and Elevation elements, which the Project Map and the markers show, and moves their section line (startCoordinate, endCoordinate) and depth line (depth, only with the horizontal range Limited, which SetSectionsAndElevationsDetails sets). GetDetailsOfElements reads them back as name, idStr, startCoordinate, endCoordinate and depth.
+Changes the name and the reference ID of Section and Elevation elements, which the Project Map and the markers show, and moves their section line (startCoordinate, endCoordinate, which move the ends of a staggered line along its first and last segment, or every point with mainCoordinates) and depth line (depth, only with the horizontal range Limited, which SetSectionsAndElevationsDetails sets). GetDetailsOfElements reads them back as name, idStr, startCoordinate, endCoordinate and depth.
 
 Group: Navigator Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#ModifySections
 
@@ -1564,8 +1564,9 @@ Parameters:
   - `elementId` (ElementId, required): A Section or an Elevation.
   - `name` (string): The new name, shown in the Project Map.
   - `id` (string): The new reference ID, shown in the marker and in the Project Map. A '/' splits it between the start and the end marker.
-  - `startCoordinate` (Coordinate2D): The new start point of the section line. Only a straight marker (a section line of 2 points, as CreateSections and CreateElevations make) can be moved. The depth line and the marked distant area line keep their distance from it.
-  - `endCoordinate` (Coordinate2D): The new end point of the section line, as startCoordinate. The view looks to the side the depth line was on.
+  - `startCoordinate` (Coordinate2D): The new start point (first point) of the section line. On a staggered line the other points stay, so the start can only move along the line of the first segment, which must stay at a right angle to the next one. The depth line keeps its distance from the first segment and stays as wide as the whole line.
+  - `endCoordinate` (Coordinate2D): The new end point (last point) of the section line, as startCoordinate: on a staggered line it can only move along the line of the last segment. The view looks to the side the depth line was on.
+  - `mainCoordinates` (array of Coordinate2D): Every point of the section line, from start to end, instead of startCoordinate and endCoordinate, as GetDetailsOfElements reads them as mainCoordinates. It must have as many points as the line has (the number of breaks of a staggered line cannot be changed), and each segment must be at a right angle to the one before it.
   - `depth` (number): The new distance of the depth line from the section line, on the side it is on. GetDetailsOfElements reads it back as depth. Only applies when the element's horizontalRange is Limited (SetSectionsAndElevationsDetails); refused otherwise.
 
 Returns:
@@ -1605,9 +1606,9 @@ Parameters:
 - `elevationsData` (array of object, required)
   - `startCoordinate` (Coordinate2D, required)
   - `endCoordinate` (Coordinate2D, required)
-  - `depth` (number)
-  - `name` (string)
-  - `id` (string): The reference ID shown in the elevation marker and in the Project Map. Without it the elevation takes the ID of the Elevation tool defaults.
+  - `depth` (number): The distance of the depth line from the elevation line, on the left of its start to end direction. A depth only applies with the horizontal range Limited, so a given depth makes the elevation's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no elevation is made. Without it the elevation keeps the horizontal range of the Elevation tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own.
+  - `name` (string): The name shown in the Project Map. A given name that Archicad does not keep fails the item, and no elevation is made.
+  - `id` (string): The reference ID shown in the elevation marker and in the Project Map. Without it the elevation takes the ID of the Elevation tool defaults. A given ID that Archicad does not keep fails the item, and no elevation is made.
   - `floorIndex` (integer)
   - `details` (SectionElevationSettableDetails)
 
@@ -1680,7 +1681,7 @@ Group: Navigator Commands. Added in Tapir 1.1.7. Docs: https://archicad-api.com/
 Parameters:
 
 - `navigatorItemIdToMove` (NavigatorItemId, required)
-- `parentNavigatorItemId` (NavigatorItemId, required): The new parent of the item. It can be the item's current parent, to change the order of the items in it.
+- `parentNavigatorItemId` (NavigatorItemId, required): The new parent of the item. It can be the item's current parent, to change the order of the items in it. The View Map root (navigatorItemTree.navigatorItemId of GetNavigatorItemTree, the hidden item above the project folder at the top of the View Map) is refused for an item that is in a folder, because Archicad leaves an item moved from a folder onto it (a view, a clone folder or a folder) impossible to move or delete afterwards. Move items into the project folder or another folder instead.
 - `previousNavigatorItemId` (NavigatorItemId): Optional child of parentNavigatorItemId that the item is placed right after. Without it an item moved within its own parent goes to the end of it.
 
 
@@ -1690,7 +1691,7 @@ Example: [archicad-addon/Examples/Navigator/MoveNavigatorItem.py](https://github
 
 ### RenameNavigatorItem
 
-Renames a navigator item or changes its ID. Renaming the Layout Book item of a placed Drawing also sets the custom name of the Drawing. newId sets the custom layout number of a layout and the custom ID of any other item. For a Project Map section, elevation, detail or worksheet the name and ID of the element behind the viewpoint are changed, for an interior elevation those of the segment the item stands for; the change is undone when the item does not show the new name. The name and ID of other Project Map items (stories, schedules, ...) cannot be changed. A publisher set cannot be renamed (Archicad's API only reads publisher sets), so a new name or ID for the root item of a publisher set is refused. Fails when Archicad refuses the change or does not apply the new name or ID. With customName false the item drops its custom name and follows its Project Map source again.
+Renames a navigator item or changes its ID. Renaming the Layout Book item of a placed Drawing also sets the custom name of the Drawing. newId sets the custom layout number of a layout and the custom ID of any other item. For a Project Map section, elevation, detail or worksheet the name and ID of the element behind the viewpoint are changed, for an interior elevation those of the segment the item stands for; the change is undone when the item does not show the new name. A folder of the Project Map (Archicad 30) is renamed like a View Map folder, and its clone folders in the View Map follow; Archicad keeps the ID of a folder but does not show it in the Navigator. The name and ID of other Project Map items (stories, schedules, ...) cannot be changed. A publisher set cannot be renamed (Archicad's API only reads publisher sets), so a new name or ID for the root item of a publisher set is refused. Fails when Archicad refuses the change or does not apply the new name or ID. With customName false the item drops its custom name and follows its Project Map source again.
 
 Group: Navigator Commands. Added in Tapir 1.1.7. Docs: https://archicad-api.com/archicad-addon/#RenameNavigatorItem
 
@@ -1698,7 +1699,7 @@ Parameters:
 
 - `navigatorItemId` (NavigatorItemId, required)
 - `newName` (string): The new name of the item. On the Layout Book item of a placed Drawing it is also set as the custom name of the Drawing (nameType CustomName).
-- `newId` (string): The new ID of the item. On a layout it is the custom layout number (customLayoutNumbering is switched on); on a Project Map section, elevation, interior elevation, detail or worksheet it is the reference ID of the element behind the item; on any other item it is the custom ID of the navigator item (customUiId becomes true).
+- `newId` (string): The new ID of the item. On a layout it is the custom layout number (customLayoutNumbering is switched on); on a Project Map section, elevation, interior elevation, detail or worksheet it is the reference ID of the element behind the item; on any other item, a Project Map folder (Archicad 30) included, it is the custom ID of the navigator item (customUiId becomes true).
 - `customName` (boolean): Set to false to drop the custom name of the item, so that it follows the name of its Project Map source again. Cannot be combined with newName.
 
 
@@ -2080,7 +2081,7 @@ object: 2D coordinate.
 object: 3D coordinate.
 - `x` (number, required): X value of the coordinate.
 - `y` (number, required): Y value of the coordinate.
-- `z` (number, required): Z value of the coordinate.
+- `z` (number): Z value of the coordinate. 0 when left out.
 
 ### AxonometryProjectionType
 

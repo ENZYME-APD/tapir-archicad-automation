@@ -1589,13 +1589,48 @@
        "type": "object",
        "oneOf": [
         {
-         "$ref": "#/AnalyticalPointLoadData"
+         "type": "object",
+         "properties": {
+          "pointLoad": {
+           "$ref": "#/AnalyticalPointLoad"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "pointLoad"
+         ]
         },
         {
-         "$ref": "#/AnalyticalEdgeLoadData"
+         "type": "object",
+         "properties": {
+          "edgeLoad": {
+           "$ref": "#/AnalyticalEdgeLoad"
+          },
+          "customData": {
+           "$ref": "#/AnalyticalEdgeLoadCustomData"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "edgeLoad",
+          "customData"
+         ]
         },
         {
-         "$ref": "#/AnalyticalSurfaceLoadData"
+         "type": "object",
+         "properties": {
+          "surfaceLoad": {
+           "$ref": "#/AnalyticalSurfaceLoad"
+          },
+          "customData": {
+           "$ref": "#/AnalyticalSurfaceLoadCustomData"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "surfaceLoad",
+          "customData"
+         ]
         }
        ]
       }
@@ -1771,14 +1806,13 @@
     },
     "z": {
      "type": "number",
-     "description": "Z value of the coordinate."
+     "description": "Z value of the coordinate. 0 when left out."
     }
    },
    "additionalProperties": false,
    "required": [
     "x",
-    "y",
-    "z"
+    "y"
    ]
   },
   "Error": {
@@ -1877,50 +1911,6 @@
    "additionalProperties": false,
    "required": [
     "link"
-   ]
-  },
-  "AnalyticalPointLoadData": {
-   "type": "object",
-   "properties": {
-    "pointLoad": {
-     "$ref": "#/AnalyticalPointLoad"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "pointLoad"
-   ]
-  },
-  "AnalyticalEdgeLoadData": {
-   "type": "object",
-   "properties": {
-    "edgeLoad": {
-     "$ref": "#/AnalyticalEdgeLoad"
-    },
-    "customData": {
-     "$ref": "#/AnalyticalEdgeLoadCustomData"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "edgeLoad",
-    "customData"
-   ]
-  },
-  "AnalyticalSurfaceLoadData": {
-   "type": "object",
-   "properties": {
-    "surfaceLoad": {
-     "$ref": "#/AnalyticalSurfaceLoad"
-    },
-    "customData": {
-     "$ref": "#/AnalyticalSurfaceLoadCustomData"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "surfaceLoad",
-    "customData"
    ]
   },
   "AnalyticalMemberPartNode": {

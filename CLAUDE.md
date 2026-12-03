@@ -107,6 +107,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py) and
                          Scripts page catalogue (generate_catalogue.py),
+                         website's hand-written lists checker (check_site_lists.py),
+                         Grasshopper component reference (generate_gh_docs.py),
                          site copies for AI assistants (generate_llm_files.py),
                          release notes summary (release_notes.py)
   discord-issue-bot/     Discord -> GitHub issue bot (run by .github/workflows/discord_issue_bot.yml)
@@ -376,6 +378,11 @@ twin); new work on an element tool follows these rules:
   wall case only takes coordinates, height, offset and the thicknesses of trapezoid walls).
 - **Delete is never part of a tool component**; it stays in the separate `DeleteElements`
   component.
+- **On the website:** a pull request that adds, removes or changes a tool component (its group,
+  the inputs that place it, or whether it has a Modify command) updates its row in the table of
+  the Grasshopper guide (`docs/grasshopper/index.html`, "One per Archicad tool"), with the
+  translations of any new text. `tools/check_site_lists.py` fails the build check otherwise and
+  names the row to add or change.
 - A `<Tool>_API` twin with the raw API names may exist for testing.
 - The old per-command components stay until the tool component reaches parity, then get
   `Exposure` `GH_Exposure.hidden` for one release and are removed in the next. Keep a component's
@@ -431,8 +438,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `installer_build_check.yml` — PR build checks for each component, also run
   on pushes to `main` and by `workflow_dispatch` (which the bot PR steward
   uses); a newer push to a pull request cancels its superseded runs. The add-on
-  check also runs `tools/check_examples.py` (one example per command), and
-  `tools/check_marketplace.py` with `tools/generate_catalogue.py --self-test`. The installer
+  check also runs `tools/check_examples.py` (one example per command),
+  `tools/check_marketplace.py` with `tools/generate_catalogue.py --self-test`, and
+  `tools/check_site_lists.py` (the website's hand-written pages against the code). The installer
   check also runs `Installer/test_update_mode.py` and syntax-checks the legacy
   auto-update script.
   A pull request (or the steward's dispatch on a branch) whose changed files are
@@ -474,13 +482,15 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   "Code signing policy" section is required by the SignPath Foundation.
 - `weekly_release.yml` — tags and releases `main` every Monday when it changed
   (see Versioning for which version it ships); first regenerates
-  `docs/archicad-addon` with `tools/generate_addon_docs.py`, then the site's copies
+  `docs/archicad-addon` with `tools/generate_addon_docs.py`, then the Grasshopper
+  component reference `docs/grasshopper-components` with `tools/generate_gh_docs.py`
+  (a failure there only warns), then the site's copies
   for AI assistants with `tools/generate_llm_files.py` (`llms.txt`, `llms-full.txt`,
   `commands.json`/`.md`, an index with one file per command group under `docs/commands/`
   that holds every command's schemas, Grasshopper components and example, each page as
   `index.md`, `sitemap.xml`, `robots.txt`; a failure there only
   warns), and pushes them to `main` when they changed (never hand-edit those docs).
-  Run both scripts yourself to update them earlier; `--check` reports stale files.
+  Run the three scripts yourself to update them earlier; `--check` reports stale files.
   A release that stops on a failed build job (not a runner that never started)
   opens one `release-failure` issue for its version, with the failed jobs and
   their error lines, and starts the issue bot on it (`request_fix` job;
@@ -752,6 +762,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   working, the colour, type and spacing scales, the page structure, the components, numbering,
   wording and its checklist. A change that removes an item of its "Known inconsistencies" list
   strikes it from that list.
+- A hand-written page under `docs/` only stays current when the pull request that changes what it
+  describes updates it too (the generated references follow at the weekly release). Do it in the
+  same pull request: a new or removed command, component or feature that a page lists, links or
+  describes. `tools/check_site_lists.py` checks what a script can compare (the Grasshopper guide's
+  tool components, links to commands and components); the rest is the author's and the review's.
 - **Less code, no freeze (#3214).** The add-on is being made smaller while fixes keep merging:
   - New and changed code reuses what exists: the `CommandBase` helpers, the shared element loops
     (`ExecuteCreateWithElements` / `ExecuteModifyWithResults`) and one apply function per element
