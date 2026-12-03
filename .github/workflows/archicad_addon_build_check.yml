@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Generate the docs
       run: python3 tools/generate_addon_docs.py
     # One example per command, at archicad-addon/Examples/<Group>/<CommandName>.py;
@@ -75,7 +75,7 @@ jobs:
       win-build: ${{ steps.gate.outputs.win-build }}
     steps:
     - name: Checkout repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       with:
         fetch-depth: 0
         filter: blob:none
@@ -103,11 +103,11 @@ jobs:
       pull-requests: read
     steps:
     - name: Checkout repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       with:
         fetch-depth: 0
         persist-credentials: false
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: '3.12'
     # The pull request's base and head, and whether it is a refactor. A workflow_dispatch (the
@@ -209,7 +209,7 @@ jobs:
       newest: ${{ steps.list.outputs.newest }}
     steps:
     - name: Checkout repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Read the DevKit list
       id: list
       run: |
@@ -251,7 +251,7 @@ jobs:
       VCVARS_VER: ${{ matrix.params.acVersion < 29 && '-vcvars_ver=14.29' || '' }}
     steps:
     - name: Checkout Repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Download Development Kit
       run: python archicad-addon/Tools/download_and_unzip.py ${{ matrix.params.devKitUrl }} archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}
     - name: Install ccache
@@ -316,7 +316,7 @@ jobs:
         path: ${{ runner.temp }}\ccache
         key: ccache-win-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
     - name: Upload Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Tapir Add-On AC${{ matrix.params.acVersion }} Win
         path: archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Win.apx
@@ -331,7 +331,7 @@ jobs:
     runs-on: ${{ matrix.params.acVersion < 26 && 'macos-15-intel' || 'macos-latest' }}
     steps:
     - name: Checkout repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Download Development Kit
       run: python3 archicad-addon/Tools/download_and_unzip.py ${{ matrix.params.devKitUrl }} archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}
     # Ninja and ccache instead of Xcode (#3307): most pull requests change a few of the add-on's
@@ -347,7 +347,7 @@ jobs:
         command -v ninja || brew install ninja
         command -v ccache || brew install ccache
     - name: Restore the compiler cache
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v5
       with:
         path: ${{ runner.temp }}/ccache
         key: ccache-mac-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
@@ -381,14 +381,14 @@ jobs:
     # repository's 10 GB of cache is not filled with near copies on every merge.
     - name: Save the compiler cache
       if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build.outputs.misses != '' && fromJSON(steps.build.outputs.misses) > 5 }}
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v5
       with:
         path: ${{ runner.temp }}/ccache
         key: ccache-mac-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
     - name: Create zip file
       run: ditto -c -k --keepParent archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.bundle archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.zip
     - name: Upload Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Tapir Add-On AC${{ matrix.params.acVersion }} Mac
         path: archicad-addon/Build/RelWithDebInfo/TapirAddOn_AC${{ matrix.params.acVersion }}_Mac.zip
@@ -405,7 +405,7 @@ jobs:
       contents: read
     steps:
     - name: Checkout the action
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       with:
         sparse-checkout: .github/actions
     - name: Name the merges
