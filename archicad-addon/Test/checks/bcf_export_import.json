@@ -1,0 +1,447 @@
+{
+  "title": "ExportIssuesToBCF writes the given issues (or every issue) to a BCF file and ImportIssuesFromBCF brings them back with their name and comments; a missing file and missing parameters are refused",
+  "minTapir": "1.5.6",
+  "teardown": [
+    {
+      "command": "DeleteIssue",
+      "params": {
+        "issueId": {
+          "guid": "${impAll1}"
+        },
+        "acceptAllElements": false
+      }
+    },
+    {
+      "command": "DeleteIssue",
+      "params": {
+        "issueId": {
+          "guid": "${impAll2}"
+        },
+        "acceptAllElements": false
+      }
+    },
+    {
+      "command": "DeleteIssue",
+      "params": {
+        "issueId": {
+          "guid": "${impA}"
+        },
+        "acceptAllElements": false
+      }
+    },
+    {
+      "command": "DeleteIssue",
+      "params": {
+        "issueId": {
+          "guid": "${issueB}"
+        },
+        "acceptAllElements": false
+      }
+    },
+    {
+      "command": "DeleteIssue",
+      "params": {
+        "issueId": {
+          "guid": "${issueA}"
+        },
+        "acceptAllElements": false
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "project starts without issues",
+      "command": "GetIssues",
+      "creates": false,
+      "params": {},
+      "stopOnFail": true,
+      "expect": [
+        {
+          "path": "issues",
+          "len": 0,
+          "name": "no issues in the empty project"
+        }
+      ]
+    },
+    {
+      "id": "temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "folderTypes": [
+          "Temporary"
+        ]
+      },
+      "save": {
+        "tmp": "folderPaths[0].path"
+      },
+      "expect": [
+        {
+          "path": "folderPaths[0].path",
+          "exists": true,
+          "name": "a temporary folder"
+        }
+      ]
+    },
+    {
+      "id": "issue A",
+      "command": "CreateIssue",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "name": "Tapir BCF issue A",
+        "tagText": "TAPIR-BCF-A"
+      },
+      "save": {
+        "issueA": "issueId.guid"
+      },
+      "expect": [
+        {
+          "path": "issueId.guid",
+          "exists": true,
+          "name": "issue A created"
+        }
+      ]
+    },
+    {
+      "id": "issue B",
+      "command": "CreateIssue",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "name": "Tapir BCF issue B"
+      },
+      "save": {
+        "issueB": "issueId.guid"
+      },
+      "expect": [
+        {
+          "path": "issueId.guid",
+          "exists": true,
+          "name": "issue B created"
+        }
+      ]
+    },
+    {
+      "id": "comment on A",
+      "command": "AddCommentToIssue",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "issueId": {
+          "guid": "${issueA}"
+        },
+        "author": "Tapir BCF author",
+        "status": "Warning",
+        "text": "Tapir BCF comment on A"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "comment added"
+        }
+      ]
+    },
+    {
+      "id": "export issue A only",
+      "command": "ExportIssuesToBCF",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "issues": [
+          {
+            "issueId": {
+              "guid": "${issueA}"
+            }
+          }
+        ],
+        "exportPath": "${tmp}/TapirCheckBcfOne.bcfzip",
+        "useExternalId": false,
+        "alignBySurveyPoint": true
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "BCF file of issue A written"
+        }
+      ]
+    },
+    {
+      "id": "export every issue (no issues given), with the other two flags",
+      "command": "ExportIssuesToBCF",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "exportPath": "${tmp}/TapirCheckBcfAll.bcfzip",
+        "useExternalId": true,
+        "alignBySurveyPoint": false
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "BCF file of all issues written"
+        }
+      ]
+    },
+    {
+      "id": "export to an existing path overwrites it by default",
+      "command": "ExportIssuesToBCF",
+      "creates": false,
+      "params": {
+        "issues": [
+          {
+            "issueId": {
+              "guid": "${issueA}"
+            }
+          }
+        ],
+        "exportPath": "${tmp}/TapirCheckBcfOne.bcfzip",
+        "useExternalId": false,
+        "alignBySurveyPoint": true
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "existing file replaced"
+        }
+      ]
+    },
+    {
+      "id": "delete issue A",
+      "command": "DeleteIssue",
+      "creates": false,
+      "params": {
+        "issueId": {
+          "guid": "${issueA}"
+        },
+        "acceptAllElements": false
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "issue A deleted"
+        }
+      ]
+    },
+    {
+      "id": "delete issue B",
+      "command": "DeleteIssue",
+      "creates": false,
+      "params": {
+        "issueId": {
+          "guid": "${issueB}"
+        },
+        "acceptAllElements": false
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "issue B deleted"
+        }
+      ]
+    },
+    {
+      "id": "no issues left to import over",
+      "command": "GetIssues",
+      "creates": false,
+      "params": {},
+      "stopOnFail": true,
+      "expect": [
+        {
+          "path": "issues",
+          "len": 0,
+          "name": "both issues are gone"
+        }
+      ]
+    },
+    {
+      "id": "import the file of issue A",
+      "command": "ImportIssuesFromBCF",
+      "creates": false,
+      "params": {
+        "importPath": "${tmp}/TapirCheckBcfOne.bcfzip",
+        "alignBySurveyPoint": true
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "import reported"
+        }
+      ]
+    },
+    {
+      "id": "the imported issue is A",
+      "command": "GetIssues",
+      "creates": false,
+      "params": {},
+      "save": {
+        "impA": "issues[0].issueId.guid"
+      },
+      "expect": [
+        {
+          "path": "issues",
+          "len": 1,
+          "name": "exactly one issue imported"
+        },
+        {
+          "path": "issues[0].name",
+          "eq": "Tapir BCF issue A",
+          "name": "the name of issue A"
+        }
+      ]
+    },
+    {
+      "id": "its comment came with it",
+      "command": "GetCommentsFromIssue",
+      "creates": false,
+      "params": {
+        "issueId": {
+          "guid": "${impA}"
+        }
+      },
+      "expect": [
+        {
+          "path": "comments[*].text",
+          "contains": "Tapir BCF comment on A",
+          "name": "the comment text survived the BCF round trip"
+        }
+      ]
+    },
+    {
+      "id": "delete the imported issue",
+      "command": "DeleteIssue",
+      "creates": false,
+      "params": {
+        "issueId": {
+          "guid": "${impA}"
+        },
+        "acceptAllElements": false
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "deleted"
+        }
+      ]
+    },
+    {
+      "id": "import the file of all issues",
+      "command": "ImportIssuesFromBCF",
+      "creates": false,
+      "params": {
+        "importPath": "${tmp}/TapirCheckBcfAll.bcfzip",
+        "alignBySurveyPoint": false
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "import reported"
+        }
+      ]
+    },
+    {
+      "id": "both issues are back",
+      "command": "GetIssues",
+      "creates": false,
+      "params": {},
+      "save": {
+        "impAll1": "issues[0].issueId.guid",
+        "impAll2": "issues[1].issueId.guid"
+      },
+      "expect": [
+        {
+          "path": "issues",
+          "len": 2,
+          "name": "two issues imported"
+        },
+        {
+          "path": "issues[*].name",
+          "contains": "Tapir BCF issue A",
+          "name": "issue A is among them"
+        },
+        {
+          "path": "issues[*].name",
+          "contains": "Tapir BCF issue B",
+          "name": "issue B is among them"
+        }
+      ]
+    },
+    {
+      "id": "[a file that does not exist]",
+      "command": "ImportIssuesFromBCF",
+      "creates": false,
+      "params": {
+        "importPath": "${tmp}/TapirCheckBcfNoSuchFile.bcfzip",
+        "alignBySurveyPoint": true
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "error.message",
+          "contains": "Failed to import issues",
+          "name": "says the import failed"
+        }
+      ]
+    },
+    {
+      "id": "nothing was added by the failed import",
+      "command": "GetIssues",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "issues",
+          "len": 2,
+          "name": "still the two imported issues"
+        }
+      ]
+    },
+    {
+      "id": "exportPath is required",
+      "command": "ExportIssuesToBCF",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "useExternalId": false,
+        "alignBySurveyPoint": true
+      },
+      "expect": [
+        {
+          "path": "__envelopeError__",
+          "exists": true,
+          "name": "refused by the input schema"
+        }
+      ]
+    },
+    {
+      "id": "importPath is required",
+      "command": "ImportIssuesFromBCF",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "alignBySurveyPoint": true
+      },
+      "expect": [
+        {
+          "path": "__envelopeError__",
+          "exists": true,
+          "name": "refused by the input schema"
+        }
+      ]
+    }
+  ]
+}
