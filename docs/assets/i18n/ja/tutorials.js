@@ -4,8 +4,7 @@
     'Archicad automation tutorials | Tapir': 'Archicad 自動化チュートリアル | Tapir',
     'Videos that show Tapir at work in Archicad and Grasshopper: installing it, selecting elements, columns, Grasshopper, spreadsheet sync and filtering.':
         'Archicad と Grasshopper で Tapir が動く様子を紹介する動画：インストール、要素の選択、柱、Grasshopper、スプレッドシートとの同期、フィルタリング。',
-    '<a href="../">Tapir</a> / <a href="../community/">Community</a> / Tutorials':
-        '<a href="../">Tapir</a> / <a href="../community/">コミュニティ</a> / チュートリアル',
+    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Tutorials': '<a href="../">Tapir</a> / <a href="../docs/">ドキュメント</a> / チュートリアル',
     'Learn by <em>watching.</em>': '<em>見て</em>学ぶ。',
     'Short videos that show Tapir at work in Archicad and Grasshopper, all in one playlist on YouTube.':
         'Archicad と Grasshopper で Tapir が動く様子を紹介する短い動画（英語）。すべて YouTube の 1 つの再生リストにまとめています。',

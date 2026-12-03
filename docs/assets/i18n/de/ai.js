@@ -5,7 +5,7 @@
     'Control Archicad with AI assistants (MCP) | Tapir': 'Archicad mit KI-Assistenten steuern (MCP) | Tapir',
     'Control Archicad with Claude, Antigravity, Codex or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
         'Archicad über Tapir mit Claude, Antigravity, Codex oder einem lokalen Modell (LM Studio, Ollama) steuern: den Tapir-MCP-Server Schritt für Schritt einrichten, ein Prompt für den Anfang und wie Sie eine KI ein Skript schreiben lassen.',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / AI': '<a href="../">Tapir</a> / <a href="../docs/">Doku</a> / KI',
+    '<a href="../">Tapir</a> / AI': '<a href="../">Tapir</a> / KI',
     'Tapir and <em>AI.</em>': 'Tapir und <em>KI.</em>',
     'An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.':
         'Ein KI-Assistent kann Ihr Archicad-Projekt über Tapir lesen und ändern. Sie fragen in einfachen Worten; er sendet die Befehle an das Archicad auf Ihrem Computer.',

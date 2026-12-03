@@ -4,7 +4,8 @@
     'About the open-source Archicad add-on | Tapir': 'Open-source Archicad add-on का परिचय | Tapir',
     'Why the open-source Archicad add-on Tapir exists, how it grew from Enzyme\'s R&D and Tibor Lorántfy\'s JSON template, who builds it and how to support it.':
         'Open-source Archicad add-on Tapir क्यों है, यह Enzyme के R&D और Tibor Lorántfy के JSON template से कैसे बना, इसे कौन बनाता है और इसका समर्थन कैसे करें।',
-    '<a href="../">Tapir</a> / About': '<a href="../">Tapir</a> / परिचय',
+    '<a href="../">Tapir</a> / <a href="../community/">Community</a> / About':
+        '<a href="../">Tapir</a> / <a href="../community/">समुदाय</a> / परिचय',
     'About <em>Tapir.</em>': 'Tapir का <em>परिचय।</em>',
     'An open-source project that makes Archicad scriptable for architects, not only for programmers. Started in 2022, released every week since.':
         'एक open-source प्रोजेक्ट जो Archicad को सिर्फ़ programmers के लिए नहीं, बल्कि architects के लिए भी scriptable बनाता है। 2022 में शुरू हुआ, तब से हर हफ़्ते release होता है।',

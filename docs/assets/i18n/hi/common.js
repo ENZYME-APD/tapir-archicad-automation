@@ -66,6 +66,12 @@
     'How fixes happen': 'बग कैसे ठीक होते हैं',
     'Roadmap': 'रोडमैप',
     'About Tapir': 'Tapir का परिचय',
+    'Grasshopper': 'Grasshopper',
+    'AI': 'AI',
+    'Grasshopper guide': 'Grasshopper गाइड',
+    'Grasshopper components': 'Grasshopper कंपोनेंट',
+    'Field coverage': 'Field कवरेज',
+    'Help test': 'टेस्ट में मदद',
     'Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.':
         'Graphisoft से संबद्ध नहीं। Archicad, Graphisoft SE का ट्रेडमार्क है।',
     'Search': 'खोजें',

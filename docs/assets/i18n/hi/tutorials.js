@@ -4,8 +4,7 @@
     'Archicad automation tutorials | Tapir': 'Archicad automation ट्यूटोरियल | Tapir',
     'Videos that show Tapir at work in Archicad and Grasshopper: installing it, selecting elements, columns, Grasshopper, spreadsheet sync and filtering.':
         'Archicad और Grasshopper में Tapir को काम करते दिखाने वाले वीडियो: इंस्टॉल करना, elements चुनना, columns, Grasshopper, spreadsheet sync और filtering।',
-    '<a href="../">Tapir</a> / <a href="../community/">Community</a> / Tutorials':
-        '<a href="../">Tapir</a> / <a href="../community/">समुदाय</a> / ट्यूटोरियल',
+    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Tutorials': '<a href="../">Tapir</a> / <a href="../docs/">दस्तावेज़</a> / ट्यूटोरियल',
     'Learn by <em>watching.</em>': '<em>देखकर</em> सीखें।',
     'Short videos that show Tapir at work in Archicad and Grasshopper, all in one playlist on YouTube.':
         'Archicad और Grasshopper में Tapir को काम करते दिखाने वाले छोटे वीडियो (अंग्रेज़ी में), सभी YouTube पर एक playlist में।',
