@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03 06:29 UTC",
+ "generatedAt": "2026-12-03 09:12 UTC",
  "versions": [
   25,
   26,
@@ -6776,6 +6776,10 @@
      "title": "Columns: read and write the end cuts (begCut, endCut)"
     },
     {
+     "number": 3259,
+     "title": "ModifyShells: write 'holes' given alone or with 'contour' (#2431)"
+    },
+    {
      "number": 2751,
      "title": "CreateWalls/ModifyWalls: create and change polygonal walls"
     },
@@ -7315,10 +7319,6 @@
     {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
-    },
-    {
-     "number": 3259,
-     "title": "ModifyShells: write 'holes' given alone or with 'contour' (#2431)"
     },
     {
      "number": 3194,
@@ -25274,10 +25274,6 @@
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     },
     {
-     "number": 3259,
-     "title": "ModifyShells: write 'holes' given alone or with 'contour' (#2431)"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     },
@@ -37369,10 +37365,6 @@
     {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
-    },
-    {
-     "number": 3259,
-     "title": "ModifyShells: write 'holes' given alone or with 'contour' (#2431)"
     },
     {
      "number": 3197,
