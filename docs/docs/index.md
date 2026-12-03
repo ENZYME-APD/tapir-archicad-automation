@@ -12,7 +12,7 @@ New to Tapir? Each guide goes from installing to a result in Archicad.
 
 No programming
 
-### Get started
+### [Get started](https://archicad-api.com/start/)
 
 From download to your first script in about ten minutes.
 
@@ -24,7 +24,7 @@ From download to your first script in about ten minutes.
 
 One task each
 
-### Tutorials
+### [Tutorials](https://archicad-api.com/tutorials/)
 
 A whole task in Archicad, from start to finish, with the script that does it.
 
@@ -37,7 +37,7 @@ A whole task in Archicad, from start to finish, with the script that does it.
 
 Visual scripting
 
-### Grasshopper
+### [Grasshopper](https://archicad-api.com/grasshopper/)
 
 Read, change and create Archicad elements from Rhino, without writing code.
 
@@ -48,7 +48,7 @@ Read, change and create Archicad elements from Rhino, without writing code.
 
 Plain words
 
-### Tapir and AI
+### [Tapir and AI](https://archicad-api.com/ai/)
 
 Let an AI assistant read and change your model, or write a script for you.
 
@@ -63,7 +63,7 @@ When you know what you want to do: the names, the parameters and an example.
 
 Commands
 
-### Tapir commands
+### [Tapir commands](https://archicad-api.com/archicad-addon/)
 
 Search by name, filter by the version a command came in, and open any command for its input and output schema and a Python example.
 
@@ -78,7 +78,7 @@ Search by name, filter by the version a command came in, and open any command fo
 
 Grasshopper
 
-### Grasshopper components
+### [Grasshopper components](https://archicad-api.com/grasshopper-components/)
 
 Every component of the plugin with its inputs, outputs and the Tapir commands it calls, and the JSON keys of the tool components.
 
@@ -86,7 +86,7 @@ Every component of the plugin with its inputs, outputs and the Tapir commands it
 
 Python
 
-### The Python client
+### [The Python client](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/)
 
 multiconn_archicad is Tapir's official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers.
 
@@ -96,7 +96,7 @@ multiconn_archicad is Tapir's official Python client: a method for every Tapir a
 
 For AI tools
 
-### Docs for machines
+### [Docs for machines](https://archicad-api.com/llms.txt)
 
 Every command with its schemas and example, in files an AI assistant or a script can read.
 

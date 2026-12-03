@@ -12,7 +12,7 @@ Both talk to the same Tapir commands on port 19723, on your own computer.
 
 While you chat
 
-### An MCP server
+### [An MCP server](https://archicad-api.com/ai/#mcp-servers)
 
 The AI tool calls Tapir's commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude, Antigravity, Codex, and local models in LM Studio or Ollama.
 
@@ -20,7 +20,7 @@ The AI tool calls Tapir's commands itself, while you chat. Works with apps that 
 
 Any AI tool
 
-### A script the AI writes
+### [A script the AI writes](https://archicad-api.com/ai/#scripts)
 
 Any AI tool can write a short Python script that sends Tapir commands. You read it, then run it from the Tapir palette or a terminal.
 
@@ -209,7 +209,7 @@ These are community projects, not part of Tapir. The steps above use tapir-archi
 
 By SzamosiMate
 
-### tapir-archicad-MCP
+### [tapir-archicad-MCP](https://github.com/SzamosiMate/tapir-archicad-MCP)
 
 The MCP server for Tapir that the others started from. It is also published on PyPI as the tapir-archicad-mcp package.
 
@@ -217,7 +217,7 @@ The MCP server for Tapir that the others started from. It is also published on P
 
 By the community
 
-### Its forks
+### [Its forks](https://github.com/SzamosiMate/tapir-archicad-MCP/forks)
 
 Versions of it that others changed and published. Check when each was last updated.
 

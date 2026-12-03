@@ -60,7 +60,7 @@ Changes the model `API.MoveNavigatorItem`
 
 Install
 
-### Install a script
+### [Install a script](https://archicad-api.com/start/#marketplace)
 
 Open a script here and follow its *Install in Tapir* steps. In short: download it into a folder and add that folder to the Tapir palette. The website is for browsing; scripts run in Archicad.
 
