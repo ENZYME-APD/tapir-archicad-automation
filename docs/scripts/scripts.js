@@ -623,10 +623,17 @@
                     list = document.createElement (tag);
                     container.appendChild (list);
                 }
-                var li = document.createElement ('li');
-                appendInline (li, item[3], links);
-                list.appendChild (li);
+                // The item's continuation lines join its text first, so *italic* or a link may wrap.
+                var text = item[3];
                 i++;
+                while (i < lines.length && /^\s{2,}\S/.test (lines[i]) && !/^\s*(?:[-*+]|\d+[.)])\s+/.test (lines[i]) &&
+                       !/^\s*(```|~~~|\|)/.test (lines[i])) {
+                    text += ' ' + lines[i].trim ();
+                    i++;
+                }
+                var li = document.createElement ('li');
+                appendInline (li, text, links);
+                list.appendChild (li);
                 continue;
             }
             if (/^\s*\|.*\|\s*$/.test (line)) {
