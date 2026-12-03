@@ -68,7 +68,7 @@
         <div class="wrap">
             <p class="crumb" data-i18n><a href="../">Tapir</a> / Get started</p>
             <h1 data-i18n>Get <em>started.</em></h1>
-            <p data-i18n>From download to your first script in about ten minutes. Steps 1 to 4 need no programming.</p>
+            <p data-i18n>From download to your first script in about ten minutes. Steps 1 to 4 need no programming; step 3 has you paste a few lines into a settings file.</p>
         </div>
     </div>
 
@@ -140,6 +140,10 @@
                             <span class="mono">claude_desktop_config.json</span> and save. Then quit Claude completely (closing its window is not
                             enough) and open it again.
                         </p>
+                        <p data-i18n>
+                            If the file already lists other servers, keep them: add only the
+                            <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.
+                        </p>
                         <div class="term">
                             <div class="bar"><span>claude_desktop_config.json</span><span>Claude Desktop</span></div>
 <pre><code>{
@@ -165,41 +169,18 @@
                         <h2 id="marketplace" data-i18n>Add more scripts</h2>
                         <p data-i18n>
                             The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed
-                            before it is listed. The Tapir palette is getting a window to find and install them in one click.
-                        </p>
-                        <p class="callout" data-i18n>
-                            <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Until then</strong>
-                            If your palette has no such window yet, add a script by hand, as below.
+                            before it is listed. Install them from Archicad, with no file to edit: choose <em>Script Manager...</em>
+                            in the <em>Tapir</em> menu, pick a script on its <em>Available</em> tab and click <em>Install</em>. The palette
+                            lists the installed scripts in its <em>Marketplace</em> section, and the <em>Updates</em> tab installs their new versions.
                         </p>
                         <p data-i18n>
-                            Download the scripts you want into a folder, then tell Tapir about that folder in its configuration file,
-                            <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs).
-                            Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:
+                            <strong>A script you got some other way</strong>, from a colleague or written yourself: save the <code>.py</code> file
+                            in the folder <code>Documents/Tapir/custom-scripts</code> (the Script Manager's <em>Scripts folder</em> button opens it)
+                            and choose <em>Reload scripts...</em>. The palette lists every Python script in that folder.
                         </p>
-                        <div class="term">
-                            <div class="bar"><span>Documents/Tapir/config.json</span><span>JSON</span></div>
-<pre><code>{
-    "repositories": [ ... ],
-    "localFolders": [
-        {
-            "displayName": "My scripts",
-            "path": "C:\\Users\\me\\Documents\\Tapir scripts"
-        }
-    ],
-    ...
-}</code></pre>
-                        </div>
-                        <ul>
-                            <li data-i18n><code>path</code> is the folder (on macOS for example <code>/Users/me/Documents/Tapir scripts</code>). In JSON, a Windows path's backslashes are doubled.</li>
-                            <li data-i18n><code>displayName</code> is the name the palette shows for the folder's scripts; without it, the folder's name is used.</li>
-                            <li data-i18n>Optionally, <code>includePattern</code> and <code>excludePattern</code> are regular expressions that choose which files of the folder the palette lists.</li>
-                        </ul>
-                        <p data-i18n>The palette lists the folder's scripts next to the built-in ones the next time it loads its scripts.</p>
                         <p data-i18n>
-                            Many scripts use the helpers of the built-in scripts, the <code>utilities</code> and <code>aclib</code> folders.
-                            A Tapir newer than 2.0.0 gives them to every script it runs, so nothing more is needed. With Tapir 2.0.0 or older,
-                            copy those two folders from <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a>
-                            next to the script.
+                            Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in
+                            the <em>Tapir</em> menu.
                         </p>
                     </div>
                 </li>
@@ -241,7 +222,7 @@
                         <p data-i18n>
                             Graphisoft's <a href="https://pypi.org/project/archicad/"><code>archicad</code> package</a> sends the same
                             commands and finds the port by itself, if you prefer it.
-                            Put your script in a <a href="#marketplace">local folder</a> to run it from the Tapir palette.
+                            Save your script in the <a href="#marketplace">custom-scripts folder</a> to run it from the Tapir palette.
                         </p>
                         <p data-i18n>
                             For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>,

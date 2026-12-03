@@ -6,8 +6,8 @@
         '安装 Tapir，在 Archicad 中从 Tapir 面板运行脚本，添加更多脚本，编写第一个 Python 脚本，并安装 Grasshopper 插件。',
     '<a href="../">Tapir</a> / Get started': '<a href="../">Tapir</a> / 快速开始',
     'Get <em>started.</em>': '<em>快速开始。</em>',
-    'From download to your first script in about ten minutes. Steps 1 to 4 need no programming.':
-        '从下载到运行第一个脚本,大约十分钟。第 1 到第 4 步无需编程。',
+    'From download to your first script in about ten minutes. Steps 1 to 4 need no programming; step 3 has you paste a few lines into a settings file.':
+        '从下载到运行第一个脚本,大约十分钟。第 1 到第 4 步无需编程；第 3 步需要你把几行内容粘贴到一个设置文件中。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorials</strong> Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it. Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 教程</strong> 更喜欢看视频？<a href="../tutorials/">Tapir 视频教程</a>（英文）演示了如何安装和使用 Tapir。图文教程（英文），分步讲解：<a href="../tutorials/export-properties-to-excel/">把属性导出到 Excel</a>、<a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>、<a href="../tutorials/batch-rename-views/">重命名视图</a>、<a href="../tutorials/number-doors-and-windows-by-zone/">为门窗编号</a>以及<a href="../tutorials/first-python-script/">您的第一个 Python 脚本</a>。',
     'Steps': '步骤',
@@ -42,6 +42,8 @@
         'Claude、Antigravity、Codex,或 LM Studio、Ollama 中的本地模型,可以在您聊天时通过 Tapir 读取和修改您的项目:您用简单的话提问,助手就会发送 Tapir 命令。它通过 Tapir 的 MCP 服务器连接,该服务器依靠第 2 步中的工具 uv 运行:请先运行一次脚本,确保 uv 已安装。',
     'For <strong>Claude Desktop</strong>: open <em>Settings &gt; Developer</em>, click <em>Edit Config</em>, paste this into <span class="mono">claude_desktop_config.json</span> and save. Then quit Claude completely (closing its window is not enough) and open it again.':
         '对于 <strong>Claude Desktop</strong>:打开 <em>Settings &gt; Developer</em>,点击 <em>Edit Config</em>,把下面的内容粘贴到 <span class="mono">claude_desktop_config.json</span> 中并保存。然后完全退出 Claude(只关闭窗口是不够的),再重新打开。',
+    'If the file already lists other servers, keep them: add only the <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.':
+        '如果文件中已有其他服务器，请保留它们：只在 <span class="mono">mcpServers</span> 中添加 <span class="mono">ArchicadTapir</span> 这一项，并在它前一项的后面加一个逗号。',
     'With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.':
         '在 Archicad 中打开一个项目,然后问它:“我打开了哪些 Archicad 项目?”AI 助手也可以修改模型,所以请先在项目副本上尝试修改。',
     '<a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
@@ -49,29 +51,19 @@
 
     // 4. More scripts
     'Add more scripts': '添加更多脚本',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. The Tapir palette is getting a window to find and install them in one click.':
-        '<a href="../scripts/">脚本</a>页面收集了社区分享的脚本，每个脚本在上架前都经过审核。Tapir 面板即将提供一个窗口，一键查找并安装它们。',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Until then</strong> If your palette has no such window yet, add a script by hand, as below.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 在此之前</strong> 如果你的面板还没有这个窗口，请按下面的方法手动添加脚本。',
-    'Download the scripts you want into a folder, then tell Tapir about that folder in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
-        '把需要的脚本下载到一个文件夹，然后在 Tapir 的配置文件中告诉它这个文件夹：用户文件夹中的 <code>Documents/Tapir/config.json</code>（Tapir 首次运行时会创建它）。把文件夹加入其中的 <code>localFolders</code> 列表，文件的其余部分保持不变：',
-    '<code>path</code> is the folder (on macOS for example <code>/Users/me/Documents/Tapir scripts</code>). In JSON, a Windows path\'s backslashes are doubled.':
-        '<code>path</code> 是文件夹（例如 macOS 上的 <code>/Users/me/Documents/Tapir scripts</code>）。在 JSON 中，Windows 路径的反斜杠要写两次。',
-    '<code>displayName</code> is the name the palette shows for the folder\'s scripts; without it, the folder\'s name is used.':
-        '<code>displayName</code> 是面板为该文件夹的脚本显示的名称；没有它时，使用文件夹的名称。',
-    'Optionally, <code>includePattern</code> and <code>excludePattern</code> are regular expressions that choose which files of the folder the palette lists.':
-        '可选的 <code>includePattern</code> 和 <code>excludePattern</code> 是正则表达式，用来选择面板列出文件夹中的哪些文件。',
-    'The palette lists the folder\'s scripts next to the built-in ones the next time it loads its scripts.':
-        '面板下次加载脚本时，会把该文件夹的脚本列在内置脚本旁边。',
-    'Many scripts use the helpers of the built-in scripts, the <code>utilities</code> and <code>aclib</code> folders. A Tapir newer than 2.0.0 gives them to every script it runs, so nothing more is needed. With Tapir 2.0.0 or older, copy those two folders from <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a> next to the script.':
-        '许多脚本会用到内置脚本的辅助代码，即 <code>utilities</code> 和 <code>aclib</code> 文件夹。高于 2.0.0 的 Tapir 会把它们提供给它运行的每个脚本，因此无需再做什么。使用 Tapir 2.0.0 或更早版本时，请把这两个文件夹从 <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a> 复制到脚本旁边。',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad, with no file to edit: choose <em>Script Manager...</em> in the <em>Tapir</em> menu, pick a script on its <em>Available</em> tab and click <em>Install</em>. The palette lists the installed scripts in its <em>Marketplace</em> section, and the <em>Updates</em> tab installs their new versions.':
+        '<a href="../scripts/">脚本</a>页面收集了社区分享的脚本，每个脚本在上架前都经过审核。无需编辑任何文件，直接在 Archicad 中安装：在 <em>Tapir</em> 菜单中选择 <em>Script Manager...</em>，在 <em>Available</em> 选项卡中选一个脚本，然后点击 <em>Install</em>。面板会在 <em>Marketplace</em> 部分列出已安装的脚本，<em>Updates</em> 选项卡用于安装它们的新版本。',
+    '<strong>A script you got some other way</strong>, from a colleague or written yourself: save the <code>.py</code> file in the folder <code>Documents/Tapir/custom-scripts</code> (the Script Manager\'s <em>Scripts folder</em> button opens it) and choose <em>Reload scripts...</em>. The palette lists every Python script in that folder.':
+        '<strong>通过其他途径得到的脚本</strong>（同事给的或自己写的）：把 <code>.py</code> 文件保存到 <code>Documents/Tapir/custom-scripts</code> 文件夹（Script Manager 的 <em>Scripts folder</em> 按钮可以打开它），然后选择 <em>Reload scripts...</em>。面板会列出该文件夹中的每个 Python 脚本。',
+    'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
+        '你的 Tapir 还没有 <em>Script Manager...</em>？它从 Tapir 2.0.1 开始提供：在 <em>Tapir</em> 菜单中选择 <em>Check for Updates...</em>。',
 
     // 5. Python
     'Write a script of your own': '编写自己的脚本',
     'Archicad answers JSON commands on <code>http://127.0.0.1:19723</code> while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir\'s commands are called through Archicad\'s <code>API.ExecuteAddOnCommand</code> command, in the <code>TapirCommand</code> namespace. Python\'s standard library is enough; there are no packages to install.':
         '项目打开时，Archicad 在 <code>http://127.0.0.1:19723</code> 上响应 JSON 命令（同时打开多个 Archicad 时，后面的依次使用 19724、19725 等）。Tapir 的命令通过 Archicad 的 <code>API.ExecuteAddOnCommand</code> 命令调用，命名空间为 <code>TapirCommand</code>。Python 标准库就足够了，无需安装任何软件包。',
-    'Graphisoft\'s <a href="https://pypi.org/project/archicad/"><code>archicad</code> package</a> sends the same commands and finds the port by itself, if you prefer it. Put your script in a <a href="#marketplace">local folder</a> to run it from the Tapir palette.':
-        '如果你愿意，也可以使用 Graphisoft 的 <a href="https://pypi.org/project/archicad/"><code>archicad</code> 软件包</a>，它发送同样的命令，并会自己找到端口。把脚本放进一个<a href="#marketplace">本地文件夹</a>，即可从 Tapir 面板运行它。',
+    'Graphisoft\'s <a href="https://pypi.org/project/archicad/"><code>archicad</code> package</a> sends the same commands and finds the port by itself, if you prefer it. Save your script in the <a href="#marketplace">custom-scripts folder</a> to run it from the Tapir palette.':
+        '如果你愿意，也可以使用 Graphisoft 的 <a href="https://pypi.org/project/archicad/"><code>archicad</code> 软件包</a>，它发送同样的命令，并会自己找到端口。把脚本保存到 <a href="#marketplace">custom-scripts 文件夹</a>，即可从 Tapir 面板运行它。',
     '<a href="../archicad-addon/">All commands, with schemas and examples</a>':
         '<a href="../archicad-addon/">所有命令，附结构定义和示例</a>',
 

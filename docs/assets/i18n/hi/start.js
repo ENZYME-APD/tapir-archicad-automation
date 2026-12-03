@@ -6,8 +6,8 @@
         'Tapir इंस्टॉल करें, Archicad में Tapir palette से एक script चलाएँ, और scripts जोड़ें, पहली Python script लिखें और Grasshopper plugin इंस्टॉल करें।',
     '<a href="../">Tapir</a> / Get started': '<a href="../">Tapir</a> / शुरू करें',
     'Get <em>started.</em>': '<em>शुरू</em> करें।',
-    'From download to your first script in about ten minutes. Steps 1 to 4 need no programming.':
-        'डाउनलोड से आपकी पहली script तक, लगभग दस मिनट में। चरण 1 से 4 के लिए programming नहीं चाहिए।',
+    'From download to your first script in about ten minutes. Steps 1 to 4 need no programming; step 3 has you paste a few lines into a settings file.':
+        'डाउनलोड से आपकी पहली script तक, लगभग दस मिनट में। चरण 1 से 4 के लिए programming नहीं चाहिए; चरण 3 में आप एक settings file में कुछ लाइनें paste करते हैं।',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorials</strong> Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it. Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> ट्यूटोरियल</strong> देखकर सीखना पसंद है? <a href="../tutorials/">Tapir के वीडियो ट्यूटोरियल</a> Tapir को इंस्टॉल करना और इस्तेमाल करना दिखाते हैं (अंग्रेज़ी में)। लिखित ट्यूटोरियल (अंग्रेज़ी में), step by step: <a href="../tutorials/export-properties-to-excel/">properties को Excel में</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">views का नाम बदलना</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">doors और windows को number देना</a> और <a href="../tutorials/first-python-script/">आपकी पहली Python script</a>।',
     'Steps': 'चरण',
@@ -42,6 +42,8 @@
         'Claude, Antigravity, Codex, या LM Studio या Ollama में कोई local model, आपके chat करते समय Tapir के ज़रिए आपका project पढ़ और बदल सकता है: आप सीधे शब्दों में पूछते हैं, और assistant Tapir के कमांड भेजता है। यह Tapir MCP सर्वर से जुड़ता है, जो चरण 2 वाले tool uv से चलता है: पहले एक बार कोई script चलाएँ, ताकि uv install हो जाए।',
     'For <strong>Claude Desktop</strong>: open <em>Settings &gt; Developer</em>, click <em>Edit Config</em>, paste this into <span class="mono">claude_desktop_config.json</span> and save. Then quit Claude completely (closing its window is not enough) and open it again.':
         '<strong>Claude Desktop</strong> के लिए: <em>Settings &gt; Developer</em> खोलें, <em>Edit Config</em> पर click करें, इसे <span class="mono">claude_desktop_config.json</span> में paste करके save करें। फिर Claude को पूरी तरह बंद करके दोबारा खोलें (सिर्फ़ window बंद करना काफ़ी नहीं है)।',
+    'If the file already lists other servers, keep them: add only the <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.':
+        'अगर file में पहले से दूसरे सर्वर हैं, तो उन्हें रहने दें: <span class="mono">mcpServers</span> के अंदर सिर्फ़ <span class="mono">ArchicadTapir</span> वाली entry जोड़ें, और उससे पहले वाली entry के बाद एक comma लगाएँ।',
     'With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.':
         'Archicad में project खुला रखकर पूछें: "मेरे कौन-से Archicad projects खुले हैं?" AI assistant model भी बदल सकता है, इसलिए बदलाव पहले अपने project की copy पर आज़माएँ।',
     '<a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
@@ -49,29 +51,19 @@
 
     // 4. More scripts
     'Add more scripts': 'और scripts जोड़ें',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. The Tapir palette is getting a window to find and install them in one click.':
-        '<a href="../scripts/">Scripts</a> पेज पर समुदाय द्वारा शेयर की गई scripts हैं, हर एक सूची में आने से पहले जाँची जाती है। Tapir palette में जल्द ही एक window आएगी जिससे इन्हें एक क्लिक में ढूँढकर इंस्टॉल किया जा सकेगा।',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Until then</strong> If your palette has no such window yet, add a script by hand, as below.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> तब तक</strong> अगर आपके palette में अभी ऐसी window नहीं है, तो नीचे बताए अनुसार script ख़ुद जोड़ें।',
-    'Download the scripts you want into a folder, then tell Tapir about that folder in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
-        'अपनी चाही scripts एक folder में डाउनलोड करें, फिर Tapir की configuration फ़ाइल में उस folder का नाम दें, जो आपके user folder में <code>Documents/Tapir/config.json</code> है (Tapir इसे पहली बार चलने पर लिखता है)। Folder को उसकी <code>localFolders</code> सूची में जोड़ें, और फ़ाइल का बाक़ी हिस्सा जैसा है वैसा ही रहने दें:',
-    '<code>path</code> is the folder (on macOS for example <code>/Users/me/Documents/Tapir scripts</code>). In JSON, a Windows path\'s backslashes are doubled.':
-        '<code>path</code> वह folder है (macOS पर उदाहरण के लिए <code>/Users/me/Documents/Tapir scripts</code>)। JSON में Windows path के backslashes दो बार लिखे जाते हैं।',
-    '<code>displayName</code> is the name the palette shows for the folder\'s scripts; without it, the folder\'s name is used.':
-        '<code>displayName</code> वह नाम है जो palette उस folder की scripts के लिए दिखाता है; इसके बिना folder का नाम इस्तेमाल होता है।',
-    'Optionally, <code>includePattern</code> and <code>excludePattern</code> are regular expressions that choose which files of the folder the palette lists.':
-        'वैकल्पिक रूप से, <code>includePattern</code> और <code>excludePattern</code> regular expressions हैं जो तय करते हैं कि palette folder की कौन-सी फ़ाइलें दिखाए।',
-    'The palette lists the folder\'s scripts next to the built-in ones the next time it loads its scripts.':
-        'अगली बार scripts load करने पर palette उस folder की scripts को built-in scripts के साथ दिखाता है।',
-    'Many scripts use the helpers of the built-in scripts, the <code>utilities</code> and <code>aclib</code> folders. A Tapir newer than 2.0.0 gives them to every script it runs, so nothing more is needed. With Tapir 2.0.0 or older, copy those two folders from <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a> next to the script.':
-        'कई scripts built-in scripts के helpers, यानी <code>utilities</code> और <code>aclib</code> folders, इस्तेमाल करती हैं। 2.0.0 से नया Tapir उन्हें हर उस script को देता है जिसे वह चलाता है, इसलिए और कुछ नहीं करना पड़ता। Tapir 2.0.0 या पुराने के साथ, इन दोनों folders को <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a> से script के बगल में copy करें।',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad, with no file to edit: choose <em>Script Manager...</em> in the <em>Tapir</em> menu, pick a script on its <em>Available</em> tab and click <em>Install</em>. The palette lists the installed scripts in its <em>Marketplace</em> section, and the <em>Updates</em> tab installs their new versions.':
+        '<a href="../scripts/">Scripts</a> पेज पर समुदाय द्वारा शेयर की गई scripts हैं, हर एक सूची में आने से पहले जाँची जाती है। इन्हें Archicad से ही इंस्टॉल करें, कोई file edit किए बिना: <em>Tapir</em> मेनू में <em>Script Manager...</em> चुनें, <em>Available</em> टैब पर एक script चुनें और <em>Install</em> पर क्लिक करें। Palette इंस्टॉल की गई scripts को अपने <em>Marketplace</em> सेक्शन में दिखाता है, और <em>Updates</em> टैब उनके नए versions इंस्टॉल करता है।',
+    '<strong>A script you got some other way</strong>, from a colleague or written yourself: save the <code>.py</code> file in the folder <code>Documents/Tapir/custom-scripts</code> (the Script Manager\'s <em>Scripts folder</em> button opens it) and choose <em>Reload scripts...</em>. The palette lists every Python script in that folder.':
+        '<strong>किसी और तरीके से मिली script</strong>, किसी सहकर्मी से या ख़ुद लिखी हुई: <code>.py</code> file को <code>Documents/Tapir/custom-scripts</code> folder में save करें (Script Manager का <em>Scripts folder</em> बटन इसे खोलता है) और <em>Reload scripts...</em> चुनें। Palette उस folder की हर Python script दिखाता है।',
+    'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
+        'आपके Tapir में अभी <em>Script Manager...</em> नहीं है? यह Tapir 2.0.1 के साथ आया: <em>Tapir</em> मेनू में <em>Check for Updates...</em> चुनें।',
 
     // 5. Python
     'Write a script of your own': 'अपनी ख़ुद की script लिखें',
     'Archicad answers JSON commands on <code>http://127.0.0.1:19723</code> while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir\'s commands are called through Archicad\'s <code>API.ExecuteAddOnCommand</code> command, in the <code>TapirCommand</code> namespace. Python\'s standard library is enough; there are no packages to install.':
         'प्रोजेक्ट खुला रहने तक Archicad <code>http://127.0.0.1:19723</code> पर JSON कमांड का जवाब देता है (कई Archicad खुले हों तो अगले वाले 19724, 19725 इत्यादि इस्तेमाल करते हैं)। Tapir के कमांड Archicad के <code>API.ExecuteAddOnCommand</code> कमांड से, <code>TapirCommand</code> namespace में, बुलाए जाते हैं। Python की standard library काफ़ी है; कोई package इंस्टॉल नहीं करना है।',
-    'Graphisoft\'s <a href="https://pypi.org/project/archicad/"><code>archicad</code> package</a> sends the same commands and finds the port by itself, if you prefer it. Put your script in a <a href="#marketplace">local folder</a> to run it from the Tapir palette.':
-        'चाहें तो Graphisoft का <a href="https://pypi.org/project/archicad/"><code>archicad</code> पैकेज</a> भी यही कमांड भेजता है और port ख़ुद ढूँढ लेता है। अपनी script को Tapir palette से चलाने के लिए उसे एक <a href="#marketplace">लोकल फ़ोल्डर</a> में रखें।',
+    'Graphisoft\'s <a href="https://pypi.org/project/archicad/"><code>archicad</code> package</a> sends the same commands and finds the port by itself, if you prefer it. Save your script in the <a href="#marketplace">custom-scripts folder</a> to run it from the Tapir palette.':
+        'चाहें तो Graphisoft का <a href="https://pypi.org/project/archicad/"><code>archicad</code> पैकेज</a> भी यही कमांड भेजता है और port ख़ुद ढूँढ लेता है। अपनी script को Tapir palette से चलाने के लिए उसे <a href="#marketplace">custom-scripts folder</a> में save करें।',
     '<a href="../archicad-addon/">All commands, with schemas and examples</a>':
         '<a href="../archicad-addon/">सभी कमांड, schemas और उदाहरणों के साथ</a>',
 

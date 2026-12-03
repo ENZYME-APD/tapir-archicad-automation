@@ -83,8 +83,8 @@
     'Install and share': 'Instalar y compartir',
     'Install': 'Instalar',
     'Install a script': 'Instalar un script',
-    'Open a script here and follow its <em>Install in Tapir</em> steps. In short: download it into a folder and add that folder to the Tapir palette. The website is for browsing; scripts run in Archicad.':
-        'Abre aquí un script y sigue sus pasos de <em>Instalar en Tapir</em>. En resumen: descárgalo en una carpeta y añade esa carpeta a la paleta de Tapir. La web es para explorar; los scripts se ejecutan en Archicad.',
+    'Find a script here, then install it in Archicad: <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab, <em>Install</em>. The website is for browsing; scripts run in Archicad.':
+        'Encuentra aquí un script y luego instálalo en Archicad: <em>Tapir &gt; Script Manager...</em>, pestaña <em>Available</em>, <em>Install</em>. La web es para explorar; los scripts se ejecutan en Archicad.',
     'Step by step in Get started': 'Paso a paso en Empezar',
     'Wrote a script that saves you time? Share it, and we help you make it ready for other offices. No GitHub account needed.':
         '¿Has escrito un script que te ahorra tiempo? Compártelo y te ayudamos a prepararlo para otros estudios. No hace falta cuenta de GitHub.',
@@ -115,10 +115,8 @@
     'Install in Tapir': 'Instalar en Tapir',
     'Check that Archicad and Tapir are new enough: see <em>Archicad</em> and <em>Tapir</em> above.':
         'Comprueba que Archicad y Tapir son lo bastante recientes: mira <em>Archicad</em> y <em>Tapir</em> arriba.',
-    'When your Tapir palette lists scripts to install, find <strong class="detail-name-ref"></strong> there and install it.':
-        'Cuando tu paleta de Tapir muestre scripts para instalar, busca allí <strong class="detail-name-ref"></strong> e instálalo.',
-    'Until then, download the script into a folder and add that folder to the palette, as <a href="../start/#marketplace">Get started</a> shows.':
-        'Mientras tanto, descarga el script en una carpeta y añade esa carpeta a la paleta, como muestra <a href="../start/#marketplace">Empezar</a>.',
+    'In Archicad, choose <em>Script Manager...</em> in the <em>Tapir</em> menu, find <strong class="detail-name-ref"></strong> on the <em>Available</em> tab and click <em>Install</em>, as <a href="../start/#marketplace">Get started</a> shows.':
+        'En Archicad, elige <em>Script Manager...</em> en el menú <em>Tapir</em>, busca <strong class="detail-name-ref"></strong> en la pestaña <em>Available</em> y haz clic en <em>Install</em>, como muestra <a href="../start/#marketplace">Empezar</a>.',
     'Open the project, select what the script asks for, and run it from the palette.':
         'Abre el proyecto, selecciona lo que pide el script y ejecútalo desde la paleta.',
     'This script changes the model: read what it changes under <em>What it does</em> before you run it, and try it on a copy first.':

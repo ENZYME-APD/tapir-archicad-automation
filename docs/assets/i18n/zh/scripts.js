@@ -83,8 +83,8 @@
     'Install and share': '安装与分享',
     'Install': '安装',
     'Install a script': '安装脚本',
-    'Open a script here and follow its <em>Install in Tapir</em> steps. In short: download it into a folder and add that folder to the Tapir palette. The website is for browsing; scripts run in Archicad.':
-        '在这里打开一个脚本，按照其<em>在 Tapir 中安装</em>的步骤操作。简而言之：把它下载到一个文件夹，再把该文件夹添加到 Tapir 面板。网站用于浏览，脚本在 Archicad 中运行。',
+    'Find a script here, then install it in Archicad: <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab, <em>Install</em>. The website is for browsing; scripts run in Archicad.':
+        '在这里找到脚本，然后在 Archicad 中安装：<em>Tapir &gt; Script Manager...</em>，<em>Available</em> 选项卡，<em>Install</em>。网站用于浏览，脚本在 Archicad 中运行。',
     'Step by step in Get started': '在“快速开始”中逐步了解',
     'Wrote a script that saves you time? Share it, and we help you make it ready for other offices. No GitHub account needed.':
         '写了一个能帮你省时间的脚本？分享出来，我们帮你让它适用于其他事务所。无需 GitHub 账号。',
@@ -115,10 +115,8 @@
     'Install in Tapir': '在 Tapir 中安装',
     'Check that Archicad and Tapir are new enough: see <em>Archicad</em> and <em>Tapir</em> above.':
         '确认 Archicad 和 Tapir 的版本足够新：见上方的 <em>Archicad</em> 和 <em>Tapir</em>。',
-    'When your Tapir palette lists scripts to install, find <strong class="detail-name-ref"></strong> there and install it.':
-        '当你的 Tapir 面板列出可安装的脚本时，在其中找到 <strong class="detail-name-ref"></strong> 并安装。',
-    'Until then, download the script into a folder and add that folder to the palette, as <a href="../start/#marketplace">Get started</a> shows.':
-        '在此之前，把脚本下载到一个文件夹，再把该文件夹添加到面板，具体见<a href="../start/#marketplace">快速开始</a>。',
+    'In Archicad, choose <em>Script Manager...</em> in the <em>Tapir</em> menu, find <strong class="detail-name-ref"></strong> on the <em>Available</em> tab and click <em>Install</em>, as <a href="../start/#marketplace">Get started</a> shows.':
+        '在 Archicad 中，从 <em>Tapir</em> 菜单选择 <em>Script Manager...</em>，在 <em>Available</em> 选项卡中找到 <strong class="detail-name-ref"></strong> 并点击 <em>Install</em>，具体见<a href="../start/#marketplace">快速开始</a>。',
     'Open the project, select what the script asks for, and run it from the palette.':
         '打开项目，选中脚本所需的内容，然后从面板运行它。',
     'This script changes the model: read what it changes under <em>What it does</em> before you run it, and try it on a copy first.':
