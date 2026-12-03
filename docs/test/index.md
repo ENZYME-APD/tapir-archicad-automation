@@ -94,6 +94,8 @@ Most problems are a question Archicad asks, which the runner can't answer for yo
 - **The benchmark says the project is not untitled.** It only runs in a new, empty project: open Archicad, choose *File > New*, and don't save it. The project's name in your language (*Untitled*, *Ohne Titel*, …) doesn't matter.
 - **Archicad asks a question when the runner starts it**, for example *Project Recovery* after a crash, or a licence message. Answer it yourself, close Archicad, then click *Put my add-on back*.
 - **The log says "did not quit" or "stopped".** Close Archicad yourself without saving the untitled project, then click *Put my add-on back*.
+- **The log says "has no Add-On Manager settings yet".** Open that Archicad, choose *Options > Add-On Manager*, close it and quit Archicad. The next test finds its add-on list.
+- **The runner seems stuck**, for example on *Testing ...* while the time next to the progress bar stands still. Close the runner, start it again and click *Put my add-on back* if you can. Then attach `runner-log.txt` and any `hang-….txt` from `%LOCALAPPDATA%\TapirRunner` (on a Mac `~/.local/share/TapirRunner`) to your report: they say what the runner was doing.
 - **Archicad crashed.** Send the crash report if you like, then click *Put my add-on back*. The result on GitHub notes the crash.
 - **Your own Tapir is missing in Archicad.** Close Archicad and click *Put my add-on back*. This always works, even after a power cut.
 - **"GitHub's request limit is used up" or "no GitHub token".** Click *Settings* and paste a new token: tokens expire after the time you chose.
