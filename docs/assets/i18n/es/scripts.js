@@ -51,6 +51,7 @@
     'Marketplace · sorted by author': 'Marketplace · ordenado por autor',
     'Marketplace · sorted by date updated': 'Marketplace · ordenado por fecha de actualización',
     'Updated {date}': 'Actualizado el {date}',
+    'or later': 'o posterior',
     'Sort scripts': 'Ordenar los scripts',
     'Sort: by category': 'Ordenar: por categoría',
     'Sort: by name, A–Z': 'Ordenar: por nombre, A–Z',

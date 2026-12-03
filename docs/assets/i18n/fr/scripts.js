@@ -51,6 +51,7 @@
     'Marketplace · sorted by author': 'Marketplace · triée par auteur',
     'Marketplace · sorted by date updated': 'Marketplace · triée par date de mise à jour',
     'Updated {date}': 'Mis à jour le {date}',
+    'or later': 'ou plus récent',
     'Sort scripts': 'Trier les scripts',
     'Sort: by category': 'Trier : par catégorie',
     'Sort: by name, A–Z': 'Trier : par nom, A–Z',
