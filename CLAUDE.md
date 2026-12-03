@@ -462,7 +462,13 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   did not build. `build_installer` runs only
   when the change touches what it reads (`installer` output of build-gate: `Installer/**`,
   the legacy update script, `tools/package_info.json`, its workflow, build-gate), and a newer
-  push to `main` cancels the add-on and installer runs of the older one.
+  push to `main` cancels the add-on and installer runs of the older one; when a build of `main`
+  then fails, its `suspects` job (`.github/actions/main-build-suspects`, no model) lists the pull
+  requests merged since the last green build of `main` in the run's summary. `build_mac` builds
+  with Ninja and ccache, not Xcode: the cache `main` saved serves every source file a pull request
+  did not change (one fixed file date for the sources and the DevKit keeps the precompiled header
+  the same between runs), only pushes to `main` save it (when more than 5 files were compiled
+  again), and the release still builds with Xcode from scratch.
   Its `schema_compare` job (pull requests and dispatches that build) compares every command's
   expanded schemas with the base (`tools/check_schema_refinement.py`) and puts the C++ lines per
   command before and after in the job summary (`tools/code_size.py`). It fails only a refactor:
