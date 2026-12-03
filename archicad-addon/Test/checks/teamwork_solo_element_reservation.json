@@ -1,6 +1,6 @@
 {
   "title": "ReserveElements, ReleaseElements, GetReservationStatusOfElements and GrantElements in a solo project fail and say so, never claim success (the Teamwork paths themselves are untested: the runner has no shared project) (#3283)",
-  "minTapir": "2.0.3",
+  "minTapir": "2.1.1",
   "steps": [
     {
       "id": "a wall to reserve",
