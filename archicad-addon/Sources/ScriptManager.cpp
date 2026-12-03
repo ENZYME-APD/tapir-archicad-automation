@@ -463,9 +463,10 @@ static bool IsInFolder (const IO::Location& location, const IO::Location& folder
     return false;
 }
 
-// The Tapir Palette's shortcut slots that point at a file in folder are set to newLocation, or cleared when it is
-// empty: on Update they follow the script to its new version's folder, on Remove they are cleared.
-static void ReplaceShortcutSlotsIn (const IO::Location& folder, const IO::Location& newLocation)
+// The Tapir Palette's shortcut slots that point at target (a file in it when inFolder) are set to newLocation, or
+// cleared when it is empty: on Update they follow the script to its new version's folder, on Remove they are cleared,
+// and Keep This Version moves them from the built-in script to its kept copy and Remove back (#3047).
+static void ReplaceShortcutSlots (const IO::Location& target, bool inFolder, const IO::Location& newLocation)
 {
     if (!TapirPalette::HasInstance ()) {
         return;
@@ -473,10 +474,15 @@ static void ReplaceShortcutSlotsIn (const IO::Location& folder, const IO::Locati
     TapirPalette& palette = TapirPalette::Instance ();
     for (short slot = 0; slot < TapirPalette::ScriptShortcutSlotCount; ++slot) {
         const IO::Location assigned = palette.GetShortcutSlot (slot);
-        if (!assigned.IsEmpty () && IsInFolder (assigned, folder)) {
+        if (!assigned.IsEmpty () && (inFolder ? IsInFolder (assigned, target) : assigned == target)) {
             palette.SetShortcutSlot (slot, newLocation);
         }
     }
+}
+
+static void ReplaceShortcutSlotsIn (const IO::Location& folder, const IO::Location& newLocation)
+{
+    ReplaceShortcutSlots (folder, true, newLocation);
 }
 
 // text as a JavaScript string literal that is safe inside an HTML <script> element: besides the quote, the backslash
@@ -1565,6 +1571,8 @@ bool ScriptManager::Remove (const Script& script)
         return false;
     }
     const IO::Location scriptFolder = MarketplaceInstalls::GetScriptFolder (script.slug);
+    // installed points into installs, which is reloaded below.
+    const IO::Location slotTarget = installed->builtIn ? MarketplaceInstalls::GetBuiltInDownload (installed->entry) : IO::Location ();
     const short response = DGAlert (DG_WARNING, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALERT_TITLE),
         GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_QUESTION), script.name.ToPrintf ()),
         GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_DETAILS), LocationText (scriptFolder).ToPrintf ()),
@@ -1590,8 +1598,9 @@ bool ScriptManager::Remove (const Script& script)
         LoadInstalls ();
         return false;
     }
-    // A shortcut slot pointing at the script would run nothing any more.
-    ReplaceShortcutSlotsIn (scriptFolder, IO::Location ());
+    // A shortcut slot pointing at the script would run nothing any more; one of a kept built-in copy goes back to the
+    // built-in script, which is listed again.
+    ReplaceShortcutSlotsIn (scriptFolder, slotTarget);
     IO::fileSystem.Delete (scriptFolder);
     ACAPI_WriteReport (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVED_REPORT), false, script.name.ToPrintf ());
     return true;
@@ -1625,16 +1634,9 @@ void ScriptManager::KeepBuiltIn (const LocalScript& localScript)
     }
 
     // A shortcut slot of the built-in script runs the kept copy from now on, as the built-in script is no longer listed.
-    if (TapirPalette::HasInstance ()) {
-        IO::Location keptEntry = MarketplaceInstalls::GetVersionFolder (script.slug, version.version);
-        keptEntry.AppendToLocal (IO::Name (entry));
-        TapirPalette& palette = TapirPalette::Instance ();
-        for (short slot = 0; slot < TapirPalette::ScriptShortcutSlotCount; ++slot) {
-            if (palette.GetShortcutSlot (slot) == localScript.fileLocation) {
-                palette.SetShortcutSlot (slot, keptEntry);
-            }
-        }
-    }
+    IO::Location keptEntry = MarketplaceInstalls::GetVersionFolder (script.slug, version.version);
+    keptEntry.AppendToLocal (IO::Name (entry));
+    ReplaceShortcutSlots (localScript.fileLocation, false, keptEntry);
     LoadInstalls ();
     NotifyPalette ();   // the palette lists the kept copy in place of the built-in script, and refills the Scripts tab
     RefreshAll ();
