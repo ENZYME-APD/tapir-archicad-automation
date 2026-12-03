@@ -3,8 +3,8 @@
    example stays as it is. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'Control Archicad with AI assistants (MCP) | Tapir': '用 AI 助手（MCP）控制 Archicad | Tapir',
-    'Control Archicad with Claude and other AI assistants through Tapir: the Tapir MCP servers, a prompt to start with, and how to let an AI write a script.':
-        '通过 Tapir 用 Claude 和其他 AI 助手控制 Archicad：Tapir 的 MCP 服务器、一个入门提示词，以及如何让 AI 编写脚本。',
+    'Control Archicad with Claude, Antigravity and other AI assistants through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
+        '通过 Tapir 用 Claude、Antigravity 等 AI 助手控制 Archicad:一步步设置 Tapir 的 MCP 服务器、一个入门提示词,以及如何让 AI 编写脚本。',
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / AI': '<a href="../">Tapir</a> / <a href="../docs/">文档</a> / AI',
     'Tapir and <em>AI.</em>': 'Tapir 与 <em>AI。</em>',
     'An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.':
@@ -16,20 +16,73 @@
         '两者都在您自己的电脑上，通过端口 19723 使用相同的 Tapir 命令。',
     'While you chat': '边聊边用',
     'An MCP server': 'MCP 服务器',
-    'The AI tool calls Tapir\'s commands itself, while you chat. Works with tools that support the Model Context Protocol (MCP), such as Claude Desktop.':
-        '在您聊天时，AI 工具自己调用 Tapir 的命令。适用于支持 Model Context Protocol (MCP) 的工具，例如 Claude Desktop。',
-    'Tapir MCP servers': 'Tapir 的 MCP 服务器',
+    'The AI tool calls Tapir\'s commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude Desktop, Claude Code and Antigravity.':
+        '在您聊天时,AI 工具自己调用 Tapir 的命令。适用于支持 Model Context Protocol (MCP) 的应用,例如 Claude Desktop、Claude Code 和 Antigravity。',
+    'Set it up': '开始设置',
     'Any AI tool': '任何 AI 工具',
     'A script the AI writes': '由 AI 编写的脚本',
     'Any AI tool can write a short Python script that sends Tapir commands. You read it, then run it from the Tapir palette or a terminal.':
         '任何 AI 工具都能编写一个发送 Tapir 命令的简短 Python 脚本。您先阅读它，再从 Tapir 面板或终端运行。',
     'How it works': '工作原理',
 
+    // Set up the MCP server
+    'Set up the MCP server': '设置 MCP 服务器',
+    'Connect it in <em>four steps.</em>': '连接只需<em>四步。</em>',
+    'Add Tapir to Claude, Antigravity or another AI app by pasting one block of text into its settings; there is nothing to program. The first time takes about ten minutes.':
+        '把一段文本粘贴到 Claude、Antigravity 或其他 AI 应用的设置中,即可添加 Tapir,无需编程。第一次大约需要十分钟。',
+    'Check what you need': '确认所需条件',
+    '<strong>Archicad with Tapir:</strong> the Tapir Add-On loaded and a project open. Not yet? <a href="../start/#install">Install Tapir</a> first.':
+        '<strong>装有 Tapir 的 Archicad:</strong>已加载 Tapir Add-On 并打开了一个项目。还没有?请先<a href="../start/#install">安装 Tapir</a>。',
+    '<strong>uv:</strong> the tool that downloads and starts the MCP server. If you have run a script from the Tapir palette, it is already installed. If not, run the line below for your system, in PowerShell on Windows or in Terminal on macOS, then close that window.':
+        '<strong>uv:</strong>下载并启动 MCP 服务器的工具。如果您已从 Tapir 面板运行过脚本,它已经装好了。否则,请运行下面适用于您系统的那一行:Windows 上在 PowerShell 中,macOS 上在终端中,然后关闭该窗口。',
+    '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
+        '<strong>支持 MCP 的 AI 应用:</strong>Claude Desktop、Claude Code、Antigravity、Cursor、VS Code 等。',
+    'only if you do not have uv': '仅在尚未安装 uv 时',
+    'Add Tapir to your AI app': '把 Tapir 添加到 AI 应用',
+    '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
+        '<strong>Claude Desktop:</strong>打开 <em>Settings &gt; Developer</em>,点击 <em>Edit Config</em>。它会显示文件 <span class="mono">claude_desktop_config.json</span>;用文本编辑器打开它。',
+    '<strong>Antigravity:</strong> in the Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>.':
+        '<strong>Antigravity:</strong>在 Agent 面板中点击顶部的 <em>…</em>,然后依次点击 <em>MCP Servers</em>、<em>Manage MCP Servers</em> 和 <em>View raw config</em>。它会打开文件 <span class="mono">mcp_config.json</span>。',
+    'Paste this into the file and save it. If the file already lists other servers, keep them: add only the <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.':
+        '把下面的内容粘贴到文件中并保存。如果文件中已有其他服务器,请保留它们:只在 <span class="mono">mcpServers</span> 中添加 <span class="mono">ArchicadTapir</span> 这一项,并在它前一项的后面加一个逗号。',
+    'the same text for both': '两者使用相同的文本',
+    '<strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.':
+        '<strong>Claude Code:</strong>不用编辑文件,在终端中运行这一行即可。',
+    'terminal': '终端',
+    '<strong>Other apps:</strong> add a server in the app\'s MCP settings with the command <span class="mono">uvx</span> and the arguments <span class="mono">--from tapir-archicad-mcp archicad-server</span>.':
+        '<strong>其他应用:</strong>在应用的 MCP 设置中添加一个服务器,命令为 <span class="mono">uvx</span>,参数为 <span class="mono">--from tapir-archicad-mcp archicad-server</span>。',
+    '<strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download <span class="mono">tapir-archicad.mcpb</span> from the server\'s <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.':
+        '<strong>Microsoft Store 版的 Claude Desktop</strong> 不读取此文件。请改为从服务器的<a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">最新版本</a>下载 <span class="mono">tapir-archicad.mcpb</span>,并用 Claude Desktop 打开它。',
+    'Restart the app': '重启应用',
+    'Quit the app completely and open it again: closing its window is not enough. On Windows, right-click the Claude icon next to the clock and choose <em>Quit</em>. The first start takes a minute while uv downloads the server.':
+        '完全退出应用后再打开:只关闭窗口是不够的。在 Windows 上,右键单击时钟旁的 Claude 图标并选择 <em>Quit</em>。第一次启动需要一分钟左右,uv 会下载服务器。',
+    'Ask a first question': '问第一个问题',
+    'With a project open in Archicad, start a new chat and ask the question below. The AI asks before it uses a Tapir tool; allow it. It answers with the open Archicad and its project name. Then try the <a href="#prompt">prompt to start with</a>.':
+        '在 Archicad 中打开一个项目,开始一个新对话,并提出下面的问题。AI 在使用 Tapir 工具前会先询问;请允许。它会回答打开的 Archicad 及其项目名称。然后试试<a href="#prompt">入门提示词</a>。',
+    'a first test': '第一次测试',
+    'What Archicad projects do I have open?': '我打开了哪些 Archicad 项目?',
+    'Problems and fixes': '问题与解决方法',
+    'What you see': '您看到的情况',
+    'What to do': '怎么做',
+    'The app cannot find <code>uvx</code>, or Tapir is not in its list of servers':
+        '应用找不到 <code>uvx</code>,或服务器列表中没有 Tapir',
+    'An app started from the Start menu or the Dock may not find uv. Run <code>where uvx</code> (Windows) or <code>which uvx</code> (macOS) in a terminal and put the path it prints in place of <code>"uvx"</code>, for example <code>"C:\\\\Users\\\\you\\\\.local\\\\bin\\\\uvx.exe"</code>. In the file, write each backslash twice. Then restart the app.':
+        '从开始菜单或程序坞启动的应用可能找不到 uv。在终端中运行 <code>where uvx</code>(Windows)或 <code>which uvx</code>(macOS),用它输出的路径替换 <code>"uvx"</code>,例如 <code>"C:\\\\Users\\\\you\\\\.local\\\\bin\\\\uvx.exe"</code>。在文件中每个反斜杠要写两次。然后重启应用。',
+    'The app reports an error in the settings file': '应用提示设置文件有错误',
+    'A comma or bracket is missing or one too many. Every server entry but the last ends with a comma, and every <code>{</code> has its <code>}</code>. Compare the file with the text in step 2.':
+        '缺少或多了一个逗号或括号。除最后一项外,每个服务器项都以逗号结尾,每个 <code>{</code> 都有对应的 <code>}</code>。请把文件与第 2 步中的文本对比。',
+    'The AI finds no Archicad': 'AI 找不到 Archicad',
+    'Open a project in Archicad, and check that Tapir is loaded: it is listed in <em>Options &gt; Add-On Manager</em>. An Archicad without Tapir is reported as unavailable.':
+        '在 Archicad 中打开一个项目,并检查 Tapir 是否已加载:它应列在 <em>选项 &gt; Add-On 管理器</em> 中。没有 Tapir 的 Archicad 会显示为不可用。',
+    'Something else': '其他问题',
+    'The server writes a log to the folder <code>.tapir_mcp/logs</code> in your home folder. <a href="https://discord.gg/NAnSennmpY">Ask on Discord</a> with its last lines.':
+        '服务器会在您的用户文件夹下的 <code>.tapir_mcp/logs</code> 文件夹中写日志。带上日志的最后几行,<a href="https://discord.gg/NAnSennmpY">到 Discord 提问</a>。',
+
     // MCP servers
     'MCP servers': 'MCP 服务器',
     'Tapir MCP <em>servers.</em>': 'Tapir 的 MCP <em>服务器。</em>',
-    'These are community projects, not part of Tapir. Each has its own install steps in its README. Which one Tapir recommends is still being decided in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2070">issue #2070</a>, so they are listed here without a recommendation.':
-        '这些是社区项目，不属于 Tapir。每个项目的 README 中都有各自的安装步骤。Tapir 推荐哪一个仍在 <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2070">issue #2070</a> 中讨论，因此这里只列出它们，不作推荐。',
+    'These are community projects, not part of Tapir. The steps above use tapir-archicad-MCP; a fork\'s README says how to set it up and what it does differently.':
+        '这些是社区项目,不属于 Tapir。上面的步骤使用 tapir-archicad-MCP;分支 (fork) 的 README 会说明如何设置它以及它有哪些不同。',
     'By SzamosiMate': '作者 SzamosiMate',
     'The MCP server for Tapir that the others started from. It is also published on PyPI as the <span class="mono">tapir-archicad-mcp</span> package.':
         '其他项目所基于的 Tapir MCP 服务器。它也以 <span class="mono">tapir-archicad-mcp</span> 包的形式发布在 PyPI 上。',
