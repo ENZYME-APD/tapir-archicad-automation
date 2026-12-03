@@ -229,25 +229,92 @@ jobs:
       matrix:
         params: ${{ fromJSON(needs.devkits.outputs.win) }}
     runs-on: [ windows-2022 ]
+    # Ninja and ccache instead of Visual Studio (#3308), as for the Mac (#3307): the cache main
+    # saved serves every file a pull request did not change. Measured on the same runners: one file
+    # changed, 6-12 s instead of 42-95 s; an empty cache, about the same as Visual Studio (0-9 %
+    # slower) thanks to ccache's depend mode, which reads the headers from MSVC's /showIncludes
+    # instead of running the preprocessor once more. The precompiled header stays; the debug info
+    # goes into each object (/Z7), as ccache cannot cache compiles that share one .pdb (/Zi). The
+    # release (archicad_addon.yml) still builds with Visual Studio, from scratch. Only pushes to
+    # main save the cache, so a pull request's code never reaches another one's build.
+    env:
+      CCACHE_URL: https://github.com/ccache/ccache/releases/download/v4.14.3/ccache-4.14.3-windows-x86_64.zip
+      CCACHE_SHA256: c845c3d65be81954c75659145a522a793a27586bf940c5dcfe18af33fa1a67dd
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+      CCACHE_MAXSIZE: 1G
+      CCACHE_DEPEND: "1"
+      # By content, not date: a new runner image dates the same compiler anew, and the date check
+      # then missed every file.
+      CCACHE_COMPILERCHECK: content
+      # The Visual Studio 2022 toolset of each Archicad version: v142 (14.29) before AC29, v143 from AC29.
+      VCVARS_VER: ${{ matrix.params.acVersion < 29 && '-vcvars_ver=14.29' || '' }}
     steps:
     - name: Checkout Repo
       uses: actions/checkout@v4
     - name: Download Development Kit
       run: python archicad-addon/Tools/download_and_unzip.py ${{ matrix.params.devKitUrl }} archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}
-    - name: Generate Project <AC29
-      if: matrix.params.acVersion < 29
-      run: cmake -B archicad-addon/Build -G "Visual Studio 17 2022" -A "x64" -T "v142" -DAC_VERSION=${{ matrix.params.acVersion }} -DAC_API_DEVKIT_DIR="archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}/Support" archicad-addon
-    - name: Generate Project >=AC29
-      if: matrix.params.acVersion >= 29
-      run: cmake -B archicad-addon/Build -G "Visual Studio 17 2022" -A "x64" -T "v143" -DAC_VERSION=${{ matrix.params.acVersion }} -DAC_API_DEVKIT_DIR="archicad-addon/Build/DevKits/AC${{ matrix.params.acVersion }}/Support" archicad-addon
+    - name: Install ccache
+      shell: pwsh
+      run: |
+        $zip = Join-Path $env:RUNNER_TEMP 'ccache.zip'
+        Invoke-WebRequest -Uri $env:CCACHE_URL -OutFile $zip -MaximumRetryCount 5 -RetryIntervalSec 5
+        $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+        if ($hash -ne $env:CCACHE_SHA256) { Write-Output "::error::SHA-256 of $env:CCACHE_URL is $hash, expected $env:CCACHE_SHA256"; exit 1 }
+        Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+        Join-Path $env:RUNNER_TEMP 'ccache-4.14.3-windows-x86_64' | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+        # The cache folder, for every later step (the runner context is not available in the job's env).
+        "CCACHE_DIR=$(Join-Path $env:RUNNER_TEMP 'ccache')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+    - name: Restore the compiler cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ runner.temp }}\ccache
+        key: ccache-win-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
+        restore-keys: ccache-win-AC${{ matrix.params.acVersion }}-
+    # The precompiled header records the date of every header it reads, and a checkout or a
+    # DevKit download dates every file now: so the header, and every compile that uses it, would
+    # differ from the cached ones on every run. One fixed date for all of them; ccache still hashes
+    # the contents, so a changed file is compiled again.
+    - name: Give the sources and the DevKit one date
+      shell: bash
+      run: find archicad-addon/Sources archicad-addon/Build/DevKits -exec touch -h -t 202001010000 {} +
+    - name: Generate Project
+      shell: cmd
+      run: |
+        call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64 %VCVARS_VER% > nul || exit /b 1
+        cmake -B archicad-addon/Build -G "Ninja Multi-Config" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=/Z7 /O2 /Ob1 /DNDEBUG" "-DCMAKE_C_FLAGS_RELWITHDEBINFO=/Z7 /O2 /Ob1 /DNDEBUG" "-DCMAKE_CXX_FLAGS_DEBUG=/Z7 /Ob0 /Od /RTC1" "-DCMAKE_C_FLAGS_DEBUG=/Z7 /Ob0 /Od /RTC1" -DAC_VERSION=${{ matrix.params.acVersion }} "-DAC_API_DEVKIT_DIR=%GITHUB_WORKSPACE%\archicad-addon\Build\DevKits\AC${{ matrix.params.acVersion }}\Support" archicad-addon
+    - name: Date CMake's precompiled header source too
+      shell: bash
+      run: find archicad-addon/Build/CMakeFiles -name 'cmake_pch*' -exec touch -h -t 202001010000 {} +
     # Nothing uses the Debug build: it is built once, for the newest Archicad on Windows, so that code
     # only a Debug build compiles (DBASSERT and the like) still cannot break unseen. It was about 45%
     # of every build job's time.
     - name: Build Debug
       if: matrix.params.acVersion == needs.devkits.outputs.newest
-      run: cmake --build archicad-addon/Build --config Debug
+      shell: cmd
+      run: |
+        call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64 %VCVARS_VER% > nul || exit /b 1
+        cmake --build archicad-addon/Build --config Debug
     - name: Build RelWithDebInfo
-      run: cmake --build archicad-addon/Build --config RelWithDebInfo
+      shell: cmd
+      run: |
+        call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64 %VCVARS_VER% > nul || exit /b 1
+        ccache -z > nul
+        cmake --build archicad-addon/Build --config RelWithDebInfo
+    - name: Compiler cache statistics
+      id: ccache
+      shell: bash
+      run: |
+        ccache -s
+        echo "misses=$(ccache -s | awk '/^ *Misses:/ { print $2; exit }')" >> "$GITHUB_OUTPUT"
+    # main saves a new cache only when more than a few files were compiled again, so the
+    # repository's 10 GB of cache is not filled with near copies on every merge.
+    - name: Save the compiler cache
+      if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.ccache.outputs.misses != '' && fromJSON(steps.ccache.outputs.misses) > 5 }}
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ runner.temp }}\ccache
+        key: ccache-win-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
@@ -303,6 +370,8 @@ jobs:
         CCACHE_BASEDIR: ${{ github.workspace }}
         CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
         CCACHE_MAXSIZE: 1G
+        # By the compiler's version, not its date: a new runner image dates the same compiler anew.
+        CCACHE_COMPILERCHECK: "%compiler% -v"
       run: |
         ccache -z
         cmake --build archicad-addon/Build --config RelWithDebInfo
