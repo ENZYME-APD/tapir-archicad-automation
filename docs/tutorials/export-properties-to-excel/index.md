@@ -10,7 +10,7 @@ Tapir comes with a script for it: Property Value Exporter writes the values of t
 
 Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. Choose *Tapir Palette* from the *Tapir* menu.
 
-Property Value Exporter is a built-in script, so it is in the palette from the start: pick *PropertyValueExporter* in the palette's list and click *Run Script*. It reads every property of the project and opens its window. It is also on the Scripts page as [Property Value Exporter](https://archicad-api.com/scripts/?s=property-value-exporter).
+Property Value Exporter is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Marketplace* tab): select *Property Value Exporter* and click *Install*. With a Tapir whose Script Manager has no *Marketplace* tab, download it from the Scripts page, [Property Value Exporter](https://archicad-api.com/scripts/?s=property-value-exporter), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then pick it in the palette's list and click *Run Script*. It reads every property of the project and opens its window.
 
 ## Choose the elements and the properties
 
@@ -37,7 +37,7 @@ Edit the values in Excel, then run [Property Value Importer](https://archicad-ap
 
 Both scripts are Python that sends Tapir commands to Archicad. The exporter lists the properties with [`GetAllProperties`](https://archicad-api.com/archicad-addon/#GetAllProperties), finds the elements with [`GetElementsByType`](https://archicad-api.com/archicad-addon/#GetElementsByType) or [`GetSelectedElements`](https://archicad-api.com/archicad-addon/#GetSelectedElements), reads their ID, type and story with [`GetDetailsOfElements`](https://archicad-api.com/archicad-addon/#GetDetailsOfElements) and their values with [`GetPropertyValuesOfElements`](https://archicad-api.com/archicad-addon/#GetPropertyValuesOfElements). The importer writes the values with [`SetPropertyValuesOfElements`](https://archicad-api.com/archicad-addon/#SetPropertyValuesOfElements).
 
-Their code is [`builtin-scripts/PropertyValueExporter.py`](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/PropertyValueExporter.py) and [`marketplace/property-value-importer/PropertyValueImporter.py`](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/marketplace/property-value-importer/PropertyValueImporter.py). Both work in Archicad 25 to 30 with Tapir 1.8.0 or later.
+Their code is [`marketplace/property-value-exporter/PropertyValueExporter.py`](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/marketplace/property-value-exporter/PropertyValueExporter.py) and [`marketplace/property-value-importer/PropertyValueImporter.py`](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/marketplace/property-value-importer/PropertyValueImporter.py). Both work in Archicad 25 to 30 with Tapir 1.8.0 or later.
 
 Grasshopper
 
