@@ -1,0 +1,101 @@
+{
+  "title": "SetMasterLayoutContext sets the layout a master layout window is drawn in, and refuses a floor plan window and an unknown layout",
+  "minTapir": "1.8.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "subset for the layout",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "subsetsData": [ { "name": "Tapir check master context" } ] },
+      "save": { "subset": "navigatorItems[0].navigatorItemId.guid" },
+      "expect": [
+        { "path": "navigatorItems[0].navigatorItemId.guid", "exists": true, "name": "id of the new subset" }
+      ]
+    },
+    {
+      "id": "layout on a new master layout",
+      "command": "CreateLayout",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "layoutsData": [
+          { "layoutName": "Tapir check context layout", "parentNavigatorItemId": { "guid": "${subset}" }, "masterLayoutName": "Tapir check context master", "paperWidth": 420, "paperHeight": 297 }
+        ]
+      },
+      "save": { "layoutDb": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].error", "exists": false, "name": "created" }
+      ]
+    },
+    {
+      "id": "its master layout",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "layoutDatabaseIds": [ { "databaseId": { "guid": "${layoutDb}" } } ] },
+      "save": { "master": "layoutSettings[0].masterNavigatorItemId.guid", "masterDb": "layoutSettings[0].masterLayoutDatabaseId.guid" },
+      "expect": [
+        { "path": "layoutSettings[0].masterLayoutName", "eq": "Tapir check context master", "name": "the master layout of the new layout" }
+      ]
+    },
+    {
+      "id": "the floor plan is not a master layout",
+      "command": "SetMasterLayoutContext",
+      "creates": false,
+      "params": { "layoutDatabaseId": { "guid": "${layoutDb}" } },
+      "expect": [
+        { "path": "success", "ne": true, "name": "refused: the current window must be a master layout" }
+      ]
+    },
+    {
+      "id": "open the master layout window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "databaseId": { "guid": "${masterDb}" } },
+      "expect": [
+        { "path": "success", "eq": true, "name": "master layout window open" }
+      ]
+    },
+    {
+      "id": "the current window is the master layout",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "MasterLayout", "name": "master layout window" }
+      ]
+    },
+    {
+      "id": "draw the master layout in the context of the layout (nothing on the master shows it: only the answer can be read)",
+      "command": "SetMasterLayoutContext",
+      "creates": false,
+      "params": { "layoutDatabaseId": { "guid": "${layoutDb}" } },
+      "expect": [
+        { "path": "success", "eq": true, "name": "context set" }
+      ]
+    },
+    {
+      "id": "a database that is not a layout",
+      "command": "SetMasterLayoutContext",
+      "creates": false,
+      "params": { "layoutDatabaseId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } },
+      "expect": [
+        { "path": "success", "ne": true, "name": "refused: unknown layout" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${subset}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${master}" } } ] } }
+  ]
+}
