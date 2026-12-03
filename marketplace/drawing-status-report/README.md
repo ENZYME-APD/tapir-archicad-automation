@@ -7,14 +7,16 @@ the drawings you choose.
 ## How to use it
 
 1. Open the project and run the script. With Tapir 2.0.2 or later it reads every drawing in one
-   pass, without opening any layout. Archicad works out a drawing's status only once its layout
-   has been opened since the project was opened, so the script then opens the layouts that have a
-   drawing read as Unknown and reads them again. With an older Tapir it opens each layout in turn
-   to read its drawings (those give a drawing's data only from its own layout). Either way it then
-   goes back to the window you were in.
+   pass, without opening any layout. With an older Tapir it opens each layout in turn to read its
+   drawings (those give a drawing's data only from its own layout), then goes back to the window
+   you were in.
 2. The window lists each drawing with its layout, custom name, status (OK, Modified or
-   Unknown), update type (Auto or Manual), whether it is stored in the project, its source and
+   Not checked), update type (Auto or Manual), whether it is stored in the project, its source and
    its path. *Only drawings that are not up to date* hides the drawings that are OK.
+   *Not checked* is the Drawing Manager's Unknown: a drawing never generated, or one whose status
+   Archicad has not worked out yet, as right after the project is opened or after a model change.
+   Open the Drawing Manager (or press its *Check Status*) to work the statuses out, then press
+   *Refresh*.
 3. To update drawings, select their rows and press *Update drawings...*; with no row selected,
    every listed drawing with the status Modified is updated. The script shows which drawings it
    will update and asks first, then reads the list again.
@@ -29,19 +31,20 @@ the drawings you choose.
 
 *Update drawings...* updates the chosen drawings, after you confirm, one drawing at a time.
 Drawings it could not update are named in the palette's output, and the first one in the
-window's status line. Reading changes nothing in the project; it opens the layouts with a drawing
-whose status is not known yet (every layout with a Tapir older than 2.0.2) and then the window
-you started in.
+window's status line. With Tapir 2.0.2 or later reading changes nothing in the project. With an
+older Tapir it opens each layout and then the window you started in; opening a layout updates
+its auto-update drawings, so those are then read as OK.
 
 *Export...* writes one file, where you choose in the save dialog; its default name is
 `Drawings <date> <time>.xlsx`, with the columns of the list and each drawing's GUID.
 
 ## Limits
 
-- Each layout it opens takes a moment: right after the project is opened that is every layout
-  with a drawing, later only the layouts with a drawing that is still Unknown (one whose source
-  cannot be checked stays Unknown, so its layout is opened at every refresh). With a Tapir older
-  than 2.0.2 it opens every layout.
+- The Archicad API cannot work out a drawing's status the way the Drawing Manager does
+  (`ACAPI_Drawing_CheckDrawingStatus` only reads what Archicad has worked out), so a status that
+  is not worked out yet stays *Not checked* until the Drawing Manager is opened.
+- Drawings placed on master layouts are not listed, only those on layouts.
+- With a Tapir older than 2.0.2, reading takes a moment per layout in a project with many layouts.
 - Works in Archicad 25 to 30 with Tapir 1.8.0 or later. Updating drawings needs Archicad 27 or
   later; in Archicad 25 and 26 the list and the export work, and an update is reported as not
   supported.

@@ -12,7 +12,7 @@
             "version": "1.1.1",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.0",
-            "changelog": "Shows the right status right after a project is opened: Archicad knows a drawing's status only once its layout has been opened, so the layouts with a drawing read as Unknown are now opened and read again instead of listing their drawings as Unknown."
+            "changelog": "Lists a drawing whose status Archicad has not worked out yet (right after a project is opened, or after a model change) as Not checked instead of Unknown, and says to open the Drawing Manager to check it, then press Refresh."
         },
         {
             "version": "1.1.0",

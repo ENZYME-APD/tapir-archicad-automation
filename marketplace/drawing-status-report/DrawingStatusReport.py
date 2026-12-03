@@ -18,11 +18,12 @@ of Archicad's Drawing Manager: status, update type, stored in project, source
 and path. Export the list to Excel or CSV, or update the drawings whose source
 has changed: the script shows which drawings it will update and asks before
 updating them, then reports the drawings it could not update. Reading takes
-one pass without opening any layout. Archicad works out a drawing's status
-only once its layout has been opened in the session, so the layouts with a
-drawing read as Unknown are then opened and read again; with a Tapir Add-On
-older than 2.0.2 every layout is opened (those give a drawing's data only
-from its own layout). Afterwards it goes back to the window that was active. Based on the
+one pass without opening any layout; with a Tapir Add-On older than 2.0.2 it
+opens each layout in turn (those give a drawing's data only from its own
+layout) and then goes back to the window that was active. A drawing whose
+status Archicad has not worked out yet (right after the project is opened,
+or after a model change) is listed as "Not checked": open the Drawing
+Manager to check it, then press Refresh. Based on the
 get_drawing_manager_data.py workflow example.
 """
 
@@ -36,7 +37,10 @@ from utilities.export import FILE_TYPES, write_table
 from utilities.ui import ScriptWindow, make_tree, require_archicad
 
 SCRIPT_NAME = "Drawing Status Report"
-STATUS_TEXT = {"UpToDate": "OK", "Modified": "Modified", "Unknown": "Unknown"}
+# Unknown is both the Drawing Manager's "Not yet read" and a status Archicad has not worked out yet
+# (#3344). Only the Drawing Manager works it out without opening the layout, and opening a layout
+# would update its auto-update drawings, so the script does neither.
+STATUS_TEXT = {"UpToDate": "OK", "Modified": "Modified", "Unknown": "Not checked"}
 SOURCE_TEXT = {
     "InternalView": "Internal view", "ExternalView": "External view", "Drawing": "Drawing file",
     "DXF_DWG": "DXF/DWG", "PDF": "PDF", "Image": "Image", "PlotMaker": "PlotMaker", "AddOn": "Add-On",
@@ -97,9 +101,8 @@ class DrawingStatusReport:
             layouts = run_tapir("GetDatabases", {"types": ["Layout"]}).get("databases", [])
             drawings, details, failed_layouts, unread = self._read_without_opening(layouts)
             if unread:
-                # an Add-On before 2.0.2, a layout whose drawings it could not read from here,
-                # or a layout with a drawing whose status is not known yet: those layouts are
-                # opened one by one, as before
+                # an Add-On before 2.0.2, or a layout whose drawings it could not read from
+                # here: those layouts are opened one by one, as before
                 more_drawings, more_details, more_failed = self._read_by_opening(unread)
                 drawings += more_drawings
                 details += more_details
@@ -134,8 +137,12 @@ class DrawingStatusReport:
             problems.append(f"{failed_layouts} layout(s) could not be read")
         if unreadable:
             problems.append(f"{unreadable} drawing(s) could not be read")
+        unchecked = sum(1 for d in self.drawings if d["status"] == "Unknown")
         if problems:
             self.window.set_status("Done, but " + " and ".join(problems) + ". See the palette output.", "warning")
+        elif unchecked:
+            self.window.set_status(f"{unchecked} drawing(s) not checked: Archicad has not worked out their status. "
+                                   "Open the Drawing Manager to check them, then press Refresh.", "info")
         else:
             self.window.set_status("All drawings are up to date." if not outdated else "Done.",
                                    "ok" if not outdated else "info")
@@ -149,11 +156,7 @@ class DrawingStatusReport:
         which reads a drawing in its own layout without opening it (#2791). Returns the drawings,
         their details, the number of layouts that could not be listed, and the layouts still to
         be read by opening them: every layout when the Add-On does not know readFromOtherDatabases,
-        else the layouts with a drawing it could not read from here or read as Unknown. Archicad
-        works out a drawing's status only when its layout window opens (and keeps it until the
-        project is closed), so right after a project is opened every drawing of a layout not
-        opened yet reads as Unknown from another database (#3344). Opening those layouts gives
-        their real status; a drawing still Unknown then really is unknown. """
+        else the layouts with a drawing it could not read from here. """
         listed = []  # (layout index, drawing)
         failed_layouts = 0
         for index, layout in enumerate(layouts):
@@ -177,9 +180,7 @@ class DrawingStatusReport:
             # an Add-On before 2.0.2 refuses readFromOtherDatabases: every layout is opened
             return [], [], 0, layouts
 
-        unread = {index for (index, _), detail in zip(listed, details)
-                  if detail.get("fromOtherDatabase")
-                  or ("error" not in detail and detail.get("details", {}).get("status", "Unknown") == "Unknown")}
+        unread = {index for (index, _), detail in zip(listed, details) if detail.get("fromOtherDatabase")}
         kept = [(drawing, detail) for (index, drawing), detail in zip(listed, details) if index not in unread]
         return ([drawing for drawing, _ in kept], [detail for _, detail in kept], failed_layouts,
                 [layouts[index] for index in sorted(unread)])
