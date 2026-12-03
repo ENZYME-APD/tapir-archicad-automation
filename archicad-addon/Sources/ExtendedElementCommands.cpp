@@ -7994,6 +7994,10 @@ static GS::Optional<GS::UniString> GetBeamEndCut (const GS::ObjectState& item, c
     return {};
 }
 
+} // namespace
+
+// GetEndCuts and ApplyEndCuts are declared in ExtendedElementCommands.hpp, for CreateColumns too,
+// so they are defined outside the anonymous namespace.
 GS::Optional<GS::UniString> GetEndCuts (const GS::ObjectState& item, EndCuts& cuts)
 {
     GS::Optional<GS::UniString> error = GetBeamEndCut (item, "begCut", cuts.begCut);
@@ -8098,6 +8102,8 @@ GSErrCode ApplyEndCuts (const API_Guid& elemGuid, const EndCuts& cuts, GS::UniSt
     }
     return NoError;
 }
+
+namespace {
 
 bool BuildCuboidMorphMemo (double sizeX, double sizeY, double sizeZ, API_AttributeIndex buildingMaterial, API_ElementMemo& memo, double topExpansion, API_AttributeIndex surface)
 {
