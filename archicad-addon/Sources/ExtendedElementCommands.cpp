@@ -19541,83 +19541,100 @@ GS::ObjectState CreateAssociativeDimensionsOnSectionCommand::Execute (const GS::
             // either (tested in Archicad 30). So when its points are to be chosen, an Elevation
             // dimension is first created exactly as a Linear one, the points are chosen on it (the
             // levels compared the Elevation way, elevation stays true), and it is made again as an
-            // Elevation dimension.
-            const bool chooseOnLinear = elevation && (facePreset || mergeCoincidentPoints);
+            // Elevation dimension. A single point has nothing to choose from, so a one-point
+            // Elevation dimension is made directly, as before.
+            // Asked for explicitly: a face preset or mergeCoincidentPoints true. Only then does a
+            // failure to choose the points fail the command; the merge an Elevation dimension gets by
+            // default falls back to the Elevation dimension with every point, as it was made before
+            // #3261, so an Elevation dimension that works without the merge cannot start failing.
+            const bool chooseExplicitly = facePreset || (mergeGiven && mergeCoincidentPoints);
+            const bool chooseOnLinear = elevation && witnessPoints.GetSize () > 1 && (facePreset || mergeCoincidentPoints);
             if (chooseOnLinear) {
                 element.dimension.dimAppear = APIApp_Normal;
             }
 
-            auto error = PopulateAssociativeDimensionMemo (witnessPoints, element, memo);
+            // Creates the dimension from these points, as given in the input (the appearance
+            // asked for), and checks that it exists. Returns the error response, if any.
+            const auto createDimension = [&] (const GS::Array<AssociativeDimensionPoint>& dimensionPoints, bool remake) -> GS::Optional<GS::ObjectState> {
+                if (remake) {
+                    ACAPI_DisposeElemMemoHdls (&memo);
+                    memo = {};
+                    element.header.guid = APINULLGuid;
+                    if (elevation) {
+                        element.dimension.dimAppear = APIApp_Elev;
+                    }
+                }
+                auto populateError = PopulateAssociativeDimensionMemo (dimensionPoints, element, memo);
+                if (populateError.HasValue ()) {
+                    return CreateErrorResponse (APIERR_MEMFULL, populateError.Get ());
+                }
+                // The witness extension line is kept by every witness point (#3133).
+                ApplyDimensionSettingsToWitnessPoints (data, element, memo);
 
-            if (error.HasValue ()) {
-                elements.Push (CreateErrorResponse (APIERR_MEMFULL, error.Get ()));
-                continue;
+                const GSErrCode createErr = ACAPI_Element_Create (&element, &memo);
+                if (createErr != NoError) {
+                    return CreateErrorResponse (createErr, "Failed to create associative section dimension.");
+                }
+
+                // Same ghost-guid failure mode as CreateAssociativeDimensions (#510), reported for
+                // interior elevation sub-views in #567: the create reports success and hands back a
+                // GUID although no dimension was created in any database. Verify before reporting
+                // the id, so the caller gets an error instead of an id that resolves to nothing.
+                API_Element createdElement = {};
+                createdElement.header.guid = element.header.guid;
+                if (ACAPI_Element_Get (&createdElement) != NoError) {
+                    return CreateErrorResponse (APIERR_GENERAL, "The section associative dimension was not created: Archicad reported success but no such element exists.");
+                }
+                return {};
+            };
+
+            GS::Optional<GS::ObjectState> createError = createDimension (witnessPoints, false);
+            // The default merge only: when the Linear dimension cannot be made, the Elevation one is
+            // made with every point, and no point is chosen.
+            bool choosePoints = true;
+            if (createError.HasValue () && chooseOnLinear && !chooseExplicitly) {
+                createError = createDimension (witnessPoints, true);
+                choosePoints = false;
             }
-            // The witness extension line is kept by every witness point (#3133).
-            ApplyDimensionSettingsToWitnessPoints (data, element, memo);
-
-            GSErrCode err = ACAPI_Element_Create (&element, &memo);
-            if (err != NoError) {
-                elements.Push (CreateErrorResponse (err, "Failed to create associative section dimension."));
-                continue;
-            }
-
-            // Same ghost-guid failure mode as CreateAssociativeDimensions (#510), reported for
-            // interior elevation sub-views in #567: the create reports success and hands back a
-            // GUID although no dimension was created in any database. Verify before reporting
-            // the id, so the caller gets an error instead of an id that resolves to nothing.
-            API_Element createdElement = {};
-            createdElement.header.guid = element.header.guid;
-            if (ACAPI_Element_Get (&createdElement) != NoError) {
-                elements.Push (CreateErrorResponse (APIERR_GENERAL, "The section associative dimension was not created: Archicad reported success but no such element exists."));
+            if (createError.HasValue ()) {
+                elements.Push (createError.Get ());
                 continue;
             }
 
             GS::Array<AssociativeDimensionPoint> keptPoints;
-            const auto keepError = KeepSectionDimensionWitnessPoints (
-                element.header.guid, witnessPoints, presetName, mergeCoincidentPoints, elevation, directionCoord, keptPoints);
-            // Only the merge an Elevation dimension gets by default keeps every point when the points
-            // cannot be chosen; a face preset or an explicit mergeCoincidentPoints fails instead of
-            // returning a dimension it did not ask for.
-            if (keepError.HasValue () && (facePreset || (mergeGiven && mergeCoincidentPoints))) {
+            const auto keepError = choosePoints
+                ? KeepSectionDimensionWitnessPoints (
+                    element.header.guid, witnessPoints, presetName, mergeCoincidentPoints, elevation, directionCoord, keptPoints)
+                : GS::Optional<GS::UniString> ();
+            // A face preset or an explicit mergeCoincidentPoints fails instead of returning a
+            // dimension it did not ask for; the default merge keeps every point.
+            if (keepError.HasValue () && chooseExplicitly) {
                 ACAPI_Element_Delete ({ element.header.guid });
                 elements.Push (CreateErrorResponse (APIERR_GENERAL, keepError.Get () + " The new dimension was deleted again."));
                 continue;
             }
             // The Linear dimension the points were chosen on is made again as an Elevation one, with
             // every point when none is left out.
-            if (chooseOnLinear && keptPoints.IsEmpty ()) {
+            if (chooseOnLinear && choosePoints && keptPoints.IsEmpty ()) {
                 keptPoints = witnessPoints;
             }
             if (!keptPoints.IsEmpty ()) {
-                ACAPI_Element_Delete ({ element.header.guid });
+                const API_Guid firstGuid = element.header.guid;
                 if (keptPoints.GetSize () < 2 && !elevation) {
+                    ACAPI_Element_Delete ({ firstGuid });
                     elements.Push (CreateErrorResponse (APIERR_BADPARS,
                         "Only one witness point is left, and a dimension that is not an Elevation dimension needs at least two. "
                         "Use appearance Elevation, or give more section elements in sectionElementIds."));
                     continue;
                 }
-                ACAPI_DisposeElemMemoHdls (&memo);
-                memo = {};
-                element.header.guid = APINULLGuid;
-                if (elevation) {
-                    element.dimension.dimAppear = APIApp_Elev;
+                // The new one is made before the first one is deleted.
+                GS::Optional<GS::ObjectState> keptError = createDimension (keptPoints, true);
+                if (keptError.HasValue () && !chooseExplicitly && keptPoints.GetSize () != witnessPoints.GetSize ()) {
+                    keptError = createDimension (witnessPoints, true);
                 }
-                auto keptError = PopulateAssociativeDimensionMemo (keptPoints, element, memo);
+                ACAPI_Element_Delete ({ firstGuid });
                 if (keptError.HasValue ()) {
-                    elements.Push (CreateErrorResponse (APIERR_MEMFULL, keptError.Get ()));
-                    continue;
-                }
-                ApplyDimensionSettingsToWitnessPoints (data, element, memo);
-                err = ACAPI_Element_Create (&element, &memo);
-                if (err != NoError) {
-                    elements.Push (CreateErrorResponse (err, "Failed to create the associative section dimension with the witness points kept."));
-                    continue;
-                }
-                API_Element keptElement = {};
-                keptElement.header.guid = element.header.guid;
-                if (ACAPI_Element_Get (&keptElement) != NoError) {
-                    elements.Push (CreateErrorResponse (APIERR_GENERAL, "The section associative dimension with the witness points kept was not created: Archicad reported success but no such element exists."));
+                    elements.Push (keptError.Get ());
                     continue;
                 }
             }

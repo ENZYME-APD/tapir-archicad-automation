@@ -197,6 +197,8 @@
         { "path": "dimensionsData[0].witnessPoints", "len": 1, "name": "SlabTopFace: one level mark" },
         { "path": "dimensionsData[1].witnessPoints", "len": 1, "name": "SlabBottomFace: one level mark" },
         { "path": "dimensionsData[2].witnessPoints", "len": 2, "name": "SlabOuterFaces: top and bottom, one mark each" },
+        { "path": "dimensionsData[3].appearance", "eq": "Elevation", "name": "merged: made again as an Elevation dimension" },
+        { "path": "dimensionsData[3].witnessPoints[1]", "exists": true, "name": "merged: the top and bottom levels both kept, not merged into one" },
         { "path": "dimensionsData[3].witnessPoints[4]", "exists": false, "name": "merged: points at the same level kept once" },
         { "path": "dimensionsData[4].witnessPoints", "len": 5, "name": "mergeCoincidentPoints false keeps all five preset points" }
       ]
