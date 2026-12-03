@@ -1055,7 +1055,7 @@ string: A Globally Unique Identifier (or Universally Unique Identifier) in its s
 object: 3D coordinate.
 - `x` (number, required): X value of the coordinate.
 - `y` (number, required): Y value of the coordinate.
-- `z` (number, required): Z value of the coordinate.
+- `z` (number): Z value of the coordinate. 0 when left out.
 
 ### Error
 
@@ -1743,7 +1743,7 @@ object
 ### MEPFlexibleSegmentCreationData
 
 object
-- `domain` (MEPDomain, required)
+- `domain` (MEPDomain, required): Ventilation or Piping: Archicad has no Flexible Segment tool in the CableCarrier domain, and a segment asked for in it gets an error item.
 - `controlPoints` (array of Coordinate3D): The control points of the flexible segment, from its beginning to its end. Give either 'controlPoints' or 'polyline'.
 - `startOrientation` (MEPOrientation): Optional orientation at the beginning, with 'controlPoints'. Defaults to the direction from the first control point to the second one, with a horizontal rotation vector perpendicular to it.
 - `endOrientation` (MEPOrientation): Optional orientation at the end, with 'controlPoints'. Defaults to the direction from the last but one control point to the last one, with a horizontal rotation vector perpendicular to it.

@@ -19,7 +19,8 @@ name: Weekly Release
 #      in the "introduced in" version of the commands registered with the
 #      skipped version (AddOnMain.cpp), and push it to main.
 #   3. Regenerate docs/archicad-addon from the Add-On sources
-#      (tools/generate_addon_docs.py, no Archicad needed) and the copies of
+#      (tools/generate_addon_docs.py, no Archicad needed), the Grasshopper
+#      component reference (tools/generate_gh_docs.py) and the copies of
 #      the site for AI assistants (tools/generate_llm_files.py), and push the
 #      result to main when it changed, so the release tags current docs.
 #   4. Tag HEAD with the release version.
@@ -404,6 +405,14 @@ jobs:
           # guessed docs - fix the generator (or dispatch this workflow with
           # 'skip_docs_update') in that case.
           python3 tools/generate_addon_docs.py
+          # The reference of the Grasshopper components, from the plugin's
+          # sources, before the LLM files, which list each command's
+          # components. It never holds up a release either: when it fails, the
+          # reference of the last release stays.
+          if ! python3 tools/generate_gh_docs.py; then
+            echo "::warning::tools/generate_gh_docs.py failed; the Grasshopper component reference was not updated."
+            git checkout -- docs/grasshopper-components
+          fi
           # Then the copies of the site for AI assistants (llms.txt, llms-full.txt,
           # commands.json/.md, the pages as Markdown, sitemap.xml, robots.txt),
           # from those docs and the pages. They never hold up a release: when
@@ -412,9 +421,9 @@ jobs:
           if ! python3 tools/generate_llm_files.py; then
             echo "::warning::tools/generate_llm_files.py failed; the LLM files were not updated."
             # Undo everything it wrote, tracked or new, but keep the
-            # docs/archicad-addon the step above regenerated.
-            git checkout -- docs ':!docs/archicad-addon'
-            git clean -fdq -- docs ':!docs/archicad-addon'
+            # docs/archicad-addon and docs/grasshopper-components regenerated above.
+            git checkout -- docs ':!docs/archicad-addon' ':!docs/grasshopper-components'
+            git clean -fdq -- docs ':!docs/archicad-addon' ':!docs/grasshopper-components'
           fi
           git add -A -- docs
           if git diff --cached --quiet -- docs; then

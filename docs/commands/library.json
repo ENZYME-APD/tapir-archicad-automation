@@ -2018,10 +2018,30 @@
        "type": "object",
        "oneOf": [
         {
-         "$ref": "#/LibraryPartScriptQueryByName"
+         "type": "object",
+         "properties": {
+          "libraryPartName": {
+           "type": "string",
+           "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "libraryPartName"
+         ]
         },
         {
-         "$ref": "#/LibraryPartScriptQueryByElement"
+         "type": "object",
+         "properties": {
+          "elementId": {
+           "$ref": "#/ElementId",
+           "description": "An object, lamp, window, door, skylight, zone or curtain wall frame, panel, junction or accessory; the library part it is placed from is read."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "elementId"
+         ]
         }
        ]
       }
@@ -3887,32 +3907,6 @@
    "additionalProperties": false,
    "required": [
     "name"
-   ]
-  },
-  "LibraryPartScriptQueryByName": {
-   "type": "object",
-   "properties": {
-    "libraryPartName": {
-     "type": "string",
-     "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "libraryPartName"
-   ]
-  },
-  "LibraryPartScriptQueryByElement": {
-   "type": "object",
-   "properties": {
-    "elementId": {
-     "$ref": "#/ElementId",
-     "description": "An object, lamp, window, door, skylight, zone or curtain wall frame, panel, junction or accessory; the library part it is placed from is read."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "elementId"
    ]
   },
   "LibraryPartTypeDetails": {
