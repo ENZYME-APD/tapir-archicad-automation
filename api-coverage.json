@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03 18:43 UTC",
+ "generatedAt": "2026-12-03 18:46 UTC",
  "versions": [
   25,
   26,
@@ -4031,10 +4031,6 @@
    "pullRequests": [],
    "issues": [
     {
-     "number": 3178,
-     "title": "Audit of #2313, slice 1/12: ElementCommands.cpp lines 1–5138"
-    },
-    {
      "number": 2313,
      "title": "Self-audit of the whole repository: AI slop, performance and safety"
     },
@@ -5771,10 +5767,6 @@
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     },
     {
-     "number": 3194,
-     "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
-    },
-    {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
     },
@@ -5792,10 +5784,6 @@
     }
    ],
    "issues": [
-    {
-     "number": 3178,
-     "title": "Audit of #2313, slice 1/12: ElementCommands.cpp lines 1–5138"
-    },
     {
      "number": 2313,
      "title": "Self-audit of the whole repository: AI slop, performance and safety"
@@ -7296,10 +7284,6 @@
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     },
     {
-     "number": 3194,
-     "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
-    },
-    {
      "number": 2797,
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
     },
@@ -7851,10 +7835,6 @@
     {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
-    },
-    {
-     "number": 3194,
-     "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
     },
     {
      "number": 2712,
@@ -30848,10 +30828,6 @@
      "title": "DeleteElements: delete elements the renovation filter hides"
     },
     {
-     "number": 3194,
-     "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     },
@@ -43948,10 +43924,6 @@
      "title": "DeleteElements: delete elements the renovation filter hides"
     },
     {
-     "number": 3194,
-     "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     },
@@ -47078,10 +47050,6 @@
     {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
-    },
-    {
-     "number": 3194,
-     "title": "Audit of ElementCommands.cpp slice 1: guard unchecked memo reads, read stair and pivot memos once"
     },
     {
      "number": 3129,
