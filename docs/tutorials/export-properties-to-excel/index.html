@@ -94,7 +94,7 @@
                     <div class="body">
                         <h2 id="open" data-i18n>Open the script</h2>
                         <p data-i18n>Install the Tapir Add-On with the Tapir Installer, as <a href="../../start/#install">Get started</a> shows, and start Archicad with a project open. Choose <em>Tapir Palette</em> from the <em>Tapir</em> menu.</p>
-                        <p data-i18n>Property Value Exporter is a built-in script, so it is in the palette from the start: pick <em>PropertyValueExporter</em> in the palette's list and click <em>Run Script</em>. It reads every property of the project and opens its window. It is also on the Scripts page as <a href="../../scripts/?s=property-value-exporter">Property Value Exporter</a>.</p>
+                        <p data-i18n>Property Value Exporter is a marketplace script: install it once from the Script Manager (<em>Tapir &gt; Script Manager...</em>, <em>Marketplace</em> tab): select <em>Property Value Exporter</em> and click <em>Install</em>. With a Tapir whose Script Manager has no <em>Marketplace</em> tab, download it from the Scripts page, <a href="../../scripts/?s=property-value-exporter">Property Value Exporter</a>, as <a href="../../start/#marketplace">Get started</a> shows. Then pick it in the palette's list and click <em>Run Script</em>. It reads every property of the project and opens its window.</p>
                     </div>
                 </li>
                 <li>
@@ -137,7 +137,7 @@
                 <h2 id="commands" data-i18n>The commands <em>behind it.</em></h2>
             </div>
             <p data-i18n>Both scripts are Python that sends Tapir commands to Archicad. The exporter lists the properties with <a href="../../archicad-addon/#GetAllProperties"><code>GetAllProperties</code></a>, finds the elements with <a href="../../archicad-addon/#GetElementsByType"><code>GetElementsByType</code></a> or <a href="../../archicad-addon/#GetSelectedElements"><code>GetSelectedElements</code></a>, reads their ID, type and story with <a href="../../archicad-addon/#GetDetailsOfElements"><code>GetDetailsOfElements</code></a> and their values with <a href="../../archicad-addon/#GetPropertyValuesOfElements"><code>GetPropertyValuesOfElements</code></a>. The importer writes the values with <a href="../../archicad-addon/#SetPropertyValuesOfElements"><code>SetPropertyValuesOfElements</code></a>.</p>
-            <p data-i18n>Their code is <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/PropertyValueExporter.py"><code>builtin-scripts/PropertyValueExporter.py</code></a> and <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/marketplace/property-value-importer/PropertyValueImporter.py"><code>marketplace/property-value-importer/PropertyValueImporter.py</code></a>. Both work in Archicad 25 to 30 with Tapir 1.8.0 or later.</p>
+            <p data-i18n>Their code is <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/marketplace/property-value-exporter/PropertyValueExporter.py"><code>marketplace/property-value-exporter/PropertyValueExporter.py</code></a> and <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/marketplace/property-value-importer/PropertyValueImporter.py"><code>marketplace/property-value-importer/PropertyValueImporter.py</code></a>. Both work in Archicad 25 to 30 with Tapir 1.8.0 or later.</p>
         </section>
 
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Next tutorial</span><i></i></div>
