@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 19:45 UTC",
+ "generatedAt": "2026-12-04 19:48 UTC",
  "versions": [
   25,
   26,
@@ -6647,7 +6647,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3526,
+     "title": "CreateLibraryPartFromElements: move the 2D symbol to the elements' bounding box minimum or a given origin"
+    }
+   ],
    "issues": []
   },
   {
@@ -7350,6 +7355,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3522,
+     "title": "Hotlinks: return a relinked node's id; Break and Delete no longer report success when nothing happened"
+    },
     {
      "number": 3492,
      "title": "SetSectionsAndElevationsDetails: fail the item when Archicad keeps the section line flags"
@@ -10947,7 +10956,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3520,
+     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
+    }
+   ],
    "issues": []
   },
   {
@@ -11044,7 +11058,16 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3522,
+     "title": "Hotlinks: return a relinked node's id; Break and Delete no longer report success when nothing happened"
+    },
+    {
+     "number": 3520,
+     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
+    }
+   ],
    "issues": []
   },
   {
@@ -11068,6 +11091,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3522,
+     "title": "Hotlinks: return a relinked node's id; Break and Delete no longer report success when nothing happened"
+    },
+    {
+     "number": 3520,
+     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
+    },
     {
      "number": 3514,
      "title": "CreateHotlinkNodes: apply the given name, refuse it when Archicad does not take it"
@@ -11118,7 +11149,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3520,
+     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
+    }
+   ],
    "issues": []
   },
   {
@@ -11206,7 +11242,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3520,
+     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
+    }
+   ],
    "issues": []
   },
   {
@@ -25499,6 +25540,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3522,
+     "title": "Hotlinks: return a relinked node's id; Break and Delete no longer report success when nothing happened"
+    },
+    {
+     "number": 3520,
+     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
+    },
+    {
      "number": 3514,
      "title": "CreateHotlinkNodes: apply the given name, refuse it when Archicad does not take it"
     },
@@ -29800,7 +29849,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3525,
+     "title": "AddFilesToEmbeddedLibrary: say that an item already exists at outputPath"
+    }
+   ],
    "issues": []
   },
   {
@@ -29888,7 +29942,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3525,
+     "title": "AddFilesToEmbeddedLibrary: say that an item already exists at outputPath"
+    }
+   ],
    "issues": []
   },
   {
@@ -37649,6 +37708,18 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3526,
+     "title": "CreateLibraryPartFromElements: move the 2D symbol to the elements' bounding box minimum or a given origin"
+    },
+    {
+     "number": 3522,
+     "title": "Hotlinks: return a relinked node's id; Break and Delete no longer report success when nothing happened"
+    },
+    {
+     "number": 3520,
+     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
+    },
     {
      "number": 3514,
      "title": "CreateHotlinkNodes: apply the given name, refuse it when Archicad does not take it"
