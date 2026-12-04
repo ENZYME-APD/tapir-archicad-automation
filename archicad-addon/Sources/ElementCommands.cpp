@@ -5210,7 +5210,8 @@ GS::Optional<GS::UniString> SetDetailsOfElementsCommand::GetInputParametersSchem
                                     "type": "number"
                                 },
                                 "drawIndex": {
-                                    "type": "number"
+                                    "type": "number",
+                                    "description": "The element's level in Archicad's Display Order (Bring Forward, Send Backward): a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front), or 0 to reset the element to the default level of its type (Reset Display Order), e.g. 6 for a fill. Only the level changes; among the elements of the same level the element keeps its place. Doors, windows and skylights cannot go below level 7 or below their wall or roof. Any other value (15, -1, 2.5) gives an error item and changes nothing of the element."
                                 },
                                 "typeSpecificDetails": {
                                     "$ref": "#/TypeSpecificSettings"
@@ -5437,6 +5438,34 @@ static bool GetIndexValue (const GS::ObjectState& os, const char* fieldName, Int
         return true;
     }
     return false;
+}
+
+// drawIndex of SetDetailsOfElements is a Display Order level: 1 (back) to 14 (front), or 0 for the
+// element type's default level. Any other value used to be answered with success: 15 and -1 changed
+// nothing, 15 was clamped to 14 and 2.5 floored to 2 (#3494). A whole number given as 2.0 is
+// accepted. Returns false and the error message when drawIndex is given and is not such a level;
+// target is left as it is when drawIndex is not given.
+static bool GetDrawIndexTarget (const GS::ObjectState& details, short& target, GS::UniString& errorMessage)
+{
+    if (!details.Contains ("drawIndex")) {
+        return true;
+    }
+    double value = 0.0;
+    Int32 intValue = 0;
+    if (details.Get ("drawIndex", intValue)) {
+        value = intValue;
+    } else if (!details.Get ("drawIndex", value)) {
+        errorMessage = "drawIndex must be a whole number from 0 to 14; nothing of the element was changed.";
+        return false;
+    }
+    if (value < 0.0 || value > 14.0 || std::floor (value) != value) {
+        errorMessage = GS::UniString::Printf (
+            "drawIndex must be a whole number from 0 to 14 (1 is the back, 14 the front, 0 resets the element to the default level of its type), not %g; nothing of the element was changed.",
+            value);
+        return false;
+    }
+    target = static_cast<short> (value);
+    return true;
 }
 
 // The memo of a polyline with one contour, used by SetDetailsOfElements and SplitElements: a dummy
@@ -5672,7 +5701,11 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 hasElementChanges = true;
             }
             short drwIndexTarget = -1;
-            GetIndexValue (*details, "drawIndex", drwIndexTarget);
+            GS::UniString drawIndexError;
+            if (!GetDrawIndexTarget (*details, drwIndexTarget, drawIndexError)) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, drawIndexError));
+                continue;
+            }
             GS::Optional<double> requestedDrawingScale;
             RequestedDrawingSettings requestedDrawingSettings;
 

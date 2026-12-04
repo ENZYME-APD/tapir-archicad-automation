@@ -34354,7 +34354,8 @@
                 "type": "number"
             },
             "drawIndex": {
-                "type": "number"
+                "type": "number",
+                "description": "The element's level in Archicad's Display Order: a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front). Among the elements of the same level the order is the placing order. Set it with drawIndex of SetDetailsOfElements."
             },
             "hotlinkId": {
                 "$ref": "#/ElementId",
@@ -37631,7 +37632,8 @@
                 "type": "number"
             },
             "drawIndex": {
-                "type": "number"
+                "type": "number",
+                "description": "The element's level in Archicad's Display Order: a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front). Among the elements of the same level the order is the placing order. Set it with drawIndex of SetDetailsOfElements."
             },
             "hotlinkId": {
                 "$ref": "#/ElementId",
