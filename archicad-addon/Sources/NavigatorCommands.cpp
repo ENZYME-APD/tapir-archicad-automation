@@ -1834,6 +1834,23 @@ GS::Optional<GS::UniString> GetViewSettingsCommand::GetRawResponseSchema () cons
 })";
 }
 
+// The orientation in radian of a 2D window or view transformation (ACAPI_View_GetZoom's tranmat,
+// API_NavigatorView::tr).
+static double GetRotationOfTranmat (const API_Tranmat& tranmat)
+{
+    Vector2D vec2D1 (tranmat.tmx[0], tranmat.tmx[4]);
+    Vector2D vec2D2 (tranmat.tmx[1], tranmat.tmx[5]);
+    Vector2D offset (tranmat.tmx[3], tranmat.tmx[7]);
+    Geometry::Matrix22 matrix;
+    Geometry::Matrix22::ColVectorsMatrix (vec2D1, vec2D2, matrix);
+    Geometry::Transformation2D trafo;
+    trafo.SetMatrix (matrix);
+    trafo.SetOffset (offset);
+    double rotAngle = 0.0;
+    Geometry::TranAngle (trafo, &rotAngle);
+    return rotAngle;
+}
+
 GS::ObjectState GetViewSettingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> navigatorItemIds;
@@ -1901,17 +1918,7 @@ GS::ObjectState GetViewSettingsCommand::Execute (const GS::ObjectState& paramete
         }
 
         {
-            Vector2D vec2D1 (navigatorView.tr.tmx[0], navigatorView.tr.tmx[4]);
-            Vector2D vec2D2 (navigatorView.tr.tmx[1], navigatorView.tr.tmx[5]);
-            Vector2D offset (navigatorView.tr.tmx[3], navigatorView.tr.tmx[7]);
-            Geometry::Matrix22 rotMatrix;
-            Geometry::Matrix22::ColVectorsMatrix (vec2D1, vec2D2, rotMatrix);
-            Geometry::Transformation2D trafo;
-            trafo.SetMatrix (rotMatrix);
-            trafo.SetOffset (offset);
-            double rotAngle = 0.0;
-            Geometry::TranAngle (trafo, &rotAngle);
-            viewSetting.Add ("rotation", rotAngle);
+            viewSetting.Add ("rotation", GetRotationOfTranmat (navigatorView.tr));
 
             // The full 2D transformation the rotation above is derived from, in the same
             // row-by-row layout Get3DProjectionSettings uses for its transformationMatrix.
@@ -3142,6 +3149,17 @@ GS::Optional<GS::UniString> GetView2DTransformationsCommand::GetRawResponseSchem
 })";
 }
 
+static GS::ObjectState CreateViewTransformations (const API_Box& zoomBox, const API_Tranmat& tranmat)
+{
+    return GS::ObjectState (
+        "zoom", GS::ObjectState (
+            "xMin", zoomBox.xMin,
+            "yMin", zoomBox.yMin,
+            "xMax", zoomBox.xMax,
+            "yMax", zoomBox.yMax),
+        "rotation", GetRotationOfTranmat (tranmat));
+}
+
 template <typename ListProxyType>
 static GSErrCode GetTransformationFromCurrentDatabase (ListProxyType& transformationsListProxy)
 {
@@ -3152,28 +3170,28 @@ static GSErrCode GetTransformationFromCurrentDatabase (ListProxyType& transforma
         return err;
     }
 
-	Vector2D vec2D1 (tranmat.tmx[0], tranmat.tmx[4]);
-	Vector2D vec2D2 (tranmat.tmx[1], tranmat.tmx[5]);
-	Vector2D offset (tranmat.tmx[3], tranmat.tmx[7]);
-	Geometry::Matrix22 matrix;
-	Geometry::Matrix22::ColVectorsMatrix (vec2D1, vec2D2, matrix);
-	Geometry::Transformation2D trafo;
-	trafo.SetMatrix (matrix);
-	trafo.SetOffset (offset);
-
-    double tranAngle = 0;
-    Geometry::TranAngle (trafo, &tranAngle);
-
-    transformationsListProxy (
-        GS::ObjectState (
-            "zoom", GS::ObjectState (
-                "xMin", zoomBox.xMin,
-                "yMin", zoomBox.yMin,
-                "xMax", zoomBox.xMax,
-                "yMax", zoomBox.yMax),
-            "rotation", tranAngle));
-
+    transformationsListProxy (CreateViewTransformations (zoomBox, tranmat));
     return err;
+}
+
+// The zoom and rotation a View Map view is saved with (#3487): what Archicad shows when the
+// view is opened, which can differ from the current zoom of the view's database. Returns
+// false when the item is not a view or the view does not save its zoom (then Archicad opens
+// it with the database's current zoom and rotation).
+static bool GetSavedTransformationOfView (const API_NavigatorItem& item, GS::ObjectState& transformation)
+{
+    API_NavigatorItem viewItem = item;
+    viewItem.mapId = API_PublicViewMap;
+    API_NavigatorView navigatorView = {};
+    if (ACAPI_Navigator_GetNavigatorView (&viewItem, &navigatorView) != NoError) {
+        return false;
+    }
+    const GS::OnExit freeView ([&navigatorView] () { FreeNavigatorView (navigatorView); });
+    if (!navigatorView.saveZoom) {
+        return false;
+    }
+    transformation = CreateViewTransformations (navigatorView.zoom, navigatorView.tr);
+    return true;
 }
 
 GS::ObjectState GetView2DTransformationsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -3196,7 +3214,6 @@ GS::ObjectState GetView2DTransformationsCommand::Execute (const GS::ObjectState&
     GS::Array<GS::ObjectState> databases;
 
     if (parameters.Get ("navigatorItemIds", navigatorItemIds)) {
-        GS::Array<API_Guid> databaseIds;
         for (const GS::ObjectState& navItemOS : navigatorItemIds) {
             API_Guid navGuid = GetGuidFromNavigatorItemIdArrayItem (navItemOS);
             if (navGuid == APINULLGuid) {
@@ -3206,6 +3223,11 @@ GS::ObjectState GetView2DTransformationsCommand::Execute (const GS::ObjectState&
             API_NavigatorItem navigatorItem = {};
             if (GetNavigatorItemOfGuid (navGuid, navigatorItem) != NoError) {
                 transformations (CreateErrorResponse (APIERR_BADPARS, "Failed to get navigator item"));
+                continue;
+            }
+            GS::ObjectState savedTransformation;
+            if (GetSavedTransformationOfView (navigatorItem, savedTransformation)) {
+                transformations (savedTransformation);
                 continue;
             }
             API_DatabaseInfo navDb = navigatorItem.db;
@@ -3219,10 +3241,8 @@ GS::ObjectState GetView2DTransformationsCommand::Execute (const GS::ObjectState&
                 transformations (CreateErrorResponse (APIERR_BADPARS, "Could not resolve database id for navigator item"));
                 continue;
             }
-            databaseIds.Push (dbGuid);
-        }
-        if (!databaseIds.IsEmpty ()) {
-            GSErrCode err = runForDatabaseIds (databaseIds);
+            // One database at a time, so the answers stay in the order of the items.
+            GSErrCode err = runForDatabaseIds (GS::Array<API_Guid> { dbGuid });
             if (err != NoError) {
                 return CreateErrorResponse (err, "Failed to switch database.");
             }
