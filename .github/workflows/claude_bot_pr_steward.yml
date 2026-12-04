@@ -737,9 +737,11 @@ jobs:
           cp "$tools/move_functions.py" "$tools/code_size.py" "$tools/new_gh_component.py" \
              "$tools/generate_addon_docs.py" "$tools/generate_gh_coverage.py" "$tools/generate_api_coverage.py" \
              "$RUNNER_TEMP/tapir-tools/"
+          # Only the icons need it: when it cannot be installed, the run goes on and the icon command says so.
           python3 -m venv "$RUNNER_TEMP/tapir-venv"
           "$RUNNER_TEMP/tapir-venv/bin/pip" install --quiet --only-binary :all: --require-hashes \
-            -r "$tools/requirements-icons.txt"
+            -r "$tools/requirements-icons.txt" ||
+            echo "::warning::resvg_py was not installed; new_gh_component.py cannot render icons in this run."
 
       - name: Download the DevKit headers
         if: >
