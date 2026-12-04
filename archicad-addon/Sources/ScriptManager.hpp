@@ -94,6 +94,18 @@ public:
     // still alive (see ScriptUIPalette::Release).
     static void Release ();
 
+    // The update check without the window: the Tapir Palette's repository download thread fetches the catalogue
+    // when scripts are installed, at every start and on "Reload scripts..." (#3395 left updates unknown until the
+    // Script Manager was opened). CatalogueUrl: the catalogue's address (the config's marketplaceCatalogueUrl, else
+    // the site-data branch). FetchCatalogue: downloads it; uses no Archicad API function and no resource, so it runs
+    // on that thread; false when it could not be fetched. ApplyFetchedCatalogue, on the main thread: keeps it as the
+    // cached catalogue and marks the installed scripts that have an update, as opening the window does; the palette
+    // shows "(update available)" after their names once it lists its scripts again. Nothing happens when the
+    // catalogue cannot be read.
+    static GS::UniString CatalogueUrl ();
+    static bool          FetchCatalogue (const GS::UniString& url, std::vector<char>& catalogue);
+    static void          ApplyFetchedCatalogue (const std::vector<char>& catalogue);
+
 private:
     enum class Tab {
         Scripts,     // every script the Tapir Palette lists, to run
@@ -173,8 +185,10 @@ private:
 
     const MarketplaceInstalls::InstalledScript* GetInstalled (const Script& script) const;
     // The version an installed script can be updated to: the newest version newer than the installed one that fits
-    // this Archicad and Tapir and can be downloaded. nullptr when there is none.
+    // this Archicad and Tapir and can be downloaded. nullptr when there is none. FindUpdate: the same for any
+    // installed script (nullptr: not installed), without the window.
     const ScriptVersion* GetUpdate (const Script& script) const;
+    static const ScriptVersion* FindUpdate (const Script& script, const MarketplaceInstalls::InstalledScript* installed);
     // Downloads, checks and writes the given version of the script, after asking about its author. When another
     // version of it is installed (an update), that version's folder is removed afterwards, and Enabled and a
     // shortcut slot pointing at it are kept. False when it was not installed (the reason was shown).
@@ -191,8 +205,8 @@ private:
     GS::UniString GetSelectedCategory () const;   // empty: All categories
     // Whether the script's newest version (or the given version) fits the running Archicad and Tapir; reason: why
     // not, empty when it fits.
-    bool FitsThisArchicad (const Script& script, GS::UniString& reason) const;
-    bool FitsThisArchicad (const ScriptVersion& version, GS::UniString& reason) const;
+    static bool FitsThisArchicad (const Script& script, GS::UniString& reason);
+    static bool FitsThisArchicad (const ScriptVersion& version, GS::UniString& reason);
     bool MatchesSearch (const Script& script, const GS::UniString& lowerCasedSearch) const;
     // The scripts of the current tab and search, the Fits and Source filters included, before the category filter.
     std::vector<size_t> GetScriptsOfTabAndSearch () const;

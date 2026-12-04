@@ -3115,7 +3115,9 @@ static bool                  repositoryDownloadRequestedAgain = false;   // aske
 // Downloads the configured repositories on a background thread, then writes their files and lists the scripts again
 // on the main thread. The palette is created during the Add-On's Initialize and the download used to run right
 // there: where GitHub is slow or blocked, each of its requests waited for its timeout, and Archicad took minutes to
-// start; "Reload scripts..." froze it the same way (#798 left this for a follow-up).
+// start; "Reload scripts..." froze it the same way (#798 left this for a follow-up). When marketplace scripts are
+// installed, the same thread also fetches the Script Manager's catalogue, so that the palette marks the scripts that
+// have an update without the Script Manager being opened first.
 void TapirPalette::StartRepositoryDownload ()
 {
     if (quitting) {
@@ -3126,20 +3128,24 @@ void TapirPalette::StartRepositoryDownload ()
         return;
     }
     const std::vector<Config::Repository> repositories = Config::Instance ().Repositories ();
-    if (repositories.empty ()) {
+    // Empty: no marketplace script is installed, and the catalogue is not fetched.
+    const GS::UniString catalogueUrl = MarketplaceInstalls::Load ().scripts.empty () ? GS::EmptyUniString : ScriptManager::CatalogueUrl ();
+    if (repositories.empty () && catalogueUrl.IsEmpty ()) {
         return;
     }
 
     class DownloadTask : public GS::Runnable {
         const std::vector<Config::Repository> repositories;
         const std::vector<RepositoryDownloadState> previousStates;
+        const GS::UniString catalogueUrl;
 
         class CompletedTask : public GS::Runnable {
             const std::vector<RepositoryDownload> downloads;
             const DeferredReports reports;
+            const std::vector<char> catalogue;   // empty: not fetched
         public:
-            CompletedTask (std::vector<RepositoryDownload>&& _downloads, DeferredReports&& _reports)
-                : downloads (std::move (_downloads)), reports (std::move (_reports))
+            CompletedTask (std::vector<RepositoryDownload>&& _downloads, DeferredReports&& _reports, std::vector<char>&& _catalogue)
+                : downloads (std::move (_downloads)), reports (std::move (_reports)), catalogue (std::move (_catalogue))
             {
             }
             virtual void Run () override
@@ -3153,6 +3159,10 @@ void TapirPalette::StartRepositoryDownload ()
                     report ();
                 }
                 const bool allListed = WriteRepositoryDownloads (downloads);
+                if (!catalogue.empty ()) {
+                    ScriptManager::ApplyFetchedCatalogue (catalogue);
+                }
+                // Lists the scripts again, with the marks of the updates just found.
                 if (TapirPalette::HasInstance ()) {
                     TapirPalette::Instance ().RepositoryDownloadCompleted (allListed);
                 }
@@ -3166,19 +3176,24 @@ void TapirPalette::StartRepositoryDownload ()
         };
 
     public:
-        DownloadTask (const std::vector<Config::Repository>& _repositories, std::vector<RepositoryDownloadState>&& _previousStates)
-            : repositories (_repositories), previousStates (std::move (_previousStates))
+        DownloadTask (const std::vector<Config::Repository>& _repositories, std::vector<RepositoryDownloadState>&& _previousStates, const GS::UniString& _catalogueUrl)
+            : repositories (_repositories), previousStates (std::move (_previousStates)), catalogueUrl (_catalogueUrl)
         {
         }
         virtual void Run () override
         {
             DeferredReports reports;
             std::vector<RepositoryDownload> downloads = DownloadRepositories (repositories, previousStates, reports, quitting);
+            // A catalogue that cannot be fetched is left out quietly: the Script Manager reports it when it is opened.
+            std::vector<char> catalogue;
+            if (!catalogueUrl.IsEmpty () && !quitting && !ScriptManager::FetchCatalogue (catalogueUrl, catalogue)) {
+                catalogue.clear ();
+            }
             // Under the lock, so that StopRunningScriptOnQuit either finds the task among the posted ones or this
             // sees quitting: a task posted while Archicad is closing would only run after the add-on is unloaded.
             std::lock_guard<std::mutex> lock (postedTasksMutex);
             if (!quitting) {
-                GS::RunnableTask task = new CompletedTask (std::move (downloads), std::move (reports));
+                GS::RunnableTask task = new CompletedTask (std::move (downloads), std::move (reports), std::move (catalogue));
                 finishedTasks.clear ();
                 postedTasks.push_back (task);
                 GS::MessageLoopExecutor ().Execute (task);
@@ -3203,7 +3218,7 @@ void TapirPalette::StartRepositoryDownload ()
     try {
         repositoryDownloadExecutor = new GS::ThreadedExecutor ();
         repositoryDownloadRunning = true;
-        repositoryDownloadExecutor->Execute (new DownloadTask (repositories, std::move (previousStates)));
+        repositoryDownloadExecutor->Execute (new DownloadTask (repositories, std::move (previousStates), catalogueUrl));
     } catch (...) {
         // Without the thread nothing is downloaded: the scripts stay listed from the files downloaded before.
         repositoryDownloadRunning = false;
