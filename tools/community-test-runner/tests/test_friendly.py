@@ -197,6 +197,7 @@ class InstallationTest(unittest.TestCase):
                         unittest.mock.patch.object(r, "host", rw),
                         unittest.mock.patch.object(r, "archicad_running", return_value=False),
                         unittest.mock.patch.object(r, "archicad_pids", return_value={1}),
+                        unittest.mock.patch.object(r, "ports_of", return_value=set()),
                         unittest.mock.patch.object(r.subprocess, "Popen"),
                         unittest.mock.patch.object(r, "without_tapir", return_value=None),  # Archicad not answering yet
                         unittest.mock.patch.object(r.time, "sleep")]
@@ -257,7 +258,7 @@ class InstallationTest(unittest.TestCase):
     def test_a_test_reports_the_build_then_the_testers_tapir_back(self):
         reports: list[dict] = []
         fake = unittest.mock.Mock(own_version=unittest.mock.Mock(return_value="2.0.0"), start_seconds=41.25,
-                                  quit=unittest.mock.Mock(return_value=None))
+                                  start_missed=40.3, quit=unittest.mock.Mock(return_value=None))
         with unittest.mock.patch.object(r, "Installation", return_value=fake), \
                 unittest.mock.patch.object(r, "addon_version", return_value="2.0.3"), \
                 unittest.mock.patch.object(r, "archicad_running", side_effect=[True, False]), \
@@ -265,7 +266,7 @@ class InstallationTest(unittest.TestCase):
                 unittest.mock.patch.object(r, "run_checks", return_value=([], "2.0.3")), \
                 unittest.mock.patch.object(r, "processes", return_value={}):
             rows, _, _ = r.run_installed(self.ac, Path("build.apx"), [], r.Control(reports.append))
-        self.assertEqual(rows, [r.start_row(41.25)])
+        self.assertEqual(rows, [r.start_row(41.25, 40.3)])
         self.assertEqual([x["tapir"] for x in reports if "tapir" in x],
                          [{"ac": "26", "own": "2.0.0", "test": "2.0.3"}, {"ac": "26", "own": "2.0.0", "test": None}])
         self.assertLess(next(i for i, x in enumerate(reports) if x.get("phase") == "restoring"),
@@ -304,6 +305,40 @@ class InstallationTest(unittest.TestCase):
             self.assertIsNone(install.start_seconds)
             install.start()
         self.assertAlmostEqual(install.start_seconds, 41.25)
+        self.assertIsNone(install.start_missed)  # found at the first look
+
+    def test_a_poll_reads_the_processes_and_ports_once_and_the_miss_before_it_is_kept(self):
+        # Each is a child process on Windows (PowerShell, netstat) that competes with the start it times: once a
+        # poll, the processes only every PROCESS_POLL seconds, never once per port.
+        clock = iter([0.0, 0.0, 0.0, 40.0, 40.2, 40.5, 41.25])  # started, end, loop; a miss at 40, then found
+
+        class Answering:
+            def __init__(self, port):
+                self.port = port
+
+            def alive(self):
+                return True
+        r.archicad_pids.reset_mock()
+        with unittest.mock.patch.object(r.time, "monotonic", side_effect=lambda: next(clock)), \
+                unittest.mock.patch.object(r, "ports_of", return_value={19723, 19730}) as ports, \
+                unittest.mock.patch.object(r, "find_port", side_effect=[None, 19723]) as find, \
+                unittest.mock.patch.object(rw, "dialogs", return_value=[]), \
+                unittest.mock.patch.object(r, "Tapir", Answering), \
+                unittest.mock.patch.object(r, "archicad_version", return_value="26"):
+            install = r.Installation(self.ac)
+            install.start()
+        self.assertAlmostEqual(install.start_seconds, 41.25)
+        self.assertAlmostEqual(install.start_missed, 40.0)
+        self.assertEqual(ports.call_count, 2)  # one netstat a poll
+        self.assertEqual(r.archicad_pids.call_count, 2)  # before the start, then once for both polls
+        self.assertEqual(find.call_args.args, ("26", [19723, 19730]))  # its own ports only, no netstat per port
+        self.assertIn("it had not answered at 40.0 s", r.start_row(install.start_seconds, install.start_missed)["detail"])
+
+    def test_find_port_lists_the_ports_once_not_once_per_port(self):
+        with unittest.mock.patch.object(r, "ports_of", return_value={19725}) as ports, \
+                unittest.mock.patch.object(r, "Tapir", return_value=unittest.mock.Mock(side_effect=r.TapirError("no"))):
+            self.assertIsNone(r.find_port("26", r.PORTS, "Archicad.exe"))
+        self.assertEqual(ports.call_count, 1)  # was once per port in PORTS: 21 netstats and process lists
 
     def test_no_administrator_rights_is_said_plainly(self):
         with unittest.mock.patch.object(r.shutil, "copy2", side_effect=PermissionError(13, "Access is denied")), \

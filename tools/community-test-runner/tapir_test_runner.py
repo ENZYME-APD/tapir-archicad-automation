@@ -443,12 +443,14 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
     return rows, version
 
 
-def start_row(seconds: float) -> dict:
+def start_row(seconds: float, missed: float | None = None) -> dict:
     """How long this Archicad took to start with the build: from starting Archicad to Tapir answering. A
     measurement, not an expectation: shown above the table, never scored. The same tester's results for other
-    builds on the same Archicad compare with it; a build copied there anew may be scanned by antivirus first."""
+    builds on the same Archicad compare with it; a build copied there anew may be scanned by antivirus first.
+    missed: when the last look before it found no Tapir yet, so the report gives the real resolution."""
+    when = f"it had not answered at {missed:.1f} s" if missed is not None else "at the first look"
     return {"check": "Archicad", "step": "-", "what": "start", "ok": None, "info": True,
-            "detail": f"Tapir answered {seconds:.1f} s after Archicad was started (with the template; polled every {START_POLL:g} s)"}
+            "detail": f"Tapir answered {seconds:.1f} s after Archicad was started (with the template; {when})"}
 
 
 def info_lines(rows: list[dict]) -> list[str]:
@@ -533,7 +535,8 @@ def find_port(version: str | None = None, ports=PORTS, exe: str | None = None) -
     Archicad's own process listens on are asked: another Archicad is never sent anything, not even
     while it is busy quitting."""
     if exe is not None:
-        ports = [p for p in ports if p in ports_of(exe)]
+        own = ports_of(exe)  # once: each call runs netstat and lists the processes
+        ports = [p for p in ports if p in own]
     for port in ports:
         tapir = Tapir(port)
         try:
@@ -550,7 +553,8 @@ def without_tapir(version: str, ports, exe: str | None = None) -> tuple[int, str
     command: the build did not load (it is left out of the add-on list, or Archicad refused it).
     None when Archicad does not answer at all yet, or answers with Tapir."""
     if exe is not None:
-        ports = [p for p in ports if p in ports_of(exe)]
+        own = ports_of(exe)  # once: each call runs netstat and lists the processes
+        ports = [p for p in ports if p in own]
     for port in ports:
         tapir = Tapir(port)
         try:
@@ -635,9 +639,11 @@ def crash_reporter_running(exe: str, before: set[int] = frozenset()) -> bool:
     return bool(crash_reporters(exe) - before)
 
 
-def ports_of(exe: str) -> set[int]:
-    """The TCP ports this Archicad's own process listens on (from netstat; lsof on macOS)."""
-    pids = archicad_pids(exe)
+def ports_of(exe: str, pids: set[int] | None = None) -> set[int]:
+    """The TCP ports this Archicad's own process listens on (from netstat; lsof on macOS). pids: its
+    processes when the caller has them already, so the process list is not read again."""
+    if pids is None:
+        pids = archicad_pids(exe)
     if MACOS:
         return host.listening_ports(pids)
     # Console programs write in the OEM code page ("netstat" localizes its column names, e.g. "État"),
@@ -661,9 +667,12 @@ def listening_ports(netstat: str, pids: set[int]) -> set[int]:
     return ports
 
 
-# Archicad is polled every second while it starts, so the start time in the report is exact to about a second;
-# a modal dialog seen in DIALOG_POLLS polls in a row (10 s and more) is waiting for a human.
+# Archicad is polled every second while it starts. A poll reads its listening ports once (netstat; lsof on
+# macOS) and its processes only every PROCESS_POLL seconds (PowerShell on Windows): child processes compete for
+# the CPU with the start being timed. The report gives the time of the last poll that found no Tapir too, the
+# real resolution. A modal dialog seen in DIALOG_POLLS polls in a row (10 s and more) is waiting for a human.
 START_POLL = 1.0
+PROCESS_POLL = 5.0
 DIALOG_POLLS = 10
 
 
@@ -704,6 +713,7 @@ class Installation:
     administrator rights are needed. With 'addonFile' it swaps that file, as the first version did."""
 
     start_seconds: float | None = None  # from starting Archicad to Tapir answering, set by start()
+    start_missed: float | None = None  # the last poll before it that found no Tapir, set by start()
 
     def __init__(self, ac: dict, addon_list: runner_windows.AddOnList | runner_macos.AddOnList | None = None):
         self.ac = ac
@@ -777,7 +787,7 @@ class Installation:
     def start(self, control: Control = NO_CONTROL) -> Tapir:
         exe = self.ac["archicadExe"]
         self.before = archicad_pids(exe)
-        self.start_seconds = None
+        self.start_seconds = self.start_missed = None
         started = time.monotonic()
         if MACOS:
             host.launch(exe, self.ac["blankTemplate"])
@@ -786,21 +796,30 @@ class Installation:
         else:
             subprocess.Popen([exe, self.ac["blankTemplate"]])
         found: dict = {}
+        version = str(self.ac["version"])
+        candidates = [self.ac["port"]] if self.ac.get("port") else PORTS
 
         def ready() -> bool:
-            port = find_port(str(self.ac["version"]), [self.ac["port"]] if self.ac.get("port") else PORTS, exe)
+            now = time.monotonic()
+            if not found.get("pids") or now - found["pidsAt"] >= PROCESS_POLL:
+                found["pids"], found["pidsAt"] = archicad_pids(exe), now
+            pids = found["pids"]
+            # Only the ports this Archicad's own process listens on: another Archicad is never sent anything.
+            own = ports_of(exe, pids) if pids else set()
+            ports = [p for p in candidates if p in own]
+            port = find_port(version, ports)
             if port and Tapir(port).alive():
                 found["port"] = port
                 found["seconds"] = time.monotonic() - started
                 return True
+            found["missed"] = now - started
             # Archicad answers but Tapir does not: the build is not loaded, and will not be, as add-ons
             # load before Archicad answers. A minute of it (BARE_POLLS polls) is enough, not the whole startTimeout.
-            bare = without_tapir(str(self.ac["version"]), [self.ac["port"]] if self.ac.get("port") else PORTS, exe)
+            bare = without_tapir(version, ports)
             found["bare"] = found.get("bare", 0) + 1 if bare else 0
             found["said"] = bare
             if found["bare"] >= BARE_POLLS:
                 return True
-            pids = archicad_pids(exe)
             if MACOS:
                 host.activate(pids)
             # A modal dialog seen in DIALOG_POLLS polls in a row (10 s and more, not a window that comes and
@@ -824,7 +843,7 @@ class Installation:
         if "port" not in found:
             raise RuntimeError(self.give_up("showed a dialog instead of answering with Tapir loaded"))
         tapir = Tapir(found["port"])
-        self.start_seconds = found["seconds"]
+        self.start_seconds, self.start_missed = found["seconds"], found.get("missed")
         running = archicad_version(tapir)
         if running != str(self.ac["version"]):
             raise RuntimeError(f"port {found['port']} answers as Archicad {running}, not {self.ac['version']}; "
@@ -975,7 +994,7 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
             rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False,
                          "detail": str(exc) + (install.shown() or "; Archicad may be showing a dialog")})
         if install.start_seconds is not None:
-            rows.insert(0, start_row(install.start_seconds))
+            rows.insert(0, start_row(install.start_seconds, install.start_missed))
         if not archicad_running(exe):
             rows.append({"check": "Archicad", "step": "-", "what": "crash", "ok": False,
                          "detail": "Archicad closed during the checks" + (" (crash report open)" if crash_reporter_running(exe, reporters) else "")})

@@ -96,7 +96,7 @@ class WithoutTapirTest(unittest.TestCase):
         ac = {"version": "30", "archicadExe": "Archicad.exe", "blankTemplate": "Vorlage.tpl", "startTimeout": 300,
               "addonFile": str(Path(tempfile.gettempdir()) / "x.apx")}
         install = r.Installation(ac, addon_list=object())
-        clock = iter(range(0, 5 * polls_before_timeout, 5))
+        clock = iter(range(0, 5 * polls_before_timeout, 2))  # two looks at the clock a poll: 4 s each
         with mock.patch.object(r, "MACOS", False), mock.patch.object(r.subprocess, "Popen"), \
                 mock.patch.object(r, "find_port", return_value=None), \
                 mock.patch.object(r, "without_tapir", return_value=bare) as probe, \
