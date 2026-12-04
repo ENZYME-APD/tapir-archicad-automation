@@ -110,7 +110,10 @@ waits). The runner writes what the dialog says and which template it opened into
 that Archicad by force (its untitled project is never saved) and puts your add-on back, as it does
 after `startTimeout`: a dialog on the runner's hidden desktop could not be answered anyway. To see
 it, start that Archicad yourself by double-clicking the template the log names; a wrong template is
-changed with `blankTemplate` in the configuration.
+changed with `blankTemplate` in the configuration. An Archicad that answers on its port but not with Tapir
+(the test build did not load) stops the start after a minute, on both systems: the log then says
+what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
+not that a dialog waits.
 
 **When the window seems stuck.** The window writes every line of its log, with the date, to
 `runner-log.txt` in `%LOCALAPPDATA%\TapirRunner` (`~/.local/share/TapirRunner` on macOS), and the

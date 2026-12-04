@@ -69,6 +69,69 @@ class GiveUpTest(unittest.TestCase):
         install.restore.assert_called_once()
 
 
+class WithoutTapirTest(unittest.TestCase):
+    """A second report (AC30): Archicad started and opened its empty project, then nothing happened until
+    the timeout, whose message asked to answer a dialog that was not there. Archicad answered, Tapir did not."""
+
+    def test_finds_an_archicad_that_answers_without_tapir_and_what_it_said(self):
+        def fake(port):
+            def send(command, params=None, timeout=None):
+                if command == "API.GetProductInfo":
+                    return {"version": 30 if port == 19724 else 29}
+                return {"__envelopeError__": {"code": 4002, "message": "Unknown add-on command"}}
+            return send
+        with mock.patch.object(r, "Tapir", side_effect=fake):
+            self.assertEqual(r.without_tapir("30", [19723, 19724]), (19724, "Unknown add-on command"))
+            self.assertIsNone(r.without_tapir("28", [19723, 19724]))
+
+    def test_none_when_tapir_answers_or_nothing_does(self):
+        loaded = mock.Mock(side_effect=lambda c, p=None, t=None: {"version": "30" if c.startswith("API.") else "2.1.1"})
+        silent = mock.Mock(side_effect=r.TapirError("refused"))
+        with mock.patch.object(r, "Tapir", return_value=loaded):
+            self.assertIsNone(r.without_tapir("30", [19723]))
+        with mock.patch.object(r, "Tapir", return_value=silent):
+            self.assertIsNone(r.without_tapir("30", [19723]))
+
+    def start(self, bare, polls_before_timeout: int = 1000):
+        ac = {"version": "30", "archicadExe": "Archicad.exe", "blankTemplate": "Vorlage.tpl", "startTimeout": 300,
+              "addonFile": str(Path(tempfile.gettempdir()) / "x.apx")}
+        install = r.Installation(ac, addon_list=object())
+        clock = iter(range(0, 5 * polls_before_timeout, 5))
+        with mock.patch.object(r, "MACOS", False), mock.patch.object(r.subprocess, "Popen"), \
+                mock.patch.object(r, "find_port", return_value=None), \
+                mock.patch.object(r, "without_tapir", return_value=bare) as probe, \
+                mock.patch.object(r.host, "dialogs", return_value=[]), \
+                mock.patch.object(r, "archicad_pids", return_value=set()), \
+                mock.patch.object(r.time, "sleep"), mock.patch.object(r.time, "monotonic", side_effect=lambda: next(clock)), \
+                mock.patch.object(install, "give_up", side_effect=lambda why, dialog=True: f"{why} | dialog={dialog}"):
+            with self.assertRaises(RuntimeError) as raised:
+                install.start()
+        return str(raised.exception), probe.call_count
+
+    def test_a_minute_without_tapir_gives_up_and_says_the_build_did_not_load(self):
+        text, polls = self.start((19723, "Unknown add-on command"))
+        self.assertEqual(polls, r.BARE_POLLS)  # a minute, not the five of startTimeout
+        self.assertIn("answers on port 19723, but Tapir does not (Archicad said: Unknown add-on command)", text)
+        self.assertIn("did not load", text)
+        self.assertIn("Add-On Manager", text)
+        self.assertIn("#1150", text)  # a Tapir in the Add-Ons folder can keep the build out (Archicad 25-28)
+        self.assertIn("dialog=False", text)  # no talk of a dialog that is not there
+
+    def test_no_answer_at_all_still_times_out_as_before(self):
+        text, _ = self.start(None, polls_before_timeout=70)
+        self.assertIn("did not answer at all within 300 s", text)
+        self.assertIn("dialog=True", text)
+
+    def test_the_message_names_no_dialog_when_none_was_seen(self):
+        install = r.Installation({"version": "30", "archicadExe": "x", "blankTemplate": "Vorlage.tpl",
+                                  "addonFile": str(Path(tempfile.gettempdir()) / "x.apx")}, addon_list=object())
+        with mock.patch.object(r, "archicad_pids", return_value=set()), mock.patch.object(install, "shown", return_value=""):
+            text = install.give_up("answers on port 19723, but Tapir does not", dialog=False)
+        self.assertNotIn("dialog", text)
+        self.assertNotIn("#1150", text)
+        self.assertIn("puts your own Tapir back", text)
+
+
 class WindowEventsTest(unittest.TestCase):
     def setUp(self):
         try:

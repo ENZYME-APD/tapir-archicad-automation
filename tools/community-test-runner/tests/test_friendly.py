@@ -198,6 +198,7 @@ class InstallationTest(unittest.TestCase):
                         unittest.mock.patch.object(r, "archicad_running", return_value=False),
                         unittest.mock.patch.object(r, "archicad_pids", return_value={1}),
                         unittest.mock.patch.object(r.subprocess, "Popen"),
+                        unittest.mock.patch.object(r, "without_tapir", return_value=None),  # Archicad not answering yet
                         unittest.mock.patch.object(r.time, "sleep")]
         for p in self.patches:
             p.start()
