@@ -31102,7 +31102,7 @@
             },
             "folderPath": {
                 "type": "array",
-                "description": "The path of the folder the Favorite is in, as Archicad gives it. Empty for the root folder.",
+                "description": "The folder the Favorite is in, the folder names from the root of the Favorites palette down, without the root itself, in the form the folder commands take (e.g. the folderPath of GetFavoriteContents). Empty for the root folder.",
                 "items": {
                     "type": "string"
                 }
