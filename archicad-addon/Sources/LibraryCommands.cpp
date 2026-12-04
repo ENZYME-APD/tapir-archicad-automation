@@ -2030,7 +2030,7 @@ GS::Optional<GS::UniString> GetAvailableLibraryPartsCommand::GetRawResponseSchem
     })";
 }
 
-static GS::UniString LibPartTypeIdToString (Int32 typeID)
+GS::UniString LibPartTypeIdToString (Int32 typeID)
 {
     switch (typeID) {
         case APILib_SpecID:          return "Spec";
@@ -2060,7 +2060,7 @@ static GS::UniString LibPartTypeIdToString (Int32 typeID)
 // reports APILib_ObjectID for most GDL library parts, windows, doors, skylights and lamps
 // included (#2633). For those the creator tool of the library part, read from Archicad's library
 // part registry, tells the real type; any other typeID is kept as it is.
-static API_LibTypeID GetLibPartTypeId (const API_LibPart& libPart)
+API_LibTypeID GetLibPartTypeId (const API_LibPart& libPart)
 {
     if (libPart.typeID != APILib_ObjectID && libPart.typeID != API_ZombieLibID) {
         return libPart.typeID;
