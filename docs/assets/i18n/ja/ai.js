@@ -194,5 +194,39 @@
     'Open the reference': 'リファレンスを開く',
     'Show what you built': '作ったものを見せる',
     'Ask about MCP servers and share your prompts.': 'MCP サーバーについて質問したり、プロンプトを共有したりしましょう。',
-    'Join Discord': 'Discord に参加する'
+    'Join Discord': 'Discord に参加する',
+
+    // The drawn chat, and the folded commands and example
+    'Ask in plain <em>words.</em>':
+        'ふだんの<em>言葉で。</em>',
+    'You write what you want to know or change. The assistant asks Archicad through Tapir, shows you what it found, and asks before it changes anything.':
+        '知りたいことや変えたいことを書くだけです。アシスタントは Tapir を通して Archicad に問い合わせ、見つけた内容を示し、何かを変更する前に確認します。',
+    'AI assistant':
+        'AI アシスタント',
+    'Which doors on the ground floor have no fire rating?':
+        '1 階で防火等級が入っていないドアはどれ？',
+    'Tapir: read the doors of the Ground Floor':
+        'Tapir: 1 階のドアを読み取る',
+    'Allowed':
+        '許可済み',
+    '4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
+        '9 つのドアのうち 4 つに防火等級がありません: D02、D03、D05、D06。Archicad で選択しました。防火等級を 30 分に設定しますか？',
+    'Yes, all four.':
+        'はい、4 つとも。',
+    'Tapir: change the fire rating of 4 doors':
+        'Tapir: 4 つのドアの防火等級を変更する',
+    'Done: D02, D03, D05 and D06 now have a fire rating of 30 minutes.':
+        '完了しました。D02、D03、D05、D06 の防火等級は 30 分になりました。',
+    'The ground floor plan with the four doors the assistant found marked: D02, D03, D05 and D06':
+        'アシスタントが見つけた 4 つのドア（D02、D03、D05、D06）に印を付けた 1 階平面図',
+    'A drawn example. Your assistant\'s words will differ, but it works the same way: it reads first, and you allow each step.':
+        '描いた例です。実際のアシスタントの言葉は違いますが、動き方は同じです。まず読み取り、各ステップはあなたが許可します。',
+    'Two ways to connect':
+        '2 つの接続方法',
+    'No uv yet? The line that installs it':
+        'uv がまだない場合: インストールするコマンド',
+    'Show the line for Claude Code':
+        'Claude Code 用のコマンドを表示',
+    'Show the working example to give the AI':
+        'AI に渡す動作例を表示',
 });

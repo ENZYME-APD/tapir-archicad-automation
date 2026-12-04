@@ -135,11 +135,24 @@
                         <p data-i18n>A black window asks a few questions. Press Enter to accept the suggestion shown in square brackets:</p>
                         <ul>
                             <li data-i18n><strong>Archicad versions:</strong> press Enter to test every Archicad it found, or type the ones you want, for example <code>29,30</code>.</li>
+                            <li data-i18n><strong>A desktop of its own (Windows):</strong> press Enter. Archicad then tests on a desktop of its own, so it never takes the focus or covers your work.</li>
                             <li data-i18n><strong>GitHub token:</strong> press Enter to open the GitHub page and sign in. Type <code>Tapir test runner</code> as the note, choose an expiration (90 days is fine), leave only <em>public_repo</em> ticked and click <em>Generate token</em>. Copy the code that starts with <code>ghp_</code>, right-click in the black window to paste it and press Enter. Nothing appears while you paste; that is normal.</li>
                             <li data-i18n><strong>Forks:</strong> press Enter.</li>
                             <li data-i18n><strong>Start with Windows:</strong> type <code>y</code> if the runner should open by itself when you log on, so it tests whenever your computer is on and Archicad is closed.</li>
                             <li data-i18n><strong>Claude Code skill:</strong> press Enter. That one is for developers.</li>
                         </ul>
+                        <!-- Drawn from the setup's own questions (tools/community-test-runner/runner_setup.py, Windows). -->
+                        <ol class="ui-board" aria-label="What the setup window looks like" data-i18n-attrs="aria-label">
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                    <div class="ui-win ui-script">
+                                        <div class="ui-win-title">Start Tapir Test Runner.bat</div>
+                                        <div class="ui-console"><span>Archicads on this computer:</span><span>  Archicad 29: C:\Program Files\GRAPHISOFT\Archicad 29\Archicad.exe</span><span class="muted">    template: …</span><span class="muted">    your Tapir: no Tapir loaded yet (that is fine)</span><span>Which versions should the runner test? (comma-separated) [29]: <b class="you">⏎</b></span><span>Start Archicad on a desktop of its own while testing, so it never takes the focus or covers your work? (Y/n) [y]: <b class="you">⏎</b></span><span>The runner needs a GitHub token to download builds and post results in your name.</span><span>Create a classic token with only the &#x27;public_repo&#x27; scope:</span><span class="muted">  https://github.com/settings/tokens/new?scopes=public_repo&amp;…</span><span>Open that page in your browser? (Y/n) [y]: <b class="you">⏎</b></span><span>Paste the token (it is not shown; Enter to skip): <b class="you">⏎</b></span><span>  signed in as you; the token is kept in Windows Credential Manager (&#x27;tapir-community-test-runner&#x27;)</span><span>Also test pull requests from these forks (GitHub names, comma-separated; your own is suggested) [you]: <b class="you">⏎</b></span><span>Open the runner&#x27;s window every time you log on to Windows? (y/N) [n]: <b class="you">y</b></span><span>Install the Claude Code skill, so Claude can test pull requests with it? (y/N) [n]: <b class="you">⏎</b></span><span>Done. Next:</span></div>
+                                    </div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>The setup questions.</strong> <b>&#9166;</b> is Enter, which takes the suggestion in square brackets; type <code>y</code> only where you want something else.</p>
+                            </li>
+                        </ol>
                         <p data-i18n>Then the runner's window opens. From now on, double-clicking <code>Start Tapir Test Runner.bat</code> opens it directly.</p>
                     </div>
                 </li>
@@ -152,7 +165,30 @@
                 <h2 id="use" data-i18n>Using the <em>window.</em></h2>
                 <p data-i18n>A list of the changes waiting on GitHub at the top, a row of buttons, and a log at the bottom that says what is happening.</p>
             </div>
-            <div class="two">
+            <!-- Drawn from tools/community-test-runner/runner_gui.py: its labels, columns and log lines. -->
+            <div class="ui-frame" aria-hidden="true">
+                <div class="ui-win ui-runner">
+                    <div class="ui-win-title">Tapir test runner</div>
+                    <div class="ui-win-body">
+                        <div class="ui-row"><span>Next automatic pass in 12 min 40 s</span><span>&#9744; Pause automatic testing</span></div>
+                        <span class="muted">Tapir in Archicad: AC29: your Tapir 2.1.0 &nbsp;|&nbsp; AC30: your Tapir 2.1.0</span>
+                        <div class="ui-table">
+                            <span class="head">PR</span><span class="head">Title</span><span class="head">Branch</span><span class="head">Checks</span><span class="head">Builds</span><span class="head">Last</span>
+                            <span class="sel">#1088</span><span class="sel">ModifyStairs keeps the direction it was given</span><span class="sel">claude/issue-1080-stairs</span><span class="sel">12</span><span class="sel">AC29, AC30</span><span class="sel">AC29 PASS 12/12; AC30 PASS 12/12</span>
+                            <span>#1093</span><span>Zone stamps in CreateZones</span><span>claude/issue-1091-zones</span><span>8</span><span>AC29, AC30</span><span>AC30 FAIL 7/8</span>
+                            <span class="off">#1097</span><span class="off">Grasshopper: Railings component</span><span class="off">claude/issue-1095-railings</span><span class="off">4</span><span class="off">AC30</span><span class="off">-</span>
+                        </div>
+                        <div class="ui-row">
+                            <div class="ui-buttons"><span class="primary">Test selected</span><span>Test everything due</span><span>Refresh</span><span>Open on GitHub</span><span>Put my add-on back</span></div>
+                            <div class="ui-buttons"><span>Settings</span><span>Help</span></div>
+                        </div>
+                        <div class="ui-row"><span>&#9745; Post results on GitHub</span><span class="ui-buttons"><span>Ask for a build</span></span></div>
+                        <div class="ui-row"><span class="ui-progress"></span><span class="ui-buttons"><span class="muted">Stop now</span></span></div>
+                        <div class="ui-log"><span>#1088 AC29 PASS 12/12</span><span>#1088 AC30 PASS 12/12</span><span>#1093 AC30 FAIL 7/8</span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="two gap-top-sm">
                 <div class="prose">
                     <h3 data-i18n>The list and the buttons</h3>
                     <ul>

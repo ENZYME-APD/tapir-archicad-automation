@@ -26,7 +26,7 @@ Download and run the Tapir Installer. It detects the installed Archicad versions
 | [Download Installer](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Win.exe) | [Download Installer](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Mac.zip) |
 
 Notes:
-- **Windows:** the installer asks for administrator rights (it copies files into the Archicad folder under Program Files). It is code signed through SignPath (see the [Code signing policy](#code-signing-policy)) unless the notes of a release say that its installer is unsigned; for an unsigned installer Windows SmartScreen may warn about an unknown publisher: click "More info", then "Run anyway".
+- **Windows:** "Install for me", the installer's default, needs no administrator rights; "Install for all users of this computer" copies the add-on into the Archicad folder under Program Files and asks for them. It is code signed through SignPath (see the [Code signing policy](#code-signing-policy)) unless the notes of a release say that its installer is unsigned; for an unsigned installer Windows SmartScreen may warn about an unknown publisher: click "More info", then "Run anyway".
 - **macOS:** unzip the downloaded file and open the app (it is signed and notarized).
 
 #### Manual installation

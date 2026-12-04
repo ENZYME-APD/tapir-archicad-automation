@@ -18,7 +18,10 @@ Select a polyline and the doors, zones or objects to number. Each one gets its E
 
 Changes the model `SetPropertyValuesOfElements`
 
-[Automatic Numbering Based on Polyline](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/AutomaticNumberingBasedOnPolyline.py)
+In the palette: *AutomaticNumberingBasedOnPolyline.py*
+
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/AutomaticNumberingBasedOnPolyline.py)
+
 - Built-in script
 
 ### Colour the model by a property
@@ -27,7 +30,10 @@ Pick a property; every element gets a colour for its value, with a legend of the
 
 Read only `HighlightElements`
 
-[Property Highlighter](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/PropertyHighlighter.py)
+In the palette: *PropertyHighlighter.py*
+
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/PropertyHighlighter.py)
+
 - Built-in script
 
 ### Check a project before it goes out
@@ -36,7 +42,10 @@ Lists elements without an ID, zones with the same number, unclassified and dupli
 
 Read only `GetClassificationsOfElements`
 
-[Project Health Check](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/ProjectHealthCheck.py)
+In the palette: *ProjectHealthCheck.py*
+
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/ProjectHealthCheck.py)
+
 - Built-in script
 
 ### Publish on a schedule
@@ -45,7 +54,10 @@ Publishes the chosen Publisher Sets now or on a schedule, every few hours or dai
 
 Writes files `PublishPublisherSet`
 
-[Batch Publisher](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/BatchPublisher.py)
+In the palette: *BatchPublisher.py*
+
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/BatchPublisher.py)
+
 - Built-in script
 
 ### Tidy up the View Map
@@ -54,7 +66,9 @@ Finds the views that are neither placed on a layout nor published, and moves the
 
 Changes the model `API.MoveNavigatorItem`
 
-[Unused View Cleaner](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/UnusedViewCleaner.py)
+In the palette: *UnusedViewCleaner.py*
+
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/UnusedViewCleaner.py)
 
 **Opening soon** The scripts move to this page, and the list appears here as soon as the first ones are in. Until then, the scripts shared so far are on the [current marketplace](https://tapir-marketplace.vercel.app/), and you can [share your own](https://archicad-api.com/scripts/share/).
 
@@ -62,7 +76,7 @@ Install
 
 ### [Install a script](https://archicad-api.com/start/#marketplace)
 
-Open a script here and follow its *Install in Tapir* steps. In short: download it into a folder and add that folder to the Tapir palette. The website is for browsing; scripts run in Archicad.
+In Archicad, choose *Tapir > Script Manager...*: its *Available* tab lists the scripts of this page, and *Install* puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.
 
 [Step by step in Get started](https://archicad-api.com/start/#marketplace)
 

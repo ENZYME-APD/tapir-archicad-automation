@@ -90,5 +90,13 @@
     'Videos': 'वीडियो',
     'Watch it work': 'इसे काम करते देखें',
     'The Archicad and Grasshopper tutorials.': 'Archicad और Grasshopper के ट्यूटोरियल।',
-    'Watch the tutorials': 'ट्यूटोरियल देखें'
+    'Watch the tutorials': 'ट्यूटोरियल देखें',
+
+    // The drawn definition of the first wall
+    'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
+        'Definition: दो Point parameters, Walls component के StartPoint और EndPoint से जुड़ते हैं, और एक Panel उसके GeometryAndPositioning_JSON input से; Create, Archicad में 5 m की दीवार बनाता है',
+
+    // The drawing of what Refresh, Execute and Create do
+    'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
+        'Refresh, Archicad की दीवार को Walls component में पढ़ता है, Execute settings को उसी दीवार में वापस लिखता है, और Create एक नई दीवार बनाता है'
 });

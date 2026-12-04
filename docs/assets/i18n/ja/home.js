@@ -17,6 +17,8 @@
     '100% free': '完全無料',
     'Open source (MIT)': 'オープンソース (MIT)',
     'Watch the tutorials': 'チュートリアルを見る',
+    'Then run the installer, start Archicad and follow <a href="start/">Get started</a> to your first script, in about ten minutes.':
+        'インストーラーを実行して Archicad を起動したら、<a href="start/">はじめる</a>に沿って最初のスクリプトまで進みましょう。約 10 分です。',
     'All downloads': 'すべてのダウンロード',
 
     // The floor-plan demo (the script names stay English, as in the palette)
@@ -59,8 +61,23 @@
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Archicad バージョン (<span data-live-value="archicad-range"></span>)',
     'Of the Archicad API': 'Archicad API のカバー率',
     'Scripts to install': 'インストールできるスクリプト',
-    'Mon': '月曜',
-    'A new release every week': '毎週新しいリリース',
+    'Weekly': '毎週',
+    'A new release every Monday': '毎週月曜に新しいリリース',
+
+    // How it works (the same drawing as on the Docs page)
+    'How it works': '仕組み',
+    'How it <em>works.</em>': '<em>仕組み。</em>',
+    'Tapir is an add-on that runs inside Archicad. Grasshopper, Python scripts and AI assistants send it commands, and it carries them out in the open project.':
+        'Tapir は Archicad の中で動くアドオンです。Grasshopper、Python スクリプト、AI アシスタントがコマンドを送り、Tapir が開いているプロジェクトでそれを実行します。',
+    'Grasshopper, Python scripts and AI tools send JSON over HTTP to the Tapir Add-On, which calls Archicad\'s C++ API on the BIM model.':
+        'Grasshopper、Python スクリプト、AI ツールが HTTP で JSON を Tapir アドオンに送り、アドオンが BIM モデルに対して Archicad の C++ API を呼び出します。',
+    '<strong>Grasshopper</strong><span>The tapir components</span>': '<strong>Grasshopper</strong><span>tapir コンポーネント</span>',
+    '<strong>Python scripts</strong><span>The palette, or your own</span>': '<strong>Python スクリプト</strong><span>パレットのもの、または自作</span>',
+    '<strong>AI and MCP</strong><span>Assistants and MCP servers</span>': '<strong>AI と MCP</strong><span>アシスタントと MCP サーバー</span>',
+    '↓ JSON over HTTP ↓': '↓ HTTP で JSON ↓',
+    '<strong>Tapir Add-On</strong><span>A stateless JSON layer: one command per request</span>':
+        '<strong>Tapir アドオン</strong><span>ステートレスな JSON 層：1 リクエストに 1 コマンド</span>',
+    '<strong>Archicad</strong><span>The BIM model and its C++ API</span>': '<strong>Archicad</strong><span>BIM モデルとその C++ API</span>',
 
     // Four ways in
     'Four ways in': '4 つの入口',
@@ -95,6 +112,9 @@
     'Built-in script': '組み込みスクリプト',
     'Workflow': 'ワークフロー',
     'Changes the model': 'モデルを変更',
+    'In the palette:': 'パレットでの名前：',
+    'How to run it': '実行方法',
+    'Its code': 'コード',
     'Read only': '読み取りのみ',
     'Writes files': 'ファイルを書き出し',
     'Number elements along a line': '線に沿って要素に番号を付ける',
@@ -119,8 +139,8 @@
     // What you can do today
     'What you can do today': '今日からできること',
     'What you can do <em>today.</em>': '<em>今日から</em>できること。',
-    'Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition.':
-        '事務所が Tapir で自動化している 12 種類の仕事。パレットのスクリプトから Grasshopper の定義まで。',
+    'Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition. Each leads to its tutorial, script or guide.':
+        '事務所が Tapir で自動化している 12 種類の仕事。パレットのスクリプトから Grasshopper の定義まで。それぞれのチュートリアル、スクリプト、ガイドにつながります。',
     'Property management': 'プロパティ管理',
     'Read and update the properties of hundreds of elements in seconds.': '数百の要素のプロパティを数秒で読み取り、更新します。',
     'Geometry generation': 'ジオメトリ生成',
@@ -158,8 +178,12 @@
     // More
     'More': 'さらに',
     'Where to go <em>next.</em>': '<em>次に</em>進む。',
-    'The reference, sharing your own scripts, and the people who build Tapir.':
-        'リファレンス、自作スクリプトの共有、そして Tapir を作る人たち。',
+    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
+        '最初のスクリプト、リファレンス、自作スクリプトの共有、そして Tapir を作る人たち。',
+    'New here?': 'はじめての方へ',
+    'Your first script in ten minutes': '10 分で最初のスクリプト',
+    'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
+        'Tapir をインストールし、Archicad で Tapir パレットを開いて、付属のスクリプトを実行します。プログラミングは不要です。',
     'The reference': 'リファレンス',
     'Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.':
         'すべてのコマンドのスキーマと例、Grasshopper ガイド、そして Tapir が Archicad API のどこまでをカバーしているか。',
@@ -170,5 +194,9 @@
     'How sharing works': '共有の仕組み',
     'Ask, report, test': '質問、報告、テスト',
     'Discord, the video series, and how a bug report becomes a fix.': 'Discord、動画シリーズ、そしてバグ報告が修正になるまで。',
-    'Join in': '参加する'
+    'Join in': '参加する',
+
+    // Before and after of the six jobs
+    'Before': '変更前',
+    'After': '変更後'
 });

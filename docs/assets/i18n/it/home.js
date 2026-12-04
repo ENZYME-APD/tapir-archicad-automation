@@ -17,6 +17,8 @@
     '100% free': '100% gratuito',
     'Open source (MIT)': 'Open source (MIT)',
     'Watch the tutorials': 'Guarda i tutorial',
+    'Then run the installer, start Archicad and follow <a href="start/">Get started</a> to your first script, in about ten minutes.':
+        'Poi esegui il programma di installazione, avvia Archicad e segui <a href="start/">Inizia</a> fino al tuo primo script, in circa dieci minuti.',
     'All downloads': 'Tutti i download',
 
     // The floor-plan demo (the script names stay English, as in the palette)
@@ -59,8 +61,23 @@
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Versioni di Archicad, <span data-live-value="archicad-range"></span>',
     'Of the Archicad API': 'Dell\'API di Archicad',
     'Scripts to install': 'Script da installare',
-    'Mon': 'Lun',
-    'A new release every week': 'Una nuova versione ogni settimana',
+    'Weekly': 'Settimanale',
+    'A new release every Monday': 'Una nuova versione ogni lunedì',
+
+    // How it works (the same drawing as on the Docs page)
+    'How it works': 'Come funziona',
+    'How it <em>works.</em>': 'Come <em>funziona.</em>',
+    'Tapir is an add-on that runs inside Archicad. Grasshopper, Python scripts and AI assistants send it commands, and it carries them out in the open project.':
+        'Tapir è un add-on che funziona dentro Archicad. Grasshopper, gli script Python e gli assistenti IA gli inviano comandi, e lui li esegue nel progetto aperto.',
+    'Grasshopper, Python scripts and AI tools send JSON over HTTP to the Tapir Add-On, which calls Archicad\'s C++ API on the BIM model.':
+        'Grasshopper, gli script Python e gli strumenti di IA inviano JSON via HTTP all\'add-on Tapir, che chiama l\'API C++ di Archicad sul modello BIM.',
+    '<strong>Grasshopper</strong><span>The tapir components</span>': '<strong>Grasshopper</strong><span>I componenti tapir</span>',
+    '<strong>Python scripts</strong><span>The palette, or your own</span>': '<strong>Script Python</strong><span>Quelli della palette o i tuoi</span>',
+    '<strong>AI and MCP</strong><span>Assistants and MCP servers</span>': '<strong>IA e MCP</strong><span>Assistenti e server MCP</span>',
+    '↓ JSON over HTTP ↓': '↓ JSON via HTTP ↓',
+    '<strong>Tapir Add-On</strong><span>A stateless JSON layer: one command per request</span>':
+        '<strong>Add-on Tapir</strong><span>Uno strato JSON senza stato: un comando per richiesta</span>',
+    '<strong>Archicad</strong><span>The BIM model and its C++ API</span>': '<strong>Archicad</strong><span>Il modello BIM e la sua API C++</span>',
 
     // Four ways in
     'Four ways in': 'Quattro modi per iniziare',
@@ -95,6 +112,9 @@
     'Built-in script': 'Script incluso',
     'Workflow': 'Workflow',
     'Changes the model': 'Modifica il modello',
+    'In the palette:': 'Nella palette:',
+    'How to run it': 'Come eseguirlo',
+    'Its code': 'Il suo codice',
     'Read only': 'Sola lettura',
     'Writes files': 'Scrive file',
     'Number elements along a line': 'Numerare elementi lungo una linea',
@@ -119,8 +139,8 @@
     // What you can do today
     'What you can do today': 'Cosa puoi fare oggi',
     'What you can do <em>today.</em>': 'Cosa puoi fare <em>oggi.</em>',
-    'Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition.':
-        'Dodici tipi di lavoro che gli studi automatizzano con Tapir, da uno script della palette a una definizione Grasshopper.',
+    'Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition. Each leads to its tutorial, script or guide.':
+        'Dodici tipi di lavoro che gli studi automatizzano con Tapir, da uno script della palette a una definizione Grasshopper. Ognuno porta al suo tutorial, script o guida.',
     'Property management': 'Gestione delle proprietà',
     'Read and update the properties of hundreds of elements in seconds.': 'Leggi e aggiorna le proprietà di centinaia di elementi in pochi secondi.',
     'Geometry generation': 'Generazione di geometria',
@@ -158,8 +178,12 @@
     // More
     'More': 'Altro',
     'Where to go <em>next.</em>': 'Dove andare <em>dopo.</em>',
-    'The reference, sharing your own scripts, and the people who build Tapir.':
-        'Il riferimento, come condividere i tuoi script e le persone che costruiscono Tapir.',
+    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
+        'Il tuo primo script, il riferimento, come condividere i tuoi script e le persone che costruiscono Tapir.',
+    'New here?': 'Sei nuovo?',
+    'Your first script in ten minutes': 'Il tuo primo script in dieci minuti',
+    'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
+        'Installa Tapir, apri la palette di Tapir in Archicad ed esegui uno script incluso. Senza programmare.',
     'The reference': 'Il riferimento',
     'Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.':
         'Ogni comando con il suo schema e un esempio, la guida a Grasshopper e quanto Tapir copre dell\'API di Archicad.',
@@ -170,5 +194,9 @@
     'How sharing works': 'Come funziona la condivisione',
     'Ask, report, test': 'Chiedi, segnala, prova',
     'Discord, the video series, and how a bug report becomes a fix.': 'Discord, la serie di video e come una segnalazione diventa una correzione.',
-    'Join in': 'Partecipa'
+    'Join in': 'Partecipa',
+
+    // Before and after of the six jobs
+    'Before': 'Prima',
+    'After': 'Dopo'
 });

@@ -6,6 +6,21 @@
 
 An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.
 
+## Ask in plain *words.*
+
+You write what you want to know or change. The assistant asks Archicad through Tapir, shows you what it found, and asks before it changes anything.
+
+AI assistant
+
+1. Which doors on the ground floor have no fire rating?
+2. Tapir: read the doors of the Ground Floor Allowed
+3. 4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?
+4. Yes, all four.
+5. Tapir: change the fire rating of 4 doors Allowed
+6. Done: D02, D03, D05 and D06 now have a fire rating of 30 minutes.
+
+A drawn example. Your assistant's words will differ, but it works the same way: it reads first, and you allow each step.
+
 ## Two ways to *connect.*
 
 Both talk to the same Tapir commands on port 19723, on your own computer.
@@ -35,6 +50,8 @@ The steps use Claude; for Antigravity, Codex, local models and other apps, only 
   - **Archicad with Tapir:** the Tapir Add-On loaded and a project open. Not yet? [Install Tapir](https://archicad-api.com/start/#install) first.
   - **uv:** the tool that downloads and starts the MCP server. If you have run a script from the Tapir palette, it is already installed. If not, run the line below for your system, in PowerShell on Windows or in Terminal on macOS, then close that window.
   - **An AI app that works with MCP:** Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.
+
+No uv yet? The line that installs it
 
 Windows · PowerShellonly if you do not have uv
 
@@ -70,6 +87,8 @@ claude_desktop_config.jsonClaude Desktop
 **Claude Desktop from the Microsoft Store** does not read this file. Download tapir-archicad.mcpb from the server's [latest release](https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest) and open it with Claude Desktop instead.
 
 **Claude Code:** run this one line in a terminal instead of editing a file.
+
+Show the line for Claude Code
 
 terminalClaude Code
 
@@ -294,6 +313,8 @@ and calculate their net volume.
 Only read the model; change nothing.
 ```
 
+Show the working example to give the AI
+
 tapir_example.pyport 19723
 
 ```
@@ -304,11 +325,13 @@ def run_tapir_command(name, parameters=None, port=19723):
     request = {
         "command": "API.ExecuteAddOnCommand",
         "parameters": {
-            "addOnCommandId": {"commandNamespace": "TapirCommand", "commandName": name},
+            "addOnCommandId": {"commandNamespace": "TapirCommand",
+                               "commandName": name},
             "addOnCommandParameters": parameters or {},
         },
     }
-    with urllib.request.urlopen(f"http://127.0.0.1:{port}", json.dumps(request).encode("utf-8")) as response:
+    body = json.dumps(request).encode("utf-8")
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}", body) as response:
         answer = json.loads(response.read())
     if not answer.get("succeeded"):
         raise RuntimeError(answer.get("error"))
