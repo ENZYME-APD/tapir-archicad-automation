@@ -12543,6 +12543,47 @@ GS::Optional<GS::ObjectState> CreateSkylightsCommand::SetTypeSpecificParameters 
     return {};
 }
 
+// ACAPI_Element_Create keeps a new skylight unmirrored whatever openingBase.reflected it is given
+// (#3468), so a given reflected is written again by a change, as ModifySkylights writes it. An
+// error deletes the new skylight and fails the item.
+GSErrCode CreateSkylightsCommand::AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    if (!parameters.Contains ("reflected")) {
+        return NoError;
+    }
+    API_Element element = {};
+    element.header.guid = newElementGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return err;
+    }
+    if (element.skylight.openingBase.reflected == requestedElement.skylight.openingBase.reflected) {
+        return NoError;
+    }
+    element.skylight.openingBase.reflected = requestedElement.skylight.openingBase.reflected;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.reflected);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+// A new skylight that did not keep the given reflected is deleted again and the item fails.
+GS::UniString CreateSkylightsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    if (!parameters.Contains ("reflected")) {
+        return {};
+    }
+    API_Element created = {};
+    created.header.guid = newElementGuid;
+    if (ACAPI_Element_Get (&created) != NoError) {
+        return " The new skylight could not be read back to check 'reflected'.";
+    }
+    if (created.skylight.openingBase.reflected != requestedElement.skylight.openingBase.reflected) {
+        return GS::UniString (" Archicad kept 'reflected' ") + (created.skylight.openingBase.reflected ? "true" : "false") + ".";
+    }
+    return {};
+}
+
 SolveStairBaselineCommand::SolveStairBaselineCommand () :
     CommandBase (CommonSchema::Used)
 {
