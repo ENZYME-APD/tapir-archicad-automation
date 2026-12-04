@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 18:47 UTC",
+ "generatedAt": "2026-12-04 19:01 UTC",
  "versions": [
   25,
   26,
@@ -4756,6 +4756,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3479,
+     "title": "GetSectionElements and GetStoryControlPrimitives: open a section whose window was never opened"
+    },
+    {
+     "number": 3477,
+     "title": "GetModelExtent works from the floor plan; 3DModel element states fail outside the 3D window"
+    },
+    {
      "number": 3442,
      "title": "ModifyStory: work while a worksheet or layout is in front"
     },
@@ -4888,6 +4896,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3477,
+     "title": "GetModelExtent works from the floor plan; 3DModel element states fail outside the 3D window"
+    },
     {
      "number": 3442,
      "title": "ModifyStory: work while a worksheet or layout is in front"
@@ -5773,6 +5785,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3478,
+     "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
+    },
+    {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     },
@@ -6644,7 +6660,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3473,
+     "title": "ConvertRevealOffsets: core -> side gives the right side offset on composite walls"
+    }
+   ],
    "issues": []
   },
   {
@@ -6667,7 +6688,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3473,
+     "title": "ConvertRevealOffsets: core -> side gives the right side offset on composite walls"
+    }
+   ],
    "issues": []
   },
   {
@@ -6735,6 +6761,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3474,
+     "title": "CreateSkylights: keep reflected true (#3468)"
+    },
     {
      "number": 3441,
      "title": "ModifyCameras: change cameras with ChangeParameters; GetCameras returns ids as {guid} (#3431)"
@@ -6976,6 +7006,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3474,
+     "title": "CreateSkylights: keep reflected true (#3468)"
+    },
     {
      "number": 3421,
      "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
@@ -7285,6 +7319,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3474,
+     "title": "CreateSkylights: keep reflected true (#3468)"
+    },
     {
      "number": 3426,
      "title": "ModifyStairs: write showNumbering, showUpDownText and breakLineAngle of the RCP display"
@@ -7784,7 +7822,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3477,
+     "title": "GetModelExtent works from the floor plan; 3DModel element states fail outside the 3D window"
+    }
+   ],
    "issues": []
   },
   {
@@ -7853,6 +7896,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3478,
+     "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
+    },
     {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
@@ -10409,7 +10456,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3478,
+     "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
+    }
+   ],
    "issues": []
   },
   {
@@ -19896,6 +19948,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3479,
+     "title": "GetSectionElements and GetStoryControlPrimitives: open a section whose window was never opened"
+    },
+    {
      "number": 3442,
      "title": "ModifyStory: work while a worksheet or layout is in front"
     }
@@ -19993,6 +20049,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3479,
+     "title": "GetSectionElements and GetStoryControlPrimitives: open a section whose window was never opened"
+    },
+    {
+     "number": 3477,
+     "title": "GetModelExtent works from the floor plan; 3DModel element states fail outside the 3D window"
+    },
+    {
      "number": 3442,
      "title": "ModifyStory: work while a worksheet or layout is in front"
     }
@@ -20020,6 +20084,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3477,
+     "title": "GetModelExtent works from the floor plan; 3DModel element states fail outside the 3D window"
+    },
     {
      "number": 3442,
      "title": "ModifyStory: work while a worksheet or layout is in front"
@@ -25327,6 +25395,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3475,
+     "title": "Openings: refuse a width different from the height while they are linked"
+    },
+    {
      "number": 3437,
      "title": "SetProjectPreferences: fail the dimensions page when Archicad keeps a given format"
     },
@@ -25405,7 +25477,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3475,
+     "title": "Openings: refuse a width different from the height while they are linked"
+    }
+   ],
    "issues": []
   },
   {
@@ -25507,7 +25584,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3475,
+     "title": "Openings: refuse a width different from the height while they are linked"
+    }
+   ],
    "issues": []
   },
   {
@@ -25592,7 +25674,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3475,
+     "title": "Openings: refuse a width different from the height while they are linked"
+    }
+   ],
    "issues": []
   },
   {
@@ -25626,7 +25713,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3475,
+     "title": "Openings: refuse a width different from the height while they are linked"
+    }
+   ],
    "issues": []
   },
   {
@@ -25847,7 +25939,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3475,
+     "title": "Openings: refuse a width different from the height while they are linked"
+    }
+   ],
    "issues": []
   },
   {
@@ -30970,6 +31067,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3478,
+     "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
+    },
     {
      "number": 3439,
      "title": "DeleteElements: delete a camera and its Camera Set in one call (#3432)"
@@ -37428,6 +37529,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3475,
+     "title": "Openings: refuse a width different from the height while they are linked"
+    },
     {
      "number": 3443,
      "title": "Property definitions: isEditable false fails instead of answering success"
@@ -44099,6 +44204,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3478,
+     "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
+    },
+    {
      "number": 3439,
      "title": "DeleteElements: delete a camera and its Camera Set in one call (#3432)"
     },
@@ -47230,6 +47339,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3478,
+     "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
+    },
     {
      "number": 3439,
      "title": "DeleteElements: delete a camera and its Camera Set in one call (#3432)"

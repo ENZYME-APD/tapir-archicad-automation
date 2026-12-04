@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 18:47 UTC",
+ "generatedAt": "2026-12-04 19:01 UTC",
  "counts": {
   "done": 789,
   "open": 41,
@@ -3163,6 +3163,10 @@
     {
      "name": "SetDetailsOfWallsComponent",
      "path": "Components/ElementsComponents/SetDetailsOfElementsComponent.cs"
+    },
+    {
+     "name": "SetDrawOrderComponent",
+     "path": "Components/ElementsComponents/SetDrawOrderComponent.cs"
     },
     {
      "name": "SlabsComponent",
