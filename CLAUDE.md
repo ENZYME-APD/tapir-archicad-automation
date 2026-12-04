@@ -302,6 +302,11 @@ python test_examples.py
   labelled `needs-test`: a person sets it on a PR, and the bot PR steward sets it by itself on a
   bot PR with a check once its builds are green, so testers' runners install those bot builds
   without a person looking first (see `claude_bot_pr_steward.yml` under CI).
+- A change no check can test (a dialog, the palette, a menu, a message Archicad shows) gets a
+  "## Try it in Archicad" section in its pull request body, steps a tester can follow in an empty
+  project, and the `needs-try` label. Testers open it with the runner's *Try selected by hand*
+  (`try <number>`): its build in an Archicad they see, and what they found posted as a `tapir-try:`
+  comment, which sets no commit status and starts the review only when it says `PROBLEM`.
 - Tests that need no Archicad at all, all standard-library `unittest`:
   `python -m unittest discover tools/community-test-runner/tests` (the runner) and
   `python -m unittest discover tools/tests` (the tooling itself: the version rewrite rules the

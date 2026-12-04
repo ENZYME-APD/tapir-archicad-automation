@@ -145,6 +145,7 @@ that stopped moving.
 | `test` | what is labelled `needs-test`; `test 869 870` those; `test --all` every open non-draft one |
 | | `--ac 30` (repeatable), `--every-check`, `--no-post`, `--retest`, `--brief` |
 | `check [files]` | run checks against an Archicad that is open with an empty, untitled project (default: this checkout's `archicad-addon/Test/checks`); finds the port itself |
+| `try 3373` | try a change by hand (below): its build in an Archicad you see, your Tapir back when you quit it, then what you found is posted; `--ac 29`, `--no-post` |
 | `trial --ac 30 --build x.apx [files]` | the whole load, start, check, quit, restore cycle with a build of your own (an `.apx`, or a `.bundle` on macOS), no GitHub |
 | `record --out x.json` | write a check from the commands you send through it (below) |
 | `restore` | put your add-on back after a test that did not finish |
@@ -155,6 +156,36 @@ that stopped moving.
 `--config` is only needed for a configuration somewhere else than the default. `--brief` prints
 the verdict line and at most five failures instead of the whole table. Exit codes: 0 passed or
 skipped, 1 a check failed, 2 the runner stopped.
+
+## Trying a change by hand
+
+Some changes no JSON check can test: a dialog, the palette, a menu, a message Archicad shows (the
+*Share a Script* dialog of #3373). A person has to try those. The pull request says how, under a
+heading with "Try" in it (or "How to test", "Test in Archicad", "Test by hand"), for example:
+
+```markdown
+## Try it in Archicad
+
+1. Open *Tapir > Share a Script...* and pick any script.
+2. The dialog shows the whole file, one field *Credit me as (optional)* and *Share*.
+3. Click *Share*: with no service set up yet it opens the website.
+```
+
+and is labelled `needs-try` (`tryLabel` in the configuration). The window lists such a pull request
+even without checks, with *try* in its Checks column. Select it and click **Try selected by hand**
+(or run `try <number>`): a window shows those steps and the Archicad versions it was built for (the
+newest of yours by default), and **Start Archicad with this build** loads the build as a test does,
+but starts Archicad where you see it, also when tests run hidden, with an empty project. Try the
+change, then quit Archicad without saving: your own Tapir is put back at once, as after a test.
+Then click **It works** or **Something is wrong**, with what you did and saw, or close the window to
+post nothing. Automatic testing waits while that window is open; **Stop now** closes Archicad as it
+does a test's.
+
+What is posted starts with a line of its own, `tapir-try: AC29 INT WORKS build 0d36b57 tapir 1.7.1`
+(or `PROBLEM`), then your words quoted. Unlike `tapir-test:` it sets no commit status, as a person's
+impression is no pass or fail of the change; a `PROBLEM` starts the review bot, which looks for the
+cause in the change. The runner never tries anything by itself: every try starts with your click,
+and a branch in a fork you don't trust is not tried either.
 
 ## Benchmark
 

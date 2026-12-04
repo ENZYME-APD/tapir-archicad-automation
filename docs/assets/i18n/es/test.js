@@ -81,6 +81,8 @@
         '<strong>Stop now</strong> detiene al instante la prueba en curso: se cierra el Archicad que inició el runner, se vuelve a poner su propio Tapir y no se publica nada. La línea de al lado muestra qué está haciendo la prueba y cuánto le falta.',
     '<strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.':
         '<strong>Put my add-on back</strong> vuelve a poner su propio Tapir tras una prueba que se interrumpió.',
+    '<strong>Try selected by hand</strong> is for changes an automatic test can\'t check, such as a new dialog or menu: their Checks column says <em>try</em>. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click <em>It works</em> or <em>Something is wrong</em> and say what you saw.':
+        '<strong>Try selected by hand</strong> es para cambios que una prueba automática no puede comprobar, como un nuevo cuadro de diálogo o menú: su columna Checks dice <em>try</em>. Archicad se abre donde usted lo ve, con el cambio cargado, y el runner muestra qué probar. Pruébelo, cierre Archicad (su propio Tapir vuelve al instante) y haga clic en <em>It works</em> o <em>Something is wrong</em> y cuente lo que vio.',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':
         '<strong>Post results on GitHub:</strong> desmárquelo para probar el runner sin publicar nada.',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Close Archicad</strong> Tests only run while Archicad is closed. While it is open, the log says <em>AC30 is open - skipped</em>, on purpose.':
@@ -96,6 +98,8 @@
         '<code>skipped: no check files</code>: el cambio aún no tiene comprobaciones.',
     '<code>skipped: already reported</code>: you already tested this exact version.':
         '<code>skipped: already reported</code>: ya probó exactamente esta versión.',
+    '<code>tried AC30 WORKS</code> or <code>tried AC30 PROBLEM</code>: what someone found when they tried the change by hand.':
+        '<code>tried AC30 WORKS</code> o <code>tried AC30 PROBLEM</code>: lo que alguien encontró al probar el cambio a mano.',
 
     // If something goes wrong
     'If something goes wrong': 'Si algo sale mal',

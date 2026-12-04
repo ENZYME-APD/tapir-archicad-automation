@@ -82,6 +82,8 @@
         '<strong>Stop now</strong> beendet den laufenden Test sofort: Das Archicad, das der Runner gestartet hat, wird geschlossen, Ihr eigenes Tapir wird zurückgesetzt und nichts wird gepostet. Die Zeile daneben zeigt, was der Test gerade tut und wie weit er ist.',
     '<strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.':
         '<strong>Put my add-on back</strong> setzt Ihr eigenes Tapir nach einem abgebrochenen Test wieder ein.',
+    '<strong>Try selected by hand</strong> is for changes an automatic test can\'t check, such as a new dialog or menu: their Checks column says <em>try</em>. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click <em>It works</em> or <em>Something is wrong</em> and say what you saw.':
+        '<strong>Try selected by hand</strong> ist für Änderungen, die ein automatischer Test nicht prüfen kann, etwa einen neuen Dialog oder ein neues Menü: In ihrer Spalte Checks steht <em>try</em>. Archicad startet sichtbar für Sie, mit der Änderung geladen, und der Runner zeigt, was Sie ausprobieren sollen. Probieren Sie es aus, beenden Sie Archicad (Ihr eigenes Tapir ist sofort wieder da), klicken Sie dann auf <em>It works</em> oder <em>Something is wrong</em> und schreiben Sie, was Sie gesehen haben.',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':
         '<strong>Post results on GitHub:</strong> Entfernen Sie das Häkchen, um den Runner auszuprobieren, ohne etwas zu veröffentlichen.',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Close Archicad</strong> Tests only run while Archicad is closed. While it is open, the log says <em>AC30 is open - skipped</em>, on purpose.':
@@ -97,6 +99,8 @@
         '<code>skipped: no check files</code>: Die Änderung hat noch keine Prüfungen.',
     '<code>skipped: already reported</code>: you already tested this exact version.':
         '<code>skipped: already reported</code>: Sie haben genau diese Version schon getestet.',
+    '<code>tried AC30 WORKS</code> or <code>tried AC30 PROBLEM</code>: what someone found when they tried the change by hand.':
+        '<code>tried AC30 WORKS</code> oder <code>tried AC30 PROBLEM</code>: was jemand beim Ausprobieren der Änderung von Hand festgestellt hat.',
 
     // If something goes wrong
     'If something goes wrong': 'Wenn etwas schiefgeht',

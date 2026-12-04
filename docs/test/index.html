@@ -182,7 +182,7 @@
                             <div class="ui-buttons"><span class="primary">Test selected</span><span>Test everything due</span><span>Refresh</span><span>Open on GitHub</span><span>Put my add-on back</span></div>
                             <div class="ui-buttons"><span>Settings</span><span>Help</span></div>
                         </div>
-                        <div class="ui-row"><span>&#9745; Post results on GitHub</span><span class="ui-buttons"><span>Ask for a build</span></span></div>
+                        <div class="ui-row"><span>&#9745; Post results on GitHub</span><span class="ui-buttons"><span>Try selected by hand</span><span>Ask for a build</span></span></div>
                         <div class="ui-row"><span class="ui-progress"></span><span class="ui-buttons"><span class="muted">Stop now</span></span></div>
                         <div class="ui-log"><span>#1088 AC29 PASS 12/12</span><span>#1088 AC30 PASS 12/12</span><span>#1093 AC30 FAIL 7/8</span></div>
                     </div>
@@ -197,6 +197,7 @@
                         <li data-i18n><strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.</li>
                         <li data-i18n><strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.</li>
                         <li data-i18n><strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.</li>
+                        <li data-i18n><strong>Try selected by hand</strong> is for changes an automatic test can't check, such as a new dialog or menu: their Checks column says <em>try</em>. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click <em>It works</em> or <em>Something is wrong</em> and say what you saw.</li>
                         <li data-i18n><strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.</li>
                     </ul>
                     <p class="callout" data-i18n>
@@ -212,6 +213,7 @@
                         <li data-i18n><code>skipped: no finished AC30 build</code>: GitHub has not finished building the change for every Archicad version yet. It is tested in a later round.</li>
                         <li data-i18n><code>skipped: no check files</code>: the change has no checks yet.</li>
                         <li data-i18n><code>skipped: already reported</code>: you already tested this exact version.</li>
+                        <li data-i18n><code>tried AC30 WORKS</code> or <code>tried AC30 PROBLEM</code>: what someone found when they tried the change by hand.</li>
                     </ul>
                 </div>
             </div>
