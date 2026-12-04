@@ -3286,8 +3286,8 @@ void ScriptManager::AddRepository ()
         return;
     }
     for (const Config::Repository& listed : Config::Instance ().Repositories ()) {
-        if (listed.repoOwner.Compare (owner, CaseInsensitive) == GS::UniString::Equal &&
-            listed.repoName.Compare (name, CaseInsensitive) == GS::UniString::Equal && listed.relativeLoc == folder)
+        if (listed.repoOwner.Compare (owner, GS::UniString::CaseInsensitive) == GS::UniString::Equal &&
+            listed.repoName.Compare (name, GS::UniString::CaseInsensitive) == GS::UniString::Equal && listed.relativeLoc == folder)
         {
             ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALREADY_LISTED), address.ToPrintf ()));
             return;
@@ -3346,8 +3346,8 @@ void ScriptManager::RemoveSource (const LocalScript& script)
                 GS::UniString folder;
                 entry->GetOptionalMember ("relativeLoc", folder);
                 matches = entry->GetOptionalMember ("repoOwner", owner) && entry->GetOptionalMember ("repoName", name) &&
-                    owner.Compare (script.repoOwner, CaseInsensitive) == GS::UniString::Equal &&
-                    name.Compare (script.repoName, CaseInsensitive) == GS::UniString::Equal && folder == script.repoFolder;
+                    owner.Compare (script.repoOwner, GS::UniString::CaseInsensitive) == GS::UniString::Equal &&
+                    name.Compare (script.repoName, GS::UniString::CaseInsensitive) == GS::UniString::Equal && folder == script.repoFolder;
             }
             if (matches) {
                 list->Remove (i - 1);
