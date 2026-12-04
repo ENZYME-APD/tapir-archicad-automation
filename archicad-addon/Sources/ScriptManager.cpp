@@ -642,6 +642,13 @@ function addInline (parent, text) {
     parent.appendChild (document.createTextNode (text.substring (last)));
   }
 }
+function setText (block, line) {
+  block.text = block.text === '' ? line : block.text + ' ' + line;
+  while (block.element.firstChild !== null) {
+    block.element.removeChild (block.element.firstChild);
+  }
+  addInline (block.element, block.text);
+}
 function tableCells (line) {
   var cells = line.trim ().replace (/^\|/, '').replace (/\|$/, '').split ('|');
   for (var i = 0; i < cells.length; ++i) {
@@ -731,25 +738,22 @@ function renderReadme (target, markdown) {
         lists.push (top);
       }
       var listItem = document.createElement ('li');
-      addInline (listItem, item[3]);
       top.element.appendChild (listItem);
       top.last = listItem;
+      top.lastText = { element: listItem, text: '' };
+      setText (top.lastText, item[3]);
       continue;
     }
     if (lists.length > 0 && lists[lists.length - 1].last !== null) {
-      var lastItem = lists[lists.length - 1].last;
-      lastItem.appendChild (document.createTextNode (' '));
-      addInline (lastItem, line.trim ());
+      setText (lists[lists.length - 1].lastText, line.trim ());
       continue;
     }
     table = null;
     if (paragraph === null) {
-      paragraph = document.createElement (/^\s*>/.test (line) ? 'blockquote' : 'p');
-      target.appendChild (paragraph);
-    } else {
-      paragraph.appendChild (document.createTextNode (' '));
+      paragraph = { element: document.createElement (/^\s*>/.test (line) ? 'blockquote' : 'p'), text: '' };
+      target.appendChild (paragraph.element);
     }
-    addInline (paragraph, line.replace (/^\s*>\s?/, '').trim ());
+    setText (paragraph, line.replace (/^\s*>\s?/, '').trim ());
   }
 }
 )JS";
