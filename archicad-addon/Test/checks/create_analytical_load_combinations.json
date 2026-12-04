@@ -1,53 +1,67 @@
 {
-  "title": "CreateAnalyticalLoadCombinations reads the type back: a kept type gives the id, a dropped one an error, not success (#3458)",
+  "title": "CreateAnalyticalLoadCombinations and type: ULS and SLS keep it, also Nonlinear; for ALS it is an error, not success (#3458)",
   "minTapir": "2.1.1",
   "minArchicad": "27",
   "steps": [
     {
-      "id": "[ULS Linear, ALS Nonlinear]",
+      "id": "[ULS Linear, SLS Nonlinear, ALS Nonlinear]",
       "command": "CreateAnalyticalLoadCombinations",
       "creates": false,
       "params": {
         "loadCombinations": [
           { "name": "Tapir check ULS Linear", "description": "", "category": "ULS", "type": "Linear" },
+          { "name": "Tapir check SLS Nonlinear", "description": "", "category": "SLS", "type": "Nonlinear" },
           { "name": "Tapir check ALS Nonlinear", "description": "", "category": "ALS", "type": "Nonlinear" }
         ]
       },
       "save": {
-        "linear": "loadCombinationIds[0].loadCombinationId.guid"
+        "linear": "loadCombinationIds[0].loadCombinationId.guid",
+        "nonlinear": "loadCombinationIds[1].loadCombinationId.guid"
       },
       "expect": [
-        { "path": "loadCombinationIds", "len": 2, "name": "one item per combination" },
-        { "path": "loadCombinationIds[0].loadCombinationId.guid", "exists": true, "name": "ULS Linear kept: id of the new combination" },
-        { "path": "loadCombinationIds[1].error.message", "contains": "type", "name": "ALS Nonlinear not kept: error naming type, not success" }
+        { "path": "loadCombinationIds", "len": 3, "name": "one item per combination" },
+        { "path": "loadCombinationIds[0].loadCombinationId.guid", "exists": true, "name": "ULS Linear: id of the new combination" },
+        { "path": "loadCombinationIds[1].loadCombinationId.guid", "exists": true, "name": "SLS Nonlinear: id of the new combination" },
+        { "path": "loadCombinationIds[2].error.message", "contains": "type", "name": "ALS with a type: error naming type, not success" }
       ]
     },
     {
-      "id": "read the ULS Linear combination back",
+      "id": "read the ULS Linear and SLS Nonlinear combinations back",
       "command": "GetAnalyticalLoadCombinations",
       "creates": false,
       "params": {
-        "loadCombinationIds": [ { "loadCombinationId": { "guid": "${linear}" } } ]
+        "loadCombinationIds": [
+          { "loadCombinationId": { "guid": "${linear}" } },
+          { "loadCombinationId": { "guid": "${nonlinear}" } }
+        ]
       },
       "expect": [
         { "path": "loadCombinations[0].name", "eq": "Tapir check ULS Linear" },
         { "path": "loadCombinations[0].category", "eq": "ULS" },
-        { "path": "loadCombinations[0].type", "eq": "Linear" }
+        { "path": "loadCombinations[0].type", "eq": "Linear" },
+        { "path": "loadCombinations[1].name", "eq": "Tapir check SLS Nonlinear" },
+        { "path": "loadCombinations[1].category", "eq": "SLS" },
+        { "path": "loadCombinations[1].type", "eq": "Nonlinear" }
       ]
     },
     {
-      "id": "[delete the ULS Linear combination]",
+      "id": "[delete the ULS Linear and SLS Nonlinear combinations]",
       "command": "DeleteAnalyticalLoadCombinations",
       "creates": false,
       "params": {
-        "loadCombinationIds": [ { "loadCombinationId": { "guid": "${linear}" } } ]
+        "loadCombinationIds": [
+          { "loadCombinationId": { "guid": "${linear}" } },
+          { "loadCombinationId": { "guid": "${nonlinear}" } }
+        ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "success" }
+        { "path": "executionResults[0].success", "eq": true, "name": "ULS Linear deleted" },
+        { "path": "executionResults[1].success", "eq": true, "name": "SLS Nonlinear deleted" }
       ]
     }
   ],
   "teardown": [
-    { "command": "DeleteAnalyticalLoadCombinations", "params": { "loadCombinationIds": [ { "loadCombinationId": { "guid": "${linear}" } } ] } }
+    { "command": "DeleteAnalyticalLoadCombinations", "params": { "loadCombinationIds": [ { "loadCombinationId": { "guid": "${linear}" } } ] } },
+    { "command": "DeleteAnalyticalLoadCombinations", "params": { "loadCombinationIds": [ { "loadCombinationId": { "guid": "${nonlinear}" } } ] } }
   ]
 }

@@ -163,21 +163,53 @@
       ]
     },
     {
-      "id": "[combinations with a nationalStandard Archicad does not keep] (#3458)",
+      "id": "[ANS combination with a nationalStandard, SLS and ULS combinations with one] (#3458)",
       "command": "CreateAnalyticalLoadCombinations",
       "creates": false,
       "params": {
         "loadCombinations": [
+          { "name": "Tapir check combination ANS", "description": "", "category": "ANS", "nationalStandard": "IBCASDseismic",
+            "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "multiplier": 1.0 } ] },
           { "name": "Tapir check combination EN", "description": "", "category": "SLS", "nationalStandard": "ENSLSCharacteristic",
             "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.0, "multiplier": 1.0 } ] },
           { "name": "Tapir check combination IBC", "description": "", "category": "ULS", "nationalStandard": "IBCLRFDultimate",
             "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.0, "multiplier": 1.0 } ] }
         ]
       },
+      "save": {
+        "ansCombination": "loadCombinationIds[0].loadCombinationId.guid"
+      },
       "expect": [
-        { "path": "loadCombinationIds", "len": 2, "name": "one item per combination" },
-        { "path": "loadCombinationIds[0].error.message", "contains": "nationalStandard", "name": "ENSLSCharacteristic not kept: error naming nationalStandard, not success" },
-        { "path": "loadCombinationIds[1].error.message", "contains": "nationalStandard", "name": "IBCLRFDultimate not kept: error naming nationalStandard, not success" }
+        { "path": "loadCombinationIds", "len": 3, "name": "one item per combination" },
+        { "path": "loadCombinationIds[0].loadCombinationId.guid", "exists": true, "name": "ANS with a nationalStandard: id of the new combination" },
+        { "path": "loadCombinationIds[1].error.message", "contains": "nationalStandard", "name": "SLS with a nationalStandard: error naming nationalStandard, not success" },
+        { "path": "loadCombinationIds[2].error.message", "contains": "nationalStandard", "name": "ULS with a nationalStandard: error naming nationalStandard, not success" }
+      ]
+    },
+    {
+      "id": "the ANS combination kept its nationalStandard (#3458)",
+      "command": "GetAnalyticalLoadCombinations",
+      "creates": false,
+      "params": {
+        "loadCombinationIds": [ { "loadCombinationId": { "guid": "${ansCombination}" } } ]
+      },
+      "expect": [
+        { "path": "loadCombinations[0].name", "eq": "Tapir check combination ANS" },
+        { "path": "loadCombinations[0].category", "eq": "ANS" },
+        { "path": "loadCombinations[0].nationalStandard", "eq": "IBCASDseismic" },
+        { "path": "loadCombinations[0].loadFactors", "len": 1, "name": "one load factor" },
+        { "path": "loadCombinations[0].loadFactors[0].loadCaseId.guid", "eq": "${case1}", "name": "of case 1" }
+      ]
+    },
+    {
+      "id": "[delete the ANS combination]",
+      "command": "DeleteAnalyticalLoadCombinations",
+      "creates": false,
+      "params": {
+        "loadCombinationIds": [ { "loadCombinationId": { "guid": "${ansCombination}" } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "success" }
       ]
     },
     {
@@ -306,6 +338,7 @@
   ],
   "teardown": [
     { "command": "DeleteAnalyticalLoadCombinations", "params": { "loadCombinationIds": [ { "loadCombinationId": { "guid": "${combination}" } } ] } },
+    { "command": "DeleteAnalyticalLoadCombinations", "params": { "loadCombinationIds": [ { "loadCombinationId": { "guid": "${ansCombination}" } } ] } },
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case2}" } } ] } },
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case1}" } } ] } },
     { "command": "DeleteAnalyticalLoadGroups", "params": { "loadGroupIds": [ { "loadGroupId": { "guid": "${group}" } } ] } }
