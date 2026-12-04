@@ -23,7 +23,10 @@ not exist yet. Its list of scripts is built when Archicad starts and again when 
   ```
 
   Every file below `relativeLoc` in the repository's default branch is downloaded into a temporary
-  folder, keeping its path, so a script finds the files next to it. The scripts are listed as
+  folder, keeping its path, so a script finds the files next to it. The download runs in the
+  background, so Archicad never waits for GitHub: the palette first lists the files downloaded the
+  last time, and lists them again once the new download is done. A repository that cannot be
+  reached keeps its earlier files. The scripts are listed as
   `<file name> (<displayName>)`, or `<file name> (<repoOwner>/<repoName>)` without a `displayName`.
 - **`localFolders`:** folders on your computer or a network drive (`displayName`, `path`). The
   scripts run from where they are; nothing is copied.

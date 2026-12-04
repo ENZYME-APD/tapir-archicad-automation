@@ -133,9 +133,9 @@ private:
     ScriptList marketplaceScripts;   // the enabled scripts installed with the Script Manager, by name (#2408)
     bool hasCustomScript = false;   // the custom-scripts section and its separator are shown
     bool hasAddedScript = false;    // the added section and its separator are shown
-    // A configured repository could not be listed at the last load (AddScriptsFromRepositories). The palette is
-    // created while Archicad starts, maybe before the network is up, so the load is tried once more when the palette
-    // is first opened (#2731).
+    // A configured repository could not be listed by the last repository download (StartRepositoryDownload). The
+    // palette is created while Archicad starts, maybe before the network is up, so the download is tried once more
+    // when the palette is first opened (#2731).
     bool repositoryListingFailed = false;
     bool repositoryListingRetried = false;
 
@@ -176,7 +176,12 @@ private:
     // Called on the main thread once the output reader of the script finished.
     void RemoveEndedScript (const GS::UniString& scriptId);
     bool PrepareScript (PopUpItemData& popUpData);   // sets its label and reads its info; false: the file cannot be listed
-    void AddScriptsFromRepositories ();
+    void AddScriptsFromRepositories ();   // from the files on disk; never waits for the network
+    // Downloads the configured repositories on a background thread; once it is done, their files are written and
+    // the scripts are listed again (RepositoryDownloadCompleted). Asked for while one runs, one more follows it.
+    void StartRepositoryDownload ();
+    void RepositoryDownloadCompleted (bool allListed);   // on the main thread; allListed: every repository was listed
+    static void StopRepositoryDownloadOnQuit ();          // from StopRunningScriptOnQuit
     void AddScriptsFromLocalFolders ();
     void AddScriptsFromCustomScriptsFolder ();
     void AddScriptsFromMarketplace ();   // fills marketplaceScripts from installed.json
