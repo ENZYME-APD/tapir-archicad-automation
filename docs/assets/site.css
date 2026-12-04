@@ -739,6 +739,8 @@ details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
     .stack .clients { grid-template-columns: 1fr }
     .term { box-shadow: var(--shadow-term-small) }
     .term pre { font-size: .75rem; padding: 16px }
+    .term .code-block > pre { padding-right: 76px } /* room for the copy button, which the line above would take */
+    .code-block > pre { white-space: pre-wrap; overflow-wrap: anywhere } /* on a phone a long line wraps instead of running under the copy button (#2723) */
     .spec dl { grid-template-columns: 1fr } .spec dt { border-bottom: 0; padding-bottom: 0 } .spec dd { padding-top: 2px }
     .btn { padding: 12px 18px }
     .tblock .proj { font-size: 1.75rem }
