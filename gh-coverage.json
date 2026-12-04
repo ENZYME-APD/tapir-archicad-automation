@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 19:01 UTC",
+ "generatedAt": "2026-12-04 19:06 UTC",
  "counts": {
   "done": 789,
   "open": 41,
@@ -3213,7 +3213,16 @@
     "elementsWithDetails.details.keepPosition"
    ],
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3496,
+     "title": "Create* commands: optional drawIndex, so a new element lands on its level in the same call"
+    },
+    {
+     "number": 3494,
+     "title": "SetDetailsOfElements drawIndex: 15, -1 and 2.5 answer success; the schema has only \"number\" and no description of the levels"
+    }
+   ]
   },
   {
    "id": "SetElementInfoStrings",
@@ -6684,7 +6693,12 @@
     "zonesData.surface"
    ],
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3496,
+     "title": "Create* commands: optional drawIndex, so a new element lands on its level in the same call"
+    }
+   ]
   },
   {
    "id": "CreatePolylines",
@@ -6727,7 +6741,12 @@
     "polylinesData.startArrow"
    ],
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3496,
+     "title": "Create* commands: optional drawIndex, so a new element lands on its level in the same call"
+    }
+   ]
   },
   {
    "id": "ModifyPolylines",
@@ -6782,7 +6801,12 @@
     "linesData.startArrow"
    ],
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3496,
+     "title": "Create* commands: optional drawIndex, so a new element lands on its level in the same call"
+    }
+   ]
   },
   {
    "id": "CreateArcs",
@@ -6827,7 +6851,12 @@
     "databaseId"
    ],
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3496,
+     "title": "Create* commands: optional drawIndex, so a new element lands on its level in the same call"
+    }
+   ]
   },
   {
    "id": "CreateCircles",
@@ -6864,7 +6893,12 @@
     "databaseId"
    ],
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3496,
+     "title": "Create* commands: optional drawIndex, so a new element lands on its level in the same call"
+    }
+   ]
   },
   {
    "id": "CreateHotspots",
@@ -6961,7 +6995,12 @@
     "hatchesData.fillOrientation"
    ],
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3496,
+     "title": "Create* commands: optional drawIndex, so a new element lands on its level in the same call"
+    }
+   ]
   },
   {
    "id": "ModifyHatches",
@@ -7016,7 +7055,12 @@
     "splinesData.startArrow"
    ],
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3496,
+     "title": "Create* commands: optional drawIndex, so a new element lands on its level in the same call"
+    }
+   ]
   },
   {
    "id": "CreateObjects",
@@ -7071,7 +7115,12 @@
    ],
    "missingParameters": [],
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3496,
+     "title": "Create* commands: optional drawIndex, so a new element lands on its level in the same call"
+    }
+   ]
   },
   {
    "id": "CreateLamps",
@@ -7298,7 +7347,12 @@
     "labelsData.textWay"
    ],
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3496,
+     "title": "Create* commands: optional drawIndex, so a new element lands on its level in the same call"
+    }
+   ]
   },
   {
    "id": "CreateTexts",
@@ -7339,7 +7393,12 @@
     "databaseId"
    ],
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3496,
+     "title": "Create* commands: optional drawIndex, so a new element lands on its level in the same call"
+    }
+   ]
   },
   {
    "id": "CreateLevelDimensions",

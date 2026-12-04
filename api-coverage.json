@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 19:01 UTC",
+ "generatedAt": "2026-12-04 19:06 UTC",
  "versions": [
   25,
   26,
@@ -4029,7 +4029,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3488,
+     "title": "RenameNavigatorItem: rename an independent detail or worksheet through its database"
+    }
+   ],
    "issues": [
     {
      "number": 1820,
@@ -5245,7 +5250,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3488,
+     "title": "RenameNavigatorItem: rename an independent detail or worksheet through its database"
+    }
+   ],
    "issues": []
   },
   {
@@ -6762,6 +6772,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3492,
+     "title": "SetSectionsAndElevationsDetails: fail the item when Archicad keeps the section line flags"
+    },
+    {
+     "number": 3491,
+     "title": "ModifyCameraSets: rename and activate Camera Sets with ChangeParameters (#3483)"
+    },
+    {
      "number": 3474,
      "title": "CreateSkylights: keep reflected true (#3468)"
     },
@@ -6981,6 +6999,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3491,
+     "title": "ModifyCameraSets: rename and activate Camera Sets with ChangeParameters (#3483)"
+    },
+    {
      "number": 3441,
      "title": "ModifyCameras: change cameras with ChangeParameters; GetCameras returns ids as {guid} (#3431)"
     }
@@ -7006,6 +7028,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3491,
+     "title": "ModifyCameraSets: rename and activate Camera Sets with ChangeParameters (#3483)"
+    },
     {
      "number": 3474,
      "title": "CreateSkylights: keep reflected true (#3468)"
@@ -7319,6 +7345,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3492,
+     "title": "SetSectionsAndElevationsDetails: fail the item when Archicad keeps the section line flags"
+    },
     {
      "number": 3474,
      "title": "CreateSkylights: keep reflected true (#3468)"
@@ -14239,7 +14269,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3493,
+     "title": "GetView2DTransformations: return the saved rotation of a View Map view"
+    }
+   ],
    "issues": []
   },
   {
@@ -14350,7 +14385,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3490,
+     "title": "Model View Options: no empty modelViewOptionId on Archicad 29"
+    }
+   ],
    "issues": []
   },
   {
@@ -14388,7 +14428,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3490,
+     "title": "Model View Options: no empty modelViewOptionId on Archicad 29"
+    }
+   ],
    "issues": []
   },
   {
@@ -18949,7 +18994,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3491,
+     "title": "ModifyCameraSets: rename and activate Camera Sets with ChangeParameters (#3483)"
+    }
+   ],
    "issues": []
   },
   {
@@ -19271,7 +19321,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3491,
+     "title": "ModifyCameraSets: rename and activate Camera Sets with ChangeParameters (#3483)"
+    }
+   ],
    "issues": []
   },
   {
@@ -19494,7 +19549,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3493,
+     "title": "GetView2DTransformations: return the saved rotation of a View Map view"
+    }
+   ],
    "issues": []
   },
   {
@@ -20084,6 +20144,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3488,
+     "title": "RenameNavigatorItem: rename an independent detail or worksheet through its database"
+    },
     {
      "number": 3477,
      "title": "GetModelExtent works from the floor plan; 3DModel element states fail outside the 3D window"
@@ -25394,6 +25458,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3492,
+     "title": "SetSectionsAndElevationsDetails: fail the item when Archicad keeps the section line flags"
+    },
+    {
+     "number": 3490,
+     "title": "Model View Options: no empty modelViewOptionId on Archicad 29"
+    },
     {
      "number": 3475,
      "title": "Openings: refuse a width different from the height while they are linked"
@@ -37529,6 +37601,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3492,
+     "title": "SetSectionsAndElevationsDetails: fail the item when Archicad keeps the section line flags"
+    },
     {
      "number": 3475,
      "title": "Openings: refuse a width different from the height while they are linked"
