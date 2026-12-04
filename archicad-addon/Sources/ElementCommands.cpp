@@ -15295,18 +15295,11 @@ GS::ObjectState GetModelExtentCommand::Execute (const GS::ObjectState& /*paramet
         }
     });
     if (err != NoError &&
-        ACAPI_Database_GetCurrentDatabase (&previousDatabase) == NoError &&
-        previousDatabase.typeID != APIWind_3DModelID)
+        SwitchCurrentDatabase (APIWind_3DModelID, previousDatabase, databaseSwitched) == NoError &&
+        databaseSwitched)
     {
-        API_DatabaseInfo modelDatabase = {};
-        modelDatabase.typeID = APIWind_3DModelID;
-        if (ACAPI_Window_GetDatabaseInfo (&modelDatabase) == NoError &&
-            ACAPI_Database_ChangeCurrentDatabase (&modelDatabase) == NoError)
-        {
-            databaseSwitched = true;
-            extent3D = {};
-            err = ACAPI_Element_GetExtent3D (&extent3D);
-        }
+        extent3D = {};
+        err = ACAPI_Element_GetExtent3D (&extent3D);
     }
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to get the model extent. Archicad only gives it with the 3D window as the current window: open the 3D window (Window > 3D Window, or ChangeWindow with windowType 3DModel) and run the command again.");
