@@ -24,6 +24,7 @@
 #include "WebLinks.hpp"
 #include "RepositoryDownloadState.hpp"
 #include "BuiltInScriptsBundle.hpp"
+#include "FilterPattern.hpp"
 #include "OnlineChecks.hpp"
 #include "RS.hpp"
 
@@ -35,7 +36,6 @@
 #include <functional>
 #include <initializer_list>
 #include <map>
-#include <regex>
 #include <string>
 #include <utility>
 #include <vector>
@@ -113,6 +113,39 @@ static GS::UniString UpdateText (Int32 index)
 static GS::UniString ReportText (Int32 index)
 {
     return RSGetIndString (ID_REPORT_STRINGS, index, ACAPI_GetOwnResModule ());
+}
+
+// A filter of config.json (includePattern, excludePattern, excludeFromDownloadPattern) as FilterPattern reads it.
+static FilterPattern ReadFilterPattern (const GS::UniString& pattern)
+{
+    return FilterPattern (pattern.ToCStr ().Get ());
+}
+
+// The token of a listed script's repository as config.json has it now, found by owner, name and folder; empty when
+// the repository is no longer configured. A script keeps a copy of its repository from when it was listed, and
+// config.json may have changed since (edited, Share, the online-checks menu): a token taken from that copy could be
+// out of date, and one read through a pointer into the config's list, as before, could be another repository's.
+static GS::UniString CurrentRepositoryToken (const Config::Repository& listed)
+{
+    for (const Config::Repository& repo : Config::Instance ().Repositories ()) {
+        if (repo.repoOwner == listed.repoOwner && repo.repoName == listed.repoName && repo.relativeLoc == listed.relativeLoc) {
+            return repo.token;
+        }
+    }
+    return GS::EmptyUniString;
+}
+
+// The Report window line for a filter of config.json that is no regular expression, which is then ignored. On the
+// main thread only (ACAPI_WriteReport and the resources).
+static void ReportInvalidFilterPattern (const FilterPattern& filter, const char* key, const GS::UniString& sourceName, const GS::UniString& pattern)
+{
+    if (!filter.IsInvalid ()) {
+        return;
+    }
+    const GS::UniString keyName (key);
+    const GS::UniString error (filter.Error ().c_str ());
+    ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_INVALID_FILTER_PATTERN), false,
+        keyName.ToPrintf (), sourceName.ToPrintf (), pattern.ToPrintf (), error.ToPrintf ());
 }
 
 // Report window lines of the repository download thread (StartRepositoryDownload). ACAPI_WriteReport and the
@@ -1341,7 +1374,7 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
             script.name = popUpItemData->info.title.IsEmpty () ? script.fileName : popUpItemData->info.title;
             script.source = list.first == &marketplaceScripts
                 ? LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE)
-                : GetScriptSource (popUpItemData->repo, popUpItemData->sourceName, list.second);
+                : GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second);
             if (!popUpItemData->repoRelLoc.IsEmpty ()) {
                 script.webUrl = GetScriptWebUrl (*popUpItemData);
             }
@@ -2592,8 +2625,11 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
                 argv.Append ({"--project", popUpItemData.uvProjectPath, filePath});
             }
             argv.Append ({"--port", GS::ValueToUniString (GetConnectionPort ())});
-            if (popUpItemData.repo != nullptr && !popUpItemData.repo->token.IsEmpty ()) {
-                argv.Append ({"--token", popUpItemData.repo->token});
+            if (popUpItemData.repo != nullptr) {
+                const GS::UniString token = CurrentRepositoryToken (*popUpItemData.repo);
+                if (!token.IsEmpty ()) {
+                    argv.Append ({"--token", token});
+                }
             }
         } else {
             command = filePath;
@@ -2704,7 +2740,7 @@ bool TapirPalette::PrepareScript (PopUpItemData& popUpData)
 #endif
 
     if (popUpData.repo) {
-        auto* repo = popUpData.repo;
+        const Config::Repository* repo = popUpData.repo.get ();
         if (repo->displayName.IsEmpty ()) {
             popUpData.baseDisplayText = name.ToString () + " (" + repo->repoOwner + "/" + repo->repoName + ")";
         } else {
@@ -2937,7 +2973,7 @@ static bool DownloadChangedFiles (
     const Config::Repository& repo,
     const std::vector<GitHubEntry>& entries,
     const RepositoryDownloadState& previous,
-    const std::regex* excludeFromDownloadRegex,
+    const FilterPattern& excludeFromDownload,
     const std::map<GS::UniString, GS::UniString>& headers,
     RepositoryDownload& download,
     bool& complete,
@@ -2972,7 +3008,7 @@ static bool DownloadChangedFiles (
                 return false;
             }
             bool folderComplete = true;
-            if (!DownloadChangedFiles (repo, folderEntries, previous, excludeFromDownloadRegex, headers, download, folderComplete, counts, reports, cancelled)) {
+            if (!DownloadChangedFiles (repo, folderEntries, previous, excludeFromDownload, headers, download, folderComplete, counts, reports, cancelled)) {
                 return false;
             }
             if (folderComplete && !entry.sha.empty ()) {
@@ -2983,7 +3019,7 @@ static bool DownloadChangedFiles (
         }
 
         const GS::UniString repoLoc = repo.repoOwner + "/" + repo.repoName + "/" + entry.path;
-        if (excludeFromDownloadRegex && std::regex_match (repoLoc.ToCStr ().Get (), *excludeFromDownloadRegex)) {
+        if (excludeFromDownload.Matches (repoLoc.ToCStr ().Get ())) {
             reports.push_back ([=] () { ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_DOWNLOAD_EXCLUDED), false, repoLoc.ToPrintf ()); });
             continue;
         }
@@ -3061,7 +3097,16 @@ static std::vector<RepositoryDownload> DownloadRepositories (
         download.state.source = previous.source;
         download.state.exclude = previous.exclude;
 
-        const std::unique_ptr<std::regex> excludeFromDownloadRegex = repo.excludeFromDownloadPattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (repo.excludeFromDownloadPattern.ToCStr ().Get ());
+        const FilterPattern excludeFromDownload = ReadFilterPattern (repo.excludeFromDownloadPattern);
+        if (excludeFromDownload.IsInvalid ()) {
+            const GS::UniString sourceName = repo.repoOwner + "/" + repo.repoName;
+            const GS::UniString pattern = repo.excludeFromDownloadPattern;
+            const GS::UniString error (excludeFromDownload.Error ().c_str ());
+            reports.push_back ([=] () {
+                ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_INVALID_FILTER_PATTERN), false,
+                    GS::UniString ("excludeFromDownloadPattern").ToPrintf (), sourceName.ToPrintf (), pattern.ToPrintf (), error.ToPrintf ());
+            });
+        }
         std::map<GS::UniString, GS::UniString> headers;
         if (!repo.token.IsEmpty ()) {
             headers.emplace ("Authorization", "Bearer " + repo.token);
@@ -3076,7 +3121,7 @@ static std::vector<RepositoryDownload> DownloadRepositories (
             download.state = previous;
         } else if (listing == GitHubListing::Listed) {
             bool complete = true;
-            download.listed = DownloadChangedFiles (repo, entries, previous, excludeFromDownloadRegex.get (), headers, download, complete, counts, reports, cancelled);
+            download.listed = DownloadChangedFiles (repo, entries, previous, excludeFromDownload, headers, download, complete, counts, reports, cancelled);
             if (download.listed && complete) {
                 download.state.etag = etag;
             }
@@ -3250,14 +3295,8 @@ static bool UnpackBuiltInScripts (const IO::Location& tapirTempFolder, const Con
     result.packFound = true;
     result.files = static_cast<UInt32> (bundle.files.size ());
 
-    std::unique_ptr<std::regex> excludeRegex;
-    if (!exclude.empty ()) {
-        try {
-            excludeRegex = std::make_unique<std::regex> (exclude);
-        } catch (const std::regex_error&) {
-            excludeRegex = nullptr;
-        }
-    }
+    const FilterPattern excludeFilter (exclude);
+    ReportInvalidFilterPattern (excludeFilter, "excludeFromDownloadPattern", repo.repoOwner + "/" + repo.repoName, repo.excludeFromDownloadPattern);
 
     result.unpacked = true;
     IO::fileSystem.Delete (repoDownloadLoc);
@@ -3266,9 +3305,9 @@ static bool UnpackBuiltInScripts (const IO::Location& tapirTempFolder, const Con
     bool allWritten = true;
     for (const BundledFile& file : bundle.files) {
         const GS::UniString path = FromUtf8String (file.path);
-        if (excludeRegex) {
+        if (excludeFilter.IsSet ()) {
             const GS::UniString repoLoc = repo.repoOwner + "/" + repo.repoName + "/" + path;
-            if (std::regex_match (repoLoc.ToCStr ().Get (), *excludeRegex)) {
+            if (excludeFilter.Matches (repoLoc.ToCStr ().Get ())) {
                 continue;
             }
         }
@@ -3584,14 +3623,19 @@ void TapirPalette::AddScriptsFromRepositories ()
 {
     const IO::Location tapirTempFolder = GetTapirTemporaryFolder ();
 
-    const auto& repositories = Config::Instance ().Repositories ();
+    // A copy: Config::Instance () reads config.json again when it changed, which rebuilds its list.
+    const std::vector<Config::Repository> repositories = Config::Instance ().Repositories ();
     DeleteDownloadsOfRemovedRepositories (tapirTempFolder, repositories);
     for (auto& repo : repositories) {
         if (IsBuiltInScriptsRepository (repo)) {
             UnpackBuiltInScripts (tapirTempFolder, repo, lastBuiltInScriptsUnpack);
         }
-        const std::unique_ptr<std::regex> excludeRegex = repo.excludePattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (repo.excludePattern.ToCStr ().Get ());
-        const std::unique_ptr<std::regex> includeRegex = repo.includePattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (repo.includePattern.ToCStr ().Get ());
+        const FilterPattern exclude = ReadFilterPattern (repo.excludePattern);
+        const FilterPattern include = ReadFilterPattern (repo.includePattern);
+        ReportInvalidFilterPattern (exclude, "excludePattern", repo.repoOwner + "/" + repo.repoName, repo.excludePattern);
+        ReportInvalidFilterPattern (include, "includePattern", repo.repoOwner + "/" + repo.repoName, repo.includePattern);
+        // Each script keeps its own copy of the repository, never a pointer into the config's list (see PopUpItemData).
+        const std::shared_ptr<const Config::Repository> repoCopy = std::make_shared<const Config::Repository> (repo);
 
         IO::RelativeLocation repoRelativeLoc (repo.repoOwner);
         repoRelativeLoc.Append (IO::Name (repo.repoName));
@@ -3617,13 +3661,13 @@ void TapirPalette::AddScriptsFromRepositories ()
             const IO::Location& fileLoc = kv.second;
             IO::RelativeLocation relLoc = repoRelativeLoc;
             relLoc.Append (IO::RelativeLocation (kv.first));
-            if (excludeRegex) {
-                if (std::regex_match (kv.first.ToCStr ().Get (), *excludeRegex)) {
+            if (exclude.IsSet ()) {
+                if (exclude.Matches (kv.first.ToCStr ().Get ())) {
                     ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_USE_EXCLUDED), false, repoLoc.ToPrintf ());
                     continue;
                 }
-            } else if (includeRegex) {
-                if (!std::regex_match (kv.first.ToCStr ().Get (), *includeRegex)) {
+            } else if (include.IsSet ()) {
+                if (!include.Matches (kv.first.ToCStr ().Get ())) {
                     ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_USE_NOT_INCLUDED), false, repoLoc.ToPrintf ());
                     continue;
                 }
@@ -3640,7 +3684,7 @@ void TapirPalette::AddScriptsFromRepositories ()
                 }
             }
             ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_ADDED_TO_POPUP), false, repoLoc.ToPrintf ());
-            GS::Ref<PopUpItemData> popUpItemData = GS::NewRef<PopUpItemData> (fileLoc, kv.first, &repo);
+            GS::Ref<PopUpItemData> popUpItemData = GS::NewRef<PopUpItemData> (fileLoc, kv.first, repoCopy);
             popUpItemData->uvProjectPath = uvProjectPath;
             if (PrepareScript (*popUpItemData)) {
                 listedScripts.Push (popUpItemData);
@@ -3651,7 +3695,8 @@ void TapirPalette::AddScriptsFromRepositories ()
 
 void TapirPalette::AddScriptsFromLocalFolders ()
 {
-    const auto& localFolders = Config::Instance ().LocalFolders ();
+    // A copy: Config::Instance () reads config.json again when it changed, which rebuilds its list.
+    const std::vector<Config::LocalFolder> localFolders = Config::Instance ().LocalFolders ();
     for (auto& localFolder : localFolders) {
         if (localFolder.path.IsEmpty ()) {
             continue;
@@ -3663,8 +3708,10 @@ void TapirPalette::AddScriptsFromLocalFolders ()
             continue;
         }
 
-        const std::unique_ptr<std::regex> excludeRegex = localFolder.excludePattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (localFolder.excludePattern.ToCStr ().Get ());
-        const std::unique_ptr<std::regex> includeRegex = localFolder.includePattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (localFolder.includePattern.ToCStr ().Get ());
+        const FilterPattern exclude = ReadFilterPattern (localFolder.excludePattern);
+        const FilterPattern include = ReadFilterPattern (localFolder.includePattern);
+        ReportInvalidFilterPattern (exclude, "excludePattern", localFolder.path, localFolder.excludePattern);
+        ReportInvalidFilterPattern (include, "includePattern", localFolder.path, localFolder.includePattern);
         GS::UniString sourceName = localFolder.displayName;
         if (sourceName.IsEmpty ()) {
             IO::Name folderName;
@@ -3677,13 +3724,13 @@ void TapirPalette::AddScriptsFromLocalFolders ()
         std::map<GS::UniString, IO::Location> files;
         CollectFilesInFolder (folderLoc, GS::EmptyUniString, files);
         for (const auto& kv : files) {
-            if (excludeRegex) {
-                if (std::regex_match (kv.first.ToCStr ().Get (), *excludeRegex)) {
+            if (exclude.IsSet ()) {
+                if (exclude.Matches (kv.first.ToCStr ().Get ())) {
                     ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_USE_EXCLUDED), false, kv.first.ToPrintf ());
                     continue;
                 }
-            } else if (includeRegex) {
-                if (!std::regex_match (kv.first.ToCStr ().Get (), *includeRegex)) {
+            } else if (include.IsSet ()) {
+                if (!include.Matches (kv.first.ToCStr ().Get ())) {
                     ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_USE_NOT_INCLUDED), false, kv.first.ToPrintf ());
                     continue;
                 }

@@ -142,7 +142,10 @@ private:
     {
         IO::Location fileLocation;
         const GS::UniString repoRelLoc;
-        const Config::Repository* repo = nullptr;
+        // The repository the script was listed from, a copy: Config::Instance () rebuilds its list when config.json
+        // changes, so a pointer into it pointed at another repository, or at freed memory, afterwards. Null for a script
+        // that is not from a repository. Run reads the token again (CurrentRepositoryToken).
+        std::shared_ptr<const Config::Repository> repo;
         GS::UniString sourceName;        // shown after the file name for scripts from a configured local folder; empty for repository and user-added scripts
         GS::UniString baseDisplayText;   // label as computed by PrepareScript, before any shortcut-slot suffix
         GS::UniString uvProjectPath;     // the folder of the uv project (uvProject in the config) the script runs in; empty: run it with --script
@@ -152,7 +155,7 @@ private:
         explicit PopUpItemData (
             const IO::Location& _fileLocation,
             const GS::UniString& _repoRelLoc = GS::EmptyUniString,
-            const Config::Repository* _repo = nullptr)
+            const std::shared_ptr<const Config::Repository>& _repo = nullptr)
             : fileLocation(_fileLocation), repoRelLoc(_repoRelLoc), repo(_repo) {}
     };
 

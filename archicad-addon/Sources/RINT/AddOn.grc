@@ -370,6 +370,7 @@
 /* [ 22] */ "Tapir: Failed to list %T/%T on GitHub: HTTP status %d"
 /* [ 23] */ "Tapir: Using the scripts of %T/%T downloaded before."
 /* [ 24] */ "Tapir: Failed to download %T: HTTP status %d"
+/* [ 25] */ "Tapir: The %T of %T is not a regular expression, so it is ignored: %T (%T). For all .py files write .*[.]py, not *.py"
 }
 
 'GDLG' ID_ABOUT_DIALOG Modal     40   40  280  237  "Tapir" {
