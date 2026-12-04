@@ -5,8 +5,7 @@
     'Control Archicad with AI assistants (MCP) | Tapir': 'AI assistants (MCP) से Archicad नियंत्रित करें | Tapir',
     'Control Archicad with Claude, Antigravity, Codex or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
         'Tapir के ज़रिए Claude, Antigravity, Codex या local model (LM Studio, Ollama) से Archicad नियंत्रित करें: Tapir का MCP सर्वर step by step setup करें, शुरुआत के लिए एक प्रॉम्प्ट, और AI से script कैसे लिखवाएँ।',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / AI':
-        '<a href="../">Tapir</a> / <a href="../docs/">दस्तावेज़</a> / AI',
+    '<a href="../">Tapir</a> / AI': '<a href="../">Tapir</a> / AI',
     'Tapir and <em>AI.</em>': 'Tapir और <em>AI।</em>',
     'An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.':
         'एक AI assistant, Tapir के ज़रिए आपका Archicad प्रोजेक्ट पढ़ और बदल सकता है। आप सीधे शब्दों में पूछते हैं; वह आपके कंप्यूटर पर चल रहे Archicad को कमांड भेजता है।',
@@ -197,5 +196,39 @@
     'Open the reference': 'संदर्भ खोलें',
     'Show what you built': 'जो बनाया, वह दिखाएँ',
     'Ask about MCP servers and share your prompts.': 'MCP सर्वर के बारे में पूछें और अपने प्रॉम्प्ट शेयर करें।',
-    'Join Discord': 'Discord से जुड़ें'
+    'Join Discord': 'Discord से जुड़ें',
+
+    // The drawn chat, and the folded commands and example
+    'Ask in plain <em>words.</em>':
+        'अपने <em>शब्दों में पूछें।</em>',
+    'You write what you want to know or change. The assistant asks Archicad through Tapir, shows you what it found, and asks before it changes anything.':
+        'आप लिखते हैं कि क्या जानना या बदलना है। Assistant, Tapir के ज़रिए Archicad से पूछता है, आपको दिखाता है कि उसे क्या मिला, और कुछ भी बदलने से पहले पूछता है।',
+    'AI assistant':
+        'AI assistant',
+    'Which doors on the ground floor have no fire rating?':
+        'Ground floor के किन दरवाज़ों की fire rating नहीं है?',
+    'Tapir: read the doors of the Ground Floor':
+        'Tapir: Ground floor के दरवाज़े पढ़ें',
+    'Allowed':
+        'अनुमति दी',
+    '4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
+        '9 में से 4 दरवाज़ों की fire rating नहीं है: D02, D03, D05 और D06। मैंने उन्हें Archicad में select कर दिया है। क्या मैं उनकी fire rating 30 मिनट कर दूँ?',
+    'Yes, all four.':
+        'हाँ, चारों की।',
+    'Tapir: change the fire rating of 4 doors':
+        'Tapir: 4 दरवाज़ों की fire rating बदलें',
+    'Done: D02, D03, D05 and D06 now have a fire rating of 30 minutes.':
+        'हो गया: D02, D03, D05 और D06 की fire rating अब 30 मिनट है।',
+    'The ground floor plan with the four doors the assistant found marked: D02, D03, D05 and D06':
+        'Ground floor का plan, जिसमें assistant को मिले चार दरवाज़े चिह्नित हैं: D02, D03, D05 और D06',
+    'A drawn example. Your assistant\'s words will differ, but it works the same way: it reads first, and you allow each step.':
+        'एक बनाया हुआ उदाहरण। आपके assistant के शब्द अलग होंगे, पर वह इसी तरह काम करता है: पहले पढ़ता है, और हर क़दम की अनुमति आप देते हैं।',
+    'Two ways to connect':
+        'जुड़ने के दो तरीक़े',
+    'No uv yet? The line that installs it':
+        'अभी uv नहीं है? उसे install करने वाली line',
+    'Show the line for Claude Code':
+        'Claude Code वाली line दिखाएँ',
+    'Show the working example to give the AI':
+        'AI को देने वाला चालू उदाहरण दिखाएँ',
 });

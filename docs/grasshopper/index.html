@@ -13,8 +13,7 @@
     "@type": "BreadcrumbList",
     "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Tapir", "item": "https://archicad-api.com/" },
-        { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://archicad-api.com/docs/" },
-        { "@type": "ListItem", "position": 3, "name": "Grasshopper", "item": "https://archicad-api.com/grasshopper/" }
+        { "@type": "ListItem", "position": 2, "name": "Grasshopper", "item": "https://archicad-api.com/grasshopper/" }
     ]
 }
 </script>
@@ -50,11 +49,11 @@
         <a class="brand" href="../"><img src="../assets/tapir_mark_cream.svg" alt="" width="30" height="30"><img class="brand-tile" src="../assets/tapir_mark_moss.svg" alt="" width="30" height="30">Tapir</a>
         <nav class="site-nav" aria-label="Site"><ul>
             <li><a href="../start/">Get started</a></li>
-            <li><a href="../docs/" aria-current="true">Docs</a></li>
             <li><a href="../scripts/">Scripts</a></li>
-            <li><a href="../scripts/share/">Share</a></li>
+            <li><a href="../grasshopper/" aria-current="page">Grasshopper</a></li>
+            <li><a href="../ai/">AI</a></li>
+            <li><a href="../docs/">Docs</a></li>
             <li><a href="../community/">Community</a></li>
-            <li><a href="../about/">About</a></li>
         </ul></nav>
         <div class="right">
             <button class="toggle display-button" id="display-button" type="button" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.5h7M13 4.5h1M2 11.5h1M7 11.5h7"/><circle cx="11" cy="4.5" r="2"/><circle cx="5" cy="11.5" r="2"/></g></svg><span class="visually-hidden">Display</span></button>
@@ -67,7 +66,7 @@
 <main id="main">
     <div class="page-head">
         <div class="wrap">
-            <p class="crumb" data-i18n><a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Grasshopper</p>
+            <p class="crumb" data-i18n><a href="../">Tapir</a> / Grasshopper</p>
             <h1 data-i18n>Grasshopper, <em>visually.</em></h1>
             <p data-i18n>The Tapir plugin connects Grasshopper to a running Archicad: read elements and their settings, change them, and create new ones from Rhino geometry, without writing code.</p>
         </div>
@@ -79,7 +78,7 @@
                 <h2 id="what-it-does" data-i18n>What the components <em>do.</em></h2>
                 <p data-i18n>Each component sends a Tapir command to Archicad and gives you the answer as Grasshopper data. You find them on the <strong>Tapir</strong> tab, grouped as in Archicad.</p>
             </div>
-            <div class="flow flow-4">
+            <div class="flow flow-4 with-icons icons-components">
                 <div data-i18n><b>Read</b><strong>Elements and their data</strong><span>Elements by type, story or selection; their properties, classifications, settings and geometry.</span></div>
                 <div data-i18n><b>Change</b><strong>What you pass in</strong><span>Property values, classifications, layers, IDs and tool settings of the elements you pass in.</span></div>
                 <div data-i18n><b>Create</b><strong>From Rhino geometry</strong><span>Walls, doors, windows, railings, level dimensions and more, from points and curves.</span></div>
@@ -260,22 +259,27 @@
                 </table>
             </div>
 
-            <div class="flow flow-3 gap-top">
+            <div class="flow flow-3 gap-top with-icons icons-buttons">
                 <div data-i18n><b>Refresh</b><strong>Reads</strong><span>Reads the elements in <code>ElementGuid</code> and fills every output.</span></div>
                 <div data-i18n><b>Execute</b><strong>Writes</strong><span>Writes the given settings to those elements. Only the keys you give are written.</span></div>
                 <div data-i18n><b>Create</b><strong>Makes new elements</strong><span>From the geometry inputs, starting from the tool's defaults or from a <code>FavoriteName</code>.</span></div>
             </div>
-            <div class="prose gap-top-sm">
-                <p data-i18n>
-                    Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed
-                    straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute
-                    only writes the ID, layer and draw order, as the table shows.
-                </p>
-                <p class="callout" data-i18n>
-                    <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Note</strong>
-                    Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file.
-                    The next Create updates them instead of making new ones. Turn this off, or forget them, in the component's menu.
-                </p>
+            <div class="two gap-top-sm">
+                <div class="prose">
+                    <p data-i18n>
+                        Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed
+                        straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute
+                        only writes the ID, layer and draw order, as the table shows.
+                    </p>
+                    <p class="callout" data-i18n>
+                        <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Note</strong>
+                        Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file.
+                        The next Create updates them instead of making new ones. Turn this off, or forget them, in the component's menu.
+                    </p>
+                </div>
+                <div class="ui-frame">
+                    <svg class="ui-draw" width="440" height="200" viewBox="0 0 440 200" role="img" aria-labelledby="gh-buttons-title"><title id="gh-buttons-title" data-i18n>Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall</title><text class="label sans" x="24" y="26">Grasshopper</text><text class="label sans" x="276" y="26">Archicad</text><path class="thin" d="M250 12v176"/><rect class="paper" x="24" y="56" width="88" height="20" rx="10"/><text class="sans" x="68" y="70" text-anchor="middle">Refresh</text><rect class="hi" x="24" y="106" width="88" height="20" rx="10"/><text class="on-hi sans" x="68" y="120" text-anchor="middle">Execute</text><rect class="paper" x="24" y="156" width="88" height="20" rx="10"/><text class="sans" x="68" y="170" text-anchor="middle">Create</text><rect class="wall" x="300" y="62" width="112" height="8"/><path class="ink" d="M290 66H124"/><path class="ink" d="M131 61L124 66L131 71"/><rect class="wall" x="300" y="112" width="112" height="8"/><rect class="hi-line" x="297" y="109" width="118" height="14" rx="3"/><path class="hi-line" d="M124 116H286"/><path class="hi-line" d="M279 111L286 116L279 121"/><rect class="hi" fill-opacity=".3" x="300" y="162" width="112" height="8"/><rect class="dash" x="300" y="162" width="112" height="8"/><path class="dash" d="M124 166H286"/><path class="hi-line" d="M279 161L286 166L279 171"/></svg>
+                </div>
             </div>
         </section>
 
@@ -326,7 +330,10 @@
                 <p data-i18n>Press <strong>Refresh</strong> to see every setting of the wall in the JSON outputs. Copy a key from there to set it the next time.</p>
             </div>
             <div>
-                <div class="term">
+                <div class="ui-frame">
+                    <svg class="ui-draw" width="484" height="200" viewBox="0 0 484 200" role="img" aria-labelledby="gh-one-wall-title"><title id="gh-one-wall-title" data-i18n>The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad</title><path class="ink wire" d="M164 150.0C188 150.0 172 115.0 196 115.0"/><path class="ink wire" d="M84 101.0C140.0 101.0 140.0 87.0 196 87.0"/><path class="ink wire" d="M84 47.0C140.0 47.0 140.0 73.0 196 73.0"/><rect class="paper gh" x="14" y="18" width="70" height="36" rx="6"/><text class="label sans" x="49.0" y="33" text-anchor="middle">Point</text><path class="thin" d="M14 39h70"/><circle class="paper" cx="84" cy="47.0" r="3"/><text x="77" y="50.0" text-anchor="end">0,0,0</text><rect class="paper gh" x="14" y="72" width="70" height="36" rx="6"/><text class="label sans" x="49.0" y="87" text-anchor="middle">Point</text><path class="thin" d="M14 93h70"/><circle class="paper" cx="84" cy="101.0" r="3"/><text x="77" y="104.0" text-anchor="end">5,0,0</text><rect class="tint" x="14" y="128" width="150" height="44" rx="3"/><rect class="thin" x="14" y="128" width="150" height="44" rx="3"/><text class="sans" x="20" y="140">Panel</text><text class="label" x="20" y="155">{&quot;Wall Height&quot;: 3.0,</text><text class="label" x="20" y="167"> &quot;Wall Thickness&quot;: 0.3}</text><circle class="paper" cx="164" cy="150.0" r="3"/><rect class="paper gh" x="196" y="30" width="176" height="92" rx="6"/><text class="label sans" x="284.0" y="45" text-anchor="middle">Walls</text><path class="thin" d="M196 51h176"/><circle class="paper" cx="196" cy="59.0" r="3"/><text x="203" y="62.0">ElementGuid</text><circle class="paper" cx="196" cy="73.0" r="3"/><text x="203" y="76.0">StartPoint</text><circle class="paper" cx="196" cy="87.0" r="3"/><text x="203" y="90.0">EndPoint</text><circle class="paper" cx="196" cy="101.0" r="3"/><text x="203" y="104.0">…</text><circle class="paper" cx="196" cy="115.0" r="3"/><text x="203" y="118.0">GeometryAndPositioning_JSON</text><rect class="paper" x="208" y="130" width="51.4" height="16" rx="8"/><text class="sans" x="233.7" y="141.5" text-anchor="middle">Refresh</text><rect class="paper" x="263.4" y="130" width="51.4" height="16" rx="8"/><text class="sans" x="289.09999999999997" y="141.5" text-anchor="middle">Execute</text><rect class="hi" x="318.79999999999995" y="130" width="45.2" height="16" rx="8"/><text class="on-hi sans" x="341.4" y="141.5" text-anchor="middle">Create</text><path class="thin" d="M404 24v160"/><text x="410" y="34">Archicad</text><rect class="wall" x="410" y="92" width="64" height="6"/><path class="thin" d="M410 112h64M410 108v8M474 108v8"/><text class="label" x="430" y="126">5.00</text><path class="hi-line" d="M386 88l8 6-8 6"/></svg>
+                </div>
+                <div class="term gap-top-sm">
                     <div class="bar"><span>Panel → GeometryAndPositioning_JSON</span><span>JSON</span></div>
 <pre><code>{<span class="s">"Wall Height"</span>: <span class="num">3.0</span>, <span class="s">"Wall Thickness"</span>: <span class="num">0.3</span>}</code></pre>
                 </div>
@@ -375,7 +382,8 @@
                     <li><a href="../start/">Get started</a></li>
                     <li><a href="../scripts/">Scripts</a></li>
                     <li><a href="../scripts/share/">Share a script</a></li>
-                    <li><a href="../grasshopper/">Grasshopper</a></li>
+                    <li><a href="../grasshopper/">Grasshopper guide</a></li>
+                    <li><a href="../grasshopper-components/">Grasshopper components</a></li>
                     <li><a href="../ai/">Tapir and AI</a></li>
                 </ul>
             </div>
@@ -384,8 +392,10 @@
                 <ul>
                     <li><a href="../docs/">All docs</a></li>
                     <li><a href="../archicad-addon/">Commands</a></li>
+                    <li><a href="../tutorials/">Tutorials</a></li>
                     <li><a href="../api-coverage/">API coverage</a></li>
                     <li><a href="../gh-coverage/">Grasshopper coverage</a></li>
+                    <li><a href="../field-coverage/">Field coverage</a></li>
                     <li><a href="../limits/">API limits</a></li>
                 </ul>
             </div>
@@ -394,9 +404,9 @@
                 <ul>
                     <li><a href="https://discord.gg/NAnSennmpY">Discord</a></li>
                     <li><a href="https://github.com/ENZYME-APD/tapir-archicad-automation">GitHub</a></li>
-                    <li><a href="../tutorials/">Tutorials</a></li>
                     <li><a href="../community/#bots">How fixes happen</a></li>
                     <li><a href="../roadmap/">Roadmap</a></li>
+                    <li><a href="../test/">Help test</a></li>
                     <li><a href="../about/">About Tapir</a></li>
                 </ul>
             </div>

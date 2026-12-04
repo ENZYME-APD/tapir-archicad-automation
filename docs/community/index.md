@@ -10,7 +10,7 @@ Architects, developers and the maintainers in one place. Bugs and ideas become f
 
 Discord
 
-### Ask anything
+### [Ask anything](https://discord.gg/NAnSennmpY)
 
 Architects, developers and the maintainers, in one server. Show what you made and talk with the people who build Tapir.
 
@@ -18,7 +18,7 @@ Architects, developers and the maintainers, in one server. Show what you made an
 
 YouTube
 
-### Learn the API
+### [Learn the API](https://archicad-api.com/tutorials/)
 
 A video series from the first command to full workflows.
 
@@ -26,7 +26,7 @@ A video series from the first command to full workflows.
 
 AI assistants
 
-### Talk to your model
+### [Talk to your model](https://archicad-api.com/ai/)
 
 MCP servers let Claude and other assistants read and change a project through Tapir.
 

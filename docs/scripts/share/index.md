@@ -22,7 +22,7 @@ Right-click your script and choose Share: add a few words about it and send. Unt
 
 Easiest today
 
-### On Discord
+### [On Discord](https://discord.gg/NAnSennmpY)
 
 Post the script in the `#share-a-script` channel, with a few words on what it does and which Archicad version you use.
 
@@ -30,7 +30,7 @@ Post the script in the `#share-a-script` channel, with a few words on what it do
 
 If you use GitHub
 
-### As a pull request
+### [As a pull request](https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/marketplace)
 
 Add a folder `marketplace/<name>/` with the script, a `listing.json` and a README, as the marketplace README describes.
 

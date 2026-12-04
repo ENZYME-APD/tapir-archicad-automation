@@ -8,10 +8,9 @@
     'Get <em>started.</em>': 'Jetzt <em>loslegen.</em>',
     'From download to your first script in about ten minutes. Steps 1 to 4 need no programming.':
         'Vom Download bis zum ersten Skript in etwa zehn Minuten. Die Schritte 1 bis 4 brauchen keine Programmierung.',
-    '<strong class="callout-label"><span aria-hidden="true">▶</span> Video</strong> Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it.':
-        '<strong class="callout-label"><span aria-hidden="true">▶</span> Video</strong> Lieber zuschauen? Die <a href="../tutorials/">Video-Tutorials zu Tapir</a> zeigen, wie man Tapir installiert und benutzt (auf Englisch).',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorials</strong> Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorials</strong> Schriftliche Tutorials (auf Englisch), Schritt für Schritt: <a href="../tutorials/export-properties-to-excel/">Eigenschaften nach Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">Ansichten umbenennen</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">Türen und Fenster nummerieren</a> und <a href="../tutorials/first-python-script/">Ihr erstes Python-Skript</a>.',
+    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorials</strong> Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it. Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.':
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorials</strong> Lieber zuschauen? Die <a href="../tutorials/">Video-Tutorials zu Tapir</a> zeigen, wie man Tapir installiert und benutzt (auf Englisch). Schriftliche Tutorials (auf Englisch), Schritt für Schritt: <a href="../tutorials/export-properties-to-excel/">Eigenschaften nach Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">Ansichten umbenennen</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">Türen und Fenster nummerieren</a> und <a href="../tutorials/first-python-script/">Ihr erstes Python-Skript</a>.',
+    'Steps': 'Schritte',
 
     // 1. Install
     'Install Tapir': 'Tapir installieren',
@@ -19,23 +18,24 @@
         '<strong>Mit dem Installer (empfohlen).</strong> Er findet jede Archicad-Version auf dem Computer und installiert in jede das passende Add-On, sodass Archicad es beim nächsten Start lädt.',
     'Download <span class="os">Windows</span>': 'Herunterladen <span class="os">Windows</span>',
     'Download <span class="os">macOS</span>': 'Herunterladen <span class="os">macOS</span>',
-    '<strong>Windows:</strong> the installer asks for administrator rights, because it copies the add-on into the Archicad folder under Program Files.':
-        '<strong>Windows:</strong> Der Installer fragt nach Administratorrechten, weil er das Add-On in den Archicad-Ordner unter Program Files kopiert.',
+    'Tapir works with Archicad <span data-live-value="archicad-range"></span>, on Windows and macOS.':
+        'Tapir läuft mit Archicad <span data-live-value="archicad-range"></span>, unter Windows und macOS.',
     '<strong>macOS:</strong> unzip the download and open the app.':
         '<strong>macOS:</strong> Den Download entpacken und die App öffnen.',
     '<strong>Prefer to install by hand?</strong> Download the <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> or <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> file for your Archicad version from the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">latest release</a>, then in Archicad: <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>, browse to the file and click <em>OK</em>.':
         '<strong>Lieber von Hand installieren?</strong> Laden Sie die Datei <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> oder <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> für Ihre Archicad-Version aus dem <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">neuesten Release</a> herunter, dann in Archicad: <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>, die Datei auswählen und auf <em>OK</em> klicken.',
     'Tapir keeps itself up to date: it tells you when a new version is out and installs it for you.':
         'Tapir hält sich selbst aktuell: Es meldet, wenn eine neue Version erschienen ist, und installiert sie für Sie.',
+    'Uninstall or remove Tapir': 'Tapir deinstallieren oder entfernen',
+    'Close Archicad, run the installer again, select the Archicad versions and click <em>Uninstall</em>. If Tapir was installed for all users of the computer, choose that option first (it needs administrator rights).':
+        'Schließen Sie Archicad, starten Sie den Installer erneut, wählen Sie die Archicad-Versionen aus und klicken Sie auf <em>Deinstallieren</em>. Wurde Tapir für alle Benutzer des Computers installiert, wählen Sie zuerst diese Option (sie braucht Administratorrechte).',
+    'Added by hand? In Archicad, open <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons</em>, select the Tapir add-on, click <em>Remove</em> and restart Archicad. Then delete the add-on file if you no longer need it.':
+        'Von Hand hinzugefügt? Öffnen Sie in Archicad <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons</em>, wählen Sie das Tapir Add-On aus, klicken Sie auf <em>Remove</em> und starten Sie Archicad neu. Löschen Sie danach die Add-On-Datei, wenn Sie sie nicht mehr brauchen.',
 
     // 2. Run a script
     'Run your first script': 'Das erste Skript ausführen',
-    'Tapir adds a <em>Tapir</em> menu to Archicad. Choose <em>Tapir Palette</em> from it, pick a script in the palette\'s list and click <em>Run Script</em>. The built-in scripts are there from the start: try <em>ProjectHealthCheck</em>, which lists elements without an ID, zones with the same number, unclassified elements and more. It only reads the model.':
-        'Tapir fügt Archicad ein Menü <em>Tapir</em> hinzu. Wählen Sie dort <em>Tapir Palette</em>, wählen Sie ein Skript in der Liste der Palette und klicken Sie auf <em>Run Script</em>. Die mitgelieferten Skripte sind von Anfang an da: Probieren Sie <em>ProjectHealthCheck</em>, das Elemente ohne ID, Zonen mit derselben Nummer, nicht klassifizierte Elemente und mehr auflistet. Es liest das Modell nur.',
     'Tapir runs the scripts with <a href="https://docs.astral.sh/uv/">uv</a>, which brings the Python and the packages each script needs. If uv is not installed yet, Tapir offers to install it the first time you run a script.':
         'Tapir führt die Skripte mit <a href="https://docs.astral.sh/uv/">uv</a> aus, das Python und die Pakete mitbringt, die ein Skript braucht. Ist uv noch nicht installiert, bietet Tapir beim ersten Ausführen eines Skripts an, es zu installieren.',
-    '<em>Manage Shortcuts</em> on the palette puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
-        '<em>Manage Shortcuts</em> in der Palette legt bis zu sechs Skripte ins Tapir-Menü, als <em>Run Script Shortcut 1</em> bis <em>6</em>.',
 
     // 3. An AI assistant
     'Connect an AI assistant': 'Einen KI-Assistenten verbinden',
@@ -50,12 +50,6 @@
 
     // 4. More scripts
     'Add more scripts': 'Weitere Skripte hinzufügen',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. The Tapir palette is getting a window to find and install them in one click.':
-        'Die Seite <a href="../scripts/">Skripte</a> sammelt Skripte, die die Community teilt, jedes vor der Aufnahme geprüft. Die Tapir-Palette bekommt ein Fenster, um sie mit einem Klick zu finden und zu installieren.',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Until then</strong> If your palette has no such window yet, add a script by hand, as below.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Bis dahin</strong> Hat Ihre Palette dieses Fenster noch nicht, fügen Sie ein Skript wie unten beschrieben von Hand hinzu.',
-    'Download the scripts you want into a folder, then tell Tapir about that folder in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
-        'Laden Sie die gewünschten Skripte in einen Ordner und nennen Sie Tapir diesen Ordner in seiner Konfigurationsdatei, <code>Documents/Tapir/config.json</code> in Ihrem Benutzerordner (Tapir legt sie beim ersten Start an). Fügen Sie den Ordner der Liste <code>localFolders</code> hinzu und lassen Sie den Rest der Datei, wie er ist:',
     '<code>path</code> is the folder (on macOS for example <code>/Users/me/Documents/Tapir scripts</code>). In JSON, a Windows path\'s backslashes are doubled.':
         '<code>path</code> ist der Ordner (unter macOS zum Beispiel <code>/Users/me/Documents/Tapir scripts</code>). In JSON werden die Backslashes eines Windows-Pfads verdoppelt.',
     '<code>displayName</code> is the name the palette shows for the folder\'s scripts; without it, the folder\'s name is used.':
@@ -100,5 +94,40 @@
 
     // The official Python client for Tapir (multiconn_archicad)
     'For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with its <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started page</a>: a short script that counts the walls of the open project. The <a href="../tutorials/first-python-script/">first Python script tutorial</a> runs it from the Tapir palette.':
-        'Für größere Skripte verwenden Sie <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, den offiziellen Python-Client von Tapir: eine Methode für jeden Tapir- und jeden offiziellen Befehl, Parameter, die vor dem Senden geprüft werden, und typisierte Antworten. Beginnen Sie mit seiner <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">Einstiegsseite</a>: ein kurzes Skript, das die Wände des geöffneten Projekts zählt. Das <a href="../tutorials/first-python-script/">Tutorial zum ersten Python-Skript</a> startet es aus der Tapir-Palette.'
+        'Für größere Skripte verwenden Sie <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, den offiziellen Python-Client von Tapir: eine Methode für jeden Tapir- und jeden offiziellen Befehl, Parameter, die vor dem Senden geprüft werden, und typisierte Antworten. Beginnen Sie mit seiner <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">Einstiegsseite</a>: ein kurzes Skript, das die Wände des geöffneten Projekts zählt. Das <a href="../tutorials/first-python-script/">Tutorial zum ersten Python-Skript</a> startet es aus der Tapir-Palette.',
+
+    // Drawn Archicad screens, the Script Manager and the folded setup text
+    'Tapir adds a <em>Tapir</em> menu to Archicad, with the <em>Tapir Palette</em>: a small bar with a list of scripts and a button that runs the one you pick. The built-in scripts are there from the start. Try <em>ProjectHealthCheck.py</em>: it lists elements without an ID, zones with the same number, unclassified elements and more, and changes the model only when you ask it to create Issues.':
+        'Tapir fügt Archicad ein Menü <em>Tapir</em> hinzu, mit der <em>Tapir Palette</em>: eine kleine Leiste mit einer Liste von Skripten und einer Schaltfläche, die das gewählte ausführt. Die mitgelieferten Skripte sind von Anfang an da. Probieren Sie <em>ProjectHealthCheck.py</em>: Es listet Elemente ohne ID, Zonen mit gleicher Nummer, nicht klassifizierte Elemente und mehr auf und ändert das Modell nur, wenn Sie es Issues anlegen lassen.',
+    'What this step looks like in Archicad':
+        'So sieht dieser Schritt in Archicad aus',
+    '<strong>Open the palette.</strong> In Archicad\'s menu bar, choose <em>Tapir &gt; Tapir Palette</em>.':
+        '<strong>Die Palette öffnen.</strong> Wählen Sie in der Menüleiste von Archicad <em>Tapir &gt; Tapir Palette</em>.',
+    '<strong>Pick a script, run it.</strong> Choose <em>ProjectHealthCheck.py</em> in the palette\'s list, then click the triangle, <em>Run Script</em>.':
+        '<strong>Ein Skript wählen und ausführen.</strong> Wählen Sie <em>ProjectHealthCheck.py</em> in der Liste der Palette und klicken Sie auf das Dreieck, <em>Run Script</em>.',
+    '<strong>See what it found.</strong> The script opens its own window: press <em>Run checks</em>, then click a finding to see it highlighted in the model.':
+        '<strong>Sehen, was es gefunden hat.</strong> Das Skript öffnet ein eigenes Fenster: Klicken Sie auf <em>Run checks</em> und dann auf einen Befund, um ihn im Modell hervorgehoben zu sehen.',
+    '<em>Tapir &gt; Manage Script Shortcuts...</em> puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
+        '<em>Tapir &gt; Manage Script Shortcuts...</em> legt bis zu sechs Skripte ins Tapir-Menü, als <em>Run Script Shortcut 1</em> bis <em>6</em>.',
+    'Show the text to paste':
+        'Den einzufügenden Text zeigen',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
+        'Die Seite <a href="../scripts/">Skripte</a> sammelt Skripte, die die Community teilt, jedes vor der Aufnahme geprüft. Installieren Sie sie aus Archicad: Wählen Sie <em>Tapir &gt; Script Manager...</em>, öffnen Sie den Reiter <em>Available</em>, wählen Sie ein Skript und klicken Sie auf <em>Install</em>. Danach steht es in der Liste der Palette, unter <em>Marketplace</em>.',
+    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
+        '<strong>Installieren.</strong> In <em>Tapir &gt; Script Manager...</em> listet der Reiter <em>Available</em> die Skripte der Seite Skripte. Wählen Sie eines und klicken Sie auf <em>Install</em>.',
+    '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
+        '<strong>Aus der Palette ausführen.</strong> Das Skript steht in der Liste der Palette, unter <em>Marketplace</em>.',
+    'A script from somewhere else, or a folder of your own':
+        'Ein Skript von anderswo oder ein eigener Ordner',
+    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
+        'Ein Skript, das Sie heruntergeladen oder selbst geschrieben haben: Legen Sie es in den Ordner <code>Documents/Tapir/custom-scripts</code> in Ihrem Benutzerordner (<em>Scripts folder</em> im Script Manager öffnet ihn) und wählen Sie dann <em>Reload scripts...</em> unten in der Liste der Palette.',
+    'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
+        'Ein Ordner an anderer Stelle, etwa einer, den Ihr Büro teilt: Nennen Sie ihn Tapir in seiner Konfigurationsdatei, <code>Documents/Tapir/config.json</code> in Ihrem Benutzerordner (Tapir schreibt sie beim ersten Start). Fügen Sie den Ordner ihrer Liste <code>localFolders</code> hinzu und lassen Sie den Rest der Datei, wie er ist:',
+
+    // The drawn installer and its install modes
+    '<strong>Open the installer.</strong> It lists every Archicad on the computer and what Tapir each has. Leave <em>Install for me</em> chosen, tick the Archicad versions you want and click <em>Install</em>.':
+        '<strong>Den Installer öffnen.</strong> Er listet jedes Archicad auf dem Computer und welches Tapir es hat. Lassen Sie <em>Install for me</em> gewählt, haken Sie die gewünschten Archicad-Versionen an und klicken Sie auf <em>Install</em>.',
+    '<strong>Windows:</strong> <em>Install for me</em> needs no administrator rights. <em>Install for all users of this computer</em> puts the add-on into the Archicad folder under Program Files, which asks for them.':
+        '<strong>Windows:</strong> <em>Install for me</em> braucht keine Administratorrechte. <em>Install for all users of this computer</em> legt das Add-On in den Archicad-Ordner unter Programme und fragt deshalb danach.',
+    'What the installer looks like': 'So sieht der Installer aus'
 });

@@ -16,6 +16,8 @@
     '100% free': '100% 免费',
     'Open source (MIT)': '开源 (MIT)',
     'Watch the tutorials': '观看教程',
+    'Then run the installer, start Archicad and follow <a href="start/">Get started</a> to your first script, in about ten minutes.':
+        '然后运行安装程序，启动 Archicad，按照<a href="start/">快速开始</a>运行你的第一个脚本，大约十分钟。',
     'All downloads': '全部下载',
 
     // The floor-plan demo (the script names stay English, as in the palette)
@@ -58,8 +60,23 @@
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Archicad 版本，<span data-live-value="archicad-range"></span>',
     'Of the Archicad API': 'Archicad API 覆盖率',
     'Scripts to install': '可安装的脚本',
-    'Mon': '周一',
-    'A new release every week': '每周发布新版本',
+    'Weekly': '每周',
+    'A new release every Monday': '每周一发布新版本',
+
+    // How it works (the same drawing as on the Docs page)
+    'How it works': '工作原理',
+    'How it <em>works.</em>': '<em>工作原理。</em>',
+    'Tapir is an add-on that runs inside Archicad. Grasshopper, Python scripts and AI assistants send it commands, and it carries them out in the open project.':
+        'Tapir 是一个在 Archicad 中运行的插件。Grasshopper、Python 脚本和 AI 助手向它发送命令，它在打开的项目中执行这些命令。',
+    'Grasshopper, Python scripts and AI tools send JSON over HTTP to the Tapir Add-On, which calls Archicad\'s C++ API on the BIM model.':
+        'Grasshopper、Python 脚本和 AI 工具通过 HTTP 向 Tapir 插件发送 JSON，插件再调用 Archicad 的 C++ API 操作 BIM 模型。',
+    '<strong>Grasshopper</strong><span>The tapir components</span>': '<strong>Grasshopper</strong><span>tapir 运算器</span>',
+    '<strong>Python scripts</strong><span>The palette, or your own</span>': '<strong>Python 脚本</strong><span>面板中的或你自己的</span>',
+    '<strong>AI and MCP</strong><span>Assistants and MCP servers</span>': '<strong>AI 与 MCP</strong><span>AI 助手和 MCP 服务器</span>',
+    '↓ JSON over HTTP ↓': '↓ 通过 HTTP 传输 JSON ↓',
+    '<strong>Tapir Add-On</strong><span>A stateless JSON layer: one command per request</span>':
+        '<strong>Tapir 插件</strong><span>无状态的 JSON 层：每个请求一个命令</span>',
+    '<strong>Archicad</strong><span>The BIM model and its C++ API</span>': '<strong>Archicad</strong><span>BIM 模型及其 C++ API</span>',
 
     // Four ways in
     'Four ways in': '四种入门方式',
@@ -94,6 +111,9 @@
     'Built-in script': '内置脚本',
     'Workflow': '工作流',
     'Changes the model': '修改模型',
+    'In the palette:': '在面板中：',
+    'How to run it': '如何运行',
+    'Its code': '源代码',
     'Read only': '只读',
     'Writes files': '写入文件',
     'Number elements along a line': '沿一条线为构件编号',
@@ -118,8 +138,8 @@
     // What you can do today
     'What you can do today': '现在就能做的事',
     'What you can do <em>today.</em>': '<em>现在</em>就能做的事。',
-    'Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition.':
-        '事务所用 Tapir 自动化的十二类工作，从面板脚本到 Grasshopper 定义。',
+    'Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition. Each leads to its tutorial, script or guide.':
+        '事务所用 Tapir 自动化的十二类工作，从面板脚本到 Grasshopper 定义。每一类都链接到相应的教程、脚本或指南。',
     'Property management': '属性管理',
     'Read and update the properties of hundreds of elements in seconds.': '在几秒钟内读取和更新数百个构件的属性。',
     'Geometry generation': '几何生成',
@@ -157,8 +177,12 @@
     // More
     'More': '更多',
     'Where to go <em>next.</em>': '<em>下一步</em>去哪里。',
-    'The reference, sharing your own scripts, and the people who build Tapir.':
-        '参考文档、分享你自己的脚本，以及打造 Tapir 的人们。',
+    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
+        '你的第一个脚本、参考文档、分享你自己的脚本，以及打造 Tapir 的人们。',
+    'New here?': '新来的？',
+    'Your first script in ten minutes': '十分钟完成第一个脚本',
+    'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
+        '安装 Tapir，在 Archicad 中打开 Tapir 面板，运行一个自带的脚本。无需编程。',
     'The reference': '参考文档',
     'Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.':
         '每条命令的 schema 和示例、Grasshopper 指南，以及 Tapir 对 Archicad API 的覆盖情况。',
@@ -169,5 +193,9 @@
     'How sharing works': '分享流程',
     'Ask, report, test': '提问、报告、测试',
     'Discord, the video series, and how a bug report becomes a fix.': 'Discord、视频系列，以及错误报告如何变成修复。',
-    'Join in': '加入我们'
+    'Join in': '加入我们',
+
+    // Before and after of the six jobs
+    'Before': '之前',
+    'After': '之后'
 });

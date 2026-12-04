@@ -19,8 +19,9 @@
     "@type": "BreadcrumbList",
     "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Tapir", "item": "https://archicad-api.com/"},
-        {"@type": "ListItem", "position": 2, "name": "Tutorials", "item": "https://archicad-api.com/tutorials/"},
-        {"@type": "ListItem", "position": 3, "name": "Your first Archicad Python script", "item": "https://archicad-api.com/tutorials/first-python-script/"}
+        {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://archicad-api.com/docs/"},
+        {"@type": "ListItem", "position": 3, "name": "Tutorials", "item": "https://archicad-api.com/tutorials/"},
+        {"@type": "ListItem", "position": 4, "name": "Your first Archicad Python script", "item": "https://archicad-api.com/tutorials/first-python-script/"}
     ]
 }
 </script>
@@ -62,11 +63,11 @@
         <a class="brand" href="../../"><img src="../../assets/tapir_mark_cream.svg" alt="" width="30" height="30"><img class="brand-tile" src="../../assets/tapir_mark_moss.svg" alt="" width="30" height="30">Tapir</a>
         <nav class="site-nav" aria-label="Site"><ul>
             <li><a href="../../start/">Get started</a></li>
-            <li><a href="../../docs/">Docs</a></li>
             <li><a href="../../scripts/">Scripts</a></li>
-            <li><a href="../../scripts/share/">Share</a></li>
-            <li><a href="../../community/" aria-current="true">Community</a></li>
-            <li><a href="../../about/">About</a></li>
+            <li><a href="../../grasshopper/">Grasshopper</a></li>
+            <li><a href="../../ai/">AI</a></li>
+            <li><a href="../../docs/" aria-current="true">Docs</a></li>
+            <li><a href="../../community/">Community</a></li>
         </ul></nav>
         <div class="right">
             <button class="toggle display-button" id="display-button" type="button" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.5h7M13 4.5h1M2 11.5h1M7 11.5h7"/><circle cx="11" cy="4.5" r="2"/><circle cx="5" cy="11.5" r="2"/></g></svg><span class="visually-hidden">Display</span></button>
@@ -79,14 +80,36 @@
 <main id="main">
     <div class="page-head">
         <div class="wrap">
-            <p class="crumb" data-i18n><a href="../../">Tapir</a> / <a href="../">Tutorials</a> / First Python script</p>
+            <p class="crumb" data-i18n><a href="../../">Tapir</a> / <a href="../../docs/">Docs</a> / <a href="../">Tutorials</a> / First Python script</p>
             <h1 data-i18n>Your first Archicad <em>Python script.</em></h1>
             <p data-i18n>A Tapir script is a short Python file that the Tapir palette in Archicad runs for you. This one counts the walls of the open project, in four steps.</p>
         </div>
     </div>
 
     <div class="wrap page-body">
-        <section>
+        <section aria-label="The result" data-i18n-attrs="aria-label">
+            <figure class="ui-result">
+                <div class="ui-frame" aria-hidden="true">
+                    <div class="ui-pop-wrap">
+                        <div class="ui-palette">
+                            <div class="ui-win-title">Tapir Palette</div>
+                            <div class="ui-palette-row"><span class="ui-icon"><svg width="16" height="16" viewBox="0 0 128 128" aria-hidden="true"><circle cx="59.6" cy="59.6" r="4.4" fill="currentColor"/><path fill="currentColor" d="M64 0C36 0 12.4 18 3.6 42.8c2.8 0 4.8-.4 6-.8 4.8-2 10-3.2 15.6-4 1.2-4 3.2-7.2 7.2-7.2 4 .4 4 2.8 2.8 6.4 29.6-.8 65.2 12.8 78.4 42.4.8 2-3.6 3.2-5.6 4.8C106 86 94 74.8 93.2 75.6 92.4 76.8 64.4 89.6 38.4 90.4 25.2 90.8 18 96 12.4 102 24 117.6 42.8 128 64 128c35.2 0 64-28.8 64-64S99.2 0 64 0Z"/></svg></span><span class="ui-pop"><b>CountWalls.py</b><i>▾</i></span><span class="ui-icon on"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5 19.5 12 4.5 21.5v-19"/></svg></span><span class="ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.1l2.29 6.35 6.75.21-5.33 4.15 1.87 6.48L12 16.5l-5.58 3.79 1.87-6.48-5.33-4.15 6.75-.21Z"/></svg></span><span class="ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3.5l4 4-12 12-5 1 1-5ZM14 6l4 4"/></svg></span><span class="ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z"/></svg></span></div>
+                        </div>
+                        <div class="ui-win">
+                            <div class="ui-win-title">Session Report</div>
+                            <div class="ui-win-body"><span>[CountWalls.py] 42 walls in the project.</span></div>
+                        </div>
+                    </div>
+                </div>
+                <figcaption>
+                    <strong data-i18n>What you end up with</strong>
+                    <span data-i18n>The script in the Tapir palette, and what it prints in Archicad's Session Report window: <code>[CountWalls.py] 42 walls in the project.</code></span>
+                </figcaption>
+            </figure>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Step by step</span><i></i></div>
+        <section aria-label="Step by step" data-i18n-attrs="aria-label">
             <ol class="timeline">
                 <li>
                     <span class="n" aria-hidden="true">1</span>
@@ -251,7 +274,8 @@ selected = api.tapir.element.get_selected_elements()
                     <li><a href="../../start/">Get started</a></li>
                     <li><a href="../../scripts/">Scripts</a></li>
                     <li><a href="../../scripts/share/">Share a script</a></li>
-                    <li><a href="../../grasshopper/">Grasshopper</a></li>
+                    <li><a href="../../grasshopper/">Grasshopper guide</a></li>
+                    <li><a href="../../grasshopper-components/">Grasshopper components</a></li>
                     <li><a href="../../ai/">Tapir and AI</a></li>
                 </ul>
             </div>
@@ -260,8 +284,10 @@ selected = api.tapir.element.get_selected_elements()
                 <ul>
                     <li><a href="../../docs/">All docs</a></li>
                     <li><a href="../../archicad-addon/">Commands</a></li>
+                    <li><a href="../../tutorials/">Tutorials</a></li>
                     <li><a href="../../api-coverage/">API coverage</a></li>
                     <li><a href="../../gh-coverage/">Grasshopper coverage</a></li>
+                    <li><a href="../../field-coverage/">Field coverage</a></li>
                     <li><a href="../../limits/">API limits</a></li>
                 </ul>
             </div>
@@ -270,9 +296,9 @@ selected = api.tapir.element.get_selected_elements()
                 <ul>
                     <li><a href="https://discord.gg/NAnSennmpY">Discord</a></li>
                     <li><a href="https://github.com/ENZYME-APD/tapir-archicad-automation">GitHub</a></li>
-                    <li><a href="../../tutorials/">Tutorials</a></li>
                     <li><a href="../../community/#bots">How fixes happen</a></li>
                     <li><a href="../../roadmap/">Roadmap</a></li>
+                    <li><a href="../../test/">Help test</a></li>
                     <li><a href="../../about/">About Tapir</a></li>
                 </ul>
             </div>

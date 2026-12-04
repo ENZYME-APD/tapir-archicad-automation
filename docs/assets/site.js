@@ -742,12 +742,14 @@
             entry.titleLower = entry.title.toLowerCase ();
             entry.contextLower = entry.context.toLowerCase ();
             entry.textLower = entry.text.toLowerCase ();
+            entry.getStarted = entry.url.indexOf (base + 'start/') === 0;
         });
         return entries;
     }
 
     // The entries that have every word of the query, best first: a title that is the query, then one
-    // that starts with it, then by where the words were found (title, page or group, text).
+    // that starts with it, then by where the words were found (title, page or group, text); a title
+    // on Get started that has the query is raised above the same title elsewhere.
     function searchEntries (entries, query) {
         var phrase = query.toLowerCase ().replace (/\s+/g, ' ').trim ();
         var words = phrase.split (' ').filter (function (word) {
@@ -772,12 +774,20 @@
                     return;
                 }
             }
+            var titleHasPhrase = true;
             if (entry.titleLower === phrase || entry.titleLower === squashed) {
                 score += 100;
             } else if (entry.titleLower.indexOf (phrase) === 0 || entry.titleLower.indexOf (squashed) === 0) {
                 score += 40;
             } else if (entry.titleLower.indexOf (phrase) !== -1 || entry.titleLower.indexOf (squashed) !== -1) {
                 score += 20;
+            } else {
+                titleHasPhrase = false;
+            }
+            // A beginner's first stop: a Get started heading with the query in it comes before a
+            // same-named one elsewhere ("install" finds Install Tapir before the Grasshopper guide's Install).
+            if (titleHasPhrase && entry.getStarted) {
+                score += 70;
             }
             if (entry.kind === 'Page') {
                 score += 2;
