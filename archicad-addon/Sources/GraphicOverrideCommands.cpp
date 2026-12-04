@@ -315,6 +315,80 @@ GS::Array<API_Guid> GetRuleGuidsFromArray (const GS::Array<GS::ObjectState>& rul
 
 }
 
+#else
+
+namespace {
+
+// Archicad 25 and 26 have the older override API (ACAPI_Override_*) without rule groups. A style
+// field there is an API_OverriddenAttribute: an attribute index, or a pen index for the pen
+// fields, with a flag that tells whether the rule overrides it. The functions below write the
+// same JSON as the Archicad 27 branch, so a caller reads the rules the same way on every version.
+
+GS::ObjectState CreateColorObjectState (const API_RGBColor& rgb)
+{
+    return GS::ObjectState ("red", rgb.f_red, "green", rgb.f_green, "blue", rgb.f_blue);
+}
+
+GS::ObjectState CreateFillTypesObjectState (const API_OverriddenFillType& fillType)
+{
+    return GS::ObjectState ("cutFill", fillType.overrideCutFill, "coverFill", fillType.overrideCoverFill, "draftingFill", fillType.overrideDraftingFill);
+}
+
+GS::ObjectState CreateSurfaceTypesObjectState (const API_OverriddenSurfaceType& surfaceType)
+{
+    return GS::ObjectState ("cutSurface", surfaceType.overrideCutSurface, "uncutSurface", surfaceType.overrideUncutSurface);
+}
+
+void AddAttributeIfOverridden (GS::ObjectState& os, const char* fieldName, API_AttrTypeID typeID, const API_OverriddenAttribute& attribute)
+{
+    if (attribute.overridden) {
+        os.Add (fieldName, CreateGuidObjectState (GetAttributeGuidFromIndex (typeID, attribute.attributeIndex)));
+    }
+}
+
+void AddPenIfOverridden (GS::ObjectState& os, const char* fieldName, const API_OverriddenAttribute& pen)
+{
+    if (pen.overridden) {
+        os.Add (fieldName, static_cast<Int32> (pen.attributeIndex));
+    }
+}
+
+GS::ObjectState CreateStyleObjectState (const API_OverrideRuleStyle& style)
+{
+    GS::ObjectState os;
+    AddAttributeIfOverridden (os, "lineType", API_LinetypeID, style.lineType);
+    AddPenIfOverridden (os, "lineMarkerTextPen", style.lineMarkerTextPen);
+    AddAttributeIfOverridden (os, "fillType", API_FilltypeID, style.fillOverride);
+    os.Add ("fillTypeAppliesTo", CreateFillTypesObjectState (style.fillType));
+    AddPenIfOverridden (os, "fillForegroundPen", style.fillForegroundPenOverride);
+    os.Add ("fillForegroundPenAppliesTo", CreateFillTypesObjectState (style.fillTypeForegroundPen));
+    if (style.fillBackgroundPenOverride.overridden) {
+        const auto& background = style.fillBackgroundPenOverride.attributeStyle;
+        if (background.Is<API_AttributeIndex> ()) {
+            os.Add ("fillBackgroundPen", static_cast<Int32> (background.Get<API_AttributeIndex> ()));
+        } else {
+            os.Add ("fillBackgroundColor", CreateColorObjectState (background.Get<API_RGBColor> ()));
+        }
+    }
+    os.Add ("fillBackgroundPenAppliesTo", CreateFillTypesObjectState (style.fillTypeBackgroundPen));
+    if (style.surfaceOverride.overridden) {
+        const auto& surface = style.surfaceOverride.attributeStyle;
+        if (surface.Is<API_AttributeIndex> ()) {
+            os.Add ("surface", CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, surface.Get<API_AttributeIndex> ())));
+        } else {
+            os.Add ("surfaceColor", CreateColorObjectState (surface.Get<API_RGBColor> ()));
+        }
+    }
+    os.Add ("surfaceAppliesTo", CreateSurfaceTypesObjectState (style.surfaceType));
+    os.Add ("showSkinSeparators", style.showSkinSeparators);
+    os.Add ("overridePenColorAndThickness", style.overridePenColorAndThickness);
+    os.Add ("hiddenContours", CreateSurfaceTypesObjectState (style.hiddenContours));
+    os.Add ("overrideContours", style.overrideContours);
+    return os;
+}
+
+}
+
 #endif
 
 GetGraphicOverrideRulesCommand::GetGraphicOverrideRulesCommand () :
@@ -405,8 +479,33 @@ GS::ObjectState GetGraphicOverrideRulesCommand::Execute (const GS::ObjectState& 
 
     return response;
 #else
+    // The structured criterion is parsed by code that is built for Archicad 27 and newer only,
+    // so includeCriterion has no effect here: the rules carry their criterionXML only.
     UNUSED_PARAMETER (parameters);
-    return CreateErrorResponse (APIERR_NOTSUPPORTED, "This command requires Archicad 27 or newer.");
+
+    GS::Array<API_Guid> ruleIds;
+    const GSErrCode err = ACAPI_Override_GetOverrideRuleList (ruleIds);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to get the graphic override rules.");
+    }
+
+    GS::ObjectState response;
+    const auto& graphicOverrideRulesList = response.AddList<GS::ObjectState> ("graphicOverrideRules");
+    for (const API_Guid& ruleId : ruleIds) {
+        API_OverrideRule rule = {};
+        rule.guid = ruleId;
+        if (ACAPI_Override_GetOverrideRule (rule) != NoError) {
+            continue;
+        }
+        // Archicad 25 and 26 have no rule groups, so no rule names one.
+        graphicOverrideRulesList (GS::ObjectState (
+            "graphicOverrideRuleId", CreateGuidObjectState (rule.guid),
+            "name", rule.name,
+            "criterionXML", rule.criterionXML,
+            "style", CreateStyleObjectState (rule.style)));
+    }
+
+    return response;
 #endif
 }
 
@@ -988,7 +1087,32 @@ GS::ObjectState GetGraphicOverrideCombinationsCommand::Execute (const GS::Object
 
     return response;
 #else
-    return CreateErrorResponse (APIERR_NOTSUPPORTED, "This command requires Archicad 27 or newer.");
+    GS::Array<API_Guid> combinationIds;
+    const GSErrCode err = ACAPI_Override_GetOverrideCombinationList (combinationIds);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to get the graphic override combinations.");
+    }
+
+    GS::ObjectState response;
+    const auto& graphicOverrideCombinationsList = response.AddList<GS::ObjectState> ("graphicOverrideCombinations");
+    for (const API_Guid& combinationId : combinationIds) {
+        API_OverrideCombination combination = {};
+        combination.guid = combinationId;
+        GS::Array<API_Guid> ruleIds;
+        if (ACAPI_Override_GetOverrideCombination (combination, &ruleIds) != NoError) {
+            continue;
+        }
+        GS::ObjectState combinationOs (
+            "graphicOverrideCombinationId", CreateGuidObjectState (combination.guid),
+            "name", combination.name);
+        const auto& ruleIdsList = combinationOs.AddList<GS::ObjectState> ("graphicOverrideRuleIds");
+        for (const API_Guid& ruleId : ruleIds) {
+            ruleIdsList (GS::ObjectState ("graphicOverrideRuleId", CreateGuidObjectState (ruleId)));
+        }
+        graphicOverrideCombinationsList (combinationOs);
+    }
+
+    return response;
 #endif
 }
 
