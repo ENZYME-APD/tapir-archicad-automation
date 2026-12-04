@@ -29950,16 +29950,6 @@ GS::ObjectState PlaceOpeningsCommand::Execute (const GS::ObjectState& parameters
 // CreateSections does for sections. API_WorksheetType is API_DetailType, so element.detail
 // serves both.
 
-// Archicad may store an angle normalized to another full turn, so angles are compared modulo 2 pi.
-static bool IsSameDirection (double angle1, double angle2)
-{
-    const double fullTurn = 2.0 * 3.14159265358979323846;
-    double diff = std::fmod (angle1 - angle2, fullTurn);
-    if (diff < 0.0)
-        diff += fullTurn;
-    return diff < 1e-6 || fullTurn - diff < 1e-6;
-}
-
 static void CopyToDetailString (GS::uchar_t (&target)[API_UniLongNameLen], const GS::UniString& source)
 {
     GS::ucsncpy (target, source.ToUStr (), API_UniLongNameLen);

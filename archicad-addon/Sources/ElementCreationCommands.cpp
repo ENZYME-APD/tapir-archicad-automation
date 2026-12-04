@@ -1025,14 +1025,8 @@ GS::Optional<GS::UniString> GetUnappliedZoneCoverFill (const API_Guid& guid, con
             add (GS::UniString::Printf ("coverFill.locOrigo (it stayed %g, %g)", zone.locOrigo.x, zone.locOrigo.y));
         }
     }
-    if (hasFillAngle) {
-        // Archicad may keep the angle as another turn of the same direction.
-        const double fullTurn = 2.0 * 3.14159265358979323846;
-        double difference = std::fmod (GS::Abs (fillAngle - zone.fillAngle), fullTurn);
-        difference = GS::Min (difference, fullTurn - difference);
-        if (difference > 1e-6) {
-            add (GS::UniString::Printf ("coverFill.fillAngle (it stayed %g)", zone.fillAngle));
-        }
+    if (hasFillAngle && !IsSameDirection (fillAngle, zone.fillAngle)) {
+        add (GS::UniString::Printf ("coverFill.fillAngle (it stayed %g)", zone.fillAngle));
     }
     if (list.IsEmpty ()) {
         return {};
