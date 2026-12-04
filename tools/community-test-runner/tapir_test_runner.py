@@ -59,6 +59,8 @@ HIDDEN_HINT = (" It is on the runner's own desktop, where you can't see it: clic
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 # How to get the tester's own Tapir back, in words for the window and the command line alike.
 RESTORE_HINT = "click 'Put my add-on back' in the runner's window (on the command line: python tapir_test_runner.py restore)"
+# Starts the note on unsaved work from a crash (autosave_note); the window watches for it and warns.
+AUTOSAVE_NOTE = "kept unsaved work from a crash"
 
 RESULT_MARKER = "tapir-test:"
 VERSION_FILE = Path(__file__).with_name("VERSION")  # written into the website's zip by tools/package_test_runner.py
@@ -596,6 +598,37 @@ def archicad_pids(exe: str) -> set[int]:
     return {pid for pid, path in processes().items() if path.lower() == target}
 
 
+def autosave_folders(ac: dict) -> list[Path]:
+    """This Archicad version's AutoSave folders that hold files: unsaved work from a crash, or from an
+    Archicad closed by force. Archicad empties its own on a normal quit, also after "Don't Save". Started
+    with a template, as the runner starts it, such an Archicad first asks whether to open the recovered
+    project, and declining deletes it for good. The folders are AutoSave-<version>, -1, -2 ... (one per
+    open Archicad) in the user's Graphisoft folder unless Options > Work Environment > Data Safety moved
+    them: then "autoSaveFolder" in the Archicad's configuration names where."""
+    version = re.escape(str(ac["version"]))
+    named = re.compile(rf"autosave-{version}(-\d+)?", re.IGNORECASE)
+    places = ac.get("autoSaveFolder") or [str(Path.home() / "Graphisoft")]
+    found: list[Path] = []
+    for place in [places] if isinstance(places, str) else places:
+        place = Path(place).expanduser()
+        try:
+            candidates = [place] if named.fullmatch(place.name) else sorted(place.iterdir()) if place.is_dir() else []
+            found += [c for c in candidates if c.is_dir() and named.fullmatch(c.name)
+                      and any(f.is_file() for f in c.rglob("*"))]
+        except OSError:
+            continue
+    return found
+
+
+def autosave_note(ac: dict, folders: list[Path]) -> str:
+    """Why this Archicad is not started, and what the tester does about it."""
+    v = ac["version"]
+    return (f"Archicad {v} {AUTOSAVE_NOTE} ({', '.join(map(str, folders))}), so the runner does not start it: "
+            f"Archicad would first ask whether to open the recovered project, and declining deletes it for good. "
+            f"Start Archicad {v} yourself, open the recovered project and save it (or close it without saving if "
+            f"you don't need it). Archicad {v} is tested again once that folder is empty.")
+
+
 def archicad_running(exe: str) -> bool:
     """True while this Archicad runs; the add-on may only change while it does not."""
     return bool(archicad_pids(exe))
@@ -683,10 +716,15 @@ class Installation:
         self.keep = host.kept_original(self.addon, str(ac["version"])) if self.addon else None
         self.addon_list = addon_list if addon_list or self.addon else host.addon_list(ac)
         self.before: set[int] = set()  # Archicads running before the test started its own
+        self.no_autosave = False  # install found no AutoSave folder: any there after the test is the test's own
 
     def install(self, build: Path) -> None:
         if archicad_running(self.ac["archicadExe"]):
             raise RuntimeError(f"Archicad {self.ac['version']} is running; not touching the add-on")
+        waiting = autosave_folders(self.ac)
+        if waiting:
+            raise RuntimeError(autosave_note(self.ac, waiting))
+        self.no_autosave = True
         if self.addon is None:
             self.addon_list.install(host.stage_build(build, str(self.ac["version"])))
             return
@@ -727,6 +765,27 @@ class Installation:
             loaded = [self.addon] if self.addon is not None else self.addon_list.tapirs()
             test = ", ".join(sorted({v or "?" for v in map(addon_version, loaded)})) or "?"
         return {"ac": str(self.ac["version"]), "own": self.own_version(), "test": test}
+
+    def put_away_autosave(self) -> list[Path]:
+        """Moves the AutoSave folders the test's own Archicad left (closed by force, or crashed) to the
+        runner's folder, so the next start is not asked to recover the test's empty project. Only after a
+        test whose install found none, and only while no Archicad of this version runs: then no other
+        Archicad can have written them. Moved, not deleted; the last five are kept."""
+        if not getattr(self, "no_autosave", False) or archicad_running(self.ac["archicadExe"]):
+            return []
+        keep = host.state_dir() / "autosave-of-tests"
+        moved = []
+        for folder in autosave_folders(self.ac):
+            dest = keep / f"{time.strftime('%Y%m%d-%H%M%S')}-{folder.name}"
+            try:
+                keep.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(folder), str(dest))
+            except OSError:
+                continue
+            moved.append(dest)
+        for old in sorted(keep.iterdir())[:-5] if moved else []:
+            shutil.rmtree(old, ignore_errors=True)
+        return moved
 
     def restore(self) -> None:
         if not self.pending():
@@ -812,6 +871,9 @@ class Installation:
         text = (f"Archicad {self.ac['version']} {why}{said}. It was started with the template {template}. ")
         if dialog or said:
             text += "If it says some add-ons could not be loaded, see #1150 (set \"addonFile\"). "  # in any language
+            text += ("If it offers to open a project recovered after a crash, open it and save it, as declining "
+                     "deletes it for good; then set \"autoSaveFolder\" to the AutoSave folder named in Options > "
+                     "Work Environment > Data Safety, so the runner sees such work before it starts Archicad. ")
         if not closed:
             return text + f"The runner could not close it: close it yourself, then {RESTORE_HINT}."
         text += "The runner closed it and puts your own Tapir back."
@@ -968,6 +1030,7 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
         if not archicad_running(exe):  # otherwise the test build stays until Archicad is closed and 'restore' runs
             control.report(phase="restoring")
             install.restore()
+            install.put_away_autosave()
             control.report(tapir={"ac": str(ac["version"]), "own": own, "test": None})
 
 
@@ -1386,6 +1449,10 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
         if archicad_running(ac["archicadExe"]):
             log(f"AC{ac['version']} is open - skipped (the runner only works while it is closed; "
                 "'check' runs against an open one)")
+            continue
+        waiting = autosave_folders(ac)
+        if waiting:
+            log(f"AC{ac['version']} skipped: {autosave_note(ac, waiting)}")
             continue
         for pull in pulls:
             if stop() or control.abort.is_set():

@@ -115,6 +115,21 @@ changed with `blankTemplate` in the configuration. An Archicad that answers on i
 what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
 not that a dialog waits.
 
+**Unsaved work from a crash.** After a crash, or when it is closed by force, Archicad keeps the open
+project in its AutoSave folder (`AutoSave-<version>`, `-1`, `-2` … per open Archicad, in your
+`Graphisoft` folder: `C:\Users\<you>\Graphisoft` by default) and empties it on a normal quit, also after
+"Don't Save". Started with a template, as the runner starts it, that Archicad first asks whether to open
+the recovered project, and declining deletes it for good. So the runner does not start an Archicad
+whose AutoSave folder holds files: a pass skips it with a note, and the window shows that note once
+as a warning. Start that Archicad yourself, open the recovered project and save it (or close it
+without saving if you don't need it); the next pass tests it again. An AutoSave folder moved in
+*Options > Work Environment > Data Safety* is named with `"autoSaveFolder"` in that Archicad's
+configuration (the folder that holds the `AutoSave-<version>` folders, or a list of them). What the
+Archicad a test started leaves there, when the runner closes it by force or it crashes, is the test's
+own empty project: after the test the runner moves it to `autosave-of-tests` in its state folder
+(the last five are kept), but only when that test found the folder empty and no Archicad of that
+version is running, so no other Archicad can have written it.
+
 **When the window seems stuck.** The window writes every line of its log, with the date, to
 `runner-log.txt` in `%LOCALAPPDATA%\TapirRunner` (`~/.local/share/TapirRunner` on macOS), and the
 questions it asked with their answers. When the window has not redrawn for a minute, or a test has
@@ -308,6 +323,9 @@ The runner installs native code from a pull request. Hence:
 
 ## Not verified yet
 
+- Unsaved work from a crash: the AutoSave folder's name and place come from Graphisoft's support
+  articles, not from a machine; on macOS the runner looks in `~/Graphisoft` too, which is not
+  confirmed. A tester saw the recovery dialog on Windows.
 - `once`/`poll`/`test` posting end to end: no pull request carries the `needs-test` label yet,
   and bot pull requests get no build today; the build check has to be dispatched for them.
 - macOS: only Archicad 29 was tried; the add-on list with a tester's Tapir that is only in the list

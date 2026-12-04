@@ -140,6 +140,7 @@ class RunnerWindow:
         if any_hidden(cfg):
             ttk.Button(options, text="Show Archicad", command=self.show_archicad).pack(side="right", padx=(0, 6))
         self.offered_show = 0.0  # when the window last offered it, so a run of errors asks once
+        self.warned_autosave: set[str] = set()  # the AutoSave notes already shown, so each pass does not ask again
 
         # What the running test is doing, so a quiet Archicad never looks like a computer taken over.
         progress = ttk.Frame(root, padding=(10, 0, 10, 6))
@@ -238,6 +239,8 @@ class RunnerWindow:
             self.log(value)
             if r.HIDDEN_HINT in value:
                 self.offer_show()
+            if r.AUTOSAVE_NOTE in value:
+                self.warn_autosave(value)
         elif kind == "status":
             self.status.configure(text=value)
         elif kind == "rows":
@@ -543,8 +546,21 @@ class RunnerWindow:
         if self.ask("Archicad needs you",
                     "Archicad is open on the runner's own desktop, where you can't see it, and is most "
                     "likely waiting at a dialog.\n\nShow it now? Answer or close it there, then click "
-                    "'Back to my desktop' and 'Put my add-on back'.", parent=self.root):
+                    "'Back to my desktop' and 'Put my add-on back'. If it offers to open a project "
+                    "recovered after a crash, open it: declining deletes it for good.", parent=self.root):
             self.show_archicad()
+
+    def warn_autosave(self, text: str) -> None:
+        """Archicad kept unsaved work from a crash, so the runner leaves that Archicad alone: said once per
+        note, in a dialog, as a line in the log is easily missed and the work is the tester's own."""
+        start = text.rfind("Archicad", 0, text.find(r.AUTOSAVE_NOTE))
+        note = text[start:] if start >= 0 else text  # without "AC30 skipped: " in front
+        if note in self.warned_autosave:
+            return
+        self.warned_autosave.add(note)
+        runner_trace.append_log(self.trace_folder, "warned: unsaved work from a crash")
+        with self.watchdog.asking():
+            messagebox.showwarning("Unsaved work from a crash", note, parent=self.root)
 
     def help(self) -> None:
         # GitHub shows the guide formatted; a local .md often opens as plain text in Notepad
