@@ -227,38 +227,38 @@ Select elements by type, layer, classification or nested properties.
 
 Rename views, layouts and Publisher Sets to match the project's standards.
 
-### One file, *no packages.*
+### One file, *run from the palette.*
 
-With a project open, Archicad answers JSON commands on `http://127.0.0.1:19723`. Tapir's commands go through Archicad's `API.ExecuteAddOnCommand`. Save this as `walls.py` and run it with any Python 3.
+Save this as `CountWalls.py` in `Documents/Tapir/custom-scripts`, pick it in the Tapir palette and click *Run Script*. It uses `multiconn_archicad`, Tapir's official Python client, which the palette installs for you on the first run.
 
-With several Archicads open, the next ones answer on 19724, 19725 and so on.
+No package, or another language? Every command is plain JSON on `http://127.0.0.1:19723`: [Get started](https://archicad-api.com/start/#without-packages) shows how.
 
-[Your first Python script, step by step](https://archicad-api.com/start/#python)
+[Your first Python script, step by step](https://archicad-api.com/tutorials/first-python-script/)
 
-walls.pyport 19723
+CountWalls.pyPython
 
 ```
-import json
-import urllib.request
+## /// script
+## requires-python = ">=3.12,<3.15"
+## dependencies = ["multiconn_archicad"]
+## ///
 
-def run_tapir_command(command, parameters=None):
-    body = json.dumps({
-        'command': 'API.ExecuteAddOnCommand',
-        'parameters': {
-            'addOnCommandId': {'commandNamespace': 'TapirCommand', 'commandName': command},
-            'addOnCommandParameters': parameters or {}
-        }
-    }).encode('utf-8')
-    request = urllib.request.Request('http://127.0.0.1:19723', body, {'Content-Type': 'application/json'})
-    with urllib.request.urlopen(request) as response:
-        result = json.loads(response.read())
-    if not result['succeeded']:
-        raise RuntimeError(result['error'])
-    return result['result']['addOnCommandResponse']
+## /// tapir
+## changes = "read-only"
+## ///
 
-print(run_tapir_command('GetAddOnVersion'))
-walls = run_tapir_command('GetElementsByType', {'elementType': 'Wall'})['elements']
-print(len(walls),'walls')
+"""
+Count Walls
+
+Prints how many walls the project has.
+"""
+
+from multiconn_archicad import UnifiedApi
+from multiconn_archicad.models.official.types import ElementType
+
+api = UnifiedApi()
+walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+print(f"{len(walls)} walls in the project.")
 ```
 
 ### Where to go *next.*
@@ -306,7 +306,7 @@ Source: https://archicad-api.com/start/
 
 ## Get *started.*
 
-From download to your first script in about ten minutes. Steps 1 to 4 need no programming.
+From download to your first script in about ten minutes. Steps 1 to 4 need no programming; step 3 has you paste a few lines into a settings file.
 
 **Tutorials** Prefer watching? The [Tapir video tutorials](https://archicad-api.com/tutorials/) walk through installing Tapir and using it. Written tutorials, step by step: [properties to Excel](https://archicad-api.com/tutorials/export-properties-to-excel/), [Grasshopper](https://archicad-api.com/tutorials/connect-grasshopper-to-archicad/), [renaming views](https://archicad-api.com/tutorials/batch-rename-views/), [numbering doors and windows](https://archicad-api.com/tutorials/number-doors-and-windows-by-zone/) and [your first Python script](https://archicad-api.com/tutorials/first-python-script/).
 
@@ -316,9 +316,7 @@ From download to your first script in about ten minutes. Steps 1 to 4 need no pr
 
 [Download Windows](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Win.exe) [Download macOS](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Mac.zip)
 
-1.
-
-**Open the installer.** It lists every Archicad on the computer and what Tapir each has. Leave *Install for me* chosen, tick the Archicad versions you want and click *Install*.
+  1. **Open the installer.** It lists every Archicad on the computer and what Tapir each has. Leave *Install for me* chosen, tick the Archicad versions you want and click *Install*.
 
   - **Windows:** *Install for me* needs no administrator rights. *Install for all users of this computer* puts the add-on into the Archicad folder under Program Files, which asks for them.
   - **macOS:** unzip the download and open the app.
@@ -337,17 +335,11 @@ Added by hand? In Archicad, open *Options > Add-On Manager > Edit List of Availa
 
 Tapir adds a *Tapir* menu to Archicad, with the *Tapir Palette*: a small bar with a list of scripts and a button that runs the one you pick. The built-in scripts are there from the start. Try *ProjectHealthCheck.py*: it lists elements without an ID, zones with the same number, unclassified elements and more, and changes the model only when you ask it to create Issues.
 
-1.
+  1. **Open the palette.** In Archicad's menu bar, choose *Tapir > Tapir Palette*.
 
-**Open the palette.** In Archicad's menu bar, choose *Tapir > Tapir Palette*.
+  2. **Pick a script, run it.** Choose *ProjectHealthCheck.py* in the palette's list, then click the triangle, *Run Script*.
 
-2.
-
-**Pick a script, run it.** Choose *ProjectHealthCheck.py* in the palette's list, then click the triangle, *Run Script*.
-
-3.
-
-**See what it found.** The script opens its own window: press *Run checks*, then click a finding to see it highlighted in the model.
+  3. **See what it found.** The script opens its own window: press *Run checks*, then click a finding to see it highlighted in the model.
 
 Tapir runs the scripts with [uv](https://docs.astral.sh/uv/), which brings the Python and the packages each script needs. If uv is not installed yet, Tapir offers to install it the first time you run a script.
 
@@ -358,6 +350,8 @@ Tapir runs the scripts with [uv](https://docs.astral.sh/uv/), which brings the P
 Claude, Antigravity, Codex or a local model in LM Studio or Ollama can read and change your project through Tapir while you chat: you ask in plain words, and it sends the Tapir commands. It connects through the Tapir MCP server, which runs with uv, the tool from step 2: run a script once first, so that uv is installed.
 
 For **Claude Desktop**: open *Settings > Developer*, click *Edit Config*, paste this into claude_desktop_config.json and save. Then quit Claude completely (closing its window is not enough) and open it again.
+
+If the file already lists other servers, keep them: add only the ArchicadTapir entry inside mcpServers, with a comma after the entry before it.
 
 Show the text to paste
 
@@ -382,13 +376,9 @@ With a project open in Archicad, ask it: "What Archicad projects do I have open?
 
 The [Scripts](https://archicad-api.com/scripts/) page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose *Tapir > Script Manager...*, open the *Available* tab, pick a script and click *Install*. It then appears in the palette's list, under *Marketplace*.
 
-1.
+  1. **Install it.** In *Tapir > Script Manager...*, the *Available* tab lists the scripts of the Scripts page. Pick one and click *Install*.
 
-**Install it.** In *Tapir > Script Manager...*, the *Available* tab lists the scripts of the Scripts page. Pick one and click *Install*.
-
-2.
-
-**Run it from the palette.** The script is in the palette's list, under *Marketplace*.
+  2. **Run it from the palette.** The script is in the palette's list, under *Marketplace*.
 
 A script from somewhere else, or a folder of your own
 
@@ -417,11 +407,41 @@ Documents/Tapir/config.jsonJSON
 
 The palette lists the folder's scripts next to the built-in ones the next time it loads its scripts.
 
-Many scripts use the helpers of the built-in scripts, the `utilities` and `aclib` folders. A Tapir newer than 2.0.0 gives them to every script it runs, so nothing more is needed. With Tapir 2.0.0 or older, copy those two folders from [builtin-scripts](https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts) next to the script.
+Your Tapir has no *Script Manager...* yet? It came with Tapir 2.0.1: choose *Check for Updates...* in the *Tapir* menu.
 
 ### Write a script of your own
 
-Archicad answers JSON commands on `http://127.0.0.1:19723` while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir's commands are called through Archicad's `API.ExecuteAddOnCommand` command, in the `TapirCommand` namespace. Python's standard library is enough; there are no packages to install.
+Save this as `CountWalls.py` in the folder `Documents/Tapir/custom-scripts` (make the folder if it is not there yet). In Archicad, choose *Tapir Palette* from the *Tapir* menu, then *Reload scripts...* at the bottom of its script list, pick *CountWalls* and click *Run Script*. What it prints appears in Archicad's Session Report window.
+
+CountWalls.pyPython
+
+```
+## /// script
+## requires-python = ">=3.12,<3.15"
+## dependencies = ["multiconn_archicad"]
+## ///
+
+## /// tapir
+## changes = "read-only"
+## ///
+
+"""
+Count Walls
+
+Prints how many walls the project has.
+"""
+
+from multiconn_archicad import UnifiedApi
+from multiconn_archicad.models.official.types import ElementType
+
+api = UnifiedApi()
+walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+print(f"{len(walls)} walls in the project.")
+```
+
+The script uses [`multiconn_archicad`](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. The palette runs the script with uv, which installs Python and the package for you on the first run. The [first Python script tutorial](https://archicad-api.com/tutorials/first-python-script/) explains every line and what to do when it does not work.
+
+**Without any package**, for another language or to see what goes over the wire: Archicad answers JSON commands on `http://127.0.0.1:19723` while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir's commands are called through Archicad's `API.ExecuteAddOnCommand` command, in the `TapirCommand` namespace. Python's standard library is enough:
 
 version.pyport 19723
 
@@ -450,9 +470,7 @@ print(run_tapir_command('GetAddOnVersion'))
 ## prints the version of the add-on Archicad has loaded, e.g. {'version': '1.8.0'}
 ```
 
-Graphisoft's [`archicad` package](https://pypi.org/project/archicad/) sends the same commands and finds the port by itself, if you prefer it. Put your script in a [local folder](https://archicad-api.com/start/#marketplace) to run it from the Tapir palette.
-
-For bigger scripts, use [`multiconn_archicad`](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with its [getting started page](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/): a short script that counts the walls of the open project. The [first Python script tutorial](https://archicad-api.com/tutorials/first-python-script/) runs it from the Tapir palette.
+Graphisoft's [`archicad` package](https://pypi.org/project/archicad/) sends the same commands and finds the port by itself, if you prefer it. Save your script in the [custom-scripts folder](https://archicad-api.com/start/#marketplace) to run it from the Tapir palette.
 
 [All commands, with schemas and examples](https://archicad-api.com/archicad-addon/)
 
@@ -797,6 +815,10 @@ Only share a script you wrote, or one whose author agreed to share it.
 ### What the AI *changes.*
 
 It keeps what your script does. It changes how, so the script is safe and works in other offices, and lists every change in plain words in the pull request.
+
+1. **Your copy.** Your story, your ID patterns and your own property, typed into the script.
+
+2. **The shared copy.** The same choices, as fields of its window, so every office picks its own.
 
 Made safe
 
@@ -1624,17 +1646,27 @@ Four steps from "I need this" to a Monday release.
 
 Post it on Discord or open an issue on GitHub. Describe the task in Archicad, not only the command: "number the doors along a line", "read the area of every zone". A Discord message that reads like a feature request becomes a GitHub issue by itself, labelled `enhancement`.
 
+  1. **On Discord.** Say it in your own words: what you want to do in Archicad.
+
+  2. **On GitHub.** The bot files it as an issue by itself, with a link back to your message.
+
 #### Asking for a part of the Archicad API?
 
 The [API coverage](https://archicad-api.com/api-coverage/) page lists every function of the Archicad API and whether Tapir has a command for it. Use the *Archicad API request* issue form to ask for one that is missing.
+
+  1. **The *Archicad API request* form.** Name the functions as the API coverage page lists them, and say what you would do with them.
 
 #### The issue bot picks it up
 
 A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers' [community test runners](https://archicad-api.com/test/) do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.
 
+  1. **The pull request.** Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.
+
 #### It ships on a Monday
 
 Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.
+
+  1. **On Monday, in Archicad.** Tapir offers the new version itself, and updates and restarts Archicad when you agree.
 
 ### What is being asked for now
 
@@ -1791,9 +1823,7 @@ A black window asks a few questions. Press Enter to accept the suggestion shown 
   - **Start with Windows:** type `y` if the runner should open by itself when you log on, so it tests whenever your computer is on and Archicad is closed.
   - **Claude Code skill:** press Enter. That one is for developers.
 
-1.
-
-**The setup questions.** **⏎** is Enter, which takes the suggestion in square brackets; type `y` only where you want something else.
+  1. **The setup questions.** **⏎** is Enter, which takes the suggestion in square brackets; type `y` only where you want something else.
 
 Then the runner's window opens. From now on, double-clicking `Start Tapir Test Runner.bat` opens it directly.
 
@@ -2092,9 +2122,7 @@ In *Rename*, choose *Name* or *ID*: one of them changes per run. Then choose how
   - *Prefix and suffix*: *Add before* and *Add after*.
   - *Pattern with counter*: a *Pattern* in which `{name}` is the current name, `{id}` the view's ID and `{n}` the counter, with its *Start*, *Step* and *Digits*. The counter counts in View Map order. With the first settings, pattern `{name} {n}`, start 1 and 2 digits, a first view named *Ground Floor* becomes *Ground Floor 01*.
 
-1.
-
-**Bulk View Renamer.** The views to rename, how their names change, and the new names in the table before anything is renamed.
+  1. **Bulk View Renamer.** The views to rename, how their names change, and the new names in the table before anything is renamed.
 
 ### Check the new names
 
@@ -2234,9 +2262,7 @@ Property Value Exporter is a marketplace script: install it once from the Script
   - Under *Properties*, find properties with *Search* and move them to the *Exported* list with *Add →* or a double-click. *Up* and *Down* set the order of the columns; *← Remove* takes one out again.
   - Tick *Precise numbers* to export numbers in SI units (m, m², m³, degrees) instead of the values as Archicad displays them. Leave it off for a file you want to read back in.
 
-1.
-
-**Property Value Exporter.** The element types and the properties to export, then *Export...*.
+  1. **Property Value Exporter.** The element types and the properties to export, then *Export...*.
 
 ### Export
 
@@ -2439,9 +2465,7 @@ The list of new IDs updates as you type.
 
 The script warns when new IDs repeat. Tick *Number repeated IDs* to add `.{k}` to them, counting `01`, `02` and on, so `{id}.{zone}` gives `D1.1.04.01` and `D1.1.04.02`.
 
-1.
-
-**Door and Window Numbering by Zone.** The patterns at the top; the table shows each new ID before anything is renamed.
+  1. **Door and Window Numbering by Zone.** The patterns at the top; the table shows each new ID before anything is renamed.
 
 ### Rename
 

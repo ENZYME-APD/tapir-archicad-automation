@@ -26,9 +26,7 @@ In *Rename*, choose *Name* or *ID*: one of them changes per run. Then choose how
   - *Prefix and suffix*: *Add before* and *Add after*.
   - *Pattern with counter*: a *Pattern* in which `{name}` is the current name, `{id}` the view's ID and `{n}` the counter, with its *Start*, *Step* and *Digits*. The counter counts in View Map order. With the first settings, pattern `{name} {n}`, start 1 and 2 digits, a first view named *Ground Floor* becomes *Ground Floor 01*.
 
-1.
-
-**Bulk View Renamer.** The views to rename, how their names change, and the new names in the table before anything is renamed.
+  1. **Bulk View Renamer.** The views to rename, how their names change, and the new names in the table before anything is renamed.
 
 ## Check the new names
 

@@ -14,17 +14,27 @@ Four steps from "I need this" to a Monday release.
 
 Post it on Discord or open an issue on GitHub. Describe the task in Archicad, not only the command: "number the doors along a line", "read the area of every zone". A Discord message that reads like a feature request becomes a GitHub issue by itself, labelled `enhancement`.
 
+  1. **On Discord.** Say it in your own words: what you want to do in Archicad.
+
+  2. **On GitHub.** The bot files it as an issue by itself, with a link back to your message.
+
 ### Asking for a part of the Archicad API?
 
 The [API coverage](https://archicad-api.com/api-coverage/) page lists every function of the Archicad API and whether Tapir has a command for it. Use the *Archicad API request* issue form to ask for one that is missing.
+
+  1. **The *Archicad API request* form.** Name the functions as the API coverage page lists them, and say what you would do with them.
 
 ### The issue bot picks it up
 
 A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers' [community test runners](https://archicad-api.com/test/) do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.
 
+  1. **The pull request.** Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.
+
 ### It ships on a Monday
 
 Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.
+
+  1. **On Monday, in Archicad.** Tapir offers the new version itself, and updates and restarts Archicad when you agree.
 
 ## What is being asked for now
 

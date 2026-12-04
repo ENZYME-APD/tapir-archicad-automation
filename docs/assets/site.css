@@ -556,6 +556,9 @@ details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
 .ui-form { display: grid; grid-template-columns: auto auto auto auto; justify-content: start; align-items: center; gap: 4px 8px }
 .ui-cols { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: start }
 .ui-stack { display: grid; gap: 4px; align-content: start }
+.ui-stack .ui-input { white-space: normal }
+/* An alert of the add-on (DGAlert): wide enough for its two buttons on one row. */
+.ui-win.ui-alert { max-width: 440px }
 .ui-moves { padding-top: 20px }
 .ui-list { display: grid; align-content: start; min-height: 64px; border: 1px solid var(--line); border-radius: var(--radius-small); overflow: hidden }
 .ui-list span { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }

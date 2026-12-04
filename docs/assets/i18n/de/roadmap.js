@@ -94,5 +94,26 @@
 
     // The community test runner tries feature pull requests too
     'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        'Eine klare, gewünschte Anfrage wird wie eine Korrektur umgesetzt: Der Bot schreibt sie und eröffnet einen Pull Request, und Sie werden gebeten, sie auszuprobieren, wie es auch die <a href="../test/">community test runners</a> von Testern tun. Eine große wird in Teile aufgeteilt. Ist der Entwurf offen, beschreibt der Bot die Möglichkeiten und ein Maintainer entscheidet.'
+        'Eine klare, gewünschte Anfrage wird wie eine Korrektur umgesetzt: Der Bot schreibt sie und eröffnet einen Pull Request, und Sie werden gebeten, sie auszuprobieren, wie es auch die <a href="../test/">community test runners</a> von Testern tun. Eine große wird in Teile aufgeteilt. Ist der Entwurf offen, beschreibt der Bot die Möglichkeiten und ein Maintainer entscheidet.',
+    // Drawings
+    'From a message to an issue':
+        'Von der Nachricht zum Issue',
+    'Can Tapir number the doors along a polyline I draw through the plan, in the order it passes them?':
+        'Kann Tapir die Türen entlang einer Polylinie nummerieren, die ich durch den Grundriss zeichne, in der Reihenfolge, in der sie sie kreuzt?',
+    '<strong>On Discord.</strong> Say it in your own words: what you want to do in Archicad.':
+        '<strong>Auf Discord.</strong> Sagen Sie es mit Ihren eigenen Worten: was Sie in Archicad tun möchten.',
+    '<strong>On GitHub.</strong> The bot files it as an issue by itself, with a link back to your message.':
+        '<strong>Auf GitHub.</strong> Der Bot legt daraus selbst ein Issue an, mit einem Link zurück zu Ihrer Nachricht.',
+    'The issue form':
+        'Das Issue-Formular',
+    '<strong>The <em>Archicad API request</em> form.</strong> Name the functions as the API coverage page lists them, and say what you would do with them.':
+        '<strong>Das Formular <em>Archicad API request</em>.</strong> Nennen Sie die Funktionen so, wie die Seite zur API-Abdeckung sie aufführt, und sagen Sie, was Sie damit tun würden.',
+    'What a request goes through':
+        'Was eine Anfrage durchläuft',
+    '<strong>The pull request.</strong> Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.':
+        '<strong>Der Pull Request.</strong> Für jede Archicad-Version gebaut, geprüft, in echten Archicads getestet und bereit, dass Sie ihn ausprobieren.',
+    'The update in Archicad':
+        'Das Update in Archicad',
+    '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
+        '<strong>Am Montag, in Archicad.</strong> Tapir bietet die neue Version selbst an, aktualisiert sich und startet Archicad neu, wenn Sie zustimmen.'
 });

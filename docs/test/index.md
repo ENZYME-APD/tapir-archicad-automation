@@ -60,9 +60,7 @@ A black window asks a few questions. Press Enter to accept the suggestion shown 
   - **Start with Windows:** type `y` if the runner should open by itself when you log on, so it tests whenever your computer is on and Archicad is closed.
   - **Claude Code skill:** press Enter. That one is for developers.
 
-1.
-
-**The setup questions.** **⏎** is Enter, which takes the suggestion in square brackets; type `y` only where you want something else.
+  1. **The setup questions.** **⏎** is Enter, which takes the suggestion in square brackets; type `y` only where you want something else.
 
 Then the runner's window opens. From now on, double-clicking `Start Tapir Test Runner.bat` opens it directly.
 
