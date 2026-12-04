@@ -485,6 +485,14 @@ GS::Optional<GS::ObjectState> ReadContentForStyleOnlyModify (const API_Guid& ele
 // justification, frame, ...) apply through their own masks, leaving the content - and any
 // autotext reference in it - untouched.
 bool StyleNeedsContentRebuild (const GS::ObjectState& style);
+// Whether a style change of a standalone Text has to be written into its paragraphs: Archicad reads
+// the justification and the line spacing of a multistyle text from its paragraphs, not from
+// API_TextType, so a change of those alone left the text as it was (#3407).
+bool StyleNeedsParagraphRebuild (const GS::ObjectState& style);
+// The element-level style fields given in 'style' (justification, spacing, the text frame fields)
+// whose read-back value 'got' differs from the value written, 'wanted', as a space-separated list
+// of their keys; empty when every one took effect.
+GS::UniString TextStyleFieldsNotApplied (const GS::ObjectState& style, const API_TextType& wanted, const API_TextType& got);
 // Builds memo.textContent/paragraphs from either a "runs" array or a plain "text" string.
 GS::Optional<GS::ObjectState> ApplyTextContent (API_ElementMemo& memo, API_TextType& textData, const GS::ObjectState& parameters);
 // Writes widthFactor and charSpaceFactor of a Text or text-class Label again, without a memo, when
