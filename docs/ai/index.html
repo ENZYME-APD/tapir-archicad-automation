@@ -169,7 +169,7 @@
                             <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.
                         </p>
                         <div class="term">
-                            <div class="bar"><span>claude_desktop_config.json</span><span>Claude Desktop</span></div>
+                            <div class="bar"><span><span data-i18n>Paste into</span> claude_desktop_config.json</span><span>Claude Desktop</span></div>
 <pre><code>{
   <span class="s">"mcpServers"</span>: {
     <span class="s">"ArchicadTapir"</span>: {
@@ -190,7 +190,7 @@
                         <details class="reveal">
                             <summary><span data-i18n>Show the line for Claude Code</span></summary>
                             <div class="term">
-                                <div class="bar"><span data-i18n>terminal</span><span>Claude Code</span></div>
+                                <div class="bar"><span data-i18n>Run once in a terminal</span><span>Claude Code</span></div>
 <pre><code>claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server</code></pre>
                             </div>
                         </details>
@@ -279,11 +279,11 @@
                 </div>
                 <div>
                     <div class="term">
-                        <div class="bar"><span data-i18n>terminal</span><span>Codex</span></div>
+                        <div class="bar"><span data-i18n>Run once in a terminal</span><span>Codex</span></div>
 <pre><code>codex mcp add archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server</code></pre>
                     </div>
                     <div class="term gap-top-sm">
-                        <div class="bar"><span>~/.codex/config.toml</span><span data-i18n>or this in the file</span></div>
+                        <div class="bar"><span><span data-i18n>Or paste into</span> ~/.codex/config.toml</span><span>Codex</span></div>
 <pre><code>[mcp_servers.archicad-tapir]
 command = <span class="s">"uvx"</span>
 args = [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</span>, <span class="s">"archicad-server"</span>]</code></pre>
@@ -301,7 +301,7 @@ args = [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</s
                     </p>
                 </div>
                 <div class="term">
-                    <div class="bar"><span>mcp_config.json</span><span>Antigravity</span></div>
+                    <div class="bar"><span><span data-i18n>Paste into</span> mcp_config.json</span><span>Antigravity</span></div>
 <pre><code>{
   <span class="s">"mcpServers"</span>: {
     <span class="s">"ArchicadTapir"</span>: {
@@ -327,7 +327,7 @@ args = [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</s
                     </p>
                 </div>
                 <div class="term">
-                    <div class="bar"><span>mcp.json</span><span>LM Studio</span></div>
+                    <div class="bar"><span><span data-i18n>Paste into</span> mcp.json</span><span>LM Studio</span></div>
 <pre><code>{
   <span class="s">"mcpServers"</span>: {
     <span class="s">"ArchicadTapir"</span>: {
@@ -353,11 +353,11 @@ args = [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</s
                 </div>
                 <div>
                     <div class="term">
-                        <div class="bar"><span data-i18n>terminal</span><span data-i18n>once</span></div>
+                        <div class="bar"><span data-i18n>Run once in a terminal</span><span>Claude Code</span></div>
 <pre><code>claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server</code></pre>
                     </div>
                     <div class="term gap-top-sm">
-                        <div class="bar"><span data-i18n>terminal</span><span data-i18n>each time</span></div>
+                        <div class="bar"><span data-i18n>Run in a terminal, each time</span><span>Ollama</span></div>
 <pre><code>ollama launch claude</code></pre>
                     </div>
                 </div>
@@ -374,7 +374,7 @@ args = [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</s
                     </p>
                 </div>
                 <div class="term">
-                    <div class="bar"><span data-i18n>terminal</span><span data-i18n>keep it open</span></div>
+                    <div class="bar"><span data-i18n>Run in a terminal and keep it open</span><span>Open WebUI</span></div>
 <pre><code>uvx --from tapir-archicad-mcp archicad-server --transport streamable-http</code></pre>
                 </div>
             </div>
