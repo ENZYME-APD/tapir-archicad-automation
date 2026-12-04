@@ -118,6 +118,12 @@
 #define ID_ADDON_MENU_FOR_MY_SHARES          32134
 #define ID_ADDON_MENU_MY_SHARES                   1
 
+// When Tapir goes online by itself (OnlineChecks.hpp): the onlineChecks setting of config.json, one item each
+#define ID_ADDON_MENU_FOR_ONLINE_CHECKS      32136
+#define ID_ADDON_MENU_ONLINE_EVERY_START          1
+#define ID_ADDON_MENU_ONLINE_DAILY                2
+#define ID_ADDON_MENU_ONLINE_ON_REQUEST           3
+
 #define ID_PALETTE_STRINGS              32010
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_TITLE  1
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_BUTTON 2

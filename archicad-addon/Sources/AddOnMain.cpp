@@ -21,6 +21,7 @@
 #include "ScriptUIPalette.hpp"
 #include "ScriptManager.hpp"
 #include "VersionChecker.hpp"
+#include "OnlineChecks.hpp"
 #include "ShareDialog.hpp"
 
 #include "ApplicationCommands.hpp"
@@ -141,6 +142,19 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
                     break;
             }
             break;
+        case ID_ADDON_MENU_FOR_ONLINE_CHECKS:
+            switch (menuParams->menuItemRef.itemIndex) {
+                case ID_ADDON_MENU_ONLINE_EVERY_START:
+                    OnlineChecks::SetSetting (OnlineChecksSetting::EveryStart);
+                    break;
+                case ID_ADDON_MENU_ONLINE_DAILY:
+                    OnlineChecks::SetSetting (OnlineChecksSetting::Daily);
+                    break;
+                case ID_ADDON_MENU_ONLINE_ON_REQUEST:
+                    OnlineChecks::SetSetting (OnlineChecksSetting::OnRequest);
+                    break;
+            }
+            break;
         case ID_ADDON_MENU_FOR_SHARE:
             switch (menuParams->menuItemRef.itemIndex) {
                 case ID_ADDON_MENU_SHARE:
@@ -194,6 +208,7 @@ GSErrCode RegisterInterface (void)
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_UPDATE, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU, 0, MenuCode_UserDef, MenuFlag_Default);
+    err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_ONLINE_CHECKS, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SHARE, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_MY_SHARES, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SHORTCUTS, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
@@ -220,6 +235,7 @@ GSErrCode Initialize (void)
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_UPDATE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU, MenuCommandHandler);
+    err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_ONLINE_CHECKS, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SHARE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_MY_SHARES, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SHORTCUTS, MenuCommandHandler);
@@ -3866,7 +3882,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetAddOnStartupStatisticsCommand> (
             developerCommands, "2.1.1",
-            "Returns how long Archicad took to load the add-on: its Initialize and, within it, the registration of the commands, during which Archicad reads the schemas of each. With measureSchemaLoading it also measures, in this Archicad, how long Archicad's JSON module takes to read the input schemas of every command written as builds before the compact schemas gave them to Archicad and as the compact text it gets now. It also returns what the palette's last download of its script repositories sent and got, and with measureScriptDownload downloads them twice into a scratch folder, to compare how long Archicad waited for the download before #3390 (every file, on the main thread) with how long it waits since #3395 (only what changed, on a thread of its own) and now that the add-on carries the built-in scripts (no request). It also returns how the built-in scripts were written out from the add-on when they were last listed. Used by Tapir developers and the community test runner's checks."
+            "Returns how long Archicad took to load the add-on: its Initialize and, within it, the registration of the commands, during which Archicad reads the schemas of each. With measureSchemaLoading it also measures, in this Archicad, how long Archicad's JSON module takes to read the input schemas of every command written as builds before the compact schemas gave them to Archicad and as the compact text it gets now. It also returns what the palette's last download of its script repositories sent and got, and with measureScriptDownload downloads them twice into a scratch folder, to compare how long Archicad waited for the download before #3390 (every file, on the main thread) with how long it waits since #3395 (only what changed, on a thread of its own) and now that the add-on carries the built-in scripts (no request). It also returns how the built-in scripts were written out from the add-on when they were last listed, and the onlineChecks setting with what this start did online. Used by Tapir developers and the community test runner's checks."
         );
         AddCommandGroup (developerCommands);
     }
@@ -3875,12 +3891,11 @@ GSErrCode Initialize (void)
     // starts or opens a project (#798). Once the result is in, the palette shows the "run with update" icon and
     // the "update available" icon with "Update to <version>" as its tooltip on its update button, and the menu item
     // reads "Update Tapir to <version>...".
-    VersionChecker::StartCheck ([] () {
-        TapirPalette::ApplyUpdateMenuItemState ();
-        if (TapirPalette::HasInstance ()) {
-            TapirPalette::Instance ().SetRunButtonIcon ();
-        }
-    });
+    // The onlineChecks setting of config.json (Tapir menu, OnlineChecks.hpp) leaves the lookup out of the starts
+    // after the first of a day ("daily", the default) or out of every start ("onRequest"): the result the last lookup
+    // saved is shown instead, and Check for Updates looks up the latest release.
+    OnlineChecks::ApplyMenuItemStates ();
+    TapirPalette::StartUpdateCheckAtStart ();
 
     // Loading the palette singleton applies the custom shortcut menu labels and the enabled state
     // of the shortcut menu items at startup, rather than only when the user first opens the

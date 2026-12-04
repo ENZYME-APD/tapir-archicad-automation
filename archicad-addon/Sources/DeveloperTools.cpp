@@ -2,6 +2,7 @@
 
 #include "SchemaDefinitions.hpp"
 #include "TapirPalette.hpp"
+#include "OnlineChecks.hpp"
 
 #include "File.hpp"
 #include "JSON/SchemaDocument.hpp"
@@ -460,6 +461,39 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSche
                 "additionalProperties": false,
                 "required": ["checks", "packFound", "unpacked", "failed", "files", "filesWritten", "milliseconds"]
             },
+            "onlineChecks": {
+                "type": "object",
+                "description": "When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also in the Tapir menu), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json).",
+                "properties": {
+                    "setting": {
+                        "type": "string",
+                        "enum": ["everyStart", "daily", "onRequest"],
+                        "description": "everyStart: at every start. daily (the default, also for an unknown or missing value): at the first start of a day, when the last check is 20 hours old. onRequest: only when asked (Check for Updates, Reload scripts, the Script Manager)."
+                    },
+                    "updateCheckWentOnline": {
+                        "type": "boolean",
+                        "description": "This start looked up the latest release on GitHub."
+                    },
+                    "updateCheckShowsEarlierResult": {
+                        "type": "boolean",
+                        "description": "This start did not look it up and shows what the last lookup found."
+                    },
+                    "scriptDownloadWentOnline": {
+                        "type": "boolean",
+                        "description": "This start downloaded the script repositories a user added and the marketplace catalogue (when there is anything to download). The built-in scripts are never downloaded."
+                    },
+                    "lastUpdateCheck": {
+                        "type": "number",
+                        "description": "When the update check last succeeded, in seconds since 1970; 0: never."
+                    },
+                    "lastScriptDownload": {
+                        "type": "number",
+                        "description": "When the script download last succeeded, in seconds since 1970; 0: never."
+                    }
+                },
+                "additionalProperties": false,
+                "required": ["setting", "updateCheckWentOnline", "updateCheckShowsEarlierResult", "scriptDownloadWentOnline", "lastUpdateCheck", "lastScriptDownload"]
+            },
             "scriptDownload": {
                 "type": "object",
                 "description": "The palette's download of its script repositories from GitHub, which runs in the background at every start, when the palette is opened after one that failed, and on Reload scripts. The built-in scripts are not downloaded (builtInScripts): with no other repository and no marketplace script installed, nothing is.",
@@ -676,6 +710,7 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSche
             "commandCount",
             "initializeMilliseconds",
             "commandRegistrationMilliseconds",
+            "onlineChecks",
             "scriptDownload"
         ]
     })";
@@ -706,6 +741,16 @@ GS::ObjectState GetAddOnStartupStatisticsCommand::Execute (const GS::ObjectState
         scriptDownload.Add ("last", last);
     }
     response.Add ("scriptDownload", scriptDownload);
+
+    const OnlineChecks::StartDecisions& atStart = OnlineChecks::AtStart ();
+    GS::ObjectState onlineChecks;
+    onlineChecks.Add ("setting", GS::UniString (OnlineChecksSettingName (OnlineChecks::Setting ())));
+    onlineChecks.Add ("updateCheckWentOnline", atStart.updateCheckOnline);
+    onlineChecks.Add ("updateCheckShowsEarlierResult", atStart.updateCheckUsedEarlierResult);
+    onlineChecks.Add ("scriptDownloadWentOnline", atStart.scriptDownloadOnline);
+    onlineChecks.Add ("lastUpdateCheck", OnlineChecks::LastSucceeded (OnlineChecks::Check::UpdateCheck));
+    onlineChecks.Add ("lastScriptDownload", OnlineChecks::LastSucceeded (OnlineChecks::Check::ScriptDownload));
+    response.Add ("onlineChecks", onlineChecks);
 
     TapirPalette::LastBuiltInScriptsUnpack builtInScripts;
     if (TapirPalette::GetLastBuiltInScriptsUnpack (builtInScripts)) {

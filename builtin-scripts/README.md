@@ -69,6 +69,27 @@ project instead of as standalone scripts.
 The tooltip of the script list and of the *Run Script* button shows the selected script's summary
 and what it changes, both read from the script itself (see [Writing a script](#writing-a-script)).
 
+## When Tapir goes online
+
+Tapir goes online by itself for two things only: it looks up the latest Tapir release (for the
+update button and *Check for Updates...*), and it downloads the repositories you added to
+`repositories` and, when you installed a marketplace script, the marketplace's list of scripts (to
+mark the scripts that have an update). Both run in the background; Archicad never waits for them.
+The built-in scripts are never downloaded. When it does that is the `onlineChecks` key of
+`config.json`, which the Tapir menu also sets (*Check Online at Every Start*, *Check Online Once a
+Day*, *Check Online Only When I Ask*):
+
+| `onlineChecks` | Tapir goes online by itself |
+| --- | --- |
+| `"everyStart"` | at every Archicad start |
+| `"daily"` (the default, also when the key is missing) | at the first start of a day: when it last did so successfully 20 hours ago or more |
+| `"onRequest"` | never |
+
+At a start that does not go online, the palette lists the files downloaded the last time, and the
+update button shows what the last lookup found. What you ask for always goes online, whatever the
+setting: *Check for Updates...*, *Reload scripts...*, and opening the Script Manager. When each last
+succeeded is kept in `Documents/Tapir/online-checks.json`; delete it to make the next start go online.
+
 ## How a script runs
 
 The palette runs a `.py` file with [uv](https://docs.astral.sh/uv/):

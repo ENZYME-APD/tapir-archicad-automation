@@ -24,6 +24,7 @@
 #include "WebLinks.hpp"
 #include "RepositoryDownloadState.hpp"
 #include "BuiltInScriptsBundle.hpp"
+#include "OnlineChecks.hpp"
 #include "RS.hpp"
 
 #include <algorithm>
@@ -620,7 +621,7 @@ TapirPalette::TapirPalette ()
 
     paletteState.Load ();
     LoadScriptsToPopUp ();
-    StartRepositoryDownload ();
+    StartRepositoryDownload (true);
 
     SetRunButtonIcon ();
 
@@ -758,7 +759,7 @@ void TapirPalette::PanelOpened (const DG::PanelOpenEvent&)
     // The download runs in the background: the list is updated when it is done.
     if (repositoryListingFailed && !repositoryListingRetried) {
         repositoryListingRetried = true;
-        StartRepositoryDownload ();
+        StartRepositoryDownload (true);
     }
 
     // The saved selection, else the one before (SelectScript finds it by its file), else the first script
@@ -1189,7 +1190,7 @@ void TapirPalette::PopUpChanged (const DG::PopUpChangeEvent& ev)
             SelectScript (previousScript);
             // The repositories are downloaded again in the background, and the list is updated when that is done:
             // waiting for GitHub here froze Archicad for minutes where GitHub is slow or blocked.
-            StartRepositoryDownload ();
+            StartRepositoryDownload (false);
         }
 
         SelectedScriptChanged ();
@@ -3296,6 +3297,7 @@ bool TapirPalette::GetLastBuiltInScriptsUnpack (LastBuiltInScriptsUnpack& last)
 static GS::ThreadedExecutor* repositoryDownloadExecutor = nullptr;
 static bool                  repositoryDownloadRunning = false;
 static bool                  repositoryDownloadRequestedAgain = false;   // asked for while one ran: one more follows
+static bool                  repositoryDownloadRequestedAgainByUser = false;   // ... and once by "Reload scripts..."
 static TapirPalette::LastRepositoryDownload lastRepositoryDownload;      // the last one that finished (finished: 0 none)
 
 // Downloads the configured repositories on a background thread, then writes their files and lists the scripts again
@@ -3304,14 +3306,28 @@ static TapirPalette::LastRepositoryDownload lastRepositoryDownload;      // the 
 // start; "Reload scripts..." froze it the same way (#798 left this for a follow-up). When marketplace scripts are
 // installed, the same thread also fetches the Script Manager's catalogue, so that the palette marks the scripts that
 // have an update without the Script Manager being opened first.
-void TapirPalette::StartRepositoryDownload ()
+void TapirPalette::StartRepositoryDownload (bool automatic)
 {
     if (quitting) {
         return;
     }
     if (repositoryDownloadRunning) {
         repositoryDownloadRequestedAgain = true;
+        repositoryDownloadRequestedAgainByUser = repositoryDownloadRequestedAgainByUser || !automatic;
         return;
+    }
+    // The onlineChecks setting: at a start after the first of a day ("daily") or at every start ("onRequest"), the
+    // palette lists what the last download left on disk, and only "Reload scripts..." downloads.
+    if (automatic) {
+        const bool due = OnlineChecks::IsDue (OnlineChecks::Check::ScriptDownload);
+        OnlineChecks::StartDecisions& atStart = OnlineChecks::AtStart ();
+        if (!atStart.scriptDownloadDecided) {
+            atStart.scriptDownloadDecided = true;
+            atStart.scriptDownloadOnline = due;
+        }
+        if (!due) {
+            return;
+        }
     }
     // What Archicad waits for on the main thread: from here to the start of the thread, and the writing (and the
     // catalogue's marks) once the download is done (GetAddOnStartupStatistics).
@@ -3335,12 +3351,13 @@ void TapirPalette::StartRepositoryDownload ()
             const std::vector<RepositoryDownload> downloads;
             const DeferredReports reports;
             const std::vector<char> catalogue;   // empty: not fetched
+            const bool catalogueWanted;          // it was to be fetched (a marketplace script is installed)
             const RepositoryDownloadCounts counts;
             const bool hadEarlierDownload;
             const double startMilliseconds;
         public:
-            CompletedTask (std::vector<RepositoryDownload>&& _downloads, DeferredReports&& _reports, std::vector<char>&& _catalogue, const RepositoryDownloadCounts& _counts, bool _hadEarlierDownload, double _startMilliseconds)
-                : downloads (std::move (_downloads)), reports (std::move (_reports)), catalogue (std::move (_catalogue)), counts (_counts), hadEarlierDownload (_hadEarlierDownload), startMilliseconds (_startMilliseconds)
+            CompletedTask (std::vector<RepositoryDownload>&& _downloads, DeferredReports&& _reports, std::vector<char>&& _catalogue, bool _catalogueWanted, const RepositoryDownloadCounts& _counts, bool _hadEarlierDownload, double _startMilliseconds)
+                : downloads (std::move (_downloads)), reports (std::move (_reports)), catalogue (std::move (_catalogue)), catalogueWanted (_catalogueWanted), counts (_counts), hadEarlierDownload (_hadEarlierDownload), startMilliseconds (_startMilliseconds)
             {
             }
             virtual void Run () override
@@ -3359,6 +3376,10 @@ void TapirPalette::StartRepositoryDownload ()
                 if (!catalogue.empty ()) {
                     ScriptManager::ApplyFetchedCatalogue (catalogue);
                 }
+                // "daily" waits a day after a download that got everything, not after one that failed.
+                if (allListed && (!catalogueWanted || !catalogue.empty ())) {
+                    OnlineChecks::RecordScriptDownload ();
+                }
                 ++lastRepositoryDownload.finished;
                 lastRepositoryDownload.hadEarlierDownload = hadEarlierDownload;
                 lastRepositoryDownload.filesWritten = filesWritten;
@@ -3371,8 +3392,10 @@ void TapirPalette::StartRepositoryDownload ()
                 }
                 if (repositoryDownloadRequestedAgain) {
                     repositoryDownloadRequestedAgain = false;
+                    const bool automatic = !repositoryDownloadRequestedAgainByUser;
+                    repositoryDownloadRequestedAgainByUser = false;
                     if (TapirPalette::HasInstance ()) {
-                        TapirPalette::Instance ().StartRepositoryDownload ();
+                        TapirPalette::Instance ().StartRepositoryDownload (automatic);
                     }
                 }
             }
@@ -3397,7 +3420,7 @@ void TapirPalette::StartRepositoryDownload ()
             // sees quitting: a task posted while Archicad is closing would only run after the add-on is unloaded.
             std::lock_guard<std::mutex> lock (postedTasksMutex);
             if (!quitting) {
-                GS::RunnableTask task = new CompletedTask (std::move (downloads), std::move (reports), std::move (catalogue), counts, hadEarlierDownload, startMilliseconds);
+                GS::RunnableTask task = new CompletedTask (std::move (downloads), std::move (reports), std::move (catalogue), !catalogueUrl.IsEmpty (), counts, hadEarlierDownload, startMilliseconds);
                 finishedTasks.clear ();
                 postedTasks.push_back (task);
                 GS::MessageLoopExecutor ().Execute (task);
@@ -3854,9 +3877,61 @@ void TapirPalette::ApplyUpdateMenuItemState ()
     }
 }
 
+// Asked for by CheckForUpdates while the lookup ran: it tells the result once the lookup is done.
+static bool updateResultRequested = false;
+
+// On the main thread, once the lookup of the latest release is done.
+static void UpdateLookupCompleted ()
+{
+    VersionChecker::Release release;
+    if (VersionChecker::GetLookupResult (release)) {
+        OnlineChecks::RecordUpdateCheck (release);
+    }
+    TapirPalette::ApplyUpdateMenuItemState ();
+    if (TapirPalette::HasInstance ()) {
+        TapirPalette::Instance ().SetRunButtonIcon ();
+        if (updateResultRequested) {
+            updateResultRequested = false;
+            TapirPalette::Instance ().CheckForUpdates ();
+        }
+    }
+}
+
+void TapirPalette::StartUpdateLookup (bool showResult)
+{
+    updateResultRequested = updateResultRequested || showResult;
+    VersionChecker::StartCheck (UpdateLookupCompleted);
+}
+
+void TapirPalette::StartUpdateCheckAtStart ()
+{
+    // What the last lookup found, shown until this start's lookup (if any) is done.
+    VersionChecker::Release earlier;
+    const bool hasEarlier = OnlineChecks::LastUpdateCheck (earlier);
+    if (hasEarlier) {
+        VersionChecker::UseEarlierResult (earlier);
+    }
+    const bool due = OnlineChecks::IsDue (OnlineChecks::Check::UpdateCheck);
+    OnlineChecks::StartDecisions& atStart = OnlineChecks::AtStart ();
+    atStart.decided = true;
+    atStart.updateCheckOnline = due;
+    atStart.updateCheckUsedEarlierResult = hasEarlier && !due;
+    if (due) {
+        StartUpdateLookup (false);
+    } else {
+        ApplyUpdateMenuItemState ();
+    }
+}
+
 void TapirPalette::CheckForUpdates ()
 {
-    if (!VersionChecker::IsCheckCompleted ()) {
+    // A start that left the lookup out (the onlineChecks setting) has only what an earlier lookup found: look now,
+    // and tell the result once it is in.
+    if (!VersionChecker::HasStarted ()) {
+        StartUpdateLookup (true);
+        return;
+    }
+    if (!VersionChecker::IsLookupCompleted ()) {
         DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE),
             UpdateText (ID_AUTOUPDATE_STILL_CHECKING_TEXT1),
             UpdateText (ID_AUTOUPDATE_STILL_CHECKING_TEXT2),
