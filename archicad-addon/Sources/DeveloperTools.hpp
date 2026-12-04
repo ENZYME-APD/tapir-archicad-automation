@@ -6,6 +6,7 @@
 #include "UniString.hpp"
 #include "Location.hpp"
 
+#include <chrono>
 #include <vector>
 #include <string>
 
@@ -53,4 +54,20 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 };
 
+class GetAddOnStartupStatisticsCommand : public CommandBase
+{
+public:
+    GetAddOnStartupStatisticsCommand ();
+
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
 void AddCommandGroup (const CommandGroup& commandGroup);
+
+// Measured while Archicad loads the add-on, for GetAddOnStartupStatistics: the time each command's registration
+// took (Archicad reads its schemas then) and the time Initialize took as a whole.
+void AddCommandRegistrationTime (std::chrono::steady_clock::duration duration);
+void SetInitializeTime (std::chrono::steady_clock::duration duration);

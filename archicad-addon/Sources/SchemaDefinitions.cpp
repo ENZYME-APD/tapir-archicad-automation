@@ -328,9 +328,7 @@ GS::Optional<GS::UniString> GetCommonSchemaDefinitionsFor (const GS::Array<GS::U
     return result;
 }
 
-// Writes each "$ref": "#/<Name>" as "#/definitions/<Name>" in the text as it is: ToArchicadSchema's fallback for a
-// schema CompactSchemaForArchicad cannot read.
-static GS::UniString ToArchicadSchemaReferences (const GS::UniString& schema)
+GS::UniString ToArchicadSchemaReferences (const GS::UniString& schema)
 {
     static const std::string refKey = "\"$ref\"";
     static const std::string definitionsPrefix = "definitions/";

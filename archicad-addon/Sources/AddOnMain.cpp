@@ -73,6 +73,8 @@
 #include "DrawingPrimitiveCommands.hpp"
 #include "LibraryPartCreationCommands.hpp"
 
+#include <chrono>
+
 template <typename CommandType>
 GSErrCode RegisterCommand (CommandGroup& group, const GS::UniString& version, const GS::UniString& description)
 {
@@ -82,7 +84,10 @@ GSErrCode RegisterCommand (CommandGroup& group, const GS::UniString& version, co
     // copied here: only GenerateDocumentation reads them, and building them for every command slowed the start.
     const CommandBase& installedCommand = *command;
 
+    // Archicad reads the command's schemas while it installs it: GetAddOnStartupStatistics reports the time.
+    const std::chrono::steady_clock::time_point installStart = std::chrono::steady_clock::now ();
     GSErrCode err = InstallArchicadSchemaCommand (command.Pass ());
+    AddCommandRegistrationTime (std::chrono::steady_clock::now () - installStart);
     if (err != NoError) {
         // Initialize only ORs the results together, so without this line nothing tells which
         // command failed. A failed registration can make Archicad crash later, at the first
@@ -208,6 +213,7 @@ GSErrCode RegisterInterface (void)
 
 GSErrCode Initialize (void)
 {
+    const std::chrono::steady_clock::time_point initializeStart = std::chrono::steady_clock::now ();
     GSErrCode err = NoError;
 
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_PALETTE, MenuCommandHandler);
@@ -3858,6 +3864,10 @@ GSErrCode Initialize (void)
             developerCommands, "1.0.7",
             "Generates files for the documentation. Used by Tapir developers only."
         );
+        err |= RegisterCommand<GetAddOnStartupStatisticsCommand> (
+            developerCommands, "2.1.1",
+            "Returns how long Archicad took to load the add-on: its Initialize and, within it, the registration of the commands, during which Archicad reads the schemas of each. With measureSchemaLoading it also measures, in this Archicad, how long Archicad's JSON module takes to read the input schemas of every command written as builds before the compact schemas gave them to Archicad and as the compact text it gets now. Used by Tapir developers and the community test runner's checks."
+        );
         AddCommandGroup (developerCommands);
     }
 
@@ -3887,6 +3897,7 @@ GSErrCode Initialize (void)
         // Intentionally ignored: the menu labels are cosmetic, the commands above are not.
     }
 
+    SetInitializeTime (std::chrono::steady_clock::now () - initializeStart);
     return err;
 }
 
