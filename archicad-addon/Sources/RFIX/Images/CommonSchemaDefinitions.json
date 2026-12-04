@@ -36913,7 +36913,7 @@
     },
     "DimensionPreferencesUpdate": {
         "type": "object",
-        "description": "The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.",
+        "description": "The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type. The page is read back after writing; a given field Archicad kept (Archicad 29 keeps the formats of the dimension standard) fails the item, naming the field.",
         "properties": {
             "dimensionStandardIndex": {
                 "type": "integer",
