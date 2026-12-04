@@ -472,12 +472,15 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 .ui-chat-log .tool .ok { padding: 0 8px; border-radius: 999px; background: var(--ochre); color: var(--charcoal); font-weight: 600; font-size: .75rem }
 .ui-chat-plan { margin: 0; display: grid; gap: 8px }
 .ui-chat-plan svg { display: block; width: 100%; height: auto; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius) }
-.ui-chat-plan .wall { fill: var(--fg) }
-.ui-chat-plan .gap { fill: var(--surface) }
-.ui-chat-plan .door { fill: none; stroke: var(--muted); stroke-width: 1 }
+/* The chat's plan is the home page's plan (hatched walls, windows, stamps, dimensions) in the page's colours;
+   its sizes and weights are the drawing's own attributes. The doors the assistant found are circled and their tags filled. */
+.ui-chat-plan .paper { fill: var(--surface) }
+.ui-chat-plan .plan-dims, .ui-chat-plan .plan-rooms { font-family: var(--body) }
+.ui-chat-plan .tag rect { fill: var(--surface); stroke: var(--border-strong); stroke-width: .8 }
+.ui-chat-plan .tag text { fill: var(--muted); font-family: var(--mono) }
+.ui-chat-plan .found-tag rect { fill: var(--ochre); stroke: none }
+.ui-chat-plan .found-tag text { fill: var(--charcoal) }
 .ui-chat-plan .found { fill: var(--badge); stroke: var(--ochre); stroke-width: 2 }
-.ui-chat-plan text { fill: var(--muted); font: 600 9px var(--mono) }
-.ui-chat-plan .found-label { fill: var(--fg) }
 .ui-chat > figcaption { grid-column: 1 / -1; font-size: .875rem; color: var(--muted) }
 
 /* Text the reader only needs sometimes (a setup file, a command to type, a script to read), folded
@@ -1060,6 +1063,8 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
 :root:not([data-style="legacy"]) .ui-menu .on, :root:not([data-style="legacy"]) .ui-pop-list .on, :root:not([data-style="legacy"]) .ui-icon.on,
 :root:not([data-style="legacy"]) .ui-buttons .primary, :root:not([data-style="legacy"]) .ui-chat-log .tool .ok { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
 :root:not([data-style="legacy"]) .ui-chat-plan .found { stroke: var(--link) }
+:root:not([data-style="legacy"]) .ui-chat-plan .found-tag rect { fill: var(--accent-fill) }
+:root:not([data-style="legacy"]) .ui-chat-plan .found-tag text { fill: var(--on-accent) }
 :root:not([data-style="legacy"]) .ui-chat-win { border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-soft) }
 :root:not([data-style="legacy"]) .ui-draw .hi { fill: var(--accent-fill) }
 :root:not([data-style="legacy"]) .ui-draw .hi-line, :root:not([data-style="legacy"]) .ui-draw .dash { stroke: var(--link) }

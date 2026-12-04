@@ -205,8 +205,8 @@
         'Tapir : lire les portes du rez-de-chaussée',
     'Allowed':
         'Autorisé',
-    '4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
-        '4 des 9 portes n\'ont pas de degré coupe-feu : D02, D03, D05 et D06. Je les ai sélectionnées dans Archicad. Dois-je leur donner un degré coupe-feu de 30 minutes ?',
+    '4 of the 6 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
+        '4 des 6 portes n\'ont pas de degré coupe-feu : D02, D03, D05 et D06. Je les ai sélectionnées dans Archicad. Dois-je leur donner un degré coupe-feu de 30 minutes ?',
     'Yes, all four.':
         'Oui, aux quatre.',
     'Tapir: change the fire rating of 4 doors':
@@ -230,5 +230,13 @@
     'Or paste into': 'Ou coller dans',
     'Run once in a terminal': 'Exécuter une fois dans un terminal',
     'Run in a terminal, each time': 'Exécuter dans un terminal, à chaque fois',
-    'Run in a terminal and keep it open': 'Exécuter dans un terminal et le laisser ouvert'
+    'Run in a terminal and keep it open': 'Exécuter dans un terminal et le laisser ouvert',
+    // The chat's plan: the room names of the home page's plan
+    'Studio': 'Atelier',
+    'Office': 'Bureau',
+    'Meeting': 'Réunion',
+    'WC': 'WC',
+    'Store': 'Stock',
+    'Kitchen': 'Cuisine',
+    'Corridor': 'Couloir'
 });

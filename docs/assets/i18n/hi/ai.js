@@ -206,8 +206,8 @@
         'Tapir: Ground floor के दरवाज़े पढ़ें',
     'Allowed':
         'अनुमति दी',
-    '4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
-        '9 में से 4 दरवाज़ों की fire rating नहीं है: D02, D03, D05 और D06। मैंने उन्हें Archicad में select कर दिया है। क्या मैं उनकी fire rating 30 मिनट कर दूँ?',
+    '4 of the 6 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
+        '6 में से 4 दरवाज़ों की fire rating नहीं है: D02, D03, D05 और D06। मैंने उन्हें Archicad में select कर दिया है। क्या मैं उनकी fire rating 30 मिनट कर दूँ?',
     'Yes, all four.':
         'हाँ, चारों की।',
     'Tapir: change the fire rating of 4 doors':
@@ -231,5 +231,13 @@
     'Or paste into': 'या इसमें पेस्ट करें:',
     'Run once in a terminal': 'टर्मिनल में एक बार चलाएँ',
     'Run in a terminal, each time': 'हर बार टर्मिनल में चलाएँ',
-    'Run in a terminal and keep it open': 'टर्मिनल में चलाएँ और खुला रखें'
+    'Run in a terminal and keep it open': 'टर्मिनल में चलाएँ और खुला रखें',
+    // The chat's plan: the room names of the home page's plan
+    'Studio': 'स्टूडियो',
+    'Office': 'ऑफ़िस',
+    'Meeting': 'मीटिंग',
+    'WC': 'WC',
+    'Store': 'स्टोर',
+    'Kitchen': 'रसोई',
+    'Corridor': 'गलियारा'
 });
