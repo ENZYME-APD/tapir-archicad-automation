@@ -115,6 +115,7 @@ private:
     };
 
     DG::TextEdit         searchEdit;
+    DG::LeftText         searchLabel;    // "Search" before the search field, which cannot show a hint of its own
     DG::RadioButton      availableTab;
     DG::RadioButton      installedTab;
     DG::RadioButton      updatesTab;
@@ -177,6 +178,15 @@ private:
     GS::UniString            selectedSource;
     bool                     isFillingSourcePopUp = false;
 
+    // The categories listed after All categories, as indexes into CategoryKeys (see RefreshCategoryList), and the
+    // selected one (-1: All categories). Selecting a category keeps it while the window exists.
+    std::vector<short>       shownCategories;
+    short                    selectedCategory = -1;
+    bool                     isFillingCategories = false;   // filling the list sends no selection change here
+    // Installed and Updates are only shown once they can list something (see RefreshTabTexts)
+    bool                     showsInstalledTab = false;
+    bool                     showsUpdatesTab = false;
+
     // Fetches the catalogue (falling back to the cached copy, see the top of the class) and fills the window.
     void LoadCatalogue ();
     // Re-reads installed.json and lists the installed scripts the catalogue lacks (see Script::inCatalogue).
@@ -203,6 +213,7 @@ private:
 
     Tab GetCurrentTab () const;
     GS::UniString GetSelectedCategory () const;   // empty: All categories
+    short GetCategoryOfItem (short item) const;
     // Whether the script's newest version (or the given version) fits the running Archicad and Tapir; reason: why
     // not, empty when it fits.
     static bool FitsThisArchicad (const Script& script, GS::UniString& reason);
@@ -218,6 +229,7 @@ private:
     // Places every item for the window's size: three columns when it is wide, one column when it is narrow (docked
     // in a side panel, say).
     void LayoutItems ();
+    void LayoutTabs ();
     // The rows of the details that only the wide layout has room for stay hidden when the window is narrow.
     void ApplyNarrowVisibility ();
     void RefreshDetails ();
@@ -225,6 +237,7 @@ private:
     // Shows the README and screenshots of the script in the browser; hides it when the catalogue gives no url.
     void RefreshReadme (const Script* script);
     void SetupScriptListColumns ();
+    short GetScriptListColumnCount () const;
     void LayoutScriptListColumns ();
 
     const Script* GetSelectedScript () const;

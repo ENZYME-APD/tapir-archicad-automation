@@ -348,6 +348,7 @@
 #define ID_SCRIPT_MANAGER_CATEGORY_POPUP         39   // the categories as a dropdown, for the narrow layout
 #define ID_SCRIPT_MANAGER_SCRIPTS_FOLDER         40   // the Scripts tab: opens Documents/Tapir/custom-scripts (#3048)
 #define ID_SCRIPT_MANAGER_SOURCE_POPUP           41   // the Scripts tab: show the scripts of one source (#3203)
+#define ID_SCRIPT_MANAGER_SEARCH_LABEL           42   // "Search" before the search field
 
 #define ID_SCRIPT_MANAGER_STRINGS            32121
 // "All categories", then the display names of the 12 categories in the order of CategoryKeys in ScriptManager.cpp

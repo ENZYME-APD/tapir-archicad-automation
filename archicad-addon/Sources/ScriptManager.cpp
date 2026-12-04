@@ -66,15 +66,16 @@ static const char* const CategoryKeys[] = {
     "utilities"
 };
 static constexpr short CategoryCount = static_cast<short> (sizeof (CategoryKeys) / sizeof (CategoryKeys[0]));
-static constexpr short AllCategoriesItem = 1;   // the Categories list's first item; the categories follow it
+static constexpr short AllCategoriesItem = 1;   // the Categories list's first item; the categories with scripts follow it
 
-// The columns of the lists
+// The columns of the lists. The scripts list has the name, then on Installed the installed version, on Updates the
+// installed and the new version, and on the Scripts tab the source; Available lists the names only, what a script
+// does is in the details beside it (see LayoutScriptListColumns).
 static constexpr short CategoryNameTab = 1;
 static constexpr short CategoryCountTab = 2;
 static constexpr short ScriptNameTab = 1;
-static constexpr short ScriptSummaryTab = 2;
-static constexpr short ScriptVersionTab = 3;
-static constexpr short ScriptTabCount = 3;
+static constexpr short ScriptSecondTab = 2;
+static constexpr short ScriptThirdTab = 3;
 // Below this client width the window has one column instead of three; it cannot be made smaller than the minimum.
 static constexpr short NarrowWidth = 780;
 static constexpr short MinWidth = 360;
@@ -574,9 +575,155 @@ static GS::UniString GetVersionWebFolder (const ScriptManager::ScriptVersion& ve
     return GS::UniString (version.url.GetSubstring (0, lastSlash));
 }
 
-// The page of the README browser: the README as plain text, then the screenshots. The page fetches them itself, so
-// the window never waits for them. Every text from the catalogue reaches the page as an escaped string and is
-// shown with textContent or as an image address, never as HTML.
+// The page of the README browser: the README, formatted, then the screenshots. The page fetches them itself, so the
+// window never waits for them. The README is not shown as it is written (a heading's #, the lines broken where the
+// file breaks them, the | of a table): ReadmeRenderer turns its headings, paragraphs, lists, tables and code into
+// elements, and leaves out its first heading, the name the window already shows above it, and its images, as the
+// screenshots follow it. Every text from the catalogue and the README reaches the page as an escaped string and is
+// shown with textContent or as an image address, never as HTML; a link shows its text only.
+static const char* const ReadmeRenderer = R"JS(
+function addInline (parent, text) {
+  var pattern = /\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]*\)/g;
+  var last = 0;
+  var match;
+  while ((match = pattern.exec (text)) !== null) {
+    if (match.index > last) {
+      parent.appendChild (document.createTextNode (text.substring (last, match.index)));
+    }
+    var token = match[0];
+    var element;
+    if (token.charAt (0) === '[') {
+      element = document.createElement ('span');
+      addInline (element, token.substring (1, token.indexOf ('](')));
+    } else if (token.charAt (0) === '`') {
+      element = document.createElement ('code');
+      element.textContent = token.substring (1, token.length - 1);
+    } else if (token.charAt (1) === '*') {
+      element = document.createElement ('strong');
+      addInline (element, token.substring (2, token.length - 2));
+    } else {
+      element = document.createElement ('em');
+      addInline (element, token.substring (1, token.length - 1));
+    }
+    parent.appendChild (element);
+    last = pattern.lastIndex;
+  }
+  if (last < text.length) {
+    parent.appendChild (document.createTextNode (text.substring (last)));
+  }
+}
+function tableCells (line) {
+  var cells = line.trim ().replace (/^\|/, '').replace (/\|$/, '').split ('|');
+  for (var i = 0; i < cells.length; ++i) {
+    cells[i] = cells[i].trim ();
+  }
+  return cells;
+}
+function renderReadme (target, markdown) {
+  var lines = markdown.replace (/\r\n?/g, '\n').split ('\n');
+  var paragraph = null;
+  var lists = [];
+  var table = null;
+  var code = null;
+  var closeBlocks = function () { paragraph = null; lists = []; table = null; };
+  for (var i = 0; i < lines.length; ++i) {
+    var line = lines[i];
+    if (code !== null) {
+      if (/^\s*```/.test (line)) {
+        code = null;
+      } else {
+        code.textContent += line + '\n';
+      }
+      continue;
+    }
+    if (/^\s*```/.test (line)) {
+      closeBlocks ();
+      code = document.createElement ('pre');
+      target.appendChild (code);
+      continue;
+    }
+    if (/^\s*$/.test (line)) {
+      closeBlocks ();
+      continue;
+    }
+    var heading = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/.exec (line);
+    if (heading !== null) {
+      closeBlocks ();
+      if (heading[1].length === 1 && target.childNodes.length === 0) {
+        continue;
+      }
+      var headingElement = document.createElement (heading[1].length <= 2 ? 'h3' : 'h4');
+      addInline (headingElement, heading[2]);
+      target.appendChild (headingElement);
+      continue;
+    }
+    if (/^\s*!\[[^\]]*\]\([^)]*\)\s*$/.test (line)) {
+      continue;
+    }
+    if (/^\s*\|/.test (line)) {
+      paragraph = null;
+      lists = [];
+      if (/^\s*\|[\s:|-]+\|?\s*$/.test (line)) {
+        continue;
+      }
+      var cells = tableCells (line);
+      var row = document.createElement ('tr');
+      for (var c = 0; c < cells.length; ++c) {
+        var cell = document.createElement (table === null ? 'th' : 'td');
+        addInline (cell, cells[c]);
+        row.appendChild (cell);
+      }
+      if (table === null) {
+        table = document.createElement ('table');
+        target.appendChild (table);
+      }
+      table.appendChild (row);
+      continue;
+    }
+    var item = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec (line);
+    if (item !== null) {
+      paragraph = null;
+      table = null;
+      var indent = item[1].length;
+      var ordered = /\d/.test (item[2]);
+      while (lists.length > 0 && indent < lists[lists.length - 1].indent) {
+        lists.pop ();
+      }
+      var top = lists.length > 0 ? lists[lists.length - 1] : null;
+      if (top === null || indent > top.indent || top.ordered !== ordered) {
+        if (top !== null && indent === top.indent) {
+          lists.pop ();
+        }
+        var list = document.createElement (ordered ? 'ol' : 'ul');
+        var parent = (top !== null && indent > top.indent && top.last !== null) ? top.last : target;
+        parent.appendChild (list);
+        top = { element: list, indent: indent, ordered: ordered, last: null };
+        lists.push (top);
+      }
+      var listItem = document.createElement ('li');
+      addInline (listItem, item[3]);
+      top.element.appendChild (listItem);
+      top.last = listItem;
+      continue;
+    }
+    if (lists.length > 0 && lists[lists.length - 1].last !== null) {
+      var lastItem = lists[lists.length - 1].last;
+      lastItem.appendChild (document.createTextNode (' '));
+      addInline (lastItem, line.trim ());
+      continue;
+    }
+    table = null;
+    if (paragraph === null) {
+      paragraph = document.createElement (/^\s*>/.test (line) ? 'blockquote' : 'p');
+      target.appendChild (paragraph);
+    } else {
+      paragraph.appendChild (document.createTextNode (' '));
+    }
+    addInline (paragraph, line.replace (/^\s*>\s?/, '').trim ());
+  }
+}
+)JS";
+
 static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Array<GS::UniString>& screenshots)
 {
     std::string shots = "[";
@@ -591,18 +738,35 @@ static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Arr
     std::string page =
         "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
         "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
-        "body{font:12px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px;}"
-        "pre{white-space:pre-wrap;word-wrap:break-word;font:12px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;margin:0 0 8px 0;}"
-        "h4{margin:8px 0 4px 0;font-size:12px;}"
+        "body{font:12px/1.45 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px 8px;}"
+        "p,blockquote{margin:0 0 8px 0;}"
+        "blockquote{padding-left:8px;border-left:3px solid #cfd8dc;color:#546e7a;}"
+        "h3{margin:12px 0 4px 0;font-size:13px;}"
+        "h4{margin:10px 0 4px 0;font-size:12px;}"
+        "ul,ol{margin:0 0 8px 0;padding-left:18px;}"
+        "li ul,li ol{margin:2px 0 0 0;}"
+        "li{margin:0 0 2px 0;}"
+        "code{font:11px Consolas,Menlo,monospace;background:#eceff1;padding:0 2px;border-radius:2px;}"
+        "pre{white-space:pre-wrap;word-wrap:break-word;font:11px Consolas,Menlo,monospace;background:#eceff1;padding:6px;margin:0 0 8px 0;}"
+        "table{border-collapse:collapse;margin:0 0 8px 0;}"
+        "th,td{border:1px solid #cfd8dc;padding:2px 4px;text-align:left;vertical-align:top;}"
+        "th{background:#eceff1;}"
+        "#readme{word-wrap:break-word;}"
         "img{display:block;max-width:100%;height:auto;margin:0 0 8px 0;border:1px solid #cfd8dc;}"
-        "</style></head><body><pre id=\"readme\"></pre><div id=\"shots\"></div><script>(function () {"
+        "</style></head><body><div id=\"readme\"></div><div id=\"shots\"></div><script>"
+        + std::string (ReadmeRenderer) +
+        "(function () {"
         "var folder = " + ToJavaScriptString (folder) + ";"
         "var screenshots = " + shots + ";"
         "var readme = document.getElementById ('readme');"
         "readme.textContent = " + ToJavaScriptString (ManagerText (ID_SCRIPT_MANAGER_STRINGS_README_LOADING)) + ";"
         "var failed = " + ToJavaScriptString (ManagerText (ID_SCRIPT_MANAGER_STRINGS_README_FAILED)) + ";"
         "var request = new XMLHttpRequest ();"
-        "request.onload = function () { readme.textContent = (request.status === 200) ? request.responseText : failed; };"
+        "request.onload = function () {"
+        "  if (request.status !== 200) { readme.textContent = failed; return; }"
+        "  readme.textContent = '';"
+        "  try { renderReadme (readme, request.responseText); } catch (error) { readme.textContent = request.responseText; }"
+        "};"
         "request.onerror = function () { readme.textContent = failed; };"
         "request.open ('GET', folder + '/README.md');"
         "request.send ();"
@@ -634,6 +798,7 @@ static GS::UniString AuthorKey (const ScriptManager::Script& script)
 ScriptManager::ScriptManager ()
     : DG::Palette (ACAPI_GetOwnResModule (), ID_SCRIPT_MANAGER, ACAPI_GetOwnResModule (), paletteGuid)
     , searchEdit (GetReference (), ID_SCRIPT_MANAGER_SEARCH)
+    , searchLabel (GetReference (), ID_SCRIPT_MANAGER_SEARCH_LABEL)
     , availableTab (GetReference (), ID_SCRIPT_MANAGER_AVAILABLE_TAB)
     , installedTab (GetReference (), ID_SCRIPT_MANAGER_INSTALLED_TAB)
     , updatesTab (GetReference (), ID_SCRIPT_MANAGER_UPDATES_TAB)
@@ -683,21 +848,13 @@ ScriptManager::ScriptManager ()
     licenceLabelText = licenceLabel.GetText ();
     scriptsPageButton.Hide ();
 
-    // The categories: "All categories", then the 12 categories, each with the number of scripts beside it.
+    // The categories: "All categories", then the categories that have scripts, each with their number beside it
+    // (RefreshCategoryList fills them).
     const short categoryListWidth = categoryList.GetItemWidth ();
     const short countStart = static_cast<short> (categoryListWidth - 36);
     categoryList.SetTabFieldCount (2);
     categoryList.SetTabFieldProperties (CategoryNameTab, 0, countStart, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     categoryList.SetTabFieldProperties (CategoryCountTab, countStart, categoryListWidth, DG::ListBox::Right, DG::ListBox::NoTruncate, false);
-    for (short category = 0; category <= CategoryCount; ++category) {
-        categoryList.AppendItem ();
-        categoryList.SetTabItemText (static_cast<short> (AllCategoriesItem + category), CategoryNameTab,
-            ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + category));
-    }
-    categoryList.SelectItem (AllCategoriesItem);
-    for (short category = 0; category <= CategoryCount; ++category) {
-        categoryPopUp.AppendItem ();   // RefreshCategoryList gives the items their texts and counts
-    }
 
     SetupScriptListColumns ();
     // The scripts of the Tapir Palette are listed first, and the installed ones even when no catalogue can be loaded.
@@ -1014,11 +1171,7 @@ ScriptManager::Tab ScriptManager::GetCurrentTab () const
 
 GS::UniString ScriptManager::GetSelectedCategory () const
 {
-    const short item = categoryList.GetSelectedItem ();
-    if (item <= AllCategoriesItem || item > AllCategoriesItem + CategoryCount) {
-        return GS::EmptyUniString;
-    }
-    return GS::UniString (CategoryKeys[item - AllCategoriesItem - 1]);
+    return selectedCategory < 0 ? GS::EmptyUniString : GS::UniString (CategoryKeys[selectedCategory]);
 }
 
 bool ScriptManager::FitsThisArchicad (const Script& script, GS::UniString& reason)
@@ -1049,8 +1202,8 @@ bool ScriptManager::MatchesSearch (const Script& script, const GS::UniString& lo
     if (lowerCasedSearch.IsEmpty ()) {
         return true;
     }
-    if (ToLowerCased (script.name).Contains (lowerCasedSearch) || ToLowerCased (script.authorName).Contains (lowerCasedSearch) ||
-        ToLowerCased (script.authorGithub).Contains (lowerCasedSearch))
+    if (ToLowerCased (script.name).Contains (lowerCasedSearch) || ToLowerCased (script.summary).Contains (lowerCasedSearch) ||
+        ToLowerCased (script.authorName).Contains (lowerCasedSearch) || ToLowerCased (script.authorGithub).Contains (lowerCasedSearch))
     {
         return true;
     }
@@ -1151,63 +1304,151 @@ void ScriptManager::RefreshTabTexts ()
     updatesTab.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_UPDATES_TAB), updatesCount));
     const Tab tab = GetCurrentTab ();
     fitsCheckBox.SetVisibility (tab == Tab::Available);
-    // The catalogue is the marketplace's: its time and Refresh do not belong to the Scripts tab.
-    catalogueTimeText.SetVisibility (tab != Tab::Scripts && !isNarrow);
+    // The catalogue is the marketplace's: its time and Refresh do not belong to the Scripts tab (LayoutTabs shows
+    // the time).
     refreshButton.SetVisibility (tab != Tab::Scripts);
     scriptsFolderButton.SetVisibility (tab == Tab::Scripts);   // in Refresh's place
+
+    // Installed and Updates only once they can list something, whatever the search: someone starting out sees the
+    // scripts in their palette and the ones to get.
+    bool anyInstalled = false;
+    bool anyUpdate = false;
+    for (const Script& script : scripts) {
+        anyInstalled = anyInstalled || GetInstalled (script) != nullptr;
+        anyUpdate = anyUpdate || GetUpdate (script) != nullptr;
+    }
+    showsInstalledTab = anyInstalled || tab == Tab::Installed;
+    showsUpdatesTab = anyUpdate || tab == Tab::Updates;
+    LayoutTabs ();
 }
 
+// The Categories list and its pop-up: All categories, then each category that has scripts on this tab with this
+// search, and the selected one even when it has none, so that it does not vanish while it is shown. Both are filled
+// again only when the categories they list change; otherwise only their counts change.
 void ScriptManager::RefreshCategoryList ()
 {
     RefreshSourcePopUp ();
     const std::vector<size_t> tabScripts = GetScriptsOfTabAndSearch ();
+    const bool onScriptsTab = GetCurrentTab () == Tab::Scripts;
+    std::vector<int> counts (CategoryCount, 0);
+    for (size_t index : tabScripts) {
+        const GS::UniString& scriptCategory = onScriptsTab ? localScripts[static_cast<UIndex> (index)].info.category : scripts[index].category;
+        for (short category = 0; category < CategoryCount; ++category) {
+            if (scriptCategory == CategoryKeys[category]) {
+                ++counts[category];
+                break;
+            }
+        }
+    }
+    std::vector<short> categories;
+    for (short category = 0; category < CategoryCount; ++category) {
+        if (counts[category] > 0 || category == selectedCategory) {
+            categories.push_back (category);
+        }
+    }
+
+    isFillingCategories = true;
+    if (categories != shownCategories || categoryList.GetItemCount () != static_cast<short> (categories.size () + 1)) {
+        shownCategories = categories;
+        categoryList.DisableDraw ();
+        if (categoryList.GetItemCount () > 0) {
+            categoryList.DeleteItem (DG::ListBox::AllItems);
+        }
+        while (categoryPopUp.GetItemCount () > 0) {
+            categoryPopUp.DeleteItem (DG::PopUp::BottomItem);
+        }
+        for (size_t i = 0; i <= shownCategories.size (); ++i) {
+            categoryList.AppendItem ();
+            categoryPopUp.AppendItem ();
+            const short item = static_cast<short> (AllCategoriesItem + i);
+            const Int32 text = (i == 0) ? ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES : ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + shownCategories[i - 1];
+            categoryList.SetTabItemText (item, CategoryNameTab, ManagerText (text));
+        }
+        categoryList.EnableDraw ();
+    }
+    short selectedItem = AllCategoriesItem;
     const int allCount = static_cast<int> (tabScripts.size ());
     categoryList.SetTabItemText (AllCategoriesItem, CategoryCountTab, GS::UniString::Printf ("%d", allCount));
     categoryPopUp.SetItemText (AllCategoriesItem, GS::UniString::Printf ("%T (%d)", ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES).ToPrintf (), allCount));
-    const bool onScriptsTab = GetCurrentTab () == Tab::Scripts;
-    for (short category = 0; category < CategoryCount; ++category) {
-        int count = 0;
-        for (size_t index : tabScripts) {
-            const GS::UniString& scriptCategory = onScriptsTab ? localScripts[static_cast<UIndex> (index)].info.category : scripts[index].category;
-            if (scriptCategory == CategoryKeys[category]) {
-                ++count;
-            }
+    for (size_t i = 0; i < shownCategories.size (); ++i) {
+        const short category = shownCategories[i];
+        const short item = static_cast<short> (AllCategoriesItem + 1 + i);
+        categoryList.SetTabItemText (item, CategoryCountTab, GS::UniString::Printf ("%d", counts[category]));
+        categoryPopUp.SetItemText (item, GS::UniString::Printf ("%T (%d)", ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category).ToPrintf (), counts[category]));
+        if (category == selectedCategory) {
+            selectedItem = item;
         }
-        const short item = static_cast<short> (AllCategoriesItem + 1 + category);
-        categoryList.SetTabItemText (item, CategoryCountTab, GS::UniString::Printf ("%d", count));
-        categoryPopUp.SetItemText (item, GS::UniString::Printf ("%T (%d)", ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category).ToPrintf (), count));
     }
-    categoryPopUp.SelectItem (categoryList.GetSelectedItem () > 0 ? categoryList.GetSelectedItem () : AllCategoriesItem);
+    categoryList.SelectItem (selectedItem);
+    categoryPopUp.SelectItem (selectedItem);
+    categoryList.Redraw ();
+    isFillingCategories = false;
+}
+
+// The category of the given item of the Categories list or its pop-up (they list the same): -1 for All categories.
+short ScriptManager::GetCategoryOfItem (short item) const
+{
+    if (item <= AllCategoriesItem || static_cast<size_t> (item - AllCategoriesItem) > shownCategories.size ()) {
+        return -1;
+    }
+    return shownCategories[static_cast<size_t> (item - AllCategoriesItem - 1)];
 }
 
 void ScriptManager::SetupScriptListColumns ()
 {
-    scriptList.SetTabFieldCount (ScriptTabCount);
+    scriptList.SetTabFieldCount (GetScriptListColumnCount ());
     scriptList.SetHeaderSynchronState (false);
-    scriptList.SetHeaderItemCount (ScriptTabCount);
+    scriptList.SetHeaderItemCount (GetScriptListColumnCount ());
     LayoutScriptListColumns ();
 }
 
-// Available and Installed: Name, Summary and Version, the summary taking what the others leave of the list's width.
-// Updates: Name, Installed and New, the name taking the rest.
+// Available: the names only, over the whole width. Installed: Name and Version. Updates: Name, Installed and New.
+// The Scripts tab: Name and Source. The name takes what the other columns leave. A list whose number of columns
+// changes is emptied first: the callers fill it again.
+short ScriptManager::GetScriptListColumnCount () const
+{
+    switch (GetCurrentTab ()) {
+        case Tab::Available: return 1;
+        case Tab::Updates:   return 3;
+        default:             return 2;
+    }
+}
+
 void ScriptManager::LayoutScriptListColumns ()
 {
-    const bool updates = GetCurrentTab () == Tab::Updates;
-    const bool listsScripts = GetCurrentTab () == Tab::Scripts;
-    scriptList.SetHeaderItemText (ScriptNameTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_NAME_COLUMN));
-    scriptList.SetHeaderItemText (ScriptSummaryTab, ManagerText (updates ? ID_SCRIPT_MANAGER_STRINGS_INSTALLED_COLUMN : ID_SCRIPT_MANAGER_STRINGS_SUMMARY_COLUMN));
-    scriptList.SetHeaderItemText (ScriptVersionTab, ManagerText (updates ? ID_SCRIPT_MANAGER_STRINGS_NEW_COLUMN : (listsScripts ? ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN : ID_SCRIPT_MANAGER_STRINGS_VERSION_COLUMN)));
+    const Tab tab = GetCurrentTab ();
+    const short columnCount = GetScriptListColumnCount ();
+    if (scriptList.GetTabFieldCount () != columnCount) {
+        if (scriptList.GetItemCount () > 0) {
+            scriptList.DeleteItem (DG::ListBox::AllItems);
+        }
+        scriptList.SetTabFieldCount (columnCount);
+        scriptList.SetHeaderItemCount (columnCount);
+    }
 
     const short width = scriptList.GetItemWidth ();
-    const short versionWidth = listsScripts ? 92 : 58;
-    const short versionStart = static_cast<short> (width - versionWidth);
-    const short nameWidth = updates ? static_cast<short> (versionStart - versionWidth) : static_cast<short> (140);
+    const short columnWidth = static_cast<short> (tab == Tab::Scripts ? 92 : 58);
+    const short nameWidth = static_cast<short> (width - (columnCount - 1) * columnWidth);
+    scriptList.SetHeaderItemText (ScriptNameTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_NAME_COLUMN));
     scriptList.SetTabFieldProperties (ScriptNameTab, 0, nameWidth, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
-    scriptList.SetTabFieldProperties (ScriptSummaryTab, nameWidth, versionStart, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
-    scriptList.SetTabFieldProperties (ScriptVersionTab, versionStart, width, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     scriptList.SetHeaderItemSize (ScriptNameTab, nameWidth);
-    scriptList.SetHeaderItemSize (ScriptSummaryTab, static_cast<short> (versionStart - nameWidth));
-    scriptList.SetHeaderItemSize (ScriptVersionTab, versionWidth);
+    if (columnCount >= 2) {
+        Int32 secondText = ID_SCRIPT_MANAGER_STRINGS_VERSION_COLUMN;
+        if (tab == Tab::Updates) {
+            secondText = ID_SCRIPT_MANAGER_STRINGS_INSTALLED_COLUMN;
+        } else if (tab == Tab::Scripts) {
+            secondText = ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN;
+        }
+        const short secondEnd = static_cast<short> (nameWidth + columnWidth);
+        scriptList.SetHeaderItemText (ScriptSecondTab, ManagerText (secondText));
+        scriptList.SetTabFieldProperties (ScriptSecondTab, nameWidth, secondEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
+        scriptList.SetHeaderItemSize (ScriptSecondTab, columnWidth);
+    }
+    if (columnCount >= 3) {
+        scriptList.SetHeaderItemText (ScriptThirdTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_NEW_COLUMN));
+        scriptList.SetTabFieldProperties (ScriptThirdTab, static_cast<short> (width - columnWidth), width, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
+        scriptList.SetHeaderItemSize (ScriptThirdTab, columnWidth);
+    }
 }
 
 void ScriptManager::RefreshScriptList ()
@@ -1220,7 +1461,6 @@ void ScriptManager::RefreshScriptList ()
     // that was replaced since).
     const Tab currentTab = GetCurrentTab ();
     const bool listsInstalled = currentTab != Tab::Available;
-    LayoutScriptListColumns ();   // the columns of Updates differ
     const GS::UniString category = GetSelectedCategory ();
     shownScripts.clear ();
     for (size_t index : GetScriptsOfTabAndSearch ()) {
@@ -1235,6 +1475,8 @@ void ScriptManager::RefreshScriptList ()
     if (scriptList.GetItemCount () > 0) {
         scriptList.DeleteItem (DG::ListBox::AllItems);
     }
+    LayoutScriptListColumns ();   // each tab has its own columns
+    const short columnCount = GetScriptListColumnCount ();
     for (size_t row = 0; row < shownScripts.size (); ++row) {
         const Script& script = scripts[shownScripts[row]];
         const short item = static_cast<short> (row + 1);
@@ -1242,22 +1484,20 @@ void ScriptManager::RefreshScriptList ()
         GS::UniString reason;
         // On Installed, the installed version, and nothing greyed out: an installed script is listed in any case.
         const MarketplaceInstalls::InstalledScript* installed = GetInstalled (script);
+        // A script that does not fit is only listed with Fits this Archicad off: greyed out, the reason in its details.
         const bool fits = listsInstalled || FitsThisArchicad (script, reason);
         scriptList.SetTabItemText (item, ScriptNameTab, script.name);
         const ScriptVersion* update = (currentTab == Tab::Updates) ? GetUpdate (script) : nullptr;
         if (update != nullptr && installed != nullptr) {
             // Updates: the installed version, and the new one in bold.
-            scriptList.SetTabItemText (item, ScriptSummaryTab, installed->version);
-            scriptList.SetTabItemText (item, ScriptVersionTab, update->version);
-            scriptList.SetTabItemFontStyle (item, ScriptVersionTab, DG::Font::Bold);
-        } else {
-            // A script that does not fit is only listed with Fits this Archicad off: greyed out, with the reason.
-            scriptList.SetTabItemText (item, ScriptSummaryTab, fits ? script.summary : reason + " - " + script.summary);
-            scriptList.SetTabItemText (item, ScriptVersionTab,
-                (listsInstalled && installed != nullptr) ? installed->version : script.versions.front ().version);
+            scriptList.SetTabItemText (item, ScriptSecondTab, installed->version);
+            scriptList.SetTabItemText (item, ScriptThirdTab, update->version);
+            scriptList.SetTabItemFontStyle (item, ScriptThirdTab, DG::Font::Bold);
+        } else if (columnCount >= 2) {
+            scriptList.SetTabItemText (item, ScriptSecondTab, installed != nullptr ? installed->version : script.versions.front ().version);
         }
         if (!fits) {
-            for (short tab = 1; tab <= ScriptTabCount; ++tab) {
+            for (short tab = 1; tab <= columnCount; ++tab) {
                 scriptList.SetTabItemColor (item, tab, grey);
             }
         }
@@ -1349,7 +1589,13 @@ void ScriptManager::RefreshDetailsOfTab ()
         bylineText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE),
             script->authorName.ToPrintf (), newest.version.ToPrintf ()));
     }
-    summaryText.SetText (script->summary);
+    // What it does; for a script that does not fit (listed greyed out with Fits this Archicad off), why first.
+    GS::UniString reason;
+    if (tab == Tab::Available && !FitsThisArchicad (*script, reason)) {
+        summaryText.SetText (reason + " - " + script->summary);
+    } else {
+        summaryText.SetText (script->summary);
+    }
 
     // Enabled, for an installed script; Install on Available, for a script not installed yet; Remove on Installed
     // and Updates, with Update beside it when a newer fitting version exists.
@@ -1399,6 +1645,10 @@ void ScriptManager::RefreshDetailsOfTab ()
     }
     whatIsNewTitle.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_WHAT_IS_NEW), newest.version.ToPrintf ()));
     changelogText.SetText (changelog);
+    // What is new only matters to someone who has the script: on Available the README takes its place (see
+    // LayoutItems).
+    whatIsNewTitle.SetVisibility (tab != Tab::Available);
+    changelogText.SetVisibility (tab != Tab::Available);
 }
 
 void ScriptManager::RefreshReadme (const Script* script)
@@ -1738,12 +1988,12 @@ const LocalScript* ScriptManager::GetSelectedLocalScript () const
 // The scripts of the Tapir Palette's list, by category and search; the row's value is the script's index + 1.
 void ScriptManager::RefreshLocalScriptList ()
 {
-    LayoutScriptListColumns ();   // the columns of the other tabs differ
     const GS::UniString category = GetSelectedCategory ();
     scriptList.DisableDraw ();
     if (scriptList.GetItemCount () > 0) {
         scriptList.DeleteItem (DG::ListBox::AllItems);
     }
+    LayoutScriptListColumns ();   // the columns of the other tabs differ
     short itemToSelect = 0;
     for (size_t index : GetScriptsOfTabAndSearch ()) {
         const LocalScript& script = localScripts[static_cast<UIndex> (index)];
@@ -1753,8 +2003,7 @@ void ScriptManager::RefreshLocalScriptList ()
         scriptList.AppendItem ();
         const short item = scriptList.GetItemCount ();
         scriptList.SetTabItemText (item, ScriptNameTab, script.name);
-        scriptList.SetTabItemText (item, ScriptSummaryTab, script.info.summary);
-        scriptList.SetTabItemText (item, ScriptVersionTab, script.source);
+        scriptList.SetTabItemText (item, ScriptSecondTab, script.source);
         scriptList.SetItemValue (item, static_cast<DGUserData> (index + 1));
         if (!selectedLocalLocation.IsEmpty () && script.fileLocation == selectedLocalLocation) {
             itemToSelect = item;
@@ -2150,37 +2399,29 @@ void ScriptManager::LayoutItems ()
 
     // Not between BeginMoveResizeItems and EndMoveResizeItems: moves there are applied twice
     if (!isNarrow) {
-        place (searchEdit, 10, 10, 220, 22);
-        place (scriptsTab, 240, 12, 108, 18);
-        place (availableTab, 350, 12, 108, 18);
-        place (installedTab, 460, 12, 108, 18);
-        place (updatesTab, 570, 12, 108, 18);
-        place (catalogueTimeText, static_cast<short> (width - 256), 12, 142, 18);
+        place (searchLabel, 10, 12, 46, 18);
+        place (searchEdit, 58, 10, 172, 22);
         place (refreshButton, static_cast<short> (width - 110), 9, 100, 24);
-        {
-            // The catalogue's time is hidden on its tab. Right of the Updates tab (ends at 678), narrower when needed.
-            const short folderX = static_cast<short> (width - 140 > 688 ? width - 140 : 688);
-            const short folderWidth = static_cast<short> (width - 10 - folderX < 130 ? width - 10 - folderX : 130);
-            place (scriptsFolderButton, folderX, 9, folderWidth, 24);
-        }
         place (fitsCheckBox, 220, 44, 410, 18);
         place (scriptList, 220, 66, static_cast<short> (width - 530), static_cast<short> (height - 116));
         const short x = static_cast<short> (width - 300);
         const short valueX = static_cast<short> (x + 105);
         place (nameText, x, 44, 290, 20);
         place (bylineText, x, 66, 290, 32);
-        place (summaryText, x, 100, 290, 48);
-        place (changesLabel, x, 152, 100, 18);
-        place (changesValue, valueX, 152, 185, 18);
-        place (archicadLabel, x, 172, 100, 18);
-        place (archicadValue, valueX, 172, 185, 18);
-        place (tapirLabel, x, 192, 100, 18);
-        place (tapirValue, valueX, 192, 185, 18);
-        place (licenceLabel, x, 212, 100, 18);
-        place (licenceValue, valueX, 212, 185, 18);
-        place (whatIsNewTitle, x, 238, 290, 18);
-        place (changelogText, x, 258, 290, 48);
-        place (readmeBrowser, x, 312, 290, static_cast<short> (height - 414));
+        place (summaryText, x, 100, 290, 64);
+        place (changesLabel, x, 168, 100, 18);
+        place (changesValue, valueX, 168, 185, 18);
+        place (archicadLabel, x, 188, 100, 18);
+        place (archicadValue, valueX, 188, 185, 18);
+        place (tapirLabel, x, 208, 100, 18);
+        place (tapirValue, valueX, 208, 185, 18);
+        place (licenceLabel, x, 228, 100, 18);
+        place (licenceValue, valueX, 228, 185, 18);
+        place (whatIsNewTitle, x, 254, 290, 18);
+        place (changelogText, x, 274, 290, 48);
+        // On Available, What is new is hidden (see RefreshDetailsOfTab) and the README starts in its place.
+        const short readmeTop = static_cast<short> (GetCurrentTab () == Tab::Available ? 254 : 328);
+        place (readmeBrowser, x, readmeTop, 290, static_cast<short> (height - 102 - readmeTop));
         place (shareButton, 10, static_cast<short> (height - 40), 140, 24);
         place (scriptsPageButton, 160, static_cast<short> (height - 40), 200, 24);
         place (closeButton, static_cast<short> (width - 110), static_cast<short> (height - 40), 100, 24);
@@ -2198,12 +2439,8 @@ void ScriptManager::LayoutItems ()
     } else {
         constexpr short margin = 8;
         const short contentWidth = static_cast<short> (width - 2 * margin);
-        place (searchEdit, margin, margin, contentWidth, 22);
-        const short tabWidth = static_cast<short> (contentWidth / 4);
-        place (scriptsTab, margin, 36, tabWidth, 18);
-        place (availableTab, static_cast<short> (margin + tabWidth), 36, tabWidth, 18);
-        place (installedTab, static_cast<short> (margin + 2 * tabWidth), 36, tabWidth, 18);
-        place (updatesTab, static_cast<short> (margin + 3 * tabWidth), 36, tabWidth, 18);
+        place (searchLabel, margin, static_cast<short> (margin + 2), 46, 18);
+        place (searchEdit, static_cast<short> (margin + 48), margin, static_cast<short> (contentWidth - 48), 22);
         // Refresh and, on the Scripts tab, Scripts folder in its place, beside the categories (see LayoutFilters)
         place (refreshButton, static_cast<short> (width - margin - 110), 61, 110, 24);
         place (scriptsFolderButton, static_cast<short> (width - margin - 110), 61, 110, 24);
@@ -2214,7 +2451,7 @@ void ScriptManager::LayoutItems ()
         const short rowA = static_cast<short> (height - 86);
         const short bottomTop = static_cast<short> (rowA - 4);
         constexpr short listTop = 90;
-        constexpr short detailsHeader = 94;   // name, author line, summary and what it changes
+        constexpr short detailsHeader = 110;   // name, author line, summary and what it changes
         short listHeight = static_cast<short> ((bottomTop - listTop - detailsHeader - 6) * 55 / 100);
         if (listHeight < 70) {
             listHeight = 70;
@@ -2223,9 +2460,9 @@ void ScriptManager::LayoutItems ()
         const short detailsTop = static_cast<short> (listTop + listHeight + 6);
         place (nameText, margin, detailsTop, contentWidth, 20);
         place (bylineText, margin, static_cast<short> (detailsTop + 20), contentWidth, 16);
-        place (summaryText, margin, static_cast<short> (detailsTop + 38), contentWidth, 32);
-        place (changesLabel, margin, static_cast<short> (detailsTop + 72), 100, 18);
-        place (changesValue, static_cast<short> (margin + 105), static_cast<short> (detailsTop + 72), static_cast<short> (contentWidth - 105), 18);
+        place (summaryText, margin, static_cast<short> (detailsTop + 38), contentWidth, 48);
+        place (changesLabel, margin, static_cast<short> (detailsTop + 88), 100, 18);
+        place (changesValue, static_cast<short> (margin + 105), static_cast<short> (detailsTop + 88), static_cast<short> (contentWidth - 105), 18);
         const short browserTop = static_cast<short> (detailsTop + detailsHeader);
         short browserHeight = static_cast<short> (bottomTop - browserTop);
         if (browserHeight < 40) {
@@ -2249,6 +2486,7 @@ void ScriptManager::LayoutItems ()
         place (updateAllButton, static_cast<short> (width - margin - 80 - 4 - 110), rowC, 110, 24);
         place (closeButton, static_cast<short> (width - margin - 80), rowC, 80, 24);
     }
+    LayoutTabs ();
     LayoutFilters ();
     if (wasNarrow != isNarrow) {
         // The rows and the header that only one of the layouts has.
@@ -2261,7 +2499,7 @@ void ScriptManager::LayoutItems ()
     // DG does not repaint the items that were moved or resized by itself: without this part of the window keeps what
     // the other layout drew.
     DG::Item* const allItems[] = {
-        &searchEdit, &scriptsTab, &availableTab, &installedTab, &updatesTab, &catalogueTimeText, &refreshButton, &categoryList,
+        &searchLabel, &searchEdit, &scriptsTab, &availableTab, &installedTab, &updatesTab, &catalogueTimeText, &refreshButton, &categoryList,
         &categoryPopUp, &fitsCheckBox, &scriptList, &nameText, &bylineText, &summaryText, &changesLabel, &changesValue,
         &archicadLabel, &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText,
         &shareButton, &scriptsPageButton, &closeButton, &enabledCheckBox, &installButton, &removeButton, &updateButton,
@@ -2271,6 +2509,51 @@ void ScriptManager::LayoutItems ()
     for (DG::Item* item : allItems) {
         item->Invalidate ();
     }
+}
+
+// The tabs, side by side, of those shown: Installed only once a script is installed and Updates only when there are
+// updates, or while they are selected (see RefreshTabTexts). Wide: after the search, then the catalogue's time (not
+// on the Scripts tab, and only when there is room for it) or Scripts folder in its place, up to Refresh. Narrow: a
+// row of their own under the search, sharing its width.
+void ScriptManager::LayoutTabs ()
+{
+    DG::RadioButton* const tabs[] = { &scriptsTab, &availableTab, &installedTab, &updatesTab };
+    const bool shown[] = { true, true, showsInstalledTab, showsUpdatesTab };
+    const short wideWidths[] = { 140, 112, 108, 100 };
+    short shownCount = 0;
+    for (bool tabShown : shown) {
+        shownCount = static_cast<short> (shownCount + (tabShown ? 1 : 0));
+    }
+    const short width = GetClientWidth ();
+    constexpr short margin = 8;
+    const short narrowWidth = static_cast<short> ((width - 2 * margin) / shownCount);
+    short x = static_cast<short> (isNarrow ? margin : 240);
+    for (size_t i = 0; i < 4; ++i) {
+        tabs[i]->SetVisibility (shown[i]);
+        if (!shown[i]) {
+            continue;
+        }
+        const short tabWidth = isNarrow ? narrowWidth : wideWidths[i];
+        tabs[i]->SetPosition (x, static_cast<short> (isNarrow ? 36 : 12));
+        tabs[i]->SetSize (tabWidth, 18);
+        tabs[i]->Invalidate ();
+        x = static_cast<short> (x + tabWidth + (isNarrow ? 0 : 2));
+    }
+    if (isNarrow) {
+        catalogueTimeText.SetVisibility (false);
+        return;
+    }
+    const short timeX = static_cast<short> (x + 8);
+    const short timeWidth = static_cast<short> (width - 120 - timeX);
+    catalogueTimeText.SetPosition (timeX, 12);
+    catalogueTimeText.SetSize (static_cast<short> (timeWidth > 0 ? timeWidth : 1), 18);
+    catalogueTimeText.SetVisibility (GetCurrentTab () != Tab::Scripts && timeWidth >= 120);
+    catalogueTimeText.Invalidate ();
+    const short folderX = static_cast<short> (width - 140 > timeX ? width - 140 : timeX);
+    const short folderWidth = static_cast<short> (width - 10 - folderX < 130 ? width - 10 - folderX : 130);
+    scriptsFolderButton.SetPosition (folderX, 9);
+    scriptsFolderButton.SetSize (static_cast<short> (folderWidth > 40 ? folderWidth : 40), 24);
+    scriptsFolderButton.Invalidate ();
 }
 
 // The Scripts tab has the Source pop-up too (#3203). Wide: above the categories, which start under it. Narrow: the
@@ -2351,6 +2634,10 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
 void ScriptManager::ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev)
 {
     if (ev.GetSource () == &categoryList) {
+        if (isFillingCategories) {
+            return;
+        }
+        selectedCategory = GetCategoryOfItem (categoryList.GetSelectedItem ());
         RefreshScriptList ();
     } else if (ev.GetSource () == &scriptList) {
         RefreshDetails ();
@@ -2388,7 +2675,7 @@ void ScriptManager::CheckItemChanged (const DG::CheckItemChangeEvent& ev)
 
 void ScriptManager::RadioItemChanged (const DG::RadioItemChangeEvent&)
 {
-    LayoutFilters ();   // the Source pop-up is on the Scripts tab only
+    LayoutItems ();   // the Source pop-up is on the Scripts tab only, and the README starts higher on Available
     RefreshAll ();
 }
 
@@ -2407,10 +2694,13 @@ void ScriptManager::PopUpChanged (const DG::PopUpChangeEvent& ev)
         RefreshScriptList ();
         return;
     }
-    if (ev.GetSource () != &categoryPopUp) {
+    if (ev.GetSource () != &categoryPopUp || isFillingCategories) {
         return;
     }
+    selectedCategory = GetCategoryOfItem (categoryPopUp.GetSelectedItem ());
+    isFillingCategories = true;
     categoryList.SelectItem (categoryPopUp.GetSelectedItem ());
+    isFillingCategories = false;
     RefreshScriptList ();
 }
 

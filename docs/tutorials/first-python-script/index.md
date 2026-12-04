@@ -86,7 +86,7 @@ Problems and fixes
 | What you see | What to do |
 | --- | --- |
 | *CountWalls* is not in the palette's list | Check that the file is in `Documents/Tapir/custom-scripts` and that its name ends in `.py`, not `.py.txt`: in Windows Notepad, choose *All files* as the file type when you save. Then choose *Reload scripts...* again. |
-| “uv is not installed, so the script cannot run.” | Let Tapir install uv when it offers to, or click *Install uv* next to the message in the Script Manager (*Tapir > Script Manager...*, *Scripts* tab). Then run the script again. |
+| “uv is not installed, so the script cannot run.” | Let Tapir install uv when it offers to, or click *Install uv* next to the message in the Script Manager (*Tapir > Script Manager...*, *In my palette* tab). Then run the script again. |
 | The first run fails, or takes a long time | The first run downloads Python and multiconn_archicad, which needs an internet connection and can take a minute or two. Check the connection and run the script again; later runs need neither. |
 | “The script failed (exit code 1).” | Python stopped at an error. Click *Details* next to the message in the Script Manager, or look in Archicad's Session Report window: the last line says what went wrong. Compare your file with the script above; a missing quote or bracket is the usual cause. |
 | `APIConnectionError` in the output | The script could not reach Archicad. Run it from the Tapir palette of an Archicad with a project open, not by double-clicking the file. |
