@@ -33,6 +33,20 @@ struct RepositoryDownloadState
     std::map<std::string, File> files;
 };
 
+// What one download of the configured script repositories sent and got, for GetAddOnStartupStatistics (#3393), which
+// compares the download as it was before #3395 (every file, every time) with the one now (only what changed).
+struct RepositoryDownloadCounts
+{
+    std::uint32_t repositories = 0;      // the configured repositories it went through
+    std::uint32_t listRequests = 0;      // to GitHub's API: one listing of a folder each
+    std::uint32_t notModified = 0;       // of them, answered 304 Not Modified: nothing changed below the folder
+    std::uint32_t fileRequests = 0;      // downloads of a file
+    std::uint32_t filesDownloaded = 0;   // of them, answered with the file
+    std::uint64_t bytes = 0;             // the bodies of every answer
+    double        milliseconds = 0;      // from the first request to the end of the last
+    bool          allListed = false;     // every repository could be listed (else its files stay as they were)
+};
+
 // The state as the text of its file, and back. Reading fails (false, state left empty) for anything this did not
 // write, so a damaged file only makes the next download a full one.
 std::string WriteRepositoryDownloadState (const RepositoryDownloadState& state);

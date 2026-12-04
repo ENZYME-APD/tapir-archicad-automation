@@ -11,6 +11,7 @@
 #include "PaletteState.hpp"
 #include "ResourceIds.hpp"
 #include "LocalScripts.hpp"
+#include "RepositoryDownloadState.hpp"
 
 #include <atomic>
 #include <memory>
@@ -65,6 +66,24 @@ public:
     void ReloadMarketplaceScripts ();
 
     static GSErrCode RegisterPaletteControlCallBack ();
+
+    // For GetAddOnStartupStatistics (#3393). The last repository download the palette made (at start-up, when the
+    // palette was opened after a failed one, or by "Reload scripts..."): false when none has finished yet. finished:
+    // how many have finished since Archicad started; running: one runs now. hadEarlierDownload: it started from what an
+    // earlier one left on disk, so it asked only for what changed; filesWritten: the files it wrote.
+    struct LastRepositoryDownload
+    {
+        UInt32                   finished = 0;
+        bool                     running = false;
+        bool                     hadEarlierDownload = false;
+        UInt32                   filesWritten = 0;
+        RepositoryDownloadCounts counts;
+    };
+    static bool GetLastRepositoryDownload (LastRepositoryDownload& last);
+    // Downloads the configured repositories twice into memory, on the calling thread, and writes nothing: everyFile
+    // as the download did before #3395 (one listing per folder, then every file), changedOnly as it does now, from what
+    // the first one got (a start or "Reload scripts..." after one where nothing changed on GitHub).
+    static void MeasureRepositoryDownload (RepositoryDownloadCounts& everyFile, RepositoryDownloadCounts& changedOnly);
 
     // Called from FreeData: kills every script that is still running, with the processes it started, and waits for
     // their output reader threads, so that no thread outlives the add-on (Archicad crashed on quit while a palette

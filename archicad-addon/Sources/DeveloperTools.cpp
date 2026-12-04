@@ -1,6 +1,7 @@
 #include "DeveloperTools.hpp"
 
 #include "SchemaDefinitions.hpp"
+#include "TapirPalette.hpp"
 
 #include "File.hpp"
 #include "JSON/SchemaDocument.hpp"
@@ -315,6 +316,65 @@ static GS::ObjectState SchemaVariantResult (const SchemaVariant& variant)
     return result;
 }
 
+static GS::ObjectState RepositoryDownloadCountsResult (const RepositoryDownloadCounts& counts)
+{
+    GS::ObjectState result;
+    result.Add ("repositories", static_cast<Int32> (counts.repositories));
+    result.Add ("requests", static_cast<Int32> (counts.listRequests + counts.fileRequests));
+    result.Add ("listRequests", static_cast<Int32> (counts.listRequests));
+    result.Add ("notModified", static_cast<Int32> (counts.notModified));
+    result.Add ("fileRequests", static_cast<Int32> (counts.fileRequests));
+    result.Add ("filesDownloaded", static_cast<Int32> (counts.filesDownloaded));
+    result.Add ("bytes", static_cast<Int64> (counts.bytes));
+    result.Add ("milliseconds", counts.milliseconds);
+    result.Add ("allListed", counts.allListed);
+    return result;
+}
+
+// The properties of a RepositoryDownloadCountsResult, for the response schema.
+static GS::UniString RepositoryDownloadCountsProperties ()
+{
+    return R"(
+                    "repositories": {
+                        "type": "integer",
+                        "description": "The configured script repositories it went through."
+                    },
+                    "requests": {
+                        "type": "integer",
+                        "description": "Every request it sent to GitHub: listRequests and fileRequests."
+                    },
+                    "listRequests": {
+                        "type": "integer",
+                        "description": "Requests to GitHub's API, one listing of a folder each. Unauthenticated, GitHub allows 60 an hour."
+                    },
+                    "notModified": {
+                        "type": "integer",
+                        "description": "Of the listRequests, those GitHub answered 304 Not Modified: nothing changed below the folder since the last download."
+                    },
+                    "fileRequests": {
+                        "type": "integer",
+                        "description": "Downloads of a file."
+                    },
+                    "filesDownloaded": {
+                        "type": "integer",
+                        "description": "Of the fileRequests, those answered with the file."
+                    },
+                    "bytes": {
+                        "type": "integer",
+                        "description": "The size of every answer's body."
+                    },
+                    "milliseconds": {
+                        "type": "number",
+                        "description": "How long it took, from the first request to the end of the last."
+                    },
+                    "allListed": {
+                        "type": "boolean",
+                        "description": "Every repository could be listed. When one could not (no network, a timeout, GitHub's limit of requests), its scripts stay as they were downloaded before."
+                    })";
+}
+
+static const char* const RepositoryDownloadCountsRequired = R"("repositories", "requests", "listRequests", "notModified", "fileRequests", "filesDownloaded", "bytes", "milliseconds", "allListed")";
+
 GetAddOnStartupStatisticsCommand::GetAddOnStartupStatisticsCommand () :
     CommandBase (CommonSchema::NotUsed)
 {
@@ -339,6 +399,10 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetInputParameters
                 "description": "How many times each measurement of measureSchemaLoading is repeated; the fastest run is returned. Default: 3.",
                 "minimum": 1,
                 "maximum": 10
+            },
+            "measureScriptDownload": {
+                "type": "boolean",
+                "description": "Also downloads the palette's script repositories twice, writing nothing, and returns what each sent and got as scriptDownloadComparison: as builds before the changed-only download (#3395) downloaded them at every start and Reload (every file), and as now (only what changed since the last download). Needs GitHub and takes as long as the downloads; Archicad waits for it. Default: false."
             }
         },
         "additionalProperties": false
@@ -347,9 +411,73 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetInputParameters
 
 GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSchema () const
 {
-    return R"({
+    const GS::UniString countsProperties = RepositoryDownloadCountsProperties ();
+    const GS::UniString countsRequired = RepositoryDownloadCountsRequired;
+    return GS::UniString (R"({
         "type": "object",
         "properties": {
+            "scriptDownload": {
+                "type": "object",
+                "description": "The palette's download of its script repositories from GitHub, which runs in the background at every start, when the palette is opened after one that failed, and on Reload scripts.",
+                "properties": {
+                    "finished": {
+                        "type": "integer",
+                        "description": "How many downloads have finished since Archicad started."
+                    },
+                    "running": {
+                        "type": "boolean",
+                        "description": "A download runs now."
+                    },
+                    "last": {
+                        "type": "object",
+                        "description": "The last download that finished; absent while none has.",
+                        "properties": {)") + countsProperties + R"(,
+                            "hadEarlierDownload": {
+                                "type": "boolean",
+                                "description": "It started from what an earlier download left on disk, so it asked GitHub only for what changed since. False on the first start on this computer, after the temporary folder was emptied, or when the repositories were configured differently."
+                            },
+                            "filesWritten": {
+                                "type": "integer",
+                                "description": "The files it wrote to disk."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [)" + countsRequired + R"(, "hadEarlierDownload", "filesWritten"]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "finished",
+                    "running"
+                ]
+            },
+            "scriptDownloadComparison": {
+                "type": "object",
+                "description": "Only with measureScriptDownload. The configured script repositories downloaded twice now, into memory, writing nothing.",
+                "properties": {
+                    "everyFile": {
+                        "type": "object",
+                        "description": "As builds before the changed-only download (#3395) downloaded them at every start and Reload: one listing per folder, then every file.",
+                        "properties": {)" + countsProperties + R"(
+                        },
+                        "additionalProperties": false,
+                        "required": [)" + countsRequired + R"(]
+                    },
+                    "changedOnly": {
+                        "type": "object",
+                        "description": "As they are downloaded now, right after everyFile: one listing asks whether anything changed since the last download (304 Not Modified when nothing did), and only changed folders are listed and changed files downloaded. What a start or Reload costs when nothing changed on GitHub since the last one.",
+                        "properties": {)" + countsProperties + R"(
+                        },
+                        "additionalProperties": false,
+                        "required": [)" + countsRequired + R"(]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "everyFile",
+                    "changedOnly"
+                ]
+            },
             "commandCount": {
                 "type": "integer",
                 "description": "The number of commands Tapir registered."
@@ -446,7 +574,8 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSche
         "required": [
             "commandCount",
             "initializeMilliseconds",
-            "commandRegistrationMilliseconds"
+            "commandRegistrationMilliseconds",
+            "scriptDownload"
         ]
     })";
 }
@@ -462,6 +591,31 @@ GS::ObjectState GetAddOnStartupStatisticsCommand::Execute (const GS::ObjectState
     response.Add ("commandCount", commandCount);
     response.Add ("initializeMilliseconds", ToMilliseconds (gInitializeTime));
     response.Add ("commandRegistrationMilliseconds", ToMilliseconds (gCommandRegistrationTime));
+
+    TapirPalette::LastRepositoryDownload lastDownload;
+    const bool hasLastDownload = TapirPalette::GetLastRepositoryDownload (lastDownload);
+    GS::ObjectState scriptDownload;
+    scriptDownload.Add ("finished", static_cast<Int32> (lastDownload.finished));
+    scriptDownload.Add ("running", lastDownload.running);
+    if (hasLastDownload) {
+        GS::ObjectState last = RepositoryDownloadCountsResult (lastDownload.counts);
+        last.Add ("hadEarlierDownload", lastDownload.hadEarlierDownload);
+        last.Add ("filesWritten", static_cast<Int32> (lastDownload.filesWritten));
+        scriptDownload.Add ("last", last);
+    }
+    response.Add ("scriptDownload", scriptDownload);
+
+    bool measureScriptDownload = false;
+    parameters.Get ("measureScriptDownload", measureScriptDownload);
+    if (measureScriptDownload) {
+        RepositoryDownloadCounts everyFile;
+        RepositoryDownloadCounts changedOnly;
+        TapirPalette::MeasureRepositoryDownload (everyFile, changedOnly);
+        GS::ObjectState comparison;
+        comparison.Add ("everyFile", RepositoryDownloadCountsResult (everyFile));
+        comparison.Add ("changedOnly", RepositoryDownloadCountsResult (changedOnly));
+        response.Add ("scriptDownloadComparison", comparison);
+    }
 
     bool measureSchemaLoading = false;
     parameters.Get ("measureSchemaLoading", measureSchemaLoading);

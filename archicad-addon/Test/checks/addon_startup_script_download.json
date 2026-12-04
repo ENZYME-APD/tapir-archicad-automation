@@ -1,0 +1,64 @@
+{
+  "title": "The palette's script download before and after #3395: the same repositories downloaded as before (every file, at every start and Reload) and as now (only what changed since the last download), and what the download at this Archicad's start sent",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "the script repositories downloaded as before #3395 (every file), then as now (only what changed)",
+      "command": "GetAddOnStartupStatistics",
+      "creates": false,
+      "stopOnFail": true,
+      "timeout": 600,
+      "params": { "measureScriptDownload": true },
+      "save": {
+        "repositories": "scriptDownloadComparison.everyFile.repositories",
+        "everyRequests": "scriptDownloadComparison.everyFile.requests",
+        "changedRequests": "scriptDownloadComparison.changedOnly.requests",
+        "everyApi": "scriptDownloadComparison.everyFile.listRequests",
+        "changedApi": "scriptDownloadComparison.changedOnly.listRequests",
+        "everyBytes": "scriptDownloadComparison.everyFile.bytes",
+        "changedBytes": "scriptDownloadComparison.changedOnly.bytes",
+        "everyMs": "scriptDownloadComparison.everyFile.milliseconds",
+        "changedMs": "scriptDownloadComparison.changedOnly.milliseconds"
+      },
+      "expect": [
+        { "path": "scriptDownloadComparison.everyFile.allListed", "eq": true, "name": "as before: GitHub listed every repository (else no network or GitHub's hourly limit)" },
+        { "path": "scriptDownloadComparison.changedOnly.allListed", "eq": true, "name": "as now: GitHub listed every repository" },
+        { "path": "scriptDownloadComparison.everyFile.repositories", "gt": 0, "name": "script repositories configured" },
+        { "path": "scriptDownloadComparison.everyFile.requests", "gt": 0, "name": "as before: requests" },
+        { "path": "scriptDownloadComparison.everyFile.listRequests", "gt": 0, "name": "as before: of them to GitHub's API" },
+        { "path": "scriptDownloadComparison.everyFile.filesDownloaded", "gt": 0, "name": "as before: files downloaded" },
+        { "path": "scriptDownloadComparison.everyFile.bytes", "gt": 0, "name": "as before: bytes" },
+        { "path": "scriptDownloadComparison.everyFile.milliseconds", "gt": 0, "name": "as before: ms" },
+        { "path": "scriptDownloadComparison.changedOnly.requests", "gt": 0, "name": "as now: requests" },
+        { "expr": "${changedRequests} - ${repositories}", "eq": 0, "name": "as now: one request per repository when nothing changed" },
+        { "path": "scriptDownloadComparison.changedOnly.notModified", "gt": 0, "name": "as now: GitHub answered 304 Not Modified" },
+        { "path": "scriptDownloadComparison.changedOnly.fileRequests", "eq": 0, "name": "as now: files downloaded when nothing changed" },
+        { "path": "scriptDownloadComparison.changedOnly.bytes", "gt": -1, "name": "as now: bytes" },
+        { "path": "scriptDownloadComparison.changedOnly.milliseconds", "gt": 0, "name": "as now: ms" },
+        { "expr": "${everyRequests} - ${changedRequests}", "gt": 0, "name": "requests saved at every start and Reload" },
+        { "expr": "${everyApi} - ${changedApi}", "gt": -1, "name": "GitHub API requests saved (60 an hour are allowed)" },
+        { "expr": "${changedBytes} / ${everyBytes}", "lt": 0.1, "name": "bytes as now / as before" },
+        { "expr": "${everyMs} - ${changedMs}", "gt": 0, "name": "download time saved at every start and Reload, ms" },
+        { "expr": "100 * (${everyMs} - ${changedMs}) / ${everyMs}", "gt": 0, "name": "download time saved, %" }
+      ]
+    },
+    {
+      "id": "the download at this Archicad's start",
+      "command": "GetAddOnStartupStatistics",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "scriptDownload.finished", "gt": 0, "name": "downloads finished since Archicad started" },
+        { "path": "scriptDownload.last.allListed", "eq": true, "name": "GitHub listed every repository" },
+        { "path": "scriptDownload.last.hadEarlierDownload", "exists": true, "name": "it started from an earlier download (false: the first on this computer)" },
+        { "path": "scriptDownload.last.requests", "gt": 0, "name": "requests" },
+        { "path": "scriptDownload.last.notModified", "gt": -1, "name": "of them answered 304 Not Modified" },
+        { "path": "scriptDownload.last.filesDownloaded", "gt": -1, "name": "files downloaded" },
+        { "path": "scriptDownload.last.filesWritten", "gt": -1, "name": "files written" },
+        { "path": "scriptDownload.last.bytes", "gt": -1, "name": "bytes" },
+        { "path": "scriptDownload.last.milliseconds", "gt": 0, "name": "ms" }
+      ]
+    }
+  ]
+}
