@@ -23,17 +23,31 @@ Tapir keeps itself up to date: it tells you when a new version is out and instal
 
 ## Run your first script
 
-Tapir adds a *Tapir* menu to Archicad. Choose *Tapir Palette* from it, pick a script in the palette's list and click *Run Script*. The built-in scripts are there from the start: try *ProjectHealthCheck*, which lists elements without an ID, zones with the same number, unclassified elements and more. It only reads the model.
+Tapir adds a *Tapir* menu to Archicad, with the *Tapir Palette*: a small bar with a list of scripts and a button that runs the one you pick. The built-in scripts are there from the start. Try *ProjectHealthCheck.py*: it lists elements without an ID, zones with the same number, unclassified elements and more, and changes the model only when you ask it to create Issues.
+
+1.
+
+**Open the palette.** In Archicad's menu bar, choose *Tapir > Tapir Palette*.
+
+2.
+
+**Pick a script, run it.** Choose *ProjectHealthCheck.py* in the palette's list, then click the triangle, *Run Script*.
+
+3.
+
+**See what it found.** The script opens its own window: press *Run checks*, then click a finding to see it highlighted in the model.
 
 Tapir runs the scripts with [uv](https://docs.astral.sh/uv/), which brings the Python and the packages each script needs. If uv is not installed yet, Tapir offers to install it the first time you run a script.
 
-*Manage Shortcuts* on the palette puts up to six scripts in the Tapir menu, as *Run Script Shortcut 1* to *6*.
+*Tapir > Manage Script Shortcuts...* puts up to six scripts in the Tapir menu, as *Run Script Shortcut 1* to *6*.
 
 ## Connect an AI assistant
 
 Claude, Antigravity, Codex or a local model in LM Studio or Ollama can read and change your project through Tapir while you chat: you ask in plain words, and it sends the Tapir commands. It connects through the Tapir MCP server, which runs with uv, the tool from step 2: run a script once first, so that uv is installed.
 
 For **Claude Desktop**: open *Settings > Developer*, click *Edit Config*, paste this into claude_desktop_config.json and save. Then quit Claude completely (closing its window is not enough) and open it again.
+
+Show the text to paste
 
 claude_desktop_config.jsonClaude Desktop
 
@@ -54,11 +68,21 @@ With a project open in Archicad, ask it: "What Archicad projects do I have open?
 
 ## Add more scripts
 
-The [Scripts](https://archicad-api.com/scripts/) page collects scripts shared by the community, each one reviewed before it is listed. The Tapir palette is getting a window to find and install them in one click.
+The [Scripts](https://archicad-api.com/scripts/) page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose *Tapir > Script Manager...*, open the *Available* tab, pick a script and click *Install*. It then appears in the palette's list, under *Marketplace*.
 
-**Until then** If your palette has no such window yet, add a script by hand, as below.
+1.
 
-Download the scripts you want into a folder, then tell Tapir about that folder in its configuration file, `Documents/Tapir/config.json` in your user folder (Tapir writes it the first time it runs). Add the folder to its `localFolders` list, keeping the rest of the file as it is:
+**Install it.** In *Tapir > Script Manager...*, the *Available* tab lists the scripts of the Scripts page. Pick one and click *Install*.
+
+2.
+
+**Run it from the palette.** The script is in the palette's list, under *Marketplace*.
+
+A script from somewhere else, or a folder of your own
+
+A script you downloaded or wrote yourself: put it in the `Documents/Tapir/custom-scripts` folder in your user folder (*Scripts folder* in the Script Manager opens it), then choose *Reload scripts...* at the bottom of the palette's list.
+
+A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, `Documents/Tapir/config.json` in your user folder (Tapir writes it the first time it runs). Add the folder to its `localFolders` list, keeping the rest of the file as it is:
 
 Documents/Tapir/config.jsonJSON
 
@@ -99,7 +123,8 @@ def run_tapir_command(command, parameters=None):
     body = json.dumps({
         'command': 'API.ExecuteAddOnCommand',
         'parameters': {
-            'addOnCommandId': {'commandNamespace': 'TapirCommand', 'commandName': command},
+            'addOnCommandId': {'commandNamespace': 'TapirCommand',
+                               'commandName': command},
             'addOnCommandParameters': parameters or {}
         }
     }).encode('utf-8')

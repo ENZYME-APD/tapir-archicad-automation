@@ -80,6 +80,7 @@
             </div>
             <div class="ways four">
                 <article class="way">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="8" width="36" height="28" rx="2"/><line x1="4" y1="16" x2="40" y2="16"/><rect x="10" y="22" width="16" height="4"/><rect x="10" y="29" width="10" height="3"/><circle cx="33" cy="26" r="4" class="accent" stroke="none"/></svg>
                     <span class="who" data-i18n>No programming</span>
                     <h3><a href="../start/" data-i18n>Get started</a></h3>
                     <p data-i18n>From download to your first script in about ten minutes.</p>
@@ -92,6 +93,7 @@
                     </ul>
                 </article>
                 <article class="way">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="4" width="28" height="36" rx="2"/><circle cx="15" cy="13" r="2.5" class="accent" stroke="none"/><line x1="20" y1="13" x2="30" y2="13"/><circle cx="15" cy="22" r="2.5" fill="currentColor" stroke="none"/><line x1="20" y1="22" x2="30" y2="22"/><circle cx="15" cy="31" r="2.5" fill="currentColor" stroke="none"/><line x1="20" y1="31" x2="30" y2="31"/></svg>
                     <span class="who" data-i18n>One task each</span>
                     <h3><a href="../tutorials/" data-i18n>Tutorials</a></h3>
                     <p data-i18n>A whole task in Archicad, from start to finish, with the script that does it.</p>
@@ -105,6 +107,7 @@
                     </ul>
                 </article>
                 <article class="way">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="12" height="10" rx="2"/><rect x="28" y="24" width="12" height="10" rx="2"/><path d="M16 15 C 24 15, 20 29, 28 29"/><circle cx="16" cy="15" r="2.5" class="accent" stroke="none"/><circle cx="28" cy="29" r="2.5" class="accent" stroke="none"/></svg>
                     <span class="who" data-i18n>Visual scripting</span>
                     <h3><a href="../grasshopper/" data-i18n>Grasshopper</a></h3>
                     <p data-i18n>Read, change and create Archicad elements from Rhino, without writing code.</p>
@@ -116,6 +119,7 @@
                     </ul>
                 </article>
                 <article class="way">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8 H38 A2 2 0 0 1 40 10 V28 A2 2 0 0 1 38 30 H18 L10 37 V30 H6 A2 2 0 0 1 4 28 V10 A2 2 0 0 1 6 8 Z"/><circle cx="14" cy="19" r="2.5" fill="currentColor" stroke="none"/><circle cx="22" cy="19" r="2.5" class="accent" stroke="none"/><circle cx="30" cy="19" r="2.5" fill="currentColor" stroke="none"/></svg>
                     <span class="who" data-i18n>Plain words</span>
                     <h3><a href="../ai/" data-i18n>Tapir and AI</a></h3>
                     <p data-i18n>Let an AI assistant read and change your model, or write a script for you.</p>
@@ -211,28 +215,13 @@
             </div>
         </section>
 
-        <div class="dim" aria-hidden="true"><i></i><span data-i18n>How it works</span><i></i></div>
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Anatomy of a call</span><i></i></div>
         <section aria-labelledby="how-it-works">
+            <!-- The drawing of how the pieces fit together is on the home page (docs/index.html, "How it works"). -->
             <div class="sec-head">
                 <h2 id="how-it-works" data-i18n>How it <em>works.</em></h2>
                 <p data-i18n>Tapir is an Archicad add-on that turns native API functions into a stateless JSON server on port 19723. Anything that can send an HTTP request can drive Archicad.</p>
             </div>
-            <div class="stack" role="img" aria-label="Grasshopper, Python scripts and AI tools send JSON over HTTP to the Tapir Add-On, which calls Archicad's C++ API on the BIM model." data-i18n-attrs="aria-label">
-                <div class="clients">
-                    <div class="box" data-i18n><strong>Grasshopper</strong><span>The tapir components</span></div>
-                    <div class="box" data-i18n><strong>Python scripts</strong><span>The palette, or your own</span></div>
-                    <div class="box" data-i18n><strong>AI and MCP</strong><span>Assistants and MCP servers</span></div>
-                </div>
-                <p class="wire" aria-hidden="true" data-i18n>&darr; JSON over HTTP &darr;</p>
-                <div class="box addon" data-i18n><strong>Tapir Add-On</strong><span>A stateless JSON layer: one command per request</span></div>
-                <p class="wire" aria-hidden="true">&darr;</p>
-                <div class="box archicad" data-i18n><strong>Archicad</strong><span>The BIM model and its C++ API</span></div>
-            </div>
-        </section>
-
-        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Anatomy of a call</span><i></i></div>
-        <section aria-labelledby="anatomy">
-            <h2 id="anatomy" class="visually-hidden" data-i18n>Anatomy of a call</h2>
             <div class="two">
                 <div class="term">
                     <div class="bar"><span>request</span><span>POST 127.0.0.1:19723</span></div>
