@@ -61,8 +61,8 @@
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Archicad バージョン (<span data-live-value="archicad-range"></span>)',
     'Of the Archicad API': 'Archicad API のカバー率',
     'Scripts to install': 'インストールできるスクリプト',
-    'Mon': '月曜',
-    'A new release every week': '毎週新しいリリース',
+    'Weekly': '毎週',
+    'A new release every Monday': '毎週月曜に新しいリリース',
 
     // How it works (the same drawing as on the Docs page)
     'How it works': '仕組み',

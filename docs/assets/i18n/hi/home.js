@@ -60,8 +60,8 @@
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Archicad संस्करण, <span data-live-value="archicad-range"></span>',
     'Of the Archicad API': 'Archicad API का',
     'Scripts to install': 'इंस्टॉल करने लायक scripts',
-    'Mon': 'सोम',
-    'A new release every week': 'हर हफ़्ते एक नया release',
+    'Weekly': 'साप्ताहिक',
+    'A new release every Monday': 'हर सोमवार एक नया release',
 
     // How it works (the same drawing as on the Docs page)
     'How it works': 'यह कैसे काम करता है',

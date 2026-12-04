@@ -60,8 +60,8 @@
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Versions d\'Archicad, <span data-live-value="archicad-range"></span>',
     'Of the Archicad API': 'De l\'API Archicad',
     'Scripts to install': 'Scripts à installer',
-    'Mon': 'Lun.',
-    'A new release every week': 'Une nouvelle version chaque semaine',
+    'Weekly': 'Hebdo',
+    'A new release every Monday': 'Une nouvelle version chaque lundi',
 
     // How it works (the same drawing as on the Docs page)
     'How it works': 'Comment ça marche',

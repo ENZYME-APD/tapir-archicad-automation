@@ -60,8 +60,8 @@
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Archicad 版本，<span data-live-value="archicad-range"></span>',
     'Of the Archicad API': 'Archicad API 覆盖率',
     'Scripts to install': '可安装的脚本',
-    'Mon': '周一',
-    'A new release every week': '每周发布新版本',
+    'Weekly': '每周',
+    'A new release every Monday': '每周一发布新版本',
 
     // How it works (the same drawing as on the Docs page)
     'How it works': '工作原理',

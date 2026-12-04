@@ -28,6 +28,11 @@
         '<strong>想手动安装？</strong>从<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">最新版本</a>下载与你的 Archicad 版本对应的 <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> 或 <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> 文件，然后在 Archicad 中：<em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>，选择该文件并点击 <em>OK</em>。',
     'Tapir keeps itself up to date: it tells you when a new version is out and installs it for you.':
         'Tapir 会自动保持最新：有新版本时它会提醒你，并为你安装。',
+    'Uninstall or remove Tapir': '卸载或移除 Tapir',
+    'Close Archicad, run the installer again, select the Archicad versions and click <em>Uninstall</em>. If Tapir was installed for all users of the computer, choose that option first (it needs administrator rights).':
+        '关闭 Archicad，再次运行安装程序，选择 Archicad 版本并点击<em>卸载</em>。如果 Tapir 是为这台电脑的所有用户安装的，请先选择该选项（需要管理员权限）。',
+    'Added by hand? In Archicad, open <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons</em>, select the Tapir add-on, click <em>Remove</em> and restart Archicad. Then delete the add-on file if you no longer need it.':
+        '手动添加的？在 Archicad 中打开 <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons</em>，选中 Tapir 插件，点击 <em>Remove</em> 并重启 Archicad。如果不再需要，再删除插件文件。',
 
     // 2. Run a script
     'Run your first script': '运行第一个脚本',

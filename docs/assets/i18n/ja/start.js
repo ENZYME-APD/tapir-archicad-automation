@@ -28,6 +28,11 @@
         '<strong>手動でインストールしたい場合：</strong><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">最新リリース</a>からお使いの Archicad バージョン用の <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> または <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> をダウンロードし、Archicad で <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em> を開いてファイルを選び、<em>OK</em> をクリックします。',
     'Tapir keeps itself up to date: it tells you when a new version is out and installs it for you.':
         'Tapir は自動で最新の状態を保ちます。新しいバージョンが出ると知らせ、インストールまで行います。',
+    'Uninstall or remove Tapir': 'Tapir のアンインストール・削除',
+    'Close Archicad, run the installer again, select the Archicad versions and click <em>Uninstall</em>. If Tapir was installed for all users of the computer, choose that option first (it needs administrator rights).':
+        'Archicad を閉じ、インストーラーをもう一度実行して Archicad のバージョンを選び、<em>アンインストール</em>をクリックします。このコンピューターのすべてのユーザー用にインストールした場合は、先にそのオプションを選んでください（管理者権限が必要です）。',
+    'Added by hand? In Archicad, open <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons</em>, select the Tapir add-on, click <em>Remove</em> and restart Archicad. Then delete the add-on file if you no longer need it.':
+        '手動で追加した場合：Archicad で <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons</em> を開き、Tapir アドオンを選んで <em>Remove</em> をクリックし、Archicad を再起動します。不要になったらアドオンのファイルを削除してください。',
 
     // 2. Run a script
     'Run your first script': '最初のスクリプトを実行',
