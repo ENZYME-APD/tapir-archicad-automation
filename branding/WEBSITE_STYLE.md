@@ -263,7 +263,7 @@ Use these from `site.css` before making a new one; a new component that a second
 | Grids | `.ways`, `.comm`, `.teasers` (3 columns), `.ways.four`, `.doc-grid`, `.two` (2) | Cards in a row |
 | Uses grid | `ul.uses-grid` (4 columns) or `.uses-grid.three` | Short facts in a frame of cells |
 | Figures | `.figures > div > strong + span` | Live numbers |
-| Flow | `.flow` (5), `.flow-3`, `.flow-4` `> div > b + strong + span`; `.flow.steps` when `b` is a step number | A short sequence or a set of parallel points |
+| Flow | `.flow` (5), `.flow-3`, `.flow-4` `> div > b + strong + span`; `.flow.steps` when `b` is a step number; `.flow.with-icons` and a page's icon list (`--flow-icon` per cell, drawn by CSS in the link colour, so the translated text is untouched) | A short sequence or a set of parallel points |
 | Timeline | `ol.timeline > li > span.n + .body` | Numbered steps with a paragraph or more each: one card per step, as the share steps' cards, the number beside the text (above it on phones). Everything in `.body` (text, code, drawings, folded text) shares its 46 em width |
 | Share steps | `.share-steps ol > li > b + strong + span` | Three big numbered steps |
 | Schedule | `.schedule-wrap > table.schedule` | Tables; on phones each row is a card (`data-label` on each cell) |

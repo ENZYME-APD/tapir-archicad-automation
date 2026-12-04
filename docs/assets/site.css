@@ -341,6 +341,21 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 .flow > div { padding: 20px; border-right: 1px solid var(--line); display: grid; gap: 8px; align-content: start; position: relative; min-width: 0 }
 .flow > div:last-child { border-right: 0 }
 .flow b { font: 700 .75rem var(--mono); text-transform: uppercase; color: var(--link) } .flow strong { font: 700 1.0625rem/1.2 var(--display) } .flow span { color: var(--muted); font-size: .875rem }
+/* A small icon in each cell of a .flow, drawn by CSS so the cell's translated text stays as it is
+   (.flow.with-icons, with one list of icons per page, --flow-icon on each cell). It takes the link
+   colour of the look and is decorative: the cell's words say the same. */
+.flow.with-icons > div::after {
+    content: ""; position: absolute; top: 20px; right: 20px; width: 24px; height: 24px;
+    background-color: var(--link); -webkit-mask: var(--flow-icon) center / contain no-repeat; mask: var(--flow-icon) center / contain no-repeat }
+.flow.with-icons > div { padding-right: 56px }
+/* The Grasshopper guide: what the components do, and the three buttons. */
+.flow.icons-components > div:nth-child(1) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%224%22 width=%228%22 height=%228%22 rx=%221%22/%3E%3Cpath d=%22M11 8h4M13 6l2 2-2 2%22/%3E%3Cpath d=%22M17 5h4M17 9h4M17 13h4M3 17h18M3 21h12%22/%3E%3C/svg%3E") }
+.flow.icons-components > div:nth-child(2) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 20h4l11-11-4-4L4 16z%22/%3E%3Cpath d=%22M13 7l4 4%22/%3E%3C/svg%3E") }
+.flow.icons-components > div:nth-child(3) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%2212%22 width=%2213%22 height=%228%22/%3E%3Cpath d=%22M19 3v8M15 7h8%22/%3E%3C/svg%3E") }
+.flow.icons-components > div:nth-child(4) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3l9 5-9 5-9-5z%22/%3E%3Cpath d=%22M3 13l9 5 9-5%22/%3E%3Cpath d=%22M3 17l9 5 9-5%22 opacity=%22.6%22/%3E%3C/svg%3E") }
+.flow.icons-buttons > div:nth-child(1) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 11a8 8 0 0 0-14-4.5L4 9%22/%3E%3Cpath d=%22M4 4v5h5%22/%3E%3Cpath d=%22M4 13a8 8 0 0 0 14 4.5l2-2.5%22/%3E%3Cpath d=%22M20 20v-5h-5%22/%3E%3C/svg%3E") }
+.flow.icons-buttons > div:nth-child(2) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 4l13 8-13 8z%22/%3E%3C/svg%3E") }
+.flow.icons-buttons > div:nth-child(3) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%223%22 width=%2218%22 height=%2218%22 rx=%222%22/%3E%3Cpath d=%22M12 8v8M8 12h8%22/%3E%3C/svg%3E") }
 /* "How it works": the clients, the add-on and Archicad, stacked as in a section drawing. */
 .stack { display: grid; gap: 10px; max-width: 760px; margin-inline: auto; text-align: center }
 .stack .clients { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px }
@@ -1187,6 +1202,8 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
     .figures > div { padding: 16px }
     .figures strong { font-size: 2.25rem }
     .uses-grid li, .flow > div { padding: 16px }
+    .flow.with-icons > div { padding-right: 48px }
+    .flow.with-icons > div::after { top: 16px; right: 16px }
     .timeline { gap: 16px }
     .timeline > li { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 18px }
     .timeline .n, .flow.steps b, .share-steps li b { font-size: 2.25rem }
