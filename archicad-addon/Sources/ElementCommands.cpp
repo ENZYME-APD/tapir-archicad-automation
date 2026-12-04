@@ -13187,8 +13187,29 @@ GS::ObjectState ConvertRevealOffsetsCommand::Execute (const GS::ObjectState& par
         double coreOffset = 0.0;
         double sideOffset = 0.0;
         if (hasCoreOffset) {
+            // ACAPI_Element_CalcCoreOffsetToSideOffset subtracts the distance between the core and
+            // the wall side where it should add it on a composite wall, so core -> side -> core drifts
+            // by twice that distance (#3467). ACAPI_Element_CalcSideOffsetToCoreOffset matches the
+            // opening's own revealDepthOffset and revealDepthFromSide, and the two offsets differ by a
+            // shift along the same depth, so the side offset is found by inverting that direction
+            // from two of its values.
             opening.Get ("coreOffset", coreOffset);
-            err = ACAPI_Element_CalcCoreOffsetToSideOffset (&elemHead.guid, &coreOffset, &sideOffset);
+            const double sideSample0 = 0.0;
+            const double sideSample1 = 1.0;
+            double coreSample0 = 0.0;
+            double coreSample1 = 0.0;
+            err = ACAPI_Element_CalcSideOffsetToCoreOffset (&elemHead.guid, &sideSample0, &coreSample0);
+            if (err == NoError) {
+                err = ACAPI_Element_CalcSideOffsetToCoreOffset (&elemHead.guid, &sideSample1, &coreSample1);
+            }
+            if (err == NoError) {
+                const double slope = coreSample1 - coreSample0;
+                if (std::abs (slope) < 1e-9) {
+                    revealOffsets (CreateErrorResponse (APIERR_GENERAL, "Failed to convert the reveal depth offset; Archicad gave the same core offset for every side offset"));
+                    continue;
+                }
+                sideOffset = (coreOffset - coreSample0) / slope;
+            }
         } else {
             opening.Get ("sideOffset", sideOffset);
             err = ACAPI_Element_CalcSideOffsetToCoreOffset (&elemHead.guid, &sideOffset, &coreOffset);
