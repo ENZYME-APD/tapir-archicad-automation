@@ -6445,12 +6445,6 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     const short resolvedTarget = (drwIndexTarget == 0) ? (short) GetDefaultDrwIndex (elem.header) : drwIndexTarget;
                     ApplyDrawIndexStrategy (guids, elem.header, (Int32) resolvedTarget, (Int32) elem.header.drwIndex);
                 }
-
-                const GS::UniString drawIndexNotApplied = DescribeDrawIndexNotApplied (elem, drwIndexTarget);
-                if (!drawIndexNotApplied.IsEmpty ()) {
-                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, drawIndexNotApplied));
-                    continue;
-                }
             }
 
             // Reported live (#1476): ACAPI_Element_Change can return NoError on a placed
@@ -6521,6 +6515,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         continue;
                     }
                 }
+            }
+            // Checked last, after the other read-backs and the move back (#3495).
+            const GS::UniString drawIndexNotApplied = DescribeDrawIndexNotApplied (elem, drwIndexTarget);
+            if (!drawIndexNotApplied.IsEmpty ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, drawIndexNotApplied));
+                continue;
             }
 
             changeReporter.MarkChanged (elem.header.guid);
