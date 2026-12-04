@@ -11376,17 +11376,6 @@ GS::Optional<GS::ObjectState> CreateStairsCommand::SetTypeSpecificParameters (AP
     element.header.floorInd = floorIndexAndOffset.first;
     element.stair.basePlane.basePoint.z = floorIndexAndOffset.second;
 
-    // finishVisible also switches the treads and risers of every part, so a stair created with
-    // finishVisible false models only its structure; a treads or risers item (applied below) can
-    // switch a part back on.
-    bool finishVisible = true;
-    if (parameters.Get ("finishVisible", finishVisible)) {
-        for (int role = 0; role < API_StairPartRoleNum; ++role) {
-            element.stair.tread[role].visible = finishVisible;
-            element.stair.riser[role].visible = finishVisible;
-        }
-    }
-
     auto treadDepth = GetOptionalDouble (parameters, "treadDepth");
     if (treadDepth.HasValue ()) {
         // The plain treadDepth field (written by ApplyStairSettings) is not an input: ACAPI_Element_Create lays the steps out from
@@ -14184,8 +14173,17 @@ static GS::Optional<GS::UniString> ApplyStairSettings (const GS::ObjectState& de
             return headroomError;
         }
     }
+    // finishVisible also switches the treads and risers of every part, so a stair with
+    // finishVisible false models only its structure; a treads or risers item (applied below) can
+    // switch a part back on. Writing the flag alone left it unchanged on ModifyStairs (#3408).
     if (details.Get ("finishVisible", stair.finishVisible)) {
         ACAPI_ELEMENT_MASK_SET (mask, API_StairType, finishVisible);
+        for (int role = 0; role < API_StairPartRoleNum; ++role) {
+            stair.tread[role].visible = stair.finishVisible;
+            stair.riser[role].visible = stair.finishVisible;
+            ACAPI_ELEMENT_MASK_SET (mask, API_StairType, tread[role].visible);
+            ACAPI_ELEMENT_MASK_SET (mask, API_StairType, riser[role].visible);
+        }
     }
     if (details.Get ("extraTopTread", stair.extraTopTread)) {
         ACAPI_ELEMENT_MASK_SET (mask, API_StairType, extraTopTread);
@@ -14850,6 +14848,39 @@ static GS::UniString CheckStairHeadroomApplied (const API_Element& wanted, const
     return notApplied;
 }
 
+// The flags of the stair (#3408) that ModifyStairs reads back after the change: Archicad
+// (29 build 3200) kept finishVisible and the uniform* flags as they were and answered success.
+static const struct {
+    const char* name;
+    bool API_StairType::* member;
+} StairFlagFields[] = {
+    { "finishVisible", &API_StairType::finishVisible },
+    { "uniformFinish", &API_StairType::uniformFinish },
+    { "uniformMonolithAttributes", &API_StairType::uniformMonolithAttributes },
+    { "uniformDrainings", &API_StairType::uniformDrainings }
+};
+
+// Names the flags of StairFlagFields marked in mask that differ after ModifyStairs changed the
+// stair. Empty when none were given or all were applied.
+static GS::UniString CheckStairFlagsApplied (const API_Element& wanted, const API_Element& mask, StairReadBack& readBack)
+{
+    GS::UniString notApplied;
+    for (const auto& field : StairFlagFields) {
+        if (*reinterpret_cast<const char*> (&(mask.stair.*field.member)) == 0) {
+            continue;
+        }
+        const API_Element* changed = readBack.Get ();
+        if (changed == nullptr) {
+            return StairNotReadBackText;
+        }
+        const bool got = changed->stair.*field.member;
+        if (got != wanted.stair.*field.member) {
+            notApplied += GS::UniString (" ") + field.name + " is " + StairVisibleText (got) + ".";
+        }
+    }
+    return notApplied;
+}
+
 GS::ObjectState ModifyStairsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> stairsWithDetails;
@@ -15016,6 +15047,12 @@ GS::ObjectState ModifyStairsCommand::Execute (const GS::ObjectState& parameters,
                 ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, walkingLineOffset));
             if (!directionNotApplied.IsEmpty ()) {
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply every walking direction and walking line setting:" + directionNotApplied));
+                continue;
+            }
+            // And for finishVisible and the uniform* flags (#3408).
+            const GS::UniString flagsNotApplied = CheckStairFlagsApplied (element, mask, readBack);
+            if (!flagsNotApplied.IsEmpty ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply every stair flag:" + flagsNotApplied));
                 continue;
             }
 
