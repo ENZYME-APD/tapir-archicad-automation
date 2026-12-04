@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 67 | 66 | 1 |  |  |  | 8 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 100 % | 1447 | 1447 |  |  |  |  | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-04 17:13 UTC.
+Archicad 25–30 DevKits; updated 2026-12-04 17:18 UTC.
 
 | | Status |
 |---|---|
@@ -2734,14 +2734,14 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI::ModelCheckResult::GetFirstElement` <sub>AC29–30</sub> *(registering add-on model checks, not commands: an add-on registers its own check methods, which Archicad calls back while it runs a model check)*
 - ➖ `ACAPI::ModelCheckResult::GetSecondElement` <sub>AC29–30</sub> *(registering add-on model checks, not commands: an add-on registers its own check methods, which Archicad calls back while it runs a model check)*
 - ✅ `ACAPI::ModelViews::FindViewByGuid` <sub>AC28–30</sub>
-- ✅ `ACAPI::ModelViews::View::GetGuid` <sub>AC28–30</sub>
+- ✅ `ACAPI::ModelViews::View::GetGuid` <sub>AC28–30</sub> — [#3450](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3450 "Design option combinations: error on two options of one set instead of success")
 - ➖ `ACAPI::Object::GetToken` <sub>AC27–30</sub> *(C++ API infrastructure: base classes, result and error types and factories of the C++ API, with no action of their own; the functions that use them are listed under their own names)*
 - ✅ `ACAPI::Ok` <sub>AC27–30</sub>
 - ➖ `ACAPI::Tracking::GetTrackerManager` <sub>AC28–30</sub> *(user interface (the tracker): the floating Tracker next to the cursor during interactive input)*
 - ➖ `ACAPI::Tracking::TrackerManager::GetMainTracker` <sub>AC28–30</sub> *(user interface (the tracker): the floating Tracker next to the cursor during interactive input)*
 - ✅ `ACAPI::UniqueID::GetGuid` <sub>AC27–30</sub>
 - ➖ `ACAPI::UniqueID::GetToken` <sub>AC27–30</sub> *(add-on infrastructure: it serves the add-on's own code (its file location, resources, token, undo scope, staying loaded), not the project, so it has no result a script could ask for; Tapir calls the ones it needs inside its own commands)*
-- ✅ `ACAPI::View::GetGuid` <sub>AC27</sub>
+- ✅ `ACAPI::View::GetGuid` <sub>AC27</sub> — [#3450](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3450 "Design option combinations: error on two options of one set instead of success")
 - ✅ `ACAPI::ZoneLabelingSettings::GetSelectedFavoriteName` <sub>AC28–30</sub>
 - ✅ `ACAPI::ZoneLabelingSettings::IsAutomaticLabelingOn` <sub>AC28–30</sub>
 - ✅ `ACAPI::ZoneLabelingSettings::Modifier::SetAutomaticLabeling` <sub>AC28–30</sub>
@@ -3096,18 +3096,18 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 ## C++ DesignOptionsAPI
 
 - ✅ `ACAPI::DesignOptions::CreateDesignOptionManager` <sub>AC28–30</sub>
-- ✅ `ACAPI::DesignOptions::DesignOption::GetGuid` <sub>AC29–30</sub>
+- ✅ `ACAPI::DesignOptions::DesignOption::GetGuid` <sub>AC29–30</sub> — [#3450](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3450 "Design option combinations: error on two options of one set instead of success")
 - ✅ `ACAPI::DesignOptions::DesignOption::GetId` <sub>AC29–30</sub>
-- ✅ `ACAPI::DesignOptions::DesignOption::GetName` <sub>AC29–30</sub>
+- ✅ `ACAPI::DesignOptions::DesignOption::GetName` <sub>AC29–30</sub> — [#3450](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3450 "Design option combinations: error on two options of one set instead of success")
 - ✅ `ACAPI::DesignOptions::DesignOption::GetOwnerSetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::DesignOptions::DesignOption::IsEditable` <sub>AC29–30</sub>
 - ✅ `ACAPI::DesignOptions::DesignOption::SetId` <sub>AC29–30</sub>
 - ✅ `ACAPI::DesignOptions::DesignOption::SetName` <sub>AC29–30</sub>
-- ✅ `ACAPI::DesignOptions::DesignOptionCombination::GetGuid` <sub>AC28–30</sub>
-- ✅ `ACAPI::DesignOptions::DesignOptionCombination::GetName` <sub>AC28–30</sub>
+- ✅ `ACAPI::DesignOptions::DesignOptionCombination::GetGuid` <sub>AC28–30</sub> — [#3450](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3450 "Design option combinations: error on two options of one set instead of success")
+- ✅ `ACAPI::DesignOptions::DesignOptionCombination::GetName` <sub>AC28–30</sub> — [#3450](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3450 "Design option combinations: error on two options of one set instead of success")
 - ✅ `ACAPI::DesignOptions::DesignOptionCombination::IsEditable` <sub>AC29–30</sub>
 - ✅ `ACAPI::DesignOptions::DesignOptionCombination::SetName` <sub>AC29–30</sub>
-- ✅ `ACAPI::DesignOptions::DesignOptionCombinationViewSettings::GetName` <sub>AC28–30</sub>
+- ✅ `ACAPI::DesignOptions::DesignOptionCombinationViewSettings::GetName` <sub>AC28–30</sub> — [#3450](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3450 "Design option combinations: error on two options of one set instead of success")
 - ✅ `ACAPI::DesignOptions::DesignOptionCombinationViewSettings::GetStatus` <sub>AC28–30</sub>
 - ✅ `ACAPI::DesignOptions::DesignOptionCombinationViewSettings::Modifier::SetMainModelOnly` <sub>AC28</sub>
 - ✅ `ACAPI::DesignOptions::DesignOptionCombinationViewSettings::Modifier::SetStandardCombination` <sub>AC28</sub>
@@ -3129,9 +3129,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::DesignOptions::DesignOptionManager::GetAvailableDesignOptionCombinations` <sub>AC28</sub>
 - ✅ `ACAPI::DesignOptions::DesignOptionManager::GetDesignOptionCombinationSettingsOf` <sub>AC28–30</sub>
 - ✅ `ACAPI::DesignOptions::DesignOptionManager::GetDesignOptionCombinations` <sub>AC29–30</sub>
-- ✅ `ACAPI::DesignOptions::DesignOptionManager::GetDesignOptionSets` <sub>AC29–30</sub>
+- ✅ `ACAPI::DesignOptions::DesignOptionManager::GetDesignOptionSets` <sub>AC29–30</sub> — [#3450](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3450 "Design option combinations: error on two options of one set instead of success")
 - ✅ `ACAPI::DesignOptions::DesignOptionManager::GetDesignOptionStatusOf` <sub>AC29–30</sub>
-- ✅ `ACAPI::DesignOptions::DesignOptionManager::GetDesignOptionsOfSet` <sub>AC29–30</sub>
+- ✅ `ACAPI::DesignOptions::DesignOptionManager::GetDesignOptionsOfSet` <sub>AC29–30</sub> — [#3450](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3450 "Design option combinations: error on two options of one set instead of success")
 - ✅ `ACAPI::DesignOptions::DesignOptionManager::GetElementsOfDesignOption` <sub>AC29–30</sub>
 - ✅ `ACAPI::DesignOptions::DesignOptionManager::GetHotlinkDesignOptionTable` <sub>AC29–30</sub>
 - ✅ `ACAPI::DesignOptions::DesignOptionManager::GetHotlinkInstanceDesignOptionTable` <sub>AC29–30</sub>
@@ -3143,8 +3143,8 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::DesignOptions::DesignOptionManager::SetActiveOptionsInCombination` <sub>AC29–30</sub>
 - ✅ `ACAPI::DesignOptions::DesignOptionManager::SetDesignOptionAsDefault` <sub>AC29–30</sub>
 - ✅ `ACAPI::DesignOptions::DesignOptionManager::SetHotlinkDesignOptionTable` <sub>AC29–30</sub>
-- ✅ `ACAPI::DesignOptions::DesignOptionSet::GetGuid` <sub>AC29–30</sub>
-- ✅ `ACAPI::DesignOptions::DesignOptionSet::GetName` <sub>AC29–30</sub>
+- ✅ `ACAPI::DesignOptions::DesignOptionSet::GetGuid` <sub>AC29–30</sub> — [#3450](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3450 "Design option combinations: error on two options of one set instead of success")
+- ✅ `ACAPI::DesignOptions::DesignOptionSet::GetName` <sub>AC29–30</sub> — [#3450](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3450 "Design option combinations: error on two options of one set instead of success")
 - ✅ `ACAPI::DesignOptions::DesignOptionSet::IsEditable` <sub>AC29–30</sub>
 - ✅ `ACAPI::DesignOptions::DesignOptionSet::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::DesignOptions::DesignOptionsManipulationRightsChecker::CheckCreationRights` <sub>AC29–30</sub>
@@ -3203,9 +3203,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 ## C++ DesignVariantAPI
 
 - ✅ `ACAPI::CreateDesignOptionManager` <sub>AC27</sub>
-- ✅ `ACAPI::DesignOptionCombination::GetGuid` <sub>AC27</sub>
-- ✅ `ACAPI::DesignOptionCombination::GetName` <sub>AC27</sub>
-- ✅ `ACAPI::DesignOptionCombinationViewSettings::GetName` <sub>AC27</sub>
+- ✅ `ACAPI::DesignOptionCombination::GetGuid` <sub>AC27</sub> — [#3450](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3450 "Design option combinations: error on two options of one set instead of success")
+- ✅ `ACAPI::DesignOptionCombination::GetName` <sub>AC27</sub> — [#3450](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3450 "Design option combinations: error on two options of one set instead of success")
+- ✅ `ACAPI::DesignOptionCombinationViewSettings::GetName` <sub>AC27</sub> — [#3450](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3450 "Design option combinations: error on two options of one set instead of success")
 - ✅ `ACAPI::DesignOptionCombinationViewSettings::GetStatus` <sub>AC27</sub>
 - ✅ `ACAPI::DesignOptionCombinationViewSettings::Modifier::SetMainModelOnly` <sub>AC27</sub>
 - ✅ `ACAPI::DesignOptionCombinationViewSettings::Modifier::SetStandardCombination` <sub>AC27</sub>

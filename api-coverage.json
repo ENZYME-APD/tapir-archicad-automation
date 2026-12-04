@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 17:13 UTC",
+ "generatedAt": "2026-12-04 17:18 UTC",
  "versions": [
   25,
   26,
@@ -23069,7 +23069,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3450,
+     "title": "Design option combinations: error on two options of one set instead of success"
+    }
+   ],
    "issues": []
   },
   {
@@ -23085,7 +23090,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3450,
+     "title": "Design option combinations: error on two options of one set instead of success"
+    }
+   ],
    "issues": []
   },
   {
@@ -23101,7 +23111,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3450,
+     "title": "Design option combinations: error on two options of one set instead of success"
+    }
+   ],
    "issues": []
   },
   {
@@ -23232,7 +23247,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3450,
+     "title": "Design option combinations: error on two options of one set instead of success"
+    }
+   ],
    "issues": []
   },
   {
@@ -23266,7 +23286,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3450,
+     "title": "Design option combinations: error on two options of one set instead of success"
+    }
+   ],
    "issues": []
   },
   {
@@ -23352,7 +23377,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3450,
+     "title": "Design option combinations: error on two options of one set instead of success"
+    }
+   ],
    "issues": []
   },
   {
@@ -23370,7 +23400,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3450,
+     "title": "Design option combinations: error on two options of one set instead of success"
+    }
+   ],
    "issues": []
   },
   {
@@ -23422,7 +23457,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3450,
+     "title": "Design option combinations: error on two options of one set instead of success"
+    }
+   ],
    "issues": []
   },
   {
@@ -23794,7 +23834,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3450,
+     "title": "Design option combinations: error on two options of one set instead of success"
+    }
+   ],
    "issues": []
   },
   {
@@ -23828,7 +23873,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3450,
+     "title": "Design option combinations: error on two options of one set instead of success"
+    }
+   ],
    "issues": []
   },
   {
@@ -24032,7 +24082,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3450,
+     "title": "Design option combinations: error on two options of one set instead of success"
+    }
+   ],
    "issues": []
   },
   {
@@ -24049,7 +24104,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3450,
+     "title": "Design option combinations: error on two options of one set instead of success"
+    }
+   ],
    "issues": []
   },
   {
@@ -48550,7 +48610,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3450,
+     "title": "Design option combinations: error on two options of one set instead of success"
+    }
+   ],
    "issues": []
   },
   {
@@ -53308,7 +53373,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3450,
+     "title": "Design option combinations: error on two options of one set instead of success"
+    }
+   ],
    "issues": []
   },
   {
