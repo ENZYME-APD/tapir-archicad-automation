@@ -94,6 +94,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          and the add-on's C++ lines per command (code_size.py), for #3214,
                          ordered schema merge queue (queue_schema_refinements.py),
                          command scaffolder (new_command.py),
+                         Grasshopper component scaffolder (new_gh_component.py, its icon
+                         renderer pinned in requirements-icons.txt),
                          one-example-per-command checker (check_examples.py),
                          Grasshopper GUI label table checker (check_tool_settings.py),
                          API coverage generator (generate_api_coverage.py,
@@ -336,6 +338,17 @@ python test_examples.py
 - Packaged for the Rhino Package Manager (Yak) as **tapir**; see
   [grasshopper-plugin/YakPackage/](grasshopper-plugin/YakPackage/) and
   `create_package_win.bat`.
+- **A command's component:** `python tools/new_gh_component.py add <Command>` writes it from the
+  command's schemas: the class in its group's folder, declaring its inputs and outputs for
+  `Components/SchemaCommand.cs`, which does the work (one list input per field of a batch array, one
+  output per field of a response array, ErrorMessages from `executionResults`), a placeholder icon
+  and the icon's entries in `Properties/Resources.resx` and `Resources.Designer.cs`. Then improve
+  what the plain mapping does poorly (curves, trees, value lists), draw the icon in
+  `IconSource/<Command>.svg` in the style of the others there (24x24, strokes `#28292C` of 1 px on
+  half pixels, white fills, the verb's sign) and render it with `icon <Command>` (needs `resvg_py`).
+  `missing` lists the commands without a component; `check`, which the Grasshopper build check runs,
+  fails on a placeholder icon or a missing icon resource. `grasshopper_coverage_issues.yml` (see CI)
+  hands the commands without one to the issue bot.
 
 ### Naming from the Archicad GUI
 
@@ -457,7 +470,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `tools/check_marketplace.py` with `tools/generate_catalogue.py --self-test`, and
   `tools/check_site_lists.py` (the website's hand-written pages against the code). The installer
   check also runs `Installer/test_update_mode.py` and syntax-checks the legacy
-  auto-update script.
+  auto-update script; the Grasshopper check runs `tools/new_gh_component.py check` (no
+  placeholder icon, every icon with its PNG and resource entries).
   A pull request (or the steward's dispatch on a branch) whose changed files are
   all in the skip list of [.github/actions/build-gate](.github/actions/build-gate/action.yml)
   — `docs/**`, `archicad-addon/Test/**`, `archicad-addon/Examples/**`,
@@ -744,6 +758,19 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (`measured`: through the type's own command and through `SetElementFields`), and the page and summary show
   the share of the measured fields that took effect, never of all fields; commit a new run of the audit there
   to update it.
+- `grasshopper_coverage_issues.yml` — weekly, when the weekly release's run succeeds (`workflow_run`;
+  a dispatch also starts it): when no issue labelled `grasshopper-coverage` is open, opens one for
+  the commands the Grasshopper coverage (`gh-coverage.json` on the `api-coverage` branch) lists as
+  open, at most six times `GRASSHOPPER_COVERAGE_BATCH` (default 8), and starts the issue bot on it,
+  which writes their components with `tools/new_gh_component.py`, draws the icons and opens one pull
+  request, or splits the issue into parts of about that many commands, so they have the week to get
+  into the next release (a bot pull request waits 72 hours, so a run just before the release could
+  not make it). One issue at a time, so an issue the bot could not finish holds the next ones until
+  a person looks; a split issue stays open after its last part, so the next run closes it once each
+  of its commands has a component on `main`. No checkout, no model of its own;
+  `GRASSHOPPER_COVERAGE_ISSUES=false` turns it off. The issue bot's `fix` job and the steward's
+  `fix` job run the scaffolder from the workflow's own commit, like `move_functions.py`, with
+  `resvg_py` installed by hash from `tools/requirements-icons.txt` before the model starts.
 - `site_data.yml` — daily, by hand and on pushes to `main` that change
   `marketplace/`, `tools/check_marketplace.py` or `tools/generate_catalogue.py`:
   `tools/generate_community_data.py` counts,
