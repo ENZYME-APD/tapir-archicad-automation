@@ -104,8 +104,16 @@ of a test, or has not quit after `quitTimeout`, the runner writes what the dialo
 result (a failed `quit` row) and closes that Archicad by force; its untitled project is never
 saved. Only if that fails too does the test build stay loaded: close Archicad and use **Put my
 add-on back** (or `restore`). A dialog during the start (project recovery,
-licence, add-ons that could not be loaded) stops it within seconds, naming the dialog, instead of
-waiting out `startTimeout` (Windows; on macOS the runner does not see dialogs yet and waits).
+licence, a template Archicad cannot read, add-ons that could not be loaded) stops it within seconds
+instead of waiting out `startTimeout` (Windows; on macOS the runner does not see dialogs yet and
+waits). The runner writes what the dialog says and which template it opened into the log, closes
+that Archicad by force (its untitled project is never saved) and puts your add-on back, as it does
+after `startTimeout`: a dialog on the runner's hidden desktop could not be answered anyway. To see
+it, start that Archicad yourself by double-clicking the template the log names; a wrong template is
+changed with `blankTemplate` in the configuration. An Archicad that answers on its port but not with Tapir
+(the test build did not load) stops the start after a minute, on both systems: the log then says
+what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
+not that a dialog waits.
 
 **When the window seems stuck.** The window writes every line of its log, with the date, to
 `runner-log.txt` in `%LOCALAPPDATA%\TapirRunner` (`~/.local/share/TapirRunner` on macOS), and the

@@ -157,7 +157,8 @@ class AddOnList:
 
     def install(self, addon: Path) -> None:
         if self.backup_file.exists():
-            raise RuntimeError(f"{self.backup_file} exists: a previous test did not finish; run 'restore' first")
+            raise RuntimeError(f"{self.backup_file} exists: a previous test did not finish; "
+                               "click 'Put my add-on back' (on the command line: restore) first")
         swap = ", ".join(str(p) for p in self.swap_files())
         if swap:
             raise RuntimeError(

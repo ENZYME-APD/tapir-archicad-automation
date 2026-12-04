@@ -57,6 +57,8 @@ HIDDEN_HINT = (" It is on the runner's own desktop, where you can't see it: clic
 # The window runs under pythonw, which has no console: without this, every console program it starts
 # (powershell, netstat) opens a terminal window of its own, every few seconds while Archicad starts.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+# How to get the tester's own Tapir back, in words for the window and the command line alike.
+RESTORE_HINT = "click 'Put my add-on back' in the runner's window (on the command line: python tapir_test_runner.py restore)"
 
 RESULT_MARKER = "tapir-test:"
 VERSION_FILE = Path(__file__).with_name("VERSION")  # written into the website's zip by tools/package_test_runner.py
@@ -86,6 +88,7 @@ def posted_by() -> str:
     """The last line of a posted result: names the runner's version, so a result shows which runner made it."""
     return f"<sub>Posted by the Tapir community test runner {runner_version()} (checks are JSON data from this pull request).</sub>"
 DEFAULT_TIMEOUT = 60.0
+BARE_POLLS = 12  # polls of 5 s in a row in which Archicad answers without Tapir before a start gives up
 PORTS = range(19723, 19744)  # Archicad's JSON server takes the first free one, in start order
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULTS = {"repo": "ENZYME-APD/tapir-archicad-automation", "label": "needs-test",
@@ -522,6 +525,26 @@ def find_port(version: str | None = None, ports=PORTS, exe: str | None = None) -
     return None
 
 
+def without_tapir(version: str, ports, exe: str | None = None) -> tuple[int, str] | None:
+    """A port where this Archicad answers but Tapir does not, with what Archicad said to the Tapir
+    command: the build did not load (it is left out of the add-on list, or Archicad refused it).
+    None when Archicad does not answer at all yet, or answers with Tapir."""
+    if exe is not None:
+        ports = [p for p in ports if p in ports_of(exe)]
+    for port in ports:
+        tapir = Tapir(port)
+        try:
+            if archicad_version(lambda c, p, t: tapir(c, p, 2)) != str(version):
+                continue
+            answer = tapir("GetAddOnVersion", {}, 3)
+        except TapirError:
+            continue
+        if "version" not in answer:
+            error = answer.get("__envelopeError__") or answer.get("error") or {}
+            return port, str(error.get("message") or error or "no version in the answer")
+    return None
+
+
 # --- configuration ---------------------------------------------------------------------------
 
 def default_config_path() -> Path:
@@ -739,6 +762,13 @@ class Installation:
             if port and Tapir(port).alive():
                 found["port"] = port
                 return True
+            # Archicad answers but Tapir does not: the build is not loaded, and will not be, as add-ons
+            # load before Archicad answers. A minute of it (12 polls) is enough, not the whole startTimeout.
+            bare = without_tapir(str(self.ac["version"]), [self.ac["port"]] if self.ac.get("port") else PORTS, exe)
+            found["bare"] = found.get("bare", 0) + 1 if bare else 0
+            found["said"] = bare
+            if found["bare"] >= BARE_POLLS:
+                return True
             pids = archicad_pids(exe)
             if MACOS:
                 host.activate(pids)
@@ -749,20 +779,46 @@ class Installation:
             found["dialog"] = found.get("dialog", 0) + 1 if shown else 0
             found["title"] = shown[0] if shown else ""
             return found["dialog"] >= 3
-        if not wait_for(ready, self.ac.get("startTimeout", 300), 5, control):
-            raise RuntimeError(f"Archicad {self.ac['version']} did not answer with Tapir loaded within "
-                               f"{self.ac.get('startTimeout', 300)} s; it may be waiting at a dialog (project recovery, "
-                               "licence, update). Answer it, quit Archicad, then click 'Put my add-on back' (or run 'restore')." + self.where())
+        if not wait_for(ready, self.ac.get("startTimeout", 300), 5, control) and found.get("said"):
+            found["bare"] = BARE_POLLS  # timed out while it answered without Tapir: say that, not "a dialog"
+        if found.get("bare", 0) >= BARE_POLLS:
+            port, said = found["said"]
+            raise RuntimeError(self.give_up(
+                f"answers on port {port}, but Tapir does not (Archicad said: {said}): the test build did not "
+                f"load. In that Archicad, Options > Add-On Manager shows whether TapirAddOn is listed and loaded; "
+                f"with your Tapir in Archicad's Add-Ons folder, see #1150 (set \"addonFile\", run as administrator)",
+                dialog=False))
+        if "port" not in found and not found.get("dialog", 0) >= 3:
+            raise RuntimeError(self.give_up(f"did not answer at all within {self.ac.get('startTimeout', 300)} s"))
         if "port" not in found:
-            raise RuntimeError(f"Archicad {self.ac['version']} shows a dialog ('{found['title']}') instead of answering "
-                               "with Tapir loaded. Answer it, quit Archicad, then click 'Put my add-on back' (or run 'restore'). If it "
-                               "says some add-ons could not be loaded, see #1150 (set \"addonFile\")." + self.where())
+            raise RuntimeError(self.give_up("showed a dialog instead of answering with Tapir loaded"))
         tapir = Tapir(found["port"])
         running = archicad_version(tapir)
         if running != str(self.ac["version"]):
             raise RuntimeError(f"port {found['port']} answers as Archicad {running}, not {self.ac['version']}; "
                                "ports follow the start order - start only one Archicad while the runner works")
         return tapir
+
+    def give_up(self, why: str, dialog: bool = True) -> str:
+        """Archicad did not start as a test needs: what its dialog says (read before), then the Archicad this
+        test started is closed by force, so its empty project is lost and nothing else; the add-on is put back
+        after it (run_installed). A tester could not answer a dialog on the runner's hidden desktop anyway, and
+        a start is never left stuck. Returns the message, which names the template that was opened."""
+        said = self.shown()
+        for pid in self.started():
+            kill_process(pid)
+        closed = wait_for(lambda: not self.started(), 30, 1)
+        template = self.ac.get("blankTemplate") or "(none)"
+        text = (f"Archicad {self.ac['version']} {why}{said}. It was started with the template {template}. ")
+        if dialog or said:
+            text += "If it says some add-ons could not be loaded, see #1150 (set \"addonFile\"). "  # in any language
+        if not closed:
+            return text + f"The runner could not close it: close it yourself, then {RESTORE_HINT}."
+        text += "The runner closed it and puts your own Tapir back."
+        if dialog or said:
+            text += (f" To see the dialog yourself, start Archicad {self.ac['version']} by double-clicking that template; "
+                     "if it is the wrong file, change \"blankTemplate\" in the runner's configuration (Settings shows the one it uses).")
+        return text
 
     def shown(self) -> str:
         """What the dialogs of the Archicad this test started say, for the report; "" when it shows none."""
@@ -790,8 +846,8 @@ class Installation:
         for pid in self.started():
             kill_process(pid)
         if not wait_for(lambda: not self.started(), 30, 1, control):
-            raise RuntimeError(f"Archicad {self.ac['version']} did not quit{shown}; close it by hand, then click "
-                               "'Put my add-on back' (or run 'restore')." + self.where())
+            raise RuntimeError(f"Archicad {self.ac['version']} did not quit{shown}; close it by hand, then "
+                               f"{RESTORE_HINT}." + self.where())
         return f"Archicad {self.ac['version']} did not quit{shown}; the runner closed it by force"
 
 
