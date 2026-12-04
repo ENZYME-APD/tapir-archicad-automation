@@ -1844,6 +1844,7 @@ A list of the changes waiting on GitHub at the top, a row of buttons, and a log 
 - **Test selected** tests the rows you clicked (hold Ctrl for several); **Test everything due** tests what is marked, now.
 - **Stop now** ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.
 - **Put my add-on back** restores your own Tapir after a test that was interrupted.
+- **Try selected by hand** is for changes an automatic test can't check, such as a new dialog or menu: their Checks column says *try*. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click *It works* or *Something is wrong* and say what you saw.
 - **Post results on GitHub:** untick it to try the runner without posting anything.
 
 **Close Archicad** Tests only run while Archicad is closed. While it is open, the log says *AC30 is open - skipped*, on purpose.
@@ -1855,6 +1856,7 @@ A list of the changes waiting on GitHub at the top, a row of buttons, and a log 
 - `skipped: no finished AC30 build`: GitHub has not finished building the change for every Archicad version yet. It is tested in a later round.
 - `skipped: no check files`: the change has no checks yet.
 - `skipped: already reported`: you already tested this exact version.
+- `tried AC30 WORKS` or `tried AC30 PROBLEM`: what someone found when they tried the change by hand.
 
 ### If something goes *wrong.*
 

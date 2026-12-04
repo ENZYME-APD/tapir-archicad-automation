@@ -1521,6 +1521,7 @@ def try_installed(ac: dict, build: Path, control: Control = NO_CONTROL,
         if not archicad_running(exe):
             control.report(phase="restoring")
             install.restore()
+            install.put_away_autosave()
             control.report(tapir={"ac": str(ac["version"]), "own": own, "test": None})
 
 
@@ -1535,6 +1536,9 @@ def try_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, control: Control = NO_
     if archicad_running(ac["archicadExe"]):
         return outcome(pull, ac, "skipped", f"Archicad {ac['version']} is open: quit it first, the build is loaded "
                                             "only into an Archicad the runner starts")
+    waiting = autosave_folders(ac)
+    if waiting:
+        return outcome(pull, ac, "skipped", autosave_note(ac, waiting))
     with tempfile.TemporaryDirectory() as tmp:
         control.report(phase="downloading", number=number, ac=ac["version"])
         build = gh.build_artifact(sha, ac["version"], Path(tmp))

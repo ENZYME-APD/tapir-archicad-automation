@@ -121,6 +121,15 @@ class AutoSaveTest(unittest.TestCase):
         test_pull.assert_not_called()
         self.assertTrue(any(line.startswith("AC30 skipped: Archicad 30 " + r.AUTOSAVE_NOTE) for line in logged), logged)
 
+    def test_trying_by_hand_skips_it_too(self):
+        folder_with_file(self.graphisoft / "AutoSave-30")
+        pull = {"number": 7, "head": {"sha": "abcdef1234"}, "title": "t"}
+        with mock.patch.object(r, "fork_owner", return_value=None), \
+                mock.patch.object(r, "archicad_running", return_value=False):
+            result = r.try_pull(mock.Mock(), {}, pull, self.ac)
+        self.assertEqual(result["state"], "skipped")
+        self.assertIn(r.AUTOSAVE_NOTE, result["text"])
+
     def test_a_start_dialog_message_says_how_to_answer_a_recovery(self):
         install = self.install()
         with mock.patch.object(r, "archicad_pids", return_value=set()), mock.patch.object(install, "shown", return_value=""):
