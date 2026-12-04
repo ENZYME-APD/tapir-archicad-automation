@@ -7824,6 +7824,100 @@ GS::ObjectState GetHierarchicalElementOwnersCommand::Execute (const GS::ObjectSt
     return response;
 }
 
+template<typename APIElemType>
+static void AddSubelementGuids (APIElemType* subelemArray, GS::Array<API_Guid>& guids, GS::HashSet<API_Guid>& listed)
+{
+    if (subelemArray == nullptr) {
+        return;
+    }
+    const GSSize count = BMGetPtrSize (reinterpret_cast<GSPtr>(subelemArray)) / sizeof (APIElemType);
+    for (GSIndex i = 0; i < count; ++i) {
+        if (listed.Add (subelemArray[i].head.guid)) {
+            guids.Push (subelemArray[i].head.guid);
+        }
+    }
+}
+
+// ACAPI_Grouping_GetConnectedElements returns nothing for the frames, panels, ... of a
+// Curtain Wall and the posts, rails, ... of a Railing (#3471), so the subelements of a
+// hierarchical owner are also read from its memo, as GetSubelementsOfHierarchicalElements does.
+static void AddSubelementsOfTypeFromMemo (const API_Guid& ownerGuid, API_ElemTypeID subelemType, GS::Array<API_Guid>& guids)
+{
+    UInt64 mask = 0;
+    switch (subelemType) {
+        case API_CurtainWallSegmentID:          mask = APIMemoMask_CWallSegments; break;
+        case API_CurtainWallFrameID:            mask = APIMemoMask_CWallFrames; break;
+        case API_CurtainWallPanelID:            mask = APIMemoMask_CWallPanels; break;
+        case API_CurtainWallJunctionID:         mask = APIMemoMask_CWallJunctions; break;
+        case API_CurtainWallAccessoryID:        mask = APIMemoMask_CWallAccessories; break;
+        case API_RiserID:                       mask = APIMemoMask_StairRiser; break;
+        case API_TreadID:                       mask = APIMemoMask_StairTread; break;
+        case API_StairStructureID:              mask = APIMemoMask_StairStructure; break;
+        case API_RailingNodeID:                 mask = APIMemoMask_RailingNode; break;
+        case API_RailingSegmentID:              mask = APIMemoMask_RailingSegment; break;
+        case API_RailingPostID:                 mask = APIMemoMask_RailingPost; break;
+        case API_RailingInnerPostID:            mask = APIMemoMask_RailingInnerPost; break;
+        case API_RailingRailID:                 mask = APIMemoMask_RailingRail; break;
+        case API_RailingHandrailID:             mask = APIMemoMask_RailingHandrail; break;
+        case API_RailingToprailID:              mask = APIMemoMask_RailingToprail; break;
+        case API_RailingPanelID:                mask = APIMemoMask_RailingPanel; break;
+        case API_RailingBalusterID:             mask = APIMemoMask_RailingBaluster; break;
+        case API_RailingPatternID:              mask = APIMemoMask_RailingPattern; break;
+        case API_RailingBalusterSetID:          mask = APIMemoMask_RailingBalusterSet; break;
+        case API_RailingRailEndID:              mask = APIMemoMask_RailingRailEnd; break;
+        case API_RailingHandrailEndID:          mask = APIMemoMask_RailingHandrailEnd; break;
+        case API_RailingToprailEndID:           mask = APIMemoMask_RailingToprailEnd; break;
+        case API_RailingRailConnectionID:       mask = APIMemoMask_RailingRailConnection; break;
+        case API_RailingHandrailConnectionID:   mask = APIMemoMask_RailingHandrailConnection; break;
+        case API_RailingToprailConnectionID:    mask = APIMemoMask_RailingToprailConnection; break;
+        case API_BeamSegmentID:                 mask = APIMemoMask_BeamSegment; break;
+        case API_ColumnSegmentID:               mask = APIMemoMask_ColumnSegment; break;
+        default:                                return;
+    }
+
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (ownerGuid, &memo, mask) != NoError) {
+        return;
+    }
+
+    GS::HashSet<API_Guid> listed;
+    for (const API_Guid& guid : guids) {
+        listed.Add (guid);
+    }
+
+    switch (subelemType) {
+        case API_CurtainWallSegmentID:          AddSubelementGuids (memo.cWallSegments, guids, listed); break;
+        case API_CurtainWallFrameID:            AddSubelementGuids (memo.cWallFrames, guids, listed); break;
+        case API_CurtainWallPanelID:            AddSubelementGuids (memo.cWallPanels, guids, listed); break;
+        case API_CurtainWallJunctionID:         AddSubelementGuids (memo.cWallJunctions, guids, listed); break;
+        case API_CurtainWallAccessoryID:        AddSubelementGuids (memo.cWallAccessories, guids, listed); break;
+        case API_RiserID:                       AddSubelementGuids (memo.stairRisers, guids, listed); break;
+        case API_TreadID:                       AddSubelementGuids (memo.stairTreads, guids, listed); break;
+        case API_StairStructureID:              AddSubelementGuids (memo.stairStructures, guids, listed); break;
+        case API_RailingNodeID:                 AddSubelementGuids (memo.railingNodes, guids, listed); break;
+        case API_RailingSegmentID:              AddSubelementGuids (memo.railingSegments, guids, listed); break;
+        case API_RailingPostID:                 AddSubelementGuids (memo.railingPosts, guids, listed); break;
+        case API_RailingInnerPostID:            AddSubelementGuids (memo.railingInnerPosts, guids, listed); break;
+        case API_RailingRailID:                 AddSubelementGuids (memo.railingRails, guids, listed); break;
+        case API_RailingHandrailID:             AddSubelementGuids (memo.railingHandrails, guids, listed); break;
+        case API_RailingToprailID:              AddSubelementGuids (memo.railingToprails, guids, listed); break;
+        case API_RailingPanelID:                AddSubelementGuids (memo.railingPanels, guids, listed); break;
+        case API_RailingBalusterID:             AddSubelementGuids (memo.railingBalusters, guids, listed); break;
+        case API_RailingPatternID:              AddSubelementGuids (memo.railingPatterns, guids, listed); break;
+        case API_RailingBalusterSetID:          AddSubelementGuids (memo.railingBalusterSets, guids, listed); break;
+        case API_RailingRailEndID:              AddSubelementGuids (memo.railingRailEnds, guids, listed); break;
+        case API_RailingHandrailEndID:          AddSubelementGuids (memo.railingHandrailEnds, guids, listed); break;
+        case API_RailingToprailEndID:           AddSubelementGuids (memo.railingToprailEnds, guids, listed); break;
+        case API_RailingRailConnectionID:       AddSubelementGuids (memo.railingRailConnections, guids, listed); break;
+        case API_RailingHandrailConnectionID:   AddSubelementGuids (memo.railingHandrailConnections, guids, listed); break;
+        case API_RailingToprailConnectionID:    AddSubelementGuids (memo.railingToprailConnections, guids, listed); break;
+        case API_BeamSegmentID:                 AddSubelementGuids (memo.beamSegments, guids, listed); break;
+        case API_ColumnSegmentID:               AddSubelementGuids (memo.columnSegments, guids, listed); break;
+        default:                                break;
+    }
+}
+
 GetConnectedElementsCommand::GetConnectedElementsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -7901,10 +7995,22 @@ GS::ObjectState GetConnectedElementsCommand::Execute (const GS::ObjectState& par
         GS::ObjectState elementsOS;
         const auto& elements = elementsOS.AddList<GS::ObjectState> ("elements");
         GS::Array<API_Guid> connectedElements;
-        if (ACAPI_Grouping_GetConnectedElements (ownerElemGuid, elemType, &connectedElements) == NoError) {
-            for (const API_Guid& elem : connectedElements) {
-                elements (CreateElementIdObjectState (elem));
-            }
+        if (ACAPI_Grouping_GetConnectedElements (ownerElemGuid, elemType, &connectedElements) != NoError) {
+            connectedElements.Clear ();
+        }
+        switch (GetElemTypeId (ownerHead)) {
+            case API_CurtainWallID:
+            case API_StairID:
+            case API_RailingID:
+            case API_BeamID:
+            case API_ColumnID:
+                AddSubelementsOfTypeFromMemo (ownerElemGuid, elemType, connectedElements);
+                break;
+            default:
+                break;
+        }
+        for (const API_Guid& elem : connectedElements) {
+            elements (CreateElementIdObjectState (elem));
         }
 
         connectedElementsOfInputElements (elementsOS);
