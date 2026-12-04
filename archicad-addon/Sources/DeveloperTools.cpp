@@ -450,7 +450,7 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSche
                             },
                             "archicadWaitedMilliseconds": {
                                 "type": "number",
-                                "description": "What Archicad waited for: the time the download took on Archicad's main thread, before its own thread started (reading what the last download left on disk) and while it wrote the files. The requests run on that thread, which Archicad does not wait for."
+                                "description": "What Archicad waited for: the time the download took on Archicad's main thread, before its own thread started (reading what the last download left on disk) and while it wrote the files and marked the marketplace scripts with an update. The requests run on that thread, which Archicad does not wait for."
                             }
                         },
                         "additionalProperties": false,

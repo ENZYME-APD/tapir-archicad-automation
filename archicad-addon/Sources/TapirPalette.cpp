@@ -3146,7 +3146,9 @@ static TapirPalette::LastRepositoryDownload lastRepositoryDownload;      // the 
 // Downloads the configured repositories on a background thread, then writes their files and lists the scripts again
 // on the main thread. The palette is created during the Add-On's Initialize and the download used to run right
 // there: where GitHub is slow or blocked, each of its requests waited for its timeout, and Archicad took minutes to
-// start; "Reload scripts..." froze it the same way (#798 left this for a follow-up).
+// start; "Reload scripts..." froze it the same way (#798 left this for a follow-up). When marketplace scripts are
+// installed, the same thread also fetches the Script Manager's catalogue, so that the palette marks the scripts that
+// have an update without the Script Manager being opened first.
 void TapirPalette::StartRepositoryDownload ()
 {
     if (quitting) {
@@ -3156,29 +3158,33 @@ void TapirPalette::StartRepositoryDownload ()
         repositoryDownloadRequestedAgain = true;
         return;
     }
+    // What Archicad waits for on the main thread: from here to the start of the thread, and the writing (and the
+    // catalogue's marks) once the download is done (GetAddOnStartupStatistics).
+    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now ();
     const std::vector<Config::Repository> repositories = Config::Instance ().Repositories ();
-    if (repositories.empty ()) {
+    // Empty: no marketplace script is installed, and the catalogue is not fetched.
+    const GS::UniString catalogueUrl = MarketplaceInstalls::Load ().scripts.empty () ? GS::EmptyUniString : ScriptManager::CatalogueUrl ();
+    if (repositories.empty () && catalogueUrl.IsEmpty ()) {
         return;
     }
-    // What Archicad waits for on the main thread: from here to the start of the thread, and the writing once the
-    // download is done (GetAddOnStartupStatistics).
-    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now ();
 
     class DownloadTask : public GS::Runnable {
         const std::vector<Config::Repository> repositories;
         const std::vector<RepositoryDownloadState> previousStates;
+        const GS::UniString catalogueUrl;
         const bool hadEarlierDownload;
         const double startMilliseconds;
 
         class CompletedTask : public GS::Runnable {
             const std::vector<RepositoryDownload> downloads;
             const DeferredReports reports;
+            const std::vector<char> catalogue;   // empty: not fetched
             const RepositoryDownloadCounts counts;
             const bool hadEarlierDownload;
             const double startMilliseconds;
         public:
-            CompletedTask (std::vector<RepositoryDownload>&& _downloads, DeferredReports&& _reports, const RepositoryDownloadCounts& _counts, bool _hadEarlierDownload, double _startMilliseconds)
-                : downloads (std::move (_downloads)), reports (std::move (_reports)), counts (_counts), hadEarlierDownload (_hadEarlierDownload), startMilliseconds (_startMilliseconds)
+            CompletedTask (std::vector<RepositoryDownload>&& _downloads, DeferredReports&& _reports, std::vector<char>&& _catalogue, const RepositoryDownloadCounts& _counts, bool _hadEarlierDownload, double _startMilliseconds)
+                : downloads (std::move (_downloads)), reports (std::move (_reports)), catalogue (std::move (_catalogue)), counts (_counts), hadEarlierDownload (_hadEarlierDownload), startMilliseconds (_startMilliseconds)
             {
             }
             virtual void Run () override
@@ -3194,12 +3200,16 @@ void TapirPalette::StartRepositoryDownload ()
                 UInt32 filesWritten = 0;
                 const std::chrono::steady_clock::time_point writeStart = std::chrono::steady_clock::now ();
                 const bool allListed = WriteRepositoryDownloads (GetTapirTemporaryFolder (), downloads, filesWritten);
+                if (!catalogue.empty ()) {
+                    ScriptManager::ApplyFetchedCatalogue (catalogue);
+                }
                 ++lastRepositoryDownload.finished;
                 lastRepositoryDownload.hadEarlierDownload = hadEarlierDownload;
                 lastRepositoryDownload.filesWritten = filesWritten;
                 lastRepositoryDownload.counts = counts;
                 lastRepositoryDownload.archicadWaitedMilliseconds = startMilliseconds +
                     std::chrono::duration<double, std::milli> (std::chrono::steady_clock::now () - writeStart).count ();
+                // Lists the scripts again, with the marks of the updates just found.
                 if (TapirPalette::HasInstance ()) {
                     TapirPalette::Instance ().RepositoryDownloadCompleted (allListed);
                 }
@@ -3213,8 +3223,8 @@ void TapirPalette::StartRepositoryDownload ()
         };
 
     public:
-        DownloadTask (const std::vector<Config::Repository>& _repositories, std::vector<RepositoryDownloadState>&& _previousStates, bool _hadEarlierDownload, double _startMilliseconds)
-            : repositories (_repositories), previousStates (std::move (_previousStates)), hadEarlierDownload (_hadEarlierDownload), startMilliseconds (_startMilliseconds)
+        DownloadTask (const std::vector<Config::Repository>& _repositories, std::vector<RepositoryDownloadState>&& _previousStates, const GS::UniString& _catalogueUrl, bool _hadEarlierDownload, double _startMilliseconds)
+            : repositories (_repositories), previousStates (std::move (_previousStates)), catalogueUrl (_catalogueUrl), hadEarlierDownload (_hadEarlierDownload), startMilliseconds (_startMilliseconds)
         {
         }
         virtual void Run () override
@@ -3222,11 +3232,16 @@ void TapirPalette::StartRepositoryDownload ()
             DeferredReports reports;
             RepositoryDownloadCounts counts;
             std::vector<RepositoryDownload> downloads = DownloadRepositories (repositories, previousStates, counts, reports, quitting);
+            // A catalogue that cannot be fetched is left out quietly: the Script Manager reports it when it is opened.
+            std::vector<char> catalogue;
+            if (!catalogueUrl.IsEmpty () && !quitting && !ScriptManager::FetchCatalogue (catalogueUrl, catalogue)) {
+                catalogue.clear ();
+            }
             // Under the lock, so that StopRunningScriptOnQuit either finds the task among the posted ones or this
             // sees quitting: a task posted while Archicad is closing would only run after the add-on is unloaded.
             std::lock_guard<std::mutex> lock (postedTasksMutex);
             if (!quitting) {
-                GS::RunnableTask task = new CompletedTask (std::move (downloads), std::move (reports), counts, hadEarlierDownload, startMilliseconds);
+                GS::RunnableTask task = new CompletedTask (std::move (downloads), std::move (reports), std::move (catalogue), counts, hadEarlierDownload, startMilliseconds);
                 finishedTasks.clear ();
                 postedTasks.push_back (task);
                 GS::MessageLoopExecutor ().Execute (task);
@@ -3254,7 +3269,7 @@ void TapirPalette::StartRepositoryDownload ()
         repositoryDownloadExecutor = new GS::ThreadedExecutor ();
         repositoryDownloadRunning = true;
         const double startMilliseconds = std::chrono::duration<double, std::milli> (std::chrono::steady_clock::now () - start).count ();
-        repositoryDownloadExecutor->Execute (new DownloadTask (repositories, std::move (previousStates), hadEarlierDownload, startMilliseconds));
+        repositoryDownloadExecutor->Execute (new DownloadTask (repositories, std::move (previousStates), catalogueUrl, hadEarlierDownload, startMilliseconds));
     } catch (...) {
         // Without the thread nothing is downloaded: the scripts stay listed from the files downloaded before.
         repositoryDownloadRunning = false;
