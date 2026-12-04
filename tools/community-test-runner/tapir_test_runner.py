@@ -63,6 +63,7 @@ RESTORE_HINT = "click 'Put my add-on back' in the runner's window (on the comman
 AUTOSAVE_NOTE = "kept unsaved work from a crash"
 
 RESULT_MARKER = "tapir-test:"
+TRY_MARKER = "tapir-try:"  # what a person found trying a change by hand (try_comment)
 VERSION_FILE = Path(__file__).with_name("VERSION")  # written into the website's zip by tools/package_test_runner.py
 _version: list[str] = []
 
@@ -86,14 +87,15 @@ def runner_version() -> str:
     return _version[0]
 
 
-def posted_by() -> str:
+def posted_by(tried: bool = False) -> str:
     """The last line of a posted result: names the runner's version, so a result shows which runner made it."""
-    return f"<sub>Posted by the Tapir community test runner {runner_version()} (checks are JSON data from this pull request).</sub>"
+    what = "a person tried the change by hand" if tried else "checks are JSON data from this pull request"
+    return f"<sub>Posted by the Tapir community test runner {runner_version()} ({what}).</sub>"
 DEFAULT_TIMEOUT = 60.0
 BARE_POLLS = 12  # polls of 5 s in a row in which Archicad answers without Tapir before a start gives up
 PORTS = range(19723, 19744)  # Archicad's JSON server takes the first free one, in start order
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULTS = {"repo": "ENZYME-APD/tapir-archicad-automation", "label": "needs-test",
+DEFAULTS = {"repo": "ENZYME-APD/tapir-archicad-automation", "label": "needs-test", "tryLabel": "needs-try",
             "checkFolder": "archicad-addon/Test/checks/", "tokenEnv": "TAPIR_RUNNER_TOKEN",
             "pollMinutes": 15, "allowForks": False, "trustedForks": [], "archicads": []}
 
@@ -1218,7 +1220,9 @@ class GitHub:
         return self._request(f"pulls/{number}")
 
     def reports(self, number: int) -> list[dict]:
-        return [c for c in self._request(f"issues/{number}/comments?per_page=100") if c["body"].startswith(RESULT_MARKER)]
+        """The results posted on the pull request: checks run (tapir-test:) and tries by hand (tapir-try:)."""
+        return [c for c in self._request(f"issues/{number}/comments?per_page=100")
+                if c["body"].startswith((RESULT_MARKER, TRY_MARKER))]
 
     def already_reported(self, number: int, sha: str, ac_version: str, login: str) -> bool:
         needle = f"{RESULT_MARKER} AC{ac_version} "
@@ -1420,6 +1424,176 @@ def trial(ac: dict, build: Path, checks: list[Path], as_brief: bool = False) -> 
     return brief(rows, label, version, "local") if as_brief else report(rows, label, version, "local")
 
 
+# --- trying a change by hand -------------------------------------------------------------------
+# Some changes no JSON check can test: a dialog, the palette, a menu (the Share dialog of #3373). A pull
+# request labelled 'needs-try' ("tryLabel") says in its body how to try it, under a heading such as
+# "## Try it in Archicad". 'try' (or 'Try selected by hand' in the window) loads its build into an
+# Archicad the tester sees, also when tests run hidden, with an empty project; shows those steps; waits
+# until the tester quits that Archicad; puts their own Tapir back; and posts what they found as a
+# `tapir-try:` line with their words. That line sets no commit status (archicad_test_status.yml reads
+# only `tapir-test:`), and starts a review only when it says PROBLEM. Nothing runs by itself: a try
+# always starts with the tester's click.
+
+TRY_HEADING = re.compile(r"^(#{1,6})\s+(.*\btry\b.*|.*\btest(ing)?\b.*\b(in archicad|by hand)\b.*|how to test\b.*)$", re.I)
+TRY_NOTE_LIMIT = 4000
+TRY_POLL = 5.0  # seconds between two looks at whether the tester has quit Archicad
+
+
+def try_steps(body: str | None) -> str:
+    """The part of a pull request's body that says how to try it by hand: the first heading with "try" in
+    it (or "how to test", "test in Archicad", "test by hand") up to the next heading of the same or a
+    higher level; "" when the body has none."""
+    lines = (body or "").replace("\r\n", "\n").split("\n")
+    for start, line in enumerate(lines):
+        head = TRY_HEADING.match(line.strip())
+        if not head:
+            continue
+        level, taken = len(head.group(1)), []
+        for line_after in lines[start + 1:]:
+            other = re.match(r"^(#{1,6})\s", line_after.strip())
+            if other and len(other.group(1)) <= level:
+                break
+            taken.append(line_after)
+        text = re.sub(r"<!--.*?-->", "", "\n".join(taken), flags=re.S).strip()
+        if text:
+            return text
+    return ""
+
+
+def try_comment(works: bool, label: str, tapir_version: str, sha: str, note: str, login: str = "") -> str:
+    """What a person found trying a pull request's build by hand. The first line is read like a check's
+    result (already_reported, the Last column): tapir-try: AC29 INT WORKS build 1a2b3c4 tapir 1.7.1"""
+    first = f"{TRY_MARKER} AC{label} {'WORKS' if works else 'PROBLEM'} build {sha[:7]} tapir {tapir_version}"
+    who = f"@{login} tried" if login else "Tried"
+    lines = [first, "", f"{who} this pull request's build by hand in Archicad {label}, on {host.PLATFORM}: "
+             + ("it works as described." if works else "**something does not work as described.**")]
+    note = note.strip()[:TRY_NOTE_LIMIT]
+    if note:
+        lines += [""] + ["> " + line if line.strip() else ">" for line in note.splitlines()]
+    return "\n".join(lines + ["", posted_by(tried=True)])
+
+
+def try_version(cfg: dict, built: list[str], wanted: str | None = None) -> dict:
+    """The Archicad to try in: the one asked for, else the newest configured one the build check built for."""
+    if wanted:
+        return pick_archicads(cfg, [wanted])[0]
+    usable = [ac for ac in cfg["archicads"] if str(ac["version"]) in built]
+    if not usable:
+        mine = ", ".join("AC" + str(a["version"]) for a in cfg["archicads"]) or "none configured"
+        raise RuntimeError(f"no build for your Archicad ({mine}); built: {'AC' + ', AC'.join(built) if built else 'nothing yet'}")
+    return max(usable, key=lambda ac: version_tuple(str(ac["version"])))
+
+
+def try_installed(ac: dict, build: Path, control: Control = NO_CONTROL,
+                  on_ready: Callable[[str, str], None] | None = None) -> dict:
+    """Load the build, start an Archicad the tester sees with an empty project, wait until the tester has
+    quit it, put their Tapir back. Returns {"label", "version", "crashed"}. on_ready(label, version) is
+    called once Archicad answers. Stop now closes that Archicad as it does a test's."""
+    ac = dict(ac, hidden=False)  # the tester has to see and use it
+    install = Installation(ac)
+    exe = ac["archicadExe"]
+    reporters = crash_reporters(exe)
+    control.check()
+    own = install.own_version()
+    control.report(phase="installing")
+    install.install(build)
+    control.report(tapir={"ac": str(ac["version"]), "own": own, "test": addon_version(build) or "?"})
+    tapir: Tapir | None = None
+    try:
+        control.report(phase="starting")
+        tapir = install.start(control)
+        label = archicad_label(tapir)
+        try:
+            version = tapir("GetAddOnVersion", {}, DEFAULT_TIMEOUT).get("version", "?")
+        except TapirError:
+            version = addon_version(build) or "?"
+        if on_ready:
+            on_ready(label, version)
+        while install.started():  # as long as the tester likes; a report a minute tells the window it still moves
+            control.report(phase="trying")
+            wait_for(lambda: not install.started(), 60, TRY_POLL, control)
+        return {"label": label, "version": version, "crashed": crash_reporter_running(exe, reporters)}
+    except Stopped:
+        control.report(phase="closing")
+        how = install.close_now(tapir)
+        raise Stopped(f"stopped by you; {how}") from None
+    finally:
+        if not archicad_running(exe):
+            control.report(phase="restoring")
+            install.restore()
+            install.put_away_autosave()
+            control.report(tapir={"ac": str(ac["version"]), "own": own, "test": None})
+
+
+def try_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, control: Control = NO_CONTROL,
+             on_ready: Callable[[str, str], None] | None = None) -> dict:
+    """Try one pull request's build by hand (try_installed). Returns an outcome: "tried", with "version" and
+    "crashed", or "skipped" with the reason. Posts nothing: what the tester found is posted by post_try."""
+    number, sha = pull["number"], pull["head"]["sha"]
+    owner = fork_owner(cfg, pull)
+    if owner and not cfg.get("allowForks", False) and owner not in cfg.get("trustedForks", []):
+        return outcome(pull, ac, "skipped", f"branch is in {owner}'s fork (add it to trustedForks to try it)")
+    if archicad_running(ac["archicadExe"]):
+        return outcome(pull, ac, "skipped", f"Archicad {ac['version']} is open: quit it first, the build is loaded "
+                                            "only into an Archicad the runner starts")
+    waiting = autosave_folders(ac)
+    if waiting:
+        return outcome(pull, ac, "skipped", autosave_note(ac, waiting))
+    with tempfile.TemporaryDirectory() as tmp:
+        control.report(phase="downloading", number=number, ac=ac["version"])
+        build = gh.build_artifact(sha, ac["version"], Path(tmp))
+        if build is None:
+            return outcome(pull, ac, "skipped", f"no finished AC{ac['version']} build for {sha[:7]} "
+                                                "('Ask for a build', or 'test' explains why)")
+        found = try_installed(ac, build, control, on_ready)
+    result = outcome(pull, ac, "tried", f"tried in AC{found['label']}", label=found["label"])
+    result.update(version=found["version"], crashed=found["crashed"])
+    return result
+
+
+def post_try(gh: GitHub, result: dict, works: bool, note: str, login: str = "") -> str:
+    """Posts what the tester found on the pull request; returns the comment."""
+    body = try_comment(works, result["label"], result.get("version", "?"), result["sha"], note, login)
+    gh.comment(result["number"], body)
+    return body
+
+
+def try_command(cfg: dict, number: int, wanted: str | None, post: bool,
+                ask: Callable[[str], str] = input, say: Callable[[str], None] = print) -> int:
+    """'try <number>': the console's way through try_pull and post_try."""
+    token = get_token(cfg)
+    if not token:
+        raise RuntimeError("no GitHub token: run 'setup' first")
+    gh = GitHub(cfg["repo"], token)
+    restore_all(cfg, say)
+    pull = gh.pull(number)
+    ac = try_version(cfg, gh.built_versions(pull["head"]["sha"]), wanted)
+    url = f"https://github.com/{cfg['repo']}/pull/{number}"
+    steps = try_steps(pull.get("body"))
+    say(f"#{number} {pull.get('title', '')}\n{url}\n")
+    say("How to try it, from the pull request:\n\n" + steps + "\n" if steps else
+        "The pull request does not say how to try it (no 'Try it' heading): read what it changes on GitHub.\n")
+    say(f"Starting Archicad {ac['version']} with an empty project and this pull request's build. "
+        "Try the change, then quit Archicad (don't save): your own Tapir comes back.")
+    result = try_pull(gh, cfg, pull, ac, on_ready=lambda label, version: say(
+        f"Archicad {label} is ready with Tapir {version}. Quit it when you are done."))
+    if result["state"] != "tried":
+        say(format_outcome(result, True))
+        return 2
+    say("Your own Tapir is back." + (" Archicad crashed (a crash report is open): say so below." if result["crashed"] else ""))
+    answer = ask("Did it work as the pull request says? [y]es / [n]o / Enter to post nothing: ").strip().lower()
+    if answer[:1] not in ("y", "n"):
+        say("Nothing posted.")
+        return 0
+    note = ask("What did you do and see? One line, or Enter for nothing: ")
+    if not post:
+        say(try_comment(answer.startswith("y"), result["label"], result["version"], result["sha"], note, gh.login()))
+        return 0
+    post_try(gh, result, answer.startswith("y"), note, gh.login())
+    say(f"Posted on {url}")
+    return 0
+
+
 def select_pulls(gh: GitHub, cfg: dict, numbers: list[int] | None, every_open: bool) -> list[dict]:
     if numbers:
         return [gh.pull(n) for n in numbers]
@@ -1486,9 +1660,11 @@ def pull_rows(cfg: dict, every_open: bool = True,
     def basic(pull: dict) -> dict:
         owner = fork_owner(cfg, pull)
         trusted = not owner or cfg.get("allowForks") or owner in cfg.get("trustedForks", [])
+        labels = [lb["name"] for lb in pull.get("labels", [])]
         return {"number": pull["number"], "title": pull["title"], "sha": pull["head"]["sha"][:7],
                 "branch": "own" if not owner else owner + (" (trusted)" if trusted else " fork"),
-                "testable": bool(trusted), "labels": ",".join(lb["name"] for lb in pull.get("labels", [])) or "-",
+                "testable": bool(trusted), "labels": ",".join(labels) or "-",
+                "try": cfg.get("tryLabel", DEFAULTS["tryLabel"]) in labels,
                 "checks": None, "builds": None, "build": None, "last": None}
 
     def detail(pull: dict) -> dict:
@@ -1499,8 +1675,7 @@ def pull_rows(cfg: dict, every_open: bool = True,
             build = {"state": "unknown", "versions": []}
         row.update(checks=len(gh.check_paths(pull["number"], cfg.get("checkFolder", DEFAULTS["checkFolder"]))),
                    builds=build["versions"], build=build["state"],
-                   last=[c["body"].splitlines()[0].removeprefix(RESULT_MARKER).strip()
-                         for c in gh.reports(pull["number"])][-2:])
+                   last=[last_result(c["body"]) for c in gh.reports(pull["number"])][-2:])
         return row
 
     rows = {p["number"]: basic(p) for p in pulls}
@@ -1515,6 +1690,14 @@ def pull_rows(cfg: dict, every_open: bool = True,
             if on_row:
                 on_row(row, done, len(pulls))
     return [rows[p["number"]] for p in pulls]
+
+
+def last_result(body: str) -> str:
+    """A posted result's first line for the Last column: "AC28 GER PASS 12/12 ...", or "tried AC29 INT WORKS ..."."""
+    first = body.splitlines()[0] if body else ""
+    if first.startswith(TRY_MARKER):
+        return "tried " + first.removeprefix(TRY_MARKER).strip()
+    return first.removeprefix(RESULT_MARKER).strip()
 
 
 BUILD_WORDS = {"building": "building ...", "waiting": "waits for approval", "failed": "build failed", "none": "none yet",
@@ -1619,6 +1802,11 @@ def main(argv: list[str] | None = None) -> int:
         o = with_config(sub.add_parser(name))
         o.add_argument("--no-post", action="store_true", help="print the report instead of commenting")
         o.add_argument("--brief", action="store_true")
+    tt = with_config(sub.add_parser("try", help="try a pull request by hand: its build in an Archicad you see, "
+                                                "your Tapir back when you quit it, then post what you found"))
+    tt.add_argument("number", type=int)
+    tt.add_argument("--ac", help="Archicad version (default: the newest of yours the pull request has a build for)")
+    tt.add_argument("--no-post", action="store_true", help="print what would be posted instead of commenting")
     tr = with_config(sub.add_parser("trial", help="install a local build, run checks, quit Archicad and restore - no GitHub"))
     tr.add_argument("--ac", required=True, help="Archicad version from the config, e.g. 26")
     tr.add_argument("--build", required=True, help="the .apx (Windows) or .bundle (macOS) to test")
@@ -1658,7 +1846,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.mode == "gui":
         import runner_gui
         return runner_gui.run(cfg)
-    if args.mode in ("prs", "test", "once", "poll"):
+    if args.mode in ("prs", "test", "try", "once", "poll"):
         notice = runner_update_notice(cfg)
         if notice:
             print(notice, file=sys.stderr)
@@ -1668,6 +1856,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.mode == "restore":
         restore_all(cfg)
         return 0
+    if args.mode == "try":
+        return try_command(cfg, args.number, args.ac, not args.no_post)
     if args.mode == "trial":
         ac = pick_archicads(cfg, [args.ac])[0]
         body = trial(ac, Path(args.build), expand(args.files or local_checks()), args.brief)

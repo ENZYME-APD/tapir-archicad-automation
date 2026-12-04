@@ -1,6 +1,7 @@
 """'gui': a small window for testers. Lists the open pull requests with their checks, builds and
 last results; tests the selected ones or everything due; tests what is labelled every pollMinutes
-unless paused; shows what happens. Uses the same functions as the command line (tkinter, standard
+unless paused; shows what happens. 'Try selected by hand' opens a change a check cannot test (a dialog, a
+menu) in an Archicad the tester uses, and posts what they found (TryWindow). Uses the same functions as the command line (tkinter, standard
 library). Tests never touch an Archicad that is open: close it and the next test runs. Benchmark is
 the one action that uses an open Archicad, and only when its project is empty and untitled.
 """
@@ -55,8 +56,15 @@ def tapir_line(info: dict, busy: bool, number: int | None = None) -> str:
 
 
 def shown(row: dict, every: bool) -> bool:
-    """A row is listed unless its details say it has no checks of its own and every check is not run."""
-    return every or row.get("checks") != 0
+    """A row is listed unless its details say it has no checks of its own and every check is not run;
+    one labelled to try by hand is always listed."""
+    return every or bool(row.get("try")) or row.get("checks") != 0
+
+
+def checks_text(row: dict) -> str:
+    """The Checks column: how many checks, and 'try' when the change is to be tried by hand."""
+    return ", ".join(x for x in (str(row["checks"]) if row.get("checks") or not row.get("try") else "",
+                                 "try" if row.get("try") else "") if x)
 
 
 class RunnerWindow:
@@ -74,6 +82,7 @@ class RunnerWindow:
         self.control: r.Control | None = None  # the running test's progress and Stop now
         self.progress: dict = {}
         self.progress_since = 0.0
+        self.trying: TryWindow | None = None  # open while a change is tried by hand: no automatic pass meanwhile
         self.rows: list[dict] = []
         self.paused = tk.BooleanVar(value=False)
         self.post = tk.BooleanVar(value=True)
@@ -136,6 +145,10 @@ class RunnerWindow:
         ttk.Checkbutton(options, text="Run every check, not only the change's own", variable=self.every,
                         command=lambda: self.fill(self.rows)).pack(side="left", padx=12)
         ttk.Button(options, text="Ask for a build", command=self.ask_build).pack(side="right")
+        # A change no check can test (a dialog, a menu): its build in an Archicad the tester uses (TryWindow).
+        self.try_button = ttk.Button(options, text="Try selected by hand", command=self.try_selected)
+        self.try_button.pack(side="right", padx=(0, 6))
+        self.actions.append(self.try_button)
         # Archicad on the runner's own desktop can't be seen; this switches there (Windows only).
         if any_hidden(cfg):
             ttk.Button(options, text="Show Archicad", command=self.show_archicad).pack(side="right", padx=(0, 6))
@@ -219,7 +232,10 @@ class RunnerWindow:
             if self.busy and self.progress:
                 self.progress_text.configure(text=self.progress_line())
             if not self.busy:
-                if self.paused.get():
+                if self.trying:
+                    self.status.configure(text="Trying a change by hand: automatic testing waits")
+                    self.next_pass = max(self.next_pass, time.monotonic() + 60)
+                elif self.paused.get():
                     self.status.configure(text="Automatic testing paused")
                 else:
                     left = max(0, int(self.next_pass - time.monotonic()))
@@ -266,6 +282,11 @@ class RunnerWindow:
             self.log(value)
         elif kind == "updated":
             self.after_update(value)
+        elif kind == "try":
+            self.open_try(value)
+        elif kind == "tried":
+            if self.trying:
+                self.trying.archicad_closed(value)
         elif kind == "done":
             self.busy = False
             self.watchdog.busy(False)
@@ -315,6 +336,7 @@ class RunnerWindow:
         "installing": "loading the build into Archicad",
         "starting": "starting Archicad with an empty project (can take a few minutes)",
         "quitting": "quitting Archicad",
+        "trying": "Archicad is yours: try the change, then quit Archicad",
         "closing": "closing Archicad",
         "restoring": "putting your add-on back",
     }
@@ -390,7 +412,7 @@ class RunnerWindow:
         if p["builds"] is None:
             checks, builds, last = "...", "...", "..."
         else:
-            checks, builds, last = p["checks"], r.builds_text(p), "; ".join(p["last"]) or "-"
+            checks, builds, last = checks_text(p), r.builds_text(p), "; ".join(p["last"]) or "-"
         values = (f"#{p['number']}", p["title"], p["branch"], checks, builds, last)
         tags = () if p["testable"] else ("untestable",)
         if self.table.exists(iid):
@@ -416,6 +438,10 @@ class RunnerWindow:
         text = (f"{len(rows)} open pull request(s), {len(due)} marked '{label}' for you to test"
                 + ("" if due else " - automatic testing has nothing to do until a developer marks one"
                    " (you can still select a row and click Test selected)"))
+        tries = [p for p in rows if p.get("try")]
+        if tries:
+            text += (f". {len(tries)} marked '{self.cfg.get('tryLabel', 'needs-try')}' to try by hand "
+                     f"(#{', #'.join(str(p['number']) for p in tries[:5])}): select one and click Try selected by hand")
         hidden = sum(1 for p in rows if not shown(p, self.every.get()))
         if hidden:
             text += (f". {hidden} without checks of their own are not listed (nothing to test; "
@@ -509,6 +535,61 @@ class RunnerWindow:
             return
         self.run(numbers)
 
+    # --- trying a change by hand -------------------------------------------------------------------
+
+    def try_selected(self) -> None:
+        """Reads the selected pull request (off the window's thread), then opens its TryWindow."""
+        numbers = [int(i) for i in self.table.selection()]
+        if len(numbers) != 1:
+            self.log("select one pull request to try by hand")
+            return
+        if self.trying:
+            self.trying.window.lift()
+            return
+
+        def job():
+            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg))
+            pull = gh.pull(numbers[0])
+            built = gh.built_versions(pull["head"]["sha"])
+            self.events.put(("try", {"pull": pull, "built": built, "login": gh.login()}))
+        self.work(f"Reading #{numbers[0]} ...", job)
+
+    def open_try(self, info: dict) -> None:
+        try:
+            ac = r.try_version(self.cfg, info["built"])
+        except RuntimeError as exc:
+            self.log(f"#{info['pull']['number']}: {exc}")
+            return
+        self.trying = TryWindow(self, info["pull"], info["built"], ac, info["login"])
+
+    def start_try(self, pull: dict, ac: dict) -> None:
+        """Runs the try (r.try_pull) as the window's job; its result goes back to the TryWindow."""
+        control = r.Control(progress=lambda info: self.events.put(("progress", info)))
+        self.control = control
+
+        def job():
+            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg))
+            try:
+                result = r.try_pull(gh, self.cfg, pull, ac, control, on_ready=lambda label, version: self.events.put(
+                    ("log", f"#{pull['number']}: Archicad {label} is ready with Tapir {version}. Try the change, "
+                            "then quit Archicad (don't save): your own Tapir comes back.")))
+            except r.Stopped as exc:
+                result = r.outcome(pull, ac, "stopped", f"{exc}; your add-on is back, nothing was posted")
+            except Exception as exc:  # noqa: BLE001 - the try window has to hear of it, not only the log
+                result = r.outcome(pull, ac, "error", f"stopped - {exc}")
+            self.events.put(("log", r.format_outcome(result, True) if result["state"] != "tried"
+                             else f"#{pull['number']}: Archicad closed, your own Tapir is back"))
+            self.events.put(("tried", result))
+        self.work(f"Trying #{pull['number']} by hand ...", job)
+
+    def post_try(self, result: dict, works: bool, note: str, login: str) -> None:
+        def job():
+            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg))
+            r.post_try(gh, result, works, note, login)
+            self.events.put(("log", f"#{result['number']}: posted what you found. Thank you!"))
+            self.rows = self.read_rows()
+        self.work("Posting ...", job)
+
     def test_due(self, automatic: bool = False) -> None:
         if automatic:
             self.next_pass = time.monotonic() + self.cfg.get("pollMinutes", 15) * 60
@@ -588,6 +669,102 @@ class RunnerWindow:
             path = runner_bench.run_and_save(r.Tapir(port), log=log, stop=lambda: self.stop_requested)
             webbrowser.open(path.with_suffix(".md").as_uri())
         self.work("Benchmarking ...", job)
+
+class TryWindow:
+    """One change tried by hand: the pull request's steps (r.try_steps), the Archicad to try it in, Start;
+    once that Archicad has closed, what the tester found (It works / Something is wrong, with a note),
+    posted with r.post_try, or nothing."""
+
+    def __init__(self, owner: RunnerWindow, pull: dict, built: list[str], ac: dict, login: str):
+        self.owner, self.pull, self.login = owner, pull, login
+        self.result: dict | None = None
+        number = pull["number"]
+        self.window = tk.Toplevel(owner.root)
+        self.window.title(f"Try #{number} by hand")
+        self.window.geometry("720x620")
+        self.window.protocol("WM_DELETE_WINDOW", self.close)
+        frame = ttk.Frame(self.window, padding=10)
+        frame.pack(fill="both", expand=True)
+        ttk.Label(frame, text=f"#{number} {pull.get('title', '')}", wraplength=680,
+                  font=("TkDefaultFont", 11, "bold")).pack(anchor="w")
+        steps = r.try_steps(pull.get("body"))
+        ttk.Label(frame, text="How to try it, from the pull request:" if steps else
+                  "The pull request does not say how to try it (no 'Try it' heading). Read what it changes on GitHub, "
+                  "then try that.", wraplength=680).pack(anchor="w", pady=(8, 4))
+        text = tk.Text(frame, height=14, wrap="word", padx=6, pady=4)
+        text.insert("1.0", steps or pull.get("body") or "")
+        text.configure(state="disabled")
+        text.pack(fill="both", expand=True)
+
+        start = ttk.Frame(frame)
+        start.pack(fill="x", pady=(8, 0))
+        ttk.Label(start, text="Archicad:").pack(side="left")
+        mine = [str(a["version"]) for a in owner.cfg["archicads"] if str(a["version"]) in built]
+        self.version = tk.StringVar(value=str(ac["version"]))
+        ttk.Combobox(start, textvariable=self.version, values=mine, width=6, state="readonly").pack(side="left", padx=6)
+        self.start_button = ttk.Button(start, text="Start Archicad with this build", command=self.start)
+        self.start_button.pack(side="left")
+        ttk.Button(start, text="Open on GitHub", command=lambda: webbrowser.open(
+            f"https://github.com/{owner.cfg['repo']}/pull/{number}")).pack(side="right")
+        self.state = ttk.Label(frame, text="Archicad starts with an empty project and this pull request's build. Try the "
+                                           "change, then quit Archicad (don't save): your own Tapir comes back.",
+                               wraplength=680)
+        self.state.pack(anchor="w", pady=(8, 4))
+
+        ttk.Label(frame, text="What did you do and see? (posted with your answer)").pack(anchor="w")
+        self.note = tk.Text(frame, height=5, wrap="word", padx=6, pady=4)
+        self.note.pack(fill="x")
+        answers = ttk.Frame(frame)
+        answers.pack(fill="x", pady=(8, 0))
+        self.answer_buttons = [ttk.Button(answers, text="It works", command=lambda: self.answer(True)),
+                               ttk.Button(answers, text="Something is wrong", command=lambda: self.answer(False))]
+        for button in self.answer_buttons:
+            button.pack(side="left", padx=(0, 6))
+            button.configure(state="disabled")
+        ttk.Button(answers, text="Close, post nothing", command=self.close).pack(side="right")
+
+    def start(self) -> None:
+        if self.owner.busy:
+            self.owner.log("busy - wait for the current test to finish, then click Start again")
+            return
+        ac = r.pick_archicads(self.owner.cfg, [self.version.get()])[0]
+        self.start_button.configure(state="disabled")
+        self.state.configure(text=f"Archicad {ac['version']} is starting with this build (it can take a few minutes). "
+                                  "Try the change, then quit Archicad (don't save).")
+        self.owner.start_try(self.pull, ac)
+
+    def archicad_closed(self, result: dict) -> None:
+        """The try has ended: Archicad closed and the tester's Tapir is back, or it never started."""
+        if result["state"] != "tried":
+            self.state.configure(text=f"Not tried: {result['text']}")
+            self.start_button.configure(state="normal")
+            return
+        self.result = result
+        crashed = " Archicad crashed (a crash report is open): say so below." if result.get("crashed") else ""
+        posting = "" if self.owner.post.get() else " 'Post results on GitHub' is off, so your answer is only logged."
+        self.state.configure(text=f"Your own Tapir is back. Did #{self.pull['number']} work as it says?{crashed}{posting}")
+        for button in self.answer_buttons:
+            button.configure(state="normal")
+        self.window.lift()
+
+    def answer(self, works: bool) -> None:
+        if self.result is None:
+            return
+        note = self.note.get("1.0", "end").strip()
+        if self.owner.post.get():
+            self.owner.post_try(self.result, works, note, self.login)
+        else:
+            self.owner.log(r.try_comment(works, self.result["label"], self.result.get("version", "?"),
+                                         self.result["sha"], note, self.login))
+        self.close(asked=True)
+
+    def close(self, asked: bool = False) -> None:
+        if not asked and self.owner.busy and self.result is None and self.owner.control:
+            self.owner.log("Archicad is still open with the build: quit it first, or click Stop now")
+            return
+        self.owner.trying = None
+        self.window.destroy()
+
 
 def any_hidden(cfg: dict) -> bool:
     """Whether the runner starts some Archicad on a desktop of its own (Windows only)."""

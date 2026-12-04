@@ -93,6 +93,8 @@
         '<strong>Stop now</strong> 会立即结束正在运行的测试：关闭运行器启动的 Archicad，放回你自己的 Tapir，并且不发布任何结果。旁边的那一行显示测试正在做什么以及进行到哪一步。',
     '<strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.':
         '<strong>Put my add-on back</strong> 在测试被中断后恢复你自己的 Tapir。',
+    '<strong>Try selected by hand</strong> is for changes an automatic test can\'t check, such as a new dialog or menu: their Checks column says <em>try</em>. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click <em>It works</em> or <em>Something is wrong</em> and say what you saw.':
+        '<strong>Try selected by hand</strong> 用于自动测试无法检查的更改，例如新的对话框或菜单：它们的 Checks 列显示 <em>try</em>。Archicad 会在你能看到的地方启动，并加载这项更改，运行器会显示要试什么。试一试，退出 Archicad（你自己的 Tapir 会立即回来），然后点击 <em>It works</em> 或 <em>Something is wrong</em>，并写下你看到的情况。',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':
         '<strong>Post results on GitHub：</strong>取消勾选，即可试用运行器而不发布任何内容。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Close Archicad</strong> Tests only run while Archicad is closed. While it is open, the log says <em>AC30 is open - skipped</em>, on purpose.':
@@ -109,6 +111,8 @@
         '<code>skipped: no check files</code>：这项更改还没有检查。',
     '<code>skipped: already reported</code>: you already tested this exact version.':
         '<code>skipped: already reported</code>：你已经测试过这个完全相同的版本。',
+    '<code>tried AC30 WORKS</code> or <code>tried AC30 PROBLEM</code>: what someone found when they tried the change by hand.':
+        '<code>tried AC30 WORKS</code> 或 <code>tried AC30 PROBLEM</code>：有人亲手试用这项更改时发现的结果。',
 
     // If something goes wrong
     'If something goes wrong':

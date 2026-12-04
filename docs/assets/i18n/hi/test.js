@@ -93,6 +93,8 @@
         '<strong>Stop now</strong> चल रहे test को तुरंत रोक देता है: runner का शुरू किया हुआ Archicad बंद हो जाता है, आपका अपना Tapir वापस लग जाता है और कुछ भी post नहीं होता। इसके बगल की line दिखाती है कि test क्या कर रहा है और कितना हो चुका है।',
     '<strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.':
         '<strong>Put my add-on back</strong> बीच में रुके किसी टेस्ट के बाद आपका अपना Tapir वापस लगा देता है।',
+    '<strong>Try selected by hand</strong> is for changes an automatic test can\'t check, such as a new dialog or menu: their Checks column says <em>try</em>. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click <em>It works</em> or <em>Something is wrong</em> and say what you saw.':
+        '<strong>Try selected by hand</strong> उन बदलावों के लिए है जिन्हें कोई automatic test जाँच नहीं सकता, जैसे नया dialog या menu: उनके Checks कॉलम में <em>try</em> लिखा होता है। Archicad बदलाव के साथ वहाँ खुलता है जहाँ आप उसे देख सकें, और runner बताता है कि क्या आज़माना है। उसे आज़माएँ, Archicad बंद करें (आपका अपना Tapir तुरंत वापस आ जाता है), फिर <em>It works</em> या <em>Something is wrong</em> पर क्लिक करें और बताएँ कि आपने क्या देखा।',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':
         '<strong>Post results on GitHub:</strong> कुछ भी पोस्ट किए बिना runner आज़माने के लिए इसका tick हटा दें।',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Close Archicad</strong> Tests only run while Archicad is closed. While it is open, the log says <em>AC30 is open - skipped</em>, on purpose.':
@@ -109,6 +111,8 @@
         '<code>skipped: no check files</code>: इस बदलाव में अभी कोई checks नहीं हैं।',
     '<code>skipped: already reported</code>: you already tested this exact version.':
         '<code>skipped: already reported</code>: आप ठीक यही संस्करण पहले ही टेस्ट कर चुके हैं।',
+    '<code>tried AC30 WORKS</code> or <code>tried AC30 PROBLEM</code>: what someone found when they tried the change by hand.':
+        '<code>tried AC30 WORKS</code> या <code>tried AC30 PROBLEM</code>: किसी ने बदलाव को हाथ से आज़माकर क्या पाया।',
 
     // If something goes wrong
     'If something goes wrong':
