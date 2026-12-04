@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 19:06 UTC",
+ "generatedAt": "2026-12-04 19:45 UTC",
  "versions": [
   25,
   26,
@@ -6917,7 +6917,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3497,
+     "title": "SetInteriorElevationsDetails: pass the segments when only the element's settings change"
+    }
+   ],
    "issues": []
   },
   {
@@ -7880,6 +7885,18 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3513,
+     "title": "MoveElements, RotateElements, MirrorElements and ElevateElements refuse a hotlink instance"
+    },
+    {
+     "number": 3500,
+     "title": "Create* commands: optional drawIndex, so a new element lands on its Display Order level in the same call"
+    },
+    {
+     "number": 3498,
+     "title": "SetDetailsOfElements: an error, not success, for a drawIndex Archicad does not keep"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -7926,6 +7943,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3497,
+     "title": "SetInteriorElevationsDetails: pass the segments when only the element's settings change"
+    },
     {
      "number": 3478,
      "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
@@ -10644,7 +10665,16 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3500,
+     "title": "Create* commands: optional drawIndex, so a new element lands on its Display Order level in the same call"
+    },
+    {
+     "number": 3498,
+     "title": "SetDetailsOfElements: an error, not success, for a drawIndex Archicad does not keep"
+    }
+   ],
    "issues": []
   },
   {
@@ -10940,7 +10970,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3514,
+     "title": "CreateHotlinkNodes: apply the given name, refuse it when Archicad does not take it"
+    }
+   ],
    "issues": []
   },
   {
@@ -11032,7 +11067,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3514,
+     "title": "CreateHotlinkNodes: apply the given name, refuse it when Archicad does not take it"
+    }
+   ],
    "issues": []
   },
   {
@@ -25459,6 +25499,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3514,
+     "title": "CreateHotlinkNodes: apply the given name, refuse it when Archicad does not take it"
+    },
+    {
+     "number": 3499,
+     "title": "SetDetailsOfElements: refuse a drawIndex outside 0-14 or not whole, and describe the levels"
+    },
+    {
      "number": 3492,
      "title": "SetSectionsAndElevationsDetails: fail the item when Archicad keeps the section line flags"
     },
@@ -37601,6 +37649,18 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3514,
+     "title": "CreateHotlinkNodes: apply the given name, refuse it when Archicad does not take it"
+    },
+    {
+     "number": 3500,
+     "title": "Create* commands: optional drawIndex, so a new element lands on its Display Order level in the same call"
+    },
+    {
+     "number": 3499,
+     "title": "SetDetailsOfElements: refuse a drawIndex outside 0-14 or not whole, and describe the levels"
+    },
     {
      "number": 3492,
      "title": "SetSectionsAndElevationsDetails: fail the item when Archicad keeps the section line flags"
