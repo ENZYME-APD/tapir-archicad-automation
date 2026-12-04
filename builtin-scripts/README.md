@@ -22,15 +22,23 @@ not exist yet. Its list of scripts is built when Archicad starts and again when 
   }
   ```
 
-  Every file below `relativeLoc` in the repository's default branch is downloaded into a temporary
-  folder, keeping its path, so a script finds the files next to it. The download runs in the
-  background, so Archicad never waits for GitHub: the palette first lists the files downloaded the
-  last time, and lists them again once the new download is done. Only what changed is downloaded:
-  one request asks GitHub whether the folder changed since the last download, and when it did,
-  only the changed subfolders are listed and only the new and changed files downloaded (a file
-  deleted from the temporary folder is downloaded again). A repository that cannot be
-  reached keeps its earlier files. The scripts are listed as
-  `<file name> (<displayName>)`, or `<file name> (<repoOwner>/<repoName>)` without a `displayName`.
+  This entry is not downloaded: the add-on carries the files of this folder, packed into it when it
+  is built, and writes them out to a temporary folder, keeping their paths, so a script finds the
+  files next to it. They are written only when the files there are not the add-on's (the first
+  start, after a Tapir update, or when the system emptied its temporary folder), and Tapir asks
+  GitHub nothing for them. So the built-in scripts are the ones of your Tapir release, which use the
+  commands it has, and a script changed here reaches you with the next Tapir update. Remove the
+  entry to hide them.
+
+  Every file below `relativeLoc` of any other repository, in its default branch, is downloaded into
+  the same temporary folder, keeping its path. The download runs in the background, so Archicad
+  never waits for GitHub: the palette first lists the files downloaded the last time, and lists them
+  again once the new download is done. Only what changed is downloaded: one request asks GitHub
+  whether the folder changed since the last download, and when it did, only the changed subfolders
+  are listed and only the new and changed files downloaded (a file deleted from the temporary folder
+  is downloaded again). A repository that cannot be reached keeps its earlier files. The scripts are
+  listed as `<file name> (<displayName>)`, or `<file name> (<repoOwner>/<repoName>)` without a
+  `displayName`.
 - **`localFolders`:** folders on your computer or a network drive (`displayName`, `path`). The
   scripts run from where they are; nothing is copied.
 - The `Documents/Tapir/custom-scripts` folder and the scripts added with the Script Manager's
@@ -43,7 +51,7 @@ not exist yet. Its list of scripts is built when Archicad starts and again when 
   there are listed after *Reload scripts...*.
 
 By default only the `.py` files directly in `relativeLoc` (or the local folder) are listed; files in
-subfolders, like `utilities/` here, are downloaded but not listed. That is how helper modules and
+subfolders, like `utilities/` here, are downloaded (here: written out) but not listed. That is how helper modules and
 [template/TEMPLATE.py](template/TEMPLATE.py) stay out of the list. A repository or local folder can
 change this with patterns, which are regular expressions that must match the whole path:
 
@@ -51,7 +59,7 @@ change this with patterns, which are regular expressions that must match the who
 | --- | --- | --- |
 | `excludePattern` | The path in the repository, including `relativeLoc` (`builtin-scripts/Foo.py`); in a local folder, the path relative to the folder (`Foo.py`) | Every file that does not match is listed, `.py` or not, in subfolders too |
 | `includePattern` | The same | Only the matching files are listed; ignored when `excludePattern` is set |
-| `excludeFromDownloadPattern` (repositories only) | `<repoOwner>/<repoName>/<path in the repository>` | The matching files are not downloaded |
+| `excludeFromDownloadPattern` (repositories only) | `<repoOwner>/<repoName>/<path in the repository>` | The matching files are not downloaded (for the built-in scripts: not written out) |
 
 A repository entry can also have a `token` (a GitHub token for a private repository; it is sent to
 GitHub and passed to the scripts as `--token`), and both kinds of entry a `uvProject` (the folder of

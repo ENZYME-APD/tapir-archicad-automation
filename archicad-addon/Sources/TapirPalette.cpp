@@ -23,6 +23,8 @@
 #include "MarketplaceInstalls.hpp"
 #include "WebLinks.hpp"
 #include "RepositoryDownloadState.hpp"
+#include "BuiltInScriptsBundle.hpp"
+#include "RS.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -2760,6 +2762,9 @@ static GS::UniString GetUvProjectPath (const IO::Location& baseFolderLoc, const 
 // The file in a repository's download folder that records what was downloaded (RepositoryDownloadState). It is no
 // file of the repository: CollectFilesInFolder leaves it out.
 static const GS::UniString RepositoryDownloadStateFileName (".tapir-download-state");
+// The file in the built-in scripts' folder that records which pack of the add-on they were written out from
+// (UnpackBuiltInScripts). It is no file of the repository either.
+static const GS::UniString BuiltInScriptsPackIdFileName (".tapir-built-in-scripts");
 
 // Collects every file below folderLoc as (folder-relative path with '/' separators, file location),
 // mirroring the paths a repository's listing gives (ListGitHubFolder).
@@ -2771,7 +2776,8 @@ static void CollectFilesInFolder (const IO::Location& folderLoc, const GS::UniSt
     }
 
     folder.Enumerate ([&] (const IO::Name& name, bool isFolder) {
-        if (relativePrefix.IsEmpty () && !isFolder && name.ToString () == RepositoryDownloadStateFileName) {
+        if (relativePrefix.IsEmpty () && !isFolder &&
+            (name.ToString () == RepositoryDownloadStateFileName || name.ToString () == BuiltInScriptsPackIdFileName)) {
             return;
         }
         const GS::UniString relativePath = relativePrefix.IsEmpty () ? name.ToString () : relativePrefix + "/" + name.ToString ();
@@ -3137,6 +3143,155 @@ static bool WriteRepositoryDownloads (const IO::Location& tapirTempFolder, const
     return allListed;
 }
 
+// The built-in scripts: the default repository entry of Documents/Tapir/config.json (Config::GetDefaults), the
+// builtin-scripts folder of the Tapir repository. They are not downloaded from GitHub: the add-on carries them,
+// packed at build time (Tools/PackBuiltInScripts.py), and writes them out to where the download used to put them, so
+// the palette lists them and the scripts find their helpers as before. They are the scripts of the add-on's own
+// release, which use the commands it has, and they change when Tapir is updated.
+static bool IsBuiltInScriptsRepository (const Config::Repository& repo)
+{
+    std::string relativeLoc = ToUtf8String (repo.relativeLoc);
+    while (!relativeLoc.empty () && (relativeLoc.front () == '/' || relativeLoc.front () == '\\')) {
+        relativeLoc.erase (0, 1);
+    }
+    while (!relativeLoc.empty () && (relativeLoc.back () == '/' || relativeLoc.back () == '\\')) {
+        relativeLoc.pop_back ();
+    }
+    return repo.repoOwner.Compare ("ENZYME-APD", CaseInsensitive) == GS::UniString::Equal &&
+        repo.repoName.Compare ("tapir-archicad-automation", CaseInsensitive) == GS::UniString::Equal &&
+        FromUtf8String (relativeLoc).Compare ("builtin-scripts", CaseInsensitive) == GS::UniString::Equal;
+}
+
+// The configured repositories that are downloaded from GitHub: all but the built-in scripts.
+static std::vector<Config::Repository> RepositoriesToDownload ()
+{
+    std::vector<Config::Repository> repositories;
+    for (const Config::Repository& repo : Config::Instance ().Repositories ()) {
+        if (!IsBuiltInScriptsRepository (repo)) {
+            repositories.push_back (repo);
+        }
+    }
+    return repositories;
+}
+
+static bool ReadSmallFile (const IO::Location& fileLoc, std::string& content)
+{
+    content.clear ();
+    IO::File file (fileLoc, IO::File::OnNotFound::Fail);
+    UInt64 length = 0;
+    if (file.GetStatus () != NoError || file.Open (IO::File::ReadMode) != NoError ||
+        file.GetDataLength (&length) != NoError || length > 4096) {
+        return false;
+    }
+    content.resize (static_cast<size_t> (length));
+    USize read = 0;
+    if (length > 0 && (file.ReadBin (&content[0], static_cast<USize> (length), &read) != NoError || read != length)) {
+        content.clear ();
+        return false;
+    }
+    file.Close ();
+    return true;
+}
+
+static TapirPalette::LastBuiltInScriptsUnpack lastBuiltInScriptsUnpack;
+
+// On the main thread, before the built-in scripts are listed: writes them out from the add-on's pack to the
+// repository's folder in tapirTempFolder when the files there are not of this pack (the first start, a Tapir update,
+// a temporary folder the system emptied), else only reads the pack's id. The folder is emptied first, so the files of
+// an earlier download from GitHub and its state go. The repository entry's excludeFromDownloadPattern leaves files
+// out as it did from the download. result: what it did. Returns false when the add-on has no readable pack or a file
+// could not be written.
+static bool UnpackBuiltInScripts (const IO::Location& tapirTempFolder, const Config::Repository& repo, TapirPalette::LastBuiltInScriptsUnpack& result)
+{
+    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now ();
+    const auto finish = [&] (bool succeeded) {
+        result.failed = !succeeded;
+        result.milliseconds = std::chrono::duration<double, std::milli> (std::chrono::steady_clock::now () - start).count ();
+        return succeeded;
+    };
+    ++result.checks;
+    result.packFound = false;
+    result.unpacked = false;
+    result.files = 0;
+    result.filesWritten = 0;
+
+    GSHandle packHandle = RSLoadResource ('FILE', ACAPI_GetOwnResModule (), ID_BUILTIN_SCRIPTS_FILE);
+    if (packHandle == nullptr) {
+        return finish (false);
+    }
+    const char* packData = *packHandle;
+    const size_t packSize = static_cast<size_t> (BMGetHandleSize (packHandle));
+
+    const IO::Location repoDownloadLoc = RepositoryDownloadFolder (tapirTempFolder, repo.repoOwner, repo.repoName);
+    IO::Location packIdLoc = repoDownloadLoc;
+    packIdLoc.AppendToLocal (IO::Name (BuiltInScriptsPackIdFileName));
+    const std::string exclude = ToUtf8String (repo.excludeFromDownloadPattern);
+    // The id on disk is the pack's id and the pattern the files were left out with.
+    std::string packId;
+    std::string onDisk;
+    if (!ReadBuiltInScriptsBundleId (packData, packSize, packId)) {
+        BMKillHandle (&packHandle);
+        return finish (false);
+    }
+    const std::string wanted = packId + "\n" + exclude;
+    if (ReadSmallFile (packIdLoc, onDisk) && onDisk == wanted) {
+        BMKillHandle (&packHandle);
+        result.packFound = true;
+        return finish (true);
+    }
+
+    BuiltInScriptsBundle bundle;
+    const bool packRead = ReadBuiltInScriptsBundle (packData, packSize, bundle);
+    BMKillHandle (&packHandle);
+    if (!packRead) {
+        return finish (false);
+    }
+    result.packFound = true;
+    result.files = static_cast<UInt32> (bundle.files.size ());
+
+    std::unique_ptr<std::regex> excludeRegex;
+    if (!exclude.empty ()) {
+        try {
+            excludeRegex = std::make_unique<std::regex> (exclude);
+        } catch (const std::regex_error&) {
+            excludeRegex = nullptr;
+        }
+    }
+
+    result.unpacked = true;
+    IO::fileSystem.Delete (repoDownloadLoc);
+    IO::RelativeLocation repoRelativeLoc (repo.repoOwner);
+    repoRelativeLoc.Append (IO::Name (repo.repoName));
+    bool allWritten = true;
+    for (const BundledFile& file : bundle.files) {
+        const GS::UniString path = FromUtf8String (file.path);
+        if (excludeRegex) {
+            const GS::UniString repoLoc = repo.repoOwner + "/" + repo.repoName + "/" + path;
+            if (std::regex_match (repoLoc.ToCStr ().Get (), *excludeRegex)) {
+                continue;
+            }
+        }
+        IO::RelativeLocation relLoc = repoRelativeLoc;
+        relLoc.Append (IO::RelativeLocation (path));
+        if (SaveBuiltInScript (tapirTempFolder, relLoc, file.content)) {
+            ++result.filesWritten;
+        } else {
+            allWritten = false;
+        }
+    }
+    // Recorded only when every file is on disk: otherwise the next listing writes them out again.
+    if (allWritten) {
+        allWritten = SaveBuiltInScript (repoDownloadLoc, IO::RelativeLocation (BuiltInScriptsPackIdFileName), std::vector<char> (wanted.begin (), wanted.end ()));
+    }
+    return finish (allWritten);
+}
+
+bool TapirPalette::GetLastBuiltInScriptsUnpack (LastBuiltInScriptsUnpack& last)
+{
+    last = lastBuiltInScriptsUnpack;
+    return last.checks > 0;
+}
+
 // The repository download: at most one runs at a time, on its own thread (main thread state only).
 static GS::ThreadedExecutor* repositoryDownloadExecutor = nullptr;
 static bool                  repositoryDownloadRunning = false;
@@ -3161,7 +3316,8 @@ void TapirPalette::StartRepositoryDownload ()
     // What Archicad waits for on the main thread: from here to the start of the thread, and the writing (and the
     // catalogue's marks) once the download is done (GetAddOnStartupStatistics).
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now ();
-    const std::vector<Config::Repository> repositories = Config::Instance ().Repositories ();
+    // The built-in scripts are not downloaded: the add-on carries them (UnpackBuiltInScripts).
+    const std::vector<Config::Repository> repositories = RepositoriesToDownload ();
     // Empty: no marketplace script is installed, and the catalogue is not fetched.
     const GS::UniString catalogueUrl = MarketplaceInstalls::Load ().scripts.empty () ? GS::EmptyUniString : ScriptManager::CatalogueUrl ();
     if (repositories.empty () && catalogueUrl.IsEmpty ()) {
@@ -3291,7 +3447,7 @@ bool TapirPalette::GetLastRepositoryDownload (LastRepositoryDownload& last)
     return last.finished > 0;
 }
 
-void TapirPalette::MeasureRepositoryDownload (RepositoryDownloadMeasurement& before3390, RepositoryDownloadMeasurement& after3395)
+void TapirPalette::MeasureRepositoryDownload (RepositoryDownloadMeasurement& before3390, RepositoryDownloadMeasurement& after3395, BuiltInScriptsMeasurement& builtIn)
 {
     using Clock = std::chrono::steady_clock;
     const auto millisecondsSince = [] (Clock::time_point start) {
@@ -3299,6 +3455,7 @@ void TapirPalette::MeasureRepositoryDownload (RepositoryDownloadMeasurement& bef
     };
     before3390 = RepositoryDownloadMeasurement ();
     after3395 = RepositoryDownloadMeasurement ();
+    builtIn = BuiltInScriptsMeasurement ();
 
     const std::vector<Config::Repository> repositories = Config::Instance ().Repositories ();
     // The files go to a scratch folder next to the real downloads, which stay as they are, and are deleted at the end.
@@ -3358,6 +3515,29 @@ void TapirPalette::MeasureRepositoryDownload (RepositoryDownloadMeasurement& bef
     after3395.writeMilliseconds = millisecondsSince (changedWriteStart);
     after3395.archicadWaitedMilliseconds = readMilliseconds + after3395.writeMilliseconds;
 
+    // Now: the built-in scripts written out from the add-on, with no request, the first time into an empty folder
+    // and then again with nothing changed, as at every later start. The download of the other repositories, if any,
+    // runs as after #3395.
+    IO::fileSystem.Delete (scratchFolder);
+    const Config::Repository builtInRepository ("Tapir", "ENZYME-APD", "tapir-archicad-automation", "builtin-scripts");
+    LastBuiltInScriptsUnpack first;
+    UnpackBuiltInScripts (scratchFolder, builtInRepository, first);
+    builtIn.packFound = first.packFound;
+    builtIn.files = first.filesWritten;
+    builtIn.firstMilliseconds = first.milliseconds;
+    std::map<GS::UniString, IO::Location> unpackedFiles;
+    CollectFilesInFolder (RepositoryDownloadFolder (scratchFolder, builtInRepository.repoOwner, builtInRepository.repoName), GS::EmptyUniString, unpackedFiles);
+    for (const auto& file : unpackedFiles) {
+        UInt64 length = 0;
+        if (GetFileLength (file.second, length)) {
+            builtIn.bytes += length;
+        }
+    }
+    LastBuiltInScriptsUnpack later;
+    UnpackBuiltInScripts (scratchFolder, builtInRepository, later);
+    builtIn.laterMilliseconds = later.milliseconds;
+    builtIn.laterWroteNothing = later.packFound && !later.unpacked && later.filesWritten == 0;
+
     IO::fileSystem.Delete (scratchFolder);
 }
 
@@ -3384,6 +3564,9 @@ void TapirPalette::AddScriptsFromRepositories ()
     const auto& repositories = Config::Instance ().Repositories ();
     DeleteDownloadsOfRemovedRepositories (tapirTempFolder, repositories);
     for (auto& repo : repositories) {
+        if (IsBuiltInScriptsRepository (repo)) {
+            UnpackBuiltInScripts (tapirTempFolder, repo, lastBuiltInScriptsUnpack);
+        }
         const std::unique_ptr<std::regex> excludeRegex = repo.excludePattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (repo.excludePattern.ToCStr ().Get ());
         const std::unique_ptr<std::regex> includeRegex = repo.includePattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (repo.includePattern.ToCStr ().Get ());
 

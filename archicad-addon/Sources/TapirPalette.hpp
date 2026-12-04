@@ -97,7 +97,31 @@ public:
     // it. after3395: as it does now, at the next start after that one with nothing changed on GitHub: the state read
     // and the files written on the main thread, the download (only what changed) on its own thread, which Archicad
     // does not wait for.
-    static void MeasureRepositoryDownload (RepositoryDownloadMeasurement& before3390, RepositoryDownloadMeasurement& after3395);
+    // The built-in scripts, written out from the add-on (UnpackBuiltInScripts) instead of downloaded from GitHub:
+    // the last time the palette listed them. checks: how often they were listed since Archicad started.
+    struct LastBuiltInScriptsUnpack
+    {
+        UInt32 checks = 0;
+        bool   packFound = false;     // the add-on carries the pack and it could be read
+        bool   unpacked = false;      // the files were written out at the last check (else they were current)
+        bool   failed = false;        // a file could not be written: the next listing tries again
+        UInt32 files = 0;             // the files of the pack
+        UInt32 filesWritten = 0;
+        double milliseconds = 0;      // the whole check on Archicad's main thread
+    };
+    static bool GetLastBuiltInScriptsUnpack (LastBuiltInScriptsUnpack& last);
+    // Writing the built-in scripts out from the add-on, measured in a scratch folder: the first time (every file
+    // written) and the next (only the pack's id compared with what is on disk). It sends no request.
+    struct BuiltInScriptsMeasurement
+    {
+        bool   packFound = false;
+        UInt32 files = 0;
+        UInt64 bytes = 0;
+        double firstMilliseconds = 0;
+        double laterMilliseconds = 0;
+        bool   laterWroteNothing = false;
+    };
+    static void MeasureRepositoryDownload (RepositoryDownloadMeasurement& before3390, RepositoryDownloadMeasurement& after3395, BuiltInScriptsMeasurement& builtIn);
 
     // Called from FreeData: kills every script that is still running, with the processes it started, and waits for
     // their output reader threads, so that no thread outlives the add-on (Archicad crashed on quit while a palette

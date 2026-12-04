@@ -439,3 +439,4 @@
 
 #define ID_COMMON_SCHEMA_DEFINITIONS_FILE 32001
 #define ID_ACLIB_INIT_PY_FILE             32000
+#define ID_BUILTIN_SCRIPTS_FILE           32002   // builtin-scripts/, packed (Tools/PackBuiltInScripts.py)

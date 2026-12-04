@@ -410,7 +410,7 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetInputParameters
             },
             "measureScriptDownload": {
                 "type": "boolean",
-                "description": "Also downloads the palette's script repositories twice, into a scratch folder that is deleted afterwards, and returns as scriptDownloadComparison what each sent and got and how long Archicad waited for it: as builds before #3390 downloaded them, on Archicad's main thread at every start and Reload, every file; and as builds since #3395 do at the next start, on a thread of their own, only what changed. Needs GitHub and takes as long as the downloads; Archicad waits for the command. Default: false."
+                "description": "Also downloads the palette's script repositories twice, into a scratch folder that is deleted afterwards, and returns as scriptDownloadComparison what each sent and got and how long Archicad waited for it: as builds before #3390 downloaded them, on Archicad's main thread at every start and Reload, every file; and as builds since #3395 do at the next start, on a thread of their own, only what changed; then writes the built-in scripts out from the add-on as it does now, with no request. Needs GitHub and takes as long as the downloads; Archicad waits for the command. Default: false."
             }
         },
         "additionalProperties": false
@@ -424,9 +424,45 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSche
     return GS::UniString (R"({
         "type": "object",
         "properties": {
+            "builtInScripts": {
+                "type": "object",
+                "description": "The built-in scripts (the configured repository ENZYME-APD/tapir-archicad-automation, builtin-scripts), which the add-on carries and writes out to the Tapir temporary folder when they are listed, instead of downloading them from GitHub. Absent while they have not been listed, or when they are not in Documents/Tapir/config.json.",
+                "properties": {
+                    "checks": {
+                        "type": "integer",
+                        "description": "How often they were listed since Archicad started (at every start, on Reload scripts and after a download)."
+                    },
+                    "packFound": {
+                        "type": "boolean",
+                        "description": "The add-on carries the scripts and they could be read."
+                    },
+                    "unpacked": {
+                        "type": "boolean",
+                        "description": "The last check wrote the files out: the first start, a Tapir update, or a temporary folder the system emptied. False: they were current, and only the add-on's id of them was compared with the one on disk."
+                    },
+                    "failed": {
+                        "type": "boolean",
+                        "description": "The last check could not write a file, or found no scripts in the add-on; the next listing tries again."
+                    },
+                    "files": {
+                        "type": "integer",
+                        "description": "The files the add-on carries; 0 when the last check wrote nothing."
+                    },
+                    "filesWritten": {
+                        "type": "integer",
+                        "description": "The files the last check wrote."
+                    },
+                    "milliseconds": {
+                        "type": "number",
+                        "description": "How long the last check took on Archicad's main thread. It sends no request."
+                    }
+                },
+                "additionalProperties": false,
+                "required": ["checks", "packFound", "unpacked", "failed", "files", "filesWritten", "milliseconds"]
+            },
             "scriptDownload": {
                 "type": "object",
-                "description": "The palette's download of its script repositories from GitHub, which runs in the background at every start, when the palette is opened after one that failed, and on Reload scripts.",
+                "description": "The palette's download of its script repositories from GitHub, which runs in the background at every start, when the palette is opened after one that failed, and on Reload scripts. The built-in scripts are not downloaded (builtInScripts): with no other repository and no marketplace script installed, nothing is.",
                 "properties": {
                     "finished": {
                         "type": "integer",
@@ -465,7 +501,7 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSche
             },
             "scriptDownloadComparison": {
                 "type": "object",
-                "description": "Only with measureScriptDownload. The configured script repositories downloaded twice now, on Archicad's main thread, into a scratch folder that is deleted afterwards.",
+                "description": "Only with measureScriptDownload. The configured script repositories downloaded twice now, on Archicad's main thread, into a scratch folder that is deleted afterwards, then the built-in scripts written out from the add-on as they are now.",
                 "properties": {
                     "before3390": {
                         "type": "object",
@@ -498,12 +534,49 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSche
                         },
                         "additionalProperties": false,
                         "required": [)" + countsRequired + R"(, "writeMilliseconds", "archicadWaitedMilliseconds"]
+                    },
+                    "builtInScripts": {
+                        "type": "object",
+                        "description": "Now: the built-in scripts are not downloaded. The add-on carries them and writes them out, on Archicad's main thread and with no request to GitHub, into an empty folder (the first start, and after each Tapir update), then again with nothing changed (every later start and Reload scripts), when only their id is compared with the one on disk.",
+                        "properties": {
+                            "packFound": {
+                                "type": "boolean",
+                                "description": "The add-on carries the scripts and they could be read."
+                            },
+                            "files": {
+                                "type": "integer",
+                                "description": "The files written out the first time."
+                            },
+                            "bytes": {
+                                "type": "integer",
+                                "description": "Their size."
+                            },
+                            "requests": {
+                                "type": "integer",
+                                "description": "Requests to GitHub: always 0."
+                            },
+                            "firstMilliseconds": {
+                                "type": "number",
+                                "description": "What Archicad waited for the first time: reading the scripts from the add-on and writing every file."
+                            },
+                            "laterMilliseconds": {
+                                "type": "number",
+                                "description": "What Archicad waits for at every later start and Reload scripts: comparing the id."
+                            },
+                            "laterWroteNothing": {
+                                "type": "boolean",
+                                "description": "The later check found the files current and wrote none."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": ["packFound", "files", "bytes", "requests", "firstMilliseconds", "laterMilliseconds", "laterWroteNothing"]
                     }
                 },
                 "additionalProperties": false,
                 "required": [
                     "before3390",
-                    "after3395"
+                    "after3395",
+                    "builtInScripts"
                 ]
             },
             "commandCount": {
@@ -634,15 +707,38 @@ GS::ObjectState GetAddOnStartupStatisticsCommand::Execute (const GS::ObjectState
     }
     response.Add ("scriptDownload", scriptDownload);
 
+    TapirPalette::LastBuiltInScriptsUnpack builtInScripts;
+    if (TapirPalette::GetLastBuiltInScriptsUnpack (builtInScripts)) {
+        GS::ObjectState builtInResult;
+        builtInResult.Add ("checks", static_cast<Int32> (builtInScripts.checks));
+        builtInResult.Add ("packFound", builtInScripts.packFound);
+        builtInResult.Add ("unpacked", builtInScripts.unpacked);
+        builtInResult.Add ("failed", builtInScripts.failed);
+        builtInResult.Add ("files", static_cast<Int32> (builtInScripts.files));
+        builtInResult.Add ("filesWritten", static_cast<Int32> (builtInScripts.filesWritten));
+        builtInResult.Add ("milliseconds", builtInScripts.milliseconds);
+        response.Add ("builtInScripts", builtInResult);
+    }
+
     bool measureScriptDownload = false;
     parameters.Get ("measureScriptDownload", measureScriptDownload);
     if (measureScriptDownload) {
         TapirPalette::RepositoryDownloadMeasurement before3390;
         TapirPalette::RepositoryDownloadMeasurement after3395;
-        TapirPalette::MeasureRepositoryDownload (before3390, after3395);
+        TapirPalette::BuiltInScriptsMeasurement builtIn;
+        TapirPalette::MeasureRepositoryDownload (before3390, after3395, builtIn);
         GS::ObjectState comparison;
         comparison.Add ("before3390", RepositoryDownloadMeasurementResult (before3390));
         comparison.Add ("after3395", RepositoryDownloadMeasurementResult (after3395));
+        GS::ObjectState builtInResult;
+        builtInResult.Add ("packFound", builtIn.packFound);
+        builtInResult.Add ("files", static_cast<Int32> (builtIn.files));
+        builtInResult.Add ("bytes", static_cast<Int64> (builtIn.bytes));
+        builtInResult.Add ("requests", static_cast<Int32> (0));
+        builtInResult.Add ("firstMilliseconds", builtIn.firstMilliseconds);
+        builtInResult.Add ("laterMilliseconds", builtIn.laterMilliseconds);
+        builtInResult.Add ("laterWroteNothing", builtIn.laterWroteNothing);
+        comparison.Add ("builtInScripts", builtInResult);
         response.Add ("scriptDownloadComparison", comparison);
     }
 
