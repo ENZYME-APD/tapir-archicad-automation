@@ -758,12 +758,16 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (`measured`: through the type's own command and through `SetElementFields`), and the page and summary show
   the share of the measured fields that took effect, never of all fields; commit a new run of the audit there
   to update it.
-- `grasshopper_coverage_issues.yml` — daily: when no issue labelled `grasshopper-coverage` is
-  open, opens one for the next `GRASSHOPPER_COVERAGE_BATCH` (default 8) commands the Grasshopper
-  coverage (`gh-coverage.json` on the `api-coverage` branch) lists as open, and starts the issue
-  bot on it, which writes their components with `tools/new_gh_component.py`, draws the icons and
-  opens one pull request; merging it closes the issue. One issue at a time, so an issue the bot
-  could not finish holds the next ones until a person looks. No checkout, no model of its own;
+- `grasshopper_coverage_issues.yml` — weekly, when the weekly release's run succeeds (`workflow_run`;
+  a dispatch also starts it): when no issue labelled `grasshopper-coverage` is open, opens one for
+  the commands the Grasshopper coverage (`gh-coverage.json` on the `api-coverage` branch) lists as
+  open, at most six times `GRASSHOPPER_COVERAGE_BATCH` (default 8), and starts the issue bot on it,
+  which writes their components with `tools/new_gh_component.py`, draws the icons and opens one pull
+  request, or splits the issue into parts of about that many commands, so they have the week to get
+  into the next release (a bot pull request waits 72 hours, so a run just before the release could
+  not make it). One issue at a time, so an issue the bot could not finish holds the next ones until
+  a person looks; a split issue stays open after its last part, so the next run closes it once each
+  of its commands has a component on `main`. No checkout, no model of its own;
   `GRASSHOPPER_COVERAGE_ISSUES=false` turns it off. The issue bot's `fix` job and the steward's
   `fix` job run the scaffolder from the workflow's own commit, like `move_functions.py`, with
   `resvg_py` installed by hash from `tools/requirements-icons.txt` before the model starts.
