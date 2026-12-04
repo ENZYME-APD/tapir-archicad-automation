@@ -380,7 +380,7 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
    English labels, as the add-on shows them (archicad-addon/Sources/RINT/AddOn.grc); the captions say the
    same in words and are translated. Their text is the Label step (.75rem), the smallest on the scale;
    their corners are --radius (windows) and --radius-small (what is inside them), 4 px in Legacy. */
-.ui-board, .timeline .body .ui-board {
+.ui-board, .timeline .body .ui-board, .way .ui-board, .prose .ui-board {
     list-style: none; margin: 8px 0 0; padding: 0; max-width: none; color: inherit;
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px }
 .ui-board > li { display: grid; grid-row: span 2; grid-template-rows: subgrid; gap: 12px; min-width: 0; margin: 0 }
@@ -559,6 +559,10 @@ details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
 .ui-stack .ui-input { white-space: normal }
 /* An alert of the add-on (DGAlert): wide enough for its two buttons on one row. */
 .ui-win.ui-alert { max-width: 440px }
+/* The add-on's About dialog: its logo and lines centred. */
+.ui-win.ui-about { max-width: 280px }
+.ui-win.ui-about .ui-win-body { justify-items: center; text-align: center }
+.ui-win.ui-about .ui-buttons { justify-self: stretch; justify-content: center }
 .ui-moves { padding-top: 20px }
 .ui-list { display: grid; align-content: start; min-height: 64px; border: 1px solid var(--line); border-radius: var(--radius-small); overflow: hidden }
 .ui-list span { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
@@ -579,7 +583,7 @@ details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
 .ui-result figcaption { display: grid; gap: 8px; color: var(--muted) }
 .ui-result figcaption strong { color: var(--fg); font: 700 1.375rem/1.25 var(--display) }
 @media (max-width: 900px) {
-    .ui-board, .timeline .body .ui-board { grid-template-columns: minmax(0, 1fr) }
+    .ui-board, .timeline .body .ui-board, .way .ui-board, .prose .ui-board { grid-template-columns: minmax(0, 1fr) }
     .ui-result { grid-template-columns: minmax(0, 1fr) }
     .ui-chat { grid-template-columns: minmax(0, 1fr) }
 }

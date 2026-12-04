@@ -91,6 +91,10 @@ A list of the changes waiting on GitHub at the top, a row of buttons, and a log 
 
 Most problems are a question Archicad asks, which the runner can't answer for you.
 
+1. **The log says what is wrong.** Its last lines name the problem and the button that fixes it, most often *Put my add-on back*.
+
+2. **On the runner's own desktop.** *Show Archicad* takes you there to answer Archicad's question; this window takes you back.
+
 - **Nothing seems to happen.** Read the last line of the log. *0 marked 'needs-test'* means there is nothing to test yet; you can still select a row and click *Test selected*. *Archicad 30 is open* means the tests wait until you close it.
 - **You can't see Archicad, but Task Manager shows it running.** The runner starts Archicad on a desktop of its own, so it never covers your work. When Archicad stops there at a question, the runner asks whether to show it; you can also click *Show Archicad*. Answer or close it there, click *Back to my desktop*, then *Put my add-on back*. If you'd rather see Archicad all the time, click *Settings* and answer `n` to *Start Archicad on a desktop of its own*.
 - **You closed Archicad in Task Manager.** That's fine: click *Put my add-on back* afterwards, so your own Tapir loads next time.

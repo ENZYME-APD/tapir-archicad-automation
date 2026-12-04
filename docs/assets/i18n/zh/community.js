@@ -159,5 +159,14 @@
     'Test on your computer': '在你的电脑上测试',
     'Lend your Archicad while you are away from it: the test runner tries new fixes in it and posts what it finds.':
         '在你不用 Archicad 时把它借出来：test runner 会在其中试用新的修复，并发布结果。',
-    'Set up the runner': '设置 runner'
+    'Set up the runner': '设置 runner',
+    // Drawings
+    'The About Tapir dialog':
+        'About Tapir 对话框',
+    '<strong>Tapir &gt; About Tapir...</strong> shows the version to put in the report.':
+        '<strong>Tapir &gt; About Tapir...</strong> 会显示报告中要写的版本。',
+    'The comment with the downloads':
+        '带下载的评论',
+    '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
+        '<strong>带下载的评论。</strong>选择与你的 Archicad 版本和系统对应的那个，这里是 Windows 上的 Archicad 29。'
 });

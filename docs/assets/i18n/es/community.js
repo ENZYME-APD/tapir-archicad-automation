@@ -159,5 +159,14 @@
     'Test on your computer': 'Probar en su ordenador',
     'Lend your Archicad while you are away from it: the test runner tries new fixes in it and posts what it finds.':
         'Preste su Archicad mientras no lo usa: el test runner prueba en él las nuevas correcciones y publica lo que encuentra.',
-    'Set up the runner': 'Configurar el runner'
+    'Set up the runner': 'Configurar el runner',
+    // Drawings
+    'The About Tapir dialog':
+        'El diálogo About Tapir',
+    '<strong>Tapir &gt; About Tapir...</strong> shows the version to put in the report.':
+        '<strong>Tapir &gt; About Tapir...</strong> muestra la versión que debes poner en el informe.',
+    'The comment with the downloads':
+        'El comentario con las descargas',
+    '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
+        '<strong>El comentario con las descargas.</strong> Elige la de tu versión de Archicad y tu sistema, aquí Archicad 29 en Windows.'
 });

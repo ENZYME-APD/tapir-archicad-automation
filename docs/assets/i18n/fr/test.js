@@ -162,5 +162,12 @@
     'What the setup window looks like': 'À quoi ressemble la fenêtre d\'installation',
 
     // The runner works on macOS too
-    'Windows 10 or 11, or macOS.': 'Windows 10 ou 11, ou macOS.'
+    'Windows 10 or 11, or macOS.': 'Windows 10 ou 11, ou macOS.',
+    // Drawings
+    'Where to look first':
+        'Où regarder d\'abord',
+    '<strong>The log says what is wrong.</strong> Its last lines name the problem and the button that fixes it, most often <em>Put my add-on back</em>.':
+        '<strong>Le journal dit ce qui ne va pas.</strong> Ses dernières lignes nomment le problème et le bouton qui le corrige, le plus souvent <em>Put my add-on back</em>.',
+    '<strong>On the runner\'s own desktop.</strong> <em>Show Archicad</em> takes you there to answer Archicad\'s question; this window takes you back.':
+        '<strong>Sur le bureau propre au runner.</strong> <em>Show Archicad</em> vous y emmène pour répondre à la question d\'Archicad ; cette fenêtre vous ramène.'
 });

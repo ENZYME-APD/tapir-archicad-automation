@@ -185,5 +185,12 @@
     'What the setup window looks like': 'セットアップ画面の様子',
 
     // The runner works on macOS too
-    'Windows 10 or 11, or macOS.': 'Windows 10 または 11、あるいは macOS。'
+    'Windows 10 or 11, or macOS.': 'Windows 10 または 11、あるいは macOS。',
+    // Drawings
+    'Where to look first':
+        'まず確認するところ',
+    '<strong>The log says what is wrong.</strong> Its last lines name the problem and the button that fixes it, most often <em>Put my add-on back</em>.':
+        '<strong>ログが原因を教えてくれます。</strong>最後の数行に問題と、それを直すボタン（多くは <em>Put my add-on back</em>）が書かれています。',
+    '<strong>On the runner\'s own desktop.</strong> <em>Show Archicad</em> takes you there to answer Archicad\'s question; this window takes you back.':
+        '<strong>ランナー専用のデスクトップで。</strong><em>Show Archicad</em> でそこへ移り Archicad の質問に答えます。このウィンドウで元に戻ります。'
 });

@@ -128,6 +128,15 @@
                     <li data-i18n>what you expected and what happened instead, with the error message;</li>
                     <li data-i18n>whether the project is a Teamwork project, and which libraries are loaded, when it matters.</li>
                 </ul>
+                <!-- Drawn from ID_ABOUT_DIALOG in archicad-addon/Sources/RINT/AddOn.grc. -->
+                <ol class="ui-board" aria-label="The About Tapir dialog" data-i18n-attrs="aria-label">
+                    <li>
+                        <div class="ui-frame" aria-hidden="true">
+                            <div class="ui-win ui-about"><div class="ui-win-title">Tapir</div><div class="ui-win-body"><svg width="48" height="48" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="14.9" cy="14.9" r="1.1"/><path d="M15.9,0C9,0,3,4.5,0.8,10.7c0.7,0,1.2-0.1,1.5-0.2c1.2-0.5,2.5-0.8,3.9-1c0.3-1,0.8-1.8,1.8-1.8 c1,0.1,1,0.7,0.7,1.6c7.4-0.2,16.3,3.2,19.6,10.6c0.2,0.5-0.9,0.8-1.4,1.2s-3.5-2.4-3.7-2.2c-0.2,0.3-7.2,3.5-13.7,3.7 C6.2,22.7,4.4,24,3,25.5c2.9,4,7.6,6.5,12.9,6.5c8.8,0,16-7.2,16-16C31.9,7.2,24.8,0,15.9,0z"/></svg><span class="lead">Tapir Archicad Automation</span><span>Version: 2.1.0, Port: 19723</span><div class="ui-buttons"><span class="primary">OK</span></div></div></div>
+                        </div>
+                        <p class="ui-cap" data-i18n><strong>Tapir &gt; About Tapir...</strong> shows the version to put in the report.</p>
+                    </li>
+                </ol>
                 <p class="callout" data-i18n>
                     <strong class="callout-label"><span aria-hidden="true">&#9888;</span> Public</strong>
                     Issues and Discord channels are public. Leave out client names, project names and file paths you don't want to share.
@@ -147,6 +156,15 @@
                     <li data-i18n>In Archicad, open <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons</em>, remove or disable the installed Tapir, then <em>Add</em> the <code>.apx</code> (Windows) or <code>.bundle</code> (macOS) and click OK.</li>
                     <li data-i18n>Do what went wrong before, in a copy of your project.</li>
                     <li data-i18n>Say on the pull request whether it works and fixes your case. Afterwards, put your installed Tapir back the same way.</li>
+                </ol>
+                <!-- Drawn from the test build comment of .github/workflows/claude_bot_pr_steward.yml. -->
+                <ol class="ui-board" aria-label="The comment with the downloads" data-i18n-attrs="aria-label">
+                    <li>
+                        <div class="ui-frame" aria-hidden="true">
+                            <div class="ui-win ui-script"><div class="ui-win-title">github-actions commented</div><div class="ui-win-body"><span>@you, the change for #3355 is built - could you try it in Archicad before it is merged?</span><div class="ui-list"><span>Tapir Add-On AC25 Win</span><span>Tapir Add-On AC28 Win</span><span class="sel">Tapir Add-On AC29 Win</span><span>Tapir Add-On AC30 Mac</span><span>Tapir Add-On AC30 Win</span></div><span class="muted">In Archicad: Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</span></div></div>
+                        </div>
+                        <p class="ui-cap" data-i18n><strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.</p>
+                    </li>
                 </ol>
                 <p data-i18n>
                     Testing often? The <a href="../test/">community test runner</a>
