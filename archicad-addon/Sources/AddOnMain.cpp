@@ -78,13 +78,9 @@ GSErrCode RegisterCommand (CommandGroup& group, const GS::UniString& version, co
 {
     GS::Owner<CommandType> command = GS::NewOwned<CommandType> ();
     const GS::String commandName = command->GetName ();
-    group.commands.push_back (CommandInfo (
-        commandName,
-        description,
-        version,
-        command->GetInputParametersSchema (),
-        command->GetRawResponseSchema ())
-    );
+    // Archicad owns the command once it is installed and keeps it while the add-on is loaded. Its schemas are not
+    // copied here: only GenerateDocumentation reads them, and building them for every command slowed the start.
+    const CommandBase& installedCommand = *command;
 
     GSErrCode err = InstallArchicadSchemaCommand (command.Pass ());
     if (err != NoError) {
@@ -94,6 +90,7 @@ GSErrCode RegisterCommand (CommandGroup& group, const GS::UniString& version, co
         ACAPI_WriteReport (RSGetIndString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_COMMAND_NOT_REGISTERED, ACAPI_GetOwnResModule ()), false, commandName.ToCStr (), static_cast<int> (err));
         return err;
     }
+    group.commands.push_back (CommandInfo (commandName, description, version, installedCommand));
     return NoError;
 }
 

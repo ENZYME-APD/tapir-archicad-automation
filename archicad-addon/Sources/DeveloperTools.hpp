@@ -9,16 +9,18 @@
 #include <vector>
 #include <string>
 
+// A registered command, for GetCommands and GenerateDocumentation. Its schemas are read from the command only
+// when GenerateDocumentation runs, not copied for every command while Archicad starts.
 class CommandInfo
 {
 public:
-    CommandInfo (const GS::UniString& name, const GS::UniString& description, const GS::UniString& version, const GS::Optional<GS::UniString>& inputScheme, const GS::Optional<GS::UniString>& outputScheme);
+    CommandInfo (const GS::UniString& name, const GS::UniString& description, const GS::UniString& version, const CommandBase& command);
 
     GS::UniString name;
     GS::UniString description;
     GS::UniString version;
-    GS::Optional<GS::UniString> inputScheme;
-    GS::Optional<GS::UniString> outputScheme;
+    // Owned by Archicad once installed (InstallArchicadSchemaCommand), which keeps it while the add-on is loaded
+    const CommandBase* command;
 };
 
 class CommandGroup

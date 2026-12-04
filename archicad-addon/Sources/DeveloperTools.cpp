@@ -40,6 +40,8 @@ static bool GenerateDocumentation (const IO::Location& folder, const std::vector
         GS::UniString groupCommandsContent;
         for (size_t commandIndex = 0; commandIndex < group.commands.size (); commandIndex++) {
             const CommandInfo& command = group.commands[commandIndex];
+            const GS::Optional<GS::UniString> inputScheme = command.command->GetInputParametersSchema ();
+            const GS::Optional<GS::UniString> outputScheme = command.command->GetRawResponseSchema ();
             groupCommandsContent += GS::UniString::Printf (R"({
                 "name": "%T",
                 "version": "%T",
@@ -50,8 +52,8 @@ static bool GenerateDocumentation (const IO::Location& folder, const std::vector
                 command.name.ToPrintf (),
                 command.version.ToPrintf (),
                 command.description.ToPrintf (),
-                command.inputScheme.HasValue () ? command.inputScheme.Get ().ToPrintf () : NullString.ToPrintf (),
-                command.outputScheme.HasValue () ? command.outputScheme.Get ().ToPrintf () : NullString.ToPrintf ()
+                inputScheme.HasValue () ? inputScheme.Get ().ToPrintf () : NullString.ToPrintf (),
+                outputScheme.HasValue () ? outputScheme.Get ().ToPrintf () : NullString.ToPrintf ()
             );
             if (commandIndex < group.commands.size () - 1) {
                 groupCommandsContent += ",";
@@ -76,12 +78,11 @@ static bool GenerateDocumentation (const IO::Location& folder, const std::vector
     return true;
 }
 
-CommandInfo::CommandInfo (const GS::UniString& name, const GS::UniString& description, const GS::UniString& version, const GS::Optional<GS::UniString>& inputScheme, const GS::Optional<GS::UniString>& outputScheme) :
+CommandInfo::CommandInfo (const GS::UniString& name, const GS::UniString& description, const GS::UniString& version, const CommandBase& command) :
     name (name),
     description (description),
     version (version),
-    inputScheme (inputScheme),
-    outputScheme (outputScheme)
+    command (&command)
 {
 }
 

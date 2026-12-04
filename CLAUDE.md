@@ -306,7 +306,8 @@ python test_examples.py
   `python -m unittest discover tools/community-test-runner/tests` (the runner) and
   `python -m unittest discover tools/tests` (the tooling itself: the version rewrite rules the
   release runs, the schema expander a schema refactor is compared with, the matching rules
-  of the field coverage, and the C++ reader of move_functions.py, which parses every source file). The add-on build
+  of the field coverage, the C++ reader of move_functions.py, which parses every source file, and the compact
+  schemas Archicad gets, `Sources/SchemaCompaction.cpp`, compiled with the machine's C++ compiler). The add-on build
   check runs the last one on every pull request.
 
 ## Grasshopper plugin
