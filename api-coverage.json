@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 15:32 UTC",
+ "generatedAt": "2026-12-04 15:40 UTC",
  "versions": [
   25,
   26,
@@ -4855,7 +4855,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3421,
+     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
+    }
+   ],
    "issues": []
   },
   {
@@ -6723,6 +6728,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3421,
+     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
+    },
+    {
      "number": 3413,
      "title": "ModifyZones, SetDetailsOfElements: apply the zone cover fill origin, or fail naming the origin/angle Archicad did not keep"
     },
@@ -6951,6 +6960,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3421,
+     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
+    },
+    {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     },
@@ -7126,7 +7139,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3421,
+     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
+    }
+   ],
    "issues": []
   },
   {
@@ -7242,6 +7260,18 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3421,
+     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
+    },
+    {
+     "number": 3420,
+     "title": "ModifyObjects/ModifyLamps: fail a story visibility Archicad did not keep"
+    },
+    {
+     "number": 3419,
+     "title": "ModifyLabels: fail leaderLine.arrowVisible that Archicad did not apply"
+    },
     {
      "number": 3413,
      "title": "ModifyZones, SetDetailsOfElements: apply the zone cover fill origin, or fail naming the origin/angle Archicad did not keep"
@@ -19926,6 +19956,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3421,
+     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -37244,6 +37278,18 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3421,
+     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
+    },
+    {
+     "number": 3420,
+     "title": "ModifyObjects/ModifyLamps: fail a story visibility Archicad did not keep"
+    },
+    {
+     "number": 3419,
+     "title": "ModifyLabels: fail leaderLine.arrowVisible that Archicad did not apply"
+    },
     {
      "number": 3413,
      "title": "ModifyZones, SetDetailsOfElements: apply the zone cover fill origin, or fail naming the origin/angle Archicad did not keep"
