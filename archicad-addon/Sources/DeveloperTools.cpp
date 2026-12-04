@@ -484,7 +484,7 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSche
                     },
                     "lastUpdateCheck": {
                         "type": "number",
-                        "description": "When the update check last succeeded, in seconds since 1970; 0: never."
+                        "description": "When the update check last succeeded in this Archicad version, in seconds since 1970; 0: never."
                     },
                     "lastScriptDownload": {
                         "type": "number",

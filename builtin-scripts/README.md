@@ -86,7 +86,8 @@ Day*, *Check Online Only When I Ask*):
 | `"onRequest"` | never |
 
 At a start that does not go online, the palette lists the files downloaded the last time, and the
-update button shows what the last lookup found. What you ask for always goes online, whatever the
+update button shows what the last lookup in that Archicad version found (each Archicad version looks
+for its own add-on file, so each keeps its own result). What you ask for always goes online, whatever the
 setting: *Check for Updates...*, *Reload scripts...*, and opening the Script Manager. When each last
 succeeded is kept in `Documents/Tapir/online-checks.json`; delete it to make the next start go online.
 
