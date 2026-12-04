@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 67 | 66 | 1 |  |  |  | 8 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 100 % | 1447 | 1447 |  |  |  |  | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-04 19:48 UTC.
+Archicad 25–30 DevKits; updated 2026-12-04 19:54 UTC.
 
 | | Status |
 |---|---|
@@ -171,7 +171,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_GetElementsWithClassification` – Query elements with the given classification.
 - ✅ `ACAPI_Element_GetExtent` – Returns the drawing extent of the current database. <sub>(was `APIDb_GetExtentID`)</sub>
 - ✅ `ACAPI_Element_GetExtent3D` – Returns the model extent of the current database. <sub>(was `APIDb_GetExtent3DID`)</sub> — [#3477](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3477 "GetModelExtent works from the floor plan; 3DModel element states fail outside the 3D window")
-- ✅ `ACAPI_Element_GetHeader` – Returns general information on the given element. — [#3513](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3513 "MoveElements, RotateElements, MirrorElements and ElevateElements refuse a hotlink instance"), [#3500](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3500 "Create* commands: optional drawIndex, so a new element lands on its Display Order level in the same call"), [#3498](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3498 "SetDetailsOfElements: an error, not success, for a drawIndex Archicad does not keep"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI_Element_GetHeader` – Returns general information on the given element. — [#3532](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3532 "CreateAnalyticalLoads: an error item, not a crash, for a load on an element that is not an analytical member"), [#3513](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3513 "MoveElements, RotateElements, MirrorElements and ElevateElements refuse a hotlink instance"), [#3500](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3500 "Create* commands: optional drawIndex, so a new element lands on its Display Order level in the same call"), [#3498](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3498 "SetDetailsOfElements: an error, not success, for a drawIndex Archicad does not keep"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI_Element_GetHotspots` – Retrieves the hotspots of the given element.
 - ✅ `ACAPI_Element_GetMemo` — [#3497](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3497 "SetInteriorElevationsDetails: pass the segments when only the element's settings change"), [#3478](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3478 "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI_Element_GetMemo_ExternalHierarchical` <sub>AC27–30</sub> – @brief Retrieves all additional information of the sub-elements of an external hierarchical element.
@@ -423,19 +423,19 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_LibraryPart_CompareLibPartUnIds` – Compares two library part unique IDs. <sub>(was `APIAny_CompareLibPartUnIdsID`)</sub>
 - ✅ `ACAPI_LibraryPart_Create` <sub>AC27–30</sub> – Starts to create a new Library Part from scratch.
 - ✅ `ACAPI_LibraryPart_EndSection` – Closes the last opened section of the Library Part under creation. <sub>(was `ACAPI_LibPart_EndSection`)</sub>
-- ✅ `ACAPI_LibraryPart_Get` <sub>AC27–30</sub> – Returns the data for a registered library part.
+- ✅ `ACAPI_LibraryPart_Get` <sub>AC27–30</sub> – Returns the data for a registered library part. — [#3537](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3537 "Library part commands accept a part's name with and without .gsm")
 - ✅ `ACAPI_LibraryPart_GetActParameters` – Returns the actual (edited) values of a Library Part parameter list opened to edit. <sub>(was `APIAny_GetActParametersID`)</sub>
 - ➖ `ACAPI_LibraryPart_GetBuiltInLibpartUnId` – Retrieves the GUID of a built-in library part. <sub>(was `APIAny_GetBuiltInLibpartUnIdID`)</sub> *(returns the id of a library part compiled into the calling add-on as a resource; Tapir has none)*
 - ✅ `ACAPI_LibraryPart_GetDetails` – Returns the detailed parameters of a registered Library Part. <sub>(was `ACAPI_LibPart_GetDetails`)</sub>
 - ✅ `ACAPI_LibraryPart_GetElemLibPartUnId` – Returns the library part unique identifier of the GDL based element (object/lamp/window/door). <sub>(was `APIAny_GetElemLibPartUnIdID`)</sub>
 - ✅ `ACAPI_LibraryPart_GetHotspots` <sub>AC27–30</sub> – Retrieves the hotspots of a registered Library Part.
-- ✅ `ACAPI_LibraryPart_GetLastValidEmbeddedLPName` – Retrieves the last valid embedded library location. <sub>(was `APIIo_GetLastValidEmbeddedLPNameID`)</sub>
+- ✅ `ACAPI_LibraryPart_GetLastValidEmbeddedLPName` – Retrieves the last valid embedded library location. <sub>(was `APIIo_GetLastValidEmbeddedLPNameID`)</sub> — [#3535](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3535 "GetLastValidEmbeddedLibraryPartName: take the library part name as input")
 - ✅ `ACAPI_LibraryPart_GetLibPartLockStatus` – Returns the current lock status of the given library part. <sub>(was `APIEnv_GetLibPartLockStatusID`)</sub>
 - ✅ `ACAPI_LibraryPart_GetLibPartRefGuid` – This function is used to obtain the reference guid of a library part. <sub>(was `APIEnv_GetLibPartRefGuidID`)</sub>
 - ✅ `ACAPI_LibraryPart_GetLibPartToolVariation` – Returns the library part's creator element type and variation ID. <sub>(was `APIAny_GetLibPartToolVariationID`)</sub>
 - ✅ `ACAPI_LibraryPart_GetLibPartUnIDStr` – This function is used to obtain the given library part's own unique ID. <sub>(was `APIEnv_GetLibPartUnIDStrID`)</sub>
 - ✅ `ACAPI_LibraryPart_GetMarkerParent` – Returns the parent ID of the marker, in the parentUnID member of the libPart structure. <sub>(was `ACAPI_Goodies_GetMarkerParent`, `APIAny_GetMarkerParentID`)</sub>
-- ✅ `ACAPI_LibraryPart_GetNum` <sub>AC27–30</sub> – Returns the number of registered library parts.
+- ✅ `ACAPI_LibraryPart_GetNum` <sub>AC27–30</sub> – Returns the number of registered library parts. — [#3537](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3537 "Library part commands accept a part's name with and without .gsm")
 - ✅ `ACAPI_LibraryPart_GetParamValues` – Returns the possible values defined for a Library Part parameter. <sub>(was `APIAny_GetParamValuesID`)</sub>
 - ✅ `ACAPI_LibraryPart_GetParams` – Returns the default parameters of a registered Library Part. <sub>(was `ACAPI_LibPart_GetParams`)</sub>
 - ✅ `ACAPI_LibraryPart_GetSect_2DDrawHdl` – Returns the 2D binary (drawing) section data created from API elements. <sub>(was `ACAPI_LibPart_GetSect_2DDrawHdl`)</sub>
@@ -1392,7 +1392,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::AngleSetBase::GetSize` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::IsAngleDefined` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#3478](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3478 "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"), [#3439](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3439 "DeleteElements: delete a camera and its Camera Set in one call (#3432)"), [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"), [#3478](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3478 "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"), [#3439](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3439 "DeleteElements: delete a camera and its Camera Set in one call (#3432)"), [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::Delete` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modify` <sub>AC29–30</sub>
@@ -1430,7 +1430,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::IsEditable` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Modifier::AddNewPreference` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Modifier::Delete` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Modifier::SetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Modifier::SetSegmentationLengths` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Modifier::SetUseIndividualSegmentLengths` <sub>AC29–30</sub>
@@ -1526,7 +1526,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Modifier::SetConnectionLength` <sub>AC28–30</sub>
 - ⛔ `ACAPI::MEP::DuctBranchPreferenceTable::Modifier::SetConnectionLengthByKey` <sub>AC29–30</sub> *(ignores the branch angle and changes the first row with the same reference ids (#1740, b2640243); SetMEPPreferenceTableRows sets branch rows by index instead)*
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Modifier::SetConnectionLengthByReferenceIds` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Modifier::SetDescriptionByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Modifier::SetDescriptionByReferenceIds` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Modifier::SetLength` <sub>AC28–30</sub>
@@ -1561,7 +1561,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modifier::EmptyRow` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modifier::EmptyRowByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modifier::EmptyRowByReferenceId` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modifier::SetDescriptionByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modifier::SetDescriptionByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modifier::SetDiameter` <sub>AC28–30</sub>
@@ -1598,7 +1598,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modifier::DeleteRowByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modifier::EmptyRow` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modifier::EmptyRowByReferenceId` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modifier::SetDescriptionByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modifier::SetDescriptionByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modifier::SetDiameter` <sub>AC28–30</sub>
@@ -1621,7 +1621,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::IsEditable` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Modifier::AddNewPreference` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Modifier::Delete` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Modifier::SetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Modifier::SetSegmentationLengths` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Modifier::SetUseIndividualSegmentLengths` <sub>AC29–30</sub>
@@ -1651,7 +1651,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::SetAngleByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::SetBeginDiameter` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::SetBeginDiameterByKey` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::SetDescription` <sub>AC29–30</sub>
+- ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::SetDescription` <sub>AC29–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::SetDescriptionByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::SetEndDiameter` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::SetEndDiameterByKey` <sub>AC29–30</sub>
@@ -1948,7 +1948,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Modifier::SetConnectionLength` <sub>AC28–30</sub>
 - ⛔ `ACAPI::MEP::PipeBranchPreferenceTable::Modifier::SetConnectionLengthByKey` <sub>AC29–30</sub> *(ignores the branch angle and changes the first row with the same reference ids (#1740, b2640243); SetMEPPreferenceTableRows sets branch rows by index instead)*
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Modifier::SetConnectionLengthByReferenceIds` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Modifier::SetDescriptionByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Modifier::SetDescriptionByReferenceIds` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Modifier::SetLength` <sub>AC28–30</sub>
@@ -1983,7 +1983,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modifier::DeleteRowByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modifier::EmptyRow` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modifier::EmptyRowByReferenceId` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modifier::SetDescriptionByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modifier::SetDescriptionByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modifier::SetDiameter` <sub>AC28–30</sub>
@@ -2018,7 +2018,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modifier::EmptyRow` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modifier::EmptyRowByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modifier::EmptyRowByReferenceId` <sub>AC28</sub>
-- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub>
+- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modifier::SetDescription` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modifier::SetDescriptionByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modifier::SetDescriptionByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modifier::SetDiameter` <sub>AC28–30</sub>
@@ -2053,7 +2053,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::DeleteRowByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::SetBeginDiameter` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::SetBeginDiameterByKey` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::SetDescription` <sub>AC29–30</sub>
+- ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::SetDescription` <sub>AC29–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::SetDescriptionByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::SetEndDiameter` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::SetEndDiameterByKey` <sub>AC29–30</sub>
@@ -2126,7 +2126,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PreferenceTableBase::GetValue` <sub>AC27</sub>
 - ✅ `ACAPI::MEP::PreferenceTableBase::Modifier::AddNewPreference` <sub>AC27</sub>
 - ✅ `ACAPI::MEP::PreferenceTableBase::Modifier::Delete` <sub>AC27</sub>
-- ✅ `ACAPI::MEP::PreferenceTableBase::Modifier::SetDescription` <sub>AC27</sub>
+- ✅ `ACAPI::MEP::PreferenceTableBase::Modifier::SetDescription` <sub>AC27</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::MEP::PreferenceTableBase::Modifier::SetName` <sub>AC27</sub>
 - ✅ `ACAPI::MEP::PreferenceTableBase::Modifier::SetValue` <sub>AC27</sub>
 - ✅ `ACAPI::MEP::PreferenceTableBase::Modify` <sub>AC27</sub>
@@ -2141,7 +2141,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ReferenceSetBase::GetSize` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsEditable` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsReferenceIdDefined` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#3478](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3478 "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"), [#3439](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3439 "DeleteElements: delete a camera and its Camera Set in one call (#3432)"), [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"), [#3478](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3478 "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"), [#3439](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3439 "DeleteElements: delete a camera and its Camera Set in one call (#3432)"), [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Delete` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::SetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modify` <sub>AC28–30</sub>
@@ -2310,7 +2310,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::SystemGroup::GetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::GetSystemIDs` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#3478](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3478 "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"), [#3439](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3439 "DeleteElements: delete a camera and its Camera Set in one call (#3432)"), [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"), [#3478](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3478 "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"), [#3439](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3439 "DeleteElements: delete a camera and its Camera Set in one call (#3432)"), [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::Remove` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modify` <sub>AC29–30</sub>
@@ -2568,7 +2568,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI::InputHandler::ApplyInputPosition` <sub>AC28–30</sub> *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
 - ➖ `ACAPI::InputHandler::GetInputPosition` <sub>AC28–30</sub> *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
 - ➖ `ACAPI::InputHandler::SetInputPosition` <sub>AC28–30</sub> *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
-- ✅ `ACAPI::IsDomainAvailable` <sub>AC29–30</sub>
+- ✅ `ACAPI::IsDomainAvailable` <sub>AC29–30</sub> — [#3533](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3533 "MEP creation commands: say when the license has no MEP domain")
 - ✅ `ACAPI::Library::GSMObject::CopyTo` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::CreateNew` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Get2DScript` <sub>AC28–30</sub>
@@ -2608,7 +2608,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Library::GSMObject::HasParameterScript` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::HasPreviewPicture` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::HasPropertiesScript` <sub>AC28–30</sub>
-- ✅ `ACAPI::Library::GSMObject::IsEditable` <sub>AC28–30</sub>
+- ✅ `ACAPI::Library::GSMObject::IsEditable` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::Library::GSMObject::IsHierarchicalPagesUsed` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::IsInSubTypeOf` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::IsPasswordProtected` <sub>AC28–30</sub>
@@ -2630,33 +2630,33 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Library::GSMObject::Modifier::DeletePreviewPicture` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Modifier::DeletePropertiesScript` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Modifier::MergeParameters` <sub>AC28–30</sub>
-- ✅ `ACAPI::Library::GSMObject::Modifier::Set2DScript` <sub>AC28–30</sub>
+- ✅ `ACAPI::Library::GSMObject::Modifier::Set2DScript` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::Library::GSMObject::Modifier::Set2DVectorImage` <sub>AC28–30</sub>
-- ✅ `ACAPI::Library::GSMObject::Modifier::Set3DScript` <sub>AC28–30</sub>
+- ✅ `ACAPI::Library::GSMObject::Modifier::Set3DScript` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetAuthor` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetBackwardMigrationScript` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetCustomSection` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetDarkGDLPictures` <sub>AC29–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetDarkPreviewPicture` <sub>AC29–30</sub>
-- ✅ `ACAPI::Library::GSMObject::Modifier::SetDescription` <sub>AC28–30</sub>
+- ✅ `ACAPI::Library::GSMObject::Modifier::SetDescription` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetForwardMigrationScript` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetGDLPictures` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetHierarchicalPagesUsed` <sub>AC28–30</sub>
-- ✅ `ACAPI::Library::GSMObject::Modifier::SetInterfaceScript` <sub>AC28–30</sub>
+- ✅ `ACAPI::Library::GSMObject::Modifier::SetInterfaceScript` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetIsSubtype` <sub>AC28–30</sub>
-- ✅ `ACAPI::Library::GSMObject::Modifier::SetKeywords` <sub>AC28–30</sub>
+- ✅ `ACAPI::Library::GSMObject::Modifier::SetKeywords` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetLicense` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetLicenseVersion` <sub>AC28–30</sub>
-- ✅ `ACAPI::Library::GSMObject::Modifier::SetMasterScript` <sub>AC28–30</sub>
-- ✅ `ACAPI::Library::GSMObject::Modifier::SetParameterScript` <sub>AC28–30</sub>
+- ✅ `ACAPI::Library::GSMObject::Modifier::SetMasterScript` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
+- ✅ `ACAPI::Library::GSMObject::Modifier::SetParameterScript` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetParameters` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetPassword` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetPlaceable` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetPreviewPicture` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetPropertiesScript` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Modifier::SetUIDefault` <sub>AC28–30</sub>
-- ✅ `ACAPI::Library::GSMObject::Modify` <sub>AC28–30</sub>
-- ✅ `ACAPI::Library::GetLibraryManager` <sub>AC28–30</sub>
+- ✅ `ACAPI::Library::GSMObject::Modify` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
+- ✅ `ACAPI::Library::GetLibraryManager` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::Library::LibPart::GetLocation` <sub>AC28–30</sub> — [#3525](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3525 "AddFilesToEmbeddedLibrary: say that an item already exists at outputPath")
 - ✅ `ACAPI::Library::LibPart::GetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::LibPart::GetType` <sub>AC28–30</sub>
@@ -2686,8 +2686,8 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Library::LibraryManager::GetGSMObjectOfLibPart` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::LibraryManager::GetLibIndOfLibPart` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::LibraryManager::GetLibPartByGSMObject` <sub>AC28–30</sub>
-- ✅ `ACAPI::Library::LibraryManager::GetLibPartByLibInd` <sub>AC28–30</sub>
-- ✅ `ACAPI::Library::LibraryManager::GetLibPartByName` <sub>AC28–30</sub>
+- ✅ `ACAPI::Library::LibraryManager::GetLibPartByLibInd` <sub>AC28–30</sub> — [#3537](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3537 "Library part commands accept a part's name with and without .gsm")
+- ✅ `ACAPI::Library::LibraryManager::GetLibPartByName` <sub>AC28–30</sub> — [#3537](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3537 "Library part commands accept a part's name with and without .gsm"), [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::Library::LibraryManager::GetLibraryByName` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::LibraryManager::GetLibraryOfLibPart` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::LibraryManager::GetLibraryTreePathOfLibPart` <sub>AC28–30</sub>

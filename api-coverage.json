@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 19:48 UTC",
+ "generatedAt": "2026-12-04 19:54 UTC",
  "versions": [
   25,
   26,
@@ -7894,6 +7894,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3532,
+     "title": "CreateAnalyticalLoads: an error item, not a crash, for a load on an element that is not an analytical member"
+    },
+    {
      "number": 3513,
      "title": "MoveElements, RotateElements, MirrorElements and ElevateElements refuse a hotlink instance"
     },
@@ -12033,7 +12037,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3537,
+     "title": "Library part commands accept a part's name with and without .gsm"
+    }
+   ],
    "issues": []
   },
   {
@@ -12167,7 +12176,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3535,
+     "title": "GetLastValidEmbeddedLibraryPartName: take the library part name as input"
+    }
+   ],
    "issues": []
   },
   {
@@ -12302,7 +12316,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3537,
+     "title": "Library part commands accept a part's name with and without .gsm"
+    }
+   ],
    "issues": []
   },
   {
@@ -27751,7 +27770,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3533,
+     "title": "MEP creation commands: say when the license has no MEP domain"
+    }
+   ],
    "issues": []
   },
   {
@@ -28971,7 +28995,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29365,7 +29394,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29401,7 +29435,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29507,7 +29546,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29579,7 +29623,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29615,7 +29664,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29669,7 +29723,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29687,7 +29746,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29813,7 +29877,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29831,7 +29900,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -30378,7 +30452,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3537,
+     "title": "Library part commands accept a part's name with and without .gsm"
+    }
+   ],
    "issues": []
   },
   {
@@ -30396,7 +30475,16 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3537,
+     "title": "Library part commands accept a part's name with and without .gsm"
+    },
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -31247,6 +31335,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    },
+    {
      "number": 3478,
      "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
     },
@@ -31949,7 +32041,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -33649,7 +33746,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -34252,7 +34354,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -34887,7 +34994,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -35289,7 +35401,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -35807,7 +35924,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -41053,7 +41175,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -41654,7 +41781,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -42257,7 +42389,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -42853,7 +42990,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -44140,7 +44282,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -44410,6 +44557,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    },
     {
      "number": 3478,
      "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
@@ -47546,6 +47697,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    },
     {
      "number": 3478,
      "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
