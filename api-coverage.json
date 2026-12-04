@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 16:14 UTC",
+ "generatedAt": "2026-12-04 16:42 UTC",
  "versions": [
   25,
   26,
@@ -4756,6 +4756,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3442,
+     "title": "ModifyStory: work while a worksheet or layout is in front"
+    },
+    {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
     },
@@ -4884,6 +4888,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3442,
+     "title": "ModifyStory: work while a worksheet or layout is in front"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -6728,6 +6736,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3441,
+     "title": "ModifyCameras: change cameras with ChangeParameters; GetCameras returns ids as {guid} (#3431)"
+    },
+    {
      "number": 3421,
      "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
     },
@@ -6937,7 +6949,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3441,
+     "title": "ModifyCameras: change cameras with ChangeParameters; GetCameras returns ids as {guid} (#3431)"
+    }
+   ],
    "issues": []
   },
   {
@@ -7045,6 +7062,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3439,
+     "title": "DeleteElements: delete a camera and its Camera Set in one call (#3432)"
+    },
     {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
@@ -16033,7 +16054,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3437,
+     "title": "SetProjectPreferences: fail the dimensions page when Archicad keeps a given format"
+    }
+   ],
    "issues": []
   },
   {
@@ -16189,7 +16215,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3443,
+     "title": "Property definitions: isEditable false fails instead of answering success"
+    }
+   ],
    "issues": []
   },
   {
@@ -16296,7 +16327,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3443,
+     "title": "Property definitions: isEditable false fails instead of answering success"
+    }
+   ],
    "issues": []
   },
   {
@@ -16338,7 +16374,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3443,
+     "title": "Property definitions: isEditable false fails instead of answering success"
+    }
+   ],
    "issues": []
   },
   {
@@ -19844,7 +19885,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3442,
+     "title": "ModifyStory: work while a worksheet or layout is in front"
+    }
+   ],
    "issues": []
   },
   {
@@ -19936,7 +19982,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3442,
+     "title": "ModifyStory: work while a worksheet or layout is in front"
+    }
+   ],
    "issues": []
   },
   {
@@ -19960,6 +20011,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3442,
+     "title": "ModifyStory: work while a worksheet or layout is in front"
+    },
     {
      "number": 3421,
      "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
@@ -25202,6 +25257,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3437,
+     "title": "SetProjectPreferences: fail the dimensions page when Archicad keeps a given format"
+    },
     {
      "number": 3412,
      "title": "ModifyStairs: apply finishVisible with the treads and risers, fail on uniform* flags Archicad keeps (#3408)"
@@ -30828,6 +30887,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3439,
+     "title": "DeleteElements: delete a camera and its Camera Set in one call (#3432)"
+    },
     {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
@@ -37282,6 +37345,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3443,
+     "title": "Property definitions: isEditable false fails instead of answering success"
+    },
+    {
+     "number": 3437,
+     "title": "SetProjectPreferences: fail the dimensions page when Archicad keeps a given format"
+    },
     {
      "number": 3421,
      "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
@@ -43945,6 +44016,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3439,
+     "title": "DeleteElements: delete a camera and its Camera Set in one call (#3432)"
+    },
+    {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
     },
@@ -47072,6 +47147,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3439,
+     "title": "DeleteElements: delete a camera and its Camera Set in one call (#3432)"
+    },
     {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
