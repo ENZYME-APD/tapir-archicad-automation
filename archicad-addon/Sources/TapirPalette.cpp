@@ -3087,10 +3087,10 @@ static std::vector<RepositoryDownload> DownloadRepositories (
 // On the main thread: writes the new and changed files of each repository that was listed, under their path in the
 // repository, deletes its files that are no longer in it, and records what is on disk now (RepositoryDownloadState)
 // for the next download. A repository that could not be listed keeps the files downloaded before. Returns false
-// when a repository could not be listed. filesWritten: the files it wrote.
-static bool WriteRepositoryDownloads (const std::vector<RepositoryDownload>& downloads, UInt32& filesWritten)
+// when a repository could not be listed. filesWritten: the files it wrote. tapirTempFolder: the Tapir temporary
+// folder (GetTapirTemporaryFolder), or the scratch folder of MeasureRepositoryDownload.
+static bool WriteRepositoryDownloads (const IO::Location& tapirTempFolder, const std::vector<RepositoryDownload>& downloads, UInt32& filesWritten)
 {
-    const IO::Location tapirTempFolder = GetTapirTemporaryFolder ();
     bool allListed = true;
     filesWritten = 0;
     for (const RepositoryDownload& download : downloads) {
@@ -3160,20 +3160,25 @@ void TapirPalette::StartRepositoryDownload ()
     if (repositories.empty ()) {
         return;
     }
+    // What Archicad waits for on the main thread: from here to the start of the thread, and the writing once the
+    // download is done (GetAddOnStartupStatistics).
+    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now ();
 
     class DownloadTask : public GS::Runnable {
         const std::vector<Config::Repository> repositories;
         const std::vector<RepositoryDownloadState> previousStates;
         const bool hadEarlierDownload;
+        const double startMilliseconds;
 
         class CompletedTask : public GS::Runnable {
             const std::vector<RepositoryDownload> downloads;
             const DeferredReports reports;
             const RepositoryDownloadCounts counts;
             const bool hadEarlierDownload;
+            const double startMilliseconds;
         public:
-            CompletedTask (std::vector<RepositoryDownload>&& _downloads, DeferredReports&& _reports, const RepositoryDownloadCounts& _counts, bool _hadEarlierDownload)
-                : downloads (std::move (_downloads)), reports (std::move (_reports)), counts (_counts), hadEarlierDownload (_hadEarlierDownload)
+            CompletedTask (std::vector<RepositoryDownload>&& _downloads, DeferredReports&& _reports, const RepositoryDownloadCounts& _counts, bool _hadEarlierDownload, double _startMilliseconds)
+                : downloads (std::move (_downloads)), reports (std::move (_reports)), counts (_counts), hadEarlierDownload (_hadEarlierDownload), startMilliseconds (_startMilliseconds)
             {
             }
             virtual void Run () override
@@ -3187,11 +3192,14 @@ void TapirPalette::StartRepositoryDownload ()
                     report ();
                 }
                 UInt32 filesWritten = 0;
-                const bool allListed = WriteRepositoryDownloads (downloads, filesWritten);
+                const std::chrono::steady_clock::time_point writeStart = std::chrono::steady_clock::now ();
+                const bool allListed = WriteRepositoryDownloads (GetTapirTemporaryFolder (), downloads, filesWritten);
                 ++lastRepositoryDownload.finished;
                 lastRepositoryDownload.hadEarlierDownload = hadEarlierDownload;
                 lastRepositoryDownload.filesWritten = filesWritten;
                 lastRepositoryDownload.counts = counts;
+                lastRepositoryDownload.archicadWaitedMilliseconds = startMilliseconds +
+                    std::chrono::duration<double, std::milli> (std::chrono::steady_clock::now () - writeStart).count ();
                 if (TapirPalette::HasInstance ()) {
                     TapirPalette::Instance ().RepositoryDownloadCompleted (allListed);
                 }
@@ -3205,8 +3213,8 @@ void TapirPalette::StartRepositoryDownload ()
         };
 
     public:
-        DownloadTask (const std::vector<Config::Repository>& _repositories, std::vector<RepositoryDownloadState>&& _previousStates, bool _hadEarlierDownload)
-            : repositories (_repositories), previousStates (std::move (_previousStates)), hadEarlierDownload (_hadEarlierDownload)
+        DownloadTask (const std::vector<Config::Repository>& _repositories, std::vector<RepositoryDownloadState>&& _previousStates, bool _hadEarlierDownload, double _startMilliseconds)
+            : repositories (_repositories), previousStates (std::move (_previousStates)), hadEarlierDownload (_hadEarlierDownload), startMilliseconds (_startMilliseconds)
         {
         }
         virtual void Run () override
@@ -3218,7 +3226,7 @@ void TapirPalette::StartRepositoryDownload ()
             // sees quitting: a task posted while Archicad is closing would only run after the add-on is unloaded.
             std::lock_guard<std::mutex> lock (postedTasksMutex);
             if (!quitting) {
-                GS::RunnableTask task = new CompletedTask (std::move (downloads), std::move (reports), counts, hadEarlierDownload);
+                GS::RunnableTask task = new CompletedTask (std::move (downloads), std::move (reports), counts, hadEarlierDownload, startMilliseconds);
                 finishedTasks.clear ();
                 postedTasks.push_back (task);
                 GS::MessageLoopExecutor ().Execute (task);
@@ -3245,7 +3253,8 @@ void TapirPalette::StartRepositoryDownload ()
     try {
         repositoryDownloadExecutor = new GS::ThreadedExecutor ();
         repositoryDownloadRunning = true;
-        repositoryDownloadExecutor->Execute (new DownloadTask (repositories, std::move (previousStates), hadEarlierDownload));
+        const double startMilliseconds = std::chrono::duration<double, std::milli> (std::chrono::steady_clock::now () - start).count ();
+        repositoryDownloadExecutor->Execute (new DownloadTask (repositories, std::move (previousStates), hadEarlierDownload, startMilliseconds));
     } catch (...) {
         // Without the thread nothing is downloaded: the scripts stay listed from the files downloaded before.
         repositoryDownloadRunning = false;
@@ -3267,26 +3276,74 @@ bool TapirPalette::GetLastRepositoryDownload (LastRepositoryDownload& last)
     return last.finished > 0;
 }
 
-void TapirPalette::MeasureRepositoryDownload (RepositoryDownloadCounts& everyFile, RepositoryDownloadCounts& changedOnly)
+void TapirPalette::MeasureRepositoryDownload (RepositoryDownloadMeasurement& before3390, RepositoryDownloadMeasurement& after3395)
 {
+    using Clock = std::chrono::steady_clock;
+    const auto millisecondsSince = [] (Clock::time_point start) {
+        return std::chrono::duration<double, std::milli> (Clock::now () - start).count ();
+    };
+    before3390 = RepositoryDownloadMeasurement ();
+    after3395 = RepositoryDownloadMeasurement ();
+
     const std::vector<Config::Repository> repositories = Config::Instance ().Repositories ();
-    // The Report window lines of a download (one per file) are left out: nothing is written.
+    // The files go to a scratch folder next to the real downloads, which stay as they are, and are deleted at the end.
+    IO::Location scratchFolder = GetTapirTemporaryFolder ();
+    scratchFolder.AppendToLocal (IO::Name ("startup-measurement"));
+    IO::fileSystem.Delete (scratchFolder);
+    // The Report window lines of the downloads (one per file) are left out.
     DeferredReports reports;
 
+    // Before #3390: on the main thread while Archicad started (and on "Reload scripts..."), every folder listed, then
+    // the repository's folder deleted and every file downloaded and written. Archicad waited for all of it.
     std::vector<RepositoryDownloadState> emptyStates;
     for (const Config::Repository& repo : repositories) {
         emptyStates.push_back (EmptyRepositoryDownloadStateOf (repo));
     }
-    const std::vector<RepositoryDownload> downloads = DownloadRepositories (repositories, emptyStates, everyFile, reports, quitting);
-
-    std::vector<RepositoryDownloadState> statesAfterDownload = emptyStates;
-    for (size_t index = 0; index < downloads.size () && index < statesAfterDownload.size (); ++index) {
-        if (downloads[index].listed) {
-            statesAfterDownload[index] = downloads[index].state;
+    const std::vector<RepositoryDownload> downloads = DownloadRepositories (repositories, emptyStates, before3390.counts, reports, quitting);
+    const Clock::time_point writeStart = Clock::now ();
+    for (const RepositoryDownload& download : downloads) {
+        if (!download.listed) {
+            continue;
+        }
+        IO::RelativeLocation repoRelativeLoc (download.repoOwner);
+        repoRelativeLoc.Append (IO::Name (download.repoName));
+        IO::fileSystem.Delete (RepositoryDownloadFolder (scratchFolder, download.repoOwner, download.repoName));
+        for (const auto& file : download.files) {
+            IO::RelativeLocation relLoc = repoRelativeLoc;
+            relLoc.Append (IO::RelativeLocation (file.first));
+            SaveBuiltInScript (scratchFolder, relLoc, file.second);
         }
     }
+    before3390.writeMilliseconds = millisecondsSince (writeStart);
+    before3390.archicadWaitedMilliseconds = before3390.counts.milliseconds + before3390.writeMilliseconds;
+
+    // What that download leaves for the next one, as WriteRepositoryDownloads records it (not timed).
+    for (const RepositoryDownload& download : downloads) {
+        if (download.listed) {
+            const std::string stateText = WriteRepositoryDownloadState (download.state);
+            SaveBuiltInScript (RepositoryDownloadFolder (scratchFolder, download.repoOwner, download.repoName),
+                IO::RelativeLocation (RepositoryDownloadStateFileName), std::vector<char> (stateText.begin (), stateText.end ()));
+        }
+    }
+
+    // After #3395, the next start (or "Reload scripts...") with nothing changed on GitHub: on the main thread the
+    // state is read and the files on disk checked, the download runs on its own thread, and then on the main thread
+    // the changed files and the state are written. Archicad waits only for the two parts on the main thread.
+    const Clock::time_point readStart = Clock::now ();
+    std::vector<RepositoryDownloadState> previousStates;
+    for (const Config::Repository& repo : repositories) {
+        previousStates.push_back (ReadRepositoryDownloadStateOf (scratchFolder, repo));
+    }
+    const double readMilliseconds = millisecondsSince (readStart);
     reports.clear ();
-    DownloadRepositories (repositories, statesAfterDownload, changedOnly, reports, quitting);
+    const std::vector<RepositoryDownload> changedDownloads = DownloadRepositories (repositories, previousStates, after3395.counts, reports, quitting);
+    const Clock::time_point changedWriteStart = Clock::now ();
+    UInt32 filesWritten = 0;
+    WriteRepositoryDownloads (scratchFolder, changedDownloads, filesWritten);
+    after3395.writeMilliseconds = millisecondsSince (changedWriteStart);
+    after3395.archicadWaitedMilliseconds = readMilliseconds + after3395.writeMilliseconds;
+
+    IO::fileSystem.Delete (scratchFolder);
 }
 
 // Called from StopRunningScriptOnQuit, after quitting is set: the download thread sends no further request and

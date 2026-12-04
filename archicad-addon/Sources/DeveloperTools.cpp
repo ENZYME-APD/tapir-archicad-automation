@@ -331,6 +331,14 @@ static GS::ObjectState RepositoryDownloadCountsResult (const RepositoryDownloadC
     return result;
 }
 
+static GS::ObjectState RepositoryDownloadMeasurementResult (const TapirPalette::RepositoryDownloadMeasurement& measurement)
+{
+    GS::ObjectState result = RepositoryDownloadCountsResult (measurement.counts);
+    result.Add ("writeMilliseconds", measurement.writeMilliseconds);
+    result.Add ("archicadWaitedMilliseconds", measurement.archicadWaitedMilliseconds);
+    return result;
+}
+
 // The properties of a RepositoryDownloadCountsResult, for the response schema.
 static GS::UniString RepositoryDownloadCountsProperties ()
 {
@@ -365,7 +373,7 @@ static GS::UniString RepositoryDownloadCountsProperties ()
                     },
                     "milliseconds": {
                         "type": "number",
-                        "description": "How long it took, from the first request to the end of the last."
+                        "description": "How long the requests took, from the first to the end of the last."
                     },
                     "allListed": {
                         "type": "boolean",
@@ -402,7 +410,7 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetInputParameters
             },
             "measureScriptDownload": {
                 "type": "boolean",
-                "description": "Also downloads the palette's script repositories twice, writing nothing, and returns what each sent and got as scriptDownloadComparison: as builds before the changed-only download (#3395) downloaded them at every start and Reload (every file), and as now (only what changed since the last download). Needs GitHub and takes as long as the downloads; Archicad waits for it. Default: false."
+                "description": "Also downloads the palette's script repositories twice, into a scratch folder that is deleted afterwards, and returns as scriptDownloadComparison what each sent and got and how long Archicad waited for it: as builds before #3390 downloaded them, on Archicad's main thread at every start and Reload, every file; and as builds since #3395 do at the next start, on a thread of their own, only what changed. Needs GitHub and takes as long as the downloads; Archicad waits for the command. Default: false."
             }
         },
         "additionalProperties": false
@@ -439,10 +447,14 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSche
                             "filesWritten": {
                                 "type": "integer",
                                 "description": "The files it wrote to disk."
+                            },
+                            "archicadWaitedMilliseconds": {
+                                "type": "number",
+                                "description": "What Archicad waited for: the time the download took on Archicad's main thread, before its own thread started (reading what the last download left on disk) and while it wrote the files. The requests run on that thread, which Archicad does not wait for."
                             }
                         },
                         "additionalProperties": false,
-                        "required": [)" + countsRequired + R"(, "hadEarlierDownload", "filesWritten"]
+                        "required": [)" + countsRequired + R"(, "hadEarlierDownload", "filesWritten", "archicadWaitedMilliseconds"]
                     }
                 },
                 "additionalProperties": false,
@@ -453,29 +465,45 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSche
             },
             "scriptDownloadComparison": {
                 "type": "object",
-                "description": "Only with measureScriptDownload. The configured script repositories downloaded twice now, into memory, writing nothing.",
+                "description": "Only with measureScriptDownload. The configured script repositories downloaded twice now, on Archicad's main thread, into a scratch folder that is deleted afterwards.",
                 "properties": {
-                    "everyFile": {
+                    "before3390": {
                         "type": "object",
-                        "description": "As builds before the changed-only download (#3395) downloaded them at every start and Reload: one listing per folder, then every file.",
-                        "properties": {)" + countsProperties + R"(
+                        "description": "As builds before #3390 downloaded them, at every start (in the add-on's Initialize) and on Reload scripts: on Archicad's main thread, every folder listed, then the repository's folder deleted and every file downloaded and written. Archicad waited for all of it.",
+                        "properties": {)" + countsProperties + R"(,
+                            "writeMilliseconds": {
+                                "type": "number",
+                                "description": "How long deleting the folder and writing the files took."
+                            },
+                            "archicadWaitedMilliseconds": {
+                                "type": "number",
+                                "description": "What Archicad waited for: the requests and the writing, milliseconds + writeMilliseconds."
+                            }
                         },
                         "additionalProperties": false,
-                        "required": [)" + countsRequired + R"(]
+                        "required": [)" + countsRequired + R"(, "writeMilliseconds", "archicadWaitedMilliseconds"]
                     },
-                    "changedOnly": {
+                    "after3395": {
                         "type": "object",
-                        "description": "As they are downloaded now, right after everyFile: one listing asks whether anything changed since the last download (304 Not Modified when nothing did), and only changed folders are listed and changed files downloaded. What a start or Reload costs when nothing changed on GitHub since the last one.",
-                        "properties": {)" + countsProperties + R"(
+                        "description": "As builds since #3395 download them at the next start, or on Reload scripts, when nothing changed on GitHub since before3390: on the main thread, what the last download left is read and the files on disk checked; on a thread of its own, one listing asks whether anything changed (304 Not Modified when nothing did), and only changed folders are listed and changed files downloaded; then, on the main thread, the changed files and the record of the download are written. Archicad waits only for the two parts on the main thread.",
+                        "properties": {)" + countsProperties + R"(,
+                            "writeMilliseconds": {
+                                "type": "number",
+                                "description": "How long writing the changed files and the record of the download took, on the main thread."
+                            },
+                            "archicadWaitedMilliseconds": {
+                                "type": "number",
+                                "description": "What Archicad waited for: reading what the last download left and writeMilliseconds. The requests (milliseconds) run on their own thread and are not part of it."
+                            }
                         },
                         "additionalProperties": false,
-                        "required": [)" + countsRequired + R"(]
+                        "required": [)" + countsRequired + R"(, "writeMilliseconds", "archicadWaitedMilliseconds"]
                     }
                 },
                 "additionalProperties": false,
                 "required": [
-                    "everyFile",
-                    "changedOnly"
+                    "before3390",
+                    "after3395"
                 ]
             },
             "commandCount": {
@@ -601,6 +629,7 @@ GS::ObjectState GetAddOnStartupStatisticsCommand::Execute (const GS::ObjectState
         GS::ObjectState last = RepositoryDownloadCountsResult (lastDownload.counts);
         last.Add ("hadEarlierDownload", lastDownload.hadEarlierDownload);
         last.Add ("filesWritten", static_cast<Int32> (lastDownload.filesWritten));
+        last.Add ("archicadWaitedMilliseconds", lastDownload.archicadWaitedMilliseconds);
         scriptDownload.Add ("last", last);
     }
     response.Add ("scriptDownload", scriptDownload);
@@ -608,12 +637,12 @@ GS::ObjectState GetAddOnStartupStatisticsCommand::Execute (const GS::ObjectState
     bool measureScriptDownload = false;
     parameters.Get ("measureScriptDownload", measureScriptDownload);
     if (measureScriptDownload) {
-        RepositoryDownloadCounts everyFile;
-        RepositoryDownloadCounts changedOnly;
-        TapirPalette::MeasureRepositoryDownload (everyFile, changedOnly);
+        TapirPalette::RepositoryDownloadMeasurement before3390;
+        TapirPalette::RepositoryDownloadMeasurement after3395;
+        TapirPalette::MeasureRepositoryDownload (before3390, after3395);
         GS::ObjectState comparison;
-        comparison.Add ("everyFile", RepositoryDownloadCountsResult (everyFile));
-        comparison.Add ("changedOnly", RepositoryDownloadCountsResult (changedOnly));
+        comparison.Add ("before3390", RepositoryDownloadMeasurementResult (before3390));
+        comparison.Add ("after3395", RepositoryDownloadMeasurementResult (after3395));
         response.Add ("scriptDownloadComparison", comparison);
     }
 

@@ -70,20 +70,34 @@ public:
     // For GetAddOnStartupStatistics (#3393). The last repository download the palette made (at start-up, when the
     // palette was opened after a failed one, or by "Reload scripts..."): false when none has finished yet. finished:
     // how many have finished since Archicad started; running: one runs now. hadEarlierDownload: it started from what an
-    // earlier one left on disk, so it asked only for what changed; filesWritten: the files it wrote.
+    // earlier one left on disk, so it asked only for what changed; filesWritten: the files it wrote;
+    // archicadWaitedMilliseconds: the time it took on the main thread, before its thread started and while it wrote the
+    // files, which Archicad waited for (the download itself runs on its own thread).
     struct LastRepositoryDownload
     {
         UInt32                   finished = 0;
         bool                     running = false;
         bool                     hadEarlierDownload = false;
         UInt32                   filesWritten = 0;
+        double                   archicadWaitedMilliseconds = 0;
         RepositoryDownloadCounts counts;
     };
     static bool GetLastRepositoryDownload (LastRepositoryDownload& last);
-    // Downloads the configured repositories twice into memory, on the calling thread, and writes nothing: everyFile
-    // as the download did before #3395 (one listing per folder, then every file), changedOnly as it does now, from what
-    // the first one got (a start or "Reload scripts..." after one where nothing changed on GitHub).
-    static void MeasureRepositoryDownload (RepositoryDownloadCounts& everyFile, RepositoryDownloadCounts& changedOnly);
+    // One way of downloading the repositories, measured by MeasureRepositoryDownload: what it sent and got, how long
+    // it wrote the files, and how long Archicad waited for it on the main thread.
+    struct RepositoryDownloadMeasurement
+    {
+        RepositoryDownloadCounts counts;
+        double                   writeMilliseconds = 0;
+        double                   archicadWaitedMilliseconds = 0;
+    };
+    // Downloads the configured repositories twice on the calling (main) thread, into a scratch folder that is deleted
+    // afterwards; the real downloads are not touched. before3390: as the palette did before #3390, on the main thread
+    // while Archicad started, every folder listed and every file downloaded and written: Archicad waited for all of
+    // it. after3395: as it does now, at the next start after that one with nothing changed on GitHub: the state read
+    // and the files written on the main thread, the download (only what changed) on its own thread, which Archicad
+    // does not wait for.
+    static void MeasureRepositoryDownload (RepositoryDownloadMeasurement& before3390, RepositoryDownloadMeasurement& after3395);
 
     // Called from FreeData: kills every script that is still running, with the processes it started, and waits for
     // their output reader threads, so that no thread outlives the add-on (Archicad crashed on quit while a palette
