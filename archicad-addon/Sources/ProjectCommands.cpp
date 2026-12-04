@@ -9376,7 +9376,7 @@ GS::Optional<GS::UniString> GetHotlinkSourceStatusCommand::GetInputParametersSch
         "properties": {
             "hotlinks": {
                 "type": "array",
-                "description": "The source files of hotlinks of the project, for example the location of each node GetHotlinks returns.",
+                "description": "The source files of hotlinks of the project: the location of each node GetHotlinks returns. Archicad tells the status only of these; any other path, an existing file or not, gets an error item saying it is not the source of a hotlink of this project.",
                 "items": {
                     "$ref": "#/HotlinkSourceReference"
                 }
@@ -9452,7 +9452,17 @@ GS::ObjectState GetHotlinkSourceStatusCommand::Execute (const GS::ObjectState& p
         API_HotlinkSourceStatus status = API_HotlinkSource_SourceMissing;
         const GSErrCode err = ACAPI_Hotlink_GetHotlinkSourceStatus (&sourceLocation, &status);
         if (err != NoError) {
-            hotlinkSourceStatuses (CreateErrorResponse (err, "Failed to get the status of the hotlink source " + sourcePath));
+            // Archicad only knows the status of the sources of the hotlink nodes of this project:
+            // any other path is refused (APIERR_REFUSEDPAR), whether the file exists or not.
+            if (err == APIERR_NOPLAN) {
+                hotlinkSourceStatuses (CreateErrorResponse (err, "Failed to get the status of the hotlink source " + sourcePath + ": there is no open project."));
+                continue;
+            }
+            bool exists = false;
+            const bool fileExists = IO::fileSystem.Contains (sourceLocation, &exists) == NoError && exists;
+            hotlinkSourceStatuses (CreateErrorResponse (err, (fileExists ? "The file '" : "There is no file at '") + sourcePath +
+                (fileExists ? "' exists but" : "', and it") +
+                " is not the source of a hotlink of this project: Archicad only tells the status of the source files of the project's hotlinks (the locations GetHotlinks returns)."));
             continue;
         }
         const char* statusName = GetHotlinkSourceStatusName (status);
