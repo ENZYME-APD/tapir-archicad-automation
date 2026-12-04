@@ -415,9 +415,11 @@ GS::ObjectState GetCamerasCommand::Execute (const GS::ObjectState& /*parameters*
     return response;
 }
 
-// Camera Sets (API_CamSetType) are created with ACAPI_Element_Create and changed with
-// ACAPI_Element_Change, as the DevKit's Element_Test does (Do_CreateCamset). Its
-// ChangeParameters example lists no Camera Set fields, so ChangeParameters is not used.
+// Camera Sets (API_CamSetType) are created with ACAPI_Element_Create, as the DevKit's Element_Test
+// does (Do_CreateCamset). ACAPI_Element_Change does not take them: API_CamSetID is not in its list
+// of element types (ACAPinc.h), and Archicad 29 refuses both a new name and the active flag
+// through it (#3483). Their name and active flag are settings, so they are changed with
+// ACAPI_Element_ChangeParameters, and every change is read back.
 
 static void SetCameraSetName (API_CamSetType& camSet, const GS::UniString& name)
 {
@@ -442,12 +444,29 @@ static GSErrCode SetCameraSetActiveFlag (API_Element& element, bool active)
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     ACAPI_ELEMENT_MASK_SET (mask, API_CamSetType, active);
     element.camset.active = active;
-    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    return ACAPI_Element_ChangeParameters ({ element.header.guid }, &element, nullptr, &mask);
+}
+
+// The active Camera Set is also the one the 3D window's perspective follows
+// (API_3DProjectionInfo::actCamSet, which Get3DProjectionSettings returns), so when the active
+// flag is not taken, the set is made the active one there, with its active camera (or its first)
+// as the camera of the perspective.
+static GSErrCode ActivateCameraSetIn3DProjection (const API_Guid& setGuid, const API_CamSetType& camSet)
+{
+    API_3DProjectionInfo projectionInfo {};
+    const GSErrCode err = ACAPI_View_Get3DProjectionSets (&projectionInfo);
+    if (err != NoError) {
+        return err;
+    }
+    projectionInfo.actCamSet = setGuid;
+    projectionInfo.camGuid = camSet.actCam != APINULLGuid ? camSet.actCam : camSet.firstCam;
+    return ACAPI_View_Change3DProjectionSets (&projectionInfo, nullptr);
 }
 
 // Makes setGuid the active Camera Set, and every other set inactive: there is one active set,
 // and the API does not say whether Archicad switches the others off by itself. Called inside
-// an undoable command.
+// an undoable command. Returns APIERR_GENERAL when the read-back shows that Archicad did not
+// make the change.
 static GSErrCode ActivateCameraSet (const API_Guid& setGuid)
 {
     API_Element element {};
@@ -456,9 +475,17 @@ static GSErrCode ActivateCameraSet (const API_Guid& setGuid)
         return err;
     }
     if (!element.camset.active) {
-        err = SetCameraSetActiveFlag (element, true);
+        // Its result is checked by the read-back.
+        SetCameraSetActiveFlag (element, true);
+        err = GetCameraSet (setGuid, element);
         if (err != NoError) {
             return err;
+        }
+        if (!element.camset.active) {
+            err = ActivateCameraSetIn3DProjection (setGuid, element.camset);
+            if (err != NoError) {
+                return err;
+            }
         }
     }
 
@@ -473,10 +500,8 @@ static GSErrCode ActivateCameraSet (const API_Guid& setGuid)
         }
         API_Element other {};
         if (GetCameraSet (otherGuid, other) == NoError && other.camset.active) {
-            err = SetCameraSetActiveFlag (other, false);
-            if (err != NoError) {
-                return err;
-            }
+            // Checked by the read-back below, which also covers a set Archicad switched off itself.
+            SetCameraSetActiveFlag (other, false);
         }
     }
 
@@ -485,7 +510,16 @@ static GSErrCode ActivateCameraSet (const API_Guid& setGuid)
     if (err != NoError) {
         return err;
     }
-    return element.camset.active ? NoError : APIERR_GENERAL;
+    if (!element.camset.active) {
+        return APIERR_GENERAL;
+    }
+    for (const API_Guid& otherGuid : cameraSetGuids) {
+        API_Element other {};
+        if (otherGuid != setGuid && GetCameraSet (otherGuid, other) == NoError && other.camset.active) {
+            return APIERR_GENERAL;
+        }
+    }
+    return NoError;
 }
 
 CreateCameraSetsCommand::CreateCameraSetsCommand () :
@@ -639,7 +673,7 @@ GS::Optional<GS::UniString> ModifyCameraSetsCommand::GetInputParametersSchema ()
                     },
                     "isActive": {
                         "type": "boolean",
-                        "description": "true makes the set the active Camera Set, and the one active before is no longer active. false is refused: one set is always the active one, so make another set active instead."
+                        "description": "true makes the set the active Camera Set, and the one active before is no longer active. When Archicad does not take the set's active flag, the set is made active through the 3D projection settings, so a perspective 3D window then shows the view of the set's active camera (or its first one). false is refused: one set is always the active one, so make another set active instead."
                     }
                 },
                 "additionalProperties": false,
@@ -719,9 +753,9 @@ GS::ObjectState ModifyCameraSetsCommand::Execute (const GS::ObjectState& paramet
                 ACAPI_ELEMENT_MASK_CLEAR (mask);
                 ACAPI_ELEMENT_MASK_SET (mask, API_CamSetType, name);
                 SetCameraSetName (element.camset, name);
-                err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+                err = ACAPI_Element_ChangeParameters ({ setGuid }, &element, nullptr, &mask);
                 if (err != NoError) {
-                    executionResults (CreateFailedExecutionResult (err, "Failed to rename the Camera Set."));
+                    executionResults (CreateFailedExecutionResult (err, "Archicad refused to rename the Camera Set."));
                     continue;
                 }
                 // Read back: a name Archicad accepts but does not store must not be reported as done.
