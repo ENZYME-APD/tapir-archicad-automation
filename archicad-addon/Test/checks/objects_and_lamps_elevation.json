@@ -53,6 +53,15 @@
       ]
     },
     {
+      "id": "reload the libraries, so the new parts can be placed",
+      "command": "ReloadLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true, "name": "libraries reloaded" }
+      ]
+    },
+    {
       "id": "create object at 0.7",
       "command": "CreateObjects",
       "params": {

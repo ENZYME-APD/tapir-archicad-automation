@@ -1483,7 +1483,6 @@ static void AddSectionLinesFromMemo (const API_Guid& guid, GSSize nMainCoord, GS
     os.Add ("viewDirection", Create2DCoordinateObjectState (viewDirection));
 }
 
-
 // The z values of curtain wall segments, frames and panels (begC, endC, gridOrigin, the panel
 // polygon) are measured from the curtain wall's home story, not from project zero like the
 // curtain wall's own 3D box. homeStoryLevel is that story's absolute level, so callers can add it.
@@ -9446,32 +9445,6 @@ static GS::Optional<GS::ObjectState> GetFailedExecutionResultIfNotEditable (cons
     return GS::NoValue;
 }
 
-// Whether the element is in the floor plan database (model elements and the 2D elements drawn
-// on the floor plan). False when its database cannot be determined.
-static bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid)
-{
-    API_DatabaseInfo elemDb = {};
-    if (ACAPI_Database_GetContainingDatabase (&elemGuid, &elemDb) != NoError) {
-        return false;
-    }
-    if (ACAPI_Window_GetDatabaseInfo (&elemDb) != NoError) {
-        return false;
-    }
-    return elemDb.typeID == APIWind_FloorPlanID;
-}
-
-static GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy)
-{
-    GS::Array<API_Neig> elementsToEdit = { API_Neig (elemGuid) };
-
-    API_EditPars editPars = {};
-    editPars.typeID = APIEdit_Drag;
-    editPars.endC = moveVector;
-    editPars.withDelete = !withCopy;
-
-    return ACAPI_Element_Edit (&elementsToEdit, editPars);
-}
-
 // Reads the edit of one item of the list into editPars (all but withDelete), or
 // returns the failed execution result of an item whose edit is missing or invalid.
 using ReadEditParsOfItem = std::function<GS::Optional<GS::ObjectState> (const GS::ObjectState& item, API_EditPars& editPars)>;
@@ -11682,7 +11655,6 @@ GS::ObjectState HighlightElementsCommand::Execute (const GS::ObjectState& parame
 
     return CreateSuccessfulExecutionResult ();
 }
-
 
 static void UpdateGlobalBoundsWithPoint (API_Box3D& globalBounds, const API_Coord3D& pt)
 {
@@ -15573,7 +15545,6 @@ GS::ObjectState GetTextureCoordinatesCommand::Execute (const GS::ObjectState& pa
     return response;
 }
 
-
 // GetQuantitiesOfElements
 
 GetQuantitiesOfElementsCommand::GetQuantitiesOfElementsCommand () :
@@ -16031,7 +16002,6 @@ GS::ObjectState GetQuantitiesOfElementsCommand::Execute (const GS::ObjectState& 
 
     return response;
 }
-
 
 // GetSurfaceQuantitiesOfElements
 

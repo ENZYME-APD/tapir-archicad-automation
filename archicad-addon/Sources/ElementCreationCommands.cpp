@@ -4857,10 +4857,7 @@ static GSErrCode KeepObjectLampElevation (const API_Guid& elemGuid, const GS::Ob
     }
     const double requestedZ = Get3DCoordinateFromObjectState (coordinates).z;
 
-    API_DatabaseInfo elemDb = {};
-    if (ACAPI_Database_GetContainingDatabase (&elemGuid, &elemDb) != NoError ||
-        ACAPI_Window_GetDatabaseInfo (&elemDb) != NoError ||
-        elemDb.typeID != APIWind_FloorPlanID) {
+    if (!IsElementInFloorPlanDatabase (elemGuid)) {
         return NoError;
     }
 
@@ -4886,12 +4883,9 @@ static GSErrCode KeepObjectLampElevation (const API_Guid& elemGuid, const GS::Ob
         return NoError;
     }
 
-    GS::Array<API_Neig> elementsToEdit = { API_Neig (elemGuid) };
-    API_EditPars editPars = {};
-    editPars.typeID = APIEdit_Drag;
-    editPars.endC.z = requestedZ - actualZ;
-    editPars.withDelete = true;
-    err = ACAPI_Element_Edit (&elementsToEdit, editPars);
+    API_Vector3D moveVector = {};
+    moveVector.z = requestedZ - actualZ;
+    err = MoveElement (elemGuid, moveVector, false);
     if (err == NoError) {
         err = readElevation (actualZ);
     }
