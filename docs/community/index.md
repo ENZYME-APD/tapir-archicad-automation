@@ -42,7 +42,7 @@ Most fixes are written by bots and checked by people. The maintainers set the ru
 
 **A draft fix**The issue bot answers, asks for what it is missing, or writes the fix and opens a pull request. It is built for every Archicad version and reviewed.
 
-**You test**A comment on the pull request links the built add-on and asks the person who reported it to try it.
+**You test**A comment on the pull request links the built add-on and asks the person who reported it to try it. Testers' [community test runners](https://archicad-api.com/test/) try it in Archicad too, and post the result.
 
 **Released**Green and reviewed, it is merged three days later unless a maintainer stops it, and ships in Monday's [release](https://github.com/ENZYME-APD/tapir-archicad-automation/releases).
 
@@ -74,9 +74,17 @@ A fix is only known to work once someone has run it in Archicad. The bots can bu
 4. Do what went wrong before, in a copy of your project.
 5. Say on the pull request whether it works and fixes your case. Afterwards, put your installed Tapir back the same way.
 
-Testing often? The [community test runner](https://archicad-api.com/test/) tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and needs Python and a GitHub account.
+Testing often? The [community test runner](https://archicad-api.com/test/) tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and macOS and needs Python and a GitHub account.
 
 ## Help build it
+
+Test
+
+### [Test on your computer](https://archicad-api.com/test/)
+
+Lend your Archicad while you are away from it: the test runner tries new fixes in it and posts what it finds.
+
+Set up the runner
 
 Share
 

@@ -20,8 +20,6 @@
     'The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.':
         '<a href="../api-coverage/">API カバレッジ</a>のページには、Archicad API のすべての関数と、Tapir にそのコマンドがあるかどうかが載っています。足りないものは <em>Archicad API request</em> の issue フォームでリクエストしてください。',
     'The issue bot picks it up': 'issue ボットが引き受ける',
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        '明確で求められているリクエストは、修正と同じように作られます。ボットが実装して pull request を作成し、あなたに試してもらいます。大きなリクエストはいくつかの部分に分けられます。設計が決まっていない場合は、ボットが選択肢を説明し、メンテナーが決めます。',
     'It ships on a Monday': '月曜日にリリース',
     'Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.':
         'マージされた変更は毎週月曜日にリリースされます。リリースノートに一覧が載り、アドオンは自分自身の更新を提案します。',
@@ -92,5 +90,9 @@
     'Open an issue, or describe it on Discord and the bot files it for you.':
         'issue を作成するか、Discord で説明してください。ボットが代わりに issue を作成します。',
     'Request a feature on GitHub': 'GitHub で機能をリクエスト',
-    'Ask on Discord': 'Discord で質問'
+    'Ask on Discord': 'Discord で質問',
+
+    // The community test runner tries feature pull requests too
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
+        '明確で求められているリクエストは、修正と同じように作られます。ボットが実装して pull request を作成し、あなたに試してもらいます。テスターの <a href="../test/">community test runners</a> も同じように試します。大きなリクエストはいくつかの部分に分けられます。設計が決まっていない場合は、ボットが選択肢を説明し、メンテナーが決めます。'
 });

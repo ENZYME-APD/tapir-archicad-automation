@@ -20,8 +20,6 @@
     'The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.':
         '<a href="../api-coverage/">API 覆盖率</a>页面列出了 Archicad API 的每个函数，以及 Tapir 是否有对应的命令。缺少的函数可以用 <em>Archicad API request</em> issue 表单来请求。',
     'The issue bot picks it up': 'issue 机器人接手',
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        '清晰且确实需要的请求会像修复一样被实现：机器人编写代码并创建 pull request，然后请你试用。大的请求会拆分成几部分。设计尚未确定时，机器人会列出可选方案，由维护者决定。',
     'It ships on a Monday': '周一发布',
     'Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.':
         '已合并的更改每周一发布。发布说明会列出它们，插件也会提示自动更新。',
@@ -92,5 +90,9 @@
     'Open an issue, or describe it on Discord and the bot files it for you.':
         '创建一个 issue，或在 Discord 上描述，机器人会替你提交。',
     'Request a feature on GitHub': '在 GitHub 上请求功能',
-    'Ask on Discord': '在 Discord 上提问'
+    'Ask on Discord': '在 Discord 上提问',
+
+    // The community test runner tries feature pull requests too
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
+        '清晰且确实需要的请求会像修复一样被实现：机器人编写代码并创建 pull request，然后请你试用，测试者的 <a href="../test/">community test runners</a> 也会这样做。大的请求会拆分成几部分。设计尚未确定时，机器人会列出可选方案，由维护者决定。'
 });

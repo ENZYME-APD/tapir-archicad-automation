@@ -229,6 +229,7 @@ main { display: block }
 .comm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
 .comm .way h3 { font-size: 1.625rem }
 .teasers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
+.teasers.four { grid-template-columns: repeat(4, 1fr) }
 .teaser { display: grid; gap: 10px; align-content: start; padding: 24px; border: 1.5px solid var(--fg); border-radius: 4px; text-decoration: none; color: var(--fg); background: var(--surface); transition: transform .15s ease, box-shadow .15s ease; min-width: 0 }
 .teaser:hover { color: var(--fg); transform: translate(-3px, -3px); box-shadow: var(--shadow-lift) }
 .teaser h3 { font-size: 1.875rem } .teaser p { color: var(--muted) } .teaser .go { font-weight: 700; color: var(--link) }
@@ -669,7 +670,7 @@ details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
 
 @media (max-width: 900px) {
     .two, .detail { grid-template-columns: 1fr }
-    .ways, .ways.four, .comm, .teasers, .doc-grid, .share-steps ol, .uses, .videos { grid-template-columns: 1fr }
+    .ways, .ways.four, .comm, .teasers, .teasers.four, .doc-grid, .share-steps ol, .uses, .videos { grid-template-columns: 1fr }
     .uses-grid, .uses-grid.three { grid-template-columns: repeat(2, 1fr) }
     .sec-head { grid-template-columns: 1fr }
     .tblock { grid-template-columns: 1fr 1fr } .tblock > div:first-child { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--line) }
