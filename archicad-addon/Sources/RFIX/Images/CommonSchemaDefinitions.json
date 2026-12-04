@@ -933,7 +933,7 @@
             },
             "warnings": {
                 "type": "array",
-                "description": "What still refers to the deleted attribute: elements from hotlinked modules, a tool default, Favorite, attribute or rule that could not be written. What could not be rewritten to the replacement keeps a copy of the deleted attribute, whose attribute id the last warning names. For Layer: a tool default or Favorite that is still on the deleted layer.",
+                "description": "What still refers to the deleted attribute: elements from hotlinked modules, a tool default, Favorite, attribute or rule that could not be written. What could not be rewritten to the replacement keeps a copy of the deleted attribute, whose attribute id the last warning names. For Layer: a tool default or Favorite that is still on the deleted layer, and, with dryRun, the view and layout databases that were not read, by name (one Archicad reports as not existing yet, such as a view of a new project never opened, holds no element and is skipped, also without dryRun; one that could not be read for another reason is listed with its error, while without dryRun it stops the deletion with an error that names it).",
                 "items": {
                     "type": "string"
                 }
