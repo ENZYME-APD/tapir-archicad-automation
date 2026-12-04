@@ -532,6 +532,36 @@ jobs:
             echo "::endgroup::"
           done
 
+      # Each push of the issue bot also makes GitHub create a pull_request run of every build
+      # check and hold it for a maintainer's approval (the actor is github-actions[bot]). Those
+      # runs are never meant to run: the sweep above builds the bot's pull requests with its own
+      # workflow_dispatch runs. Left alone, they fill the Actions list with "approval required"
+      # next to the outside contributors' runs that really wait for a person. This removes a held
+      # run once a dispatched run of the same workflow exists for the same commit; one without
+      # that twin waits for a later sweep. Only the Actions bot's runs on claude/ branches of
+      # this repository: a fork's run that waits for approval is never touched. No model; a
+      # failure here never fails the sweep.
+      - name: Remove the bot's runs held for approval
+        if: always()
+        continue-on-error: true
+        run: |
+          removed=0
+          for workflow in archicad_addon_build_check.yml installer_build_check.yml grasshopper_plugin_build_check.yml; do
+            held=$(gh api "repos/$REPO/actions/workflows/$workflow/runs?event=pull_request&status=action_required&per_page=100" \
+              --jq ".workflow_runs[] | select(.actor.login == \"github-actions[bot]\" and (.head_branch | startswith(\"claude/\"))
+                                             and .head_repository.full_name == \"$REPO\") | \"\\(.id) \\(.head_sha)\"") || continue
+            while read -r id sha; do
+              [ -n "$id" ] || continue
+              twins=$(gh api "repos/$REPO/actions/workflows/$workflow/runs?event=workflow_dispatch&head_sha=$sha&per_page=1" --jq '.total_count') || continue
+              [ "${twins:-0}" -gt 0 ] || continue
+              if gh api -X DELETE "repos/$REPO/actions/runs/$id" >/dev/null; then
+                removed=$((removed + 1)); echo "Removed held run $id of $workflow (${sha:0:8}); its dispatched run builds it."
+              fi
+            done <<<"$held"
+          done
+          echo "Removed $removed held run(s) of the bot's pull requests."
+          echo "### Held runs of the bot's pull requests removed: $removed" >> "$GITHUB_STEP_SUMMARY"
+
   # ------------------------------------------------------------------- fix --
   fix:
     if: >
