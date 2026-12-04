@@ -12,17 +12,23 @@ Bulk View Renamer, a script that comes with Tapir, renames the views of the View
 
 Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. Choose *Tapir Palette* from the *Tapir* menu.
 
-Bulk View Renamer is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Marketplace* tab): select *Bulk View Renamer* and click *Install*. With a Tapir whose Script Manager has no *Marketplace* tab, download it from the Scripts page, [Bulk View Renamer](https://archicad-api.com/scripts/?s=bulk-view-renamer), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then pick it in the palette's list and click *Run Script*. It lists the views of the View Map with their folder, ID and name.
+Bulk View Renamer is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Available* tab): select *Bulk View Renamer* and click *Install*. With a Tapir whose Script Manager has no *Available* tab, download it from the Scripts page, [Bulk View Renamer](https://archicad-api.com/scripts/?s=bulk-view-renamer), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then pick it in the palette's list and click *Run Script*. It lists the views of the View Map with their folder, ID and name.
 
 ## Choose the views
 
-In *Views in*, choose the whole View Map or one folder; its subfolders are included.
+In *Map*, keep *View Map*, or choose *Project Map*, where sections, elevations, interior elevations, details and worksheets can be renamed. In *Views in*, choose the whole map or one folder; its subfolders are included. *Type* lists only one kind of view, such as floor plans.
 
 ## Choose how the names change
+
+In *Rename*, choose *Name* or *ID*: one of them changes per run. Then choose how it changes:
 
   - *Find and replace*: *Find* and *Replace with*, optionally with *Match case* and *Regular expression*.
   - *Prefix and suffix*: *Add before* and *Add after*.
   - *Pattern with counter*: a *Pattern* in which `{name}` is the current name, `{id}` the view's ID and `{n}` the counter, with its *Start*, *Step* and *Digits*. The counter counts in View Map order. With the first settings, pattern `{name} {n}`, start 1 and 2 digits, a first view named *Ground Floor* becomes *Ground Floor 01*.
+
+1.
+
+**Bulk View Renamer.** The views to rename, how their names change, and the new names in the table before anything is renamed.
 
 ## Check the new names
 

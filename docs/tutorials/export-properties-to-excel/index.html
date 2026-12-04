@@ -107,7 +107,7 @@
                     <div class="body">
                         <h2 id="open" data-i18n>Open the script</h2>
                         <p data-i18n>Install the Tapir Add-On with the Tapir Installer, as <a href="../../start/#install">Get started</a> shows, and start Archicad with a project open. Choose <em>Tapir Palette</em> from the <em>Tapir</em> menu.</p>
-                        <p data-i18n>Property Value Exporter is a marketplace script: install it once from the Script Manager (<em>Tapir &gt; Script Manager...</em>, <em>Marketplace</em> tab): select <em>Property Value Exporter</em> and click <em>Install</em>. With a Tapir whose Script Manager has no <em>Marketplace</em> tab, download it from the Scripts page, <a href="../../scripts/?s=property-value-exporter">Property Value Exporter</a>, as <a href="../../start/#marketplace">Get started</a> shows. Then pick it in the palette's list and click <em>Run Script</em>. It reads every property of the project and opens its window.</p>
+                        <p data-i18n>Property Value Exporter is a marketplace script: install it once from the Script Manager (<em>Tapir &gt; Script Manager...</em>, <em>Available</em> tab): select <em>Property Value Exporter</em> and click <em>Install</em>. With a Tapir whose Script Manager has no <em>Available</em> tab, download it from the Scripts page, <a href="../../scripts/?s=property-value-exporter">Property Value Exporter</a>, as <a href="../../start/#marketplace">Get started</a> shows. Then pick it in the palette's list and click <em>Run Script</em>. It reads every property of the project and opens its window.</p>
                     </div>
                 </li>
                 <li>
@@ -120,6 +120,25 @@
                             <li data-i18n>Under <em>Properties</em>, find properties with <em>Search</em> and move them to the <em>Exported</em> list with <em>Add &rarr;</em> or a double-click. <em>Up</em> and <em>Down</em> set the order of the columns; <em>&larr; Remove</em> takes one out again.</li>
                             <li data-i18n>Tick <em>Precise numbers</em> to export numbers in SI units (m, m², m³, degrees) instead of the values as Archicad displays them. Leave it off for a file you want to read back in.</li>
                         </ul>
+                        <!-- Drawn from the script's own window (marketplace/<script>/, ScriptWindow in
+                             builtin-scripts/utilities/ui.py). Keep it in step when they change. -->
+                        <ol class="ui-board" aria-label="What the script's window looks like" data-i18n-attrs="aria-label">
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                        <div class="ui-win ui-script">
+                                            <div class="ui-win-title">Property Value Exporter</div>
+                                            <div class="ui-win-body">
+                                                <div><span class="lead">Property Value Exporter</span><br><span class="muted ui-clamp">Writes the values of the chosen properties into Excel or CSV, one row per element, with its Element ID, type and story. Choose the element types and the properties, then press Export. Nothing in the project is changed.</span></div>
+                                                <div class="ui-group"><span class="ui-legend">Elements</span><div class="ui-opts"><span>&#9675; Selection</span><span>&#9675; Current story</span><span>&#9673; Whole project</span><span>&#9744; Only elements on visible layers</span></div><div class="ui-opts"><span>Types:</span><span>&#9744; Wall</span><span>&#9744; Column</span><span>&#9744; Slab</span><span>&#9745; Window</span><span>&#9745; Door</span><span>&#9744; Object</span><span>&#9744; Zone</span><span class="muted">…</span></div><div class="ui-buttons ui-left"><span>All types</span><span>No types</span></div></div>
+                                                <div class="ui-group"><span class="ui-legend">Properties</span><div class="ui-opts"><span>Search:</span><span class="ui-input">rating</span></div><div class="ui-cols"><div class="ui-stack"><span>Available</span><div class="ui-list"><span>Doors: Acoustic rating</span><span class="sel">Doors: Fire rating</span><span>Windows: Thermal rating</span></div></div><div class="ui-stack ui-buttons ui-moves"><span>Add &#8594;</span><span>&#8592; Remove</span><span>Up</span><span>Down</span></div><div class="ui-stack"><span>Exported, in this column order</span><div class="ui-list"><span>Doors: Fire rating</span></div></div></div></div>
+                                                <span>&#9744; Precise numbers (SI units: m, m², m³, degrees) instead of the displayed values</span>
+                                                <div class="ui-row"><span>&#9745; Keep on top</span><span class="ui-buttons"><span class="primary">Export...</span></span></div>
+                                            </div>
+                                        </div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>Property Value Exporter.</strong> The element types and the properties to export, then <em>Export...</em>.</p>
+                            </li>
+                        </ol>
                     </div>
                 </li>
                 <li>

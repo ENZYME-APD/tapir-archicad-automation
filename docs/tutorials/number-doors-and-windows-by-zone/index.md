@@ -12,7 +12,7 @@ Door and Window Numbering by Zone, a script that comes with Tapir, gives every d
 
 Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. Choose *Tapir Palette* from the *Tapir* menu.
 
-Door and Window Numbering by Zone is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Marketplace* tab): select *Door and Window Numbering by Zone* and click *Install*. With a Tapir whose Script Manager has no *Marketplace* tab, download it from the Scripts page, [Door and Window Numbering by Zone](https://archicad-api.com/scripts/?s=door-window-numbering-by-zone), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then open the floor plan, pick it in the palette's list and click *Run Script*. It reads the doors and windows of the current story and shows the new IDs next to the current ones; nothing is changed yet.
+Door and Window Numbering by Zone is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Available* tab): select *Door and Window Numbering by Zone* and click *Install*. With a Tapir whose Script Manager has no *Available* tab, download it from the Scripts page, [Door and Window Numbering by Zone](https://archicad-api.com/scripts/?s=door-window-numbering-by-zone), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then open the floor plan, pick it in the palette's list and click *Run Script*. It reads the doors and windows of the current story and shows the new IDs next to the current ones; nothing is changed yet.
 
 ## Choose the elements
 
@@ -28,6 +28,10 @@ The list of new IDs updates as you type.
 
 The script warns when new IDs repeat. Tick *Number repeated IDs* to add `.{k}` to them, counting `01`, `02` and on, so `{id}.{zone}` gives `D1.1.04.01` and `D1.1.04.02`.
 
+1.
+
+**Door and Window Numbering by Zone.** The patterns at the top; the table shows each new ID before anything is renamed.
+
 ## Rename
 
 Press *Rename* and confirm. The script changes the Element ID, or the property chosen in *Write to*, of each door and window whose new ID differs from the current one, and you can undo it in Archicad. The status column shows the elements that could not be changed and why. In a Teamwork project, an element you have not reserved may not be changed.
@@ -35,6 +39,8 @@ Press *Rename* and confirm. The script changes the Element ID, or the property c
 ## How it finds the *zone.*
 
 Each door or window belongs to the zone on the side chosen in *Zone side first* (*To zone* or *From zone*, as Archicad's To Zone and From Zone properties name them), or to the zone on the other side when there is none; the *Zone* column shows which side was used. Within a zone they are numbered clockwise around the zone stamp, starting from the north. Zones with the same number continue one count, from north to south. Doors and windows without a zone are listed separately, with the reason, and are not renamed. Skylights and curtain wall panels are not numbered.
+
+**Clockwise from the north** The door between 1.04 and 1.05 opens into 1.04, so it is numbered there. Around the stamp of 1.04 the count starts at the north wall and goes clockwise: the window, then the doors, then the window on the west.
 
 The script reads the zones of the doors and windows with [`GetRelationsOfElements`](https://archicad-api.com/archicad-addon/#GetRelationsOfElements) and their positions with [`Get3DBoundingBoxes`](https://archicad-api.com/archicad-addon/#Get3DBoundingBoxes), and writes the IDs with [`SetElementInfoStrings`](https://archicad-api.com/archicad-addon/#SetElementInfoStrings) or [`SetPropertyValuesOfElements`](https://archicad-api.com/archicad-addon/#SetPropertyValuesOfElements). Its code is [`marketplace/door-window-numbering-by-zone/DoorWindowNumberingByZone.py`](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/marketplace/door-window-numbering-by-zone/DoorWindowNumberingByZone.py). It works in Archicad 26 to 30 with Tapir 1.8.0 or later; Archicad 25 cannot tell which zone a door or window opens into.
 
