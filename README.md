@@ -26,7 +26,7 @@ Download and run the Tapir Installer. It detects the installed Archicad versions
 | [Download Installer](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Win.exe) | [Download Installer](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Mac.zip) |
 
 Notes:
-- **Windows:** the installer asks for administrator rights (it copies files into the Archicad folder under Program Files). It is code signed through SignPath (see the [Code signing policy](#code-signing-policy)) unless the notes of a release say that its installer is unsigned; for an unsigned installer Windows SmartScreen may warn about an unknown publisher: click "More info", then "Run anyway".
+- **Windows:** "Install for me", the installer's default, needs no administrator rights; "Install for all users of this computer" copies the add-on into the Archicad folder under Program Files and asks for them. It is code signed through SignPath (see the [Code signing policy](#code-signing-policy)) unless the notes of a release say that its installer is unsigned; for an unsigned installer Windows SmartScreen may warn about an unknown publisher: click "More info", then "Run anyway".
 - **macOS:** unzip the downloaded file and open the app (it is signed and notarized).
 
 #### Manual installation
@@ -77,6 +77,22 @@ with urllib.request.urlopen(request, json.dumps(body).encode()) as response:
 ```
 
 Every Tapir command is called this way: change `commandName` and put the command's parameters in `addOnCommandParameters`. The [examples](archicad-addon/Examples/) use `aclib`, a small helper that does this for you.
+
+#### The official Python client: multiconn_archicad
+
+For anything bigger than a short script, use [multiconn_archicad](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client (`uv add multiconn_archicad` or `pip install multiconn_archicad`, Python 3.12 or later). It has a method for every Tapir command and every official Archicad command, checks the parameters before it sends them and returns typed answers. The [Tapir MCP server](https://archicad-api.com/ai/) is built on it. Start with its [getting started page](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/), which works with one open project:
+
+```python
+from multiconn_archicad import UnifiedApi
+from multiconn_archicad.models.official.types import ElementType
+
+api = UnifiedApi()  # the palette's Archicad when run from the Tapir palette, else the first one found
+print(api.tapir.application.get_add_on_version())
+walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+print(f"Walls found: {len(walls)}")
+```
+
+To run a script like it from the Tapir palette, follow the [first Python script tutorial](https://archicad-api.com/tutorials/first-python-script/). When a tool needs several projects or Archicads at once, its [documentation](https://szamosimate.github.io/multiconn_archicad/) shows how to add connection management.
 
 #### Preview a change with `dryRun`
 
@@ -157,6 +173,15 @@ The diagram below explains the components and their dependencies.
 ## Roadmap
 
 [The Tapir Roadmap](https://github.com/orgs/ENZYME-APD/projects/4/views/1) is the older planning board; current work is in the [issues](https://github.com/ENZYME-APD/tapir-archicad-automation/issues) and [pull requests](https://github.com/ENZYME-APD/tapir-archicad-automation/pulls).
+
+## Contributing
+
+Tapir is developed in this repository: the Add-On, the Grasshopper plugin, the
+installer, the marketplace scripts and the docs. [CONTRIBUTING.md](CONTRIBUTING.md) has how to build
+it, how to run the tests, how to add a command and what a pull request needs. Testing a pull request's
+build on your Archicad is a contribution on its own — the
+[community test runner](tools/community-test-runner/) does the work. Please report security problems
+privately, as [SECURITY.md](SECURITY.md) describes, not in an issue.
 
 ## Code signing policy
 

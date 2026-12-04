@@ -1492,22 +1492,7 @@ GS::Optional<GS::UniString> RenameProjectInfoFieldsCommand::GetInputParametersSc
                 "type": "array",
                 "description": "The fields of the Project Info groups to rename, each with its new name. Fixed (built-in) fields cannot be renamed.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "projectInfoFieldId": {
-                            "$ref": "#/ProjectInfoFieldId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The new name of the field. It must not be used by another field.",
-                            "minLength": 1
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "projectInfoFieldId",
-                        "name"
-                    ]
+                    "$ref": "#/ProjectInfoFieldRename"
                 },
                 "minItems": 1
             }
@@ -1578,25 +1563,7 @@ GS::Optional<GS::UniString> MoveProjectInfoFieldsCommand::GetInputParametersSche
                 "type": "array",
                 "description": "The fields of the Project Info groups to move, in the order the moves are made. A subfield of a calculated field cannot be moved on its own, it moves with its parent field.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "projectInfoFieldId": {
-                            "$ref": "#/ProjectInfoFieldId"
-                        },
-                        "projectInfoGroupId": {
-                            "$ref": "#/ProjectInfoGroupId",
-                            "description": "The group to move the field to. To reorder a field within its group, give its current group."
-                        },
-                        "beforeProjectInfoFieldId": {
-                            "$ref": "#/ProjectInfoFieldId",
-                            "description": "The field of the target group to move the field before. When omitted, the field is moved to the end of the group."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "projectInfoFieldId",
-                        "projectInfoGroupId"
-                    ]
+                    "$ref": "#/ProjectInfoFieldMove"
                 },
                 "minItems": 1
             }
@@ -3092,7 +3059,7 @@ static GSErrCode RestoreHomeStoryOfElements (const GS::Array<std::pair<API_Guid,
 }
 
 InsertStoryCommand::InsertStoryCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -3111,12 +3078,7 @@ GS::Optional<GS::UniString> InsertStoryCommand::GetInputParametersSchema () cons
                 "description": "The index of an existing story (see GetStories) next to which the new story is inserted."
             },
             "position": {
-                "type": "string",
-                "description": "Whether the new story is inserted directly above or directly below the story of storyIndex.",
-                "enum": [
-                    "Above",
-                    "Below"
-                ]
+                "$ref": "#/StoryInsertionPosition"
             },
             "name": {
                 "type": "string",
@@ -3125,7 +3087,7 @@ GS::Optional<GS::UniString> InsertStoryCommand::GetInputParametersSchema () cons
             "height": {
                 "type": "number",
                 "description": "The height of the new story, greater than zero. Default is the height of the story of storyIndex.",
-                "exclusiveMinimum": 0
+                "minimum": 0, "not": {"enum": [0]}
             },
             "dispOnSections": {
                 "type": "boolean",
@@ -3596,7 +3558,7 @@ GS::Optional<GS::UniString> ModifyStoryCommand::GetInputParametersSchema () cons
             "height": {
                 "type": "number",
                 "description": "The new height of the story, greater than zero. As in Archicad's Story Settings dialog, every story above moves up or down with the top of this story and keeps its height.",
-                "exclusiveMinimum": 0
+                "minimum": 0, "not": {"enum": [0]}
             },
             "dispOnSections": {
                 "type": "boolean",
@@ -3845,7 +3807,7 @@ GS::Optional<GS::UniString> OpenProjectCommand::GetInputParametersSchema () cons
         "properties": {
             "projectFilePath": {
                 "type": "string",
-                "description": "The target project file to open."
+                "description": "The target project file to open, a .pln or a .pla. Opening a .pla shows Archicad's dialog for the archive's library parts, which someone has to answer."
             }
         },
         "additionalProperties": false,
@@ -4254,7 +4216,7 @@ GS::Optional<GS::UniString> SaveProjectAsArchiveCommand::GetInputParametersSchem
         "properties": {
             "archiveFilePath": {
                 "type": "string",
-                "description": "Absolute path of the .pla archive to write. An existing file is overwritten, unless overwrite is false. The archive becomes the open project, as Save As does."
+                "description": "Absolute path of the .pla archive to write. An existing file is overwritten, unless overwrite is false. A Teamwork project stays open as the shared project (tried in Archicad 27); whether a solo project switches to the archive, as Save As does, is not checked."
             },
             "overwrite": {
                 "type": "boolean",
@@ -4262,7 +4224,7 @@ GS::Optional<GS::UniString> SaveProjectAsArchiveCommand::GetInputParametersSchem
             },
             "includeLibraryParts": {
                 "type": "boolean",
-                "description": "Optional, true by default. Whether the library parts the project uses go into the archive, which makes the archive usable as a linked library of another project."
+                "description": "Optional, true by default. Whether the full library goes into the archive, which makes the archive usable as a linked library of another project. With false the archive is much smaller, and in Archicad 27 it still held every library part placed in the project."
             },
             "includeProperties": {
                 "type": "boolean",
@@ -5643,144 +5605,13 @@ GS::Optional<GS::UniString> GetDimensionStandardsCommand::GetInputParametersSche
 
 GS::Optional<GS::UniString> GetDimensionStandardsCommand::GetRawResponseSchema () const
 {
-    const GS::UniString lengthDimFormatSchema = R"({
-        "type": "object",
-        "properties": {
-            "unit": {
-                "$ref": "#/LengthType"
-            },
-            "decimals": {
-                "type": "integer",
-                "description": "Number of decimals displayed."
-            },
-            "showSmall5": {
-                "type": "integer",
-                "description": "The extra accuracy (small 5) setting of the displayed values, 0 when off, as Archicad stores it."
-            },
-            "roundInch": {
-                "type": "integer",
-                "description": "Rounding of fractional inches."
-            },
-            "showZeroWhole": {
-                "type": "boolean",
-                "description": "Whether a zero whole part is displayed."
-            },
-            "showZeroInch": {
-                "type": "integer",
-                "description": "Whether zero inches are displayed, as Archicad stores it."
-            },
-            "hideZeroDecimals": {
-                "type": "boolean",
-                "description": "Whether trailing zero decimals are hidden."
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "unit",
-            "decimals",
-            "showSmall5",
-            "roundInch",
-            "showZeroWhole",
-            "showZeroInch",
-            "hideZeroDecimals"
-        ]
-    })";
-
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "dimensionStandards": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "description": "A dimension standard of the project, as listed in Options > Project Preferences > Dimensions.",
-                    "properties": {
-                        "index": {
-                            "type": "integer",
-                            "description": "The 1-based index of the dimension standard."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the dimension standard, as the dimensionStyle of GetViewSettings and SetViewSettings."
-                        },
-                        "settings": {
-                            "type": "object",
-                            "properties": {
-                                "linear": )") + lengthDimFormatSchema + R"(,
-                                "angle": {
-                                    "type": "object",
-                                    "properties": {
-                                        "unit": {
-                                            "$ref": "#/AngleType"
-                                        },
-                                        "decimals": {
-                                            "type": "integer",
-                                            "description": "Number of decimals displayed."
-                                        },
-                                        "accuracy": {
-                                            "type": "integer",
-                                            "description": "Accuracy of the angle values."
-                                        },
-                                        "hideZeroDecimals": {
-                                            "type": "boolean",
-                                            "description": "Whether trailing zero decimals are hidden."
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "unit",
-                                        "decimals",
-                                        "accuracy",
-                                        "hideZeroDecimals"
-                                    ]
-                                },
-                                "radial": )" + lengthDimFormatSchema + R"(,
-                                "level": )" + lengthDimFormatSchema + R"(,
-                                "elevation": )" + lengthDimFormatSchema + R"(,
-                                "doorWindow": )" + lengthDimFormatSchema + R"(,
-                                "parapet": )" + lengthDimFormatSchema + R"(,
-                                "area": {
-                                    "type": "object",
-                                    "properties": {
-                                        "unit": {
-                                            "$ref": "#/AreaType"
-                                        },
-                                        "decimals": {
-                                            "type": "integer",
-                                            "description": "Number of decimals displayed."
-                                        },
-                                        "hideZeroDecimals": {
-                                            "type": "boolean",
-                                            "description": "Whether trailing zero decimals are hidden."
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "unit",
-                                        "decimals",
-                                        "hideZeroDecimals"
-                                    ]
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "linear",
-                                "angle",
-                                "radial",
-                                "level",
-                                "elevation",
-                                "doorWindow",
-                                "parapet",
-                                "area"
-                            ]
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "index",
-                        "name",
-                        "settings"
-                    ]
+                    "$ref": "#/DimensionStandard"
                 }
             }
         },
@@ -6206,6 +6037,155 @@ static GS::ObjectState CreateFloorPlanCutPlaneObjectState (const API_FloorPlanCu
             "relativeStory", static_cast<Int32> (prefs.bottomCutBaseStoryRelInd),
             "offset", prefs.bottomCutLevel),
         "absoluteDisplayLimit", prefs.fixLevel2Absolute0);
+}
+
+// The Legacy page (API_LegacyPrefs): the column intersection priority, the line types of
+// construction elements shown above and below their home story, the roof contour display
+// and two switches. The line types are answered as attribute ids.
+static GS::UniString ConvertRoofContourDisplay (API_RoofContourDisplay display)
+{
+    switch (display) {
+        case APIRoofDisplay_OnlyTheTopSurfaceOldWay: return "OnlyTheTopSurface";
+        case APIRoofDisplay_AllVisibleContours:
+        default:                                     return "AllVisibleContours";
+    }
+}
+
+static GS::ObjectState CreateLegacyObjectState (const API_LegacyPrefs& prefs)
+{
+    return GS::ObjectState (
+        "columnIntersectionPriority", static_cast<Int32> (prefs.coluConnPriority),
+        "aboveHomeStoryLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, prefs.aboveLineType)),
+        "belowHomeStoryLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, prefs.belowLineType)),
+        "roofContourDisplay", ConvertRoofContourDisplay (prefs.roofContourDisplay),
+        "useLegacyIntersections", prefs.useLegacyIntersections,
+        "hideZonesOnSections", prefs.hideZonesOnSections);
+}
+
+// The Imaging and Calculation page of the Work Environment (API_ImagingAndCalcPrefs).
+// The report level and the listing of selected elements are the APIReportLevel_* and
+// APICalcSelElems_* values, answered by name.
+static GS::UniString ConvertReportLevel (short reportLevel)
+{
+    switch (reportLevel) {
+        case APIReportLevel_Brief:    return "Brief";
+        case APIReportLevel_Short:    return "Short";
+        case APIReportLevel_Detailed: return "Detailed";
+        case APIReportLevel_Full:     return "Full";
+        case APIReportLevel_No:
+        default:                      return "No";
+    }
+}
+
+static GS::UniString ConvertSelectedElementsListing (short selElemsListing)
+{
+    switch (selElemsListing) {
+        case APICalcSelElems_ListAll:    return "ListAll";
+        case APICalcSelElems_UseFilters: return "UseFilters";
+        case APICalcSelElems_ShowAlert:
+        default:                         return "ShowAlert";
+    }
+}
+
+static GS::ObjectState CreateImagingAndCalculationObjectState (const API_ImagingAndCalcPrefs& prefs)
+{
+    return GS::ObjectState (
+        "autoRebuild3D", prefs.autoRebuild3D,
+        "activate3DOnChange", prefs.activate3DOnChange,
+        "keepZoomedSection", prefs.keepZoomedSection,
+        "showProgressWindow", prefs.showProgressWindow,
+        "interruptOnError", prefs.interruptOnError,
+        "progressSounds", prefs.progressSounds,
+        "generate3DReport", prefs.generate3DReport,
+        "reportLevel", ConvertReportLevel (prefs.reportLevel),
+        "selectedElementsListing", ConvertSelectedElementsListing (prefs.selElemsListing));
+}
+
+// The Layouts page (API_LayoutsPrefs).
+static GS::ObjectState CreateLayoutsObjectState (const API_LayoutsPrefs& prefs)
+{
+    return GS::ObjectState (
+        "masterItemsColor", GS::ObjectState ("red", prefs.masterColor.f_red, "green", prefs.masterColor.f_green, "blue", prefs.masterColor.f_blue),
+        "useOwnMasterItemsColor", prefs.useOwnMasterColor,
+        "adjustDrawingFrameToViewZoom", prefs.adjustDrawingFrameToViewZoom);
+}
+
+// The Data Safety page (API_SafetyPrefs): ACAPI_ProjectSetting_GetPreferences allocates
+// the temporary folder's location, which the caller deletes (as in the DevKit's
+// Environment_Control example). ACAPI_ProjectSetting_SetPreferences refuses this page.
+static GSErrCode GetDataSafetyObjectState (GS::ObjectState& result)
+{
+    API_SafetyPrefs prefs = {};
+    const GSErrCode err = ACAPI_ProjectSetting_GetPreferences (&prefs, APIPrefs_DataSafetyID);
+    if (err != NoError) {
+        return err;
+    }
+
+    GS::UniString temporaryFolder;
+    if (prefs.tempFolder != nullptr) {
+        prefs.tempFolder->ToPath (&temporaryFolder);
+        delete prefs.tempFolder;
+    }
+
+    result = GS::ObjectState ("temporaryFolder", temporaryFolder);
+    return NoError;
+}
+
+// The Calculation Rules page (API_CalcRulesPrefs): the conditional element rules and the
+// fill sets Archicad counts as insulation and air fills. The fills are answered as
+// attribute ids, the element types of a rule by their non-localized names.
+static GS::UniString ConvertConditionalElementPropertyType (API_ConditionalElementPropertyTypeID propertyType)
+{
+    switch (propertyType) {
+        case APIConditionalElementPropertyType_Surface: return "Surface";
+        case APIConditionalElementPropertyType_Length:  return "Length";
+        case APIConditionalElementPropertyType_Volume:
+        default:                                        return "Volume";
+    }
+}
+
+// The element types of a rule are API_ElemType from Archicad 26, API_ElemTypeID before.
+#ifdef ServerMainVers_2600
+static API_ElemTypeID GetCalculationRuleElementTypeID (const API_ElemType& elemType)
+{
+    return elemType.typeID;
+}
+#else
+static API_ElemTypeID GetCalculationRuleElementTypeID (API_ElemTypeID elemType)
+{
+    return elemType;
+}
+#endif
+
+static GS::Array<GS::ObjectState> CreateFillAttributeIds (const GS::HashSet<API_AttributeIndex>& fills)
+{
+    GS::Array<GS::ObjectState> attributeIds;
+    for (const API_AttributeIndex& fill : fills) {
+        attributeIds.Push (GS::ObjectState ("attributeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_FilltypeID, fill))));
+    }
+    return attributeIds;
+}
+
+static GS::ObjectState CreateCalculationRulesObjectState (const API_CalcRulesPrefs& prefs)
+{
+    GS::Array<GS::ObjectState> elementRules;
+    for (const API_ConditionalElementRule& rule : prefs.elementRules) {
+        GS::Array<GS::UniString> elementTypes;
+        for (const auto& elemType : rule.elementTypes) {
+            elementTypes.Push (GetElementTypeNonLocalizedName (GetCalculationRuleElementTypeID (elemType)));
+        }
+        elementRules.Push (GS::ObjectState (
+            "propertyType", ConvertConditionalElementPropertyType (rule.propertyType),
+            "holeLimit", rule.holeLimit,
+            "elementTypes", elementTypes));
+    }
+
+    return GS::ObjectState (
+        "elementRules", elementRules,
+        "wallInsulationFills", CreateFillAttributeIds (prefs.wallInsulationFills),
+        "wallAirFills", CreateFillAttributeIds (prefs.wallAirFills),
+        "roofInsulationFills", CreateFillAttributeIds (prefs.roofInsulationFills),
+        "shellInsulationFills", CreateFillAttributeIds (prefs.shellInsulationFills));
 }
 
 #ifdef ServerMainVers_2700
@@ -6636,6 +6616,222 @@ static GS::Optional<GS::UniString> ApplyFloorPlanCutPlane (const GS::ObjectState
     return GS::NoValue;
 }
 
+// --- Legacy page
+
+static GS::Optional<GS::UniString> ApplyLegacyLineType (const GS::ObjectState& os, const char* key, API_AttributeIndex& target, bool& changed)
+{
+    GS::ObjectState lineTypeId;
+    if (!os.Get (key, lineTypeId)) {
+        return GS::NoValue;
+    }
+
+    const API_Guid guid = GetGuidFromObjectState (lineTypeId);
+    const API_AttributeIndex index = guid != APINULLGuid ? GetAttributeIndexFromGuid (API_LinetypeID, guid) : ACAPI_CreateAttributeIndex (-1);
+    if (!index.IsPositive ()) {
+        return GS::UniString (key) + " is not the attributeId of a line type of the project.";
+    }
+    target = index;
+    changed = true;
+    return GS::NoValue;
+}
+
+static GS::Optional<GS::UniString> ApplyLegacy (const GS::ObjectState& os, API_LegacyPrefs& prefs, bool& changed)
+{
+    changed |= GetPreferenceIntegerField (os, "columnIntersectionPriority", prefs.coluConnPriority);
+
+    GS::Optional<GS::UniString> error = ApplyLegacyLineType (os, "aboveHomeStoryLineTypeId", prefs.aboveLineType, changed);
+    if (error.HasValue ()) {
+        return error;
+    }
+    error = ApplyLegacyLineType (os, "belowHomeStoryLineTypeId", prefs.belowLineType, changed);
+    if (error.HasValue ()) {
+        return error;
+    }
+
+    GS::UniString roofContourDisplay;
+    if (os.Get ("roofContourDisplay", roofContourDisplay)) {
+        if (roofContourDisplay == "AllVisibleContours") {
+            prefs.roofContourDisplay = APIRoofDisplay_AllVisibleContours;
+        } else if (roofContourDisplay == "OnlyTheTopSurface") {
+            prefs.roofContourDisplay = APIRoofDisplay_OnlyTheTopSurfaceOldWay;
+        } else {
+            return GS::UniString ("Unknown roofContourDisplay: ") + roofContourDisplay;
+        }
+        changed = true;
+    }
+
+    changed |= GetPreferenceFlagField (os, "useLegacyIntersections", prefs.useLegacyIntersections);
+    changed |= GetPreferenceFlagField (os, "hideZonesOnSections", prefs.hideZonesOnSections);
+    return GS::NoValue;
+}
+
+// --- Imaging and Calculation page
+
+static GS::Optional<GS::UniString> ApplyImagingAndCalculation (const GS::ObjectState& os, API_ImagingAndCalcPrefs& prefs, bool& changed)
+{
+    changed |= GetPreferenceFlagField (os, "autoRebuild3D", prefs.autoRebuild3D);
+    changed |= GetPreferenceFlagField (os, "activate3DOnChange", prefs.activate3DOnChange);
+    changed |= GetPreferenceFlagField (os, "keepZoomedSection", prefs.keepZoomedSection);
+    changed |= GetPreferenceFlagField (os, "showProgressWindow", prefs.showProgressWindow);
+    changed |= GetPreferenceFlagField (os, "interruptOnError", prefs.interruptOnError);
+    changed |= GetPreferenceFlagField (os, "progressSounds", prefs.progressSounds);
+    changed |= GetPreferenceFlagField (os, "generate3DReport", prefs.generate3DReport);
+
+    GS::UniString reportLevel;
+    if (os.Get ("reportLevel", reportLevel)) {
+        static const short reportLevels[] = { APIReportLevel_No, APIReportLevel_Brief, APIReportLevel_Short, APIReportLevel_Detailed, APIReportLevel_Full };
+        bool found = false;
+        for (short level : reportLevels) {
+            if (ConvertReportLevel (level) == reportLevel) {
+                prefs.reportLevel = level;
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            return GS::UniString ("Unknown reportLevel: ") + reportLevel;
+        }
+        changed = true;
+    }
+
+    GS::UniString selectedElementsListing;
+    if (os.Get ("selectedElementsListing", selectedElementsListing)) {
+        static const short listings[] = { APICalcSelElems_ShowAlert, APICalcSelElems_ListAll, APICalcSelElems_UseFilters };
+        bool found = false;
+        for (short listing : listings) {
+            if (ConvertSelectedElementsListing (listing) == selectedElementsListing) {
+                prefs.selElemsListing = listing;
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            return GS::UniString ("Unknown selectedElementsListing: ") + selectedElementsListing;
+        }
+        changed = true;
+    }
+
+    return GS::NoValue;
+}
+
+// --- Layouts page
+
+static GS::Optional<GS::UniString> ApplyLayouts (const GS::ObjectState& os, API_LayoutsPrefs& prefs, bool& changed)
+{
+    changed |= GetColor (os, "masterItemsColor", prefs.masterColor);
+    changed |= GetPreferenceFlagField (os, "useOwnMasterItemsColor", prefs.useOwnMasterColor);
+    changed |= GetPreferenceFlagField (os, "adjustDrawingFrameToViewZoom", prefs.adjustDrawingFrameToViewZoom);
+    return GS::NoValue;
+}
+
+// --- Calculation Rules page
+
+// The element types the API documents as valid for each property type of a rule.
+static bool IsValidCalculationRuleElementType (API_ConditionalElementPropertyTypeID propertyType, API_ElemTypeID typeID)
+{
+    switch (propertyType) {
+        case APIConditionalElementPropertyType_Volume:
+            return typeID == API_WallID || typeID == API_SlabID || typeID == API_RoofID || typeID == API_ShellID || typeID == API_BeamID;
+        case APIConditionalElementPropertyType_Surface:
+            return typeID == API_WallID || typeID == API_SlabID || typeID == API_RoofID || typeID == API_ShellID;
+        case APIConditionalElementPropertyType_Length:
+            return typeID == API_WallID;
+        default:
+            return false;
+    }
+}
+
+static GS::Optional<GS::UniString> ApplyCalculationRuleElementRules (const GS::ObjectState& os, GS::Array<API_ConditionalElementRule>& target, bool& changed)
+{
+    GS::Array<GS::ObjectState> elementRules;
+    if (!os.Get ("elementRules", elementRules)) {
+        return GS::NoValue;
+    }
+
+    GS::Array<API_ConditionalElementRule> rules;
+    for (const GS::ObjectState& ruleOs : elementRules) {
+        API_ConditionalElementRule rule = {};
+
+        GS::UniString propertyType;
+        if (!ruleOs.Get ("propertyType", propertyType) ||
+            !ParseEnumByName (propertyType, {
+                APIConditionalElementPropertyType_Volume,
+                APIConditionalElementPropertyType_Surface,
+                APIConditionalElementPropertyType_Length
+            }, ConvertConditionalElementPropertyType, rule.propertyType)) {
+            return GS::UniString ("Unknown propertyType of an element rule: ") + propertyType;
+        }
+
+        if (!ruleOs.Get ("holeLimit", rule.holeLimit)) {
+            return GS::UniString ("An element rule has no holeLimit.");
+        }
+        if (rule.holeLimit < 0.0) {
+            return GS::UniString ("The holeLimit of an element rule must not be negative.");
+        }
+
+        GS::Array<GS::UniString> elementTypes;
+        ruleOs.Get ("elementTypes", elementTypes);
+        if (elementTypes.IsEmpty ()) {
+            return GS::UniString ("An element rule has no elementTypes.");
+        }
+        for (const GS::UniString& elementType : elementTypes) {
+            const API_ElemTypeID typeID = GetElementTypeFromNonLocalizedName (elementType);
+            if (!IsValidCalculationRuleElementType (rule.propertyType, typeID)) {
+                return GS::UniString ("The element type ") + elementType + " cannot have a " + propertyType + " rule.";
+            }
+            rule.elementTypes.Add (API_ElemType (typeID));
+        }
+
+        rules.Push (rule);
+    }
+
+    target = rules;
+    changed = true;
+    return GS::NoValue;
+}
+
+static GS::Optional<GS::UniString> ApplyCalculationRuleFills (const GS::ObjectState& os, const char* key, GS::HashSet<API_AttributeIndex>& target, bool& changed)
+{
+    GS::Array<GS::ObjectState> attributeIds;
+    if (!os.Get (key, attributeIds)) {
+        return GS::NoValue;
+    }
+
+    GS::HashSet<API_AttributeIndex> fills;
+    for (const GS::ObjectState& item : attributeIds) {
+        GS::ObjectState attributeId;
+        const API_Guid guid = item.Get ("attributeId", attributeId) ? GetGuidFromObjectState (attributeId) : APINULLGuid;
+        const API_AttributeIndex index = guid != APINULLGuid ? GetAttributeIndexFromGuid (API_FilltypeID, guid) : ACAPI_CreateAttributeIndex (-1);
+        if (!index.IsPositive ()) {
+            return GS::UniString (key) + " holds an attributeId that is not a fill of the project.";
+        }
+        fills.Add (index);
+    }
+
+    target = fills;
+    changed = true;
+    return GS::NoValue;
+}
+
+static GS::Optional<GS::UniString> ApplyCalculationRules (const GS::ObjectState& os, API_CalcRulesPrefs& prefs, bool& changed)
+{
+    GS::Optional<GS::UniString> error = ApplyCalculationRuleElementRules (os, prefs.elementRules, changed);
+    if (error.HasValue ()) {
+        return error;
+    }
+
+    static const char* fillKeys[] = { "wallInsulationFills", "wallAirFills", "roofInsulationFills", "shellInsulationFills" };
+    GS::HashSet<API_AttributeIndex>* fillSets[] = { &prefs.wallInsulationFills, &prefs.wallAirFills, &prefs.roofInsulationFills, &prefs.shellInsulationFills };
+    for (UIndex i = 0; i < 4; ++i) {
+        error = ApplyCalculationRuleFills (os, fillKeys[i], *fillSets[i], changed);
+        if (error.HasValue ()) {
+            return error;
+        }
+    }
+
+    return GS::NoValue;
+}
+
 // --- The commands
 
 // Reads the page `prefsType`, applies the fields of `pageFields` to it with `apply`
@@ -6711,482 +6907,275 @@ static GS::UniString GetProjectPreferencesRequiredFields (bool allFieldsRequired
 
 static GS::UniString GetWorkingUnitsSchema (bool allFieldsRequired)
 {
-    GS::UniString schema = R"({
-        "type": "object",
-        "description": "The Working Units page: the units and the number of decimals the model's lengths, areas, volumes and angles are shown with.",
-        "properties": {
-            "length": {
-                "type": "object",
-                "properties": {
-                    "unit": {
-                        "$ref": "#/LengthType"
-                    },
-                    "decimals": {
-                        "type": "integer",
-                        "description": "Number of decimals to display for length values."
-                    },
-                    "roundInch": {
-                        "type": "integer",
-                        "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-                    }
-                },
-                "additionalProperties": false,
-                )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("unit", "decimals", "roundInch")");
-    schema += R"(
-            },
-            "area": {
-                "type": "object",
-                "properties": {
-                    "unit": {
-                        "$ref": "#/AreaType"
-                    },
-                    "decimals": {
-                        "type": "integer",
-                        "description": "Number of decimals to display for area values."
-                    }
-                },
-                "additionalProperties": false,
-                )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("unit", "decimals")");
-    schema += R"(
-            },
-            "volume": {
-                "type": "object",
-                "properties": {
-                    "unit": {
-                        "$ref": "#/VolumeType"
-                    },
-                    "decimals": {
-                        "type": "integer",
-                        "description": "Number of decimals to display for volume values."
-                    }
-                },
-                "additionalProperties": false,
-                )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("unit", "decimals")");
-    schema += R"(
-            },
-            "angle": {
-                "type": "object",
-                "properties": {
-                    "unit": {
-                        "$ref": "#/AngleType"
-                    },
-                    "decimals": {
-                        "type": "integer",
-                        "description": "Number of decimals to display for angle values."
-                    },
-                    "accuracy": {
-                        "type": "integer",
-                        "description": "Accuracy for angle values."
-                    }
-                },
-                "additionalProperties": false,
-                )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("unit", "decimals", "accuracy")");
-    schema += R"(
-            }
-        },
-        "additionalProperties": false,
-        )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("length", "area", "volume", "angle")");
-    schema += R"(
-    })";
-    return schema;
-}
-
-static GS::UniString GetLengthDimFormatSchema (bool allFieldsRequired, const GS::UniString& description)
-{
-    GS::UniString schema = GS::UniString (R"({
-                "type": "object",
-                "description": ")") + description + R"(",
-                "properties": {
-                    "unit": {
-                        "$ref": "#/LengthType"
-                    },
-                    "decimals": {
-                        "type": "integer",
-                        "description": "Number of decimals to display."
-                    },
-                    "roundInch": {
-                        "type": "integer",
-                        "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
-                    },
-                    "accuracy": {
-                        "$ref": "#/AccuracyType"
-                    },
-                    "showZeroWhole": {
-                        "type": "boolean",
-                        "description": "Show the zero before the decimal point of values below one."
-                    },
-                    "showZeroInch": {
-                        "type": "boolean",
-                        "description": "Show zero inches in feet and inches values."
-                    },
-                    "hideZeroDecimals": {
-                        "type": "boolean",
-                        "description": "Hide the zero decimals at the end of the values."
-                    }
-                },
-                "additionalProperties": false,
-                )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("unit", "decimals", "roundInch", "accuracy", "showZeroWhole", "showZeroInch", "hideZeroDecimals")");
-    schema += R"(
-            })";
-    return schema;
-}
-
-static GS::UniString GetAngleDimFormatSchema (bool allFieldsRequired)
-{
-    GS::UniString schema = R"({
-                "type": "object",
-                "description": "The format of the angle dimensions.",
-                "properties": {
-                    "unit": {
-                        "$ref": "#/AngleType"
-                    },
-                    "decimals": {
-                        "type": "integer",
-                        "description": "Number of decimals to display."
-                    },
-                    "hideZeroDecimals": {
-                        "type": "boolean",
-                        "description": "Hide the zero decimals at the end of the values."
-                    }
-                },
-                "additionalProperties": false,
-                )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("unit", "decimals", "hideZeroDecimals")");
-    schema += R"(
-            })";
-    return schema;
-}
-
-static GS::UniString GetAreaDimFormatSchema (bool allFieldsRequired)
-{
-    GS::UniString schema = R"({
-                "type": "object",
-                "description": "The format of the area values the dimensions show (area calculations).",
-                "properties": {
-                    "unit": {
-                        "$ref": "#/AreaType"
-                    },
-                    "decimals": {
-                        "type": "integer",
-                        "description": "Number of decimals to display."
-                    },
-                    "hideZeroDecimals": {
-                        "type": "boolean",
-                        "description": "Hide the zero decimals at the end of the values."
-                    }
-                },
-                "additionalProperties": false,
-                )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("unit", "decimals", "hideZeroDecimals")");
-    schema += R"(
-            })";
-    return schema;
+    if (allFieldsRequired) {
+        return R"({"$ref": "#/WorkingUnitPreferences"})";
+    }
+    return R"({"$ref": "#/WorkingUnitPreferencesUpdate"})";
 }
 
 static GS::UniString GetDimensionsSchema (bool allFieldsRequired)
 {
-    GS::UniString schema = R"({
-        "type": "object",
-        "description": "The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.",
-        "properties": {
-            "dimensionStandardIndex": {
-                "type": "integer",
-                "description": "The index of the dimension standard the page follows."
-            },
-            "linear": )";
-    schema += GetLengthDimFormatSchema (allFieldsRequired, "The format of the linear dimensions.");
-    schema += R"(,
-            "angle": )";
-    schema += GetAngleDimFormatSchema (allFieldsRequired);
-    schema += R"(,
-            "radial": )";
-    schema += GetLengthDimFormatSchema (allFieldsRequired, "The format of the radial dimensions.");
-    schema += R"(,
-            "level": )";
-    schema += GetLengthDimFormatSchema (allFieldsRequired, "The format of the level dimensions.");
-    schema += R"(,
-            "elevation": )";
-    schema += GetLengthDimFormatSchema (allFieldsRequired, "The format of the elevation dimensions.");
-    schema += R"(,
-            "doorWindow": )";
-    schema += GetLengthDimFormatSchema (allFieldsRequired, "The format of the door, window and skylight dimensions.");
-    schema += R"(,
-            "parapet": )";
-    schema += GetLengthDimFormatSchema (allFieldsRequired, "The format of the sill height (parapet) dimensions.");
-    schema += R"(,
-            "area": )";
-    schema += GetAreaDimFormatSchema (allFieldsRequired);
-    schema += R"(
-        },
-        "additionalProperties": false,
-        )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("dimensionStandardIndex", "linear", "angle", "radial", "level", "elevation", "doorWindow", "parapet", "area")");
-    schema += R"(
-    })";
-    return schema;
+    if (allFieldsRequired) {
+        return R"({"$ref": "#/DimensionPreferences"})";
+    }
+    return R"({"$ref": "#/DimensionPreferencesUpdate"})";
 }
 
 static GS::UniString GetCalculationUnitsPageSchema (bool allFieldsRequired)
 {
-    GS::UniString schema = R"({
-        "type": "object",
-        "description": "The Calculation Units page: the units, the number of decimals and the extra accuracy of the values in element lists and schedules. GetCalculationUnits answers the same page.",
-        "properties": {
-            "length": {
-                "type": "object",
-                "properties": {
-                    "unit": {
-                        "$ref": "#/LengthType"
-                    },
-                    "accuracy": {
-                        "$ref": "#/AccuracyType"
-                    },
-                    "decimals": {
-                        "type": "integer",
-                        "description": "Number of decimals to display for length values."
-                    }
-                },
-                "additionalProperties": false,
-                )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("unit", "accuracy", "decimals")");
-    schema += R"(
-            },
-            "area": {
-                "type": "object",
-                "properties": {
-                    "unit": {
-                        "$ref": "#/AreaType"
-                    },
-                    "accuracy": {
-                        "$ref": "#/AccuracyType"
-                    },
-                    "decimals": {
-                        "type": "integer",
-                        "description": "Number of decimals to display for area values."
-                    }
-                },
-                "additionalProperties": false,
-                )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("unit", "accuracy", "decimals")");
-    schema += R"(
-            },
-            "volume": {
-                "type": "object",
-                "properties": {
-                    "unit": {
-                        "$ref": "#/VolumeType"
-                    },
-                    "accuracy": {
-                        "$ref": "#/AccuracyType"
-                    },
-                    "decimals": {
-                        "type": "integer",
-                        "description": "Number of decimals to display for volume values."
-                    }
-                },
-                "additionalProperties": false,
-                )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("unit", "accuracy", "decimals")");
-    schema += R"(
-            },
-            "angle": {
-                "type": "object",
-                "properties": {
-                    "unit": {
-                        "$ref": "#/AngleType"
-                    },
-                    "decimals": {
-                        "type": "integer",
-                        "description": "Number of decimals to display for angle values."
-                    },
-                    "accuracy": {
-                        "type": "integer",
-                        "description": "Accuracy for angle values."
-                    }
-                },
-                "additionalProperties": false,
-                )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("unit", "decimals", "accuracy")");
-    schema += R"(
-            }
-        },
-        "additionalProperties": false,
-        )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("length", "area", "volume", "angle")");
-    schema += R"(
-    })";
-    return schema;
-}
-
-// The item count of the height limits list: all three in the response of
-// GetProjectPreferences, one to three in the input of SetProjectPreferences,
-// where the given items change the limits of the same index.
-static GS::UniString GetProjectPreferencesHeightLimitsItemCount (bool allFieldsRequired)
-{
     if (allFieldsRequired) {
-        return "\"minItems\": 3, \"maxItems\": 3";
+        return R"({"$ref": "#/CalculationUnitPreferences"})";
     }
-    return "\"minItems\": 1, \"maxItems\": 3";
+    return R"({"$ref": "#/CalculationUnitPreferencesUpdate"})";
 }
 
 static GS::UniString GetZonesSchema (bool allFieldsRequired)
 {
-    GS::UniString schema = R"({
-        "type": "object",
-        "description": "The Zones page: the reduction of the calculated zone area under a low ceiling. The wall inset (niche) sizes of the page are not available through the API.",
-        "properties": {
-            "lowCeilingAreaReduction": {
-                "type": "object",
-                "description": "Up to three ceiling height limits split a zone into height ranges; the area of each range is reduced by its own percent in the calculated area of the zone.",
-                "properties": {
-                    "activeHeightLimits": {
-                        "type": "integer",
-                        "description": "How many of the three height limits are in use: 0 (no reduction) to 3."
-                    },
-                    "heightLimits": {
-                        "type": "array",
-                        "description": "The three height limits, each with the reduction of the area under it (and above the previous limit); the first activeHeightLimits of them are in use. In SetProjectPreferences the given items change the limits of the same index.",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "height": {
-                                    "type": "number",
-                                    "description": "The ceiling height limit in meters."
-                                },
-                                "reductionPercent": {
-                                    "type": "number",
-                                    "description": "The reduction of the area under this limit, in percent."
-                                }
-                            },
-                            "additionalProperties": false,
-                            )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("height", "reductionPercent")");
-    schema += R"(
-                        },
-                        )";
-    schema += GetProjectPreferencesHeightLimitsItemCount (allFieldsRequired);
-    schema += R"(
-                    },
-                    "reductionPercentAboveHeightLimits": {
-                        "type": "number",
-                        "description": "The reduction of the area above the highest height limit, in percent."
-                    }
-                },
-                "additionalProperties": false,
-                )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("activeHeightLimits", "heightLimits", "reductionPercentAboveHeightLimits")");
-    schema += R"(
-            }
-        },
-        "additionalProperties": false,
-        )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("lowCeilingAreaReduction")");
-    schema += R"(
-    })";
-    return schema;
-}
-
-static GS::UniString GetReferenceLevelSchema (bool allFieldsRequired, const char* description)
-{
-    GS::UniString schema = R"({
-                "type": "object",
-                "description": ")";
-    schema += description;
-    schema += R"(",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "description": "The name of the reference level, e.g. Sea Level."
-                    },
-                    "elevation": {
-                        "type": "number",
-                        "description": "The elevation of the reference level from Project Zero in meters."
-                    }
-                },
-                "additionalProperties": false,
-                )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("name", "elevation")");
-    schema += R"(
-            })";
-    return schema;
+    if (allFieldsRequired) {
+        return R"({"$ref": "#/ZonePreferences"})";
+    }
+    return R"({"$ref": "#/ZonePreferencesUpdate"})";
 }
 
 static GS::UniString GetReferenceLevelsSchema (bool allFieldsRequired)
 {
+    if (allFieldsRequired) {
+        return R"({"$ref": "#/ProjectReferenceLevels"})";
+    }
+    return R"({"$ref": "#/ProjectReferenceLevelsUpdate"})";
+}
+
+static GS::UniString GetFloorPlanCutPlaneSchema (bool allFieldsRequired)
+{
+    if (allFieldsRequired) {
+        return R"({"$ref": "#/FloorPlanCutPlanePreferences"})";
+    }
+    return R"({"$ref": "#/FloorPlanCutPlanePreferencesUpdate"})";
+}
+
+static GS::UniString GetLegacySchema (bool allFieldsRequired)
+{
     GS::UniString schema = R"({
         "type": "object",
-        "description": "The Reference Levels page: two named levels that elevations can be measured from, besides Project Zero and the stories.",
+        "description": "The Legacy page: settings kept for compatibility with projects made in earlier Archicad versions.",
         "properties": {
-            "level1": )";
-    schema += GetReferenceLevelSchema (allFieldsRequired, "The first reference level.");
-    schema += R"(,
-            "level2": )";
-    schema += GetReferenceLevelSchema (allFieldsRequired, "The second reference level.");
-    schema += R"(
+            "columnIntersectionPriority": {
+                "type": "integer",
+                "description": "The priority of columns when they intersect other elements, as set on the page."
+            },
+            "aboveHomeStoryLineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "The line type of construction elements shown above their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
+            },
+            "belowHomeStoryLineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "The line type of construction elements shown below their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
+            },
+            "roofContourDisplay": {
+                "type": "string",
+                "description": "How roofs are shown: with all their visible contours, or only with their top surface (the earlier way).",
+                "enum": [
+                    "AllVisibleContours",
+                    "OnlyTheTopSurface"
+                ]
+            },
+            "useLegacyIntersections": {
+                "type": "boolean",
+                "description": "Use the legacy intersection and surface methods for model elements."
+            },
+            "hideZonesOnSections": {
+                "type": "boolean",
+                "description": "Hide zones on sections."
+            }
         },
         "additionalProperties": false,
         )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("level1", "level2")");
+    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("columnIntersectionPriority", "aboveHomeStoryLineTypeId", "belowHomeStoryLineTypeId", "roofContourDisplay", "useLegacyIntersections", "hideZonesOnSections")");
     schema += R"(
     })";
     return schema;
 }
 
-static GS::UniString GetFloorPlanCutLevelSchema (bool allFieldsRequired, const char* description)
-{
-    GS::UniString schema = R"({
-                "type": "object",
-                "description": ")";
-    schema += description;
-    schema += R"(",
-                "properties": {
-                    "relativeStory": {
-                        "type": "integer",
-                        "description": "The story the level is measured from, relative to the current story: 0 is the current story, 1 the story above it, -1 the story below it."
-                    },
-                    "offset": {
-                        "type": "number",
-                        "description": "The offset of the level from that story in meters."
-                    }
-                },
-                "additionalProperties": false,
-                )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("relativeStory", "offset")");
-    schema += R"(
-            })";
-    return schema;
-}
-
-static GS::UniString GetFloorPlanCutPlaneSchema (bool allFieldsRequired)
+static GS::UniString GetImagingAndCalculationSchema (bool allFieldsRequired)
 {
     GS::UniString schema = R"({
         "type": "object",
-        "description": "The Floor Plan Cut Plane Settings (Document > Floor Plan Cut Plane): where the floor plan cuts the model and which range of it the floor plan shows.",
+        "description": "The Imaging and Calculation page of the Work Environment (Options > Work Environment), not of the Project Preferences: these settings belong to the user's Archicad, not to the project.",
         "properties": {
-            "cutPlaneHeight": {
-                "type": "number",
-                "description": "The height of the cut plane from the current story in meters."
+            "autoRebuild3D": {
+                "type": "boolean",
+                "description": "Rebuild the 3D window whenever it is brought to the front."
             },
-            "topLevel": )";
-    schema += GetFloorPlanCutLevelSchema (allFieldsRequired, "The top of the floor plan range: elements are shown up to this level.");
-    schema += R"(,
-            "bottomLevel": )";
-    schema += GetFloorPlanCutLevelSchema (allFieldsRequired, "The bottom of the floor plan range: elements are shown down to this level.");
-    schema += R"(,
-            "absoluteDisplayLimit": {
-                "type": "number",
-                "description": "The absolute display limit from Project Zero in meters: elements set to show on the floor plan down to the absolute display limit are shown down to this level."
+            "activate3DOnChange": {
+                "type": "boolean",
+                "description": "Bring the 3D window to the front whenever the 3D projection settings or the rendering mode change."
+            },
+            "keepZoomedSection": {
+                "type": "boolean",
+                "description": "Keep the magnified detail of a section window when it is rebuilt."
+            },
+            "showProgressWindow": {
+                "type": "boolean",
+                "description": "Show the 3D progress window."
+            },
+            "interruptOnError": {
+                "type": "boolean",
+                "description": "Interrupt imaging processes with error messages."
+            },
+            "progressSounds": {
+                "type": "boolean",
+                "description": "Play sounds for 3D processes."
+            },
+            "generate3DReport": {
+                "type": "boolean",
+                "description": "Write the 3D report."
+            },
+            "reportLevel": {
+                "type": "string",
+                "description": "The level of detail of the 3D report.",
+                "enum": [
+                    "No",
+                    "Brief",
+                    "Short",
+                    "Detailed",
+                    "Full"
+                ]
+            },
+            "selectedElementsListing": {
+                "type": "string",
+                "description": "How selected elements are listed: ShowAlert asks each time, ListAll lists every selected element, UseFilters applies the filters set for the listing.",
+                "enum": [
+                    "ShowAlert",
+                    "ListAll",
+                    "UseFilters"
+                ]
             }
         },
         "additionalProperties": false,
         )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("cutPlaneHeight", "topLevel", "bottomLevel", "absoluteDisplayLimit")");
+    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("autoRebuild3D", "activate3DOnChange", "keepZoomedSection", "showProgressWindow", "interruptOnError", "progressSounds", "generate3DReport", "reportLevel", "selectedElementsListing")");
+    schema += R"(
+    })";
+    return schema;
+}
+
+static GS::UniString GetLayoutsSchema (bool allFieldsRequired)
+{
+    GS::UniString schema = R"({
+        "type": "object",
+        "description": "The Layouts page.",
+        "properties": {
+            "masterItemsColor": {
+                "$ref": "#/ColorRGB",
+                "description": "The color master items are shown in on layouts, when useOwnMasterItemsColor is false."
+            },
+            "useOwnMasterItemsColor": {
+                "type": "boolean",
+                "description": "Show the master items in their own colors instead of masterItemsColor."
+            },
+            "adjustDrawingFrameToViewZoom": {
+                "type": "boolean",
+                "description": "When a model view is placed onto a layout, fit its drawing frame to the zoomed area of the view."
+            }
+        },
+        "additionalProperties": false,
+        )";
+    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("masterItemsColor", "useOwnMasterItemsColor", "adjustDrawingFrameToViewZoom")");
+    schema += R"(
+    })";
+    return schema;
+}
+
+// Not named Get...Schema: the docs generator reads such a call without
+// arguments as the command's own schema method.
+static GS::UniString BuildDataSafetySchema ()
+{
+    return R"({
+        "type": "object",
+        "description": "The Data Safety page. Read only: Archicad does not let add-ons change it, so SetProjectPreferences has no dataSafety page.",
+        "properties": {
+            "temporaryFolder": {
+                "type": "string",
+                "description": "The path of the folder Archicad keeps its temporary files in; empty when Archicad gives none."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "temporaryFolder"
+        ]
+    })";
+}
+
+static GS::UniString GetCalculationRulesSchema (bool allFieldsRequired)
+{
+    GS::UniString schema = R"({
+        "type": "object",
+        "description": "The Calculation Rules page: the conditional rules that leave small holes out of element quantities, and the fills counted as insulation and air in walls, roofs and shells. A list given to SetProjectPreferences replaces the whole list on the page.",
+        "properties": {
+            "elementRules": {
+                "type": "array",
+                "description": "The conditional element rules. Each rule ignores the holes smaller than its holeLimit in a quantity (propertyType) of the given element types.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "propertyType": {
+                            "type": "string",
+                            "description": "The quantity the rule applies to. Volume rules can apply to walls, slabs, roofs, shells and beams, Surface rules to walls, slabs, roofs and shells, Length rules to walls only.",
+                            "enum": [
+                                "Volume",
+                                "Surface",
+                                "Length"
+                            ]
+                        },
+                        "holeLimit": {
+                            "type": "number",
+                            "description": "The hole size limit: holes smaller than this are ignored in the quantity. In SI units, as Archicad stores it.",
+                            "minimum": 0
+                        },
+                        "elementTypes": {
+                            "type": "array",
+                            "description": "The element types the rule applies to.",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "Wall",
+                                    "Slab",
+                                    "Roof",
+                                    "Shell",
+                                    "Beam"
+                                ]
+                            },
+                            "minItems": 1
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "propertyType",
+                        "holeLimit",
+                        "elementTypes"
+                    ]
+                }
+            },
+            "wallInsulationFills": {
+                "$ref": "#/AttributeIds",
+                "description": "The fills counted as insulation in walls."
+            },
+            "wallAirFills": {
+                "$ref": "#/AttributeIds",
+                "description": "The fills counted as air in walls."
+            },
+            "roofInsulationFills": {
+                "$ref": "#/AttributeIds",
+                "description": "The fills counted as insulation in roofs."
+            },
+            "shellInsulationFills": {
+                "$ref": "#/AttributeIds",
+                "description": "The fills counted as insulation in shells."
+            }
+        },
+        "additionalProperties": false,
+        )";
+    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("elementRules", "wallInsulationFills", "wallAirFills", "roofInsulationFills", "shellInsulationFills")");
     schema += R"(
     })";
     return schema;
@@ -7211,22 +7200,13 @@ GS::Optional<GS::UniString> GetProjectPreferencesCommand::GetInputParametersSche
                 "type": "array",
                 "description": "The preference pages to get. Every page when missing.",
                 "items": {
-                    "type": "string",
-                    "enum": [
-                        "WorkingUnits",
-                        "Dimensions",
-                        "CalculationUnits",
-                        "Zones",
-                        "ReferenceLevels",
-                        "FloorPlanCutPlane"
-                    ]
+                    "$ref": "#/ProjectPreferenceType"
                 },
                 "minItems": 1
             }
         },
         "additionalProperties": false,
-        "required": [
-        ]
+        "required": []
     })";
 }
 
@@ -7253,6 +7233,21 @@ GS::Optional<GS::UniString> GetProjectPreferencesCommand::GetRawResponseSchema (
     schema += R"(,
             "floorPlanCutPlane": )";
     schema += GetFloorPlanCutPlaneSchema (true);
+    schema += R"(,
+            "legacy": )";
+    schema += GetLegacySchema (true);
+    schema += R"(,
+            "imagingAndCalculation": )";
+    schema += GetImagingAndCalculationSchema (true);
+    schema += R"(,
+            "layouts": )";
+    schema += GetLayoutsSchema (true);
+    schema += R"(,
+            "dataSafety": )";
+    schema += BuildDataSafetySchema ();
+    schema += R"(,
+            "calculationRules": )";
+    schema += GetCalculationRulesSchema (true);
     schema += R"(
         },
         "additionalProperties": false,
@@ -7272,6 +7267,11 @@ GS::ObjectState GetProjectPreferencesCommand::Execute (const GS::ObjectState& pa
         preferenceTypes.Push ("Zones");
         preferenceTypes.Push ("ReferenceLevels");
         preferenceTypes.Push ("FloorPlanCutPlane");
+        preferenceTypes.Push ("Legacy");
+        preferenceTypes.Push ("ImagingAndCalculation");
+        preferenceTypes.Push ("Layouts");
+        preferenceTypes.Push ("DataSafety");
+        preferenceTypes.Push ("CalculationRules");
     }
 
     GS::ObjectState response;
@@ -7318,6 +7318,41 @@ GS::ObjectState GetProjectPreferencesCommand::Execute (const GS::ObjectState& pa
                 return CreateErrorResponse (err, "Failed to read the floor plan cut plane settings.");
             }
             response.Add ("floorPlanCutPlane", CreateFloorPlanCutPlaneObjectState (prefs));
+        } else if (preferenceType == "Legacy") {
+            API_LegacyPrefs prefs = {};
+            const GSErrCode err = ACAPI_ProjectSetting_GetPreferences (&prefs, APIPrefs_LegacyID);
+            if (err != NoError) {
+                return CreateErrorResponse (err, "Failed to read the legacy preferences.");
+            }
+            response.Add ("legacy", CreateLegacyObjectState (prefs));
+        } else if (preferenceType == "ImagingAndCalculation") {
+            API_ImagingAndCalcPrefs prefs = {};
+            const GSErrCode err = ACAPI_ProjectSetting_GetPreferences (&prefs, APIPrefs_ImagingAndCalcID);
+            if (err != NoError) {
+                return CreateErrorResponse (err, "Failed to read the imaging and calculation preferences.");
+            }
+            response.Add ("imagingAndCalculation", CreateImagingAndCalculationObjectState (prefs));
+        } else if (preferenceType == "Layouts") {
+            API_LayoutsPrefs prefs = {};
+            const GSErrCode err = ACAPI_ProjectSetting_GetPreferences (&prefs, APIPrefs_LayoutsID);
+            if (err != NoError) {
+                return CreateErrorResponse (err, "Failed to read the layouts preferences.");
+            }
+            response.Add ("layouts", CreateLayoutsObjectState (prefs));
+        } else if (preferenceType == "DataSafety") {
+            GS::ObjectState dataSafety;
+            const GSErrCode err = GetDataSafetyObjectState (dataSafety);
+            if (err != NoError) {
+                return CreateErrorResponse (err, "Failed to read the data safety preferences.");
+            }
+            response.Add ("dataSafety", dataSafety);
+        } else if (preferenceType == "CalculationRules") {
+            API_CalcRulesPrefs prefs;
+            const GSErrCode err = ACAPI_ProjectSetting_GetPreferences (&prefs, APIPrefs_CalcRulesID);
+            if (err != NoError) {
+                return CreateErrorResponse (err, "Failed to read the calculation rules preferences.");
+            }
+            response.Add ("calculationRules", CreateCalculationRulesObjectState (prefs));
         } else {
             return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("Unknown preference type: ") + preferenceType);
         }
@@ -7359,6 +7394,18 @@ GS::Optional<GS::UniString> SetProjectPreferencesCommand::GetInputParametersSche
     schema += R"(,
             "floorPlanCutPlane": )";
     schema += GetFloorPlanCutPlaneSchema (false);
+    schema += R"(,
+            "legacy": )";
+    schema += GetLegacySchema (false);
+    schema += R"(,
+            "imagingAndCalculation": )";
+    schema += GetImagingAndCalculationSchema (false);
+    schema += R"(,
+            "layouts": )";
+    schema += GetLayoutsSchema (false);
+    schema += R"(,
+            "calculationRules": )";
+    schema += GetCalculationRulesSchema (false);
     schema += R"(
         },
         "additionalProperties": false,
@@ -7390,6 +7437,18 @@ GS::Optional<GS::UniString> SetProjectPreferencesCommand::GetRawResponseSchema (
                 "$ref": "#/ExecutionResult"
             },
             "floorPlanCutPlane": {
+                "$ref": "#/ExecutionResult"
+            },
+            "legacy": {
+                "$ref": "#/ExecutionResult"
+            },
+            "imagingAndCalculation": {
+                "$ref": "#/ExecutionResult"
+            },
+            "layouts": {
+                "$ref": "#/ExecutionResult"
+            },
+            "calculationRules": {
                 "$ref": "#/ExecutionResult"
             }
         },
@@ -7441,8 +7500,32 @@ GS::ObjectState SetProjectPreferencesCommand::Execute (const GS::ObjectState& pa
         response.Add ("floorPlanCutPlane", SetProjectPreferencesPage<API_FloorPlanCutDefinition> ("floor plan cut plane", APIPrefs_FloorPlanCutPlaneDef, floorPlanCutPlane, ApplyFloorPlanCutPlane));
     }
 
+    GS::ObjectState legacy;
+    if (parameters.Get ("legacy", legacy)) {
+        anyPage = true;
+        response.Add ("legacy", SetProjectPreferencesPage<API_LegacyPrefs> ("legacy", APIPrefs_LegacyID, legacy, ApplyLegacy));
+    }
+
+    GS::ObjectState imagingAndCalculation;
+    if (parameters.Get ("imagingAndCalculation", imagingAndCalculation)) {
+        anyPage = true;
+        response.Add ("imagingAndCalculation", SetProjectPreferencesPage<API_ImagingAndCalcPrefs> ("imaging and calculation", APIPrefs_ImagingAndCalcID, imagingAndCalculation, ApplyImagingAndCalculation));
+    }
+
+    GS::ObjectState layouts;
+    if (parameters.Get ("layouts", layouts)) {
+        anyPage = true;
+        response.Add ("layouts", SetProjectPreferencesPage<API_LayoutsPrefs> ("layouts", APIPrefs_LayoutsID, layouts, ApplyLayouts));
+    }
+
+    GS::ObjectState calculationRules;
+    if (parameters.Get ("calculationRules", calculationRules)) {
+        anyPage = true;
+        response.Add ("calculationRules", SetProjectPreferencesPage<API_CalcRulesPrefs> ("calculation rules", APIPrefs_CalcRulesID, calculationRules, ApplyCalculationRules));
+    }
+
     if (!anyPage) {
-        return CreateErrorResponse (APIERR_BADPARS, "No preference page given. Give workingUnits, dimensions, calculationUnits, zones, referenceLevels or floorPlanCutPlane.");
+        return CreateErrorResponse (APIERR_BADPARS, "No preference page given. Give workingUnits, dimensions, calculationUnits, zones, referenceLevels, floorPlanCutPlane, legacy, imagingAndCalculation, layouts or calculationRules.");
     }
 
     return response;
@@ -8521,16 +8604,7 @@ GS::Optional<GS::UniString> UpdateHotlinksCommand::GetInputParametersSchema () c
                 "type": "array",
                 "description": "The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "hotlinkNodeId": {
-                            "$ref": "#/HotlinkNodeId"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "hotlinkNodeId"
-                    ]
+                    "$ref": "#/HotlinkNodeReference"
                 }
             }
         },
@@ -8613,21 +8687,7 @@ GS::Optional<GS::UniString> ChangeHotlinkNodesCommand::GetInputParametersSchema 
                 "type": "array",
                 "description": "The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks on the same nodes to re-read the content from the new file.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "hotlinkNodeId": {
-                            "$ref": "#/HotlinkNodeId"
-                        },
-                        "sourceLocation": {
-                            "type": "string",
-                            "description": "Absolute path of the new module source file (.mod or .pln)."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "hotlinkNodeId",
-                        "sourceLocation"
-                    ]
+                    "$ref": "#/HotlinkNodeChange"
                 }
             }
         },
@@ -8713,34 +8773,7 @@ enum class HotlinkNodeRemoval {
     Delete
 };
 
-static GS::Optional<GS::UniString> GetHotlinkNodesInputSchema (const GS::UniString& description)
-{
-    return R"({
-        "type": "object",
-        "properties": {
-            "hotlinkNodes": {
-                "type": "array",
-                "description": ")" + description + R"(",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "hotlinkNodeId": {
-                            "$ref": "#/HotlinkNodeId"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "hotlinkNodeId"
-                    ]
-                }
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "hotlinkNodes"
-        ]
-    })";
-}
+
 
 static GS::ObjectState RemoveHotlinkNodes (const GS::ObjectState& parameters, HotlinkNodeRemoval removal)
 {
@@ -8798,8 +8831,22 @@ GS::String BreakHotlinkNodesCommand::GetName () const
 
 GS::Optional<GS::UniString> BreakHotlinkNodesCommand::GetInputParametersSchema () const
 {
-    return GetHotlinkNodesInputSchema (
-        "The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).");
+    return R"({
+        "type": "object",
+        "properties": {
+            "hotlinkNodes": {
+                "type": "array",
+                "description": "The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+                "items": {
+                    "$ref": "#/HotlinkNodeReference"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "hotlinkNodes"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> BreakHotlinkNodesCommand::GetRawResponseSchema () const
@@ -8835,8 +8882,22 @@ GS::String DeleteHotlinkNodesCommand::GetName () const
 
 GS::Optional<GS::UniString> DeleteHotlinkNodesCommand::GetInputParametersSchema () const
 {
-    return GetHotlinkNodesInputSchema (
-        "The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node is removed together with its placed instances and their elements, as the Hotlink Manager's Delete does; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).");
+    return R"({
+        "type": "object",
+        "properties": {
+            "hotlinkNodes": {
+                "type": "array",
+                "description": "The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node is removed together with its placed instances and their elements, as the Hotlink Manager's Delete does; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+                "items": {
+                    "$ref": "#/HotlinkNodeReference"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "hotlinkNodes"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> DeleteHotlinkNodesCommand::GetRawResponseSchema () const

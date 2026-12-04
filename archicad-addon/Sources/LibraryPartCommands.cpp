@@ -38,6 +38,42 @@ using GSMSectionData = std::decay_t<decltype (std::declval<const GSMObject&> ().
 
 using LibraryPartChange = std::pair<GS::UniString, std::function<ACAPI::Result<void> (GSMObject::Modifier&)>>;
 
+// Finds the loaded library part by the name GetLibPartByName takes (its localized name with extension), or else by
+// the fileName or documentName GetAvailableLibraryParts lists: in a localized library the file name differs from the
+// localized name, which GetLibPartByName does not know.
+static ACAPI::Result<ACAPI::Library::LibPart> FindLibPartByName (const ACAPI::Library::LibraryManager& libraryManager, const GS::UniString& name)
+{
+    auto libPart = libraryManager.GetLibPartByName (name);
+    if (!libPart.IsErr ()) {
+        return libPart;
+    }
+
+    Int32 partCount = 0;
+    if (ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
+        return libPart;
+    }
+
+    Int32 foundIndex = 0;
+    for (Int32 i = 1; i <= partCount && foundIndex == 0; ++i) {
+        API_LibPart part = {};
+        part.index = i;
+        if (ACAPI_LibraryPart_Get (&part) != NoError) {
+            // part.location is not allocated on failure.
+            continue;
+        }
+        if (GS::UniString (part.file_UName) == name || GS::UniString (part.docu_UName) == name) {
+            foundIndex = i;
+        }
+        delete part.location;
+        part.location = nullptr;
+    }
+
+    if (foundIndex == 0) {
+        return libPart;
+    }
+    return libraryManager.GetLibPartByLibInd (foundIndex);
+}
+
 // Calls function with the GSM object of the loaded library part, or returns the error.
 // asExecutionResult selects the error shape: an execution result for the Set commands, an error response otherwise.
 // forModify gets the object the Set commands modify (LibraryPartFileChanges::GetGSMObjectToModify): a part
@@ -56,9 +92,9 @@ static GS::ObjectState WithGSMObject (const GS::UniString& name, bool asExecutio
         return Fail (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
     }
 
-    auto libPart = libraryManager->GetLibPartByName (name);
+    auto libPart = FindLibPartByName (libraryManager.Unwrap (), name);
     if (libPart.IsErr ()) {
-        return Fail (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts.");
+        return Fail (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) or the documentName returned by GetAvailableLibraryParts.");
     }
 
     LibraryPartFileChanges fileChanges;
@@ -139,15 +175,20 @@ static bool EncodeImageAsBase64Png (const GX::ImageRef& image, GS::UniString& ba
     return true;
 }
 
-// Adds the pictures as a list of base64 PNG strings, or returns false when one cannot be encoded.
+// Adds the pictures as a list of base64 PNG strings, or adds nothing and returns false when one cannot be encoded.
 static bool AddPictureList (GS::ObjectState& os, const char* key, const std::vector<GX::ImageRef>& images)
 {
-    const auto& adder = os.AddList<GS::UniString> (key);
+    std::vector<GS::UniString> pictures;
     for (const GX::ImageRef& image : images) {
         GS::UniString picture;
         if (!EncodeImageAsBase64Png (image, picture)) {
             return false;
         }
+        pictures.push_back (picture);
+    }
+
+    const auto& adder = os.AddList<GS::UniString> (key);
+    for (const GS::UniString& picture : pictures) {
         adder (picture);
     }
     return true;
@@ -273,23 +314,28 @@ GS::Optional<GS::UniString> GetLibraryPartPicturesCommand::GetRawResponseSchema 
             },
             "gdlPictures": {
                 "type": "array",
-                "description": "The pictures stored in the library part for its GDL scripts, as base64 encoded PNGs, in their stored order.",
+                "description": "The pictures stored in the library part for its GDL scripts, as base64 encoded PNGs, in their stored order. Left out when they cannot be read; gdlPicturesError then says why.",
                 "items": {
                     "type": "string"
                 }
             },
+            "gdlPicturesError": {
+                "type": "string",
+                "description": "Why the GDL pictures could not be read or encoded. Only present when gdlPictures is left out; the other pictures are still returned."
+            },
             "darkGdlPictures": {
                 "type": "array",
-                "description": "The GDL pictures for the dark user interface, as base64 encoded PNGs. Left out before Archicad 29.",
+                "description": "The GDL pictures for the dark user interface, as base64 encoded PNGs. Left out before Archicad 29, and when they cannot be read; darkGdlPicturesError then says why.",
                 "items": {
                     "type": "string"
                 }
+            },
+            "darkGdlPicturesError": {
+                "type": "string",
+                "description": "Why the dark GDL pictures could not be read or encoded. Only present when darkGdlPictures is left out; the other pictures are still returned."
             }
         },
-        "additionalProperties": false,
-        "required": [
-            "gdlPictures"
-        ]
+        "additionalProperties": false
     })";
 }
 
@@ -310,13 +356,20 @@ GS::ObjectState GetLibraryPartPicturesCommand::Execute (const GS::ObjectState& p
             response.Add ("previewPicture", picture);
         }
 
-        auto gdlPictures = gsmObject->GetGDLPictures ();
-        if (gdlPictures.IsErr ()) {
-            return CreateErrorResponse (gdlPictures.UnwrapErr ().kind, "Failed to get the GDL pictures of the library part '" + name + "'.");
-        }
-        if (!AddPictureList (response, "gdlPictures", gdlPictures.Unwrap ())) {
-            return CreateErrorResponse (APIERR_GENERAL, "Failed to encode a GDL picture of the library part '" + name + "'.");
-        }
+        // A GDL picture section that cannot be read does not lose the pictures that could be read:
+        // its list is left out and the error is returned next to the other pictures.
+        const auto AddPicturesOrError = [&] (const auto& pictures, const char* key, const char* errorKey, const GS::UniString& what) {
+            if (pictures.IsErr ()) {
+                const GS::UniString errorText (pictures.UnwrapErr ().text.c_str ());
+                response.Add (errorKey, GS::UniString ("Failed to get the " + what + " of the library part '" + name + "'" + (errorText.IsEmpty () ? GS::UniString () : GS::UniString (" (" + errorText + ")")) + "."));
+                return;
+            }
+            if (!AddPictureList (response, key, pictures.Unwrap ())) {
+                response.Add (errorKey, GS::UniString ("Failed to encode one of the " + what + " of the library part '" + name + "'."));
+            }
+        };
+
+        AddPicturesOrError (gsmObject->GetGDLPictures (), "gdlPictures", "gdlPicturesError", "GDL pictures");
 
 #ifdef ServerMainVers_2900
         auto darkPreviewPicture = gsmObject->GetDarkPreviewPicture ();
@@ -324,13 +377,7 @@ GS::ObjectState GetLibraryPartPicturesCommand::Execute (const GS::ObjectState& p
             response.Add ("darkPreviewPicture", picture);
         }
 
-        auto darkGdlPictures = gsmObject->GetDarkGDLPictures ();
-        if (darkGdlPictures.IsErr ()) {
-            return CreateErrorResponse (darkGdlPictures.UnwrapErr ().kind, "Failed to get the dark GDL pictures of the library part '" + name + "'.");
-        }
-        if (!AddPictureList (response, "darkGdlPictures", darkGdlPictures.Unwrap ())) {
-            return CreateErrorResponse (APIERR_GENERAL, "Failed to encode a dark GDL picture of the library part '" + name + "'.");
-        }
+        AddPicturesOrError (gsmObject->GetDarkGDLPictures (), "darkGdlPictures", "darkGdlPicturesError", "dark GDL pictures");
 #endif
 
         return response;
@@ -729,29 +776,8 @@ GS::Optional<GS::UniString> CreateLibraryPartCommand::GetRawResponseSchema () co
                 "description": "Whether the new library part is loaded in the project. It is only loaded when its folder is in a loaded library; otherwise only the file was created."
             },
             "libraryPart": {
-                "type": "object",
-                "description": "The new library part, in the same form as in GetAvailableLibraryParts. Left out when it is not loaded.",
-                "properties": {
-                    "guid": {
-                        "type": "string"
-                    },
-                    "index": {
-                        "type": "integer"
-                    },
-                    "documentName": {
-                        "type": "string"
-                    },
-                    "fileName": {
-                        "type": "string"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "guid",
-                    "index",
-                    "documentName",
-                    "fileName"
-                ]
+                "$ref": "#/CreatedLibraryPart",
+                "description": "Left out when it is not loaded."
             }
         },
         "additionalProperties": false,

@@ -52,7 +52,7 @@ DISCORD = 'https://discord.gg/NAnSennmpY'
 PAGES = [
     ('', 'Docs'), ('start/', 'Docs'), ('docs/', 'Docs'), ('scripts/', 'Docs'), ('scripts/share/', 'Docs'),
     ('grasshopper/', 'Docs'), ('ai/', 'Docs'), ('tutorials/', 'Docs'),
-    ('community/', 'Project'), ('roadmap/', 'Project'), ('about/', 'Project'),
+    ('community/', 'Project'), ('roadmap/', 'Project'), ('test/', 'Project'), ('about/', 'Project'),
 ]
 LIVE_PAGES = [
     ('archicad-addon/', 'The command reference, also as Markdown and JSON: commands.md and commands.json '
@@ -61,6 +61,9 @@ LIVE_PAGES = [
                       + RAW + '/api-coverage/api-coverage.md'),
     ('gh-coverage/', 'Which Tapir commands have a Grasshopper component; data: '
                      + RAW + '/api-coverage/gh-coverage.md'),
+    ('field-coverage/', 'Which settings of each Archicad element type a Tapir command has a key of its own for, '
+                        'and which only GetElementFields / SetElementFields reach; data: '
+                        + RAW + '/api-coverage/field-coverage.md'),
     ('grasshopper-components/', 'Every Grasshopper component with its inputs, outputs, Tapir commands and JSON keys; data: '
                                 + RAW + '/main/docs/grasshopper-components/components.js'),
 ]
@@ -174,7 +177,7 @@ class MarkdownWriter (html.parser.HTMLParser):
         if not self.in_main:
             return
         if tag in self.VOID:
-            if tag == 'br':
+            if tag == 'br' and not self.skip:
                 self.text ('\n')
             return
         hidden = 'hidden' in attrs or attrs.get ('aria-hidden') == 'true'
@@ -222,7 +225,13 @@ class MarkdownWriter (html.parser.HTMLParser):
         elif tag in ('td', 'th'):
             self.cell = []
         elif tag in self.BLOCKS:
-            self.block ()
+            # The first block of a list item whose drawing was hidden (a drawn screen's caption)
+            # stays on the item's marker line, so the marker is not left alone.
+            index = len (self.out) - 1
+            while index >= 0 and not self.out[index].strip ():
+                index -= 1
+            if not (index >= 0 and re.fullmatch (r'\n *(- |\d+\. )', self.out[index])):
+                self.block ()
 
     def handle_endtag (self, tag):
         if tag == 'main':

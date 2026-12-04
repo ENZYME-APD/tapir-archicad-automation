@@ -1,0 +1,92 @@
+{
+  "title": "SetLast3DDefaultLevels sets the last 3D default level of the wall and slab defaults, changes only the types it is given, refuses a list of levels of another length, and the original levels are restored",
+  "minTapir": "1.8.0",
+  "steps": [
+    {
+      "id": "the levels as they are",
+      "command": "GetLast3DDefaultLevels",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "elementTypes": [ "Wall", "Slab" ] },
+      "save": { "oWall": "levels[0]", "oSlab": "levels[1]" },
+      "expect": [ { "path": "levels", "len": 2, "name": "one level per element type" } ]
+    },
+    {
+      "id": "wall 1.25 m, slab 2.5 m",
+      "command": "SetLast3DDefaultLevels",
+      "creates": false,
+      "params": { "elementTypes": [ "Wall", "Slab" ], "levels": [ 1.25, 2.5 ] },
+      "expect": [ { "path": "success", "eq": true, "name": "levels set" } ]
+    },
+    {
+      "id": "the levels read back",
+      "command": "GetLast3DDefaultLevels",
+      "creates": false,
+      "params": { "elementTypes": [ "Wall", "Slab" ] },
+      "expect": [
+        { "path": "levels[0]", "approx": 1.25, "name": "wall level" },
+        { "path": "levels[1]", "approx": 2.5, "name": "slab level" }
+      ]
+    },
+    {
+      "id": "only the wall, to 3.5 m",
+      "command": "SetLast3DDefaultLevels",
+      "creates": false,
+      "params": { "elementTypes": [ "Wall" ], "levels": [ 3.5 ] },
+      "expect": [ { "path": "success", "eq": true, "name": "level set" } ]
+    },
+    {
+      "id": "the wall level changed, the slab level kept",
+      "command": "GetLast3DDefaultLevels",
+      "creates": false,
+      "params": { "elementTypes": [ "Wall", "Slab" ] },
+      "expect": [
+        { "path": "levels[0]", "approx": 3.5, "name": "wall level" },
+        { "path": "levels[1]", "approx": 2.5, "name": "slab level kept" }
+      ]
+    },
+    {
+      "id": "[two element types, one level]",
+      "command": "SetLast3DDefaultLevels",
+      "creates": false,
+      "params": { "elementTypes": [ "Wall", "Slab" ], "levels": [ 9.0 ] },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        { "path": "error.message", "contains": "one level for each", "name": "and says why" }
+      ]
+    },
+    {
+      "id": "the refused call changed nothing",
+      "command": "GetLast3DDefaultLevels",
+      "creates": false,
+      "params": { "elementTypes": [ "Wall", "Slab" ] },
+      "expect": [
+        { "path": "levels[0]", "approx": 3.5, "name": "wall level unchanged" },
+        { "path": "levels[1]", "approx": 2.5, "name": "slab level unchanged" }
+      ]
+    },
+    {
+      "id": "restore the original levels",
+      "command": "SetLast3DDefaultLevels",
+      "creates": false,
+      "params": { "elementTypes": [ "Wall", "Slab" ], "levels": [ "${oWall}", "${oSlab}" ] },
+      "expect": [ { "path": "success", "eq": true, "name": "levels restored" } ]
+    },
+    {
+      "id": "the original levels are back",
+      "command": "GetLast3DDefaultLevels",
+      "creates": false,
+      "params": { "elementTypes": [ "Wall", "Slab" ] },
+      "expect": [
+        { "path": "levels[0]", "approx": "${oWall}", "tol": 1e-06, "name": "wall level" },
+        { "path": "levels[1]", "approx": "${oSlab}", "tol": 1e-06, "name": "slab level" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetLast3DDefaultLevels",
+      "params": { "elementTypes": [ "Wall", "Slab" ], "levels": [ "${oWall}", "${oSlab}" ] }
+    }
+  ]
+}

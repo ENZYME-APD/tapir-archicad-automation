@@ -1,0 +1,56 @@
+{
+  "title": "Get3DBoundingBoxes gives an MEP route, its routing segment and its rigid segment their 3D box around the duct (was the plan box at z 0, and an error for the routing segment)",
+  "minTapir": "2.0.2",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0}
+    },
+    {
+      "id": "a straight duct at z 3",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {"domain": "Ventilation", "nodeCoordinates": [{"x": 0.0, "y": -80.0, "z": 3.0}, {"x": 4.0, "y": -80.0, "z": 3.0}]}
+        ]
+      },
+      "save": {"route": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true}]
+    },
+    {
+      "id": "its parts",
+      "command": "GetMEPRoutingElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${route}"}}]},
+      "save": {
+        "segment": "routingElements[0].segments[0].elementId.guid",
+        "rigid": "routingElements[0].segments[0].rigidSegments[0].elementId.guid"
+      },
+      "expect": [{"path": "routingElements[0].segments[0].rigidSegments[0].elementId.guid", "exists": true}]
+    },
+    {
+      "id": "[route, routing segment, rigid segment]",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {"elementId": {"guid": "${route}"}},
+          {"elementId": {"guid": "${segment}"}},
+          {"elementId": {"guid": "${rigid}"}}
+        ]
+      },
+      "expect": [
+        {"path": "boundingBoxes3D[0].boundingBox3D.zMin", "lt": 3.0, "name": "route box below the axis"},
+        {"path": "boundingBoxes3D[0].boundingBox3D.zMax", "gt": 3.0, "name": "route box above the axis"},
+        {"path": "boundingBoxes3D[0].boundingBox3D.xMin", "approx": 0.0, "tol": 0.05},
+        {"path": "boundingBoxes3D[0].boundingBox3D.xMax", "approx": 4.0, "tol": 0.05},
+        {"path": "boundingBoxes3D[1].boundingBox3D.zMax", "gt": 3.0, "name": "routing segment has a box"},
+        {"path": "boundingBoxes3D[2].boundingBox3D.zMin", "lt": 3.0, "name": "rigid segment box in 3D"},
+        {"path": "boundingBoxes3D[2].boundingBox3D.zMax", "gt": 3.0}
+      ]
+    }
+  ]
+}

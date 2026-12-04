@@ -1,0 +1,148 @@
+{
+  "title": "ImportPropertiesXml imports a Property Manager group with two text properties and lists what it created, keeps them with the skip policy, imports them under new names with append, and fails on invalid XML",
+  "minTapir": "1.6.0",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "import the group with the skip policy",
+      "command": "ImportPropertiesXml",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\" ?>\n<BuildingInformation>\n    <PropertyDefinitionGroups>\n        <PropertyDefinitionGroup>\n            <Name>Tapir check import group</Name>\n            <Description/>\n            <PropertyDefinitions>\n            <PropertyDefinition>\n                <Name>Tapir check imported text</Name>\n                <Description/>\n                <ValueDescriptor Type=\"SingleValueDescriptor\">\n                    <ValueType>String</ValueType>\n                </ValueDescriptor>\n                <MeasureType>Default</MeasureType>\n                <DefaultValue>\n                    <DefaultValueType>Basic</DefaultValueType>\n                    <Variant Type=\"StringVariant\">\n                        <Status>Normal</Status>\n                        <Value>x</Value>\n                    </Variant>\n                </DefaultValue>\n                <ClassificationIDs/>\n            </PropertyDefinition>\n            <PropertyDefinition>\n                <Name>Tapir check imported text two</Name>\n                <Description/>\n                <ValueDescriptor Type=\"SingleValueDescriptor\">\n                    <ValueType>String</ValueType>\n                </ValueDescriptor>\n                <MeasureType>Default</MeasureType>\n                <DefaultValue>\n                    <DefaultValueType>Basic</DefaultValueType>\n                    <Variant Type=\"StringVariant\">\n                        <Status>Normal</Status>\n                        <Value>y</Value>\n                    </Variant>\n                </DefaultValue>\n                <ClassificationIDs/>\n            </PropertyDefinition>\n            </PropertyDefinitions>\n        </PropertyDefinitionGroup>\n    </PropertyDefinitionGroups>\n</BuildingInformation>\n",
+        "conflictPolicy": "skip"
+      },
+      "save": { "pA": "created[0].guid", "pB": "created[1].guid" },
+      "expect": [
+        { "path": "executionResult.success", "eq": true, "name": "imported" },
+        { "path": "created", "len": 2, "name": "two property definitions created" },
+        { "path": "removed", "len": 0, "name": "nothing removed" }
+      ]
+    },
+    {
+      "id": "the imported properties as GetAllProperties lists them",
+      "command": "GetAllProperties",
+      "creates": false,
+      "params": { "properties": [ { "propertyId": { "guid": "${pA}" } }, { "propertyId": { "guid": "${pB}" } } ] },
+      "save": { "grp": "properties[0].propertyGroupId.guid" },
+      "expect": [
+        { "path": "properties", "len": 2, "name": "both created properties exist" },
+        {
+          "path": "properties[*].propertyName",
+          "contains": "Tapir check imported text",
+          "name": "the first imported property"
+        },
+        {
+          "path": "properties[*].propertyName",
+          "contains": "Tapir check imported text two",
+          "name": "the second imported property"
+        },
+        {
+          "path": "properties[0].propertyGroupName",
+          "eq": "Tapir check import group",
+          "name": "in the imported group (first)"
+        },
+        {
+          "path": "properties[1].propertyGroupName",
+          "eq": "Tapir check import group",
+          "name": "in the imported group (second)"
+        },
+        { "path": "properties[0].propertyType", "eq": "Custom", "name": "custom properties" },
+        { "path": "properties[0].propertyValueType", "eq": "String", "name": "texts" },
+        { "path": "properties[*].defaultValueDisplay", "contains": "x", "name": "default of the first" },
+        { "path": "properties[*].defaultValueDisplay", "contains": "y", "name": "default of the second" }
+      ]
+    },
+    {
+      "id": "the same import again with skip: the existing definitions are kept",
+      "command": "ImportPropertiesXml",
+      "creates": false,
+      "params": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\" ?>\n<BuildingInformation>\n    <PropertyDefinitionGroups>\n        <PropertyDefinitionGroup>\n            <Name>Tapir check import group</Name>\n            <Description/>\n            <PropertyDefinitions>\n            <PropertyDefinition>\n                <Name>Tapir check imported text</Name>\n                <Description/>\n                <ValueDescriptor Type=\"SingleValueDescriptor\">\n                    <ValueType>String</ValueType>\n                </ValueDescriptor>\n                <MeasureType>Default</MeasureType>\n                <DefaultValue>\n                    <DefaultValueType>Basic</DefaultValueType>\n                    <Variant Type=\"StringVariant\">\n                        <Status>Normal</Status>\n                        <Value>x</Value>\n                    </Variant>\n                </DefaultValue>\n                <ClassificationIDs/>\n            </PropertyDefinition>\n            <PropertyDefinition>\n                <Name>Tapir check imported text two</Name>\n                <Description/>\n                <ValueDescriptor Type=\"SingleValueDescriptor\">\n                    <ValueType>String</ValueType>\n                </ValueDescriptor>\n                <MeasureType>Default</MeasureType>\n                <DefaultValue>\n                    <DefaultValueType>Basic</DefaultValueType>\n                    <Variant Type=\"StringVariant\">\n                        <Status>Normal</Status>\n                        <Value>y</Value>\n                    </Variant>\n                </DefaultValue>\n                <ClassificationIDs/>\n            </PropertyDefinition>\n            </PropertyDefinitions>\n        </PropertyDefinitionGroup>\n    </PropertyDefinitionGroups>\n</BuildingInformation>\n",
+        "conflictPolicy": "skip"
+      },
+      "expect": [
+        { "path": "executionResult.success", "eq": true, "name": "imported" },
+        { "path": "created", "len": 0, "name": "nothing created" },
+        { "path": "removed", "len": 0, "name": "nothing removed" }
+      ]
+    },
+    {
+      "id": "the same import with append: new names for the conflicting properties",
+      "command": "ImportPropertiesXml",
+      "creates": false,
+      "params": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\" ?>\n<BuildingInformation>\n    <PropertyDefinitionGroups>\n        <PropertyDefinitionGroup>\n            <Name>Tapir check import group</Name>\n            <Description/>\n            <PropertyDefinitions>\n            <PropertyDefinition>\n                <Name>Tapir check imported text</Name>\n                <Description/>\n                <ValueDescriptor Type=\"SingleValueDescriptor\">\n                    <ValueType>String</ValueType>\n                </ValueDescriptor>\n                <MeasureType>Default</MeasureType>\n                <DefaultValue>\n                    <DefaultValueType>Basic</DefaultValueType>\n                    <Variant Type=\"StringVariant\">\n                        <Status>Normal</Status>\n                        <Value>x</Value>\n                    </Variant>\n                </DefaultValue>\n                <ClassificationIDs/>\n            </PropertyDefinition>\n            <PropertyDefinition>\n                <Name>Tapir check imported text two</Name>\n                <Description/>\n                <ValueDescriptor Type=\"SingleValueDescriptor\">\n                    <ValueType>String</ValueType>\n                </ValueDescriptor>\n                <MeasureType>Default</MeasureType>\n                <DefaultValue>\n                    <DefaultValueType>Basic</DefaultValueType>\n                    <Variant Type=\"StringVariant\">\n                        <Status>Normal</Status>\n                        <Value>y</Value>\n                    </Variant>\n                </DefaultValue>\n                <ClassificationIDs/>\n            </PropertyDefinition>\n            </PropertyDefinitions>\n        </PropertyDefinitionGroup>\n    </PropertyDefinitionGroups>\n</BuildingInformation>\n",
+        "conflictPolicy": "append"
+      },
+      "save": { "newA": "created[0].guid", "newB": "created[1].guid" },
+      "expect": [
+        { "path": "executionResult.success", "eq": true, "name": "imported" },
+        { "path": "created", "len": 2, "name": "two new property definitions" },
+        { "path": "removed", "len": 0, "name": "nothing removed" }
+      ]
+    },
+    {
+      "id": "the appended properties have other names than the first ones",
+      "command": "GetAllProperties",
+      "creates": false,
+      "params": { "properties": [ { "propertyId": { "guid": "${newA}" } }, { "propertyId": { "guid": "${newB}" } } ] },
+      "expect": [
+        { "path": "properties", "len": 2, "name": "both new properties" },
+        {
+          "path": "properties[0].propertyName",
+          "ne": "Tapir check imported text",
+          "name": "first: not the name of the first property"
+        },
+        {
+          "path": "properties[0].propertyName",
+          "ne": "Tapir check imported text two",
+          "name": "first: not the name of the second property"
+        },
+        {
+          "path": "properties[1].propertyName",
+          "ne": "Tapir check imported text",
+          "name": "second: not the name of the first property"
+        },
+        {
+          "path": "properties[1].propertyName",
+          "ne": "Tapir check imported text two",
+          "name": "second: not the name of the second property"
+        }
+      ]
+    },
+    {
+      "id": "[an xml that is not a Property Manager export]",
+      "command": "ImportPropertiesXml",
+      "creates": false,
+      "params": { "xml": "this is not xml", "conflictPolicy": "skip" },
+      "expect": [
+        { "path": "executionResult.success", "eq": false, "name": "refused" },
+        { "path": "created", "len": 0, "name": "nothing created" },
+        { "path": "removed", "len": 0, "name": "nothing removed" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeletePropertyDefinitions",
+      "params": { "propertyIds": [ { "propertyId": { "guid": "${pA}" } } ] }
+    },
+    {
+      "command": "DeletePropertyDefinitions",
+      "params": { "propertyIds": [ { "propertyId": { "guid": "${pB}" } } ] }
+    },
+    {
+      "command": "DeletePropertyDefinitions",
+      "params": { "propertyIds": [ { "propertyId": { "guid": "${newA}" } } ] }
+    },
+    {
+      "command": "DeletePropertyDefinitions",
+      "params": { "propertyIds": [ { "propertyId": { "guid": "${newB}" } } ] }
+    },
+    {
+      "command": "DeletePropertyGroups",
+      "params": { "propertyGroupIds": [ { "propertyGroupId": { "guid": "${grp}" } } ] }
+    }
+  ]
+}

@@ -15,13 +15,16 @@
 .contributors h3 { margin-bottom: 12px }
 .contributors .contributors-note { margin: -4px 0 12px; font-size: .8125rem; color: var(--muted) }
 .contributor-list { list-style: none; margin: 0; padding: 0; counter-reset: rank; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 24px }
-.contributor-list li { counter-increment: rank; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--line) }
+/* Each row is a small grid: the rank, then the name with the counts always on the line under it, so
+   every row looks the same at every width (a counts line that fitted beside one name and not the next
+   jumped to the right of a second line). */
+.contributor-list li { counter-increment: rank; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line) }
 .contributor-list li::before { content: counter(rank, decimal-leading-zero); font: 700 .75rem var(--mono); color: var(--link) }
 .contributor-list .name { font-weight: 600 }
 .contributor-list a.name { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px }
 .contributor-list a.name:hover { text-decoration-color: currentColor }
 /* The counts wrap between the numbers ("44 commits · 11 reports · 24 tests"), never inside one. */
-.contributor-list .counts { margin-left: auto; color: var(--muted); font: 500 .8125rem var(--mono); text-align: right }
+.contributor-list .counts { grid-column: 2; color: var(--muted); font: 500 .8125rem var(--mono); font-variant-numeric: tabular-nums }
 .contributor-list .counts span { white-space: nowrap }
 
 /* The growth chart, drawn by community.js as inline SVG: commits, issues and pull requests, and
@@ -151,19 +154,26 @@
 /* The Standard look (see the end of site.css): the chart's layers in the accent's green, a slate and a
    pale green, dark to light so they still differ in lightness; light lines, 12 px corners, labels in
    normal case. */
-:root:not([data-style="legacy"]) .growth { --layer-commits: #1F6B4E; --layer-github: #64748B; --layer-discord: #A7D3BF; --members: #111827 }
-:root:not([data-style="legacy"])[data-theme="dark"] .growth { --layer-commits: #4CB88A; --layer-github: #94A3B8; --layer-discord: #1E4D3A; --members: #E6EAF0 }
+:root:root .growth { --layer-commits: #1F6B4E; --layer-github: #64748B; --layer-discord: #A7D3BF; --members: #111827 }
+:root:root[data-theme="dark"] .growth { --layer-commits: #4CB88A; --layer-github: #94A3B8; --layer-discord: #1E4D3A; --members: #E6EAF0 }
 @media (prefers-color-scheme: dark) {
-    :root:not([data-style="legacy"]):not([data-theme="light"], [data-theme="contrast"]) .growth { --layer-commits: #4CB88A; --layer-github: #94A3B8; --layer-discord: #1E4D3A; --members: #E6EAF0 }
+    :root:root:not([data-theme="light"], [data-theme="contrast"]) .growth { --layer-commits: #4CB88A; --layer-github: #94A3B8; --layer-discord: #1E4D3A; --members: #E6EAF0 }
 }
-:root:not([data-style="legacy"]) .contributors, :root:not([data-style="legacy"]) .activity-card { border: 1px solid var(--line); border-radius: var(--radius-card) }
-:root:not([data-style="legacy"]) .growth-tip { border-color: var(--line); border-radius: var(--radius-control) }
-:root:not([data-style="legacy"]) .growth-legend { font-family: var(--body); font-weight: 600; letter-spacing: normal; text-transform: none }
-:root:not([data-style="legacy"]) .contributor-list li::before, :root:not([data-style="legacy"]) .contributor-list .counts { font-family: var(--body) }
+:root:root .contributors, :root:root .activity-card { border: 1px solid var(--line); border-radius: var(--radius-card) }
+:root:root .growth-tip { border-color: var(--line); border-radius: var(--radius-control) }
+:root:root .growth-legend { font-family: var(--body); font-weight: 600; letter-spacing: normal; text-transform: none }
+:root:root .contributor-list li::before, :root:root .contributor-list .counts { font-family: var(--body) }
 /* The map: a card with a light line and 12 px corners, the towns and the country bars in the link
    colour (so they follow the Display menu's Accent, and are blue in High contrast), and the town
    label with 8 px corners. */
-:root:not([data-style="legacy"]) .map-card { border: 1px solid var(--line); border-radius: var(--radius-card) }
-:root:not([data-style="legacy"]) .map-towns .dot, :root:not([data-style="legacy"]) .map-towns .halo { fill: var(--link) }
-:root:not([data-style="legacy"]) .country-list .bar { background: var(--link) }
-:root:not([data-style="legacy"]) .map-label { border-radius: var(--radius-control) }
+:root:root .map-card { border: 1px solid var(--line); border-radius: var(--radius-card) }
+:root:root .map-towns .dot, :root:root .map-towns .halo { fill: var(--link) }
+:root:root .country-list .bar { background: var(--link) }
+:root:root .map-label { border-radius: var(--radius-control) }
+
+/* How the bots work: an icon for each step (.flow.with-icons, see site.css). */
+.flow.icons-bots > div:nth-child(1) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 5h18v11h-9l-5 4v-4H3z%22/%3E%3C/svg%3E") }
+.flow.icons-bots > div:nth-child(2) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%222%22/%3E%3C/svg%3E") }
+.flow.icons-bots > div:nth-child(3) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%226%22 cy=%225%22 r=%222%22/%3E%3Ccircle cx=%226%22 cy=%2219%22 r=%222%22/%3E%3Ccircle cx=%2218%22 cy=%2219%22 r=%222%22/%3E%3Cpath d=%22M6 7v10M18 17V9a3 3 0 0 0-3-3h-4M13 4l-2 2 2 2%22/%3E%3C/svg%3E") }
+.flow.icons-bots > div:nth-child(4) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%224%22 width=%2218%22 height=%2212%22 rx=%221.5%22/%3E%3Cpath d=%22M8 20h8M12 16v4%22/%3E%3Cpath d=%22M8 10l3 3 5-5%22/%3E%3C/svg%3E") }
+.flow.icons-bots > div:nth-child(5) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 12V4h8l10 10-8 8z%22/%3E%3Ccircle cx=%227.5%22 cy=%228.5%22 r=%221.5%22/%3E%3C/svg%3E") }

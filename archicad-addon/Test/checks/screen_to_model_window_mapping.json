@@ -1,0 +1,101 @@
+{
+  "title": "ScreenToModel maps the pixels of the floor plan window to model coordinates with an affine, orientation-keeping map of one scale on both axes, whatever the zoom and size of the window",
+  "minTapir": "1.8.0",
+  "steps": [
+    {
+      "id": "floor plan of the first story",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    },
+    {
+      "id": "[0;0], [100;0], [0;100], [100;100], [200;50] pixels",
+      "command": "ScreenToModel",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "screenPoints": [
+          { "h": 0, "v": 0 },
+          { "h": 100, "v": 0 },
+          { "h": 0, "v": 100 },
+          { "h": 100, "v": 100 },
+          { "h": 200, "v": 50 }
+        ]
+      },
+      "save": {
+        "x0": "coordinates[0].x",
+        "y0": "coordinates[0].y",
+        "x1": "coordinates[1].x",
+        "y1": "coordinates[1].y",
+        "x2": "coordinates[2].x",
+        "y2": "coordinates[2].y",
+        "x3": "coordinates[3].x",
+        "y3": "coordinates[3].y",
+        "x4": "coordinates[4].x",
+        "y4": "coordinates[4].y"
+      },
+      "expect": [
+        { "path": "coordinates", "len": 5, "name": "one coordinate per pixel position, in the order of the input" },
+        {
+          "expr": "(${x1} - ${x0}) * (${x1} - ${x0}) + (${y1} - ${y0}) * (${y1} - ${y0})",
+          "gt": 0,
+          "name": "100 pixels to the right are a distance in the model"
+        },
+        {
+          "expr": "((${x1} - ${x0}) * (${x1} - ${x0}) + (${y1} - ${y0}) * (${y1} - ${y0})) - ((${x2} - ${x0}) * (${x2} - ${x0}) + (${y2} - ${y0}) * (${y2} - ${y0}))",
+          "approx": 0,
+          "tol": 1e-06,
+          "name": "the same scale on both axes: 100 pixels across and 100 pixels down are the same distance"
+        },
+        {
+          "expr": "(${x1} - ${x0}) * (${x2} - ${x0}) + (${y1} - ${y0}) * (${y2} - ${y0})",
+          "approx": 0,
+          "tol": 1e-06,
+          "name": "the pixel axes stay at a right angle"
+        },
+        {
+          "expr": "(${x1} - ${x0}) * (${y2} - ${y0}) - (${y1} - ${y0}) * (${x2} - ${x0})",
+          "lt": 0,
+          "name": "pixels go down while the model's y goes up: no mirroring"
+        },
+        {
+          "expr": "${x3} - (${x1} + ${x2} - ${x0})",
+          "approx": 0,
+          "tol": 1e-06,
+          "name": "the corner [100;100] is where the two axes meet (x)"
+        },
+        {
+          "expr": "${y3} - (${y1} + ${y2} - ${y0})",
+          "approx": 0,
+          "tol": 1e-06,
+          "name": "the corner [100;100] is where the two axes meet (y)"
+        },
+        {
+          "expr": "${x4} - ${x0} - 2 * (${x1} - ${x0}) - 0.5 * (${x2} - ${x0})",
+          "approx": 0,
+          "tol": 1e-06,
+          "name": "[200;50] lies at 2 and a half steps along the axes (x)"
+        },
+        {
+          "expr": "${y4} - ${y0} - 2 * (${y1} - ${y0}) - 0.5 * (${y2} - ${y0})",
+          "approx": 0,
+          "tol": 1e-06,
+          "name": "[200;50] lies at 2 and a half steps along the axes (y)"
+        }
+      ]
+    },
+    {
+      "id": "[100;100] again",
+      "command": "ScreenToModel",
+      "creates": false,
+      "params": { "screenPoints": [ { "h": 100, "v": 100 } ] },
+      "save": { "x3b": "coordinates[0].x", "y3b": "coordinates[0].y" },
+      "expect": [
+        { "expr": "${x3b} - ${x3}", "approx": 0, "tol": 1e-09, "name": "the same pixel gives the same x" },
+        { "expr": "${y3b} - ${y3}", "approx": 0, "tol": 1e-09, "name": "the same pixel gives the same y" }
+      ]
+    }
+  ]
+}

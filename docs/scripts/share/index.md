@@ -22,7 +22,7 @@ Right-click your script and choose Share: add a few words about it and send. Unt
 
 Easiest today
 
-### On Discord
+### [On Discord](https://discord.gg/NAnSennmpY)
 
 Post the script in the `#share-a-script` channel, with a few words on what it does and which Archicad version you use.
 
@@ -30,7 +30,7 @@ Post the script in the `#share-a-script` channel, with a few words on what it do
 
 If you use GitHub
 
-### As a pull request
+### [As a pull request](https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/marketplace)
 
 Add a folder `marketplace/<name>/` with the script, a `listing.json` and a README, as the marketplace README describes.
 
@@ -53,6 +53,10 @@ Only share a script you wrote, or one whose author agreed to share it.
 ## What the AI *changes.*
 
 It keeps what your script does. It changes how, so the script is safe and works in other offices, and lists every change in plain words in the pull request.
+
+1. **Your copy.** Your story, your ID patterns and your own property, typed into the script.
+
+2. **The shared copy.** The same choices, as fields of its window, so every office picks its own.
 
 Made safe
 

@@ -1,11 +1,11 @@
-/* The shared look of Tapir's site: an architect's drawing set. Cream drafting paper with a 24 px
-   grid, charcoal ink, moss page heads and ochre accents; Fraunces for headings, Inter for text,
-   JetBrains Mono for code, labels and command names. Sections are separated by dimension lines
-   (.dim), cards are drawn with an ink line and lift onto an ochre shadow, the scripts read like an
-   Archicad schedule (.schedule) and the footer is a drawing title block (.tblock).
+/* The shared look of Tapir's site, the Standard look: white surfaces, Inter for text, JetBrains Mono
+   for code and command names, thin light lines, soft shadows, green as the one accent colour.
 
-   This drawing set is the Legacy look (data-style="legacy" on <html>); the default Standard look is
-   the last part of this file, which overrides it.
+   This file still begins with base rules from the site's first look, an architect's drawing set (cream
+   paper, ink lines, moss page heads, ochre accents); the Standard part at the end overrides them. Its
+   rules start with :root:root, the weight they had over the base rules when they were written for
+   Standard only (the Legacy look and the Display menu's Accent colours were removed in December 2026).
+   A new rule is written once, as Standard looks, and needs :root:root only to win over a base rule.
 
    Every page links it as <root>/assets/site.css, together with <root>/assets/site.js, and repeats the
    same header and footer (between the site-header and site-footer comments), and the head's
@@ -16,8 +16,8 @@
    and site.js when it changes):
        <meta name="theme-color" content="#11161D" media="(prefers-color-scheme: dark)">
        <meta name="theme-color" content="#FFFFFF">
-   the fonts (Inter and JetBrains Mono; the display script adds Fraunces for Legacy's own font only,
-   and Atkinson Hyperlegible for the Readable font only), this file,
+   the fonts (Inter and JetBrains Mono; the display script adds Atkinson Hyperlegible for the Readable
+   font only), this file,
    site.js and two inline scripts: the stored Display settings (see site.js), and data-i18n-loading
    while a translation loads. On phones site.js turns the header's nav, language menu and Display
    button into a menu (.has-menu, below).
@@ -45,7 +45,6 @@
     --badge: rgba(189, 141, 83, .18); --focus: var(--ochre-text);
     /* The Devanagari fonts (Hindi) come after the Latin ones, which have no Devanagari, so they never
        draw Latin text; site.js loads the Noto ones for Hindi only, the others are macOS's and Windows'. */
-    --display: "Fraunces", Georgia, "Times New Roman", "Noto Serif Devanagari", "Kohinoor Devanagari", "Nirmala UI", serif;
     --body: "Inter", system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", sans-serif;
     --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", monospace;
 
@@ -123,9 +122,6 @@ pre code { background: none; padding: 0; font-size: inherit; color: inherit; bor
 .mono { font-family: var(--mono); font-size: .9em }
 .muted { color: var(--muted) }
 .nowrap { white-space: nowrap }
-/* The space above a block that follows another inside a section (branding/WEBSITE_STYLE.md, section 5):
-   .gap-top between two blocks, .gap-top-sm after a grid or a .flow, .gap-top-xs under the first block of a page body. */
-.gap-top { margin-top: 32px } .gap-top-sm { margin-top: 24px } .gap-top-xs { margin-top: 12px }
 .tagline { display: block; font: 700 .75rem/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--link) }
 [hidden] { display: none !important }
 .visually-hidden {
@@ -203,26 +199,38 @@ main { display: block }
 /* Each cell draws the line on its right and under it; the frame clips those of the last column and the
    last row. So a last row with fewer cells than the columns still ends in a line, and the empty space
    after it is closed off, not an open corner of the grid (#2892). */
-.figures > div { padding: 20px; display: grid; gap: 8px; align-content: start; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); min-width: 0 }
-.figures strong { font: 900 clamp(2.5rem, 5vw, 4rem)/.9 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em }
+.figures > div { padding: 20px; display: grid; gap: 8px; align-content: start; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); min-width: 0; container-type: inline-size }
+/* A figure never runs past its cell: it is also at most a quarter of the cell's width (a word such as
+   "Weekly" is wider than a number). */
+.figures strong { font: 900 min(clamp(2.5rem, 5vw, 4rem), 25cqi)/.9 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em }
 .figures strong sup { font-size: .4em; vertical-align: top; color: var(--link) }
 .figures span { font: 500 .8125rem/1.4 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em }
 .figures span a { color: inherit }
 
 /* ---------- cards: ways in, teasers ---------- */
 .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
+.ways.four { grid-template-columns: repeat(2, 1fr) }
 .way { background: var(--surface); border: 1.5px solid var(--fg); border-radius: 4px; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; position: relative; min-width: 0; transition: transform .15s ease, box-shadow .15s ease }
-.way:hover { transform: translate(-3px, -3px); box-shadow: var(--shadow-lift) }
+/* A way card whose heading is a link is a link as a whole: the heading's link covers the card, and the
+   card's other links sit above it. Only such a card lifts on hover. */
+.way h3 > a { color: inherit; text-decoration: none }
+.way h3 > a::after { content: ""; position: absolute; inset: 0 }
+.way h3 ~ a, .way h3 ~ * a { position: relative; z-index: 1 }
+.way:has(h3 > a):hover { transform: translate(-3px, -3px); box-shadow: var(--shadow-lift) }
+.way:has(h3 > a):hover h3 > a, .way h3 > a:focus-visible { color: var(--link) }
 .way .who { font: 700 .75rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--link) }
 .way p, .way li { color: var(--muted) }
 .way > a, .way .go-links a { font-weight: 700; text-decoration: none }
 .way > a:hover, .way .go-links a:hover { text-decoration: underline }
 .way .go-links { display: flex; flex-wrap: wrap; gap: 6px 20px }
 .way svg { width: 44px; height: 44px; color: var(--fg) }
+.way .accent { fill: var(--ochre) }
+.way .accent-line { stroke: var(--ochre) }
 .way ul, .way ol { margin: 0; padding-left: 20px; display: grid; gap: 6px }
 .comm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
 .comm .way h3 { font-size: 1.625rem }
 .teasers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
+.teasers.four { grid-template-columns: repeat(4, 1fr) }
 .teaser { display: grid; gap: 10px; align-content: start; padding: 24px; border: 1.5px solid var(--fg); border-radius: 4px; text-decoration: none; color: var(--fg); background: var(--surface); transition: transform .15s ease, box-shadow .15s ease; min-width: 0 }
 .teaser:hover { color: var(--fg); transform: translate(-3px, -3px); box-shadow: var(--shadow-lift) }
 .teaser h3 { font-size: 1.875rem } .teaser p { color: var(--muted) } .teaser .go { font-weight: 700; color: var(--link) }
@@ -236,6 +244,7 @@ div.teaser.dark .ctas { margin-top: 8px }
 .doc-grid > .wide { grid-column: 1 / -1 }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px }
 .two > * { min-width: 0 }
+.two > .term { align-self: start } /* a code box keeps its own height next to longer text */
 
 /* ---------- code panel ---------- */
 .term { background: var(--charcoal); color: var(--cream); border-radius: 6px; overflow: hidden; box-shadow: var(--shadow-term); min-width: 0; --focus: var(--ochre-light) }
@@ -323,9 +332,11 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 /* One step number for every numbered list: the timeline, a numbered .flow (.flow.steps) and the share steps. */
 .timeline .n, .flow.steps b, .share-steps li b { font: 900 3rem/1 var(--display); color: var(--link); font-variant-numeric: lining-nums; text-transform: none }
 .timeline h2, .timeline h3 { font-size: 1.875rem; font-weight: 700; margin-bottom: 4px }
-.timeline p, .timeline li li { color: var(--muted); max-width: 40em }
-.timeline .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; align-content: start }
-.timeline .body ul, .timeline .body ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted); max-width: 40em }
+/* One width for everything in a step: its text, code boxes, drawings and folded text all stop at the
+   measure of .prose (46em), so nothing runs past the text to the card's edge. */
+.timeline p, .timeline li li { color: var(--muted) }
+.timeline .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; max-width: 46em; align-content: start }
+.timeline .body ul, .timeline .body ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted) }
 .timeline .ctas { display: flex; gap: 10px; flex-wrap: wrap }
 .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; border: 1.5px solid var(--fg); background: var(--surface) }
 .flow.flow-3 { grid-template-columns: repeat(3, 1fr) }
@@ -333,6 +344,21 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 .flow > div { padding: 20px; border-right: 1px solid var(--line); display: grid; gap: 8px; align-content: start; position: relative; min-width: 0 }
 .flow > div:last-child { border-right: 0 }
 .flow b { font: 700 .75rem var(--mono); text-transform: uppercase; color: var(--link) } .flow strong { font: 700 1.0625rem/1.2 var(--display) } .flow span { color: var(--muted); font-size: .875rem }
+/* A small icon in each cell of a .flow, drawn by CSS so the cell's translated text stays as it is
+   (.flow.with-icons, with one list of icons per page, --flow-icon on each cell). It takes the link
+   colour of the look and is decorative: the cell's words say the same. */
+.flow.with-icons > div::after {
+    content: ""; position: absolute; top: 20px; right: 20px; width: 24px; height: 24px;
+    background-color: var(--link); -webkit-mask: var(--flow-icon) center / contain no-repeat; mask: var(--flow-icon) center / contain no-repeat }
+.flow.with-icons > div { padding-right: 56px }
+/* The Grasshopper guide: what the components do, and the three buttons. */
+.flow.icons-components > div:nth-child(1) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%224%22 width=%228%22 height=%228%22 rx=%221%22/%3E%3Cpath d=%22M11 8h4M13 6l2 2-2 2%22/%3E%3Cpath d=%22M17 5h4M17 9h4M17 13h4M3 17h18M3 21h12%22/%3E%3C/svg%3E") }
+.flow.icons-components > div:nth-child(2) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 20h4l11-11-4-4L4 16z%22/%3E%3Cpath d=%22M13 7l4 4%22/%3E%3C/svg%3E") }
+.flow.icons-components > div:nth-child(3) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%2212%22 width=%2213%22 height=%228%22/%3E%3Cpath d=%22M19 3v8M15 7h8%22/%3E%3C/svg%3E") }
+.flow.icons-components > div:nth-child(4) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3l9 5-9 5-9-5z%22/%3E%3Cpath d=%22M3 13l9 5 9-5%22/%3E%3Cpath d=%22M3 17l9 5 9-5%22 opacity=%22.6%22/%3E%3C/svg%3E") }
+.flow.icons-buttons > div:nth-child(1) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 11a8 8 0 0 0-14-4.5L4 9%22/%3E%3Cpath d=%22M4 4v5h5%22/%3E%3Cpath d=%22M4 13a8 8 0 0 0 14 4.5l2-2.5%22/%3E%3Cpath d=%22M20 20v-5h-5%22/%3E%3C/svg%3E") }
+.flow.icons-buttons > div:nth-child(2) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 4l13 8-13 8z%22/%3E%3C/svg%3E") }
+.flow.icons-buttons > div:nth-child(3) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%223%22 width=%2218%22 height=%2218%22 rx=%222%22/%3E%3Cpath d=%22M12 8v8M8 12h8%22/%3E%3C/svg%3E") }
 /* "How it works": the clients, the add-on and Archicad, stacked as in a section drawing. */
 .stack { display: grid; gap: 10px; max-width: 760px; margin-inline: auto; text-align: center }
 .stack .clients { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px }
@@ -347,6 +373,229 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"], [data-theme="contrast"]) .stack .box.archicad { border-color: var(--cream-35) } }
 .stack .wire { font: 600 .75rem var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase }
 
+/* Drawn Archicad screens, so a step shows what you will see before it says it in words. .ui-board: a
+   step as two or three frames of drawn windows, two to a row, each with its caption under it; the frames
+   of a row are the same height and their captions start on one line (subgrid). .ui-chat: a chat with an AI assistant
+   next to the plan it works on. The drawn windows are decorative (aria-hidden) and keep Archicad's
+   English labels, as the add-on shows them (archicad-addon/Sources/RINT/AddOn.grc); the captions say the
+   same in words and are translated. Their text is the Label step (.75rem), the smallest on the scale;
+   their corners are --radius (windows) and --radius-small (what is inside them). */
+.ui-board, .timeline .body .ui-board, .way .ui-board, .prose .ui-board {
+    list-style: none; margin: 8px 0 0; padding: 0; max-width: none; color: inherit;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px }
+.ui-board > li { display: grid; grid-row: span 2; grid-template-rows: subgrid; gap: 12px; min-width: 0; margin: 0 }
+/* A last frame without a partner takes the whole row. */
+.ui-board > li:last-child:nth-child(odd) { grid-column: 1 / -1 }
+.ui-frame {
+    display: grid; place-items: center; padding: 20px 16px; overflow: hidden;
+    background-color: var(--subtle, var(--bg)); background-image: var(--texture); background-size: 24px 24px;
+    border: 1px solid var(--line); border-radius: var(--radius) }
+.ui-board .ui-cap { margin: 0; font-size: .875rem; color: var(--muted) }
+.ui-cap strong { color: var(--fg) }
+
+/* A drawn window, menu or palette: Archicad's own small sans text in the site's colours. */
+.ui-win, .ui-menu, .ui-palette {
+    width: 100%; background: var(--surface); color: var(--fg); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-small); box-shadow: var(--shadow-menu); font: 400 .75rem/1.4 var(--body); text-align: left; text-transform: none; letter-spacing: 0; overflow: hidden }
+.ui-menu { max-width: 224px; padding-bottom: 4px }
+.ui-menubar { display: flex; gap: 4px; padding: 4px; border-bottom: 1px solid var(--line) }
+.ui-menubar span { padding: 2px 8px; border-radius: var(--radius-small); color: var(--muted) }
+.ui-menu .on, .ui-pop-list .on { background: var(--ochre); color: var(--charcoal) }
+.ui-menubar .on { font-weight: 600 }
+.ui-menu-items { display: grid; padding: 4px 4px 0 }
+.ui-menu-items span, .ui-pop-list span { padding: 2px 8px; border-radius: var(--radius-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ui-menu-items .sep, .ui-pop-list .sep { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); border-radius: 0 }
+.ui-menu-items .off { color: var(--muted) }
+
+/* The Tapir palette: its title, then the logo, the script list and the buttons. */
+.ui-palette { max-width: 304px }
+.ui-palette-row { display: flex; align-items: center; gap: 4px; padding: 4px; min-width: 0 }
+.ui-icon { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--radius-small) }
+.ui-icon svg { width: 16px; height: 16px }
+.ui-icon.on { background: var(--ochre); color: var(--charcoal) }
+.ui-pop {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--border-strong);
+    border-radius: var(--radius-small); white-space: nowrap }
+.ui-pop b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; flex: 1 }
+.ui-pop i { font-style: normal; color: var(--muted) }
+.ui-pop-wrap { display: grid; gap: 8px; width: 100%; max-width: 304px }
+.ui-pop-list {
+    display: grid; margin: 0 16px 0 32px; padding: 4px; background: var(--surface); color: var(--fg); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-small); box-shadow: var(--shadow-menu); font: 400 .75rem/1.4 var(--body); text-align: left }
+.ui-pop-list .head { font-weight: 600 }
+.ui-pop-alone { margin: 0; width: 100%; max-width: 224px }
+
+.ui-win { max-width: 344px }
+.ui-win-title { padding: 4px 8px; border-bottom: 1px solid var(--line); background: var(--badge); font-weight: 600 }
+.ui-win-body { display: grid; gap: 8px; padding: 8px 12px 12px }
+.ui-win-body .lead { font: 700 .875rem/1.2 var(--body) }
+.ui-win .muted { color: var(--muted) }
+.ui-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px }
+.ui-stats span { display: grid; color: var(--muted); line-height: 1.2 }
+.ui-stats b { color: var(--fg); font-size: .9375rem; font-variant-numeric: tabular-nums }
+.ui-tree { display: grid; border: 1px solid var(--line); border-radius: var(--radius-small); overflow: hidden }
+.ui-tree span { padding: 2px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ui-tree span + span { border-top: 1px solid var(--line) }
+.ui-tree .sel { background: var(--badge) }
+.ui-tree .head { font-weight: 600; background: var(--badge) }
+.ui-tree .warn { color: var(--warning, var(--ochre-text)) }
+.ui-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px }
+.ui-buttons span { padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-small); white-space: nowrap }
+.ui-buttons .primary { background: var(--ochre); border-color: var(--ochre); color: var(--charcoal); font-weight: 600 }
+
+/* The Script Manager: its tabs (the chosen one in bold and underlined), the categories, the scripts and
+   the chosen script's details. */
+/* A wide window and what it leads to, one under the other. */
+.ui-board.two, .timeline .body .ui-board.two { grid-template-columns: minmax(0, 1fr) }
+.ui-win.ui-manager { max-width: 560px }
+.ui-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px }
+.ui-tabs .on { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px }
+.ui-search { flex: 0 1 120px; padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-small); color: var(--muted) }
+.ui-manager-cols { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px; align-items: start }
+.ui-details { display: grid; gap: 4px }
+.ui-details > b { font-size: .8125rem }
+.ui-details .ui-buttons { margin-top: 4px }
+
+/* A chat with an AI assistant and the plan it works on. The chat is real text (translated); the plan
+   is a drawing with a title. */
+.ui-chat { margin: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: center }
+.ui-chat-win { background: var(--surface); border: 1.5px solid var(--fg); border-radius: var(--radius); overflow: hidden }
+.ui-chat-win .ui-win-title { font-size: .8125rem }
+.ui-chat-log { display: grid; gap: 12px; margin: 0; padding: 16px; list-style: none }
+.ui-chat-log li { max-width: 88%; margin: 0; font-size: .9375rem; line-height: 1.5 }
+.ui-chat-log .me { justify-self: end; padding: 8px 12px; border-radius: var(--radius); background: var(--badge); color: var(--fg) }
+.ui-chat-log .ai { justify-self: start; color: var(--fg) }
+.ui-chat-log .tool {
+    justify-self: start; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 4px 12px;
+    border: 1px dashed var(--border-strong); border-radius: var(--radius-small); font-size: .8125rem; color: var(--muted) }
+.ui-chat-log .tool .ok { padding: 0 8px; border-radius: 999px; background: var(--ochre); color: var(--charcoal); font-weight: 600; font-size: .75rem }
+.ui-chat-plan { margin: 0; display: grid; gap: 8px }
+.ui-chat-plan svg { display: block; width: 100%; height: auto; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius) }
+/* The chat's plan is the home page's plan (hatched walls, windows, stamps, dimensions) in the page's colours;
+   its sizes and weights are the drawing's own attributes. The doors the assistant found are circled and their tags filled. */
+.ui-chat-plan .paper { fill: var(--surface) }
+.ui-chat-plan .plan-dims, .ui-chat-plan .plan-rooms { font-family: var(--body) }
+.ui-chat-plan .tag rect { fill: var(--surface); stroke: var(--border-strong); stroke-width: .8 }
+.ui-chat-plan .tag text { fill: var(--muted); font-family: var(--mono) }
+.ui-chat-plan .found-tag rect { fill: var(--ochre); stroke: none }
+.ui-chat-plan .found-tag text { fill: var(--charcoal) }
+.ui-chat-plan .found { fill: var(--badge); stroke: var(--ochre); stroke-width: 2 }
+.ui-chat > figcaption { grid-column: 1 / -1; font-size: .875rem; color: var(--muted) }
+
+/* Text the reader only needs sometimes (a setup file, a command to type, a script to read), folded
+   away behind one line that says what is in it. */
+details.reveal { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); min-width: 0; max-width: none }
+details.reveal > summary {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; list-style: none;
+    color: var(--link); font-weight: 600 }
+details.reveal > summary::-webkit-details-marker { display: none }
+details.reveal > summary::before {
+    content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg); transition: transform .15s ease }
+details.reveal[open] > summary::before { transform: rotate(45deg) }
+details.reveal > summary:hover { color: var(--link-hover) }
+details.reveal > summary:hover span, details.reveal > summary:focus-visible span { text-decoration: underline }
+details.reveal > :not(summary) { margin: 0 16px 16px }
+details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
+
+/* Drawn results: what a script or a tutorial leaves in the project, drawn in the site's colours.
+   .ui-ba: a small "before" and "after" with an arrow between them, on a script's card. .ui-result: a
+   tutorial's result, a drawing in a frame with a caption beside it, a section of its own. The drawings
+   are svg (.ui-draw) whose text is only data (IDs, numbers, names Archicad shows), never words to
+   translate; every svg has width and height attributes. */
+.ui-ba { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center }
+.ui-ba > div { display: grid; gap: 4px; justify-items: center; min-width: 0 }
+.ui-ba span, .ui-ba > b { font: 400 .75rem var(--body); color: var(--muted) }
+.ui-ba > b { font-size: 1rem }
+.ui-draw, .way .ui-draw { display: block; width: 100%; height: auto; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-small) }
+.ui-draw .wall { fill: var(--fg) }
+.ui-draw .ink { fill: none; stroke: var(--fg); stroke-width: 1.5 }
+.ui-draw .thin { fill: none; stroke: var(--muted); stroke-width: 1 }
+.ui-draw .gap { fill: var(--surface) }
+.ui-draw .paper { fill: var(--surface); stroke: var(--muted); stroke-width: 1 }
+.ui-draw .tint { fill: var(--badge) }
+.ui-draw .hi { fill: var(--ochre) }
+.ui-draw .hi-line { fill: none; stroke: var(--ochre); stroke-width: 1.5 }
+.ui-draw .dash { fill: none; stroke: var(--ochre); stroke-width: 1.5; stroke-dasharray: 4 3 }
+.ui-draw .warn { fill: var(--warning, var(--ochre-text)) }
+.ui-draw text { fill: var(--muted); font: 600 9px var(--mono) }
+.ui-draw .label { fill: var(--fg) }
+.ui-draw .on-hi { fill: var(--charcoal) }
+.ui-draw .sans { font: 600 10px var(--body) }
+/* A tutorial's result as the thumbnail of its card. */
+.teaser > .ui-draw { width: 100%; height: 160px }
+/* A drawing in a frame keeps a size whose text can be read: on a phone the frame scrolls sideways, as a
+   code box does, instead of shrinking it. */
+.ui-frame > .ui-draw { min-width: 440px }
+.ui-frame:has(> .ui-draw, > .ui-runner) { overflow-x: auto; place-items: safe center }
+/* The community test runner's window (tools/community-test-runner/runner_gui.py): its list, buttons,
+   options, progress and log, with the runner's own English labels. */
+.ui-win.ui-runner { max-width: 720px; min-width: 560px }
+.ui-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px }
+.ui-row .ui-buttons { justify-content: flex-start }
+.ui-table { display: grid; grid-template-columns: auto minmax(0, 2fr) minmax(0, 1.2fr) auto minmax(0, 1fr) minmax(0, 1.4fr); border: 1px solid var(--line); border-radius: var(--radius-small); overflow: hidden }
+.ui-table span { padding: 2px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--line) }
+.ui-table .head { font-weight: 600; background: var(--badge); border-top: 0 }
+.ui-table .sel { background: var(--badge) }
+.ui-table .off { color: var(--muted) }
+.ui-progress { flex: 0 1 160px; height: 8px; border: 1px solid var(--border-strong) }
+/* The Tapir Installer (archicad-addon/Installer/tapir_installer.py): its sections, rows and badges. */
+.ui-win.ui-installer { max-width: 480px }
+.ui-section { font-weight: 600; color: var(--muted) }
+.ui-link { color: var(--link); font-weight: 600 }
+.ui-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-small) }
+.ui-card .muted { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom }
+.ui-tick { display: grid; place-items: center; width: 16px; height: 16px; border-radius: var(--radius-small); background: var(--ochre); color: var(--charcoal); font-weight: 700 }
+.ui-tick.off { background: var(--surface); border: 1px solid var(--border-strong) }
+.ui-badge { padding: 0 8px; border-radius: 999px; background: var(--badge); white-space: nowrap }
+/* A script's window (builtin-scripts/utilities/ui.py, ScriptWindow): its groups, fields, lists and tables. */
+.ui-win.ui-script { max-width: 640px }
+.ui-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.ui-group { display: grid; gap: 4px; padding: 4px 8px 8px; border: 1px solid var(--line); border-radius: var(--radius-small) }
+.ui-legend { font-weight: 600 }
+.ui-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px }
+.ui-opts .ui-input + span { margin-left: 4px }
+.ui-input { display: inline-block; min-width: 48px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-small); background: var(--surface); white-space: nowrap }
+.ui-form { display: grid; grid-template-columns: auto auto auto auto; justify-content: start; align-items: center; gap: 4px 8px }
+.ui-cols { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: start }
+.ui-stack { display: grid; gap: 4px; align-content: start }
+.ui-stack .ui-input { white-space: normal }
+/* An alert of the add-on (DGAlert): wide enough for its two buttons on one row. */
+.ui-win.ui-alert { max-width: 440px }
+/* The add-on's About dialog: its logo and lines centred. */
+.ui-win.ui-about { max-width: 280px }
+.ui-win.ui-about .ui-win-body { justify-items: center; text-align: center }
+.ui-win.ui-about .ui-buttons { justify-self: stretch; justify-content: center }
+.ui-moves { padding-top: 20px }
+.ui-list { display: grid; align-content: start; min-height: 64px; border: 1px solid var(--line); border-radius: var(--radius-small); overflow: hidden }
+.ui-list span { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ui-list .sel { background: var(--badge) }
+.ui-buttons.ui-left { justify-content: flex-start }
+.ui-table.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.ui-table.c5 { grid-template-columns: minmax(0, 1.6fr) minmax(0, .5fr) minmax(0, .8fr) minmax(0, 1.2fr) minmax(0, .6fr) }
+.ui-table.c6 { grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, .8fr) minmax(0, .9fr) minmax(0, .9fr) minmax(0, .6fr) }
+/* A console the runner's setup asks its questions in: what the person types is in the accent colour. */
+.ui-console { display: grid; gap: 2px; padding: 8px 12px; background: var(--pre-bg); color: var(--pre-text); font: 400 .75rem/1.5 var(--mono); border-radius: 0 0 var(--radius-small) var(--radius-small); overflow-wrap: anywhere }
+.ui-console span { white-space: pre-wrap }
+.ui-console .muted { color: var(--pre-text); opacity: .75 }
+.ui-console .you { margin-left: 4px; color: var(--ochre-light); font-weight: 700 }
+.ui-log { display: grid; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-small); font: 400 .75rem/1.5 var(--mono) }
+.ui-result { margin: 0; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: center }
+.ui-result .ui-frame { padding: 24px }
+.ui-result .ui-draw { max-width: 560px }
+.ui-result figcaption { display: grid; gap: 8px; color: var(--muted) }
+.ui-result figcaption strong { color: var(--fg); font: 700 1.375rem/1.25 var(--display) }
+@media (max-width: 900px) {
+    .ui-board, .timeline .body .ui-board, .way .ui-board, .prose .ui-board { grid-template-columns: minmax(0, 1fr) }
+    .ui-result { grid-template-columns: minmax(0, 1fr) }
+    .ui-chat { grid-template-columns: minmax(0, 1fr) }
+}
+/* A phone shows the Script Manager in one column, as the Script Manager does when it is narrow. */
+@media (max-width: 640px) {
+    .ui-manager-cols { grid-template-columns: minmax(0, 1fr) }
+    .ui-cats { display: none }
+}
+
 /* ---------- use cases ---------- */
 .uses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
 .uses .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
@@ -356,6 +605,16 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 .uses-grid h3 { font-size: 1.1875rem }
 .uses-grid p { color: var(--muted); font-size: .875rem }
 .uses-grid.three { grid-template-columns: repeat(3, 1fr) }
+/* A cell whose heading is a link is a link as a whole, like a way card. */
+.uses-grid li { position: relative }
+.uses-grid svg { width: 32px; height: 32px; color: var(--fg) }
+.uses-grid .accent { fill: var(--ochre) }
+.uses-grid .accent-line { stroke: var(--ochre) }
+.uses-grid li:has(h3 > a) { transition: background .15s ease }
+.uses-grid h3 > a { color: var(--link); text-decoration: none }
+.uses-grid h3 > a::after { content: ""; position: absolute; inset: 0 }
+.uses-grid li:has(h3 > a):hover { background: var(--badge) }
+.uses-grid li:has(h3 > a):hover h3 > a, .uses-grid h3 > a:focus-visible { text-decoration: underline }
 
 /* ---------- one script ---------- */
 .detail { display: grid; grid-template-columns: 1.4fr .8fr; gap: 40px; align-items: start }
@@ -395,6 +654,7 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 .prose { max-width: 46em }
 .prose > * + * { margin-top: 14px }
 .prose > h3 { margin-top: 28px }
+.prose > h3:first-child { margin-top: 0 } /* level with a box or column beside it */
 .prose ul, .prose ol { padding-left: 20px; display: grid; gap: 6px; margin-bottom: 0 }
 .prose p, .prose li { color: var(--muted) }
 .prose strong { color: var(--fg) }
@@ -416,10 +676,14 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 .tblock a { color: var(--fg); text-decoration: none } .tblock a:hover { color: var(--link); text-decoration: underline }
 .tblock .rev { display: grid; gap: 6px; margin-bottom: 8px }
 .fine { padding-block: 14px 28px; color: var(--muted); font-size: .8125rem }
+/* The space above a block that follows another inside a section (branding/WEBSITE_STYLE.md, section 5):
+   .gap-top between two blocks, .gap-top-sm after a grid or a .flow, .gap-top-xs under the first block of a page body.
+   After the components, so it wins over a component's own margin (the timeline's margin: 0). */
+.gap-top { margin-top: 32px } .gap-top-sm { margin-top: 24px } .gap-top-xs { margin-top: 12px }
 
 @media (max-width: 900px) {
     .two, .detail { grid-template-columns: 1fr }
-    .ways, .comm, .teasers, .doc-grid, .share-steps ol, .uses, .videos { grid-template-columns: 1fr }
+    .ways, .ways.four, .comm, .teasers, .teasers.four, .doc-grid, .share-steps ol, .uses, .videos { grid-template-columns: 1fr }
     .uses-grid, .uses-grid.three { grid-template-columns: repeat(2, 1fr) }
     .sec-head { grid-template-columns: 1fr }
     .tblock { grid-template-columns: 1fr 1fr } .tblock > div:first-child { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--line) }
@@ -477,6 +741,8 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
     .stack .clients { grid-template-columns: 1fr }
     .term { box-shadow: var(--shadow-term-small) }
     .term pre { font-size: .75rem; padding: 16px }
+    .term .code-block > pre { padding-right: 76px } /* room for the copy button, which the line above would take */
+    .code-block > pre { white-space: pre-wrap; overflow-wrap: anywhere } /* on a phone a long line wraps instead of running under the copy button (#2723) */
     .spec dl { grid-template-columns: 1fr } .spec dt { border-bottom: 0; padding-bottom: 0 } .spec dd { padding-top: 2px }
     .btn { padding: 12px 18px }
     .tblock .proj { font-size: 1.75rem }
@@ -511,7 +777,7 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 :root[data-motion="reduced"] .way:hover, :root[data-motion="reduced"] .teaser:hover, :root[data-motion="reduced"] .video:hover, :root[data-motion="reduced"] .btn-primary:hover { transform: none }
 
 /* Hindi. Devanagari's vowel signs reach above its headline and below the baseline, so headings need
-   more line height than Fraunces' 1.02, and letter spacing would break the headline between letters. */
+   more line height than the base headings' 1.02, and letter spacing would break the headline between letters. */
 h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
 :lang(hi) { letter-spacing: normal !important }
 /* The floor plan's labels (their font-family attribute names Inter only). */
@@ -530,26 +796,23 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
     font: 500 0.8125rem/1.45 var(--mono) }
 
 /* ======================================================================================================
-   The Standard look, the default: plain white surfaces, Inter for everything (JetBrains Mono only for
-   code and command names), no grid texture or hatching, soft shadows, 8 px corners on buttons, inputs
-   and chips and 12 px on cards and panels. The Display menu (site.js) or a stored choice sets
-   data-style="legacy" on <html> for the drawing set above, which nothing in this part touches, so Legacy
-   is the site as it was. Every rule here starts with :root:not([data-style="legacy"]); each page's own
-   stylesheet ends with its own Standard part. Modes:
-       light: :root:not([data-style="legacy"])
-       dark:  :root:not([data-style="legacy"])[data-theme="dark"], and under prefers-color-scheme: dark
-              :root:not([data-style="legacy"]):not([data-theme="light"], [data-theme="contrast"])
-       high contrast: :root:not([data-style="legacy"])[data-theme="contrast"], on top of light (never
-              with data-style="legacy"; see High contrast below)
-   The light block comes after the Legacy dark ones and outweighs their :root[data-theme="dark"], so a
-   Standard page in dark mode only takes the values its own dark block gives.
+   The Standard look: plain white surfaces, Inter for everything (JetBrains Mono only for code and
+   command names), no grid texture or hatching, soft shadows, 8 px corners on buttons, inputs and chips
+   and 12 px on cards and panels. Every rule here starts with :root:root, to outweigh the base rules
+   above; each page's own stylesheet ends with its own Standard part. Modes:
+       light: :root:root
+       dark:  :root:root[data-theme="dark"], and under prefers-color-scheme: dark
+              :root:root:not([data-theme="light"], [data-theme="contrast"])
+       high contrast: :root:root[data-theme="contrast"], on top of light (see High contrast below)
+   The light block comes after the base dark ones and outweighs their :root[data-theme="dark"], so a
+   page in dark mode only takes the values its own dark block gives.
    Contrast (WCAG 2), every text pair at least 4.5:1: light, #111827 on #FFFFFF about 17.7:1, #4B5563 on
    #FFFFFF about 7.5:1 (a little less on #F7F8FA), accent #1F6B4E on #FFFFFF and #FFFFFF on it about
    6.4:1; dark, #9AA4B2 on #0B0F14 about 7.6:1, accent #4CB88A on #11161D about 7.4:1 and #0B0F14 on it
    about 7.8:1. The code colours are #2509's, with their contrast at the code block rules below. A
    badge is the accent at 10 %, so its text keeps nearly the contrast it has on the page.
    ====================================================================================================== */
-:root:not([data-style="legacy"]) {
+:root:root {
     --standard-bg: #FFFFFF; --standard-surface: #FFFFFF; --subtle: #F7F8FA;
     --bg: var(--standard-bg); --surface: var(--standard-surface); --fg: #111827; --muted: #4B5563;
     --line: #E5E7EB; --border: var(--line); --border-strong: #D1D5DB; --grid: transparent;
@@ -570,7 +833,7 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
     --shadow-menu: var(--shadow-soft); --shadow-drawer: var(--shadow-soft); --shadow-sheet: var(--shadow-soft);
     color-scheme: light;
 }
-:root:not([data-style="legacy"])[data-theme="dark"] {
+:root:root[data-theme="dark"] {
     --standard-bg: #0B0F14; --standard-surface: #11161D; --subtle: #0E1318;
     --fg: #E6EAF0; --muted: #9AA4B2; --line: #232B36; --border-strong: #3A4553;
     --link: #4CB88A; --link-hover: #6FCBA3; --accent-fill: #4CB88A; --accent-fill-hover: #6FCBA3; --on-accent: #0B0F14;
@@ -581,7 +844,7 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
     --copy-bg: #0B0F14; --copy-border: #3A4553; --copy-text: #E6EAF0; --copy-hover: #9AA4B2;
     --shadow-soft: none; color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-style="legacy"]):not([data-theme="light"], [data-theme="contrast"]) {
+@media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"], [data-theme="contrast"]) {
     --standard-bg: #0B0F14; --standard-surface: #11161D; --subtle: #0E1318;
     --fg: #E6EAF0; --muted: #9AA4B2; --line: #232B36; --border-strong: #3A4553;
     --link: #4CB88A; --link-hover: #6FCBA3; --accent-fill: #4CB88A; --accent-fill-hover: #6FCBA3; --on-accent: #0B0F14;
@@ -592,91 +855,17 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
     --copy-bg: #0B0F14; --copy-border: #3A4553; --copy-text: #E6EAF0; --copy-hover: #9AA4B2;
     --shadow-soft: none; color-scheme: dark } }
 
-/* ------------------------------------------------------------------------------------------------------
-   Accent (the Display menu's, data-accent on <html>): blue, purple or orange instead of the look's own
-   green (Standard) or ochre (Legacy); no attribute is the look's own. Each accent is one block of
-   --choice-* values, which the mappings below put in place of the look's accent:
-       Standard, light: links, buttons, focus, badges --choice-light (white text on buttons)
-       Standard, dark:  --choice-dark (#0B0F14 text on buttons)
-       Legacy:          --ochre (fills, charcoal text on them, the lifted shadows) --choice-legacy-fill,
-                        --ochre-text (links on cream and paper) --choice-legacy-text,
-                        --ochre-light (links on moss and in dark mode) --choice-legacy-light
-   Contrast (WCAG 2), the worst background each sits on:
-       blue    #1D4ED8 on #FFFFFF 6.7:1, on #F7F8FA 6.3:1, #FFFFFF on it 6.7:1;
-               #60A5FA on #11161D 7.1:1, #0B0F14 on it 7.6:1; Legacy: #60A5FA under charcoal 6.6:1,
-               #1D4ED8 on cream 5.9:1, #93C5FD on moss 6.6:1
-       purple  #6D28D9 on #FFFFFF 7.1:1, on #F7F8FA 6.7:1, #FFFFFF on it 7.1:1;
-               #A78BFA on #11161D 6.7:1, #0B0F14 on it 7.1:1; Legacy: #A78BFA under charcoal 6.2:1,
-               #6D28D9 on cream 6.3:1, #C4B5FD on moss 6.5:1
-       orange  #C2410C on #FFFFFF 5.2:1, on #F7F8FA 4.9:1, #FFFFFF on it 5.2:1;
-               #FB923C on #11161D 8.0:1, #0B0F14 on it 8.5:1; Legacy: #FB923C under charcoal 7.4:1,
-               #9A3412 on cream 6.5:1, #FDBA74 on moss 7.1:1
-   The hover colours are darker in light mode and lighter in dark mode, so they pass by more. High
-   contrast (below) sets no data-accent: there the accent does not apply.
-   ------------------------------------------------------------------------------------------------------ */
-:root[data-accent="blue"] {
-    --choice-light: #1D4ED8; --choice-light-hover: #1E40AF; --choice-light-10: rgba(29, 78, 216, .1);
-    --choice-light-12: rgba(29, 78, 216, .12); --choice-light-28: rgba(29, 78, 216, .28);
-    --choice-dark: #60A5FA; --choice-dark-hover: #93C5FD; --choice-dark-10: rgba(96, 165, 250, .1);
-    --choice-legacy-fill: #60A5FA; --choice-legacy-tint: rgba(96, 165, 250, .18);
-    --choice-legacy-text: #1D4ED8; --choice-legacy-text-hover: #1E40AF;
-    --choice-legacy-light: #93C5FD; --choice-legacy-light-hover: #BFDBFE;
-    --choice-legacy-light-16: rgba(147, 197, 253, .16); --choice-legacy-light-28: rgba(147, 197, 253, .28);
-}
-:root[data-accent="purple"] {
-    --choice-light: #6D28D9; --choice-light-hover: #5B21B6; --choice-light-10: rgba(109, 40, 217, .1);
-    --choice-light-12: rgba(109, 40, 217, .12); --choice-light-28: rgba(109, 40, 217, .28);
-    --choice-dark: #A78BFA; --choice-dark-hover: #C4B5FD; --choice-dark-10: rgba(167, 139, 250, .1);
-    --choice-legacy-fill: #A78BFA; --choice-legacy-tint: rgba(167, 139, 250, .18);
-    --choice-legacy-text: #6D28D9; --choice-legacy-text-hover: #5B21B6;
-    --choice-legacy-light: #C4B5FD; --choice-legacy-light-hover: #DDD6FE;
-    --choice-legacy-light-16: rgba(196, 181, 253, .16); --choice-legacy-light-28: rgba(196, 181, 253, .28);
-}
-:root[data-accent="orange"] {
-    --choice-light: #C2410C; --choice-light-hover: #9A3412; --choice-light-10: rgba(194, 65, 12, .1);
-    --choice-light-12: rgba(194, 65, 12, .12); --choice-light-28: rgba(194, 65, 12, .28);
-    --choice-dark: #FB923C; --choice-dark-hover: #FDBA74; --choice-dark-10: rgba(251, 146, 60, .1);
-    --choice-legacy-fill: #FB923C; --choice-legacy-tint: rgba(251, 146, 60, .18);
-    --choice-legacy-text: #9A3412; --choice-legacy-text-hover: #7C2D12;
-    --choice-legacy-light: #FDBA74; --choice-legacy-light-hover: #FED7AA;
-    --choice-legacy-light-16: rgba(253, 186, 116, .16); --choice-legacy-light-28: rgba(253, 186, 116, .28);
-}
-/* Each mode's mapping outweighs the mode's own block (and the light mapping comes before the dark ones,
-   which are more specific). --ochre-light-28 is motion.css's crosshair; the floor plan's tags are
-   home.css's. */
-:root[data-style="legacy"][data-accent] {
-    --ochre: var(--choice-legacy-fill); --ochre-text: var(--choice-legacy-text); --ochre-light: var(--choice-legacy-light);
-    --link: var(--ochre-text); --link-hover: var(--choice-legacy-text-hover); --badge: var(--choice-legacy-tint);
-    --ochre-light-28: var(--choice-legacy-light-28);
-}
-:root[data-style="legacy"][data-accent][data-theme="dark"] {
-    --link: var(--ochre-light); --link-hover: var(--choice-legacy-light-hover); --badge: var(--choice-legacy-light-16) }
-@media (prefers-color-scheme: dark) { :root[data-style="legacy"][data-accent]:not([data-theme="light"], [data-theme="contrast"]) {
-    --link: var(--ochre-light); --link-hover: var(--choice-legacy-light-hover); --badge: var(--choice-legacy-light-16) } }
-:root:not([data-style="legacy"])[data-accent] {
-    --link: var(--choice-light); --link-hover: var(--choice-light-hover);
-    --accent-fill: var(--choice-light); --accent-fill-hover: var(--choice-light-hover);
-    --badge: var(--choice-light-10); --ochre-light-28: var(--choice-light-28);
-}
-:root:not([data-style="legacy"])[data-accent][data-theme="dark"] {
-    --link: var(--choice-dark); --link-hover: var(--choice-dark-hover);
-    --accent-fill: var(--choice-dark); --accent-fill-hover: var(--choice-dark-hover); --badge: var(--choice-dark-10) }
-@media (prefers-color-scheme: dark) { :root:not([data-style="legacy"])[data-accent]:not([data-theme="light"], [data-theme="contrast"]) {
-    --link: var(--choice-dark); --link-hover: var(--choice-dark-hover);
-    --accent-fill: var(--choice-dark); --accent-fill-hover: var(--choice-dark-hover); --badge: var(--choice-dark-10) } }
 
 /* ------------------------------------------------------------------------------------------------------
    High contrast (the Display menu's Mode, data-theme="contrast"): black on white, links #0B4FA8 and
-   underlined, black borders, a 3 px focus ring, and code blocks black on white too. It is one look:
-   with it, site.js and the head's script set neither data-style nor data-accent, so the page is the
-   same whichever Look and Accent are chosen (they stay stored, and apply again in the other modes).
+   underlined, black borders, a 3 px focus ring, and code blocks black on white too.
    The system's dark mode does not apply to it (the :not([data-theme="light"], [data-theme="contrast"])
    of the dark blocks). Every text at least 7:1 (WCAG AAA) on #FFFFFF: #000000 21:1, #333333 12.6:1,
    #0B4FA8 7.8:1, #7C2D12 9.4:1; #0B4FA8 on a hovered card (#F7F7F7) 7.3:1. In code blocks keywords are
    #00449E (9.1:1) and strings #0B5A1E (8.4:1), the rest black (#2509). Inline code and badges hold black
    text only.
    ------------------------------------------------------------------------------------------------------ */
-:root:not([data-style="legacy"])[data-theme="contrast"] {
+:root:root[data-theme="contrast"] {
     --standard-bg: #FFFFFF; --standard-surface: #FFFFFF; --subtle: #FFFFFF;
     --fg: #000000; --muted: #333333; --line: #000000; --border: #000000; --border-strong: #000000;
     --link: #0B4FA8; --link-hover: #000000; --focus: #000000;
@@ -696,23 +885,23 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
 :root[data-theme="contrast"] .display-panel { border: 2px solid var(--fg); box-shadow: none }
 
 /* Type: Inter headings at 700, no italics, large ones drawn tighter; labels in normal case. */
-:root:not([data-style="legacy"]) h1, :root:not([data-style="legacy"]) .h1, :root:not([data-style="legacy"]) h2 { font-weight: 700; letter-spacing: -.02em; line-height: 1.1 }
-:root:not([data-style="legacy"]) h1 em, :root:not([data-style="legacy"]) h2 em, :root:not([data-style="legacy"]) h3 em,
-:root:not([data-style="legacy"]) .h1 em { font-style: normal; font-weight: inherit; color: inherit }
-:root:not([data-style="legacy"]) .brand, :root:not([data-style="legacy"]) .figures strong, :root:not([data-style="legacy"]) .timeline .n,
-:root:not([data-style="legacy"]) .share-steps li b, :root:not([data-style="legacy"]) .flow.steps b,
-:root:not([data-style="legacy"]) .tblock .proj { font-weight: 700 }
-:root:not([data-style="legacy"]) .tagline, :root:not([data-style="legacy"]) .dim, :root:not([data-style="legacy"]) .figures span,
-:root:not([data-style="legacy"]) .way .who, :root:not([data-style="legacy"]) .schedule caption, :root:not([data-style="legacy"]) .schedule th,
-:root:not([data-style="legacy"]) .schedule .id, :root:not([data-style="legacy"]) .schedule tr.area th, :root:not([data-style="legacy"]) .spec dt,
-:root:not([data-style="legacy"]) .tblock .lab, :root:not([data-style="legacy"]) .stack .wire, :root:not([data-style="legacy"]) .flow b,
-:root:not([data-style="legacy"]) .crumb, :root:not([data-style="legacy"]) .toggle, :root:not([data-style="legacy"]) .btn .os,
-:root:not([data-style="legacy"]) .term .bar, :root:not([data-style="legacy"]) .all-people span,
-:root:not([data-style="legacy"]) .schedule td[data-label]::before {
+:root:root h1, :root:root .h1, :root:root h2 { font-weight: 700; letter-spacing: -.02em; line-height: 1.1 }
+:root:root h1 em, :root:root h2 em, :root:root h3 em,
+:root:root .h1 em { font-style: normal; font-weight: inherit; color: inherit }
+:root:root .brand, :root:root .figures strong, :root:root .timeline .n,
+:root:root .share-steps li b, :root:root .flow.steps b,
+:root:root .tblock .proj { font-weight: 700 }
+:root:root .tagline, :root:root .dim, :root:root .figures span,
+:root:root .way .who, :root:root .schedule caption, :root:root .schedule th,
+:root:root .schedule .id, :root:root .schedule tr.area th, :root:root .spec dt,
+:root:root .tblock .lab, :root:root .stack .wire, :root:root .flow b,
+:root:root .crumb, :root:root .toggle, :root:root .btn .os,
+:root:root .term .bar, :root:root .all-people span,
+:root:root .schedule td[data-label]::before {
     font-family: var(--body); font-weight: 500; letter-spacing: normal; text-transform: none }
-:root:not([data-style="legacy"]) code { color: var(--code-fg) }
-:root:not([data-style="legacy"]) .page-head code, :root:not([data-style="legacy"]) .term code, :root:not([data-style="legacy"]) .stack .box code,
-:root:not([data-style="legacy"]) pre code { color: inherit }
+:root:root code { color: var(--code-fg) }
+:root:root .page-head code, :root:root .term code, :root:root .stack .box code,
+:root:root pre code { color: inherit }
 
 /* Code blocks and the terminal (#2509): light panels like the rest of the page in Light (#F7F8FA, a
    #E5E7EB line, no shadow), the surface colour in Dark, black on white in High contrast. Every colour is
@@ -726,96 +915,111 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
    title bar #9AA4B2 7.2:1, keywords #79C0FF 9.3:1, strings #7EE787 11.8:1, built-ins #D2A8FF 9.3:1,
    numbers #FFA657 9.4:1, comments and line numbers #8B949E 5.8:1; the Copy button's #E6EAF0 on #0B0F14
    16.0:1. High contrast on #FFFFFF: #000000 21:1, keywords #00449E 9.1:1, strings #0B5A1E 8.4:1. */
-:root:not([data-style="legacy"]) pre { border: 1px solid var(--pre-border); border-radius: var(--radius-control); scrollbar-color: var(--pre-scrollbar) }
-:root:not([data-style="legacy"]) .term pre { border: 0; border-radius: 0 }
-:root:not([data-style="legacy"]) .term, :root:not([data-style="legacy"])[data-theme="dark"] .term {
+:root:root pre { border: 1px solid var(--pre-border); border-radius: var(--radius-control); scrollbar-color: var(--pre-scrollbar) }
+:root:root .term pre { border: 0; border-radius: 0 }
+:root:root .term, :root:root[data-theme="dark"] .term {
     background: var(--pre-bg); color: var(--pre-text); border: 1px solid var(--pre-border); border-radius: var(--radius-card); box-shadow: var(--shadow-term); --focus: var(--pre-focus) }
-@media (prefers-color-scheme: dark) { :root:not([data-style="legacy"]):not([data-theme="light"], [data-theme="contrast"]) .term { border-color: var(--pre-border); box-shadow: var(--shadow-term) } }
-:root:not([data-style="legacy"]) .term .bar { color: var(--pre-bar); border-bottom-color: var(--pre-line) }
-:root:not([data-style="legacy"]) .term pre, :root:not([data-style="legacy"]) .term .o { color: var(--pre-text) }
-:root:not([data-style="legacy"]) .term .k { color: var(--pre-keyword) } :root:not([data-style="legacy"]) .term .s { color: var(--pre-string) }
-:root:not([data-style="legacy"]) .term .c { color: var(--pre-comment) } :root:not([data-style="legacy"]) .term .b { color: var(--pre-builtin) }
-:root:not([data-style="legacy"]) .term .num { color: var(--pre-number) }
-:root:not([data-style="legacy"]) .copy-button { background: var(--copy-bg); color: var(--copy-text); border-color: var(--copy-border); border-radius: var(--radius-control); --focus: var(--pre-focus) }
-:root:not([data-style="legacy"]) .copy-button:hover, :root:not([data-style="legacy"]) .copy-button:focus-visible { border-color: var(--copy-hover) }
-:root:not([data-style="legacy"]) .copy-button:focus-visible { outline-color: var(--pre-focus) }
+@media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"], [data-theme="contrast"]) .term { border-color: var(--pre-border); box-shadow: var(--shadow-term) } }
+:root:root .term .bar { color: var(--pre-bar); border-bottom-color: var(--pre-line) }
+:root:root .term pre, :root:root .term .o { color: var(--pre-text) }
+:root:root .term .k { color: var(--pre-keyword) } :root:root .term .s { color: var(--pre-string) }
+:root:root .term .c { color: var(--pre-comment) } :root:root .term .b { color: var(--pre-builtin) }
+:root:root .term .num { color: var(--pre-number) }
+:root:root .copy-button { background: var(--copy-bg); color: var(--copy-text); border-color: var(--copy-border); border-radius: var(--radius-control); --focus: var(--pre-focus) }
+:root:root .copy-button:hover, :root:root .copy-button:focus-visible { border-color: var(--copy-hover) }
+:root:root .copy-button:focus-visible { outline-color: var(--pre-focus) }
 
 /* Header: the surface with a line under it. */
-:root:not([data-style="legacy"]) .site-header { background: var(--surface); color: var(--fg); border-bottom-color: var(--line); --focus: var(--link) }
-:root:not([data-style="legacy"]) .brand, :root:not([data-style="legacy"]) .brand:hover, :root:not([data-style="legacy"]) .site-nav a { color: var(--fg) }
-:root:not([data-style="legacy"]) .site-nav a:hover { color: var(--link) }
-:root:not([data-style="legacy"]) .site-nav a[aria-current] { color: var(--link); box-shadow: inset 0 -2px 0 var(--link) }
+:root:root .site-header { background: var(--surface); color: var(--fg); border-bottom-color: var(--line); --focus: var(--link) }
+:root:root .brand, :root:root .brand:hover, :root:root .site-nav a { color: var(--fg) }
+:root:root .site-nav a:hover { color: var(--link) }
+:root:root .site-nav a[aria-current] { color: var(--link); box-shadow: inset 0 -2px 0 var(--link) }
 /* The mark is never recoloured with a filter (#2476, 3a). On the light header it is
    tapir_mark_moss.svg, the same mark at the same size in the inverted colour (moss instead of cream,
-   #2515); in Dark (chosen, or the system's) it stays tapir_mark_cream.svg, as in Legacy. */
-:root:not([data-style="legacy"]) .site-header .brand img { display: none }
-:root:not([data-style="legacy"]) .site-header .brand img.brand-tile { display: block }
-:root:not([data-style="legacy"])[data-theme="dark"] .site-header .brand img { display: block }
-:root:not([data-style="legacy"])[data-theme="dark"] .site-header .brand img.brand-tile { display: none }
+   #2515); in Dark (chosen, or the system's) it stays tapir_mark_cream.svg. */
+:root:root .site-header .brand img { display: none }
+:root:root .site-header .brand img.brand-tile { display: block }
+:root:root[data-theme="dark"] .site-header .brand img { display: block }
+:root:root[data-theme="dark"] .site-header .brand img.brand-tile { display: none }
 @media (prefers-color-scheme: dark) {
-    :root:not([data-style="legacy"]):not([data-theme="light"], [data-theme="contrast"]) .site-header .brand img { display: block }
-    :root:not([data-style="legacy"]):not([data-theme="light"], [data-theme="contrast"]) .site-header .brand img.brand-tile { display: none } }
-:root:not([data-style="legacy"]) .toggle, :root:not([data-style="legacy"]) .menu-button { color: var(--fg); border-color: var(--border-strong); border-radius: var(--radius-control) }
-:root:not([data-style="legacy"]) .toggle:hover, :root:not([data-style="legacy"]) .menu-button:hover { color: var(--link); border-color: var(--link) }
-:root:not([data-style="legacy"]) .lang-select option { background: var(--surface); color: var(--fg) }
+    :root:root:not([data-theme="light"], [data-theme="contrast"]) .site-header .brand img { display: block }
+    :root:root:not([data-theme="light"], [data-theme="contrast"]) .site-header .brand img.brand-tile { display: none } }
+:root:root .toggle, :root:root .menu-button { color: var(--fg); border-color: var(--border-strong); border-radius: var(--radius-control) }
+:root:root .toggle:hover, :root:root .menu-button:hover { color: var(--link); border-color: var(--link) }
+:root:root .lang-select option { background: var(--surface); color: var(--fg) }
 @media (max-width: 640px), (max-width: 1024px) and (max-height: 500px) {
-    :root:not([data-style="legacy"]) .has-menu .site-menu { background: var(--surface); border-bottom-color: var(--line) }
-    :root:not([data-style="legacy"]) .has-menu .site-nav li + li, :root:not([data-style="legacy"]) .has-menu .menu-tools { border-top-color: var(--line) }
-    :root:not([data-style="legacy"]) .has-menu .site-nav a[aria-current] { box-shadow: none; text-decoration-color: var(--link) }
+    :root:root .has-menu .site-menu { background: var(--surface); border-bottom-color: var(--line) }
+    :root:root .has-menu .site-nav li + li, :root:root .has-menu .menu-tools { border-top-color: var(--line) }
+    :root:root .has-menu .site-nav a[aria-current] { box-shadow: none; text-decoration-color: var(--link) }
 }
 
 /* Buttons, chips, the skip link. */
-:root:not([data-style="legacy"]) .skip-link, :root:not([data-style="legacy"]) .skip-link:focus { background: var(--accent-fill); color: var(--on-accent); border-radius: var(--radius-control) }
-:root:not([data-style="legacy"]) .btn { border-radius: var(--radius-control) }
+:root:root .skip-link, :root:root .skip-link:focus { background: var(--accent-fill); color: var(--on-accent); border-radius: var(--radius-control) }
+:root:root .btn { border-radius: var(--radius-control) }
 /* The filled button's (transparent) border is as wide as the outlined one's 1 px line, so a filled and an
    outlined button side by side are the same height (#2886). */
-:root:not([data-style="legacy"]) .btn-primary, :root:not([data-style="legacy"]) .btn-primary:hover { background: var(--accent-fill); color: var(--on-accent); border-width: 1px }
-:root:not([data-style="legacy"]) .btn-primary:hover { background: var(--accent-fill-hover) }
-:root:not([data-style="legacy"]) .btn-ghost, :root:not([data-style="legacy"]) .btn-line { border: 1px solid var(--border-strong); color: var(--fg); background: var(--surface) }
-:root:not([data-style="legacy"]) .btn-ghost:hover, :root:not([data-style="legacy"]) .btn-line:hover { border-color: var(--link); color: var(--link) }
-:root:not([data-style="legacy"]) .chip { border: 1px solid var(--border-strong); border-radius: var(--radius-control) }
-:root:not([data-style="legacy"]) .chip[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
-:root:not([data-style="legacy"]) .pill.chg { background: var(--accent-fill); color: var(--on-accent) }
+:root:root .btn-primary, :root:root .btn-primary:hover { background: var(--accent-fill); color: var(--on-accent); border-width: 1px }
+:root:root .btn-primary:hover { background: var(--accent-fill-hover) }
+:root:root .btn-ghost, :root:root .btn-line { border: 1px solid var(--border-strong); color: var(--fg); background: var(--surface) }
+:root:root .btn-ghost:hover, :root:root .btn-line:hover { border-color: var(--link); color: var(--link) }
+:root:root .chip { border: 1px solid var(--border-strong); border-radius: var(--radius-control) }
+:root:root .chip[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
+:root:root .pill.chg { background: var(--accent-fill); color: var(--on-accent) }
 
 /* Cards and panels: a light line instead of the ink one, 12 px corners, a soft shadow on hover. */
-:root:not([data-style="legacy"]) .figures, :root:not([data-style="legacy"]) .way, :root:not([data-style="legacy"]) .teaser,
-:root:not([data-style="legacy"]) .schedule-wrap, :root:not([data-style="legacy"]) .flow, :root:not([data-style="legacy"]) .stack .box,
-:root:not([data-style="legacy"]) .uses-grid, :root:not([data-style="legacy"]) .spec, :root:not([data-style="legacy"]) .shot,
-:root:not([data-style="legacy"]) .share-steps li, :root:not([data-style="legacy"]) .timeline > li, :root:not([data-style="legacy"]) .video {
+:root:root .figures, :root:root .way, :root:root .teaser,
+:root:root .schedule-wrap, :root:root .flow, :root:root .stack .box,
+:root:root .uses-grid, :root:root .spec, :root:root .shot,
+:root:root .share-steps li, :root:root .timeline > li, :root:root .video {
     border: 1px solid var(--line); border-radius: var(--radius-card) }
-:root:not([data-style="legacy"]) .spec, :root:not([data-style="legacy"]) .flow { overflow: hidden }
-:root:not([data-style="legacy"]) .schedule caption { border-bottom: 1px solid var(--line) }
-:root:not([data-style="legacy"]) .callout { border: 1px solid var(--line); border-left: 4px solid var(--accent-fill); border-radius: var(--radius-control) }
-:root:not([data-style="legacy"]) .shot { background: var(--subtle) }
-:root:not([data-style="legacy"]) .teaser.dark, :root:not([data-style="legacy"])[data-theme="dark"] .teaser.dark,
-:root:not([data-style="legacy"]) .teaser.dark:hover { background: var(--subtle); color: var(--fg); border-color: var(--line); --focus: var(--link) }
-@media (prefers-color-scheme: dark) { :root:not([data-style="legacy"]):not([data-theme="light"], [data-theme="contrast"]) .teaser.dark { border-color: var(--line) } }
-:root:not([data-style="legacy"]) .teaser.dark p { color: var(--muted) }
-:root:not([data-style="legacy"]) .teaser.dark .go, :root:not([data-style="legacy"]) .teaser.dark .tagline { color: var(--link) }
-:root:not([data-style="legacy"]) .stack .box.addon { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
-:root:not([data-style="legacy"]) .stack .box.addon span { color: var(--on-accent) }
-:root:not([data-style="legacy"]) .stack .box.archicad, :root:not([data-style="legacy"])[data-theme="dark"] .stack .box.archicad {
+:root:root .spec, :root:root .flow { overflow: hidden }
+:root:root .schedule caption { border-bottom: 1px solid var(--line) }
+:root:root .callout { border: 1px solid var(--line); border-left: 4px solid var(--accent-fill); border-radius: var(--radius-control) }
+:root:root .shot { background: var(--subtle) }
+:root:root .teaser.dark, :root:root[data-theme="dark"] .teaser.dark,
+:root:root .teaser.dark:hover { background: var(--subtle); color: var(--fg); border-color: var(--line); --focus: var(--link) }
+@media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"], [data-theme="contrast"]) .teaser.dark { border-color: var(--line) } }
+:root:root .teaser.dark p { color: var(--muted) }
+:root:root .teaser.dark .go, :root:root .teaser.dark .tagline { color: var(--link) }
+:root:root .stack .box.addon { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
+:root:root .ui-menu .on, :root:root .ui-pop-list .on, :root:root .ui-icon.on,
+:root:root .ui-buttons .primary, :root:root .ui-chat-log .tool .ok { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
+:root:root .ui-chat-plan .found { stroke: var(--link) }
+:root:root .ui-chat-plan .found-tag rect { fill: var(--accent-fill) }
+:root:root .ui-chat-plan .found-tag text { fill: var(--on-accent) }
+:root:root .ui-chat-win { border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-soft) }
+:root:root .ui-draw .hi { fill: var(--accent-fill) }
+:root:root .ui-draw .hi-line, :root:root .ui-draw .dash { stroke: var(--link) }
+:root:root .ui-draw .on-hi { fill: var(--on-accent) }
+:root:root .way .accent { fill: var(--accent-fill) }
+:root:root .ui-console .you { color: var(--link) }
+:root:root .uses-grid .accent { fill: var(--accent-fill) }
+:root:root .uses-grid .accent-line { stroke: var(--accent-fill) }
+:root:root .ui-tick:not(.off) { background: var(--accent-fill); color: var(--on-accent) }
+:root:root .way .accent-line { stroke: var(--accent-fill) }
+:root:root .stack .box.addon span { color: var(--on-accent) }
+:root:root .stack .box.archicad, :root:root[data-theme="dark"] .stack .box.archicad {
     background: var(--pre-bg); border-color: var(--pre-border); color: var(--pre-text) }
-@media (prefers-color-scheme: dark) { :root:not([data-style="legacy"]):not([data-theme="light"], [data-theme="contrast"]) .stack .box.archicad { border-color: var(--pre-border) } }
-:root:not([data-style="legacy"]) .stack .box.archicad span { color: var(--pre-comment) }
-:root:not([data-style="legacy"]) .video .frame { background-color: var(--subtle); border-bottom: 1px solid var(--line) }
-:root:not([data-style="legacy"]) .video .frame:has(img)::after { background: none }
-:root:not([data-style="legacy"]) .video .play { background: var(--accent-fill) }
-:root:not([data-style="legacy"]) .video .play svg { color: var(--on-accent) }
+@media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"], [data-theme="contrast"]) .stack .box.archicad { border-color: var(--pre-border) } }
+:root:root .stack .box.archicad span { color: var(--pre-comment) }
+:root:root .video .frame { background-color: var(--subtle); border-bottom: 1px solid var(--line) }
+:root:root .video .frame:has(img)::after { background: none }
+:root:root .video .play { background: var(--accent-fill) }
+:root:root .video .play svg { color: var(--on-accent) }
 
 /* Page heads: the subtle background with a line under it; the ochre ones too, without the hatching. */
-:root:not([data-style="legacy"]) .page-head, :root:not([data-style="legacy"]) .page-head.ochre {
+:root:root .page-head, :root:root .page-head.ochre {
     background-color: var(--subtle); color: var(--fg); border-bottom: 1px solid var(--line); --focus: var(--link) }
-:root:not([data-style="legacy"]) .page-head p, :root:not([data-style="legacy"]) .page-head.ochre p { color: var(--muted) }
-:root:not([data-style="legacy"]) .page-head h1 em, :root:not([data-style="legacy"]) .page-head .h1 em { color: inherit }
-:root:not([data-style="legacy"]) .page-head p a, :root:not([data-style="legacy"]) .crumb a,
-:root:not([data-style="legacy"]) .page-head.ochre .crumb a, :root:not([data-style="legacy"]) .page-head.ochre p a { color: var(--link) }
-:root:not([data-style="legacy"]) .crumb, :root:not([data-style="legacy"]) .page-head.ochre .crumb { color: var(--muted) }
+:root:root .page-head p, :root:root .page-head.ochre p { color: var(--muted) }
+:root:root .page-head h1 em, :root:root .page-head .h1 em { color: inherit }
+:root:root .page-head p a, :root:root .crumb a,
+:root:root .page-head.ochre .crumb a, :root:root .page-head.ochre p a { color: var(--link) }
+:root:root .crumb, :root:root .page-head.ochre .crumb { color: var(--muted) }
 
 /* Footer. */
-:root:not([data-style="legacy"]) .site-footer { border-top: 1px solid var(--line) }
+:root:root .site-footer { border-top: 1px solid var(--line) }
 /* The title block as a card: a light line all round and 12 px corners, like the cards above it. */
-:root:not([data-style="legacy"]) .tblock { border: 1px solid var(--line); border-radius: var(--radius-card) }
+:root:root .tblock { border: 1px solid var(--line); border-radius: var(--radius-card) }
 
 /* The Display menu (site.js): its button sits where the Dark/Light toggle was; the panel is a popover
    under it on wide screens and a sheet from the bottom where the header has its menu (below 640 px, and
@@ -825,7 +1029,7 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
 .display-panel { position: fixed; z-index: 70; width: min(320px, calc(100vw - 32px)); max-height: calc(100vh - 96px); overflow-y: auto;
     background: var(--surface); color: var(--fg); border: 1px solid var(--border-strong); border-radius: 12px;
     box-shadow: 0 1px 2px rgba(17, 24, 39, .08), 0 12px 32px rgba(17, 24, 39, .16); padding: 16px; font: 400 .9375rem/1.4 var(--body); --focus: var(--link) }
-:root[data-style="legacy"] .display-panel { border: 1.5px solid var(--fg); border-radius: 4px; box-shadow: var(--shadow-lift) }
+
 .display-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px }
 .display-title { font-weight: 700; font-size: 1.0625rem }
 .display-panel fieldset { margin: 0; padding: 10px 0 12px; border: 0; border-top: 1px solid var(--line); min-width: 0 }
@@ -835,9 +1039,6 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
 .display-options label:hover { border-color: var(--link) }
 .display-options label.checked { border-color: var(--link); background: var(--badge); font-weight: 600 }
 .display-options input { margin: 0; accent-color: var(--link) }
-/* Accent in High contrast, where it does not apply: dashed, not faded, so its text keeps its contrast. */
-.display-panel fieldset:disabled .display-options label { border-style: dashed; cursor: not-allowed }
-.display-panel fieldset:disabled .display-options label:hover { border-color: var(--border-strong) }
 .display-reset, .display-done { font: 600 .875rem var(--body); color: var(--fg); background: transparent; border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 12px; cursor: pointer }
 .display-reset { width: 100%; margin-top: 4px }
 .display-reset:hover, .display-done:hover { border-color: var(--link); color: var(--link) }
@@ -845,7 +1046,7 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
 @media (max-width: 640px), (max-width: 1024px) and (max-height: 500px) {
     .display-panel { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0; width: auto; max-height: 85vh; max-height: 85dvh;
         border-radius: 16px 16px 0 0; padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) }
-    :root[data-style="legacy"] .display-panel { border-radius: 4px 4px 0 0 }
+    
     .display-done { display: inline-block }
     .display-options label, .display-reset, .display-done { min-height: 44px }
 }
@@ -860,7 +1061,7 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
     background: var(--surface); color: var(--fg); border: 1px solid var(--border-strong); border-radius: 12px;
     box-shadow: 0 1px 2px rgba(17, 24, 39, .08), 0 12px 32px rgba(17, 24, 39, .16); padding: 16px; font: 400 .9375rem/1.4 var(--body); --focus: var(--link) }
 .search-panel[hidden] { display: none }
-:root[data-style="legacy"] .search-panel { border: 1.5px solid var(--fg); border-radius: 4px; box-shadow: var(--shadow-lift) }
+
 :root[data-theme="contrast"] .search-panel { border: 2px solid var(--fg); box-shadow: none }
 .search-form { display: flex; gap: 8px; align-items: center; margin: 0 }
 .search-input { flex: 1; min-width: 0; font: 400 1rem var(--body); color: var(--fg); background: transparent; border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 12px }
@@ -882,7 +1083,7 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
     .has-menu .right > .search-button { width: 40px; height: 38px; padding: 0 }
     .search-panel { top: 0; left: 0; right: 0; transform: none; width: auto; max-height: 100vh; max-height: 100dvh; border-radius: 0 0 16px 16px;
         padding-top: max(16px, env(safe-area-inset-top, 0px)) }
-    :root[data-style="legacy"] .search-panel { border-radius: 0 0 4px 4px }
+    
     .search-input, .search-done { min-height: 44px }
 }
 
@@ -894,11 +1095,10 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
    header's brand (its 30 px mark does not scale, and the splash lands on it), and the labels of the
    floor plan and the growth chart, which scale with the drawing's width. The page's widths and
    spacing stay in px, so the layout does not change, only its text.
-   Font: none is the look's own (Inter, with Fraunces for Legacy's headings, which the head's script
-   loads for Legacy only). System is the device's own fonts and loads no web font: nothing uses Inter
-   or JetBrains Mono, so the browser downloads neither (and neither Fraunces nor Atkinson Hyperlegible
-   is linked). Readable is Atkinson Hyperlegible for text and headings, which the head's script links
-   only when it is chosen (weights 400 and 700: Legacy's 900 and 500 take the nearest); code stays
+   Font: none is Inter. System is the device's own fonts and loads no web font: nothing uses Inter or
+   JetBrains Mono, so the browser downloads neither (and Atkinson Hyperlegible is not linked). Readable
+   is Atkinson Hyperlegible for text and headings, which the head's script links only when it is chosen
+   (weights 400 and 700: a base rule's 900 and 500 take the nearest); code stays
    JetBrains Mono. Each stack keeps the Devanagari fonts at its end
    for Hindi. The rules come after every look's block and outweigh none of them by specificity, so they
    win by order; the pages' own stylesheets only use these properties.
@@ -962,8 +1162,10 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
     .share-steps li { padding: 18px }
     .video .text { padding: 16px }
     .figures > div { padding: 16px }
-    .figures strong { font-size: 2.25rem }
+    .figures strong { font-size: min(2.25rem, 25cqi) }
     .uses-grid li, .flow > div { padding: 16px }
+    .flow.with-icons > div { padding-right: 48px }
+    .flow.with-icons > div::after { top: 16px; right: 16px }
     .timeline { gap: 16px }
     .timeline > li { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 18px }
     .timeline .n, .flow.steps b, .share-steps li b { font-size: 2.25rem }

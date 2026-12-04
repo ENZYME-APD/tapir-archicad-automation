@@ -38,8 +38,10 @@ main.frame {
     padding: 36px 20px 0;
 }
 
+/* The introduction keeps its code examples to the width of its text, as every page does. */
 section.intro {
     margin: 0 0 32px;
+    max-width: var(--text-width);
 }
 
 main.frame p {
@@ -652,9 +654,8 @@ span.command_related_label {
     font-weight: 600;
 }
 
-/* Code highlighted by highlight.js sits in the site's code blocks. In Legacy they are charcoal with
-   cream text in both themes, so the tokens get GitHub's dark colours instead of github.min.css's light
-   ones; the Standard look (below) takes each mode's colours from site.css. */
+/* Code highlighted by highlight.js sits in the site's code blocks: the base rules give the tokens
+   GitHub's dark colours, and the Standard part (below) takes each mode's colours from site.css. */
 pre code.hljs {
     display: block;
     padding: 0;
@@ -802,7 +803,7 @@ pre .hljs-subst { color: var(--pre-text); }
    --pre-* properties, #2509: light blocks in Light), JSON keys and literals in the keyword colour,
    tags in the string colour; labels in normal case, 8 px corners on controls and 12 px on the command
    lists, the accent on an open command and the soft shadow on the Groups sheet. */
-:root:not([data-style="legacy"]) {
+:root:root {
     --code-keyword: var(--pre-keyword); --code-title: var(--pre-builtin); --code-attr: var(--pre-keyword);
     --code-string: var(--pre-string); --code-builtin: var(--pre-builtin); --code-comment: var(--pre-comment);
     --code-name: var(--pre-string); --code-number: var(--pre-number);
@@ -811,29 +812,29 @@ pre .hljs-subst { color: var(--pre-text); }
 
 /* High contrast (see site.css): black on white, keywords and strings in site.css's colours (at least
    7:1 on #FFFFFF), the rest black. */
-:root:not([data-style="legacy"])[data-theme="contrast"] {
+:root:root[data-theme="contrast"] {
     --code-attr: #000000; --code-name: #000000;
 }
 
-:root:not([data-style="legacy"]) div.sidebar_title,
-:root:not([data-style="legacy"]) span.chips_label,
-:root:not([data-style="legacy"]) h4.group_action_title,
-:root:not([data-style="legacy"]) h4.command_section_title {
+:root:root div.sidebar_title,
+:root:root span.chips_label,
+:root:root h4.group_action_title,
+:root:root h4.command_section_title {
     font-family: var(--body);
     font-weight: 600;
     letter-spacing: normal;
     text-transform: none;
 }
 
-:root:not([data-style="legacy"]) a.sidebar_link,
-:root:not([data-style="legacy"]) button.sidebar_version,
-:root:not([data-style="legacy"]) div.toolbar_row input,
-:root:not([data-style="legacy"]) div.toolbar_row button {
+:root:root a.sidebar_link,
+:root:root button.sidebar_version,
+:root:root div.toolbar_row input,
+:root:root div.toolbar_row button {
     border-radius: var(--radius-control);
 }
 
-:root:not([data-style="legacy"]) button.sidebar_version[aria-pressed="true"],
-:root:not([data-style="legacy"]) button.chip[aria-pressed="true"] {
+:root:root button.sidebar_version[aria-pressed="true"],
+:root:root button.chip[aria-pressed="true"] {
     background: var(--accent-fill);
     border-color: var(--accent-fill);
     color: var(--on-accent);
@@ -841,13 +842,13 @@ pre .hljs-subst { color: var(--pre-text); }
 
 /* The commands are rows of one card per group (and the overview is one card); the card clips their hover
    background to its corners. */
-:root:not([data-style="legacy"]) div.group_list,
-:root:not([data-style="legacy"]) div.overview {
+:root:root div.group_list,
+:root:root div.overview {
     border-radius: var(--radius-card);
     overflow: clip;
 }
 
-:root:not([data-style="legacy"]) details.command_container[open] {
+:root:root details.command_container[open] {
     box-shadow: inset 3px 0 0 var(--accent-fill);
 }
 

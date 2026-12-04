@@ -34,8 +34,6 @@
         '<b aria-hidden="true">2</b><strong>एक issue</strong><span>हर आधे घंटे में, Discord की जो पोस्ट bug रिपोर्ट या feature request जैसी लगती हैं, वे GitHub issues बन जाती हैं, और bot लिंक के साथ जवाब देता है।</span>',
     '<b aria-hidden="true">3</b><strong>A draft fix</strong><span>The issue bot answers, asks for what it is missing, or writes the fix and opens a pull request. It is built for every Archicad version and reviewed.</span>':
         '<b aria-hidden="true">3</b><strong>Fix का मसौदा</strong><span>Issue bot जवाब देता है, जो जानकारी कम है वह पूछता है, या fix लिखकर एक pull request खोलता है। उसे हर Archicad संस्करण के लिए build किया जाता है और उसका review होता है।</span>',
-    '<b aria-hidden="true">4</b><strong>You test</strong><span>A comment on the pull request links the built add-on and asks the person who reported it to try it.</span>':
-        '<b aria-hidden="true">4</b><strong>आप टेस्ट करें</strong><span>Pull request पर एक comment में build हुए add-on का लिंक होता है, और रिपोर्ट करने वाले व्यक्ति से उसे आज़माने को कहा जाता है।</span>',
     '<b aria-hidden="true">5</b><strong>Released</strong><span>Green and reviewed, it is merged three days later unless a maintainer stops it, and ships in Monday\'s <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases">release</a>.</span>':
         '<b aria-hidden="true">5</b><strong>Release हुआ</strong><span>Green और review हो जाने पर, अगर कोई maintainer न रोके तो तीन दिन बाद उसे merge कर दिया जाता है, और वह सोमवार की <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases">release</a> में आता है।</span>',
 
@@ -73,8 +71,6 @@
         'अपने प्रोजेक्ट की एक कॉपी में वही करें जो पहले ग़लत हुआ था।',
     'Say on the pull request whether it works and fixes your case. Afterwards, put your installed Tapir back the same way.':
         'Pull request पर बताएँ कि यह काम करता है या नहीं और आपकी समस्या ठीक हुई या नहीं। बाद में, उसी तरह अपना इंस्टॉल किया हुआ Tapir वापस लगा दें।',
-    'Testing often? The <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/GUIDE.md">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and needs Python and a GitHub account.':
-        'अक्सर टेस्ट करते हैं? <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/GUIDE.md">community test runner</a> आपका Archicad बंद रहने के दौरान खुले pull requests को उसी पर टेस्ट करता है, आपके Tapir को जैसा है वैसा छोड़ देता है और नतीजा पोस्ट करता है। यह Windows पर चलता है और इसके लिए Python और GitHub account चाहिए।',
 
     // Momentum (community.js fills in the numbers)
     '{sign}{diff} in {days} days': '{days} दिनों में {sign}{diff}',
@@ -153,5 +149,24 @@
     "{place}, {country}: {count} people": "{place}, {country}: {count} लोग",
     "{count} person": "{count} व्यक्ति",
     "{count} people": "{count} लोग",
-    "World map of where people use Tapir: {people} people in {countries} countries. The list below names every country.": "Tapir कहाँ इस्तेमाल होता है, इसका विश्व नक्शा: {countries} देशों में {people} लोग। नीचे की सूची में हर देश है।"
+    "World map of where people use Tapir: {people} people in {countries} countries. The list below names every country.": "Tapir कहाँ इस्तेमाल होता है, इसका विश्व नक्शा: {countries} देशों में {people} लोग। नीचे की सूची में हर देश है।",
+
+    // The community test runner, easier to find
+    '<b aria-hidden="true">4</b><strong>You test</strong><span>A comment on the pull request links the built add-on and asks the person who reported it to try it. Testers\' <a href="../test/">community test runners</a> try it in Archicad too, and post the result.</span>':
+        '<b aria-hidden="true">4</b><strong>आप टेस्ट करें</strong><span>Pull request पर एक comment में build हुए add-on का लिंक होता है, और रिपोर्ट करने वाले व्यक्ति से उसे आज़माने को कहा जाता है। Testers के <a href="../test/">community test runners</a> भी उसे Archicad में आज़माते हैं और नतीजा पोस्ट करते हैं।</span>',
+    'Testing often? The <a href="../test/">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and macOS and needs Python and a GitHub account.':
+        'अक्सर टेस्ट करते हैं? <a href="../test/">community test runner</a> आपका Archicad बंद रहने के दौरान खुले pull requests को उसी पर टेस्ट करता है, आपके Tapir को जैसा है वैसा छोड़ देता है और नतीजा पोस्ट करता है। यह Windows और macOS पर चलता है और इसके लिए Python और GitHub account चाहिए।',
+    'Test on your computer': 'अपने computer पर टेस्ट करें',
+    'Lend your Archicad while you are away from it: the test runner tries new fixes in it and posts what it finds.':
+        'जब आप Archicad इस्तेमाल न कर रहे हों, उसे उधार दें: test runner उसमें नए fixes आज़माता है और जो मिलता है उसे पोस्ट करता है।',
+    'Set up the runner': 'Runner सेट करें',
+    // Drawings
+    'The About Tapir dialog':
+        'About Tapir डायलॉग',
+    '<strong>Tapir &gt; About Tapir...</strong> shows the version to put in the report.':
+        '<strong>Tapir &gt; About Tapir...</strong> वह संस्करण दिखाता है जो रिपोर्ट में लिखना है।',
+    'The comment with the downloads':
+        'डाउनलोड वाली टिप्पणी',
+    '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
+        '<strong>डाउनलोड वाली टिप्पणी।</strong> अपने Archicad संस्करण और सिस्टम वाला चुनिए, यहाँ Windows पर Archicad 29।'
 });

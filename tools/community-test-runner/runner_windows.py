@@ -153,10 +153,18 @@ REG_SZ = 1  # winreg.REG_SZ, also when winreg is missing
 
 def manager_key(registry: Registry, version: str) -> str | None:
     """The Add-On Manager key of this Archicad version (the one with the longest add-on list, if several)."""
-    names = [n for n in registry.subkeys(ARCHICAD_KEY) if n.startswith(f"Archicad {version}.")]
+    # Not by case: a key named "ARCHICAD 25.0.0 GER R1" is Archicad 25's too, and Windows reads it either way.
+    names = [n for n in registry.subkeys(ARCHICAD_KEY) if n.lower().startswith(f"archicad {version}.")]
     keys = [f"{ARCHICAD_KEY}\\{n}\\Add-On Manager" for n in names]
     keys = [k for k in keys if registry.read(k + "\\Include") or registry.read(k)]
     return max(keys, key=lambda k: len(registry.read(k + "\\Include")), default=None)
+
+
+def no_manager(version: str) -> str:
+    """The error when this Archicad has no add-on list yet. Starting Archicad need not write one, so the
+    tester opens the Add-On Manager once (an Archicad 25 that starts fine still had none)."""
+    return (f"Archicad {version} has no Add-On Manager settings yet: start it, open Options > Add-On Manager "
+            "once and close it, quit Archicad, then run the runner again")
 
 
 def entries(values: dict[str, list]) -> list[str]:
@@ -188,7 +196,7 @@ class AddOnList:
     def key(self) -> str:
         key = manager_key(self.registry, self.version)
         if key is None:
-            raise RuntimeError(f"Archicad {self.version} has no Add-On Manager settings yet; start it once, then run the runner again")
+            raise RuntimeError(no_manager(self.version))
         return key
 
     def tapirs(self) -> list[Path]:
@@ -222,7 +230,8 @@ class AddOnList:
 
     def install(self, addon: Path) -> None:
         if self.backup_file.exists():
-            raise RuntimeError(f"{self.backup_file} exists: a previous test did not finish; run 'restore' first")
+            raise RuntimeError(f"{self.backup_file} exists: a previous test did not finish; "
+                               "click 'Put my add-on back' (on the command line: restore) first")
         swap = ", ".join(str(p) for p in self.swap_files())
         if swap:
             raise RuntimeError(
@@ -260,26 +269,74 @@ def kept_original(addon: Path, version: str) -> Path:
     return addon.with_name(addon.name + ".runner-original")
 
 
-def dialogs(pids: set[int]) -> list[str]:
+def addon_version(addon: Path) -> str | None:  # twin: tapir_installer.ReadAddOnVersionWin
+    """The ProductVersion of the add-on's VERSIONINFO (CompileResources.py writes ADDON_VERSION there);
+    None for a file without one."""
+    import ctypes.wintypes
+    dll = ctypes.WinDLL("version", use_last_error=True)
+    dll.GetFileVersionInfoSizeW.argtypes = [ctypes.wintypes.LPCWSTR, ctypes.POINTER(ctypes.wintypes.DWORD)]
+    dll.GetFileVersionInfoSizeW.restype = ctypes.wintypes.DWORD
+    dll.GetFileVersionInfoW.argtypes = [ctypes.wintypes.LPCWSTR, ctypes.wintypes.DWORD, ctypes.wintypes.DWORD, ctypes.c_void_p]
+    dll.GetFileVersionInfoW.restype = ctypes.wintypes.BOOL
+    dll.VerQueryValueW.argtypes = [ctypes.c_void_p, ctypes.wintypes.LPCWSTR, ctypes.POINTER(ctypes.c_void_p),
+                                   ctypes.POINTER(ctypes.wintypes.UINT)]
+    dll.VerQueryValueW.restype = ctypes.wintypes.BOOL
+    size = dll.GetFileVersionInfoSizeW(str(addon), None)
+    if not size:
+        return None
+    buffer = ctypes.create_string_buffer(size)
+    if not dll.GetFileVersionInfoW(str(addon), 0, size, buffer):
+        return None
+    value, length = ctypes.c_void_p(), ctypes.wintypes.UINT()
+    if not dll.VerQueryValueW(buffer, "\\StringFileInfo\\040904B0\\ProductVersion", ctypes.byref(value), ctypes.byref(length)):
+        return None
+    if not value.value or not length.value:
+        return None
+    return ctypes.wstring_at(value.value, length.value).rstrip("\0") or None
+
+
+def dialogs(pids: set[int], text: bool = False) -> list[str]:
     """Titles of the modal dialogs these processes show: Archicad's own (DGModalDlgClass) and the
-    system's (#32770). Found by window class, not title, so it works in every language."""
+    system's (#32770). Found by window class, not title, so it works in every language. With text,
+    each title is followed by the dialog's message (the text of its controls but the buttons), so a
+    report can say what Archicad asked."""
     if os.name != "nt" or not pids:
         return []
     from ctypes import wintypes
     user32 = ctypes.windll.user32
     found = []
 
+    def window_text(hwnd) -> str:
+        buffer = ctypes.create_unicode_buffer(512)
+        user32.GetWindowTextW(hwnd, buffer, 512)
+        return buffer.value
+
+    def class_name(hwnd) -> str:
+        buffer = ctypes.create_unicode_buffer(256)
+        user32.GetClassNameW(hwnd, buffer, 256)
+        return buffer.value
+
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     def visit(hwnd, _):
         pid = wintypes.DWORD()
         user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
         if pid.value in pids and user32.IsWindowVisible(hwnd):
-            kind = ctypes.create_unicode_buffer(256)
-            user32.GetClassNameW(hwnd, kind, 256)
-            if kind.value in ("DGModalDlgClass", "#32770"):
-                title = ctypes.create_unicode_buffer(512)
-                user32.GetWindowTextW(hwnd, title, 512)
-                found.append(title.value or kind.value)
+            kind = class_name(hwnd)
+            if kind in ("DGModalDlgClass", "#32770"):
+                title = window_text(hwnd) or kind
+                if text:
+                    lines = []
+
+                    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+                    def child(control, _):
+                        said = " ".join(window_text(control).split())
+                        if said and "button" not in class_name(control).lower() and said not in lines:
+                            lines.append(said)
+                        return True
+                    user32.EnumChildWindows(hwnd, child, 0)
+                    if lines:
+                        title = f"{title}: {' / '.join(lines)}"[:400]
+                found.append(title)
         return True
     user32.EnumWindows(visit, 0)
     desktop = _open_desktop(DESKTOP)

@@ -56,6 +56,9 @@ GS::Optional<GS::UniString> CommandBase::GetSchemaDefinitions () const
             schemas.Push (responseSchema.Get ());
         }
         mSchemaDefinitions = GetCommonSchemaDefinitionsFor (schemas);
+        if (mSchemaDefinitions.HasValue ()) {
+            mSchemaDefinitions = ToArchicadSchema (mSchemaDefinitions.Get ());
+        }
     });
     return mSchemaDefinitions;
 }
@@ -75,6 +78,71 @@ GS::Optional<GS::UniString> CommandBase::GetRawResponseSchema () const
 GS::Optional<GS::UniString> CommandBase::GetResponseSchema () const
 {
     return {};
+}
+
+ArchicadSchemaCommand::ArchicadSchemaCommand (GS::Owner<CommandBase> command) :
+    mCommand (std::move (command))
+{
+}
+
+GS::String ArchicadSchemaCommand::GetName () const
+{
+    return mCommand->GetName ();
+}
+
+GS::String ArchicadSchemaCommand::GetNamespace () const
+{
+    return mCommand->GetNamespace ();
+}
+
+GS::Optional<GS::UniString> ArchicadSchemaCommand::GetSchemaDefinitions () const
+{
+    return mCommand->GetSchemaDefinitions ();
+}
+
+GS::Optional<GS::UniString> ArchicadSchemaCommand::GetInputParametersSchema () const
+{
+    // The schema never changes; call_once because Archicad may ask from more than one thread. Archicad parses it
+    // while Tapir registers its commands, so it gets the compact text (ToArchicadSchema).
+    std::call_once (mInputParametersSchemaOnce, [this] () {
+        mInputParametersSchema = mCommand->GetInputParametersSchema ();
+        if (mInputParametersSchema.HasValue ()) {
+            mInputParametersSchema = ToArchicadSchema (mInputParametersSchema.Get ());
+        }
+    });
+    return mInputParametersSchema;
+}
+
+GS::Optional<GS::UniString> ArchicadSchemaCommand::GetResponseSchema () const
+{
+    return mCommand->GetResponseSchema ();
+}
+
+API_AddOnCommandExecutionPolicy ArchicadSchemaCommand::GetExecutionPolicy () const
+{
+    return mCommand->GetExecutionPolicy ();
+}
+
+#ifdef ServerMainVers_2600
+bool ArchicadSchemaCommand::IsProcessWindowVisible () const
+{
+    return mCommand->IsProcessWindowVisible ();
+}
+#endif
+
+GS::ObjectState ArchicadSchemaCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
+{
+    return mCommand->Execute (parameters, processControl);
+}
+
+void ArchicadSchemaCommand::OnResponseValidationFailed (const GS::ObjectState& response) const
+{
+    mCommand->OnResponseValidationFailed (response);
+}
+
+GSErrCode InstallArchicadSchemaCommand (GS::Owner<CommandBase> command)
+{
+    return ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler (GS::NewOwned<ArchicadSchemaCommand> (std::move (command)));
 }
 
 GS::ObjectState CreateErrorResponse (GSErrCode errorCode, const GS::UniString& errorMessage)
@@ -162,8 +230,6 @@ GSErrCode GetNavigatorItemOfGuid (const API_Guid& guid, API_NavigatorItem& item)
     return ACAPI_Navigator_GetNavigatorItem (&itemGuid, &item);
 }
 
-// Frees what ACAPI_Navigator_GetNavigatorView allocates for a view with
-// custom settings (as the DevKit's Navigator_Test example does).
 void FreeNavigatorView (API_NavigatorView& navigatorView)
 {
     if (navigatorView.modelViewOpt != nullptr) {
@@ -367,11 +433,6 @@ bool   IsSame2DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2)
     return IsSame2DCoordinate (Get2DCoordinateFromObjectState (o1), Get2DCoordinateFromObjectState (o2));
 }
 
-bool   IsSame3DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2)
-{
-    return IsSame3DCoordinate (Get3DCoordinateFromObjectState (o1), Get3DCoordinateFromObjectState (o2));
-}
-
 API_Coord Get2DCoordinateFromObjectState (const GS::ObjectState& objectState)
 {
     API_Coord coordinate = {};
@@ -452,7 +513,10 @@ std::vector<PolygonData> GetPolygonsFromMemoCoords (const API_ElementMemo& memo,
                 break;
             }
         }
-        polygons[iPoly].arcs.push_back (arc);
+        // An arc that lies in no single contour would be written past the last polygon.
+        if (iPoly < nPolys) {
+            polygons[iPoly].arcs.push_back (arc);
+        }
     }
 
     return polygons;
@@ -887,6 +951,45 @@ void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
     }
 }
 
+// One cut of a Beam (#3238), in the shape of the BeamEndCut definition: customAngle only for a
+// Custom cut, the only type that uses it.
+GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCutData& cut)
+{
+    GS::ObjectState os;
+    switch (cut.cutType) {
+        case APIAssemblySegmentCut_Horizontal:
+            os.Add ("cutType", GS::UniString ("Horizontal"));
+            break;
+        case APIAssemblySegmentCut_Vertical:
+            os.Add ("cutType", GS::UniString ("Vertical"));
+            break;
+        case APIAssemblySegmentCut_Custom:
+        default:
+            os.Add ("cutType", GS::UniString ("Custom"));
+            os.Add ("customAngle", cut.customAngle);
+            break;
+    }
+    return os;
+}
+
+// The cuts at the start and at the end of a Beam (#3238), or at the bottom and at the top of a
+// Column (#3299): the first and the last of its nSegments + 1 cuts; the ones between are the
+// joints of its segments.
+void AddEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
+{
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (elemGuid, &memo, APIMemoMask_AssemblySegmentCut) != NoError || memo.assemblySegmentCuts == nullptr) {
+        return;
+    }
+    const GSSize nCuts = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.assemblySegmentCuts)) / sizeof (API_AssemblySegmentCutData);
+    if (nCuts < 2) {
+        return;
+    }
+    os.Add ("begCut", CreateAssemblySegmentCutObjectState (memo.assemblySegmentCuts[0]));
+    os.Add ("endCut", CreateAssemblySegmentCutObjectState (memo.assemblySegmentCuts[nCuts - 1]));
+}
+
 void AddPolygonFromMemoCoords (const API_Guid& elemGuid, GS::ObjectState& os, const GS::String& coordsFieldName, const GS::Optional<GS::String>& arcsFieldName)
 {
     const auto& coords = os.AddList<GS::ObjectState> (coordsFieldName);
@@ -1034,14 +1137,16 @@ bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& outlineCoordinates
 
     // Each contour: N unique coords -> N+1 stored coords (with closing duplicate).
     Int32 totalCoords = (Int32) coordinates.GetSize () + 1;
-    Int32 totalArcs = (Int32) arcs.GetSize ();
+    // Counted as GetPolyArcs reads them, which skips an arc without begIndex, endIndex or arcAngle,
+    // so nArcs matches the arcs written below.
+    Int32 totalArcs = (Int32) GetPolyArcs (arcs, 0).GetSize ();
     GS::Array<GS::Array<GS::ObjectState>> holeCoordsList;
     GS::Array<GS::Array<GS::ObjectState>> holeArcsList;
     for (const GS::ObjectState& hole : holes) {
         GS::Array<GS::ObjectState> holeCoords, holeArcs;
         if (GetHoleGeometry (hole, holeCoords, holeArcs) && holeCoords.GetSize () >= 3) {
             totalCoords += (Int32) holeCoords.GetSize () + 1;
-            totalArcs += (Int32) holeArcs.GetSize ();
+            totalArcs += (Int32) GetPolyArcs (holeArcs, 0).GetSize ();
             holeCoordsList.Push (holeCoords);
             holeArcsList.Push (holeArcs);
         }
@@ -1052,7 +1157,7 @@ bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& outlineCoordinates
     memo.pends     = reinterpret_cast<Int32**>       (BMAllocateHandle ((nSubPolys + 1) * sizeof (Int32), ALLOCATE_CLEAR, 0));
     memo.parcs     = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (totalArcs * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
     memo.vertexIDs = reinterpret_cast<UInt32**>      (BMAllocateHandle ((totalCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
-    if (memo.coords == nullptr || memo.pends == nullptr || memo.vertexIDs == nullptr) {
+    if (memo.coords == nullptr || memo.pends == nullptr || memo.vertexIDs == nullptr || (totalArcs > 0 && memo.parcs == nullptr)) {
         return false;
     }
 
@@ -2064,11 +2169,7 @@ GSErrCode ExecuteActionForEachDatabase (
         }
     }
 
-    err = ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
-    if (err != NoError) {
-        return err;
-    }
-    return NoError;
+    return ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
 }
 
 GS::ObjectState ExecuteForEachIdInList (
@@ -2086,7 +2187,9 @@ GS::ObjectState ExecuteForEachIdInList (
     AddDryRunField (response, dryRun);
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
+    bool itemsVisited = false;
     const auto forEachItem = [&] () -> GSErrCode {
+        itemsVisited = true;
         for (const GS::ObjectState& item : items) {
             const GS::ObjectState* id = item.Get (idFieldName);
             if (id == nullptr) {
@@ -2105,7 +2208,12 @@ GS::ObjectState ExecuteForEachIdInList (
     if (dryRun) {
         forEachItem ();
     } else {
-        ACAPI_CallUndoableCommand (undoName, forEachItem);
+        const GSErrCode err = ACAPI_CallUndoableCommand (undoName, forEachItem);
+        if (err != NoError && !itemsVisited) {
+            // Archicad did not start the undoable command, so no item was handled: an empty
+            // executionResults list would read as if nothing had been asked.
+            return CreateErrorResponse (err, "Archicad did not start the undoable command, so nothing was changed.");
+        }
     }
 
     return response;
@@ -2173,17 +2281,37 @@ bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId)
     if (err != APIERR_BADDATABASE) {
         return false;
     }
-#if defined (ServerMainVers_2700)
-    API_DatabaseInfo database = DatabaseIdResolver::Instance ().GetDatabaseWithId (databaseId);
-    if (ACAPI_Window_GetDatabaseInfo (&database) != NoError) {
+    const API_DatabaseInfo resolvedDatabase = DatabaseIdResolver::Instance ().GetDatabaseWithId (databaseId);
+    API_DatabaseInfo database = resolvedDatabase;
+    bool resolved = ACAPI_Window_GetDatabaseInfo (&database) == NoError;
+    if (!resolved && resolvedDatabase.typeID == API_ZombieWindowID) {
+        // #3159: the database of a section, elevation or interior elevation whose window was never
+        // opened is not found from its id alone (APIERR_BADDATABASE), only with its type given,
+        // as ChangeWindow does with the windowType.
+        for (const API_WindowTypeID typeID : { APIWind_SectionID, APIWind_ElevationID, APIWind_InteriorElevationID }) {
+            database = resolvedDatabase;
+            database.typeID = typeID;
+            if (ACAPI_Window_GetDatabaseInfo (&database) == NoError) {
+                resolved = true;
+                break;
+            }
+        }
+    }
+    if (!resolved) {
         return false;
     }
+#if defined (ServerMainVers_2700)
     const GS::Optional<API_Guid> projectMapItem = FindProjectMapItemOfWorksheetOrDetail (database);
     if (projectMapItem.HasValue ()) {
         const GS::UniString guidStr = APIGuidToString (projectMapItem.Get ());
         return ACAPI_View_GoToView (guidStr.ToCStr ().Get ()) == NoError;
     }
 #endif
+    // #3159: any other database whose window was never opened (a section or an elevation just
+    // made by CreateSections or by hand) gets one when its window is opened, as ChangeWindow does.
+    if (database.typeID == APIWind_SectionID || database.typeID == APIWind_ElevationID || database.typeID == APIWind_InteriorElevationID) {
+        return ACAPI_Window_ChangeWindow (&database) == NoError;
+    }
     return false;
 }
 
@@ -2378,4 +2506,33 @@ GS::UniString DeleteUnfinishedElement (const API_Guid& elementGuid)
         return "so it was not created";
     }
     return GS::UniString ("and Archicad refused to delete it again, so it was left in the project with elementId ") + APIGuidToString (elementGuid);
+}
+
+GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementLinksOfElement& links)
+{
+    GS::Array<API_Guid> operators;
+    if (ACAPI_Element_SolidLink_GetOperators (elemGuid, &operators) == NoError) {
+        for (const API_Guid& operatorGuid : operators) {
+            SolidElementLink link;
+            link.other = operatorGuid;
+            if (ACAPI_Element_SolidLink_GetOperation (elemGuid, operatorGuid, &link.operation) != NoError ||
+                ACAPI_Element_SolidLink_GetFlags (elemGuid, operatorGuid, &link.flags) != NoError) {
+                return APIERR_GENERAL;
+            }
+            links.operators.Push (link);
+        }
+    }
+    GS::Array<API_Guid> targets;
+    if (ACAPI_Element_SolidLink_GetTargets (elemGuid, &targets) == NoError) {
+        for (const API_Guid& targetGuid : targets) {
+            SolidElementLink link;
+            link.other = targetGuid;
+            if (ACAPI_Element_SolidLink_GetOperation (targetGuid, elemGuid, &link.operation) != NoError ||
+                ACAPI_Element_SolidLink_GetFlags (targetGuid, elemGuid, &link.flags) != NoError) {
+                return APIERR_GENERAL;
+            }
+            links.targets.Push (link);
+        }
+    }
+    return NoError;
 }

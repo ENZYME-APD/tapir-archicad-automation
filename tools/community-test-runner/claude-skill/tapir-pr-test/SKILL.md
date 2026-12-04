@@ -32,6 +32,7 @@ yourself for this, never read the runner's source to use it, and never print ful
 | Test a local build | `trial --ac 30 --build archicad-addon/Build/AC30/RelWithDebInfo/TapirAddOn_AC30_Win.apx --brief` (macOS: `--build …/TapirAddOn_AC29_Mac.bundle`) |
 | Archicad is already open with an empty untitled project | `check --brief` (this checkout's checks) or `check path/to/check.json --brief` |
 | Benchmark speed and tokens (Archicad open, empty untitled project) | `bench --brief` (`--quick` for a minute-long first look; `--read-only` on a real project); compare runs with `bench-compare old.json new.json`. Read the `.md` report's tables only if the user asks for detail |
+| A change a check can't test (a dialog, a menu; labelled `needs-try`) | the user runs `try <number>` themselves: it waits while they use Archicad and asks what they saw, so don't run it for them. To see its steps: `gh pr view <number>`, section "Try it" |
 | A test was interrupted | `restore` |
 
 Archicad must be **closed** for `test` and `trial` (the line says "AC30 is open - skipped").
@@ -47,7 +48,8 @@ editing that list yourself: it decides whose native code is installed on their c
 
 `#869 AC30 FAIL 10/12 build bf11c1e tapir 1.7.2` then `  x <check title> / <step id> / <what>: <actual> (want <expectation>)`.
 `skipped: no finished AC30 build` means CI has not built that commit (bot pull requests get no
-build today). `skipped: no check files` means the pull request has no checks; offer `--every-check`
+build today). `skipped: no AC27 build …: its build check made the Mac add-on for AC25, AC30 only` is
+expected: pull requests build the Mac add-on for the oldest and newest Archicad only. `skipped: no check files` means the pull request has no checks; offer `--every-check`
 or writing one.
 
 ## Writing a check without reading other checks

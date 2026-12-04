@@ -1,0 +1,87 @@
+{
+  "title": "ModifyColumns reads the segment lengths back after writing them and still reports a kept proportional length as a success (#3205)",
+  "minTapir": "2.0.3",
+  "requiresEmpty": [ "Column" ],
+  "steps": [
+    {
+      "id": "a column",
+      "command": "CreateColumns",
+      "params": {
+        "columnsData": [
+          {
+            "coordinates": { "x": 980.0, "y": 960.0, "z": 0.0 },
+            "floorIndex": 0,
+            "height": 3.0,
+            "circleBased": false,
+            "isWidthAndHeightLinked": false,
+            "width": 0.4,
+            "depth": 0.3
+          }
+        ]
+      },
+      "save": { "c": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "column created" }
+      ]
+    },
+    {
+      "id": "the column has one segment with a length scheme",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments", "len": 1, "name": "one segment" },
+        { "path": "detailsOfElements[0].details.segments[0].length.lengthType", "exists": true, "name": "length scheme returned" }
+      ]
+    },
+    {
+      "id": "write a proportional length and a width to the segment",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": {
+        "columnsWithDetails": [
+          {
+            "elementId": { "guid": "${c}" },
+            "segments": [
+              { "segmentIndex": 0, "width": 0.45, "length": { "lengthType": "Proportional", "lengthProportion": 0.6 } }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": true, "name": "the only Proportional segment keeps its whole share, so the read-back finds the lengths written" }
+      ]
+    },
+    {
+      "id": "read the segment back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c}" } } ] },
+      "save": { "segment": "detailsOfElements[0].details.segments[0]" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments", "len": 1, "name": "still one segment" },
+        { "path": "detailsOfElements[0].details.segments[0].length.lengthType", "eq": "Proportional", "name": "length type Proportional" },
+        { "path": "detailsOfElements[0].details.segments[0].length.lengthProportion", "gt": 0.0, "name": "length proportion set" },
+        { "path": "detailsOfElements[0].details.segments[0].width", "approx": 0.45, "tol": 0.0001, "name": "segment width written with the length" },
+        { "path": "detailsOfElements[0].details.height", "approx": 3.0, "tol": 0.0001, "name": "column height kept" }
+      ]
+    },
+    {
+      "id": "send the segment back as GetDetailsOfElements returned it",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": {
+        "columnsWithDetails": [
+          {
+            "elementId": { "guid": "${c}" },
+            "segments": [ "${segment}" ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the stored lengths written again are found on read-back" }
+      ]
+    }
+  ]
+}
