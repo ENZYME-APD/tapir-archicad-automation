@@ -94,7 +94,7 @@ Build this in an empty Grasshopper canvas, with a project open in Archicad:
 
 Press **Refresh** to see every setting of the wall in the JSON outputs. Copy a key from there to set it the next time.
 
-Panel → GeometryAndPositioning_JSONJSON
+Type into a Panel connected to GeometryAndPositioning_JSONGrasshopper
 
 ```
 {"Wall Height": 3.0, "Wall Thickness": 0.3}

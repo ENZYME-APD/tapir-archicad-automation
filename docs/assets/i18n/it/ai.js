@@ -37,7 +37,6 @@
         '<strong>uv:</strong> lo strumento che scarica e avvia il server MCP. Se hai già eseguito uno script dalla palette di Tapir, è già installato. Altrimenti esegui la riga qui sotto per il tuo sistema, in PowerShell su Windows o nel Terminale su macOS, poi chiudi quella finestra.',
     '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
         '<strong>Un\'app di IA che supporta MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code e altre.',
-    'only if you do not have uv': 'solo se non hai uv',
     'Add Tapir to Claude': 'Aggiungi Tapir a Claude',
     '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
         '<strong>Claude Desktop:</strong> apri <em>Settings &gt; Developer</em> e fai clic su <em>Edit Config</em>. Mostra il file <span class="mono">claude_desktop_config.json</span>; aprilo in un editor di testo.',
@@ -140,7 +139,6 @@
         'Apri un progetto in Archicad, con l\'Add-On Tapir caricato, e dai questo prompt al tuo strumento di IA. Legge soltanto, quindi puoi provarlo senza rischi su qualsiasi progetto.',
     'When the answer looks right, ask for a change in the same plain words, and say exactly which elements it may change: "Set the property X to Y on the selected walls only."':
         'Quando la risposta sembra corretta, chiedi una modifica con le stesse parole semplici e indica esattamente quali elementi può modificare: «Imposta la proprietà X a Y solo sui muri selezionati.»',
-    'prompt': 'prompt',
     'read only': 'sola lettura',
     'Use Tapir to look at the Archicad project I have open. Do not change anything; only read. 1. List the stories with their names and levels. 2. Count the walls, slabs, columns, doors and windows on each story. 3. Show the result as one table, one row per story. Tell me which Tapir commands you used.':
         'Usa Tapir per esaminare il progetto Archicad che ho aperto.\nNon modificare nulla; limitati a leggere.\n1. Elenca i piani con i loro nomi e le loro quote.\n2. Conta muri, solai, pilastri, porte e finestre su ogni piano.\n3. Mostra il risultato in un\'unica tabella, una riga per piano.\nDimmi quali comandi Tapir hai usato.',
@@ -237,5 +235,12 @@
     'WC': 'WC',
     'Store': 'Deposito',
     'Kitchen': 'Cucina',
-    'Corridor': 'Corridoio'
+    'Corridor': 'Corridoio',
+    // What to do with each code box
+    'Run in PowerShell': 'Esegui in PowerShell',
+    'Run in Terminal': 'Esegui nel Terminale',
+    'Type in a new chat': 'Scrivi in una nuova chat',
+    'Type in the chat': 'Scrivi nella chat',
+    'Add to your message in the chat': 'Aggiungi al tuo messaggio nella chat',
+    'Attach to your message, as tapir_example.py': 'Allega al tuo messaggio, come tapir_example.py'
 });

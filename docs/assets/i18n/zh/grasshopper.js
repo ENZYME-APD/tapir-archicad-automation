@@ -102,5 +102,7 @@
     'Rhino\'s Package Manager':
         'Rhino 的 Package Manager',
     '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
-        '<strong>Rhino 的 Package Manager。</strong>在 <em>Online</em> 选项卡中搜索 <span class="mono">tapir</span>，选中它并点击 <em>Install</em>，然后重启 Rhino。'
+        '<strong>Rhino 的 Package Manager。</strong>在 <em>Online</em> 选项卡中搜索 <span class="mono">tapir</span>，选中它并点击 <em>Install</em>，然后重启 Rhino。',
+    // What to do with each code box
+    'Type into a Panel connected to GeometryAndPositioning_JSON': '输入到连接 GeometryAndPositioning_JSON 的 Panel 中'
 });

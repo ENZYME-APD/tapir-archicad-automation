@@ -16,7 +16,7 @@ Install the Tapir Add-On with the Tapir Installer, as [Get started](https://arch
 
 Copy this into a text editor and save it as `CountWalls.py` in the folder `Documents/Tapir/custom-scripts` (make the folder if it is not there yet). The Tapir palette lists every Python script in that folder.
 
-CountWalls.pyPython
+Save as CountWalls.py in Documents/Tapir/custom-scriptsPython
 
 ```
 # For uv, which runs the script: the Python version and the package it needs.
@@ -65,7 +65,7 @@ The first run takes a little longer, while uv downloads Python and multiconn_arc
 
 `api` is the script's connection to Archicad: `api.official` holds Archicad's own commands and `api.tapir` Tapir's. To count the selected elements instead, with Tapir's [`GetSelectedElements`](https://archicad-api.com/archicad-addon/#GetSelectedElements), replace everything after `api = UnifiedApi()` with these lines, select a few elements and run it again:
 
-CountWalls.pyPython
+Replace the lines after api = UnifiedApi() in CountWalls.pyPython
 
 ```
 # Ask Tapir for the elements selected in Archicad, as a list.

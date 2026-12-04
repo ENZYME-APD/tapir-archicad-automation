@@ -121,7 +121,7 @@ Where to check
 
 Tapir is an Archicad add-on that turns native API functions into a stateless JSON server on port 19723. Anything that can send an HTTP request can drive Archicad.
 
-requestPOST 127.0.0.1:19723
+What a script sendsPOST 127.0.0.1:19723
 
 ```
 {"command": "API.ExecuteAddOnCommand",
@@ -133,7 +133,7 @@ requestPOST 127.0.0.1:19723
      "elementType": "Wall"}}}
 ```
 
-response200
+What Archicad answers200
 
 ```
 {"succeeded": true,

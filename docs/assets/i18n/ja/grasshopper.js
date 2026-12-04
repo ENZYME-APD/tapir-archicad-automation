@@ -102,5 +102,7 @@
     'Rhino\'s Package Manager':
         'Rhino の Package Manager',
     '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
-        '<strong>Rhino の Package Manager。</strong><em>Online</em> タブで <span class="mono">tapir</span> を検索し、選んで <em>Install</em> をクリックし、Rhino を再起動します。'
+        '<strong>Rhino の Package Manager。</strong><em>Online</em> タブで <span class="mono">tapir</span> を検索し、選んで <em>Install</em> をクリックし、Rhino を再起動します。',
+    // What to do with each code box
+    'Type into a Panel connected to GeometryAndPositioning_JSON': 'GeometryAndPositioning_JSON につないだ Panel に入力'
 });

@@ -103,5 +103,7 @@
     'Rhino\'s Package Manager':
         'Rhino का Package Manager',
     '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
-        '<strong>Rhino का Package Manager।</strong> <em>Online</em> टैब में <span class="mono">tapir</span> खोजिए, उसे चुनिए और <em>Install</em> पर क्लिक कीजिए; फिर Rhino को दोबारा शुरू कीजिए।'
+        '<strong>Rhino का Package Manager।</strong> <em>Online</em> टैब में <span class="mono">tapir</span> खोजिए, उसे चुनिए और <em>Install</em> पर क्लिक कीजिए; फिर Rhino को दोबारा शुरू कीजिए।',
+    // What to do with each code box
+    'Type into a Panel connected to GeometryAndPositioning_JSON': 'GeometryAndPositioning_JSON से जुड़े Panel में लिखें'
 });

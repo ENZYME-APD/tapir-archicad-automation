@@ -235,7 +235,7 @@ No package, or another language? Every command is plain JSON on `http://127.0.0.
 
 [Your first Python script, step by step](https://archicad-api.com/tutorials/first-python-script/)
 
-CountWalls.pyPython
+Save as CountWalls.py in Documents/Tapir/custom-scriptsPython
 
 ```
 ## /// script
@@ -355,7 +355,7 @@ If the file already lists other servers, keep them: add only the ArchicadTapir e
 
 Show the text to paste
 
-claude_desktop_config.jsonClaude Desktop
+Paste into claude_desktop_config.jsonClaude Desktop
 
 ```
 {
@@ -386,7 +386,7 @@ A script you downloaded or wrote yourself: put it in the `Documents/Tapir/custom
 
 A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, `Documents/Tapir/config.json` in your user folder (Tapir writes it the first time it runs). Add the folder to its `localFolders` list, keeping the rest of the file as it is:
 
-Documents/Tapir/config.jsonJSON
+Add to Documents/Tapir/config.jsonJSON
 
 ```
 {
@@ -413,7 +413,7 @@ Your Tapir has no *Script Manager...* yet? It came with Tapir 2.0.1: choose *Che
 
 Save this as `CountWalls.py` in the folder `Documents/Tapir/custom-scripts` (make the folder if it is not there yet). In Archicad, choose *Tapir Palette* from the *Tapir* menu, then *Reload scripts...* at the bottom of its script list, pick *CountWalls* and click *Run Script*. What it prints appears in Archicad's Session Report window.
 
-CountWalls.pyPython
+Save as CountWalls.py in Documents/Tapir/custom-scriptsPython
 
 ```
 ## /// script
@@ -443,7 +443,7 @@ The script uses [`multiconn_archicad`](https://szamosimate.github.io/multiconn_a
 
 **Without any package**, for another language or to see what goes over the wire: Archicad answers JSON commands on `http://127.0.0.1:19723` while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir's commands are called through Archicad's `API.ExecuteAddOnCommand` command, in the `TapirCommand` namespace. Python's standard library is enough:
 
-version.pyport 19723
+Save as version.py and run it with Pythonport 19723
 
 ```
 import json
@@ -630,7 +630,7 @@ Where to check
 
 Tapir is an Archicad add-on that turns native API functions into a stateless JSON server on port 19723. Anything that can send an HTTP request can drive Archicad.
 
-requestPOST 127.0.0.1:19723
+What a script sendsPOST 127.0.0.1:19723
 
 ```
 {"command": "API.ExecuteAddOnCommand",
@@ -642,7 +642,7 @@ requestPOST 127.0.0.1:19723
      "elementType": "Wall"}}}
 ```
 
-response200
+What Archicad answers200
 
 ```
 {"succeeded": true,
@@ -972,7 +972,7 @@ Build this in an empty Grasshopper canvas, with a project open in Archicad:
 
 Press **Refresh** to see every setting of the wall in the JSON outputs. Copy a key from there to set it the next time.
 
-Panel → GeometryAndPositioning_JSONJSON
+Type into a Panel connected to GeometryAndPositioning_JSONGrasshopper
 
 ```
 {"Wall Height": 3.0, "Wall Thickness": 0.3}
@@ -1060,13 +1060,13 @@ The steps use Claude; for Antigravity, Codex, local models and other apps, only 
 
 No uv yet? The line that installs it
 
-Windows · PowerShellonly if you do not have uv
+Run in PowerShellWindows
 
 ```
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-macOS · Terminalonly if you do not have uv
+Run in TerminalmacOS
 
 ```
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -1113,7 +1113,7 @@ Quit the app completely and open it again: closing its window is not enough. On 
 
 With a project open in Archicad, start a new chat and ask the question below. The AI asks before it uses a Tapir tool; allow it. It answers with the open Archicad and its project name. Then try the [prompt to start with](https://archicad-api.com/ai/#prompt).
 
-prompta first test
+Type in a new chata first test
 
 ```
 What Archicad projects do I have open?
@@ -1255,7 +1255,7 @@ Open a project in Archicad, with the Tapir Add-On loaded, and give your AI tool 
 
 When the answer looks right, ask for a change in the same plain words, and say exactly which elements it may change: "Set the property X to Y on the selected walls only."
 
-promptread only
+Type in the chatread only
 
 ```
 Use Tapir to look at the Archicad project I have open.
@@ -1280,7 +1280,7 @@ Add these lines to your prompt, or to the instructions of your MCP server, so th
 
 Before a change, ask for a preview. The commands that delete or replace, such as [DeleteElements](https://archicad-api.com/archicad-addon/#DeleteElements), [DeleteAttributes](https://archicad-api.com/archicad-addon/#DeleteAttributes) and [DeleteAndReplaceAttributes](https://archicad-api.com/archicad-addon/#DeleteAndReplaceAttributes), take "dryRun": true: nothing changes, and the response lists what would. The command reference says which commands have it.
 
-promptadd to any request
+Add to your message in the chatadd to any request
 
 ```
 Before you use a name taken from my words (a story,
@@ -1306,7 +1306,7 @@ Without an MCP server, describe the task, give the AI the command list, and run 
 
 **Read it, then run it**Read the script before you run it, from the Tapir palette or a terminal. Try one that changes the model on a copy of your project first.
 
-promptfor Claude or any AI tool
+Type in the chatfor Claude or any AI tool
 
 ```
 Write a Python script that uses only the standard
@@ -1322,7 +1322,7 @@ Only read the model; change nothing.
 
 Show the working example to give the AI
 
-tapir_example.pyport 19723
+Attach to your message, as tapir_example.pyport 19723
 
 ```
 import json
@@ -2212,7 +2212,7 @@ For every wall of the project instead of the selection, use **ElementsByType** (
   - Press **Execute**. The wall in Archicad is now 3.5 m high; Archicad reads the numbers as metres.
   - Only the keys you give are written; the other settings stay as they are. One JSON for several walls is written to all of them. The `Errors` output has a message for each wall that could not be changed.
 
-Panel → GeometryAndPositioning_JSONJSON
+Type into a Panel connected to GeometryAndPositioning_JSONGrasshopper
 
 ```
 {"Wall Height": 3.5}
@@ -2341,7 +2341,7 @@ Install the Tapir Add-On with the Tapir Installer, as [Get started](https://arch
 
 Copy this into a text editor and save it as `CountWalls.py` in the folder `Documents/Tapir/custom-scripts` (make the folder if it is not there yet). The Tapir palette lists every Python script in that folder.
 
-CountWalls.pyPython
+Save as CountWalls.py in Documents/Tapir/custom-scriptsPython
 
 ```
 ## For uv, which runs the script: the Python version and the package it needs.
@@ -2390,7 +2390,7 @@ The first run takes a little longer, while uv downloads Python and multiconn_arc
 
 `api` is the script's connection to Archicad: `api.official` holds Archicad's own commands and `api.tapir` Tapir's. To count the selected elements instead, with Tapir's [`GetSelectedElements`](https://archicad-api.com/archicad-addon/#GetSelectedElements), replace everything after `api = UnifiedApi()` with these lines, select a few elements and run it again:
 
-CountWalls.pyPython
+Replace the lines after api = UnifiedApi() in CountWalls.pyPython
 
 ```
 ## Ask Tapir for the elements selected in Archicad, as a list.

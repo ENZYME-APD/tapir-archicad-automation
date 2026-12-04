@@ -53,7 +53,7 @@ If the file already lists other servers, keep them: add only the ArchicadTapir e
 
 Show the text to paste
 
-claude_desktop_config.jsonClaude Desktop
+Paste into claude_desktop_config.jsonClaude Desktop
 
 ```
 {
@@ -84,7 +84,7 @@ A script you downloaded or wrote yourself: put it in the `Documents/Tapir/custom
 
 A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, `Documents/Tapir/config.json` in your user folder (Tapir writes it the first time it runs). Add the folder to its `localFolders` list, keeping the rest of the file as it is:
 
-Documents/Tapir/config.jsonJSON
+Add to Documents/Tapir/config.jsonJSON
 
 ```
 {
@@ -111,7 +111,7 @@ Your Tapir has no *Script Manager...* yet? It came with Tapir 2.0.1: choose *Che
 
 Save this as `CountWalls.py` in the folder `Documents/Tapir/custom-scripts` (make the folder if it is not there yet). In Archicad, choose *Tapir Palette* from the *Tapir* menu, then *Reload scripts...* at the bottom of its script list, pick *CountWalls* and click *Run Script*. What it prints appears in Archicad's Session Report window.
 
-CountWalls.pyPython
+Save as CountWalls.py in Documents/Tapir/custom-scriptsPython
 
 ```
 # /// script
@@ -141,7 +141,7 @@ The script uses [`multiconn_archicad`](https://szamosimate.github.io/multiconn_a
 
 **Without any package**, for another language or to see what goes over the wire: Archicad answers JSON commands on `http://127.0.0.1:19723` while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir's commands are called through Archicad's `API.ExecuteAddOnCommand` command, in the `TapirCommand` namespace. Python's standard library is enough:
 
-version.pyport 19723
+Save as version.py and run it with Pythonport 19723
 
 ```
 import json

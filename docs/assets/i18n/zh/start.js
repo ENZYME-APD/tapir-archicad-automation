@@ -133,5 +133,10 @@
         '<strong>打开安装程序。</strong>它列出电脑上的每个 Archicad 及其已装的 Tapir。保持选中 <em>Install for me</em>,勾选想要的 Archicad 版本,然后点击 <em>Install</em>。',
     '<strong>Windows:</strong> <em>Install for me</em> needs no administrator rights. <em>Install for all users of this computer</em> puts the add-on into the Archicad folder under Program Files, which asks for them.':
         '<strong>Windows:</strong><em>Install for me</em> 不需要管理员权限。<em>Install for all users of this computer</em> 会把插件放进 Program Files 下的 Archicad 文件夹,因此需要管理员权限。',
-    'What the installer looks like': '安装程序的样子'
+    'What the installer looks like': '安装程序的样子',
+    // What to do with each code box
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': '另存为 Documents/Tapir/custom-scripts 中的 CountWalls.py',
+    'Paste into claude_desktop_config.json': '粘贴到 claude_desktop_config.json',
+    'Add to Documents/Tapir/config.json': '添加到 Documents/Tapir/config.json',
+    'Save as version.py and run it with Python': '另存为 version.py 并用 Python 运行'
 });

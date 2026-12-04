@@ -124,7 +124,7 @@
                         <h2 id="write" data-i18n>Save the script</h2>
                         <p data-i18n>Copy this into a text editor and save it as <code>CountWalls.py</code> in the folder <code>Documents/Tapir/custom-scripts</code> (make the folder if it is not there yet). The Tapir palette lists every Python script in that folder.</p>
                         <div class="term">
-                            <div class="bar"><span>CountWalls.py</span><span>Python</span></div>
+                            <div class="bar"><span>Save as CountWalls.py in Documents/Tapir/custom-scripts</span><span>Python</span></div>
 <pre><code><span class="c"># For uv, which runs the script: the Python version and the package it needs.</span>
 <span class="c"># /// script</span>
 <span class="c"># requires-python = "&gt;=3.12,&lt;3.15"</span>
@@ -174,7 +174,7 @@ walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
                         <h2 id="next" data-i18n>Change it</h2>
                         <p data-i18n><code>api</code> is the script's connection to Archicad: <code>api.official</code> holds Archicad's own commands and <code>api.tapir</code> Tapir's. To count the selected elements instead, with Tapir's <a href="../../archicad-addon/#GetSelectedElements"><code>GetSelectedElements</code></a>, replace everything after <code>api = UnifiedApi()</code> with these lines, select a few elements and run it again:</p>
                         <div class="term">
-                            <div class="bar"><span>CountWalls.py</span><span>Python</span></div>
+                            <div class="bar"><span>Replace the lines after api = UnifiedApi() in CountWalls.py</span><span>Python</span></div>
 <pre><code><span class="c"># Ask Tapir for the elements selected in Archicad, as a list.</span>
 selected = api.tapir.element.get_selected_elements()
 
