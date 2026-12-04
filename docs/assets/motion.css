@@ -47,6 +47,9 @@
 
 /* 5. Figures count up (motion.js), and their number gets a short ochre underline */
 .motion .figures strong { display: inline-block }
+/* A figure in words (Weekly) rolls in from above, once for each span it counts down through */
+.motion .figures strong.m-roll { animation: m-roll .3s ease-out }
+@keyframes m-roll { from { transform: translateY(-45%); opacity: 0 } to { transform: none; opacity: 1 } }
 
 /* 6. Timeline, Legacy look only: each step is a card (#2942), and under its number an ochre segment
    runs down to 12px above the bottom of the card's text and fills as you scroll through that step.

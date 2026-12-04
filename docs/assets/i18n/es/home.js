@@ -63,6 +63,7 @@
     'Of element settings named by a command': 'De los ajustes de elementos con nombre en un comando',
     'Scripts to install': 'Scripts para instalar',
     'Weekly': 'Semanal',
+    'Yearly|Monthly': 'Anual|Mensual',
     'A new release every Monday': 'Una versión nueva cada lunes',
 
     // How it works (the same drawing as on the Docs page)
