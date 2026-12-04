@@ -52,6 +52,8 @@ Only share a script you wrote, or one whose author agreed to share it.
 
 The script is posted as you sent it in a public GitHub issue, where anyone can read it, before it is adapted. Remove anything confidential first: client, project and office names, trademarks, internal paths and codes.
 
+Sharing from Archicad means agreeing to the [sharing terms](https://archicad-api.com/scripts/share/terms/).
+
 ## What the AI *changes.*
 
 It keeps what your script does. It changes how, so the script is safe and works in other offices, and lists every change in plain words in the pull request.

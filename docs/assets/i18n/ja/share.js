@@ -48,6 +48,8 @@
         '共有するのは、自分で書いたスクリプトか、作者が共有に同意したスクリプトだけにしてください。',
     'The script is posted as you sent it in a public GitHub issue, where anyone can read it, before it is adapted. Remove anything confidential first: client, project and office names, trademarks, internal paths and codes.':
         'スクリプトは、適応される前に、送ったままの形で誰でも読める公開の GitHub Issue に掲載されます。先に機密情報を削除してください：クライアント名、プロジェクト名、事務所名、商標、社内のパスやコード。',
+    'Sharing from Archicad means agreeing to the <a class="inline" href="terms/">sharing terms</a>.':
+        'Archicad から共有すると、<a class="inline" href="terms/">共有の規約</a>に同意したことになります。',
 
     // What the AI changes
     'What the AI changes': 'AI が変えること',

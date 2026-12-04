@@ -786,6 +786,8 @@ Only share a script you wrote, or one whose author agreed to share it.
 
 The script is posted as you sent it in a public GitHub issue, where anyone can read it, before it is adapted. Remove anything confidential first: client, project and office names, trademarks, internal paths and codes.
 
+Sharing from Archicad means agreeing to the [sharing terms](https://archicad-api.com/scripts/share/terms/).
+
 ### What the AI *changes.*
 
 It keeps what your script does. It changes how, so the script is safe and works in other offices, and lists every change in plain words in the pull request.
@@ -2039,6 +2041,60 @@ It is also what Tapir would like the Archicad API to offer, and the list Tapir s
 | Give a script or an add-on menu command a keyboard shortcut from the add-on | Not possible | Put the script on one of Tapir's six *Run Script Shortcut* slots (Tapir > Manage Script Shortcuts...), then give that command a key in Options > Work Environment > Keyboard Shortcuts. From Archicad 29 the Script Shortcuts dialog shows the key and Work Environment names each slot after its script. | `ACAPI::UI::Menu::MenuItem` (`UserInterfaceAPI/ACAPI/UI/Menu/MenuItem.hpp`, AC29–AC30) has only `GetShortcuts`, which reads the keys, and `SetWorkEnvironmentText`, which names the command in Work Environment; no function in `Inc/` or `Modules/UserInterfaceAPI` sets a key (AC25–AC30). DGLib's `DG::ShortcutManager` (`DGShortcutManager.hpp`) is not part of the documented API and Work Environment owns its scheme. | [#3042](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3042) |
 
 Found something else the Archicad API cannot do? Say so in an issue, with the DevKit headers you checked, and it is added here. [Open an issue](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose)
+
+
+---
+
+Source: https://archicad-api.com/scripts/share/terms/
+
+[Tapir](https://archicad-api.com/) / [Scripts](https://archicad-api.com/scripts/) / [Share](https://archicad-api.com/scripts/share/) / Terms
+
+## Sharing *terms.*
+
+What you agree to when you share a script from Archicad with *Tapir > Share a Script...* Version 1, 4 December 2026.
+
+### The *terms.*
+
+These terms are in English, and the English text is the one that applies.
+
+#### 1. What they cover
+
+These terms apply when you share a script with *Tapir > Share a Script...* in Archicad. You agree to them by ticking the box in the Share dialog. "Tapir" means the open-source project maintained by Enzyme APD and its community; "the script" means the file shown in the dialog and anything you send with it.
+
+#### 2. You may share it
+
+You confirm that you wrote the script, or that whoever owns it agreed to share it under these terms. In particular:
+
+- if you wrote it for your employer or a client, they may own it, and you need their permission;
+- code you copied from elsewhere may only be in it if its licence allows it to be published under the MIT licence.
+
+#### 3. It is public at once
+
+The script is posted, as it was sent, in a public issue of Tapir's GitHub repository. Anyone can read and copy it from there, and search engines and archives may keep copies. Before you share it, remove anything confidential: client, project, office and company names, people's names, trademarks and logos, email addresses, internal server addresses, paths and codes. You are responsible for what you send.
+
+#### 4. The licence
+
+You publish the script under the [MIT licence](https://opensource.org/license/mit), both the copy in the issue and the version Tapir adapts from it: anyone may use, change and share it, as long as they keep the copyright notice and the licence with it. You keep your copyright. The script is credited under the name you give, or shared anonymously when you give none.
+
+#### 5. What Tapir does with it
+
+Tapir's issue bot, an AI, adapts the script so that it is safe and works in other offices, by the [marketplace rules](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/marketplace/README.md), and asks you to confirm the adapted version. Tapir may change, decline, unlist or remove the script at any time and does not have to list it.
+
+#### 6. No warranty
+
+Shared scripts, the adapted versions and the share service come as they are, without warranty of any kind, as the MIT licence says. Tapir may change or stop the share service at any time.
+
+#### 7. What is sent and kept
+
+The script, the name you give (if any), and your Tapir, Archicad and operating system versions. They go into the public issue. The share service does not keep your IP address, writes no logs and asks for no email or account. It runs on Cloudflare and posts to GitHub, whose own terms and privacy statements apply to their services. The key that lets you follow your share in *Tapir > My Shared Scripts...* is stored only in your own `Documents/Tapir/config.json`.
+
+#### 8. Having it removed
+
+Write to [tapir@weareenzyme.com](mailto:tapir@weareenzyme.com) with the link to the share's issue (it is in *My Shared Scripts...*), or answer in *My Shared Scripts...*, and Tapir deletes the issue and unlists the script as soon as it can. Copies other people made under the MIT licence before then cannot be taken back.
+
+#### 9. Changes to these terms
+
+A change gets a new version number and date on this page. The issue of each share records the version that was agreed to, and a share stays under that version.
 
 
 ---

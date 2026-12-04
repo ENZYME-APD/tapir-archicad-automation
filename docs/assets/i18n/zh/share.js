@@ -48,6 +48,8 @@
         '只分享你自己写的脚本，或作者同意分享的脚本。',
     'The script is posted as you sent it in a public GitHub issue, where anyone can read it, before it is adapted. Remove anything confidential first: client, project and office names, trademarks, internal paths and codes.':
         '脚本在改写之前，会按你发送时的原样发布在一个任何人都能看到的公开 GitHub issue 中。请先删除所有机密内容：客户、项目和事务所名称、商标、内部路径和编码。',
+    'Sharing from Archicad means agreeing to the <a class="inline" href="terms/">sharing terms</a>.':
+        '从 Archicad 分享即表示同意<a class="inline" href="terms/">分享条款</a>。',
 
     // What the AI changes
     'What the AI changes': 'AI 会修改什么',

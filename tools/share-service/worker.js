@@ -31,6 +31,13 @@ export const MAX_CREDIT_CHARS = 100;
 export const MAX_ANSWER_CHARS = 4000;
 export const MAX_QUESTION_CHARS = 6000;
 export const SERVICE_MARKER = 'tapir-share-service';
+// The sharing terms (docs/scripts/share/terms/), which the Share dialog asks the person to agree to. The add-on sends the
+// version it showed, and the issue records it. TERMS_VERSION is the current one; a change that the people who agreed to
+// an older version must see again raises MIN_TERMS_VERSION too, so add-ons that still show the old terms are refused and
+// open the website instead. A request without a version (the released add-on, which shows no terms) is refused.
+export const TERMS_VERSION = 1;
+export const MIN_TERMS_VERSION = 1;
+export const TERMS_URL = 'https://archicad-api.com/scripts/share/terms/';
 const USER_AGENT_PREFIX = 'Tapir-Archicad-AddOn/';
 const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
@@ -114,6 +121,7 @@ export function issueBody(share, credit) {
     `\`${name}\` (${lines} lines), exactly as it was sent:\n\n` +
     `${fence}python\n${content}\n${fence}\n\n` +
     `**Credit:** ${creditRule}.\n\n` +
+    `**Terms:** the author agreed to the [sharing terms](${TERMS_URL}), version ${share.termsVersion}.\n\n` +
     CONFIDENTIAL_RULE + '\n\n' +
     '---\n' +
     '_This issue was created by the Tapir share service from the add-on\'s Share dialog, so that the issue bot can ' +
@@ -138,7 +146,10 @@ export function readShare(body) {
   if (!file.content.trim()) return 'the file is empty';
   if (file.content.includes('\u0000')) return 'the file is not text';
   if (file.content.length > MAX_SCRIPT_CHARS) return 'too large';
-  const share = { file: { name: file.name, content: file.content } };
+  if (!Number.isInteger(body.termsVersion) || body.termsVersion < MIN_TERMS_VERSION || body.termsVersion > TERMS_VERSION) {
+    return 'the sharing terms must be agreed to: termsVersion ' + MIN_TERMS_VERSION + ' to ' + TERMS_VERSION;
+  }
+  const share = { file: { name: file.name, content: file.content }, termsVersion: body.termsVersion };
   if (body.summary !== undefined && body.summary !== '') {
     if (typeof body.summary !== 'string' || body.summary.length > MAX_SUMMARY_CHARS) return 'summary is too long';
     share.summary = body.summary;
