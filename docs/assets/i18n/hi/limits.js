@@ -60,6 +60,10 @@
     'Move the lines or the arc of an angle dimension': 'किसी angle dimension की lines या arc को खिसकाना',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'उसे हटाएँ और <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> से फिर से बनाएँ।',
+    'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
+        'किसी linear dimension का Static dimension checkbox या layered element options (total, core, reference line) बदलना',
+    'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
+        'Static dimension के लिए <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> में witness points के रूप में coordinates दें; associative dimension के लिए elements दें। Layered element options को Archicad में, चुने गए dimensions की Dimension Settings में बदलें।',
     'Set the position or the offset of a stair\'s walking line': 'किसी stair की walking line की position या offset सेट करना',
     'Anchor the sill or header of a window or door to the project zero or to a reference level':
         'Window या door के sill या header को project zero या किसी reference level से anchor करना',
