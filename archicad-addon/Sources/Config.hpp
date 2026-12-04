@@ -87,6 +87,13 @@ public:
     // Optional, for testing: the address the Script Manager reads the marketplace catalogue from instead of the
     // site-data branch (empty: the default address, see ScriptManager.cpp).
     const GS::UniString& MarketplaceCatalogueUrl () const { return marketplaceCatalogueUrlStr; }
+    // When Tapir goes online by itself: "everyStart", "daily" or "onRequest" (OnlineCheckRules.hpp). Empty when
+    // the file has no such key, which reads as "daily".
+    const GS::UniString& OnlineChecksValue () const { return onlineChecksStr; }
+
+    // The file, and reading it again at once (after OnlineChecks::SetSetting wrote it).
+    static IO::Location GetConfigFileLocation ();
+    void Reload ();
 
 private:
     Config ();
@@ -94,7 +101,6 @@ private:
     void LoadFromFile (IO::File& file);
     void SaveToFile (IO::File& file) const;
     static bool FileExist (const IO::Location& fileLocation);
-    static IO::Location GetConfigFileLocation ();
     static bool IsFileNewer (const IO::File& file, GSTime& timestamp);
 
 private:
@@ -106,4 +112,5 @@ private:
     GS::UniString uvLocationStr;
     GS::UniString pythonLocationStr;
     GS::UniString marketplaceCatalogueUrlStr;
+    GS::UniString onlineChecksStr;
 };

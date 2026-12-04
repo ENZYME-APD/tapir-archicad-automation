@@ -88,6 +88,7 @@ void Config::GetDefaults ()
     askUpdatingAddOnBeforeEachExecution = false;
     uvLocationStr = GS::EmptyUniString;
     pythonLocationStr = GS::EmptyUniString;
+    onlineChecksStr = "daily";
 }
 
 void Config::LoadFromFile (IO::File& file)
@@ -128,6 +129,15 @@ void Config::LoadFromFile (IO::File& file)
     // Only read, never written: a config file without it uses the default catalogue.
     marketplaceCatalogueUrlStr = GS::EmptyUniString;
     os.Get ("marketplaceCatalogueUrl", marketplaceCatalogueUrlStr);
+    // Optional: a config file written before this key existed goes online once a day.
+    onlineChecksStr = GS::EmptyUniString;
+    os.Get ("onlineChecks", onlineChecksStr);
+}
+
+void Config::Reload ()
+{
+    configFilePtr->GetModificationTime (&configFileTimestamp);
+    LoadFromFile (*configFilePtr);
 }
 
 void Config::SaveToFile (IO::File& file) const
@@ -146,6 +156,7 @@ void Config::SaveToFile (IO::File& file) const
     os.Add ("askUpdatingAddOnBeforeEachExecution", askUpdatingAddOnBeforeEachExecution);
     os.Add ("uvLocation", uvLocationStr);
     os.Add ("pythonLocation", pythonLocationStr);
+    os.Add ("onlineChecks", onlineChecksStr);
 
     constexpr bool prettyPrint = true;
     file.Open (IO::File::OpenMode::WriteEmptyMode);

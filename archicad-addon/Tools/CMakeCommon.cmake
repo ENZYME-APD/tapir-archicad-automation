@@ -119,6 +119,13 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
     file (GLOB AddOnSchemaFiles CONFIGURE_DEPENDS
         ${addOnResourcesFolder}/RFIX/Images/*.json
     )
+    # The built-in scripts, which CompileResources.py packs into the 'FILE' resource ID_BUILTIN_SCRIPTS_FILE
+    # (PackBuiltInScripts.py): a changed script compiles the resources again.
+    get_filename_component (BuiltInScriptsFolder "${CMAKE_CURRENT_LIST_DIR}/../builtin-scripts" ABSOLUTE)
+    file (GLOB_RECURSE AddOnBuiltInScriptFiles CONFIGURE_DEPENDS
+        ${BuiltInScriptsFolder}/*.py
+        ${BuiltInScriptsFolder}/*.md
+    )
     if (WIN32)
         file (GLOB AddOnResourceFiles CONFIGURE_DEPENDS
             ${addOnResourcesFolder}/R${addOnLanguage}/*.grc
@@ -152,7 +159,7 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
     if (WIN32)
         add_custom_command (
             OUTPUT ${ResourceStampFile}
-            DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles} ${AddOnSchemaFiles} ${AddOnVersionFile}
+            DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles} ${AddOnSchemaFiles} ${AddOnVersionFile} ${AddOnBuiltInScriptFiles}
             COMMENT "Compiling resources..."
             COMMAND ${CMAKE_COMMAND} -E make_directory "${ResourceObjectsDir}"
             COMMAND ${Python_EXECUTABLE} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CompileResources.py" "${addOnLanguage}" "${acVersion}" "${devKitDir}" "${AddOnSourcesFolderAbsolute}" "${AddOnResourcesFolderAbsolute}" "${ResourceObjectsDir}" "${ResourceObjectsDir}/${addOnName}.res"
@@ -161,7 +168,7 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
     else ()
         add_custom_command (
             OUTPUT ${ResourceStampFile}
-            DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles} ${AddOnSchemaFiles}
+            DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles} ${AddOnSchemaFiles} ${AddOnBuiltInScriptFiles}
             COMMENT "Compiling resources..."
             COMMAND ${CMAKE_COMMAND} -E make_directory "${ResourceObjectsDir}"
             COMMAND ${Python_EXECUTABLE} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CompileResources.py" "${addOnLanguage}" "${acVersion}" "${devKitDir}" "${AddOnSourcesFolderAbsolute}" "${AddOnResourcesFolderAbsolute}" "${ResourceObjectsDir}" "${CMAKE_BINARY_DIR}/$<CONFIG>/${addOnName}.bundle/Contents/Resources"

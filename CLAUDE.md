@@ -73,7 +73,7 @@ archicad-addon/          C++ Archicad Add-On
 grasshopper-plugin/      C# Grasshopper plugin (.NET, produces .gha), packaged via Yak
   TapirGrasshopperPlugin/  Components/, Types/, Helps/, Resources/,
                          ToolSettings/ (API field -> Archicad GUI label tables per tool)
-builtin-scripts/         Bundled automation scripts
+builtin-scripts/         Bundled automation scripts, packed into the add-on at build time
 marketplace/             Shared scripts, one <slug>/ folder each (format in its README.md)
 branding/                Logos, diagrams, WEBSITE_STYLE.md (the website's style rules)
 docs/                    Generated docs (archicad-addon command reference),
@@ -157,6 +157,15 @@ sandbox/                 Experiments / scratch
     before and after the change, and `python tools/expand_schemas.py --compare before.json after.json`:
     the expanded schemas must be the same (the generator writes the `$ref`s as they are; only
     `expand_schemas.py` and the docs page in the browser expand them).
+- **Built-in scripts:** `builtin-scripts/` is packed into the add-on while its resources compile
+  (`Tools/PackBuiltInScripts.py`, the 'FILE' resource `ID_BUILTIN_SCRIPTS_FILE`), and the palette
+  writes the files out to the Tapir temporary folder instead of downloading them from GitHub
+  (`UnpackBuiltInScripts`), so a change there reaches users with the next release.
+- **Online checks:** what Tapir does online by itself (the update lookup and the download of the
+  repositories a user added and of the marketplace catalogue, at start) follows the `onlineChecks`
+  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also three Tapir menu items),
+  in `OnlineChecks.cpp` with its rules in `OnlineCheckRules.cpp`. What a user asks for (Check for
+  Updates, Reload scripts, the Script Manager) always goes online. A new automatic request follows it too.
 - **UI:** the Add-On adds a menu + palette ([TapirPalette](archicad-addon/Sources/TapirPalette.cpp)),
   an About dialog, and an auto-update/version check ([VersionChecker](archicad-addon/Sources/VersionChecker.cpp)).
 - **Auto-update:** the update is done by the Tapir Installer (see Installation). The
@@ -447,8 +456,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   A pull request (or the steward's dispatch on a branch) whose changed files are
   all in the skip list of [.github/actions/build-gate](.github/actions/build-gate/action.yml)
   — `docs/**`, `archicad-addon/Test/**`, `archicad-addon/Examples/**`,
-  `archicad-addon/Workflows/**`, `builtin-scripts/**`, `marketplace/**`,
-  `branding/**`, `**/*.md` — skips the add-on, installer and Grasshopper builds: a cheap
+  `archicad-addon/Workflows/**`, `marketplace/**`, `branding/**`, `**/*.md`, but never
+  `builtin-scripts/**`, which the add-on carries — skips the add-on, installer and Grasshopper builds: a cheap
   `changes` job gates `build_win`, `build_mac`, `build_installer` and the Grasshopper check's
   `build` by `if:`, so
   their checks still appear as skipped, which the steward, auto-merge and required
