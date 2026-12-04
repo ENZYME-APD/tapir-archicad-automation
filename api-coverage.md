@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 67 | 66 | 1 |  |  |  | 8 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 100 % | 1447 | 1447 |  |  |  |  | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-04 18:27 UTC.
+Archicad 25–30 DevKits; updated 2026-12-04 18:47 UTC.
 
 | | Status |
 |---|---|
@@ -148,7 +148,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_Elem2UIPriority` – Returns user interface priority for a building material connection priority. <sub>(was `APIAny_Elem2UIPriorityID`)</sub>
 - ✅ `ACAPI_Element_ElemHasVisibleSkin` – Returns if elem has visible skin depending on Partial Structure Display. <sub>(was `APIAny_ElemHasVisibleSkinID`)</sub>
 - ➖ `ACAPI_Element_ElemTypeToNeigID` <sub>AC26–30</sub> – Returns a neig for the given element type. <sub>(was `ACAPI_Goodies_ElemTypeToNeigID`)</sub> *(neig ids, an internal of interactive input and selection)*
-- ✅ `ACAPI_Element_Filter` – Tests an element by some given criteria. — [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides")
+- ✅ `ACAPI_Element_Filter` – Tests an element by some given criteria. — [#3466](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3466 "Locked element: say the element itself is locked, and give the reason in the Modify commands"), [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides")
 - ✅ `ACAPI_Element_Get` – Returns information on the main parameters of a given element. — [#3426](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3426 "ModifyStairs: write showNumbering, showUpDownText and breakLineAngle of the RCP display"), [#3421](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3421 "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"), [#3420](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3420 "ModifyObjects/ModifyLamps: fail a story visibility Archicad did not keep"), [#3419](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3419 "ModifyLabels: fail leaderLine.arrowVisible that Archicad did not apply"), [#3413](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3413 "ModifyZones, SetDetailsOfElements: apply the zone cover fill origin, or fail naming the origin/angle Archicad did not keep"), [#3411](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3411 "ModifyTexts: justification and spacing apply on their own; unapplied style fields fail"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
 - ✅ `ACAPI_Element_GetActualOverrideStyle` – Get actual (merged) visual override style for an element.
 - ✅ `ACAPI_Element_GetClassificationInSystem` – Retrieves a classification of an elem in a given classification system.
@@ -801,7 +801,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_ProjectOperation_NewProject` – Opens a new plan. <sub>(was `APIDo_NewProjectID`)</sub>
 - ✅ `ACAPI_ProjectOperation_Open` – Opens a new project file. <sub>(was `APIDo_OpenID`)</sub>
 - ✅ `ACAPI_ProjectOperation_Print` – Prints the content of the current window. <sub>(was `APIDo_PrintID`)</sub>
-- ✅ `ACAPI_ProjectOperation_Project` – Returns information on the current project file. <sub>(was `APIEnv_ProjectID`)</sub>
+- ✅ `ACAPI_ProjectOperation_Project` – Returns information on the current project file. <sub>(was `APIEnv_ProjectID`)</sub> — [#3466](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3466 "Locked element: say the element itself is locked, and give the reason in the Modify commands")
 - ✅ `ACAPI_ProjectOperation_Publish` – Publishes a publisher set. <sub>(was `APIDo_PublishID`)</sub>
 - ✅ `ACAPI_ProjectOperation_Quit` – Terminates the server application. <sub>(was `APIDo_QuitID`)</sub>
 - ✅ `ACAPI_ProjectOperation_ReloadLibraries` – Resets and loads the active libraries. <sub>(was `APIDo_ReloadLibrariesID`)</sub>
@@ -2529,7 +2529,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Favorite::Favorite::GetElementType` <sub>AC29–30</sub> — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
 - ✅ `ACAPI::Favorite::Favorite::GetMemo` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetMemoMarker` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::Favorite::GetName` <sub>AC29–30</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI::Favorite::Favorite::GetName` <sub>AC29–30</sub> — [#3462](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3462 "CreateFavoriteFolder: refuse a name the parent folder already has"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::Favorite::Favorite::GetOldElementDefault` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetParentFolder` <sub>AC29–30</sub>
 - ⛔ `ACAPI::Favorite::Favorite::GetPreviewImage` <sub>AC29–30</sub> *(GetFavoritePreviewImage stays on the C API on purpose (8dbbe7b9))*
@@ -2537,10 +2537,10 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Favorite::Favorite::GetSubElements` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::IsValid` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteFolder::GetFavorites` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::FavoriteFolder::GetName` <sub>AC29–30</sub>
+- ✅ `ACAPI::Favorite::FavoriteFolder::GetName` <sub>AC29–30</sub> — [#3462](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3462 "CreateFavoriteFolder: refuse a name the parent folder already has")
 - ✅ `ACAPI::Favorite::FavoriteFolder::GetParentFolder` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteFolder::GetPath` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::FavoriteFolder::GetSubFolders` <sub>AC29–30</sub>
+- ✅ `ACAPI::Favorite::FavoriteFolder::GetSubFolders` <sub>AC29–30</sub> — [#3462](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3462 "CreateFavoriteFolder: refuse a name the parent folder already has")
 - ✅ `ACAPI::Favorite::FavoriteFolder::IsRoot` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteFolder::IsValid` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteManager::ChangeFavorite` <sub>AC29–30</sub>

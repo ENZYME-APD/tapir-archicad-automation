@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 18:27 UTC",
+ "generatedAt": "2026-12-04 18:47 UTC",
  "versions": [
   25,
   26,
@@ -7255,6 +7255,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3466,
+     "title": "Locked element: say the element itself is locked, and give the reason in the Modify commands"
+    },
     {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
@@ -15808,7 +15812,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3466,
+     "title": "Locked element: say the element itself is locked, and give the reason in the Modify commands"
+    }
+   ],
    "issues": []
   },
   {
@@ -26779,6 +26788,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3462,
+     "title": "CreateFavoriteFolder: refuse a name the parent folder already has"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -26918,7 +26931,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3462,
+     "title": "CreateFavoriteFolder: refuse a name the parent folder already has"
+    }
+   ],
    "issues": []
   },
   {
@@ -26969,7 +26987,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3462,
+     "title": "CreateFavoriteFolder: refuse a name the parent folder already has"
+    }
+   ],
    "issues": []
   },
   {
