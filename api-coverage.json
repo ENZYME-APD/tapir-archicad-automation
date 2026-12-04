@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 13:36 UTC",
+ "generatedAt": "2026-12-04 14:17 UTC",
  "versions": [
   25,
   26,
@@ -11,7 +11,8 @@
  "counts": {
   "not applicable": 563,
   "done": 2284,
-  "skipped": 32
+  "skipped": 31,
+  "merged": 1
  },
  "items": [
   {
@@ -21715,8 +21716,8 @@
     26
    ],
    "olderNames": [],
-   "status": "skipped",
-   "reason": "Archicad 25/26 name of ACAPI_GraphicalOverride_GetOverrideRuleById; the graphic override commands start at Archicad 27 on purpose (#873, #1059)",
+   "status": "merged",
+   "reason": "",
    "pullRequests": [],
    "issues": []
   },
