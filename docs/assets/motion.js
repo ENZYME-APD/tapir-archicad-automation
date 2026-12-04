@@ -127,6 +127,7 @@
     // 5. Count-up for figures: animates the first number in the text node, keeps the rest (sup, %, +).
     function countUp (strong) {
         if (!strong || strong.dataset.mCounted) return; strong.dataset.mCounted = '1';
+        if (strong.dataset.countFrom) { rollWords (strong); return; }
         var node = null; strong.childNodes.forEach (function (n) { if (!node && n.nodeType === 3 && /\d/.test (n.nodeValue)) node = n; });
         if (!node) return;
         var m = /([\d,.]+)/.exec (node.nodeValue); if (!m) return;
@@ -138,6 +139,23 @@
         function fmt (v) { v = Math.round (v); return comma ? v.toLocaleString ('en-US') : String (v); }
         function step (t) { if (!t0) t0 = t; var p = Math.min (1, (t - t0) / dur); p = 1 - Math.pow (1 - p, 3); node.nodeValue = before + fmt (target * p) + after; if (p < 1) requestAnimationFrame (step); }
         requestAnimationFrame (step);
+    }
+
+    // 5b. A figure in words counts down to itself from longer spans, while the numbers count up:
+    //     data-count-from="Yearly|Monthly" (translated like any attribute) rolls Yearly, Monthly, then
+    //     the word itself. A word wider than its box is made smaller while it shows, never cut off.
+    function rollWords (strong) {
+        var last = strong.textContent, words = strong.dataset.countFrom.split ('|').filter (Boolean).concat ([last]);
+        var box = strong.parentElement, i = 0;
+        function next () {
+            strong.style.fontSize = '';
+            strong.textContent = words[i];
+            if (strong.scrollWidth > box.clientWidth) strong.style.fontSize = (parseFloat (getComputedStyle (strong).fontSize) * box.clientWidth / strong.scrollWidth * .95) + 'px';
+            strong.classList.remove ('m-roll'); void strong.offsetWidth; strong.classList.add ('m-roll');
+            if (++i < words.length) setTimeout (next, 1200 / words.length);
+            else strong.style.fontSize = '';
+        }
+        next ();
     }
 
     // 7. Terminal: wrap each code line and reveal them one by one, with a caret at the end.
