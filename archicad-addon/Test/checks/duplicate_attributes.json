@@ -135,6 +135,54 @@
       ]
     },
     {
+      "id": "building material with an id, manufacturer and description to copy",
+      "command": "CreateBuildingMaterials",
+      "creates": false,
+      "params": {
+        "buildingMaterialDataArray": [
+          {
+            "name": "Tapir check building material to duplicate",
+            "id": "TC-DUP-BM",
+            "manufacturer": "Tapir check duplicate manufacturer",
+            "description": "Copied by a Tapir check",
+            "density": 1234.0
+          }
+        ],
+        "overwriteExisting": false
+      },
+      "save": { "ownBuildingMaterial": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "created" }
+      ]
+    },
+    {
+      "id": "duplicate the building material",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": {
+        "attributes": [
+          { "attributeId": { "guid": "${ownBuildingMaterial}" }, "newName": "Tapir check own building material copy" }
+        ]
+      },
+      "save": { "ownBuildingMaterialCopy": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "ne": "${ownBuildingMaterial}", "name": "a new attribute" }
+      ]
+    },
+    {
+      "id": "the building material copy keeps the id, manufacturer and description of the source (#3447)",
+      "command": "GetBuildingMaterials",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${ownBuildingMaterialCopy}" } } ] },
+      "expect": [
+        { "path": "buildingMaterials[0].name", "eq": "Tapir check own building material copy", "name": "new name" },
+        { "path": "buildingMaterials[0].id", "eq": "TC-DUP-BM", "name": "id of the source" },
+        { "path": "buildingMaterials[0].manufacturer", "eq": "Tapir check duplicate manufacturer", "name": "manufacturer of the source" },
+        { "path": "buildingMaterials[0].description", "eq": "Copied by a Tapir check", "name": "description of the source" },
+        { "path": "buildingMaterials[0].density", "approx": 1234.0, "tol": 0.001, "name": "density of the source" }
+      ]
+    },
+    {
       "id": "[used name, empty name, bogus attribute, no source]",
       "command": "DuplicateAttributes",
       "creates": false,
@@ -168,6 +216,8 @@
           { "attributeType": "Composite", "attributeId": { "attributeId": { "guid": "${compositeCopy}" } } },
           { "attributeType": "Surface", "attributeId": { "attributeId": { "guid": "${surfaceCopy}" } } },
           { "attributeType": "BuildingMaterial", "attributeId": { "attributeId": { "guid": "${buildingMaterialCopy}" } } },
+          { "attributeType": "BuildingMaterial", "attributeId": { "attributeId": { "guid": "${ownBuildingMaterialCopy}" } } },
+          { "attributeType": "BuildingMaterial", "attributeId": { "attributeId": { "guid": "${ownBuildingMaterial}" } } },
           { "attributeType": "PenTable", "attributeId": { "attributeId": { "guid": "${penTableCopy}" } } },
           { "attributeType": "ZoneCategory", "attributeId": { "attributeId": { "guid": "${zoneCategoryCopy}" } } },
           { "attributeType": "LayerCombination", "attributeId": { "attributeId": { "guid": "${layerCombinationCopy}" } } },
