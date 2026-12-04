@@ -8,6 +8,11 @@ import codecs
 import argparse
 from pathlib import Path
 
+import PackBuiltInScripts
+
+# The file the 'FILE' resource ID_BUILTIN_SCRIPTS_FILE (RFIX/AddOnFix.grc) is compiled from.
+BUILT_IN_SCRIPTS_PACK_NAME = 'BuiltInScripts.pack'
+
 class ResourceCompiler (object):
     def __init__ (self, devKitPath: Path, acVersion: str, languageCode: str, sourcesPath: Path, resourcesPath: Path, resourceObjectsPath: Path):
         self.devKitPath = devKitPath
@@ -30,6 +35,22 @@ class ResourceCompiler (object):
         grcFileName = grcFilePath.name
         return self.resourceObjectsPath / f'{grcFileName}.i'
 
+    def GetImageResourcesFolder (self) -> Path:
+        # The resource compiler finds the files of the 'GICN' and 'FILE' resources in one folder: a copy of
+        # RFIX/Images with the pack of the built-in scripts (PackBuiltInScripts.py) next to them.
+        return self.resourceObjectsPath / 'Images'
+
+    def PrepareImageResources (self) -> None:
+        imageResourcesFolder = self.GetImageResourcesFolder ()
+        imageResourcesFolder.mkdir (parents = True, exist_ok = True)
+        sourceImagesFolder = self.resourcesPath / 'RFIX' / 'Images'
+        for imagePath in sourceImagesFolder.iterdir ():
+            if imagePath.is_file ():
+                shutil.copy2 (imagePath, imageResourcesFolder / imagePath.name)
+        builtInScriptsFolder = self.resourcesPath.parent.parent / 'builtin-scripts'
+        assert builtInScriptsFolder.is_dir (), f'The built-in scripts were not found: {builtInScriptsFolder}'
+        PackBuiltInScripts.WritePack (builtInScriptsFolder, imageResourcesFolder / BUILT_IN_SCRIPTS_PACK_NAME)
+
     def CompileLocalizedResources (self) -> None:
         locResourcesFolder = self.resourcesPath / f'R{self.languageCode}'
         grcFiles = locResourcesFolder.glob ('*.grc')
@@ -43,7 +64,7 @@ class ResourceCompiler (object):
             assert self.CompileGRCResourceFile (grcFilePath), f'Failed to compile resource: {grcFilePath}'
 
     def RunResConv (self, platformSign: str, codepage: str, inputFilePath: Path) -> bool:
-        imageResourcesFolder = self.resourcesPath / 'RFIX' / 'Images'
+        imageResourcesFolder = self.GetImageResourcesFolder ()
         inputFileBaseName = inputFilePath.stem
         nativeResourceFilePath = self.resourceObjectsPath / (inputFileBaseName + self.nativeResourceFileExtension)
         colorChangeScriptPath = self.resConvPath.parent / 'SVGColorChange.py'
@@ -246,6 +267,7 @@ def Main (argv):
     assert resourceCompiler, 'Platform is not supported'
     assert resourceCompiler.IsValid (), 'Invalid resource compiler'
 
+    resourceCompiler.PrepareImageResources ()
     resourceCompiler.CompileLocalizedResources ()
     resourceCompiler.CompileFixResources ()
     resourceCompiler.CompileNativeResource (resultResourcePath)

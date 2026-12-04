@@ -57,7 +57,7 @@ GS::Optional<GS::UniString> CommandBase::GetSchemaDefinitions () const
         }
         mSchemaDefinitions = GetCommonSchemaDefinitionsFor (schemas);
         if (mSchemaDefinitions.HasValue ()) {
-            mSchemaDefinitions = ToArchicadSchemaReferences (mSchemaDefinitions.Get ());
+            mSchemaDefinitions = ToArchicadSchema (mSchemaDefinitions.Get ());
         }
     });
     return mSchemaDefinitions;
@@ -102,11 +102,12 @@ GS::Optional<GS::UniString> ArchicadSchemaCommand::GetSchemaDefinitions () const
 
 GS::Optional<GS::UniString> ArchicadSchemaCommand::GetInputParametersSchema () const
 {
-    // The schema never changes; call_once because Archicad may ask from more than one thread.
+    // The schema never changes; call_once because Archicad may ask from more than one thread. Archicad parses it
+    // while Tapir registers its commands, so it gets the compact text (ToArchicadSchema).
     std::call_once (mInputParametersSchemaOnce, [this] () {
         mInputParametersSchema = mCommand->GetInputParametersSchema ();
         if (mInputParametersSchema.HasValue ()) {
-            mInputParametersSchema = ToArchicadSchemaReferences (mInputParametersSchema.Get ());
+            mInputParametersSchema = ToArchicadSchema (mInputParametersSchema.Get ());
         }
     });
     return mInputParametersSchema;

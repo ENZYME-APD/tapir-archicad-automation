@@ -57,3 +57,8 @@
 'FILE' ID_COMMON_SCHEMA_DEFINITIONS_FILE "" {
     "CommonSchemaDefinitions.json"
 }
+
+/* The built-in scripts of builtin-scripts/, packed by Tools/PackBuiltInScripts.py while the resources are compiled */
+'FILE' ID_BUILTIN_SCRIPTS_FILE "" {
+    "BuiltInScripts.pack"
+}

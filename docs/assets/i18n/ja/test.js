@@ -125,8 +125,8 @@
         "<strong>タスク マネージャーで Archicad を終了した。</strong>問題ありません。その後 <em>Put my add-on back</em> をクリックすれば、次回はご自分の Tapir が読み込まれます。",
     "<strong>The benchmark says the project is not untitled.</strong> It only runs in a new, empty project: open Archicad, choose <em>File &gt; New</em>, and don't save it. The project's name in your language (<em>Untitled</em>, <em>Ohne Titel</em>, …) doesn't matter.":
         "<strong>ベンチマークが「プロジェクトが無題ではない」と言う。</strong>ベンチマークは新しい空のプロジェクトでのみ動きます。Archicad を開き、<em>File &gt; New</em> を選び、保存しないでください。言語ごとのプロジェクト名 (<em>Untitled</em>, <em>Ohne Titel</em>, …) は関係ありません。",
-    '<strong>Archicad asks a question when the runner starts it</strong>, for example <em>Project Recovery</em> after a crash, or a licence message. Answer it yourself, close Archicad, then click <em>Put my add-on back</em>.':
-        '<strong>ランナーが Archicad を起動したときに、Archicad が質問を出す</strong>。たとえばクラッシュ後の <em>Project Recovery</em> や、ライセンスのメッセージです。自分で答えて Archicad を閉じ、<em>Put my add-on back</em> をクリックします。',
+    '<strong>Archicad asks a question when the runner starts it</strong>, for example <em>Project Recovery</em> after a crash, a licence message, or that it can\'t read the template. The runner closes that Archicad, puts your own Tapir back and writes the question and the template\'s file into the log. To answer it, double-click that template file, answer, and quit Archicad.':
+        '<strong>ランナーが Archicad を起動したときに質問が表示された</strong>：たとえばクラッシュ後の <em>Project Recovery</em>、ライセンスのメッセージ、テンプレートを読み込めないという表示などです。ランナーはその Archicad を閉じ、ご自身の Tapir を元に戻し、質問とテンプレートのファイルをログに書き込みます。答えるには、そのテンプレートファイルをダブルクリックし、答えてから Archicad を終了してください。',
     '<strong>The log says "did not quit" or "stopped".</strong> Close Archicad yourself without saving the untitled project, then click <em>Put my add-on back</em>.':
         '<strong>ログに「did not quit」または「stopped」と表示される。</strong>名前のないプロジェクトを保存せずに自分で Archicad を閉じ、<em>Put my add-on back</em> をクリックします。',
     '<strong>The log says "has no Add-On Manager settings yet".</strong> Open that Archicad, choose <em>Options &gt; Add-On Manager</em>, close it and quit Archicad. The next test finds its add-on list.':

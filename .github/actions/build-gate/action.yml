@@ -10,9 +10,11 @@ description: >-
 # The skip list - the one copy; the build checks' headers and CLAUDE.md
 # describe it, keep them in step:
 #   docs/**, archicad-addon/Test/**, archicad-addon/Examples/**,
-#   archicad-addon/Workflows/**, builtin-scripts/**, marketplace/**,
-#   branding/**, **/*.md
-# Nothing there is an input of the add-on, installer or Grasshopper build. Anything
+#   archicad-addon/Workflows/**, marketplace/**, branding/**, **/*.md
+#   but builtin-scripts/**
+# Nothing there is an input of the add-on, installer or Grasshopper build. The
+# built-in scripts are: the add-on carries them, packed while its resources are
+# compiled (archicad-addon/Tools/PackBuiltInScripts.py), README.md included. Anything
 # else - sources, CMake, tools/, .github/, Installer/, devkits.json - builds
 # as before, and so does every run that is neither a pull request, a push to
 # main nor a dispatch on a branch other than main (the nightly run, a dispatch
@@ -122,7 +124,8 @@ runs:
           while IFS= read -r f; do
             case "$f" in
               archicad-addon/Test/checks/*) winBuild=true ;;
-              docs/*|archicad-addon/Test/*|archicad-addon/Examples/*|archicad-addon/Workflows/*|builtin-scripts/*|marketplace/*|branding/*|*.md) ;;
+              builtin-scripts/*) build=true winBuild=true; echo "Building: $f is packed into the add-on."; break ;;
+              docs/*|archicad-addon/Test/*|archicad-addon/Examples/*|archicad-addon/Workflows/*|marketplace/*|branding/*|*.md) ;;
               *) build=true winBuild=true; echo "Building: $f is not in the skip list."; break ;;
             esac
           done <<<"$files"
