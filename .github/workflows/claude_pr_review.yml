@@ -124,7 +124,7 @@ jobs:
     # (#3212). A result that scored nothing (FAIL 0/0: every check skipped by
     # minArchicad on an older Archicad) starts none. A tester's report of
     # trying a change by hand (first line `tapir-try:`, the runner's `try`)
-    # starts a review only when it says PROBLEM.
+    # starts a review only when its first line says PROBLEM (` PROBLEM build `).
     # Pull requests of the Claude GitHub App (claude[bot]) stay excluded.
     # A bot's push to the issue bot's pull request starts no review here
     # (see the header): the steward starts it.
@@ -144,7 +144,7 @@ jobs:
         (contains(github.event.comment.body, ' FAIL ') &&
          !contains(github.event.comment.body, ' FAIL 0/0 '))) &&
        (!startsWith(github.event.comment.body, 'tapir-try:') ||
-        contains(github.event.comment.body, ' PROBLEM ')) &&
+        contains(github.event.comment.body, ' PROBLEM build ')) &&
        github.event.issue.user.login != 'claude[bot]') ||
       (github.event_name == 'pull_request_review_comment' &&
        github.event.pull_request.draft == false &&
