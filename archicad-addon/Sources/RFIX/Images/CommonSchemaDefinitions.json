@@ -15216,7 +15216,7 @@
             },
             "customAngle": {
                 "type": "number",
-                "description": "The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam or column whose end you cut by hand in Archicad to see which angle gives which cut."
+                "description": "The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam or column whose end you cut by hand in Archicad to see which angle gives which cut. For a column, the Column Settings dialog (End Cuts and Axis) shows 90 degrees plus this angle: 0.392699 (22.5 degrees) shows 112.50 degrees, and a negative angle tilts the cut the other way (-22.5 degrees shows 67.50 degrees)."
             }
         },
         "additionalProperties": false,
