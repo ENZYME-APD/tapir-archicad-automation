@@ -8878,7 +8878,7 @@ GS::Optional<GS::UniString> BreakHotlinkNodesCommand::GetInputParametersSchema (
         "properties": {
             "hotlinkNodes": {
                 "type": "array",
-                "description": "The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+                "description": "The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does; a node with no placed instance that Archicad keeps is an error item. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
                 "items": {
                     "$ref": "#/HotlinkNodeReference"
                 }
@@ -8980,7 +8980,7 @@ GS::Optional<GS::UniString> MergeFileCommand::GetInputParametersSchema () const
         "properties": {
             "sourceLocation": {
                 "type": "string",
-                "description": "Absolute path of the file to merge: an Archicad project (.pln, .pla) or module (.mod). It cannot be a file the project already hotlinks with placed instances: breaking that hotlink would turn them into ordinary elements too. A node of the file with no placed instance (from CreateHotlinkNodes) is used for the merge and is gone afterwards; one that takes a single story is refused."
+                "description": "Absolute path of the file to merge: an Archicad project (.pln, .pla) or module (.mod). It cannot be a file the project already hotlinks with placed instances: breaking that hotlink would turn them into ordinary elements too. A node of the file with no placed instance (from CreateHotlinkNodes) is used for the merge and is gone afterwards; one that takes a single story, or whose reference story is not story 0 of the file, is refused."
             },
             "origin": {
                 "$ref": "#/HotlinkOrigin",
@@ -9073,6 +9073,12 @@ GS::ObjectState MergeFileCommand::Execute (const GS::ObjectState& parameters, GS
         if (existing.storyRangeType != APIHotlink_AllStories) {
             return CreateErrorResponse (APIERR_BADPARS, "The project has a hotlink node of the file with no placed instance (hotlinkNodeId " + APIGuidToString (existingNode.Get ()) +
                 ") that takes a single story of it, so a merge through it would leave out the other stories. Nothing was changed.");
+        }
+        // The merge puts story 0 of the file on floorIndex; a node with another reference story
+        // (CreateHotlinkNodes' refFloorIndex) could shift the file's stories.
+        if (existing.refFloorInd != 0) {
+            return CreateErrorResponse (APIERR_BADPARS, "The project has a hotlink node of the file with no placed instance (hotlinkNodeId " + APIGuidToString (existingNode.Get ()) +
+                ") whose reference story is not story 0 of the file, so a merge through it could put the file's stories on other stories. Nothing was changed.");
         }
         unplacedNodeGuid = existingNode.Get ();
     }
