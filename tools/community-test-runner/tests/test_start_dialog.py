@@ -4,6 +4,7 @@ title, the hidden Archicad stayed open, and the window froze after the pass: 'Pu
 out, Stop now doing nothing, the time standing still. No Archicad needed."""
 from __future__ import annotations
 
+import itertools
 import sys
 import tempfile
 import unittest
@@ -92,11 +93,11 @@ class WithoutTapirTest(unittest.TestCase):
         with mock.patch.object(r, "Tapir", return_value=silent):
             self.assertIsNone(r.without_tapir("30", [19723]))
 
-    def start(self, bare, polls_before_timeout: int = 1000):
+    def start(self, bare):
         ac = {"version": "30", "archicadExe": "Archicad.exe", "blankTemplate": "Vorlage.tpl", "startTimeout": 300,
               "addonFile": str(Path(tempfile.gettempdir()) / "x.apx")}
         install = r.Installation(ac, addon_list=object())
-        clock = iter(range(0, 5 * polls_before_timeout, 2))  # two looks at the clock a poll: 4 s each
+        clock = itertools.count(0, 0.5)  # two looks at the clock a poll: a poll a second
         with mock.patch.object(r, "MACOS", False), mock.patch.object(r.subprocess, "Popen"), \
                 mock.patch.object(r, "find_port", return_value=None), \
                 mock.patch.object(r, "without_tapir", return_value=bare) as probe, \
@@ -110,7 +111,7 @@ class WithoutTapirTest(unittest.TestCase):
 
     def test_a_minute_without_tapir_gives_up_and_says_the_build_did_not_load(self):
         text, polls = self.start((19723, "Unknown add-on command"))
-        self.assertEqual(polls, r.BARE_POLLS)  # a minute, not the five of startTimeout
+        self.assertEqual(polls, r.BARE_SECONDS + 1)  # a minute on the clock, not the five of startTimeout
         self.assertIn("answers on port 19723, but Tapir does not (Archicad said: Unknown add-on command)", text)
         self.assertIn("did not load", text)
         self.assertIn("Add-On Manager", text)
@@ -118,7 +119,7 @@ class WithoutTapirTest(unittest.TestCase):
         self.assertIn("dialog=False", text)  # no talk of a dialog that is not there
 
     def test_no_answer_at_all_still_times_out_as_before(self):
-        text, _ = self.start(None, polls_before_timeout=70)
+        text, _ = self.start(None)
         self.assertIn("did not answer at all within 300 s", text)
         self.assertIn("dialog=True", text)
 

@@ -200,7 +200,9 @@ class InstallationTest(unittest.TestCase):
                         unittest.mock.patch.object(r, "ports_of", return_value=set()),
                         unittest.mock.patch.object(r.subprocess, "Popen"),
                         unittest.mock.patch.object(r, "without_tapir", return_value=None),  # Archicad not answering yet
-                        unittest.mock.patch.object(r.time, "sleep")]
+                        unittest.mock.patch.object(r.time, "sleep"),
+                        # The start's limits are on the clock: two looks at it a poll, so a poll a second.
+                        unittest.mock.patch.object(r.time, "monotonic", side_effect=itertools.count(0, 0.5).__next__)]
         for p in self.patches:
             p.start()
         self.ac = {"version": "26", "archicadExe": "Archicad.exe", "blankTemplate": "t.tpl", "startTimeout": 30,
@@ -225,7 +227,8 @@ class InstallationTest(unittest.TestCase):
                 unittest.mock.patch.object(rw, "dialogs", return_value=["Archicad-Umgebung"]) as dialogs, \
                 self.assertRaisesRegex(RuntimeError, "Archicad-Umgebung.*1150"):
             r.Installation(self.ac).start()
-        self.assertEqual(dialogs.call_count, r.DIALOG_POLLS + 1)  # polls in a row, not the whole startTimeout, then its text
+        # A poll a second for DIALOG_SECONDS (the first one sees it at 0 s), not the whole startTimeout, then its text.
+        self.assertEqual(dialogs.call_count, r.DIALOG_SECONDS + 2)
 
     def test_hidden_starts_on_the_runners_desktop_and_closes_it_at_a_dialog(self):
         # hidden() itself, not os.name: an os.name of "nt" makes every Path a WindowsPath elsewhere.

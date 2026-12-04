@@ -88,7 +88,7 @@ def posted_by() -> str:
     """The last line of a posted result: names the runner's version, so a result shows which runner made it."""
     return f"<sub>Posted by the Tapir community test runner {runner_version()} (checks are JSON data from this pull request).</sub>"
 DEFAULT_TIMEOUT = 60.0
-BARE_POLLS = 60  # polls of START_POLL (1 s) in a row in which Archicad answers without Tapir before a start gives up
+BARE_SECONDS = 60.0  # how long Archicad may answer without Tapir, without a break, before a start gives up
 PORTS = range(19723, 19744)  # Archicad's JSON server takes the first free one, in start order
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULTS = {"repo": "ENZYME-APD/tapir-archicad-automation", "label": "needs-test",
@@ -670,10 +670,11 @@ def listening_ports(netstat: str, pids: set[int]) -> set[int]:
 # Archicad is polled every second while it starts. A poll reads its listening ports once (netstat; lsof on
 # macOS) and its processes only every PROCESS_POLL seconds (PowerShell on Windows): child processes compete for
 # the CPU with the start being timed. The report gives the time of the last poll that found no Tapir too, the
-# real resolution. A modal dialog seen in DIALOG_POLLS polls in a row (10 s and more) is waiting for a human.
+# real resolution. A modal dialog seen for DIALOG_SECONDS without a break is waiting for a human. Both limits
+# are measured on the clock, not counted in polls, which can take longer than START_POLL.
 START_POLL = 1.0
 PROCESS_POLL = 5.0
-DIALOG_POLLS = 10
+DIALOG_SECONDS = 10.0
 
 
 def wait_for(predicate: Callable[[], bool], timeout: float, step: float = 2.0,
@@ -814,31 +815,37 @@ class Installation:
                 return True
             found["missed"] = now - started
             # Archicad answers but Tapir does not: the build is not loaded, and will not be, as add-ons
-            # load before Archicad answers. A minute of it (BARE_POLLS polls) is enough, not the whole startTimeout.
+            # load before Archicad answers. A minute of it (BARE_SECONDS) is enough, not the whole startTimeout.
             bare = without_tapir(version, ports)
-            found["bare"] = found.get("bare", 0) + 1 if bare else 0
             found["said"] = bare
-            if found["bare"] >= BARE_POLLS:
+            if not bare:
+                found.pop("bareSince", None)
+            elif now - found.setdefault("bareSince", now) >= BARE_SECONDS:
+                found["gaveUp"] = "bare"
                 return True
             if MACOS:
                 host.activate(pids)
-            # A modal dialog seen in DIALOG_POLLS polls in a row (10 s and more, not a window that comes and
-            # goes during the start) is waiting for a human. A normal start shows none: its splash and
-            # palettes are other window classes.
+            # A modal dialog seen for DIALOG_SECONDS without a break (not a window that comes and goes during
+            # the start) is waiting for a human. A normal start shows none: its splash and palettes are other
+            # window classes.
             shown = host.dialogs(pids)
-            found["dialog"] = found.get("dialog", 0) + 1 if shown else 0
             found["title"] = shown[0] if shown else ""
-            return found["dialog"] >= DIALOG_POLLS
+            if not shown:
+                found.pop("dialogSince", None)
+            elif now - found.setdefault("dialogSince", now) >= DIALOG_SECONDS:
+                found["gaveUp"] = "dialog"
+                return True
+            return False
         if not wait_for(ready, self.ac.get("startTimeout", 300), START_POLL, control) and found.get("said"):
-            found["bare"] = BARE_POLLS  # timed out while it answered without Tapir: say that, not "a dialog"
-        if found.get("bare", 0) >= BARE_POLLS:
+            found["gaveUp"] = "bare"  # timed out while it answered without Tapir: say that, not "a dialog"
+        if "port" not in found and found.get("gaveUp") == "bare":
             port, said = found["said"]
             raise RuntimeError(self.give_up(
                 f"answers on port {port}, but Tapir does not (Archicad said: {said}): the test build did not "
                 f"load. In that Archicad, Options > Add-On Manager shows whether TapirAddOn is listed and loaded; "
                 f"with your Tapir in Archicad's Add-Ons folder, see #1150 (set \"addonFile\", run as administrator)",
                 dialog=False))
-        if "port" not in found and not found.get("dialog", 0) >= DIALOG_POLLS:
+        if "port" not in found and found.get("gaveUp") != "dialog":
             raise RuntimeError(self.give_up(f"did not answer at all within {self.ac.get('startTimeout', 300)} s"))
         if "port" not in found:
             raise RuntimeError(self.give_up("showed a dialog instead of answering with Tapir loaded"))
