@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 15:40 UTC",
+ "generatedAt": "2026-12-04 16:14 UTC",
  "versions": [
   25,
   26,
@@ -7260,6 +7260,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3426,
+     "title": "ModifyStairs: write showNumbering, showUpDownText and breakLineAngle of the RCP display"
+    },
     {
      "number": 3421,
      "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
