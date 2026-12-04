@@ -542,6 +542,30 @@ details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
 .ui-tick { display: grid; place-items: center; width: 16px; height: 16px; border-radius: var(--radius-small); background: var(--ochre); color: var(--charcoal); font-weight: 700 }
 .ui-tick.off { background: var(--surface); border: 1px solid var(--border-strong) }
 .ui-badge { padding: 0 8px; border-radius: 999px; background: var(--badge); white-space: nowrap }
+/* A script's window (builtin-scripts/utilities/ui.py, ScriptWindow): its groups, fields, lists and tables. */
+.ui-win.ui-script { max-width: 640px }
+.ui-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.ui-group { display: grid; gap: 4px; padding: 4px 8px 8px; border: 1px solid var(--line); border-radius: var(--radius-small) }
+.ui-legend { font-weight: 600 }
+.ui-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px }
+.ui-opts .ui-input + span { margin-left: 4px }
+.ui-input { display: inline-block; min-width: 48px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-small); background: var(--surface); white-space: nowrap }
+.ui-form { display: grid; grid-template-columns: auto auto auto auto; justify-content: start; align-items: center; gap: 4px 8px }
+.ui-cols { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: start }
+.ui-stack { display: grid; gap: 4px; align-content: start }
+.ui-moves { padding-top: 20px }
+.ui-list { display: grid; align-content: start; min-height: 64px; border: 1px solid var(--line); border-radius: var(--radius-small); overflow: hidden }
+.ui-list span { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ui-list .sel { background: var(--badge) }
+.ui-buttons.ui-left { justify-content: flex-start }
+.ui-table.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.ui-table.c5 { grid-template-columns: minmax(0, 1.6fr) minmax(0, .5fr) minmax(0, .8fr) minmax(0, 1.2fr) minmax(0, .6fr) }
+.ui-table.c6 { grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, .8fr) minmax(0, .9fr) minmax(0, .9fr) minmax(0, .6fr) }
+/* A console the runner's setup asks its questions in: what the person types is in the accent colour. */
+.ui-console { display: grid; gap: 2px; padding: 8px 12px; background: var(--pre-bg); color: var(--pre-text); font: 400 .75rem/1.5 var(--mono); border-radius: 0 0 var(--radius-small) var(--radius-small); overflow-wrap: anywhere }
+.ui-console span { white-space: pre-wrap }
+.ui-console .muted { color: var(--pre-text); opacity: .75 }
+.ui-console .you { margin-left: 4px; color: var(--ochre-light); font-weight: 700 }
 .ui-log { display: grid; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-small); font: 400 .75rem/1.5 var(--mono) }
 .ui-result { margin: 0; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: center }
 .ui-result .ui-frame { padding: 24px }
@@ -1027,6 +1051,7 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
 :root:not([data-style="legacy"]) .ui-draw .hi-line, :root:not([data-style="legacy"]) .ui-draw .dash { stroke: var(--link) }
 :root:not([data-style="legacy"]) .ui-draw .on-hi { fill: var(--on-accent) }
 :root:not([data-style="legacy"]) .way .accent { fill: var(--accent-fill) }
+:root:not([data-style="legacy"]) .ui-console .you { color: var(--link) }
 :root:not([data-style="legacy"]) .uses-grid .accent { fill: var(--accent-fill) }
 :root:not([data-style="legacy"]) .uses-grid .accent-line { stroke: var(--accent-fill) }
 :root:not([data-style="legacy"]) .ui-tick:not(.off) { background: var(--accent-fill); color: var(--on-accent) }
