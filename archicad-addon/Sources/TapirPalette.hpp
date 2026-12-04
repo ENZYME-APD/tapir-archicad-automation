@@ -71,6 +71,13 @@ public:
     // Remove and a change to Enabled (#2408).
     void ReloadMarketplaceScripts ();
 
+    // The favourites and followed creators the Script Manager shows and changes, in palette.json (see PaletteState).
+    // SetFavourite saves the file and moves the script into or out of the dropdown's favourites section.
+    bool IsFavourite (const GS::UniString& favouriteKey) const;
+    void SetFavourite (const GS::UniString& favouriteKey, bool isFavourite);
+    PaletteState& GetPaletteState () { return paletteState; }
+    void SavePaletteState () const { paletteState.Save (); }
+
     static GSErrCode RegisterPaletteControlCallBack ();
 
     // For GetAddOnStartupStatistics (#3393). The last repository download the palette made (at start-up, when the
@@ -265,6 +272,10 @@ private:
     GS::Ref<PopUpItemData> GetScriptOfPopUpItem (short item) const;   // nullptr for a separator and "Reload scripts..."
     GS::Ref<PopUpItemData> GetSelectedScript () const;
     void SelectedScriptChanged ();   // saves the selection and updates the buttons that depend on it
+    // A marketplace script's favourite is its slug ("marketplace:<slug>"), so that it survives updates; any other
+    // script's is its path. A marketplace script starred by its path before stays a favourite.
+    GS::UniString GetFavouriteKey (const PopUpItemData& popUpItemData) const;
+    bool IsFavouriteScript (const PopUpItemData& popUpItemData) const;
     void ToggleFavourite ();         // the star
     void SetFavouriteButtonIcon ();  // StarFilled when the selected script is a favourite, else Star
     void SetEditButtonState ();      // enabled for a script of the user's own, not one from a repository

@@ -6,6 +6,7 @@
 #include "DGBrowser.hpp"
 #include "MarketplaceInstalls.hpp"
 #include "LocalScripts.hpp"
+#include "PaletteState.hpp"
 #include "ScriptRunResults.hpp"
 
 #include <ctime>
@@ -117,7 +118,8 @@ private:
         All,         // the catalogue's scripts and every script of the Tapir Palette
         Installed,   // the installed marketplace scripts
         BuiltIn,     // the scripts that come with Tapir
-        Custom,      // the user's own scripts, added files, folders and repositories
+        MyScripts,   // the user's own scripts, added files, folders and repositories
+        Favourites,  // the starred scripts, and the new scripts of the followed creators
         Updates      // the installed marketplace scripts with a newer fitting version
     };
 
@@ -133,6 +135,7 @@ private:
     // The list's columns, sortable by a click on their header.
     enum Column : short {
         CheckColumn = 1,   // the tick box: ticked = installed, after Apply
+        StarColumn,        // the favourite star
         NameColumn,
         StatusColumn,
         SummaryColumn,
@@ -181,7 +184,11 @@ private:
     DG::PopUp            categoryPopUp;   // the categories, in place of categoryList when the window is narrow
     DG::Button           scriptsFolderButton;   // opens the custom-scripts folder
     DG::Button           openFolderButton;      // the selected script's folder, or its page on GitHub
-    DG::RadioButton      customTab;
+    DG::RadioButton      myScriptsTab;
+    DG::RadioButton      favouritesTab;
+    DG::CheckBox         followCheckBox;    // follows the creator of the selected script
+    DG::SingleSelListBox creatorList;       // "All creators", then the creators, the followed ones first
+    DG::PopUp            creatorPopUp;      // the creators, in place of creatorList when the window is narrow
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
@@ -194,6 +201,8 @@ private:
     GS::UniString       shownReadmeFolder;  // the folder whose README the browser shows; empty: none
     short               sortColumn = NameColumn;
     bool                sortAscending = true;
+    std::vector<GS::UniString> creatorKeys;   // the creator of each item of creatorList after "All creators"
+    GS::UniString       selectedCreator;          // its key; empty: All creators
     // The tick boxes changed and not applied yet: the slug and whether it is to be installed (true) or removed.
     std::vector<std::pair<GS::UniString, bool>> pendingChanges;
 
@@ -201,6 +210,10 @@ private:
     GS::Array<LocalScript>   localScripts;      // the Tapir Palette's list, as it was read last
     GS::UniString            licenceLabelText;  // the Licence label's own text; a palette script shows Source in its place
     bool                     isNarrow = false;   // the window is too narrow for three columns: the single column layout
+    // The details column of the wide layout, for LayoutDetailsColumn: its left edge, width and the README's bottom.
+    short                    detailsX = 0;
+    short                    detailsWidthNow = 0;
+    short                    readmeBottom = 0;
 
     // Fetches the catalogue (falling back to the cached copy, see the top of the class) and fills the window.
     void LoadCatalogue ();
@@ -248,6 +261,19 @@ private:
     // The rows of the current tab and search, the Fits filter included, before the category filter.
     std::vector<Row> GetRowsOfTabAndSearch () const;
     GS::UniString GetRowCategory (const Row& row) const;
+    // The favourites and creators, kept by the Tapir Palette in palette.json (PaletteState): a script's favourite key
+    // ("marketplace:<slug>" or its path), its creator's key ("github:<login>" or "name:<name>") and name.
+    PaletteState* GetPaletteState () const;
+    GS::UniString GetFavouriteKey (const Row& row) const;
+    bool IsFavouriteRow (const Row& row) const;
+    void ToggleFavourite (const Row& row);
+    GS::UniString GetCreatorKey (const Row& row) const;
+    GS::UniString GetCreatorName (const Row& row) const;
+    bool IsFollowing (const GS::UniString& creatorKey) const;
+    void SetFollowing (const GS::UniString& creatorKey, bool isFollowing);
+    // A marketplace script of a followed creator that is not installed and was not shown before.
+    bool IsNewScript (const Script& script) const;
+    void RefreshCreatorList ();
     // The texts of a row's columns, as listed and as sorted.
     GS::UniString GetRowText (const Row& row, short column) const;
     void SortRows ();
@@ -271,6 +297,8 @@ private:
     void SetupScriptListColumns ();
     void LayoutScriptListColumns ();
     void LayoutFilters ();
+    void LayoutDetailsColumn ();
+    GS::UniString GetDisabledButtonTip (const DG::Item* item) const;
 
     const Row*         GetSelectedRow () const;
     const Script*      GetSelectedScript () const;

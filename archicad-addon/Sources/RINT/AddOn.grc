@@ -313,19 +313,34 @@
 /* [ 59] */ "Status"
 /* [ 60] */ "Source"
 /* [ 61] */ "File"
-/* [ 62] */ "Custom (%d)"
+/* [ 62] */ "My scripts (%d)"
 /* [ 63] */ "by %T - %T installed (latest)"
 /* [ 64] */ "Installed"
 /* [ 65] */ "Not installed"
 /* [ 66] */ "Update to %T"
 /* [ 67] */ "Will be installed"
 /* [ 68] */ "Will be removed"
-/* [ 69] */ "Not for this Archicad"
-/* [ 70] */ "Apply (%d)"
+/* [ 69] */ "Not compatible"
+/* [ 70] */ "Apply changes (%d)"
 /* [ 71] */ "Install %d and remove %d scripts?"
 /* [ 72] */ "Install: %T"
 /* [ 73] */ "Remove: %T"
 /* [ 74] */ "Apply"
+/* [ 75] */ "Apply changes"
+/* [ 76] */ "Tick or untick scripts first: Apply changes installs the ticked ones and removes the unticked ones"
+/* [ 77] */ "Install the script first to run it"
+/* [ 78] */ "Tick Enabled in the Tapir Palette to run the script"
+/* [ 79] */ "The script is not running"
+/* [ 80] */ "The script has no output yet"
+/* [ 81] */ "Install the script first to open its folder"
+/* [ 82] */ "This script has no update"
+/* [ 83] */ "No installed script has an update"
+/* [ 84] */ "Select a script first"
+/* [ 85] */ "Favourites (%d)"
+/* [ 86] */ "All creators"
+/* [ 87] */ "New"
+/* [ 88] */ "Compatible with Archicad %d and Tapir %s"
+/* [ 89] */ "Add to or remove from the favourites, which the Tapir Palette lists first"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -424,7 +439,7 @@
 /* [  5] */ LeftText                 684  12 142  18    SmallPlain  vCenter  ""
 /* [  6] */ Button                   830   9 100  24    LargePlain  "Refresh"
 /* [  7] */ SingleSelList             10  44 200 446    LargePlain  PartialItems  18
-/* [  8] */ CheckBox                 220  44 410  18    LargePlain  "Fits this Archicad"
+/* [  8] */ CheckBox                 220  44 410  18    LargePlain  "Compatible scripts only"
 /* [  9] */ SingleSelList            220  66 410 424    LargePlain  PartialItems  18  HasHeader  20
 /* [ 10] */ LeftText                 640  44 290  20    LargeBold   ""
 /* [ 11] */ LeftText                 640  66 290  32    SmallPlain  ""
@@ -443,7 +458,7 @@
 /* [ 24] */ Button                   160 500 200  24    LargePlain  "Open the Scripts page"
 /* [ 25] */ Button                   830 500 100  24    LargePlain  "Close"
 /* [ 26] */ CheckBox                 640 444 290  18    LargePlain  "Enabled in the Tapir Palette"
-/* [ 27] */ Button                    10 466 110  24    LargePlain  "Apply"
+/* [ 27] */ Button                    10 466 140  24    LargePlain  "Apply changes"
 /* [ 28] */ Button                   124 466  80  24    LargePlain  "Discard"
 /* [ 29] */ Button                   720 466 100  24    LargePlain  "Update"
 /* [ 30] */ Button                   510 500 120  24    LargePlain  "Update all"
@@ -458,7 +473,11 @@
 /* [ 39] */ PopupControl               10  62 270  22    80  3
 /* [ 40] */ Button                   800   9 130  24    LargePlain  "Scripts folder"
 /* [ 41] */ Button                   430 466 100  24    LargePlain  "Open folder"
-/* [ 42] */ RadioButton              534  12  98  18    LargePlain  1  "Custom"
+/* [ 42] */ RadioButton              534  12 112  18    LargePlain  1  "My scripts"
+/* [ 43] */ RadioButton              648  12 112  18    LargePlain  1  "Favourites"
+/* [ 44] */ CheckBox                 830  66  80  18    LargePlain  "Follow"
+/* [ 45] */ SingleSelList             10 300 200 190    LargePlain  PartialItems  18
+/* [ 46] */ PopupControl               10  88 270  22    80  3
 }
 
 'DLGH' ID_SCRIPT_MANAGER Tapir_Script_Manager {
@@ -503,7 +522,11 @@
 39   "Show the scripts of one category"             CategoryPopUp
 40   "Open the custom-scripts folder: the Python scripts put in it are listed in the Tapir Palette"   ScriptsFolderButton
 41   "Open the selected script's folder, or its page on GitHub"   OpenFolderButton
-42   "Your own scripts, the added files, folders and repositories"   CustomTab
+42   "Your own scripts, the added files, folders and repositories"   MyScriptsTab
+43   "The scripts you starred, and the new scripts of the creators you follow"   FavouritesTab
+44   "Follow the creator: their scripts are listed first under Creators, and a new one shows as New"   FollowCheckBox
+45   "Show the scripts of one creator"   CreatorList
+46   "Show the scripts of one creator"   CreatorPopUp
 }
 
 'GDLG' ID_SCRIPTUI_PALETTE Palette | leftCaption | close | grow   0   0  600  450  "Tapir Script UI"  {
