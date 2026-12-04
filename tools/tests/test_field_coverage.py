@@ -209,9 +209,12 @@ class FieldCoverageTest (unittest.TestCase):
             (sources / 'ElementFieldTable.cpp').write_text (table (ROWS), encoding='utf-8')
             types = fc.build (root / 'Support', sources, 30)
             total = fc.write_outputs (types, 30, root / 'out', generated_at='now')
-            for name in ('field-coverage.json', 'field-coverage.md', 'field-coverage-summary.md'):
+            for name in ('field-coverage.json', 'field-coverage.md', 'field-coverage-summary.md', 'field-coverage-badge.json'):
                 self.assertTrue ((root / 'out' / name).is_file (), name)
             summary = (root / 'out' / 'field-coverage-summary.md').read_text (encoding='utf-8')
+            badge = json.loads ((root / 'out' / 'field-coverage-badge.json').read_text (encoding='utf-8'))
+        # The home page reads the share from the start of the message, as it does the API coverage badge's.
+        self.assertRegex (badge['message'], r'^\d{1,3} % \(\d+/\d+\)$')
         self.assertEqual (sum (total.values ()), len (ROWS))
         self.assertIn ('API_WallType', summary)
 
