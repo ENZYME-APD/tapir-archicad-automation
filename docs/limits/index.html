@@ -525,6 +525,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label">&ndash;</td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Store a data version with a custom section of a library part and read it back</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill chg" data-i18n>Workaround</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Put the version inside the section&rsquo;s data, for example in its first bytes, with <a href="../archicad-addon/#SetLibraryPartCustomSection">SetLibraryPartCustomSection</a>, and read it from the data <a href="../archicad-addon/#GetLibraryPartCustomSection">GetLibraryPartCustomSection</a> returns. A <code>dataVersion</code> other than 0 is refused.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPI::Library::GSMObject::Modifier::SetCustomSection</code> takes a <code>GSMSectionData</code> with an <code>int16_t dataVersion</code> (<code>ACAPI/Library/GSMObject.hpp</code>, AC28&ndash;AC30), but the version of a library part section is &ldquo;not used for custom sections&rdquo; (<code>API_LibPartSection::version</code>, <code>APIdefs_LibraryParts.h</code>, AC25&ndash;AC30): in Archicad 29 a version of 3 or 7 written to a section of an embedded library part read back as 0.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3510">#3510</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Read or set the Library Localization (Library Developer &rsaquo; Library Localization Preferences), for example to move a project from a localized library to the Global Library</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Set it by hand in Archicad. The library steps of the move can be scripted: <a href="../archicad-addon/#GetLibraries">GetLibraries</a>, <a href="../archicad-addon/#SetLibraries">SetLibraries</a> (also libpacks) and <a href="../archicad-addon/#ReloadLibraries">ReloadLibraries</a>.</td>
