@@ -482,6 +482,10 @@ GS::ObjectState GetStoryControlPrimitivesCommand::Execute (const GS::ObjectState
         return CreateErrorResponse (APIERR_BADPARS, "Missing parameter: databaseId.");
     }
 
+    // #3472: a section just made by CreateSections has no story levels drawn, so an empty list came
+    // back, until its window was opened once.
+    OpenDatabasesIfNeverOpened (GS::Array<API_Guid> { GetGuidFromObjectState (*databaseId) });
+
     API_DatabaseInfo database = DatabaseIdResolver::Instance ().GetDatabaseWithId (GetGuidFromObjectState (*databaseId));
     GSErrCode err = ACAPI_Window_GetDatabaseInfo (&database);
     if (err != NoError) {

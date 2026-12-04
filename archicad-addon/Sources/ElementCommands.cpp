@@ -2013,6 +2013,10 @@ GS::ObjectState GetSectionElementsCommand::Execute (const GS::ObjectState& param
     const auto& executionResultForDatabases = response.AddList<GS::ObjectState> ("executionResultForDatabases");
     const GS::Array<API_Guid> databaseIds = databases.Transform<API_Guid> (GetGuidFromDatabaseArrayItem);
 
+    // #3472: a section just made by CreateSections could not be switched to, and had no section
+    // elements, until its window was opened once.
+    OpenDatabasesIfNeverOpened (databaseIds);
+
     auto action = [&]() -> GSErrCode {
         return GetSectionElementsFromCurrentDatabase (sectionElements);
     };
@@ -2020,7 +2024,10 @@ GS::ObjectState GetSectionElementsCommand::Execute (const GS::ObjectState& param
         executionResultForDatabases (CreateSuccessfulExecutionResult ());
     };
     auto actionFailure = [&](GSErrCode err, const GS::UniString& errMsg) -> void {
-        executionResultForDatabases (CreateFailedExecutionResult (err, errMsg));
+        const GS::UniString message = err == APIERR_BADDATABASE
+            ? (errMsg.EndsWith (".") ? errMsg : errMsg + ".") + " If it is a view whose window has never been opened, open it once with ChangeWindow first."
+            : errMsg;
+        executionResultForDatabases (CreateFailedExecutionResult (err, message));
     };
 
     const GSErrCode err = ExecuteActionForEachDatabase (databaseIds, action, actionSuccess, actionFailure);
@@ -9699,16 +9706,11 @@ GS::ObjectState CopyElementsToDatabaseCommand::Execute (const GS::ObjectState& p
         }
     });
 
-    API_WindowInfo startingWindow = {};
-    const bool hasStartingWindow = ACAPI_Window_GetCurrentWindow (&startingWindow) == NoError;
-    bool openedWindow = OpenDatabaseIfNeverOpened (targetDatabaseId);
+    GS::Array<API_Guid> databasesToOpen = { targetDatabaseId };
     if (sourceDatabaseIdOs != nullptr) {
-        openedWindow = OpenDatabaseIfNeverOpened (GetGuidFromObjectState (*sourceDatabaseIdOs)) || openedWindow;
+        databasesToOpen.Push (GetGuidFromObjectState (*sourceDatabaseIdOs));
     }
-    if (openedWindow && hasStartingWindow) {
-        ACAPI_Database_ChangeCurrentDatabase (&startingWindow);
-        ACAPI_Window_ChangeWindow (&startingWindow);
-    }
+    OpenDatabasesIfNeverOpened (databasesToOpen);
 
     API_DatabaseInfo startingDatabase = {};
     GSErrCode err = ACAPI_Database_GetCurrentDatabase (&startingDatabase);
