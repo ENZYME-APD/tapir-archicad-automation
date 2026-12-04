@@ -3455,8 +3455,7 @@
                 "type": "number"
             },
             "lineType": {
-                "type": "string",
-                "enum": ["Solid", "Dashed", "Symbol"]
+                "$ref": "#/LineTypeKind"
             },
             "period": {
                 "type": "number"
@@ -4680,8 +4679,7 @@
                 "type": "integer"
             },
             "cutFillOrientation": {
-                "type": "string",
-                "enum": ["ProjectOrigin", "ElementOrigin", "FitToSkin"]
+                "$ref": "#/CutFillOrientation"
             },
             "thermalConductivity": {
                 "type": "number"
@@ -6792,7 +6790,26 @@
             "Empty",
             "Symbol",
             "LinearGradient",
-            "RadialGradient"
+            "RadialGradient",
+            "Image"
+        ]
+    },
+    "LineTypeKind": {
+        "type": "string",
+        "description": "The kind of a Line attribute (line type): a solid, a dashed or a symbol line.",
+        "enum": [
+            "Solid",
+            "Dashed",
+            "Symbol"
+        ]
+    },
+    "CutFillOrientation": {
+        "type": "string",
+        "description": "The orientation of a Building Material's cut fill.",
+        "enum": [
+            "ProjectOrigin",
+            "ElementOrigin",
+            "FitToSkin"
         ]
     },
     "ProfileUseWith": {
