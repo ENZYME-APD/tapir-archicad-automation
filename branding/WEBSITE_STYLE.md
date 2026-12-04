@@ -9,33 +9,31 @@ the same pull request.
 The words **must** and **never** are rules; **prefer** is the default, which a page may leave with a reason
 written in a comment next to the code.
 
-Contents: [1. The looks](#1-the-looks) · [2. Files and the page skeleton](#2-files-and-the-page-skeleton) ·
+Contents: [1. The look](#1-the-look) · [2. Files and the page skeleton](#2-files-and-the-page-skeleton) ·
 [3. Colour](#3-colour) · [4. Type](#4-type) · [5. Spacing and layout](#5-spacing-and-layout) ·
 [6. Page structure](#6-page-structure) · [7. Components](#7-components) · [8. Numbering and labels](#8-numbering-and-labels) ·
 [9. Writing](#9-writing) · [10. Links, buttons and calls to action](#10-links-buttons-and-calls-to-action) ·
 [11. Accessibility](#11-accessibility) · [12. Translation](#12-translation) · [13. Motion](#13-motion) ·
 [14. Checklist for a change](#14-checklist-for-a-change) · [15. Known inconsistencies](#15-known-inconsistencies)
 
-## 1. The looks
+## 1. The look
 
-The site has one default look and one optional one. Both must keep working.
+The site has one look, **Standard** ("the standard theme of today"): white surfaces, Inter for all
+text, JetBrains Mono only for code and command names, no textures, thin light lines, soft shadows, 8 px
+corners on controls and 12 px on cards, and green as its one accent colour. The Legacy look (the old
+architect's drawing set) and the Display menu's Accent colours were removed in December 2026.
 
-- **Standard** (the default, "the standard theme of today"): white surfaces, Inter for all text,
-  JetBrains Mono only for code and command names, no textures, thin light lines, soft shadows, 8 px
-  corners on controls and 12 px on cards. Its rules are the last part of `site.css`, each starting with
-  `:root:not([data-style="legacy"])`, and the last part of each page's own stylesheet.
-- **Legacy** (`data-style="legacy"` on `<html>`, chosen in the Display menu): the old architect's
-  drawing set: cream paper with a 24 px grid, Fraunces headings, moss page heads, ochre accents, ink
-  lines and hard offset shadows. It is the first part of `site.css`. Nothing new is designed for Legacy
-  first; it only has to stay readable.
+`site.css` and the page stylesheets still begin with base rules from the old drawing set; the look's own
+rules come after them, each starting with `:root:root` (the weight they had over the base rules when
+they were written for Standard only), and override them. A new rule is written once, as Standard looks;
+it needs no `:root:root` unless it must win over a base rule.
 
 On top of the look, the **Display menu** (`assets/site.js`) sets attributes on `<html>` that every page
 must respect:
 
 | Attribute | Values | What it changes |
 | --- | --- | --- |
-| `data-theme` | none (follows the system), `light`, `dark`, `contrast` | Mode. `contrast` is High contrast: black on white, one look, no accent. |
-| `data-accent` | none (green in Standard, ochre in Legacy), `blue`, `purple`, `orange` | The accent colour of links, buttons, focus and badges. |
+| `data-theme` | none (follows the system), `light`, `dark`, `contrast` | Mode. `contrast` is High contrast: black on white, no accent colour. |
 | `data-size` | none (100 %), `90`, `115`, `130` | The root font size; every text size scales with it. |
 | `data-font` | none, `system`, `readable` | The font stacks (`--body`, `--mono`, `--display`). |
 | `data-spacing` | none, `compact` | The row padding of the long lists only. |
@@ -44,7 +42,7 @@ must respect:
 
 So a page **must**: take every colour, font and shadow from a custom property (section 3), size text in
 `rem` (section 4), give its own colours for dark mode and High contrast when it has any, and check its
-new parts in Light, Dark and High contrast, in both looks, and at Text size 130 %.
+new parts in Light, Dark and High contrast, and at Text size 130 %.
 
 ## 2. Files and the page skeleton
 
@@ -57,10 +55,9 @@ new parts in Light, Dark and High contrast, in both looks, and at Text size 130 
 - **Never** use a `style="…"` attribute in a page's HTML, and never a `<style>` element. The only
   exceptions are SVG drawing attributes (`fill`, `font-size` and the like on SVG elements) and
   `display: none` on an SVG group a script shows later.
-- A page stylesheet follows the order of `site.css`: its Legacy rules first, then a block commented
-  "The Standard look (see the end of site.css)", then its rules for the Display menu (Accent, High
-  contrast, Font, Spacing, Motion) when it has any. Every rule that draws a line, a corner, a colour, a
-  font or a label case in the Legacy part has its Standard counterpart there.
+- A page stylesheet follows the order of `site.css`: its base rules first, then its `:root:root` rules
+  (the look), then its rules for the Display menu (High contrast, Font, Spacing, Motion) when it has
+  any.
 - Every page repeats, byte for byte, the blocks between these comments, copied from an existing page
   (paths adjusted with `../`):
   - `<!-- site-assets -->` … `<!-- /site-assets -->` in the head: the favicons (`favicon.ico` at the
@@ -111,9 +108,9 @@ Rules:
 
 - Text is `--fg` or `--muted`, links are `--link`. Never `--slate` or a grey literal for text.
 - An accent colour is `--link` (for text and thin marks) or `--accent-fill` (for filled shapes).
-  **Never** `--ochre`, `--moss` or another Legacy brand colour in a Standard rule: they are Legacy's and
-  ignore the Display menu's Accent. A Legacy rule that uses `--ochre` needs a Standard rule using
-  `--accent-fill` (fills) or `--link` (text, dots, bars).
+  **Never** `--ochre`, `--moss` or another of the old drawing set's colours in a new rule: a base rule
+  that uses `--ochre` is overridden by a `:root:root` rule using `--accent-fill` (fills) or `--link`
+  (text, dots, bars).
 - Text on a filled accent is `--on-accent`, never a literal `#FFFFFF` (in Dark it is near black).
 - A page's own palette (a chart's layers, the coverage ramp) is defined once per mode as properties
   (`--layer-*`, `--track`, `--done`, …) in three blocks: light, dark (both selectors, see the top of
@@ -126,9 +123,9 @@ Rules:
 ## 4. Type
 
 Fonts: `--body` (Inter) for all text and headings in Standard; `--mono` (JetBrains Mono) only for code,
-command and parameter names, keyboard keys and file names. `--display` is Fraunces in Legacy and Inter in
-Standard: use it for headings and big numbers so Legacy keeps its serif. Never name a font family in a
-rule; always use these three properties (the Display menu's Font replaces them).
+command and parameter names, keyboard keys and file names. `--display` (Inter) is for headings and big
+numbers. Never name a font family in a rule; always use these three properties (the Display menu's Font
+replaces them).
 
 Sizes are in `rem` (1 rem = 16 px at 100 %), never `px`, `em` for a whole element, or `vw` alone. The
 only `px` text is inside drawings (the floor plan, the growth chart) and the header's brand.
@@ -157,13 +154,11 @@ On phones (below 640 px) `site.css` steps the large sizes down (h1 `2.25rem`, se
 teaser and card titles `1.375rem`); a page never sets its own phone size for a shared class.
 
 Weights (Standard): 400 body, 500 labels and nav, 600 pills, chips and table cells that name a thing,
-700 headings, buttons, big numbers and step numbers. Legacy's 900 and 500-italic headings are Legacy's
-only. `em` in a heading is normal (upright) in Standard and italic in Legacy, automatically: never style
-it yourself.
+700 headings, buttons, big numbers and step numbers. `em` in a heading is normal (upright),
+automatically: never style it yourself.
 
-Case: labels are written in sentence case in the HTML. Legacy turns taglines, dimension lines, table
-heads and step labels to capitals with `text-transform`; Standard shows them as written. **Never** type
-capitals for emphasis (`READ`, `FREE`): they shout in Standard. Exceptions are real acronyms (API, JSON,
+Case: labels are written in sentence case in the HTML and shown as written. **Never** type capitals for
+emphasis (`READ`, `FREE`): they shout. Exceptions are real acronyms (API, JSON,
 MCP, IFC, BIM, CI).
 
 Numbers that are compared (figures, counts in tables) use `font-variant-numeric: tabular-nums`.
@@ -204,7 +199,7 @@ code blocks; `--radius-card` (12 px) for cards, panels, the terminal, tables in 
 999 px only for pills. Never a literal radius in a Standard rule.
 
 Lines: 1 px `--line` for cards and dividers, 1 px `--border-strong` for controls, the callout's 4 px
-accent edge. Legacy's 1.5 px ink line (`1.5px solid var(--fg)`) is Legacy's only.
+accent edge.
 
 Shadows: `--shadow-soft` (on a hovered card, through `--shadow-lift`), `--shadow-menu` for popups. None
 in Dark or High contrast (the properties are `none` there). Never a literal `box-shadow` in a Standard rule.
@@ -218,7 +213,7 @@ Every page has, in order:
    breadcrumb `<p class="crumb" data-i18n>`, exactly one `<h1>`, and one introduction `<p>` (two at
    most). The home page's `.hero` is the only other kind of page head; the scripts page's script and
    "not found" views, which are not pages of their own, use `.page-head` with an `h2 class="h1"`.
-   `.page-head.ochre` is for the Share page only (Legacy draws it hatched; Standard draws it as any other).
+   `.page-head.ochre` is for the Share page only (it is drawn as any other).
 3. `<div class="wrap page-body">` with the sections.
 4. The footer.
 
@@ -363,9 +358,8 @@ Before a pull request that touches `docs/`:
 - [ ] No `style=` attribute or `<style>` element added; no literal colour, font, radius or shadow in a
       rule that draws.
 - [ ] Every new text size on the scale (section 4), every spacing on the 4 px scale (section 5).
-- [ ] Every Legacy rule of a new component has its Standard counterpart, and dark and High contrast
-      colours where it has its own.
-- [ ] Looked at in Light, Dark and High contrast, Standard and Legacy, 640 px wide and 130 % text.
+- [ ] Dark and High contrast colours where a new component has its own.
+- [ ] Looked at in Light, Dark and High contrast, 640 px wide and 130 % text.
 - [ ] The page skeleton blocks are identical to the other pages'.
 - [ ] Headings, titles, numbers and labels written as sections 8 and 9 say.
 - [ ] Every changed `data-i18n` key updated in all seven languages.
