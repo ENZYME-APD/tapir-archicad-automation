@@ -3239,6 +3239,27 @@ GS::Optional<GS::ObjectState> GetAnalyticalLoadCombinationFromObjectState (const
     return GS::NoValue;
 }
 
+// Reads a new load combination back and names the optional fields it was created with that Archicad did not keep
+// (Archicad 29 drops nationalStandard, and the type of some categories, without an error, #3458). Empty when it kept them
+// or cannot be read back.
+GS::UniString GetAnalyticalLoadCombinationFieldsNotKept (const API_AnalyticalLoadCombination& sent)
+{
+    API_AnalyticalLoadCombination readBack = {};
+    if (TAPIR_GetAnalyticalLoadCombination (sent.guid, readBack) != NoError) {
+        return GS::UniString ();
+    }
+    GS::UniString notKept;
+    if (sent.nationalStandard.HasValue () && (!readBack.nationalStandard.HasValue () || readBack.nationalStandard.Get () != sent.nationalStandard.Get ())) {
+        notKept = "nationalStandard";
+    }
+#ifdef ServerMainVers_2700
+    if (sent.type.HasValue () && (!readBack.type.HasValue () || readBack.type.Get () != sent.type.Get ())) {
+        notKept += notKept.IsEmpty () ? "type" : " and type";
+    }
+#endif
+    return notKept;
+}
+
 // Deletes the objects of the given ids in one undo step, with one execution result per id.
 GS::ObjectState DeleteAnalyticalLoadObjects (const GS::Array<API_Guid>& guids, const char* undoName, const char* idKey, const char* failureMessage, GSErrCode (*deleteFunction) (const API_Guid&))
 {
@@ -3775,6 +3796,13 @@ GS::ObjectState CreateAnalyticalLoadCombinationsCommand::Execute (const GS::Obje
             const GSErrCode err = TAPIR_CreateAnalyticalLoadCombination (loadCombination);
             if (err != NoError) {
                 loadCombinationIds (CreateErrorResponse (err, "Failed to create the analytical load combination."));
+                continue;
+            }
+            const GS::UniString notKept = GetAnalyticalLoadCombinationFieldsNotKept (loadCombination);
+            if (!notKept.IsEmpty ()) {
+                TAPIR_DeleteAnalyticalLoadCombination (loadCombination.guid);
+                loadCombinationIds (CreateErrorResponse (APIERR_BADPARS,
+                    GS::UniString ("Archicad did not keep ") + notKept + " of the load combination, so it was not created. Leave it out to create the load combination without it."));
                 continue;
             }
             loadCombinationIds (GS::ObjectState ("loadCombinationId", CreateGuidObjectState (loadCombination.guid)));

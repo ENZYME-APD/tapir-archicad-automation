@@ -1,6 +1,6 @@
 {
   "title": "Analytical load groups, load cases and load combinations: create, read back by id, add load cases, delete, and fail on bad input (the template may have load groups of its own, the German one has)",
-  "minTapir": "1.8.1",
+  "minTapir": "2.1.1",
   "steps": [
     {
       "id": "every load group of the project is a list",
@@ -125,7 +125,6 @@
       "params": {
         "loadCombinations": [
           { "name": "Tapir check combination", "description": "Tapir check combination description", "category": "SLS",
-            "nationalStandard": "ENSLSFrequent",
             "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.5, "multiplier": 2.0 } ] },
           { "name": "Tapir check combination X", "description": "", "category": "ULS",
             "loadFactors": [ { "loadCaseId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }, "factor": 1.0, "multiplier": 1.0 } ] }
@@ -157,11 +156,28 @@
         { "path": "loadCombinations[0].name", "eq": "Tapir check combination" },
         { "path": "loadCombinations[0].description", "eq": "Tapir check combination description" },
         { "path": "loadCombinations[0].category", "eq": "SLS" },
-        { "path": "loadCombinations[0].nationalStandard", "eq": "ENSLSFrequent" },
         { "path": "loadCombinations[0].loadFactors", "len": 1, "name": "one load factor" },
         { "path": "loadCombinations[0].loadFactors[0].loadCaseId.guid", "eq": "${case1}", "name": "of case 1" },
         { "path": "loadCombinations[0].loadFactors[0].factor", "approx": 1.5 },
         { "path": "loadCombinations[0].loadFactors[0].multiplier", "approx": 2.0 }
+      ]
+    },
+    {
+      "id": "[combinations with a nationalStandard Archicad does not keep] (#3458)",
+      "command": "CreateAnalyticalLoadCombinations",
+      "creates": false,
+      "params": {
+        "loadCombinations": [
+          { "name": "Tapir check combination EN", "description": "", "category": "SLS", "nationalStandard": "ENSLSCharacteristic",
+            "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.0, "multiplier": 1.0 } ] },
+          { "name": "Tapir check combination IBC", "description": "", "category": "ULS", "nationalStandard": "IBCLRFDultimate",
+            "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.0, "multiplier": 1.0 } ] }
+        ]
+      },
+      "expect": [
+        { "path": "loadCombinationIds", "len": 2, "name": "one item per combination" },
+        { "path": "loadCombinationIds[0].error.message", "contains": "nationalStandard", "name": "ENSLSCharacteristic not kept: error naming nationalStandard, not success" },
+        { "path": "loadCombinationIds[1].error.message", "contains": "nationalStandard", "name": "IBCLRFDultimate not kept: error naming nationalStandard, not success" }
       ]
     },
     {

@@ -3686,7 +3686,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateAnalyticalLoadCombinationsCommand> (
             analyticalCommands, "1.8.0",
-            "Creates structural analysis load combinations, optionally with their load factors, in one undo step and returns their identifiers. The combination type is available from Archicad 27."
+            "Creates structural analysis load combinations, optionally with their load factors, in one undo step and returns their identifiers. The combination type is available from Archicad 27. A combination is read back after it is created; when Archicad did not keep its nationalStandard or type, it is deleted again and its item is an error."
         );
         err |= RegisterCommand<DeleteAnalyticalLoadGroupsCommand> (
             analyticalCommands, "1.8.0",

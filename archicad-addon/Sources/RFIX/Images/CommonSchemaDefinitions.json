@@ -28712,10 +28712,12 @@
                 "$ref": "#/AnalyticalLoadCombinationCategory"
             },
             "nationalStandard": {
-                "$ref": "#/AnalyticalLoadCombinationNationalStandard"
+                "$ref": "#/AnalyticalLoadCombinationNationalStandard",
+                "description": "The load combination is read back after it is created: when Archicad did not keep this value (Archicad 29 was seen to keep none), the load combination is deleted again and its item is an error."
             },
             "type": {
-                "$ref": "#/AnalyticalLoadCombinationType"
+                "$ref": "#/AnalyticalLoadCombinationType",
+                "description": "The load combination is read back after it is created: when Archicad did not keep this value (Archicad 29 was seen to drop Nonlinear of an ALS combination), the load combination is deleted again and its item is an error."
             },
             "loadFactors": {
                 "type": "array",
