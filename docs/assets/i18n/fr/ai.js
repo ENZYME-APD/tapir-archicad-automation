@@ -45,7 +45,6 @@
         'Collez ceci dans le fichier et enregistrez-le. Si le fichier contient déjà d\'autres serveurs, gardez-les : ajoutez seulement l\'entrée <span class="mono">ArchicadTapir</span> dans <span class="mono">mcpServers</span>, avec une virgule après l\'entrée qui la précède.',
     '<strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.':
         '<strong>Claude Code :</strong> au lieu de modifier un fichier, lancez cette seule ligne dans un terminal.',
-    'terminal': 'terminal',
     '<strong>Other apps</strong>, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.':
         '<strong>Autres applications</strong>, comme Antigravity, Codex, LM Studio, Ollama, Cursor ou VS Code : voir <a href="#other-apps">Autres applications d\'IA</a> plus bas.',
     '<strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download <span class="mono">tapir-archicad.mcpb</span> from the server\'s <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.':
@@ -86,7 +85,6 @@
         '<strong>Codex</strong>, l\'agent d\'OpenAI, lance le serveur Tapir sur votre ordinateur : son application, la commande <span class="mono">codex</span> et son extension d\'éditeur lisent toutes le même fichier de réglages, <span class="mono">~/.codex/config.toml</span>. Lancez une fois la commande du premier cadre dans un terminal, ou collez le second cadre dans ce fichier.',
     '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="#scripts">write a script</a> instead.':
         '<strong>Les conversations dans ChatGPT</strong> n\'atteignent que des serveurs MCP sur Internet, pas celui de votre ordinateur. Là, faites plutôt <a href="#scripts">écrire un script</a> à ChatGPT.',
-    'or this in the file': 'ou ceci dans le fichier',
     'Google: Antigravity': 'Google : Antigravity',
     'In <strong>Antigravity</strong>\'s Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.':
         'Dans le panneau Agent d\'<strong>Antigravity</strong>, cliquez sur <em>…</em> en haut, puis sur <em>MCP Servers</em>, <em>Manage MCP Servers</em> et <em>View raw config</em>. Cela ouvre le fichier <span class="mono">mcp_config.json</span> : collez le texte du cadre (le même qu\'à l\'étape 2) et enregistrez. Si le fichier contient déjà d\'autres serveurs, gardez-les, comme à l\'étape 2.',
@@ -100,12 +98,9 @@
         '<strong>Ollama</strong> fait tourner le modèle mais ne se connecte pas lui-même aux serveurs MCP. Sa commande <span class="mono">ollama launch</span> lance plutôt Claude Code ou Codex sur un modèle local, et eux se connectent à Tapir : ajoutez Tapir une fois à Claude Code, puis lancez-le via Ollama. Pour Codex, ajoutez Tapir comme ci-dessus et lancez <span class="mono">ollama launch codex</span>.',
     'Set the context length to at least 64000 tokens in Ollama\'s settings; with less, the agent loses track of the task.':
         'Réglez la longueur de contexte sur au moins 64000 tokens dans les réglages d\'Ollama ; en dessous, l\'agent perd le fil de la tâche.',
-    'once': 'une fois',
-    'each time': 'à chaque fois',
     'Local models: Open WebUI': 'Modèles locaux : Open WebUI',
     '<strong>Open WebUI</strong>, a chat page often used with Ollama, connects to MCP servers over HTTP only, from version 0.6.31. Start the Tapir server with the command in the box and keep that terminal open. Then, in Open WebUI\'s admin settings, add a server of the type <em>MCP (Streamable HTTP)</em> with the address <span class="mono">http://127.0.0.1:8000/mcp</span>. When Open WebUI runs in Docker, use <span class="mono">http://host.docker.internal:8000/mcp</span>.':
         '<strong>Open WebUI</strong>, une page de discussion souvent utilisée avec Ollama, ne se connecte aux serveurs MCP qu\'en HTTP, depuis la version 0.6.31. Lancez le serveur Tapir avec la commande du cadre et laissez ce terminal ouvert. Puis, dans les réglages d\'administration d\'Open WebUI, ajoutez un serveur de type <em>MCP (Streamable HTTP)</em> avec l\'adresse <span class="mono">http://127.0.0.1:8000/mcp</span>. Si Open WebUI tourne dans Docker, utilisez <span class="mono">http://host.docker.internal:8000/mcp</span>.',
-    'keep it open': 'à laisser ouvert',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Which local model</strong> Choose a model that supports tools: ollama.com marks them <em>tools</em>. Small models often call Tapir\'s tools wrongly or not at all; models of about 20B parameters and more, such as gpt-oss:20b or qwen3, are far more reliable, and need a computer with enough memory for them.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Quel modèle local</strong> Choisissez un modèle qui prend en charge les outils : ollama.com les marque <em>tools</em>. Les petits modèles appellent souvent mal les outils de Tapir, ou pas du tout ; les modèles d\'environ 20B paramètres et plus, comme gpt-oss:20b ou qwen3, sont bien plus fiables, et demandent un ordinateur avec assez de mémoire.',
     'More apps': 'Autres applications',
@@ -230,4 +225,10 @@
         'Afficher la ligne pour Claude Code',
     'Show the working example to give the AI':
         'Afficher l\'exemple fonctionnel à donner à l\'IA',
+    // Where each box goes
+    'Paste into': 'Coller dans',
+    'Or paste into': 'Ou coller dans',
+    'Run once in a terminal': 'Exécuter une fois dans un terminal',
+    'Run in a terminal, each time': 'Exécuter dans un terminal, à chaque fois',
+    'Run in a terminal and keep it open': 'Exécuter dans un terminal et le laisser ouvert'
 });

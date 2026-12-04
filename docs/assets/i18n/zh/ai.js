@@ -45,7 +45,6 @@
         '把下面的内容粘贴到文件中并保存。如果文件中已有其他服务器,请保留它们:只在 <span class="mono">mcpServers</span> 中添加 <span class="mono">ArchicadTapir</span> 这一项,并在它前一项的后面加一个逗号。',
     '<strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.':
         '<strong>Claude Code:</strong>不用编辑文件,在终端中运行这一行即可。',
-    'terminal': '终端',
     '<strong>Other apps</strong>, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.':
         '<strong>其他应用</strong>,例如 Antigravity、Codex、LM Studio、Ollama、Cursor 或 VS Code:见下方的<a href="#other-apps">其他 AI 应用</a>。',
     '<strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download <span class="mono">tapir-archicad.mcpb</span> from the server\'s <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.':
@@ -85,7 +84,6 @@
         '<strong>Codex</strong> 是 OpenAI 的智能体,它会在您的电脑上启动 Tapir 服务器:它的应用、<span class="mono">codex</span> 命令和编辑器扩展都读取同一个设置文件 <span class="mono">~/.codex/config.toml</span>。在终端中运行一次第一个框中的命令,或把第二个框的内容粘贴到该文件中。',
     '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="#scripts">write a script</a> instead.':
         '<strong>ChatGPT 中的对话</strong>只能连接互联网上的 MCP 服务器,无法连接您电脑上的服务器。在 ChatGPT 中,请改为让它<a href="#scripts">编写脚本</a>。',
-    'or this in the file': '或者把这段写入文件',
     'Google: Antigravity': 'Google:Antigravity',
     'In <strong>Antigravity</strong>\'s Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.':
         '在 <strong>Antigravity</strong> 的 Agent 面板中点击顶部的 <em>…</em>,然后依次点击 <em>MCP Servers</em>、<em>Manage MCP Servers</em> 和 <em>View raw config</em>。它会打开文件 <span class="mono">mcp_config.json</span>:粘贴框中的文本(与第 2 步相同)并保存。如果文件中已有其他服务器,请像第 2 步那样保留它们。',
@@ -99,12 +97,9 @@
         '<strong>Ollama</strong> 负责运行模型,但它本身不连接 MCP 服务器。它的 <span class="mono">ollama launch</span> 命令会改为用本地模型启动 Claude Code 或 Codex,由它们连接 Tapir:先把 Tapir 添加到 Claude Code 一次,然后通过 Ollama 启动它。若用 Codex,请按上文添加 Tapir,然后运行 <span class="mono">ollama launch codex</span>。',
     'Set the context length to at least 64000 tokens in Ollama\'s settings; with less, the agent loses track of the task.':
         '在 Ollama 的设置中把上下文长度设为至少 64000 个 token;更短的话,智能体会忘记任务进行到哪里。',
-    'once': '一次',
-    'each time': '每次',
     'Local models: Open WebUI': '本地模型:Open WebUI',
     '<strong>Open WebUI</strong>, a chat page often used with Ollama, connects to MCP servers over HTTP only, from version 0.6.31. Start the Tapir server with the command in the box and keep that terminal open. Then, in Open WebUI\'s admin settings, add a server of the type <em>MCP (Streamable HTTP)</em> with the address <span class="mono">http://127.0.0.1:8000/mcp</span>. When Open WebUI runs in Docker, use <span class="mono">http://host.docker.internal:8000/mcp</span>.':
         '<strong>Open WebUI</strong> 是常与 Ollama 搭配使用的聊天页面,从 0.6.31 版起只通过 HTTP 连接 MCP 服务器。用框中的命令启动 Tapir 服务器并保持该终端打开。然后在 Open WebUI 的管理设置中添加一个类型为 <em>MCP (Streamable HTTP)</em> 的服务器,地址为 <span class="mono">http://127.0.0.1:8000/mcp</span>。如果 Open WebUI 运行在 Docker 中,请使用 <span class="mono">http://host.docker.internal:8000/mcp</span>。',
-    'keep it open': '保持打开',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Which local model</strong> Choose a model that supports tools: ollama.com marks them <em>tools</em>. Small models often call Tapir\'s tools wrongly or not at all; models of about 20B parameters and more, such as gpt-oss:20b or qwen3, are far more reliable, and need a computer with enough memory for them.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 选择哪个本地模型</strong> 请选择支持工具的模型:ollama.com 会用 <em>tools</em> 标记它们。小模型经常错误地调用 Tapir 的工具,或根本不调用;约 20B 参数及以上的模型(例如 gpt-oss:20b 或 qwen3)可靠得多,但需要内存足够的电脑。',
     'More apps': '更多应用',
@@ -229,4 +224,10 @@
         '显示 Claude Code 的命令',
     'Show the working example to give the AI':
         '显示要提供给 AI 的可运行示例',
+    // Where each box goes
+    'Paste into': '粘贴到',
+    'Or paste into': '或粘贴到',
+    'Run once in a terminal': '在终端中运行一次',
+    'Run in a terminal, each time': '每次在终端中运行',
+    'Run in a terminal and keep it open': '在终端中运行并保持打开'
 });

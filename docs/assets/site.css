@@ -245,6 +245,7 @@ div.teaser.dark .ctas { margin-top: 8px }
 .doc-grid > .wide { grid-column: 1 / -1 }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px }
 .two > * { min-width: 0 }
+.two > .term { align-self: start } /* a code box keeps its own height next to longer text */
 
 /* ---------- code panel ---------- */
 .term { background: var(--charcoal); color: var(--cream); border-radius: 6px; overflow: hidden; box-shadow: var(--shadow-term); min-width: 0; --focus: var(--ochre-light) }
@@ -651,6 +652,7 @@ details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
 .prose { max-width: 46em }
 .prose > * + * { margin-top: 14px }
 .prose > h3 { margin-top: 28px }
+.prose > h3:first-child { margin-top: 0 } /* level with a box or column beside it */
 .prose ul, .prose ol { padding-left: 20px; display: grid; gap: 6px; margin-bottom: 0 }
 .prose p, .prose li { color: var(--muted) }
 .prose strong { color: var(--fg) }

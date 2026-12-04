@@ -1078,7 +1078,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 Paste this into the file and save it. If the file already lists other servers, keep them: add only the ArchicadTapir entry inside mcpServers, with a comma after the entry before it.
 
-claude_desktop_config.jsonClaude Desktop
+Paste into claude_desktop_config.jsonClaude Desktop
 
 ```
 {
@@ -1097,7 +1097,7 @@ claude_desktop_config.jsonClaude Desktop
 
 Show the line for Claude Code
 
-terminalClaude Code
+Run once in a terminalClaude Code
 
 ```
 claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
@@ -1140,13 +1140,13 @@ Steps 1, 3 and 4 above stay the same for every app; only where you add Tapir in 
 
 **Chats in ChatGPT** reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT [write a script](https://archicad-api.com/ai/#scripts) instead.
 
-terminalCodex
+Run once in a terminalCodex
 
 ```
 codex mcp add archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
 ```
 
-~/.codex/config.tomlor this in the file
+Or paste into ~/.codex/config.tomlCodex
 
 ```
 [mcp_servers.archicad-tapir]
@@ -1158,7 +1158,7 @@ args = ["--from", "tapir-archicad-mcp", "archicad-server"]
 
 In **Antigravity**'s Agent panel, click *…* at the top, then *MCP Servers*, *Manage MCP Servers* and *View raw config*. It opens the file mcp_config.json: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.
 
-mcp_config.jsonAntigravity
+Paste into mcp_config.jsonAntigravity
 
 ```
 {
@@ -1177,7 +1177,7 @@ With a local model, the AI runs on your own computer, so what it reads from your
 
 Open the *Program* tab in the right sidebar, click *Install > Edit mcp.json*, paste the text in the box (the same as in step 2) and save. LM Studio shows each Tapir call and waits for you to allow it.
 
-mcp.jsonLM Studio
+Paste into mcp.jsonLM Studio
 
 ```
 {
@@ -1196,13 +1196,13 @@ mcp.jsonLM Studio
 
 Set the context length to at least 64000 tokens in Ollama's settings; with less, the agent loses track of the task.
 
-terminalonce
+Run once in a terminalClaude Code
 
 ```
 claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
 ```
 
-terminaleach time
+Run in a terminal, each timeOllama
 
 ```
 ollama launch claude
@@ -1212,7 +1212,7 @@ ollama launch claude
 
 **Open WebUI**, a chat page often used with Ollama, connects to MCP servers over HTTP only, from version 0.6.31. Start the Tapir server with the command in the box and keep that terminal open. Then, in Open WebUI's admin settings, add a server of the type *MCP (Streamable HTTP)* with the address http://127.0.0.1:8000/mcp. When Open WebUI runs in Docker, use http://host.docker.internal:8000/mcp.
 
-terminalkeep it open
+Run in a terminal and keep it openOpen WebUI
 
 ```
 uvx --from tapir-archicad-mcp archicad-server --transport streamable-http
