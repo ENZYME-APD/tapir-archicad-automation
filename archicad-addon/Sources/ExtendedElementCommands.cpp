@@ -27558,6 +27558,32 @@ GS::Optional<GS::UniString> SetSectionsAndElevationsDetailsCommand::GetRawRespon
     })";
 }
 
+// Reads a Section or an Elevation back after ACAPI_Element_Change and names (each with a leading
+// space, with the value Archicad stored) the section line flags given in details that it did not
+// keep: Archicad 29 reports success for showLineAtBeginning, showLineAtMiddle and showLineAtEnd
+// but leaves them as they were (#3484).
+static GS::UniString GetSectionLineFlagsNotKept (const GS::ObjectState& details, const API_Guid& guid, API_ElemTypeID typeID)
+{
+    API_Element stored = {};
+    stored.header.guid = guid;
+    if (ACAPI_Element_Get (&stored) != NoError) {
+        return " the section line flags, as the element could not be read back";
+    }
+    const API_SectionSegment& seg = (typeID == API_CutPlaneID) ? stored.cutPlane.segment : stored.elevation.segment;
+
+    GS::UniString notKept;
+    const auto check = [&] (const char* key, bool storedValue) {
+        bool wanted = false;
+        if (details.Get (key, wanted) && wanted != storedValue) {
+            notKept += GS::UniString (notKept.IsEmpty () ? " " : ", ") + key + " (stored " + (storedValue ? "true" : "false") + ")";
+        }
+    };
+    check ("showLineAtBeginning", seg.begLine);
+    check ("showLineAtMiddle", seg.middleLine);
+    check ("showLineAtEnd", seg.endLine);
+    return notKept;
+}
+
 GS::ObjectState SetSectionsAndElevationsDetailsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
     GS::Array<GS::ObjectState> elementsWithDetails;
@@ -27600,7 +27626,15 @@ GS::ObjectState SetSectionsAndElevationsDetailsCommand::Execute (const GS::Objec
             }
 
             err = ACAPI_Element_Change (&elem, &mask, nullptr, 0, true);
-            results.Push (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, "Failed to modify the element."));
+            if (err != NoError) {
+                results.Push (CreateFailedExecutionResult (err, "Failed to modify the element."));
+                continue;
+            }
+
+            const GS::UniString notKept = GetSectionLineFlagsNotKept (*details, elem.header.guid, typeID);
+            results.Push (notKept.IsEmpty ()
+                ? CreateSuccessfulExecutionResult ()
+                : CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "."));
         }
     });
 }
