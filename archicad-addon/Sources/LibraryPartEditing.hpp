@@ -10,6 +10,7 @@
 #include "ACAPI/Library/GSMObject.hpp"
 #include "Location.hpp"
 
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -77,4 +78,47 @@ private:
     std::vector<File> files;
     std::optional<IO::Location> temporaryFolder;  // made for the first temporary copy, deleted with the object
 };
+
+// A script of a GSM object, by its key in SetLibraryPartScripts, with the Modifier functions that set
+// and delete it.
+struct LibraryPartScriptSection
+{
+    const char* key;
+    std::function<ACAPI::Result<void> (ACAPI::Library::GSMObject::Modifier&, const GS::UniString&)> set;
+    std::function<ACAPI::Result<void> (ACAPI::Library::GSMObject::Modifier&)> remove;
+};
+
+constexpr size_t LibraryPartScriptSectionCount = 8;
+extern const LibraryPartScriptSection libraryPartScriptSections[LibraryPartScriptSectionCount];
+
+// The script with the key, or nullptr.
+const LibraryPartScriptSection* FindLibraryPartScriptSection (const GS::UniString& key);
+
+// " (<text of the error>)", or empty when the error has no text.
+GS::UniString GetResultErrorText (const ACAPI::Error& error);
+
+// The loaded library part with the file name name. GetLibPartByName needs the file extension; a name
+// without it (the library part name GetGDLParametersOfLibraryParts takes) is also found as name + ".gsm",
+// and name is then set to that file name.
+ACAPI::Result<ACAPI::Library::LibPart> GetLibPartByFileName (ACAPI::Result<ACAPI::Library::LibraryManager>& libraryManager, GS::UniString& name);
+
+// The DevKit (GSMObject::IsEditable) only says a part is editable when it is loaded from a writable
+// file on the file system, so the reasons below are the ones that rule that out. A part of a local
+// library folder is modified in its own file and a part of the embedded library in a temporary copy
+// (LibraryPartFileChanges), so they are only refused when that file cannot be loaded or written.
+extern const char* const NotEditableLibraryPartHint;
+
+// Runs modify on the GSM object of the loaded library part called name, and returns the execution result,
+// which the caller puts at resultIndex of its results. A part that is not editable is refused. When modify
+// fails, it sets failedWhat (e.g. "setting the '3d' script") and failedText (the error text of the failed
+// call), which go into the error message. A part changed in a file is recorded in fileChanges, which the
+// caller finishes after its undoable command.
+GS::ObjectState ModifyLibraryPart (
+    ACAPI::Result<ACAPI::Library::LibraryManager>& libraryManager,
+    const GS::UniString& givenName,
+    const std::function<GSErrCode (ACAPI::Library::GSMObject::Modifier&)>& modify,
+    const GS::UniString& failedWhat,
+    const GS::UniString& failedText,
+    LibraryPartFileChanges& fileChanges,
+    UIndex resultIndex);
 #endif
