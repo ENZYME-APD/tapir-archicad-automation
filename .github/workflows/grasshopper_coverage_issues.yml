@@ -1,0 +1,144 @@
+name: Grasshopper Coverage Issues
+
+# Keeps the Grasshopper plugin's coverage of the Add-On's commands complete
+# without a person. New commands get no component by themselves: the
+# Grasshopper coverage (api_coverage.yml, https://archicad-api.com/gh-coverage/)
+# only counts them. So once a day, when no issue of this workflow is open, this
+# opens one for the next GRASSHOPPER_COVERAGE_BATCH (repository variable,
+# default 8) commands the coverage lists as open - no component, and no open
+# pull request or issue that claims one - and starts the issue bot on it
+# (claude_issue_triage.yml), as the Discord issue bot does for its issues. The
+# issue bot writes the components with tools/new_gh_component.py, draws their
+# icons and opens one pull request, which the steward, the review and
+# auto-merge carry like any bot pull request; merging it closes the issue, and
+# the next run opens the next one.
+#
+# One issue at a time, so the bot never works on two batches at once and an
+# issue it could not finish holds the next ones until a person looks. Its
+# commands then count as claimed on the coverage page.
+#
+# Reads only the published coverage (gh-coverage.json on the api-coverage
+# branch); checks out nothing and runs no model itself.
+# GRASSHOPPER_COVERAGE_ISSUES=false turns it off.
+
+on:
+  schedule:
+    # Off the full and half hour, which GitHub delays and drops the most.
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: grasshopper-coverage-issues
+  cancel-in-progress: false
+
+jobs:
+  open:
+    if: ${{ vars.GRASSHOPPER_COVERAGE_ISSUES != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      issue: ${{ steps.open.outputs.issue }}
+    steps:
+      - name: Open an issue for the next commands without a component
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BATCH: ${{ vars.GRASSHOPPER_COVERAGE_BATCH || '8' }}
+          LABEL: grasshopper-coverage
+        run: |
+          set -euo pipefail
+          case "$BATCH" in ''|*[!0-9]*|0) BATCH=8 ;; esac
+
+          open=$(gh api "repos/$REPO/issues?state=open&labels=$LABEL&per_page=1" --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            echo "Issue #$open is still open; the next commands wait for it."
+            exit 0
+          fi
+
+          gh api "repos/$REPO/contents/gh-coverage.json?ref=api-coverage" \
+            -H "Accept: application/vnd.github.raw" > coverage.json
+
+          # The body: the commands, in the order of the coverage (by group), and what to do.
+          python3 - "$BATCH" > body.md <<'EOF'
+          import json, sys
+          batch = int (sys.argv[1])
+          items = [i for i in json.load (open ('coverage.json'))['items'] if i['status'] == 'open']
+          if not items:
+              sys.exit (0)
+          chosen = items[:batch]
+          names = ' '.join (i['id'] for i in chosen)
+          print (f'<!-- grasshopper-coverage: {names} -->')
+          print ('These Add-On commands have no Grasshopper component yet: the '
+                 '[Grasshopper coverage](https://archicad-api.com/gh-coverage/) lists them as open '
+                 f'({len (items)} in all; this issue takes the first {len (chosen)}).')
+          print ()
+          print ('| Command | Group | Added in |')
+          print ('| --- | --- | --- |')
+          for i in chosen:
+              print (f"| [`{i['id']}`](https://archicad-api.com/archicad-addon/#{i['id']}) | {i['group']} | {i['version']} |")
+          print ()
+          print ('Add one Grasshopper component per command, all in one pull request (no split, no Add-On change):')
+          print ()
+          print (f'1. `python3 tools/new_gh_component.py add {names}` writes each component from its command\'s '
+                 'schemas (its group, inputs, outputs and ComponentGuid), a placeholder icon and the icon\'s '
+                 'resource entries.')
+          print ('2. Read each component against its command\'s schemas and description and improve what the plain '
+                 'mapping does poorly: a better Grasshopper type than JSON text where one fits (points, curves, '
+                 'a tree for nested lists), clearer names and descriptions. Keep every parameter of the input '
+                 'schema an input, or reachable through a JSON input, so the coverage stays complete.')
+          print ('3. Draw each icon: replace `IconSource/<Command>.svg`, the placeholder, with a 24x24 icon in '
+                 'the style of the others in `grasshopper-plugin/TapirGrasshopperPlugin/IconSource/` (strokes '
+                 '`#28292C` of 1 px on half pixels, white fills; the sign of the verb as the icons of the same verb '
+                 'show it), then `python3 tools/new_gh_component.py icon <Command> ...` renders them to '
+                 '`Resources/`.')
+          print ('4. `python3 tools/new_gh_component.py check` must pass: the Grasshopper build check runs it.')
+          print ()
+          print ('Opened by `.github/workflows/grasshopper_coverage_issues.yml`; the next commands get their issue '
+                 'once this one is closed.')
+          EOF
+
+          if [ ! -s body.md ]; then
+            echo "Every command has a component, or one is on its way."
+            exit 0
+          fi
+          count=$(grep -c '^| \[`' body.md)
+
+          # The label, once (an existing one answers 422).
+          gh api "repos/$REPO/labels" -f name="$LABEL" -f color=5319e7 \
+            -f description="Grasshopper components for commands without one, opened by grasshopper_coverage_issues.yml" \
+            >/dev/null 2>&1 || true
+
+          number=$(gh api "repos/$REPO/issues" -f title="Grasshopper components for $count commands without one" \
+            -F body=@body.md -f "labels[]=$LABEL" --jq .number)
+          echo "Opened #$number."
+          echo "issue=$number" >> "$GITHUB_OUTPUT"
+
+  triage:
+    # An issue opened with GITHUB_TOKEN starts no workflow run, so start the
+    # issue bot's fix job on it (workflow_dispatch is exempt from that rule).
+    # A job of its own, so the one above never holds the actions permission.
+    needs: open
+    if: ${{ needs.open.outputs.issue != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Start the Claude issue triage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ needs.open.outputs.issue }}
+        run: |
+          set -u
+          case "$NUMBER" in ''|*[!0-9]*) echo "::error::Unexpected issue number '$NUMBER'."; exit 1 ;; esac
+          # A failed dispatch only loses the automatic start: the claude-fix label still starts it.
+          if ! gh workflow run claude_issue_triage.yml --ref main -f issue_number="$NUMBER"; then
+            echo "::warning::Could not start the issue triage for #$NUMBER - apply the claude-fix label to run it."
+          fi

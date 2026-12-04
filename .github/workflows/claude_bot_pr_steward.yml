@@ -716,17 +716,30 @@ jobs:
             archicad-addon/devkits.json
             tools/move_functions.py
             tools/code_size.py
+            tools/new_gh_component.py
+            tools/generate_addon_docs.py
+            tools/generate_gh_coverage.py
+            tools/generate_api_coverage.py
+            tools/requirements-icons.txt
           persist-credentials: false
 
       # The scripts the model may run (#3214), from the workflow's own commit, copied outside the
       # working tree before it starts, where nothing the pull request's branch brings can replace them.
+      # Also the Grasshopper component scaffolder, which renders a component's icon again when the
+      # Grasshopper build check fails on it, in a virtual environment with its renderer pinned by hash.
       - name: Copy the refactor tools out of the working tree
         if: >
           steps.pr.outputs.superseded != 'true' &&
           steps.merge.outputs.mode != 'blocked'
         run: |
           mkdir -p "$RUNNER_TEMP/tapir-tools"
-          cp archicad-addon/Build/workflow-actions/tools/move_functions.py archicad-addon/Build/workflow-actions/tools/code_size.py "$RUNNER_TEMP/tapir-tools/"
+          tools=archicad-addon/Build/workflow-actions/tools
+          cp "$tools/move_functions.py" "$tools/code_size.py" "$tools/new_gh_component.py" \
+             "$tools/generate_addon_docs.py" "$tools/generate_gh_coverage.py" "$tools/generate_api_coverage.py" \
+             "$RUNNER_TEMP/tapir-tools/"
+          python3 -m venv "$RUNNER_TEMP/tapir-venv"
+          "$RUNNER_TEMP/tapir-venv/bin/pip" install --quiet --only-binary :all: --require-hashes \
+            -r "$tools/requirements-icons.txt"
 
       - name: Download the DevKit headers
         if: >
@@ -827,6 +840,13 @@ jobs:
             - A command this pull request registers in AddOnMain.cpp must use
               the version in tools/package_info.json on main - the pull
               request may predate a release, so update an older one.
+            - When the Grasshopper build check fails in its "Check the
+              components' icons" step, draw each icon it names: replace
+              grasshopper-plugin/TapirGrasshopperPlugin/IconSource/<Name>.svg
+              with a 24x24 icon in the style of the others there, then run
+              `${{ runner.temp }}/tapir-venv/bin/python -I
+              ${{ runner.temp }}/tapir-tools/new_gh_component.py icon <Name>`,
+              which renders it to Resources/ and registers it.
             - Fix every failed build that this change causes, and every
               finding marked blocking or that is a real defect, and answer
               what a person asked. Keep each fix to what the failure or the
@@ -891,7 +911,7 @@ jobs:
           claude_args: |
             --max-turns 120
             --model ${{ inputs.escalate && (vars.CLAUDE_ESCALATION_MODEL || 'best') || (vars.CLAUDE_MODEL || 'opus') }}
-            --allowedTools "${{ format('Read,Grep,Glob,Edit,Write,Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git fetch origin:*),Bash(git merge origin/main),Bash(git merge --abort),Bash(python3 -I {2}/tapir-tools/move_functions.py:*),Bash(python3 -I {2}/tapir-tools/code_size.py:*),Bash(git push origin {0}),Bash(gh pr view {1}:*),Bash(gh pr diff {1}:*),Bash(gh pr comment {1}:*)', steps.pr.outputs.branch, inputs.pr_number, runner.temp) }}"
+            --allowedTools "${{ format('Read,Grep,Glob,Edit,Write,Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git fetch origin:*),Bash(git merge origin/main),Bash(git merge --abort),Bash(python3 -I {2}/tapir-tools/move_functions.py:*),Bash(python3 -I {2}/tapir-tools/code_size.py:*),Bash({2}/tapir-venv/bin/python -I {2}/tapir-tools/new_gh_component.py:*),Bash(git push origin {0}),Bash(gh pr view {1}:*),Bash(gh pr diff {1}:*),Bash(gh pr comment {1}:*)', steps.pr.outputs.branch, inputs.pr_number, runner.temp) }}"
             --disallowedTools "Edit(./.git/**),Edit(./.github/**),Edit(./archicad-addon/Tools/**),Edit(./archicad-addon/Installer/**),Edit(./tools/**)"
 
       # What the run came to, in the job summary: the result message of its
