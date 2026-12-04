@@ -2682,10 +2682,11 @@ static bool CanReport (const LocalScript& script)
     return script.kind == LocalScriptKind::Marketplace || script.kind == LocalScriptKind::BuiltIn || script.kind == LocalScriptKind::Repository;
 }
 
-// The user's own file, which Edit opens: added, or in the custom-scripts folder.
+// A script the user edits in place (Edit, Share): the same scripts the palette's Edit button opens, all but those of a
+// repository, the marketplace and Tapir, which an update replaces.
 static bool IsOwnFile (const LocalScript& script)
 {
-    return script.kind == LocalScriptKind::Added || script.kind == LocalScriptKind::Custom;
+    return script.kind == LocalScriptKind::Added || script.kind == LocalScriptKind::Custom || script.kind == LocalScriptKind::LocalFolder;
 }
 
 // The details of the selected script of My scripts: what it is, its versions for a marketplace script, and what can be
