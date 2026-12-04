@@ -1155,7 +1155,9 @@ ScriptManager::ScriptManager ()
     SetGrowType (DG::Dialog::HVGrow);
     SetMinClientSize (MinWidth, MinHeight);
 
-    // What was uninstalled or deleted in an earlier session cannot be undone any more (see UndoAction).
+    // What was uninstalled or deleted in an earlier session cannot be undone any more (see UndoAction). This runs once
+    // per Archicad session: the add-on is preloaded (APIAddon_Preload) and stays loaded, closing the window only hides
+    // it, and Release, the only place that drops the instance, runs from FreeData when Archicad quits.
     IO::fileSystem.Delete (MarketplaceInstalls::GetRemovedScriptsFolder ());
 
     scriptsTab.Select ();
