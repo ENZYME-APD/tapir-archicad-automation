@@ -150,7 +150,7 @@
 /* The Standard look (see the end of site.css): the hero is a page head (the subtle background, no
    grid), the ticker a subtle band, and the floor plan a white sheet with the accent's tags, a slate
    palette bar and the Property Highlighter in the accent's greens. The plan stays light in dark mode. */
-:root:not([data-style="legacy"]) {
+:root:root {
     --texture-hero: none;
     --plan-sheet: #F7F8FA; --plan-paper: #FFFFFF; --plan-ink: #111827; --plan-muted: #4B5563;
     --plan-focus: #1F6B4E; --plan-line: #E5E7EB;
@@ -162,32 +162,24 @@
     --shadow-plan: 0 1px 2px rgba(17, 24, 39, .06), 0 8px 24px rgba(17, 24, 39, .08); --shadow-plan-small: var(--shadow-plan);
     --font-plan-ui: var(--body);
 }
-:root:not([data-style="legacy"])[data-theme="dark"] { --shadow-plan: none }
-@media (prefers-color-scheme: dark) { :root:not([data-style="legacy"]):not([data-theme="light"], [data-theme="contrast"]) { --shadow-plan: none } }
-:root:not([data-style="legacy"]) .hero { background-color: var(--subtle); color: var(--fg); border-bottom: 1px solid var(--line); --focus: var(--link) }
-:root:not([data-style="legacy"]) .hero .tagline, :root:not([data-style="legacy"]) .hero .meta a, :root:not([data-style="legacy"]) .hero .then a { color: var(--link) }
-:root:not([data-style="legacy"]) .hero h1 em { color: inherit }
-:root:not([data-style="legacy"]) .hero h1 { line-height: 1.02 }
-:root:not([data-style="legacy"]) .hero .lead, :root:not([data-style="legacy"]) .hero .meta, :root:not([data-style="legacy"]) .hero .then { color: var(--muted) }
-:root:not([data-style="legacy"]) .hero .meta { font-family: var(--body); letter-spacing: normal; text-transform: none }
-:root:not([data-style="legacy"]) .plan-card { border-radius: var(--radius-card); border: 1px solid var(--line) }
-:root:not([data-style="legacy"]) .plan-bar { border-radius: 11px 11px 0 0 }
-:root:not([data-style="legacy"]) .plan-run { color: var(--plan-label-text); border-radius: var(--radius-control) }
-:root:not([data-style="legacy"]) .plan-sheet, :root:not([data-style="legacy"]) .plan-status { font-family: var(--body) }
-:root:not([data-style="legacy"]) .ticker { background: var(--subtle); color: var(--fg); border-block-color: var(--line) }
-:root:not([data-style="legacy"]) .ticker-track span::before { color: var(--link) }
+:root:root[data-theme="dark"] { --shadow-plan: none }
+@media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"], [data-theme="contrast"]) { --shadow-plan: none } }
+:root:root .hero { background-color: var(--subtle); color: var(--fg); border-bottom: 1px solid var(--line); --focus: var(--link) }
+:root:root .hero .tagline, :root:root .hero .meta a, :root:root .hero .then a { color: var(--link) }
+:root:root .hero h1 em { color: inherit }
+:root:root .hero h1 { line-height: 1.02 }
+:root:root .hero .lead, :root:root .hero .meta, :root:root .hero .then { color: var(--muted) }
+:root:root .hero .meta { font-family: var(--body); letter-spacing: normal; text-transform: none }
+:root:root .plan-card { border-radius: var(--radius-card); border: 1px solid var(--line) }
+:root:root .plan-bar { border-radius: 11px 11px 0 0 }
+:root:root .plan-run { color: var(--plan-label-text); border-radius: var(--radius-control) }
+:root:root .plan-sheet, :root:root .plan-status { font-family: var(--body) }
+:root:root .ticker { background: var(--subtle); color: var(--fg); border-block-color: var(--line) }
+:root:root .ticker-track span::before { color: var(--link) }
 
-/* The Display menu's Accent (see site.css): the floor plan's tags, its Run button and the Property
-   Highlighter's markers take the chosen accent. In Legacy --plan-mark is --ochre, which the accent
-   already replaces (a busy Run button turns the accent's light value, charcoal text on both); in
-   Standard the plan stays light in dark mode, so it takes the accent's light value in both modes. */
-:root[data-style="legacy"][data-accent] { --plan-mark-busy: var(--choice-legacy-light); --plan-mark-tint: var(--choice-legacy-tint) }
-:root:not([data-style="legacy"])[data-accent] {
-    --plan-focus: var(--choice-light); --plan-mark: var(--choice-light); --plan-mark-busy: var(--choice-light-hover);
-    --plan-mark-tint: var(--choice-light-12); --plan-bar-focus: var(--choice-dark) }
 /* High contrast: a white sheet in black ink, a black palette bar in white, the tags in the link blue
    (white on it 7.8:1), and the Run button ringed in white so it stands out on the black bar. */
-:root:not([data-style="legacy"])[data-theme="contrast"] {
+:root:root[data-theme="contrast"] {
     --plan-sheet: #FFFFFF; --plan-paper: #FFFFFF; --plan-ink: #000000; --plan-muted: #333333;
     --plan-focus: #000000; --plan-line: #000000;
     --plan-bar: #000000; --plan-bar-text: #FFFFFF; --plan-bar-focus: #FFFFFF; --plan-bar-line: #FFFFFF; --plan-bar-muted: #FFFFFF;
