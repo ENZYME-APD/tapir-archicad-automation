@@ -223,7 +223,7 @@ class InstallationTest(unittest.TestCase):
                 unittest.mock.patch.object(rw, "dialogs", return_value=["Archicad-Umgebung"]) as dialogs, \
                 self.assertRaisesRegex(RuntimeError, "Archicad-Umgebung.*1150"):
             r.Installation(self.ac).start()
-        self.assertEqual(dialogs.call_count, 3)  # three polls in a row, not the whole startTimeout
+        self.assertEqual(dialogs.call_count, r.DIALOG_POLLS)  # polls in a row, not the whole startTimeout
 
     def test_hidden_starts_on_the_runners_desktop_and_says_where_a_dialog_is(self):
         # hidden() itself, not os.name: an os.name of "nt" makes every Path a WindowsPath elsewhere.
@@ -255,14 +255,16 @@ class InstallationTest(unittest.TestCase):
 
     def test_a_test_reports_the_build_then_the_testers_tapir_back(self):
         reports: list[dict] = []
-        fake = unittest.mock.Mock(own_version=unittest.mock.Mock(return_value="2.0.0"))
+        fake = unittest.mock.Mock(own_version=unittest.mock.Mock(return_value="2.0.0"), start_seconds=41.25,
+                                  quit=unittest.mock.Mock(return_value=None))
         with unittest.mock.patch.object(r, "Installation", return_value=fake), \
                 unittest.mock.patch.object(r, "addon_version", return_value="2.0.3"), \
                 unittest.mock.patch.object(r, "archicad_running", side_effect=[True, False]), \
                 unittest.mock.patch.object(r, "archicad_label", return_value="26 INT"), \
                 unittest.mock.patch.object(r, "run_checks", return_value=([], "2.0.3")), \
                 unittest.mock.patch.object(r, "processes", return_value={}):
-            r.run_installed(self.ac, Path("build.apx"), [], r.Control(reports.append))
+            rows, _, _ = r.run_installed(self.ac, Path("build.apx"), [], r.Control(reports.append))
+        self.assertEqual(rows, [r.start_row(41.25)])
         self.assertEqual([x["tapir"] for x in reports if "tapir" in x],
                          [{"ac": "26", "own": "2.0.0", "test": "2.0.3"}, {"ac": "26", "own": "2.0.0", "test": None}])
         self.assertLess(next(i for i, x in enumerate(reports) if x.get("phase") == "restoring"),
@@ -280,6 +282,27 @@ class InstallationTest(unittest.TestCase):
                          "AC30: the test build 2.0.3 of #3230 while the test runs; your Tapir 2.0.0 comes back after it")
         self.assertIn("'Put my add-on back' brings back your Tapir 2.0.0", runner_gui.tapir_line(test, busy=False))
         self.assertEqual(runner_gui.tapir_line(dict(own, own=None), busy=False), "AC30: your own Tapir")
+
+    def test_the_start_is_timed_from_starting_archicad_to_tapir_answering(self):
+        clock = iter([100.0, 100.0, 141.25])  # started, then found at the first poll
+
+        class Answering:
+            def __init__(self, port):
+                self.port = port
+
+            def alive(self):
+                return True
+
+            def __call__(self, command, params, timeout=0):
+                return {}
+        with unittest.mock.patch.object(r.time, "monotonic", side_effect=lambda: next(clock, 141.25)), \
+                unittest.mock.patch.object(r, "find_port", return_value=19723), \
+                unittest.mock.patch.object(r, "Tapir", Answering), \
+                unittest.mock.patch.object(r, "archicad_version", return_value="26"):
+            install = r.Installation(self.ac)
+            self.assertIsNone(install.start_seconds)
+            install.start()
+        self.assertAlmostEqual(install.start_seconds, 41.25)
 
     def test_no_administrator_rights_is_said_plainly(self):
         with unittest.mock.patch.object(r.shutil, "copy2", side_effect=PermissionError(13, "Access is denied")), \

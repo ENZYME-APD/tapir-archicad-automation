@@ -440,14 +440,31 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
     return rows, version
 
 
+def start_row(seconds: float) -> dict:
+    """How long this Archicad took to start with the build: from starting Archicad to Tapir answering. A
+    measurement, not an expectation: shown above the table, never scored. The same tester's results for other
+    builds on the same Archicad compare with it; a build copied there anew may be scanned by antivirus first."""
+    return {"check": "Archicad", "step": "-", "what": "start", "ok": None, "info": True,
+            "detail": f"Tapir answered {seconds:.1f} s after Archicad was started (with the template; polled every {START_POLL:g} s)"}
+
+
+def info_lines(rows: list[dict]) -> list[str]:
+    """The measurements of a result (start_row), one line each, for under its first line."""
+    return [f"Archicad {r['what']}: {r['detail']}" for r in rows if r.get("info")]
+
+
 def report(rows: list[dict], ac_version: str, tapir_version: str, sha: str) -> str:
     """ac_version: the version, or version and language ("28 GER") from archicad_label."""
     scored = [r for r in rows if r["ok"] is not None]
     passed = sum(1 for r in scored if r["ok"])
     verdict = "PASS" if scored and passed == len(scored) else "FAIL"
-    lines = [f"{RESULT_MARKER} AC{ac_version} {verdict} {passed}/{len(scored)} build {sha[:7]} tapir {tapir_version}", "",
-             "| check | step | expectation | result | detail |", "|---|---|---|---|---|"]
+    infos = info_lines(rows)
+    lines = ([f"{RESULT_MARKER} AC{ac_version} {verdict} {passed}/{len(scored)} build {sha[:7]} tapir {tapir_version}", ""]
+             + (infos + [""] if infos else [])
+             + ["| check | step | expectation | result | detail |", "|---|---|---|---|---|"])
     for r in rows:
+        if r.get("info"):
+            continue
         mark = "skipped" if r["ok"] is None else ("pass" if r["ok"] else "**FAIL**")
         detail = str(r["detail"]).replace("|", "\\|")
         lines.append(f"| {r['check']} | {r['step']} | `{r['what']}` | {mark} | {detail} |")
@@ -468,6 +485,8 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
     first = full.splitlines()[0]
     counts: dict[str, list[int]] = {}
     for r in rows:
+        if r.get("info"):
+            continue
         c = counts.setdefault(r["check"], [0, 0, 0])
         c[0 if r["ok"] else 2 if r["ok"] is None else 1] += 1
     summary = ["| check | passed | failed | skipped |", "|---|---|---|---|"]
@@ -477,7 +496,8 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
     note = (f"The full report has {len(rows)} rows, more than GitHub allows in one comment, so the passing rows "
             "are left out. The runner's `trial` with this pull request's build shows them all.")
     foot = ["", posted_by()]
-    head = [first, "", note, ""] + summary
+    infos = info_lines(rows)
+    head = [first, ""] + (infos + [""] if infos else []) + [note, ""] + summary
     table = ["", "**Failures**", "", "| check | step | expectation | detail |", "|---|---|---|---|"] if failures else []
     used = len("\n".join(head + table + foot)) + 200
     shown = 0
@@ -498,7 +518,7 @@ def brief(rows: list[dict], ac_version: str, tapir_version: str, sha: str, max_f
     """The report's first line plus only the failures, shortened: for scripts, logs and Claude."""
     first = report(rows, ac_version, tapir_version, sha).splitlines()[0].removeprefix(RESULT_MARKER).strip()
     failures = [r for r in rows if r["ok"] is False]
-    lines = [first] + [f"  x {r['check']} / {r['step']} / {r['what']}: {str(r['detail'])[:140]}" for r in failures[:max_failures]]
+    lines = [first] + [f"  {line}" for line in info_lines(rows)] + [f"  x {r['check']} / {r['step']} / {r['what']}: {str(r['detail'])[:140]}" for r in failures[:max_failures]]
     if len(failures) > max_failures:
         lines.append(f"  ... {len(failures) - max_failures} more failures")
     return "\n".join(lines)
@@ -618,6 +638,12 @@ def listening_ports(netstat: str, pids: set[int]) -> set[int]:
     return ports
 
 
+# Archicad is polled every second while it starts, so the start time in the report is exact to about a second;
+# a modal dialog seen in DIALOG_POLLS polls in a row (10 s and more) is waiting for a human.
+START_POLL = 1.0
+DIALOG_POLLS = 10
+
+
 def wait_for(predicate: Callable[[], bool], timeout: float, step: float = 2.0,
              control: Control = NO_CONTROL) -> bool:
     """Polls until predicate() is true or the time is up; Stop now ends the wait at once (Stopped)."""
@@ -653,6 +679,8 @@ class Installation:
     add-on list: the build is added, every other Tapir is left out, and the list is written back
     exactly as it was afterwards, so no file of the tester's own installation is touched and no
     administrator rights are needed. With 'addonFile' it swaps that file, as the first version did."""
+
+    start_seconds: float | None = None  # from starting Archicad to Tapir answering, set by start()
 
     def __init__(self, ac: dict, addon_list: runner_windows.AddOnList | runner_macos.AddOnList | None = None):
         self.ac = ac
@@ -726,6 +754,8 @@ class Installation:
     def start(self, control: Control = NO_CONTROL) -> Tapir:
         exe = self.ac["archicadExe"]
         self.before = archicad_pids(exe)
+        self.start_seconds = None
+        started = time.monotonic()
         if MACOS:
             host.launch(exe, self.ac["blankTemplate"])
         elif self.hidden():
@@ -738,18 +768,19 @@ class Installation:
             port = find_port(str(self.ac["version"]), [self.ac["port"]] if self.ac.get("port") else PORTS, exe)
             if port and Tapir(port).alive():
                 found["port"] = port
+                found["seconds"] = time.monotonic() - started
                 return True
             pids = archicad_pids(exe)
             if MACOS:
                 host.activate(pids)
-            # A modal dialog seen in three polls in a row (10 s and more, not a window that comes and goes
-            # during the start) is waiting for a human. A normal start shows none: its splash and palettes
-            # are other window classes.
+            # A modal dialog seen in DIALOG_POLLS polls in a row (10 s and more, not a window that comes and
+            # goes during the start) is waiting for a human. A normal start shows none: its splash and
+            # palettes are other window classes.
             shown = host.dialogs(pids)
             found["dialog"] = found.get("dialog", 0) + 1 if shown else 0
             found["title"] = shown[0] if shown else ""
-            return found["dialog"] >= 3
-        if not wait_for(ready, self.ac.get("startTimeout", 300), 5, control):
+            return found["dialog"] >= DIALOG_POLLS
+        if not wait_for(ready, self.ac.get("startTimeout", 300), START_POLL, control):
             raise RuntimeError(f"Archicad {self.ac['version']} did not answer with Tapir loaded within "
                                f"{self.ac.get('startTimeout', 300)} s; it may be waiting at a dialog (project recovery, "
                                "licence, update). Answer it, quit Archicad, then click 'Put my add-on back' (or run 'restore')." + self.where())
@@ -758,6 +789,7 @@ class Installation:
                                "with Tapir loaded. Answer it, quit Archicad, then click 'Put my add-on back' (or run 'restore'). If it "
                                "says some add-ons could not be loaded, see #1150 (set \"addonFile\")." + self.where())
         tapir = Tapir(found["port"])
+        self.start_seconds = found["seconds"]
         running = archicad_version(tapir)
         if running != str(self.ac["version"]):
             raise RuntimeError(f"port {found['port']} answers as Archicad {running}, not {self.ac['version']}; "
@@ -886,6 +918,8 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
             # An Archicad that stops answering mid-run is most often showing a dialog.
             rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False,
                          "detail": str(exc) + (install.shown() or "; Archicad may be showing a dialog")})
+        if install.start_seconds is not None:
+            rows.insert(0, start_row(install.start_seconds))
         if not archicad_running(exe):
             rows.append({"check": "Archicad", "step": "-", "what": "crash", "ok": False,
                          "detail": "Archicad closed during the checks" + (" (crash report open)" if crash_reporter_running(exe, reporters) else "")})
@@ -1276,7 +1310,7 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
             return outcome(pull, ac, "skipped", f"no finished AC{ac['version']} build for {sha[:7]} yet")
         rows, version, label = run_installed(ac, build, checks, control)
     if not any(r["ok"] is not None for r in rows):  # nothing scored: no verdict to post (it read "FAIL 0/0")
-        reason = "; ".join(sorted({str(r["detail"]) for r in rows}) or ["no rows"])[:200]
+        reason = "; ".join(sorted({str(r["detail"]) for r in rows if not r.get("info")}) or ["no rows"])[:200]
         remember_untested(sha, ac["version"], reason)
         return outcome(pull, ac, "skipped", "nothing was tested: " + reason)
     body = report(rows, label, version, sha)
