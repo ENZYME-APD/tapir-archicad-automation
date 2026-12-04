@@ -1508,9 +1508,9 @@ void ScriptManager::RefreshScriptList ()
             const Script& script = scripts[row.index];
             const bool canTick = CanTick (script);
             const bool ticked = IsTicked (script);
-            const short icon = canTick ? (ticked ? DG::ListBox::CheckedIcon : DG::ListBox::UncheckedIcon)
-                                       : (ticked ? DG::ListBox::GrayCheckedIcon : DG::ListBox::GrayUncheckedIcon);
-            scriptList.SetTabItemIcon (item, CheckColumn, DG::Icon (ACAPI_GetOwnResModule (), icon));
+            const DG::ListBox::SpecialIcons icon = canTick ? (ticked ? DG::ListBox::CheckedIcon : DG::ListBox::UncheckedIcon)
+                                                           : (ticked ? DG::ListBox::GrayCheckedIcon : DG::ListBox::GrayUncheckedIcon);
+            scriptList.SetTabItemIcon (item, CheckColumn, DG::Icon (ACAPI_GetOwnResModule (), static_cast<short> (icon)));
             // A staged change in bold; a script that cannot be installed here greyed out.
             if (ticked != (GetInstalled (script) != nullptr)) {
                 scriptList.SetTabItemFontStyle (item, StatusColumn, DG::Font::Bold);
