@@ -249,6 +249,37 @@ static GS::UniString GetResultErrorText (const ACAPI::Error& error)
     return text.IsEmpty () ? GS::UniString () : " (" + text + ")";
 }
 
+// The loaded library part with the file name name. GetLibPartByName needs the file extension; a name
+// without it (the library part name GetGDLParametersOfLibraryParts takes) is also found as name + ".gsm",
+// and name is then set to that file name. Failing that, a part whose file name or document name is name
+// (with or without ".gsm") is found among the loaded parts, as GetLibraryPartPictures does.
+static ACAPI::Result<ACAPI::Library::LibPart> GetLibPartByFileName (const ACAPI::Library::LibraryManager& libraryManager, GS::UniString& name)
+{
+    auto libPart = libraryManager.GetLibPartByName (name);
+    if (libPart.IsErr () && !HasGsmExtension (name)) {
+        const GS::UniString fileName = name + ".gsm";
+        auto libPartWithExtension = libraryManager.GetLibPartByName (fileName);
+        if (!libPartWithExtension.IsErr ()) {
+            name = fileName;
+            return libPartWithExtension;
+        }
+    }
+    if (libPart.IsErr ()) {
+        const Int32 foundIndex = FindLibPartIndexByFileOrDocumentName (name);
+        if (foundIndex > 0) {
+            return libraryManager.GetLibPartByLibInd (foundIndex);
+        }
+    }
+    return libPart;
+}
+
+// GetLibPartByFileName for a name the caller keeps as given.
+static ACAPI::Result<ACAPI::Library::LibPart> GetLibPartByAnyName (const ACAPI::Library::LibraryManager& libraryManager, const GS::UniString& name)
+{
+    GS::UniString foundName = name;
+    return GetLibPartByFileName (libraryManager, foundName);
+}
+
 // Finds the library part given by 'libraryPartName' or by the element in 'elementId'.
 static std::optional<ACAPI::Library::LibPart> FindLibPartOfItem (const ACAPI::Library::LibraryManager& libraryManager, const GS::ObjectState& item, GS::ObjectState& error)
 {
@@ -373,37 +404,6 @@ static const LibraryPartBoolMetadata libraryPartBoolMetadata[] = {
     { "isSubtype",             [] (GSMObject::Modifier& modifier, bool value) { return modifier.SetIsSubtype (value); } },
     { "hierarchicalPagesUsed", [] (GSMObject::Modifier& modifier, bool value) { return modifier.SetHierarchicalPagesUsed (value); } }
 };
-
-// The loaded library part with the file name name. GetLibPartByName needs the file extension; a name
-// without it (the library part name GetGDLParametersOfLibraryParts takes) is also found as name + ".gsm",
-// and name is then set to that file name. Failing that, a part whose file name or document name is name
-// (with or without ".gsm") is found among the loaded parts, as GetLibraryPartPictures does.
-static ACAPI::Result<ACAPI::Library::LibPart> GetLibPartByFileName (const ACAPI::Library::LibraryManager& libraryManager, GS::UniString& name)
-{
-    auto libPart = libraryManager.GetLibPartByName (name);
-    if (libPart.IsErr () && !HasGsmExtension (name)) {
-        const GS::UniString fileName = name + ".gsm";
-        auto libPartWithExtension = libraryManager.GetLibPartByName (fileName);
-        if (!libPartWithExtension.IsErr ()) {
-            name = fileName;
-            return libPartWithExtension;
-        }
-    }
-    if (libPart.IsErr ()) {
-        const Int32 foundIndex = FindLibPartIndexByFileOrDocumentName (name);
-        if (foundIndex > 0) {
-            return libraryManager.GetLibPartByLibInd (foundIndex);
-        }
-    }
-    return libPart;
-}
-
-// GetLibPartByFileName for a name the caller keeps as given.
-static ACAPI::Result<ACAPI::Library::LibPart> GetLibPartByAnyName (const ACAPI::Library::LibraryManager& libraryManager, const GS::UniString& name)
-{
-    GS::UniString foundName = name;
-    return GetLibPartByFileName (libraryManager, foundName);
-}
 
 // The DevKit (GSMObject::IsEditable) only says a part is editable when it is loaded from a writable
 // file on the file system, so the reasons below are the ones that rule that out. A part of a local
