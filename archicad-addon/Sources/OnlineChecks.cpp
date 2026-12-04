@@ -9,13 +9,19 @@
 #include "ObjectState.hpp"
 #include "ObjectStateJSONConversion.hpp"
 
+#include <cstdlib>
 #include <ctime>
+#include <map>
 #include <string>
 
 namespace OnlineChecks {
 
-static constexpr Int32 StateFileVersion = 1;
-static const char* const UpdateCheckedAtKey = "updateCheckedAt";
+// Version 2 keeps the update check per Archicad version: the release it found has an add-on file of that version
+// (or none), so one Archicad's result does not stand for another's. Version 1 kept one for all; its update check is
+// ignored, so each Archicad version looks once more.
+static constexpr Int32 StateFileVersion = 2;
+static const char* const UpdateChecksKey = "updateChecks";
+static const char* const CheckedAtKey = "checkedAt";
 static const char* const ScriptDownloadedAtKey = "scriptDownloadedAt";
 
 static IO::Location StateFileLocation ()
@@ -83,37 +89,72 @@ static GS::UniString GetString (const GS::ObjectState& os, const char* key)
     return value;
 }
 
-// Writes the state file with what it holds now and the changes; a file that cannot be written is left as it is
-// (Tapir then goes online again at the next start).
-struct State {
-    double                   updateCheckedAt = 0;
+// What the state file holds. The update check is kept per Archicad main version.
+struct UpdateCheck {
+    double                   checkedAt = 0;
     VersionChecker::Release  release;
-    double                   scriptDownloadedAt = 0;
 };
+
+struct State {
+    std::map<GS::UInt16, UpdateCheck> updateChecks;
+    double                            scriptDownloadedAt = 0;
+};
+
+static GS::UInt16 ThisArchicadVersion ()
+{
+    return VersionChecker::ArchicadMainVersion ();
+}
+
+static UpdateCheck ReadUpdateCheck (const GS::ObjectState& os)
+{
+    UpdateCheck check;
+    check.checkedAt = GetSeconds (os, CheckedAtKey);
+    check.release.latestVersion = GetString (os, "latestVersion");
+    check.release.latestVersionName = GetString (os, "latestVersionName");
+    check.release.latestVersionDownloadUrl = GetString (os, "latestVersionDownloadUrl");
+    check.release.latestInstallerDownloadUrl = GetString (os, "latestInstallerDownloadUrl");
+    return check;
+}
 
 static State ReadState ()
 {
     const GS::ObjectState os = LoadState ();
     State state;
-    state.updateCheckedAt = GetSeconds (os, UpdateCheckedAtKey);
-    state.release.latestVersion = GetString (os, "latestVersion");
-    state.release.latestVersionName = GetString (os, "latestVersionName");
-    state.release.latestVersionDownloadUrl = GetString (os, "latestVersionDownloadUrl");
-    state.release.latestInstallerDownloadUrl = GetString (os, "latestInstallerDownloadUrl");
     state.scriptDownloadedAt = GetSeconds (os, ScriptDownloadedAtKey);
+    try {
+        const GS::ObjectState* updateChecksOs = os.Get (UpdateChecksKey);
+        if (updateChecksOs != nullptr) {
+            updateChecksOs->EnumerateFields ([&] (const GS::String& key) {
+                const int version = std::atoi (key.ToCStr ());
+                const GS::ObjectState* checkOs = updateChecksOs->Get (key.ToCStr ());
+                if (version > 0 && version < 1000 && checkOs != nullptr) {
+                    state.updateChecks[static_cast<GS::UInt16> (version)] = ReadUpdateCheck (*checkOs);
+                }
+            });
+        }
+    } catch (...) {
+        state.updateChecks.clear ();
+    }
     return state;
 }
 
+// Writes the whole file; one that cannot be written is left as it is (Tapir then goes online again at the next start).
 static void WriteState (const State& state)
 {
     try {
+        GS::ObjectState updateChecksOs;
+        for (const auto& [version, check] : state.updateChecks) {
+            GS::ObjectState checkOs;
+            checkOs.Add (CheckedAtKey, check.checkedAt);
+            checkOs.Add ("latestVersion", check.release.latestVersion);
+            checkOs.Add ("latestVersionName", check.release.latestVersionName);
+            checkOs.Add ("latestVersionDownloadUrl", check.release.latestVersionDownloadUrl);
+            checkOs.Add ("latestInstallerDownloadUrl", check.release.latestInstallerDownloadUrl);
+            updateChecksOs.Add (std::to_string (version).c_str (), checkOs);
+        }
         GS::ObjectState os;
         os.Add ("version", StateFileVersion);
-        os.Add (UpdateCheckedAtKey, state.updateCheckedAt);
-        os.Add ("latestVersion", state.release.latestVersion);
-        os.Add ("latestVersionName", state.release.latestVersionName);
-        os.Add ("latestVersionDownloadUrl", state.release.latestVersionDownloadUrl);
-        os.Add ("latestInstallerDownloadUrl", state.release.latestInstallerDownloadUrl);
+        os.Add (UpdateChecksKey, updateChecksOs);
         os.Add (ScriptDownloadedAtKey, state.scriptDownloadedAt);
 
         const IO::Location fileLoc = StateFileLocation ();
@@ -184,7 +225,11 @@ bool SetSetting (OnlineChecksSetting setting)
 double LastSucceeded (Check check)
 {
     const State state = ReadState ();
-    return check == Check::UpdateCheck ? state.updateCheckedAt : state.scriptDownloadedAt;
+    if (check == Check::ScriptDownload) {
+        return state.scriptDownloadedAt;
+    }
+    const auto found = state.updateChecks.find (ThisArchicadVersion ());
+    return found == state.updateChecks.end () ? 0 : found->second.checkedAt;
 }
 
 bool IsDue (Check check)
@@ -202,18 +247,20 @@ void RecordScriptDownload ()
 void RecordUpdateCheck (const VersionChecker::Release& release)
 {
     State state = ReadState ();
-    state.updateCheckedAt = NowSeconds ();
-    state.release = release;
+    UpdateCheck& check = state.updateChecks[ThisArchicadVersion ()];
+    check.checkedAt = NowSeconds ();
+    check.release = release;
     WriteState (state);
 }
 
 bool LastUpdateCheck (VersionChecker::Release& release)
 {
     const State state = ReadState ();
-    if (state.updateCheckedAt <= 0 || state.release.latestVersion.IsEmpty ()) {
+    const auto found = state.updateChecks.find (ThisArchicadVersion ());
+    if (found == state.updateChecks.end () || found->second.checkedAt <= 0 || found->second.release.latestVersion.IsEmpty ()) {
         return false;
     }
-    release = state.release;
+    release = found->second.release;
     return true;
 }
 

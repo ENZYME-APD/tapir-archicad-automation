@@ -5,12 +5,14 @@
 
 // When Tapir goes online by itself (the onlineChecks setting of Documents/Tapir/config.json, OnlineCheckRules.hpp),
 // and what it remembers of the last time it did, in Documents/Tapir/online-checks.json:
-//   { "version": 1,
-//     "updateCheckedAt": <seconds since 1970>, "latestVersion": ..., "latestVersionName": ...,
-//     "latestVersionDownloadUrl": ..., "latestInstallerDownloadUrl": ...,
+//   { "version": 2,
+//     "updateChecks": { "<Archicad main version>": { "checkedAt": <seconds since 1970>, "latestVersion": ...,
+//         "latestVersionName": ..., "latestVersionDownloadUrl": ..., "latestInstallerDownloadUrl": ... }, ... },
 //     "scriptDownloadedAt": <seconds since 1970> }
-// A missing or broken file reads as "never": Tapir then goes online at the next start unless the setting is
-// onRequest.
+// The update check is kept per Archicad version, because the release it found is read for that version's add-on file:
+// the Archicads of one user share the file but not their update results. The script download is shared, like the
+// folder it downloads to. A missing or broken file reads as "never": Tapir then goes online at the next start unless
+// the setting is onRequest.
 namespace OnlineChecks {
 
 // What Tapir does online by itself.
@@ -28,13 +30,14 @@ bool SetSetting (OnlineChecksSetting setting);
 // Whether Tapir goes online by itself for check now (the setting and when it last succeeded).
 bool IsDue (Check check);
 
-// When check last succeeded, in seconds since 1970; 0: never.
+// When check last succeeded, in seconds since 1970 (the update check: in this Archicad version); 0: never.
 double LastSucceeded (Check check);
 
 // Records that the download succeeded now.
 void RecordScriptDownload ();
 
-// Records that the update check succeeded now, with what it found, which the next starts use until they look again.
+// Records that the update check succeeded now, with what it found, for this Archicad version: its next starts use it
+// until they look again.
 void RecordUpdateCheck (const VersionChecker::Release& release);
 bool LastUpdateCheck (VersionChecker::Release& release);
 
