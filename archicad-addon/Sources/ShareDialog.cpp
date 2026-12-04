@@ -516,6 +516,7 @@ ShareDialog::ShareDialog (const IO::Location& scriptIn, const GS::UniString& con
     , statusText (GetReference (), ID_SHARE_DIALOG_STATUS_TEXT)
     , openIssueButton (GetReference (), ID_SHARE_DIALOG_OPEN_ISSUE_BUTTON)
     , yourSharesButton (GetReference (), ID_SHARE_DIALOG_YOUR_SHARES_BUTTON)
+    , confidentialCheck (GetReference (), ID_SHARE_DIALOG_CONFIDENTIAL_CHECK)
     , contentEdit (GetReference (), DG::Rect (10, 32, 630, 330), DG::MultiLineEdit::VScroll,
         DG::EditControl::Frame, DG::EditControl::Update, DG::EditControl::ReadOnly)
 {
@@ -525,11 +526,14 @@ ShareDialog::ShareDialog (const IO::Location& scriptIn, const GS::UniString& con
     creditNameEdit.SetText (GetConfigString (ReadConfigObject (), "shareCreditName"));
     statusText.SetText (GS::EmptyUniString);
     openIssueButton.Hide ();
+    // Asked every time: what is confidential depends on the file, so the answer is never remembered.
+    confidentialCheck.Uncheck ();
 
     shareButton.Attach (*this);
     cancelButton.Attach (*this);
     openIssueButton.Attach (*this);
     yourSharesButton.Attach (*this);
+    confidentialCheck.Attach (*this);
 
     UpdateShareButton ();
 }
@@ -540,6 +544,7 @@ ShareDialog::~ShareDialog ()
     cancelButton.Detach (*this);
     openIssueButton.Detach (*this);
     yourSharesButton.Detach (*this);
+    confidentialCheck.Detach (*this);
 }
 
 void ShareDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
@@ -555,10 +560,16 @@ void ShareDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
     }
 }
 
-// Share is ready at once, with or without a name, and off once the script was shared.
+void ShareDialog::CheckItemChanged (const DG::CheckItemChangeEvent&)
+{
+    UpdateShareButton ();
+}
+
+// Share needs no name, only the confirmation that the file holds nothing confidential, because it is posted as it is
+// in a public issue before the bot adapts it; it is off once the script was shared.
 void ShareDialog::UpdateShareButton ()
 {
-    if (!shared) {
+    if (!shared && confidentialCheck.IsChecked ()) {
         shareButton.Enable ();
     } else {
         shareButton.Disable ();
@@ -569,7 +580,7 @@ void ShareDialog::Share ()
 {
     GS::UniString creditName = creditNameEdit.GetText ();
     creditName.Trim ();
-    if (shared) {
+    if (shared || !confidentialCheck.IsChecked ()) {
         return;
     }
 

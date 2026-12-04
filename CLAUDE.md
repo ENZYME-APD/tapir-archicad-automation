@@ -399,7 +399,10 @@ Scripts shared by users live in [marketplace/](marketplace/), one `<slug>/` fold
 [listing.schema.json](marketplace/listing.schema.json)), the `# /// tapir` header and its
 `changes` key, and the rules for adapting a shared script for public use. An issue labelled
 `script-share` becomes one pull request adding its folder, adapted by those rules, keeping what
-the script does, listing every change in plain words and asking the author to confirm it.
+the script does, listing every change in plain words and asking the author to confirm it. The issue
+is public and holds the file as it was sent, so the adapted folder, the commits, the pull request and
+the comments leave out anything confidential (client, project, office and company names, trademarks,
+internal paths and codes) and say only what kind of thing was removed, never the removed text.
 A new script *requested* in an issue also goes to `marketplace/<slug>/` (listing `author` the
 person who opened the issue: `name` their GitHub profile name, else their login, and `github` their
 login; README "Requested by @<login> in #<n>, written with the Tapir issue bot."; an issue a bot

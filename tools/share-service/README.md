@@ -12,6 +12,12 @@ confirmation of the adapted script.
 - **What the person gives:** the script and, if they want, the name it is credited under: a name,
   or a GitHub username (credited as that user). Left empty, the script is listed as shared
   anonymously, under Tapir. Both go into the public issue, as the dialog says.
+- **Confidential content:** the script is posted as it was sent, before it is adapted, so the
+  dialog says so and keeps Share off until the person confirms the file holds nothing confidential
+  (client, project and office names, trademarks, internal paths and codes) and may be published
+  under the MIT licence. The issue tells the issue bot to leave out whatever was missed, by
+  [the marketplace rules](../../marketplace/README.md#confidential-always-removed-never-repeated),
+  without repeating it in the pull request or its comments (`CONFIDENTIAL_RULE` in `worker.js`).
 - **What the add-on adds:** the Tapir, Archicad and OS versions, which help the bot adapt the
   script. The released add-on also sends an email field; it is never used or written anywhere.
 - **No address, no log:**

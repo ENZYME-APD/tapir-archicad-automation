@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker, {
-  closingPullRequests, codeFence, handle, issueBody, keyMatches, listingSlugOf, neutralizeMentions,
+  CONFIDENTIAL_RULE, closingPullRequests, codeFence, handle, issueBody, keyMatches, listingSlugOf, neutralizeMentions,
   plainQuestion, readCredit, readShare, shareKey, statusOf, MAX_SCRIPT_CHARS,
 } from './worker.js';
 
@@ -262,4 +262,11 @@ test('the default export answers a failure without detail', async () => {
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test('the issue tells the issue bot to leave confidential content out without repeating it', () => {
+  const body = issueBody(readShare(share()), { kind: 'anonymous' });
+  assert.ok(body.includes(CONFIDENTIAL_RULE));
+  assert.match(CONFIDENTIAL_RULE, /trademarks/);
+  assert.match(CONFIDENTIAL_RULE, /without repeating it/);
 });

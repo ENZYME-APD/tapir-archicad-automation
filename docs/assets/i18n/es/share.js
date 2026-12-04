@@ -46,6 +46,8 @@
         'Todo script compartido es gratuito y de código abierto. Salvo que elijas otra licencia de código abierto, el tuyo se publica bajo la <a class="inline" href="https://opensource.org/license/mit">licencia MIT</a>: cualquiera puede usarlo, modificarlo y compartirlo, siempre que conserve tu nombre y la licencia. Se ofrece sin garantía. Sigues siendo su autor, y su página te acredita.',
     'Only share a script you wrote, or one whose author agreed to share it.':
         'Comparte solo un script que hayas escrito tú, o uno cuyo autor haya aceptado compartirlo.',
+    'The script is posted as you sent it in a public GitHub issue, where anyone can read it, before it is adapted. Remove anything confidential first: client, project and office names, trademarks, internal paths and codes.':
+        'El script se publica tal como lo enviaste en un issue público de GitHub, que cualquiera puede leer, antes de adaptarlo. Quita antes todo lo confidencial: nombres de clientes, proyectos y estudios, marcas, rutas y códigos internos.',
 
     // What the AI changes
     'What the AI changes': 'Qué cambia la IA',
@@ -63,8 +65,8 @@
     'deleting or overwriting files, and writing anywhere but the project\'s folder and <code>Documents/Tapir</code>;':
         'borrar o sobrescribir archivos, y escribir en otro sitio que no sea la carpeta del proyecto y <code>Documents/Tapir</code>;',
     'passwords, tokens and keys;': 'contraseñas, tokens y claves;',
-    'user names, <code>C:\\Users\\…</code> paths, and project, client and office names, in the code and its comments.':
-        'nombres de usuario, rutas <code>C:\\Users\\…</code>, y nombres de proyectos, clientes y estudios, en el código y sus comentarios.',
+    'user names, <code>C:\\Users\\…</code> paths, internal codes, and project, client, office and company names, trademarks and logos, in the code and its comments; the pull request says what kind of thing was removed, never the text itself.':
+        'nombres de usuario, rutas <code>C:\\Users\\…</code>, códigos internos, y nombres de proyectos, clientes, estudios y empresas, marcas y logotipos, en el código y sus comentarios; la pull request dice qué tipo de dato se quitó, nunca el texto en sí.',
     'Made to fit other offices': 'Adaptado a otros estudios',
     'Settings instead of your names': 'Ajustes en lugar de tus nombres',
     'Property names, layers, stories, paths and classification codes you typed in become settings at the top of the script, or fields of its window.':

@@ -61,6 +61,7 @@
 #define ID_SHARE_DIALOG_STATUS_TEXT               8
 #define ID_SHARE_DIALOG_OPEN_ISSUE_BUTTON         9
 #define ID_SHARE_DIALOG_YOUR_SHARES_BUTTON       10
+#define ID_SHARE_DIALOG_CONFIDENTIAL_CHECK       11
 
 #define ID_SHARE_STRINGS                     32131
 #define ID_SHARE_STRINGS_TITLE                    1

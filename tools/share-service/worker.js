@@ -77,6 +77,16 @@ export function issueTitle(fileName) {
   return ('Script share: ' + plainLine(fileName)).split(/\s+/).join(' ').slice(0, 250);
 }
 
+// The file is posted as it was sent, and the person was told to remove anything confidential first, but they may have
+// missed some. The issue bot leaves it out of everything it publishes, and never repeats it while saying what it removed.
+export const CONFIDENTIAL_RULE =
+  '**Confidential content:** the script may still hold names and marks of its author\'s office that must not be ' +
+  'published: client, project, office and company names, trademarks, product and brand names, logos, people\'s names, ' +
+  'email addresses, internal server addresses and paths, and office standard or job codes. Leave all of it out of the ' +
+  'adapted script, its README, listing, screenshots, commit messages, pull request and comments, as ' +
+  '[the marketplace rules](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/marketplace/README.md#adapting-a-shared-script-for-public-use) ' +
+  'say, and when you list the changes, describe what was removed without repeating it (\"a client name in a comment\").';
+
 export function issueBody(share, credit) {
   const content = String(share.file.content).replace(/\r\n/g, '\n').replace(/\n+$/, '');
   const fence = codeFence(content);
@@ -104,6 +114,7 @@ export function issueBody(share, credit) {
     `\`${name}\` (${lines} lines), exactly as it was sent:\n\n` +
     `${fence}python\n${content}\n${fence}\n\n` +
     `**Credit:** ${creditRule}.\n\n` +
+    CONFIDENTIAL_RULE + '\n\n' +
     '---\n' +
     '_This issue was created by the Tapir share service from the add-on\'s Share dialog, so that the issue bot can ' +
     'prepare it for the marketplace: adapt it for any office, list every change in plain words and ask the author to ' +

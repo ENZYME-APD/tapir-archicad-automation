@@ -46,6 +46,8 @@
         '共有されたスクリプトはすべて無料のオープンソースです。別のオープンソースライセンスを選ばない限り、あなたのスクリプトは <a class="inline" href="https://opensource.org/license/mit">MIT ライセンス</a>で公開されます。あなたの名前とライセンスを残す限り、誰でも使用、変更、共有できます。保証はありません。作者はあなたのままで、スクリプトのページにあなたの名前が載ります。',
     'Only share a script you wrote, or one whose author agreed to share it.':
         '共有するのは、自分で書いたスクリプトか、作者が共有に同意したスクリプトだけにしてください。',
+    'The script is posted as you sent it in a public GitHub issue, where anyone can read it, before it is adapted. Remove anything confidential first: client, project and office names, trademarks, internal paths and codes.':
+        'スクリプトは、適応される前に、送ったままの形で誰でも読める公開の GitHub Issue に掲載されます。先に機密情報を削除してください：クライアント名、プロジェクト名、事務所名、商標、社内のパスやコード。',
 
     // What the AI changes
     'What the AI changes': 'AI が変えること',
@@ -63,8 +65,8 @@
     'deleting or overwriting files, and writing anywhere but the project\'s folder and <code>Documents/Tapir</code>;':
         'ファイルの削除や上書き、プロジェクトのフォルダと <code>Documents/Tapir</code> 以外への書き込み',
     'passwords, tokens and keys;': 'パスワード、トークン、キー',
-    'user names, <code>C:\\Users\\…</code> paths, and project, client and office names, in the code and its comments.':
-        'コードとコメント中のユーザー名、<code>C:\\Users\\…</code> のパス、プロジェクト名、クライアント名、事務所名',
+    'user names, <code>C:\\Users\\…</code> paths, internal codes, and project, client, office and company names, trademarks and logos, in the code and its comments; the pull request says what kind of thing was removed, never the text itself.':
+        'コードとコメント中のユーザー名、<code>C:\\Users\\…</code> のパス、社内コード、プロジェクト名、クライアント名、事務所名、会社名、商標、ロゴ。プルリクエストには削除した情報の種類だけを書き、その文字列そのものは書きません',
     'Made to fit other offices': '他の事務所に合わせて',
     'Settings instead of your names': '固有の名前の代わりに設定を',
     'Property names, layers, stories, paths and classification codes you typed in become settings at the top of the script, or fields of its window.':
