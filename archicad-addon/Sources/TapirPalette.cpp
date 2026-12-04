@@ -22,6 +22,7 @@
 #include "ScriptRunResults.hpp"
 #include "MarketplaceInstalls.hpp"
 #include "WebLinks.hpp"
+#include "RepositoryDownloadState.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -187,7 +188,7 @@ static IO::Location GetTapirTemporaryFolder ()
 // The repositories may contain binary files (images, pdf, zip, ...) next to the
 // scripts, and those bytes are not valid UTF-8: converting them through
 // GS::UniString corrupted the files and triggers a GSRoot assert in Archicad 30.
-static IO::Location SaveBuiltInScript (const IO::Location& baseFolderLoc, const IO::RelativeLocation& relLoc, const std::vector<char>& content)
+static bool SaveBuiltInScript (const IO::Location& baseFolderLoc, const IO::RelativeLocation& relLoc, const std::vector<char>& content)
 {
     IO::Location fileLoc = baseFolderLoc;
     fileLoc.AppendToLocal (relLoc);
@@ -199,14 +200,14 @@ static IO::Location SaveBuiltInScript (const IO::Location& baseFolderLoc, const 
 
     IO::File file (fileLoc, IO::File::OnNotFound::Create);
     if (file.Open (IO::File::WriteEmptyMode) != NoError) {
-        return {};
+        return false;
     }
 
-    if (!content.empty ()) {
-        file.WriteBin (content.data (), (GS::USize) content.size ());
+    if (!content.empty () && file.WriteBin (content.data (), (GS::USize) content.size ()) != NoError) {
+        return false;
     }
 
-    return fileLoc;
+    return file.Close () == NoError;
 }
 
 static std::vector<char> ReadAllBytes (GS::IBinaryChannel& channel)
@@ -454,24 +455,47 @@ static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, 
     return DownloadResult::Failed;
 }
 
-// The files below relativeLoc (the repository's relativeLoc when empty) of a GitHub repository, as their path in the
-// repository -> their download URL. listed is false when a folder could not be listed (no connection yet, a
-// timeout, GitHub's limit of unauthenticated requests, an answer that is not a listing): the result is then
-// incomplete, and the caller keeps the files it downloaded before (#2731). The answer is read as bytes, as the
-// files are (ReadAllBytes, which also takes an exception at the end of the body as its end), and parsed afterwards.
-// Runs on the repository download thread: its Report window lines go to reports, and it sends no request once
-// cancelled is set (Archicad is closing).
-static std::map<GS::UniString, GS::UniString> GetFilesFromGitHubInRelativeLocation (
-    const Config::Repository& repository,
-    bool& listed,
-    DeferredReports& reports,
-    const std::atomic<bool>& cancelled,
-    const GS::UniString& relativeLoc = GS::EmptyUniString)
+static std::string ToUtf8String (const GS::UniString& text)
 {
-    std::map<GS::UniString, GS::UniString> files;
-    listed = false;
+    return std::string (text.ToCStr (0, MaxUSize, CC_UTF8).Get ());
+}
+
+static GS::UniString FromUtf8String (const std::string& text)
+{
+    return GS::UniString (text.c_str (), CC_UTF8);
+}
+
+// One entry of the listing of a folder of a GitHub repository.
+struct GitHubEntry {
+    GS::UniString path;          // in the repository
+    bool          isFolder = false;
+    std::string   sha;           // the git tree of a folder, the git blob of a file
+    GS::UniString downloadUrl;   // of a file
+};
+
+enum class GitHubListing { Listed, NotModified, Failed };
+
+// Lists one folder of a GitHub repository (the repository's relativeLoc when folderPath is empty) into entries, and
+// gives the ETag of the answer. With ifNoneMatch, the ETag of an earlier listing of the folder, GitHub answers 304
+// Not Modified, with no listing, when nothing below the folder changed. Failed: the folder could not be listed (no
+// connection yet, a timeout, GitHub's limit of unauthenticated requests, an answer that is not a listing), and the
+// caller keeps the files it downloaded before (#2731). The answer is read as bytes, as the files are (ReadAllBytes,
+// which also takes an exception at the end of the body as its end), and parsed afterwards. Runs on the repository
+// download thread: its Report window lines go to reports, and it sends no request once cancelled is set (Archicad
+// is closing).
+static GitHubListing ListGitHubFolder (
+    const Config::Repository& repository,
+    const GS::UniString& folderPath,
+    const std::string& ifNoneMatch,
+    std::vector<GitHubEntry>& entries,
+    std::string& etag,
+    DeferredReports& reports,
+    const std::atomic<bool>& cancelled)
+{
+    entries.clear ();
+    etag.clear ();
     if (cancelled) {
-        return files;
+        return GitHubListing::Failed;
     }
     const GS::UniString repoOwner = repository.repoOwner;
     const GS::UniString repoName = repository.repoName;
@@ -482,13 +506,16 @@ static std::map<GS::UniString, GS::UniString> GetFilesFromGitHubInRelativeLocati
         clientConnection.SetTimeout (RepositoryRequestTimeoutMs);
         clientConnection.Connect ();
 
-        const GS::UniString& relativeLocation = relativeLoc.IsEmpty () ? repository.relativeLoc : relativeLoc;
+        const GS::UniString& relativeLocation = folderPath.IsEmpty () ? repository.relativeLoc : folderPath;
         HTTP::Client::Request request (HTTP::MessageHeader::Method::Get, "/repos/" + repository.repoOwner + "/" + repository.repoName + "/contents/" + relativeLocation);
         request.GetRequestHeaderFieldCollection ().Add (HTTP::MessageHeader::HeaderFieldName::UserAgent,
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36");
         request.GetRequestHeaderFieldCollection ().Add ("Accept", "application/vnd.github+json");
         if (!repository.token.IsEmpty ()) {
             request.GetRequestHeaderFieldCollection ().Add ("Authorization", "Bearer " + repository.token);
+        }
+        if (!ifNoneMatch.empty ()) {
+            request.GetRequestHeaderFieldCollection ().Add ("If-None-Match", FromUtf8String (ifNoneMatch));
         }
         clientConnection.Send (request);
 
@@ -498,11 +525,22 @@ static std::map<GS::UniString, GS::UniString> GetFilesFromGitHubInRelativeLocati
         clientConnection.FinishReceive ();
         clientConnection.Close (false);
 
+        const auto& responseHeaders = response.GetResponseHeaderFieldCollection ();
+        for (UIndex i = 0; i < responseHeaders.GetSize (); ++i) {
+            const auto* field = responseHeaders.GetHeaderField (i);
+            if (field != nullptr && field->NameIsEqual (GS::UniString ("ETag"))) {
+                etag = ToUtf8String (field->GetValues ());
+            }
+        }
+
+        if (statusCode == 304 && !ifNoneMatch.empty ()) {
+            return GitHubListing::NotModified;
+        }
         if (statusCode != 200) {
             reports.push_back ([=] () {
                 ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_LIST_FAILED_WITH_STATUS), false, repoOwner.ToPrintf (), repoName.ToPrintf (), statusCode);
             });
-            return files;
+            return GitHubListing::Failed;
         }
 
         JSON::ArrayValueRef arrayValue;
@@ -515,10 +553,9 @@ static std::map<GS::UniString, GS::UniString> GetFilesFromGitHubInRelativeLocati
             reports.push_back ([=] () {
                 ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_LIST_FAILED), false, repoOwner.ToPrintf (), repoName.ToPrintf ());
             });
-            return files;
+            return GitHubListing::Failed;
         }
 
-        bool allListed = true;
         arrayValue->Enumerate ([&] (const JSON::ValueRef& assetValue) {
             JSON::ObjectValueRef objectValue = GS::DynamicCast<JSON::ObjectValue> (assetValue);
             if (objectValue == nullptr) {
@@ -529,21 +566,25 @@ static std::map<GS::UniString, GS::UniString> GetFilesFromGitHubInRelativeLocati
             if (typeValue == nullptr || pathValue == nullptr) {
                 return;
             }
-
+            GitHubEntry entry;
+            entry.path = pathValue->Get ();
+            JSON::StringValueRef shaValue = GS::DynamicCast<JSON::StringValue> (objectValue->Get ("sha"));
+            if (shaValue != nullptr) {
+                entry.sha = ToUtf8String (shaValue->Get ());
+            }
             if (typeValue->Get () == "dir") {
-                bool subListed = false;
-                auto subFiles = GetFilesFromGitHubInRelativeLocation (repository, subListed, reports, cancelled, pathValue->Get ());
-                allListed = allListed && subListed;
-                files.insert (subFiles.begin (), subFiles.end ());
+                entry.isFolder = true;
             } else {
                 // download_url is null for a submodule, which has nothing to download
                 JSON::StringValueRef downloadUrlValue = GS::DynamicCast<JSON::StringValue> (objectValue->Get ("download_url"));
-                if (downloadUrlValue != nullptr) {
-                    files[pathValue->Get ()] = downloadUrlValue->Get ();
+                if (downloadUrlValue == nullptr) {
+                    return;
                 }
+                entry.downloadUrl = downloadUrlValue->Get ();
             }
+            entries.push_back (entry);
         });
-        listed = allListed;
+        return GitHubListing::Listed;
     } catch (const GS::Exception& e) {
         const GS::UniString errorText = GetExceptionText (e);
         reports.push_back ([=] () {
@@ -554,11 +595,8 @@ static std::map<GS::UniString, GS::UniString> GetFilesFromGitHubInRelativeLocati
             ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_LIST_FAILED), false, repoOwner.ToPrintf (), repoName.ToPrintf ());
         });
     }
-
-    if (!listed) {
-        files.clear ();
-    }
-    return files;
+    entries.clear ();
+    return GitHubListing::Failed;
 }
 
 TapirPalette::TapirPalette ()
@@ -2714,8 +2752,12 @@ static GS::UniString GetUvProjectPath (const IO::Location& baseFolderLoc, const 
     return projectPath;
 }
 
+// The file in a repository's download folder that records what was downloaded (RepositoryDownloadState). It is no
+// file of the repository: CollectFilesInFolder leaves it out.
+static const GS::UniString RepositoryDownloadStateFileName (".tapir-download-state");
+
 // Collects every file below folderLoc as (folder-relative path with '/' separators, file location),
-// mirroring what GetFilesFromGitHubInRelativeLocation returns for a repository.
+// mirroring the paths a repository's listing gives (ListGitHubFolder).
 static void CollectFilesInFolder (const IO::Location& folderLoc, const GS::UniString& relativePrefix, std::map<GS::UniString, IO::Location>& files)
 {
     IO::Folder folder (folderLoc);
@@ -2724,6 +2766,9 @@ static void CollectFilesInFolder (const IO::Location& folderLoc, const GS::UniSt
     }
 
     folder.Enumerate ([&] (const IO::Name& name, bool isFolder) {
+        if (relativePrefix.IsEmpty () && !isFolder && name.ToString () == RepositoryDownloadStateFileName) {
+            return;
+        }
         const GS::UniString relativePath = relativePrefix.IsEmpty () ? name.ToString () : relativePrefix + "/" + name.ToString ();
         const IO::Location entryLoc (folderLoc, name);
         if (isFolder) {
@@ -2789,22 +2834,200 @@ struct RepositoryDownload {
     // false: the repository could not be listed (offline, a timeout, GitHub's limit of requests) or the download
     // was stopped; the files downloaded before stay (#2731)
     bool listed = false;
-    std::vector<std::pair<GS::UniString, std::vector<char>>> files;   // path in the repository -> content
+    // GitHub answered that nothing changed since the last download (304 Not Modified): no file was downloaded
+    bool unchanged = false;
+    std::vector<std::pair<GS::UniString, std::vector<char>>> files;   // the new and changed files: path in the repository -> content
+    RepositoryDownloadState state;                                     // every file that is to be on disk once they are written
 };
 
-// Downloads the files of the configured repositories into memory. Runs on the repository download thread: it uses
-// no palette member and no Archicad API function, its Report window lines go to reports, and it sends no request
-// once cancelled is set (Archicad is closing). The main thread writes the files (WriteRepositoryDownloads).
-static std::vector<RepositoryDownload> DownloadRepositories (const std::vector<Config::Repository>& repositories, DeferredReports& reports, const std::atomic<bool>& cancelled)
+// The folder of a repository's downloads in the Tapir temporary folder: <owner>/<name>, which holds the files under
+// their path in the repository.
+static IO::Location RepositoryDownloadFolder (const IO::Location& tapirTempFolder, const GS::UniString& repoOwner, const GS::UniString& repoName)
+{
+    IO::RelativeLocation repoRelativeLoc (repoOwner);
+    repoRelativeLoc.Append (IO::Name (repoName));
+    IO::Location repoDownloadLoc = tapirTempFolder;
+    repoDownloadLoc.AppendToLocal (repoRelativeLoc);
+    return repoDownloadLoc;
+}
+
+static bool GetFileLength (const IO::Location& fileLoc, UInt64& length)
+{
+    length = 0;
+    IO::File file (fileLoc, IO::File::OnNotFound::Fail);
+    if (file.GetStatus () != NoError || file.Open (IO::File::ReadMode) != NoError || file.GetDataLength (&length) != NoError) {
+        return false;
+    }
+    return true;
+}
+
+// What was downloaded of the repository the last time, as far as it is still on disk: a file deleted or changed
+// since (its size differs) is downloaded again. An empty state, for the same repository, folder and
+// excludeFromDownload pattern, when there is none or it is of another configuration. On the main thread.
+static RepositoryDownloadState ReadRepositoryDownloadStateOf (const IO::Location& tapirTempFolder, const Config::Repository& repo)
+{
+    RepositoryDownloadState empty;
+    empty.source = ToUtf8String (repo.repoOwner + "/" + repo.repoName + "/" + repo.relativeLoc);
+    empty.exclude = ToUtf8String (repo.excludeFromDownloadPattern);
+
+    const IO::Location repoDownloadLoc = RepositoryDownloadFolder (tapirTempFolder, repo.repoOwner, repo.repoName);
+    IO::Location stateLoc = repoDownloadLoc;
+    stateLoc.AppendToLocal (IO::Name (RepositoryDownloadStateFileName));
+    IO::File stateFile (stateLoc, IO::File::OnNotFound::Fail);
+    UInt64 length = 0;
+    if (stateFile.GetStatus () != NoError || stateFile.Open (IO::File::ReadMode) != NoError ||
+        stateFile.GetDataLength (&length) != NoError || length == 0 || length > 16ull * 1024 * 1024) {
+        return empty;
+    }
+    std::string text (static_cast<size_t> (length), '\0');
+    USize read = 0;
+    if (stateFile.ReadBin (&text[0], static_cast<USize> (length), &read) != NoError || read != length) {
+        return empty;
+    }
+    stateFile.Close ();
+
+    RepositoryDownloadState state;
+    if (!ReadRepositoryDownloadState (text, state) || state.source != empty.source || state.exclude != empty.exclude) {
+        return empty;
+    }
+    std::vector<std::string> gone;
+    for (const auto& file : state.files) {
+        IO::Location fileLoc = repoDownloadLoc;
+        fileLoc.AppendToLocal (IO::RelativeLocation (FromUtf8String (file.first)));
+        UInt64 fileLength = 0;
+        if (!GetFileLength (fileLoc, fileLength) || fileLength != file.second.size) {
+            gone.push_back (file.first);
+        }
+    }
+    for (const std::string& path : gone) {
+        ForgetDownloadedFile (state, path);
+    }
+    return state;
+}
+
+// Downloads what changed below one listed folder of a repository since the last download (previous). A subfolder
+// whose git tree is the one of the last download is not listed, and its files are kept as they are; every other
+// subfolder is listed and gone through the same way, and every file whose git blob is new or changed is downloaded.
+// download.state gets every file that is to be on disk. Returns false when a subfolder could not be listed or the
+// download was stopped: nothing is written then, as before. complete becomes false when a file could not be
+// downloaded: the state then keeps the file as it was (or leaves it out), and no ETag or tree vouches for it, so
+// the next download tries it again. Runs on the repository download thread.
+static bool DownloadChangedFiles (
+    const Config::Repository& repo,
+    const std::vector<GitHubEntry>& entries,
+    const RepositoryDownloadState& previous,
+    const std::regex* excludeFromDownloadRegex,
+    const std::map<GS::UniString, GS::UniString>& headers,
+    RepositoryDownload& download,
+    bool& complete,
+    DeferredReports& reports,
+    const std::atomic<bool>& cancelled)
+{
+    for (const GitHubEntry& entry : entries) {
+        if (cancelled) {
+            return false;
+        }
+        const std::string path = ToUtf8String (entry.path);
+        if (entry.isFolder) {
+            const auto known = previous.folders.find (path);
+            if (known != previous.folders.end () && !entry.sha.empty () && known->second == entry.sha) {
+                download.state.folders[path] = entry.sha;
+                for (const auto& folder : previous.folders) {
+                    if (IsPathBelow (folder.first, path)) {
+                        download.state.folders.insert (folder);
+                    }
+                }
+                for (const auto& file : previous.files) {
+                    if (IsPathBelow (file.first, path)) {
+                        download.state.files.insert (file);
+                    }
+                }
+                continue;
+            }
+            std::vector<GitHubEntry> folderEntries;
+            std::string ignoredEtag;
+            if (ListGitHubFolder (repo, entry.path, std::string (), folderEntries, ignoredEtag, reports, cancelled) != GitHubListing::Listed) {
+                return false;
+            }
+            bool folderComplete = true;
+            if (!DownloadChangedFiles (repo, folderEntries, previous, excludeFromDownloadRegex, headers, download, folderComplete, reports, cancelled)) {
+                return false;
+            }
+            if (folderComplete && !entry.sha.empty ()) {
+                download.state.folders[path] = entry.sha;
+            }
+            complete = complete && folderComplete;
+            continue;
+        }
+
+        const GS::UniString repoLoc = repo.repoOwner + "/" + repo.repoName + "/" + entry.path;
+        if (excludeFromDownloadRegex && std::regex_match (repoLoc.ToCStr ().Get (), *excludeFromDownloadRegex)) {
+            reports.push_back ([=] () { ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_DOWNLOAD_EXCLUDED), false, repoLoc.ToPrintf ()); });
+            continue;
+        }
+        const auto known = previous.files.find (path);
+        if (known != previous.files.end () && !entry.sha.empty () && known->second.sha == entry.sha) {
+            download.state.files.insert (*known);
+            continue;
+        }
+        // A failed download (e.g. the timeout) skips this file only; a file downloaded before stays until it can be
+        // downloaded again.
+        std::vector<char> content;
+        int statusCode = 0;
+        bool downloaded = false;
+        try {
+            content = DownloadFileContent (entry.downloadUrl, headers, statusCode);
+            if (statusCode != 200) {
+                reports.push_back ([=] () { ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOAD_FAILED_WITH_STATUS), false, repoLoc.ToPrintf (), statusCode); });
+            } else {
+                downloaded = true;
+            }
+        } catch (const GS::Exception& e) {
+            const GS::UniString errorText = GetExceptionText (e);
+            reports.push_back ([=] () { ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOAD_FAILED_WITH_ERROR), false, repoLoc.ToPrintf (), errorText.ToPrintf ()); });
+        } catch (...) {
+            reports.push_back ([=] () { ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOAD_FAILED), false, repoLoc.ToPrintf ()); });
+        }
+        if (!downloaded) {
+            complete = false;
+            if (known != previous.files.end ()) {
+                download.state.files.insert (*known);
+            }
+            continue;
+        }
+        reports.push_back ([=] () { ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOADED), false, repoLoc.ToPrintf ()); });
+        RepositoryDownloadState::File file;
+        file.sha = entry.sha;
+        file.size = static_cast<std::uint64_t> (content.size ());
+        download.state.files[path] = file;
+        download.files.emplace_back (entry.path, std::move (content));
+    }
+    return true;
+}
+
+// Downloads the new and changed files of the configured repositories into memory: for each, one request asks GitHub
+// whether its folder changed since the last download (previousStates, in the same order), and when it did, only the
+// changed subfolders are listed and only the changed files downloaded. Runs on the repository download thread: it
+// uses no palette member and no Archicad API function, its Report window lines go to reports, and it sends no
+// request once cancelled is set (Archicad is closing). The main thread writes the files (WriteRepositoryDownloads).
+static std::vector<RepositoryDownload> DownloadRepositories (
+    const std::vector<Config::Repository>& repositories,
+    const std::vector<RepositoryDownloadState>& previousStates,
+    DeferredReports& reports,
+    const std::atomic<bool>& cancelled)
 {
     std::vector<RepositoryDownload> downloads;
-    for (const Config::Repository& repo : repositories) {
+    for (size_t index = 0; index < repositories.size () && index < previousStates.size (); ++index) {
         if (cancelled) {
             break;
         }
+        const Config::Repository& repo = repositories[index];
+        const RepositoryDownloadState& previous = previousStates[index];
         RepositoryDownload download;
         download.repoOwner = repo.repoOwner;
         download.repoName = repo.repoName;
+        download.state.source = previous.source;
+        download.state.exclude = previous.exclude;
 
         const std::unique_ptr<std::regex> excludeFromDownloadRegex = repo.excludeFromDownloadPattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (repo.excludeFromDownloadPattern.ToCStr ().Get ());
         std::map<GS::UniString, GS::UniString> headers;
@@ -2812,45 +3035,32 @@ static std::vector<RepositoryDownload> DownloadRepositories (const std::vector<C
             headers.emplace ("Authorization", "Bearer " + repo.token);
         }
 
-        const std::map<GS::UniString, GS::UniString> remoteFiles = GetFilesFromGitHubInRelativeLocation (repo, download.listed, reports, cancelled);
-        for (const auto& kv : remoteFiles) {
-            if (cancelled) {
-                download.listed = false;
-                break;
+        std::vector<GitHubEntry> entries;
+        std::string etag;
+        const GitHubListing listing = ListGitHubFolder (repo, GS::EmptyUniString, previous.etag, entries, etag, reports, cancelled);
+        if (listing == GitHubListing::NotModified) {
+            download.listed = true;
+            download.unchanged = true;
+            download.state = previous;
+        } else if (listing == GitHubListing::Listed) {
+            bool complete = true;
+            download.listed = DownloadChangedFiles (repo, entries, previous, excludeFromDownloadRegex.get (), headers, download, complete, reports, cancelled);
+            if (download.listed && complete) {
+                download.state.etag = etag;
             }
-            const GS::UniString repoLoc = repo.repoOwner + "/" + repo.repoName + "/" + kv.first;
-            if (excludeFromDownloadRegex && std::regex_match (repoLoc.ToCStr ().Get (), *excludeFromDownloadRegex)) {
-                reports.push_back ([=] () { ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_DOWNLOAD_EXCLUDED), false, repoLoc.ToPrintf ()); });
-                continue;
-            }
-            // A failed download (e.g. the timeout) skips this file only.
-            std::vector<char> content;
-            int statusCode = 0;
-            try {
-                content = DownloadFileContent (kv.second, headers, statusCode);
-            } catch (const GS::Exception& e) {
-                const GS::UniString errorText = GetExceptionText (e);
-                reports.push_back ([=] () { ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOAD_FAILED_WITH_ERROR), false, repoLoc.ToPrintf (), errorText.ToPrintf ()); });
-                continue;
-            } catch (...) {
-                reports.push_back ([=] () { ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOAD_FAILED), false, repoLoc.ToPrintf ()); });
-                continue;
-            }
-            if (statusCode != 200) {
-                reports.push_back ([=] () { ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOAD_FAILED_WITH_STATUS), false, repoLoc.ToPrintf (), statusCode); });
-                continue;
-            }
-            reports.push_back ([=] () { ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOADED), false, repoLoc.ToPrintf ()); });
-            download.files.emplace_back (kv.first, std::move (content));
+        }
+        if (!download.listed) {
+            download.files.clear ();
         }
         downloads.push_back (std::move (download));
     }
     return downloads;
 }
 
-// On the main thread: replaces the files of each repository that was listed with the ones just downloaded, under
-// their path in the repository. A repository that could not be listed keeps the files downloaded before. Returns
-// false when a repository could not be listed.
+// On the main thread: writes the new and changed files of each repository that was listed, under their path in the
+// repository, deletes its files that are no longer in it, and records what is on disk now (RepositoryDownloadState)
+// for the next download. A repository that could not be listed keeps the files downloaded before. Returns false
+// when a repository could not be listed.
 static bool WriteRepositoryDownloads (const std::vector<RepositoryDownload>& downloads)
 {
     const IO::Location tapirTempFolder = GetTapirTemporaryFolder ();
@@ -2858,8 +3068,7 @@ static bool WriteRepositoryDownloads (const std::vector<RepositoryDownload>& dow
     for (const RepositoryDownload& download : downloads) {
         IO::RelativeLocation repoRelativeLoc (download.repoOwner);
         repoRelativeLoc.Append (IO::Name (download.repoName));
-        IO::Location repoDownloadLoc = tapirTempFolder;
-        repoDownloadLoc.AppendToLocal (repoRelativeLoc);
+        const IO::Location repoDownloadLoc = RepositoryDownloadFolder (tapirTempFolder, download.repoOwner, download.repoName);
 
         if (!download.listed) {
             allListed = false;
@@ -2871,12 +3080,29 @@ static bool WriteRepositoryDownloads (const std::vector<RepositoryDownload>& dow
             continue;
         }
 
-        IO::fileSystem.Delete (repoDownloadLoc);
+        RepositoryDownloadState state = download.state;
         for (const auto& file : download.files) {
             IO::RelativeLocation relLoc = repoRelativeLoc;
             relLoc.Append (IO::RelativeLocation (file.first));
-            SaveBuiltInScript (tapirTempFolder, relLoc, file.second);
+            if (!SaveBuiltInScript (tapirTempFolder, relLoc, file.second)) {
+                ForgetDownloadedFile (state, ToUtf8String (file.first));
+            }
         }
+
+        // The files of the repository that are no longer in it (or left out of the download) go, as the whole folder
+        // used to be deleted before every download.
+        std::map<GS::UniString, IO::Location> onDisk;
+        CollectFilesInFolder (repoDownloadLoc, GS::EmptyUniString, onDisk);
+        for (const auto& file : onDisk) {
+            if (state.files.find (ToUtf8String (file.first)) == state.files.end ()) {
+                IO::fileSystem.Delete (file.second);
+            }
+        }
+
+        IO::fileSystem.CreateFolderTree (repoDownloadLoc);
+        const std::string stateText = WriteRepositoryDownloadState (state);
+        const std::vector<char> stateBytes (stateText.begin (), stateText.end ());
+        SaveBuiltInScript (repoDownloadLoc, IO::RelativeLocation (RepositoryDownloadStateFileName), stateBytes);
     }
     return allListed;
 }
@@ -2906,6 +3132,7 @@ void TapirPalette::StartRepositoryDownload ()
 
     class DownloadTask : public GS::Runnable {
         const std::vector<Config::Repository> repositories;
+        const std::vector<RepositoryDownloadState> previousStates;
 
         class CompletedTask : public GS::Runnable {
             const std::vector<RepositoryDownload> downloads;
@@ -2939,13 +3166,14 @@ void TapirPalette::StartRepositoryDownload ()
         };
 
     public:
-        explicit DownloadTask (const std::vector<Config::Repository>& _repositories) : repositories (_repositories)
+        DownloadTask (const std::vector<Config::Repository>& _repositories, std::vector<RepositoryDownloadState>&& _previousStates)
+            : repositories (_repositories), previousStates (std::move (_previousStates))
         {
         }
         virtual void Run () override
         {
             DeferredReports reports;
-            std::vector<RepositoryDownload> downloads = DownloadRepositories (repositories, reports, quitting);
+            std::vector<RepositoryDownload> downloads = DownloadRepositories (repositories, previousStates, reports, quitting);
             // Under the lock, so that StopRunningScriptOnQuit either finds the task among the posted ones or this
             // sees quitting: a task posted while Archicad is closing would only run after the add-on is unloaded.
             std::lock_guard<std::mutex> lock (postedTasksMutex);
@@ -2964,13 +3192,18 @@ void TapirPalette::StartRepositoryDownload ()
         delete repositoryDownloadExecutor;
         repositoryDownloadExecutor = nullptr;
     }
+    // What the last download left on disk, read here on the main thread: the download thread then asks GitHub only
+    // for what changed since.
+    const IO::Location tapirTempFolder = GetTapirTemporaryFolder ();
+    std::vector<RepositoryDownloadState> previousStates;
     for (const Config::Repository& repo : repositories) {
         ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_DOWNLOADING_REPOSITORY), false, repo.repoOwner.ToPrintf (), repo.repoName.ToPrintf ());
+        previousStates.push_back (ReadRepositoryDownloadStateOf (tapirTempFolder, repo));
     }
     try {
         repositoryDownloadExecutor = new GS::ThreadedExecutor ();
         repositoryDownloadRunning = true;
-        repositoryDownloadExecutor->Execute (new DownloadTask (repositories));
+        repositoryDownloadExecutor->Execute (new DownloadTask (repositories, std::move (previousStates)));
     } catch (...) {
         // Without the thread nothing is downloaded: the scripts stay listed from the files downloaded before.
         repositoryDownloadRunning = false;
