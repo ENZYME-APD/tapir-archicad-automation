@@ -61,6 +61,9 @@
     'Effect': '影響',
     'Author': '作者',
     'Changes the model': 'モデルを変更',
+    'In the palette:': 'パレットでの名前：',
+    'How to run it': '実行方法',
+    'Its code': 'コード',
     'Writes files': 'ファイルを書き出し',
     'Read only': '読み取りのみ',
     'Not stated': '記載なし',
@@ -83,8 +86,6 @@
     'Install and share': 'インストールと共有',
     'Install': 'インストール',
     'Install a script': 'スクリプトをインストール',
-    'Find a script here, then install it in Archicad: <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab, <em>Install</em>. The website is for browsing; scripts run in Archicad.':
-        'ここでスクリプトを探し、Archicad でインストールします。<em>Tapir &gt; Script Manager...</em> の <em>Available</em> タブで <em>Install</em> をクリックします。このサイトは閲覧用で、スクリプトは Archicad で実行します。',
     'Step by step in Get started': '「はじめる」で手順を見る',
     'Wrote a script that saves you time? Share it, and we help you make it ready for other offices. No GitHub account needed.':
         '時間を節約できるスクリプトを書きましたか？共有していただければ、他の事務所でも使えるように手伝います。GitHub アカウントは不要です。',
@@ -115,8 +116,6 @@
     'Install in Tapir': 'Tapir にインストール',
     'Check that Archicad and Tapir are new enough: see <em>Archicad</em> and <em>Tapir</em> above.':
         'Archicad と Tapir が十分に新しいか確認してください。上の <em>Archicad</em> と <em>Tapir</em> を参照してください。',
-    'In Archicad, choose <em>Script Manager...</em> in the <em>Tapir</em> menu, find <strong class="detail-name-ref"></strong> on the <em>Available</em> tab and click <em>Install</em>, as <a href="../start/#marketplace">Get started</a> shows.':
-        '<a href="../start/#marketplace">はじめる</a>にあるように、Archicad で <em>Tapir</em> メニューの <em>Script Manager...</em> を選び、<em>Available</em> タブで <strong class="detail-name-ref"></strong> を探して <em>Install</em> をクリックしてください。',
     'Open the project, select what the script asks for, and run it from the palette.':
         'プロジェクトを開き、スクリプトが求めるものを選択して、パレットから実行します。',
     'This script changes the model: read what it changes under <em>What it does</em> before you run it, and try it on a copy first.':
@@ -136,5 +135,14 @@
     'Browse scripts': 'スクリプトを見る',
     'Made one of your own?': '自分でも作りましたか？',
     'Share it, and any office can install it from the palette.': '共有すれば、どの事務所でもパレットからインストールできます。',
-    'How sharing works': '共有の流れ'
+    'How sharing works': '共有の流れ',
+
+    // Drawn before and after of the built-in scripts, the Script Manager and the folded code
+    'Before': '変更前',
+    'After': '変更後',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Available</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
+        'Archicad で <em>Tapir &gt; Script Manager...</em> を選びます。<em>Available</em> タブにこのページのスクリプトが並び、<em>Install</em> で Tapir パレットに追加できます。サイトは見るための場所で、スクリプトは Archicad で動きます。',
+    'Show the code': 'コードを表示',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Available</em> tab and click <em>Install</em>.':
+        'Archicad で <em>Tapir &gt; Script Manager...</em> を選び、<em>Available</em> タブで <strong class="detail-name-ref"></strong> を見つけて <em>Install</em> をクリックします。'
 });

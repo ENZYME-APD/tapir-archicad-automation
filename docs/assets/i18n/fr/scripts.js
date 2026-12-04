@@ -61,6 +61,9 @@
     'Effect': 'Effet',
     'Author': 'Auteur',
     'Changes the model': 'Modifie le modèle',
+    'In the palette:': 'Dans la palette :',
+    'How to run it': 'Comment le lancer',
+    'Its code': 'Son code',
     'Writes files': 'Écrit des fichiers',
     'Read only': 'Lecture seule',
     'Not stated': 'Non indiqué',
@@ -83,8 +86,6 @@
     'Install and share': 'Installer et partager',
     'Install': 'Installer',
     'Install a script': 'Installer un script',
-    'Find a script here, then install it in Archicad: <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab, <em>Install</em>. The website is for browsing; scripts run in Archicad.':
-        'Trouvez un script ici, puis installez-le dans Archicad : <em>Tapir &gt; Script Manager...</em>, onglet <em>Available</em>, <em>Install</em>. Le site sert à parcourir ; les scripts s\'exécutent dans Archicad.',
     'Step by step in Get started': 'Pas à pas dans Démarrer',
     'Wrote a script that saves you time? Share it, and we help you make it ready for other offices. No GitHub account needed.':
         'Vous avez écrit un script qui vous fait gagner du temps ? Partagez-le, et nous vous aidons à le préparer pour d\'autres agences. Aucun compte GitHub nécessaire.',
@@ -115,8 +116,6 @@
     'Install in Tapir': 'Installer dans Tapir',
     'Check that Archicad and Tapir are new enough: see <em>Archicad</em> and <em>Tapir</em> above.':
         'Vérifiez qu\'Archicad et Tapir sont assez récents : voir <em>Archicad</em> et <em>Tapir</em> ci-dessus.',
-    'In Archicad, choose <em>Script Manager...</em> in the <em>Tapir</em> menu, find <strong class="detail-name-ref"></strong> on the <em>Available</em> tab and click <em>Install</em>, as <a href="../start/#marketplace">Get started</a> shows.':
-        'Dans Archicad, choisissez <em>Script Manager...</em> dans le menu <em>Tapir</em>, trouvez <strong class="detail-name-ref"></strong> dans l\'onglet <em>Available</em> et cliquez sur <em>Install</em>, comme le montre <a href="../start/#marketplace">Démarrer</a>.',
     'Open the project, select what the script asks for, and run it from the palette.':
         'Ouvrez le projet, sélectionnez ce que le script demande et lancez-le depuis la palette.',
     'This script changes the model: read what it changes under <em>What it does</em> before you run it, and try it on a copy first.':
@@ -136,5 +135,14 @@
     'Browse scripts': 'Parcourir les scripts',
     'Made one of your own?': 'Vous en avez écrit un ?',
     'Share it, and any office can install it from the palette.': 'Partagez-le, et toute agence pourra l\'installer depuis la palette.',
-    'How sharing works': 'Comment fonctionne le partage'
+    'How sharing works': 'Comment fonctionne le partage',
+
+    // Drawn before and after of the built-in scripts, the Script Manager and the folded code
+    'Before': 'Avant',
+    'After': 'Après',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Available</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
+        'Dans Archicad, choisissez <em>Tapir &gt; Script Manager...</em> : son onglet <em>Available</em> liste les scripts de cette page, et <em>Install</em> en place un dans la palette Tapir. Le site sert à parcourir ; les scripts s\'exécutent dans Archicad.',
+    'Show the code': 'Afficher le code',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Available</em> tab and click <em>Install</em>.':
+        'Dans Archicad, choisissez <em>Tapir &gt; Script Manager...</em>, trouvez <strong class="detail-name-ref"></strong> dans l\'onglet <em>Available</em> et cliquez sur <em>Install</em>.'
 });

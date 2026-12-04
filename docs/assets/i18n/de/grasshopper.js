@@ -89,5 +89,13 @@
     'Videos': 'Videos',
     'Watch it work': 'Sehen, wie es funktioniert',
     'The Archicad and Grasshopper tutorials.': 'Die Tutorials zu Archicad und Grasshopper.',
-    'Watch the tutorials': 'Zu den Tutorials'
+    'Watch the tutorials': 'Zu den Tutorials',
+
+    // The drawn definition of the first wall
+    'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
+        'Die Definition: Zwei Point-Parameter gehen an StartPoint und EndPoint der Komponente Walls, ein Panel an ihren Eingang GeometryAndPositioning_JSON; Create erzeugt in Archicad eine 5 m lange Wand',
+
+    // The drawing of what Refresh, Execute and Create do
+    'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
+        'Refresh liest die Wand aus Archicad in die Komponente Walls, Execute schreibt die Einstellungen in dieselbe Wand zurück, und Create erzeugt eine neue Wand'
 });

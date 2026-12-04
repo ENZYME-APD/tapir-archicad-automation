@@ -61,6 +61,9 @@
     'Effect': '作用',
     'Author': '作者',
     'Changes the model': '修改模型',
+    'In the palette:': '在面板中：',
+    'How to run it': '如何运行',
+    'Its code': '源代码',
     'Writes files': '写入文件',
     'Read only': '只读',
     'Not stated': '未说明',
@@ -83,8 +86,6 @@
     'Install and share': '安装与分享',
     'Install': '安装',
     'Install a script': '安装脚本',
-    'Find a script here, then install it in Archicad: <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab, <em>Install</em>. The website is for browsing; scripts run in Archicad.':
-        '在这里找到脚本，然后在 Archicad 中安装：<em>Tapir &gt; Script Manager...</em>，<em>Available</em> 选项卡，<em>Install</em>。网站用于浏览，脚本在 Archicad 中运行。',
     'Step by step in Get started': '在“快速开始”中逐步了解',
     'Wrote a script that saves you time? Share it, and we help you make it ready for other offices. No GitHub account needed.':
         '写了一个能帮你省时间的脚本？分享出来，我们帮你让它适用于其他事务所。无需 GitHub 账号。',
@@ -115,8 +116,6 @@
     'Install in Tapir': '在 Tapir 中安装',
     'Check that Archicad and Tapir are new enough: see <em>Archicad</em> and <em>Tapir</em> above.':
         '确认 Archicad 和 Tapir 的版本足够新：见上方的 <em>Archicad</em> 和 <em>Tapir</em>。',
-    'In Archicad, choose <em>Script Manager...</em> in the <em>Tapir</em> menu, find <strong class="detail-name-ref"></strong> on the <em>Available</em> tab and click <em>Install</em>, as <a href="../start/#marketplace">Get started</a> shows.':
-        '在 Archicad 中，从 <em>Tapir</em> 菜单选择 <em>Script Manager...</em>，在 <em>Available</em> 选项卡中找到 <strong class="detail-name-ref"></strong> 并点击 <em>Install</em>，具体见<a href="../start/#marketplace">快速开始</a>。',
     'Open the project, select what the script asks for, and run it from the palette.':
         '打开项目，选中脚本所需的内容，然后从面板运行它。',
     'This script changes the model: read what it changes under <em>What it does</em> before you run it, and try it on a copy first.':
@@ -136,5 +135,14 @@
     'Browse scripts': '浏览脚本',
     'Made one of your own?': '自己写了一个？',
     'Share it, and any office can install it from the palette.': '分享出来，任何事务所都能从面板安装它。',
-    'How sharing works': '分享的流程'
+    'How sharing works': '分享的流程',
+
+    // Drawn before and after of the built-in scripts, the Script Manager and the folded code
+    'Before': '之前',
+    'After': '之后',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Available</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
+        '在 Archicad 中选择 <em>Tapir &gt; Script Manager...</em>:它的 <em>Available</em> 选项卡列出本页的脚本,<em>Install</em> 会把其中一个放进 Tapir 面板。网站用来浏览;脚本在 Archicad 中运行。',
+    'Show the code': '显示代码',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Available</em> tab and click <em>Install</em>.':
+        '在 Archicad 中选择 <em>Tapir &gt; Script Manager...</em>,在 <em>Available</em> 选项卡中找到 <strong class="detail-name-ref"></strong>,然后点击 <em>Install</em>。'
 });

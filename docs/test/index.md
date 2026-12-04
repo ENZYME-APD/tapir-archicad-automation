@@ -54,10 +54,15 @@ Double-click `Start Tapir Test Runner.bat` in that folder. If Windows shows *Win
 A black window asks a few questions. Press Enter to accept the suggestion shown in square brackets:
 
   - **Archicad versions:** press Enter to test every Archicad it found, or type the ones you want, for example `29,30`.
+  - **A desktop of its own (Windows):** press Enter. Archicad then tests on a desktop of its own, so it never takes the focus or covers your work.
   - **GitHub token:** press Enter to open the GitHub page and sign in. Type `Tapir test runner` as the note, choose an expiration (90 days is fine), leave only *public_repo* ticked and click *Generate token*. Copy the code that starts with `ghp_`, right-click in the black window to paste it and press Enter. Nothing appears while you paste; that is normal.
   - **Forks:** press Enter.
   - **Start with Windows:** type `y` if the runner should open by itself when you log on, so it tests whenever your computer is on and Archicad is closed.
   - **Claude Code skill:** press Enter. That one is for developers.
+
+1.
+
+**The setup questions.** **⏎** is Enter, which takes the suggestion in square brackets; type `y` only where you want something else.
 
 Then the runner's window opens. From now on, double-clicking `Start Tapir Test Runner.bat` opens it directly.
 

@@ -194,5 +194,39 @@
     'Open the reference': 'Apri il riferimento',
     'Show what you built': 'Mostra cosa hai creato',
     'Ask about MCP servers and share your prompts.': 'Fai domande sui server MCP e condividi i tuoi prompt.',
-    'Join Discord': 'Unisciti a Discord'
+    'Join Discord': 'Unisciti a Discord',
+
+    // The drawn chat, and the folded commands and example
+    'Ask in plain <em>words.</em>':
+        'Chiedi con parole <em>tue.</em>',
+    'You write what you want to know or change. The assistant asks Archicad through Tapir, shows you what it found, and asks before it changes anything.':
+        'Scrivi cosa vuoi sapere o modificare. L\'assistente interroga Archicad tramite Tapir, ti mostra cosa ha trovato e chiede prima di modificare qualcosa.',
+    'AI assistant':
+        'Assistente IA',
+    'Which doors on the ground floor have no fire rating?':
+        'Quali porte del piano terra non hanno una resistenza al fuoco?',
+    'Tapir: read the doors of the Ground Floor':
+        'Tapir: leggere le porte del piano terra',
+    'Allowed':
+        'Consentito',
+    '4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
+        '4 delle 9 porte non hanno una resistenza al fuoco: D02, D03, D05 e D06. Le ho selezionate in Archicad. Imposto una resistenza al fuoco di 30 minuti?',
+    'Yes, all four.':
+        'Sì, a tutte e quattro.',
+    'Tapir: change the fire rating of 4 doors':
+        'Tapir: modificare la resistenza al fuoco di 4 porte',
+    'Done: D02, D03, D05 and D06 now have a fire rating of 30 minutes.':
+        'Fatto: D02, D03, D05 e D06 hanno ora una resistenza al fuoco di 30 minuti.',
+    'The ground floor plan with the four doors the assistant found marked: D02, D03, D05 and D06':
+        'La pianta del piano terra con le quattro porte trovate dall\'assistente segnate: D02, D03, D05 e D06',
+    'A drawn example. Your assistant\'s words will differ, but it works the same way: it reads first, and you allow each step.':
+        'Un esempio disegnato. Il tuo assistente userà altre parole, ma lavora allo stesso modo: prima legge, e tu consenti ogni passaggio.',
+    'Two ways to connect':
+        'Due modi per collegarsi',
+    'No uv yet? The line that installs it':
+        'Non hai ancora uv? La riga che lo installa',
+    'Show the line for Claude Code':
+        'Mostra la riga per Claude Code',
+    'Show the working example to give the AI':
+        'Mostra l\'esempio funzionante da dare all\'IA',
 });

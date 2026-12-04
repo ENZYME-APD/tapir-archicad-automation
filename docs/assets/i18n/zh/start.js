@@ -18,23 +18,24 @@
         '<strong>使用安装程序（推荐）。</strong>它会找到电脑上的每个 Archicad 版本，并为每个版本安装匹配的插件，Archicad 下次启动时便会加载它。',
     'Download <span class="os">Windows</span>': '下载 <span class="os">Windows</span>',
     'Download <span class="os">macOS</span>': '下载 <span class="os">macOS</span>',
-    '<strong>Windows:</strong> the installer asks for administrator rights, because it copies the add-on into the Archicad folder under Program Files.':
-        '<strong>Windows：</strong>安装程序会请求管理员权限，因为它要把插件复制到 Program Files 下的 Archicad 文件夹中。',
+    'Tapir works with Archicad <span data-live-value="archicad-range"></span>, on Windows and macOS.':
+        'Tapir 支持 Archicad <span data-live-value="archicad-range"></span>，适用于 Windows 和 macOS。',
     '<strong>macOS:</strong> unzip the download and open the app.':
         '<strong>macOS：</strong>解压下载的文件并打开应用。',
     '<strong>Prefer to install by hand?</strong> Download the <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> or <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> file for your Archicad version from the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">latest release</a>, then in Archicad: <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>, browse to the file and click <em>OK</em>.':
         '<strong>想手动安装？</strong>从<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">最新版本</a>下载与你的 Archicad 版本对应的 <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> 或 <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> 文件，然后在 Archicad 中：<em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>，选择该文件并点击 <em>OK</em>。',
     'Tapir keeps itself up to date: it tells you when a new version is out and installs it for you.':
         'Tapir 会自动保持最新：有新版本时它会提醒你，并为你安装。',
+    'Uninstall or remove Tapir': '卸载或移除 Tapir',
+    'Close Archicad, run the installer again, select the Archicad versions and click <em>Uninstall</em>. If Tapir was installed for all users of the computer, choose that option first (it needs administrator rights).':
+        '关闭 Archicad，再次运行安装程序，选择 Archicad 版本并点击<em>卸载</em>。如果 Tapir 是为这台电脑的所有用户安装的，请先选择该选项（需要管理员权限）。',
+    'Added by hand? In Archicad, open <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons</em>, select the Tapir add-on, click <em>Remove</em> and restart Archicad. Then delete the add-on file if you no longer need it.':
+        '手动添加的？在 Archicad 中打开 <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons</em>，选中 Tapir 插件，点击 <em>Remove</em> 并重启 Archicad。如果不再需要，再删除插件文件。',
 
     // 2. Run a script
     'Run your first script': '运行第一个脚本',
-    'Tapir adds a <em>Tapir</em> menu to Archicad. Choose <em>Tapir Palette</em> from it, pick a script in the palette\'s list and click <em>Run Script</em>. The built-in scripts are there from the start: try <em>ProjectHealthCheck</em>, which lists elements without an ID, zones with the same number, unclassified elements and more. It only reads the model.':
-        'Tapir 会在 Archicad 中添加一个 <em>Tapir</em> 菜单。从中选择 <em>Tapir Palette</em>，在面板的列表中选一个脚本，然后点击 <em>Run Script</em>。内置脚本一开始就在：试试 <em>ProjectHealthCheck</em>，它会列出没有 ID 的构件、编号相同的区域、未分类的构件等。它只读取模型。',
     'Tapir runs the scripts with <a href="https://docs.astral.sh/uv/">uv</a>, which brings the Python and the packages each script needs. If uv is not installed yet, Tapir offers to install it the first time you run a script.':
         'Tapir 使用 <a href="https://docs.astral.sh/uv/">uv</a> 运行脚本，uv 会带来每个脚本所需的 Python 和软件包。如果还没有安装 uv，Tapir 会在你第一次运行脚本时提出安装。',
-    '<em>Manage Shortcuts</em> on the palette puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
-        '面板上的 <em>Manage Shortcuts</em> 可以把最多六个脚本放进 Tapir 菜单，显示为 <em>Run Script Shortcut 1</em> 到 <em>6</em>。',
 
     // 3. An AI assistant
     'Connect an AI assistant': '连接 AI 助手',
@@ -51,12 +52,16 @@
 
     // 4. More scripts
     'Add more scripts': '添加更多脚本',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad, with no file to edit: choose <em>Script Manager...</em> in the <em>Tapir</em> menu, pick a script on its <em>Available</em> tab and click <em>Install</em>. The palette lists the installed scripts in its <em>Marketplace</em> section, and the <em>Updates</em> tab installs their new versions.':
-        '<a href="../scripts/">脚本</a>页面收集了社区分享的脚本，每个脚本在上架前都经过审核。无需编辑任何文件，直接在 Archicad 中安装：在 <em>Tapir</em> 菜单中选择 <em>Script Manager...</em>，在 <em>Available</em> 选项卡中选一个脚本，然后点击 <em>Install</em>。面板会在 <em>Marketplace</em> 部分列出已安装的脚本，<em>Updates</em> 选项卡用于安装它们的新版本。',
-    '<strong>A script you got some other way</strong>, from a colleague or written yourself: save the <code>.py</code> file in the folder <code>Documents/Tapir/custom-scripts</code> (the Script Manager\'s <em>Scripts folder</em> button opens it) and choose <em>Reload scripts...</em>. The palette lists every Python script in that folder.':
-        '<strong>通过其他途径得到的脚本</strong>（同事给的或自己写的）：把 <code>.py</code> 文件保存到 <code>Documents/Tapir/custom-scripts</code> 文件夹（Script Manager 的 <em>Scripts folder</em> 按钮可以打开它），然后选择 <em>Reload scripts...</em>。面板会列出该文件夹中的每个 Python 脚本。',
-    'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
-        '你的 Tapir 还没有 <em>Script Manager...</em>？它从 Tapir 2.0.1 开始提供：在 <em>Tapir</em> 菜单中选择 <em>Check for Updates...</em>。',
+    '<code>path</code> is the folder (on macOS for example <code>/Users/me/Documents/Tapir scripts</code>). In JSON, a Windows path\'s backslashes are doubled.':
+        '<code>path</code> 是文件夹（例如 macOS 上的 <code>/Users/me/Documents/Tapir scripts</code>）。在 JSON 中，Windows 路径的反斜杠要写两次。',
+    '<code>displayName</code> is the name the palette shows for the folder\'s scripts; without it, the folder\'s name is used.':
+        '<code>displayName</code> 是面板为该文件夹的脚本显示的名称；没有它时，使用文件夹的名称。',
+    'Optionally, <code>includePattern</code> and <code>excludePattern</code> are regular expressions that choose which files of the folder the palette lists.':
+        '可选的 <code>includePattern</code> 和 <code>excludePattern</code> 是正则表达式，用来选择面板列出文件夹中的哪些文件。',
+    'The palette lists the folder\'s scripts next to the built-in ones the next time it loads its scripts.':
+        '面板下次加载脚本时，会把该文件夹的脚本列在内置脚本旁边。',
+    'Many scripts use the helpers of the built-in scripts, the <code>utilities</code> and <code>aclib</code> folders. A Tapir newer than 2.0.0 gives them to every script it runs, so nothing more is needed. With Tapir 2.0.0 or older, copy those two folders from <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a> next to the script.':
+        '许多脚本会用到内置脚本的辅助代码，即 <code>utilities</code> 和 <code>aclib</code> 文件夹。高于 2.0.0 的 Tapir 会把它们提供给它运行的每个脚本，因此无需再做什么。使用 Tapir 2.0.0 或更早版本时，请把这两个文件夹从 <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a> 复制到脚本旁边。',
 
     // 5. Python
     'Write a script of your own': '编写自己的脚本',
@@ -91,5 +96,42 @@
 
     // The official Python client for Tapir (multiconn_archicad)
     'For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with its <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started page</a>: a short script that counts the walls of the open project. The <a href="../tutorials/first-python-script/">first Python script tutorial</a> runs it from the Tapir palette.':
-        '对于较大的脚本，请使用 Tapir 的官方 Python 客户端 <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>：每个 Tapir 命令和官方命令都有对应的方法，参数在发送前会经过检查，并返回带类型的结果。从它的<a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">入门页面</a>开始：一个统计当前打开项目中墙体数量的简短脚本。<a href="../tutorials/first-python-script/">第一个 Python 脚本教程</a>会从 Tapir 面板运行它。'
+        '对于较大的脚本，请使用 Tapir 的官方 Python 客户端 <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>：每个 Tapir 命令和官方命令都有对应的方法，参数在发送前会经过检查，并返回带类型的结果。从它的<a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">入门页面</a>开始：一个统计当前打开项目中墙体数量的简短脚本。<a href="../tutorials/first-python-script/">第一个 Python 脚本教程</a>会从 Tapir 面板运行它。',
+
+    // Drawn Archicad screens, the Script Manager and the folded setup text
+    'Tapir adds a <em>Tapir</em> menu to Archicad, with the <em>Tapir Palette</em>: a small bar with a list of scripts and a button that runs the one you pick. The built-in scripts are there from the start. Try <em>ProjectHealthCheck.py</em>: it lists elements without an ID, zones with the same number, unclassified elements and more, and changes the model only when you ask it to create Issues.':
+        'Tapir 会在 Archicad 中添加一个 <em>Tapir</em> 菜单，其中有 <em>Tapir Palette</em>：一个小工具条，带有脚本列表和一个运行所选脚本的按钮。内置脚本一开始就在。试试 <em>ProjectHealthCheck.py</em>：它会列出没有 ID 的构件、编号相同的区域、未分类的构件等；只有当你让它创建 Issues 时，它才会修改模型。',
+    'What this step looks like in Archicad':
+        '这一步在 Archicad 中的样子',
+    '<strong>Open the palette.</strong> In Archicad\'s menu bar, choose <em>Tapir &gt; Tapir Palette</em>.':
+        '<strong>打开面板。</strong>在 Archicad 的菜单栏中选择 <em>Tapir &gt; Tapir Palette</em>。',
+    '<strong>Pick a script, run it.</strong> Choose <em>ProjectHealthCheck.py</em> in the palette\'s list, then click the triangle, <em>Run Script</em>.':
+        '<strong>选一个脚本并运行。</strong>在面板的列表中选择 <em>ProjectHealthCheck.py</em>，然后点击三角形按钮 <em>Run Script</em>。',
+    '<strong>See what it found.</strong> The script opens its own window: press <em>Run checks</em>, then click a finding to see it highlighted in the model.':
+        '<strong>查看它的发现。</strong>脚本会打开自己的窗口：点击 <em>Run checks</em>，再点击一条结果，就能看到它在模型中高亮显示。',
+    '<em>Tapir &gt; Manage Script Shortcuts...</em> puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
+        '<em>Tapir &gt; Manage Script Shortcuts...</em> 可以把最多六个脚本放进 Tapir 菜单，名为 <em>Run Script Shortcut 1</em> 到 <em>6</em>。',
+    'Show the text to paste':
+        '显示要粘贴的文本',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
+        '<a href="../scripts/">脚本</a>页面收集了社区分享的脚本，每个脚本在上架前都经过审核。在 Archicad 中安装它们：选择 <em>Tapir &gt; Script Manager...</em>，打开 <em>Available</em> 选项卡，选一个脚本并点击 <em>Install</em>。之后它会出现在面板列表的 <em>Marketplace</em> 下。',
+    'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
+        '你的 Tapir 还没有 <em>Script Manager...</em>？它从 Tapir 2.0.1 开始提供：在 <em>Tapir</em> 菜单中选择 <em>Check for Updates...</em>。',
+    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
+        '<strong>安装。</strong>在 <em>Tapir &gt; Script Manager...</em> 中，<em>Available</em> 选项卡列出脚本页面上的脚本。选一个并点击 <em>Install</em>。',
+    '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
+        '<strong>从面板运行。</strong>脚本出现在面板列表的 <em>Marketplace</em> 下。',
+    'A script from somewhere else, or a folder of your own':
+        '来自别处的脚本，或你自己的文件夹',
+    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
+        '你下载或自己编写的脚本：把它放进用户文件夹中的 <code>Documents/Tapir/custom-scripts</code> 文件夹（Script Manager 中的 <em>Scripts folder</em> 可以打开它），然后在面板列表底部选择 <em>Reload scripts...</em>。',
+    'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
+        '放在别处的文件夹，例如事务所共享的文件夹：在 Tapir 的配置文件中告诉它，即用户文件夹中的 <code>Documents/Tapir/config.json</code>（Tapir 第一次运行时会创建它）。把该文件夹加入其中的 <code>localFolders</code> 列表，文件的其余部分保持不变：',
+
+    // The drawn installer and its install modes
+    '<strong>Open the installer.</strong> It lists every Archicad on the computer and what Tapir each has. Leave <em>Install for me</em> chosen, tick the Archicad versions you want and click <em>Install</em>.':
+        '<strong>打开安装程序。</strong>它列出电脑上的每个 Archicad 及其已装的 Tapir。保持选中 <em>Install for me</em>,勾选想要的 Archicad 版本,然后点击 <em>Install</em>。',
+    '<strong>Windows:</strong> <em>Install for me</em> needs no administrator rights. <em>Install for all users of this computer</em> puts the add-on into the Archicad folder under Program Files, which asks for them.':
+        '<strong>Windows:</strong><em>Install for me</em> 不需要管理员权限。<em>Install for all users of this computer</em> 会把插件放进 Program Files 下的 Archicad 文件夹,因此需要管理员权限。',
+    'What the installer looks like': '安装程序的样子'
 });

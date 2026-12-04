@@ -87,7 +87,20 @@
     </div>
 
     <div class="wrap page-body">
-        <section>
+        <section aria-label="The result" data-i18n-attrs="aria-label">
+            <figure class="ui-result">
+                <div class="ui-frame">
+                    <svg class="ui-draw" width="484" height="172" viewBox="0 0 484 172" role="img" aria-labelledby="gh-change-title"><title id="gh-change-title" data-i18n>A Grasshopper definition: SelectedElements gives the selected wall to the Walls component, a Panel gives it a Wall Height of 3.5, and Execute raises the wall in Archicad from 3.00 to 3.50 m</title><path class="ink wire" d="M164 112.0C188 112.0 172 87.0 196 87.0"/><path class="ink wire" d="M124 55.0C160.0 55.0 160.0 59.0 196 59.0"/><rect class="paper gh" x="14" y="26" width="110" height="36" rx="6"/><text class="label sans" x="69.0" y="41" text-anchor="middle">SelectedElements</text><path class="thin" d="M14 47h110"/><circle class="paper" cx="124" cy="55.0" r="3"/><text x="117" y="58.0" text-anchor="end">ElementGuids</text><rect class="tint" x="14" y="96" width="150" height="32" rx="3"/><rect class="thin" x="14" y="96" width="150" height="32" rx="3"/><text class="sans" x="20" y="108">Panel</text><text class="label" x="20" y="123">{&quot;Wall Height&quot;: 3.5}</text><circle class="paper" cx="164" cy="112.0" r="3"/><rect class="paper gh" x="196" y="30" width="176" height="64" rx="6"/><text class="label sans" x="284.0" y="45" text-anchor="middle">Walls</text><path class="thin" d="M196 51h176"/><circle class="paper" cx="196" cy="59.0" r="3"/><text x="203" y="62.0">ElementGuid</text><circle class="paper" cx="196" cy="73.0" r="3"/><text x="203" y="76.0">…</text><circle class="paper" cx="196" cy="87.0" r="3"/><text x="203" y="90.0">GeometryAndPositioning_JSON</text><rect class="paper" x="208" y="102" width="51.4" height="16" rx="8"/><text class="sans" x="233.7" y="113.5" text-anchor="middle">Refresh</text><rect class="hi" x="263.4" y="102" width="51.4" height="16" rx="8"/><text class="on-hi sans" x="289.09999999999997" y="113.5" text-anchor="middle">Execute</text><rect class="paper" x="318.79999999999995" y="102" width="45.2" height="16" rx="8"/><text class="sans" x="341.4" y="113.5" text-anchor="middle">Create</text><path class="thin" d="M404 24v140"/><text x="410" y="34">Archicad</text><path class="thin" d="M410 150h66"/><rect class="tint" x="420" y="78" width="44" height="72"/><rect class="ink" x="420" y="78" width="44" height="72"/><path class="thin" d="M420 90h44" stroke-dasharray="3 3"/><text class="label" x="426" y="72">3.50</text><text x="426" y="102">3.00</text><path class="hi-line" d="M386 80l8 6-8 6"/></svg>
+                </div>
+                <figcaption>
+                    <strong data-i18n>What you end up with</strong>
+                    <span data-i18n>A definition that reads the wall selected in Archicad and, when you press Execute, changes its height: here from 3.00 to 3.50 m.</span>
+                </figcaption>
+            </figure>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Step by step</span><i></i></div>
+        <section aria-label="Step by step" data-i18n-attrs="aria-label">
             <ol class="timeline">
                 <li>
                     <span class="n" aria-hidden="true">1</span>

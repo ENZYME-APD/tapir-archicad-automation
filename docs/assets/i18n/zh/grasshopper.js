@@ -89,5 +89,13 @@
     'Videos': '视频',
     'Watch it work': '看看实际效果',
     'The Archicad and Grasshopper tutorials.': 'Archicad 和 Grasshopper 教程。',
-    'Watch the tutorials': '观看教程'
+    'Watch the tutorials': '观看教程',
+
+    // The drawn definition of the first wall
+    'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
+        '定义:两个 Point 参数连到 Walls 组件的 StartPoint 和 EndPoint,一个 Panel 连到它的 GeometryAndPositioning_JSON 输入;Create 在 Archicad 中创建一面 5 米长的墙',
+
+    // The drawing of what Refresh, Execute and Create do
+    'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
+        'Refresh 把 Archicad 中的墙读入 Walls 组件,Execute 把设置写回同一面墙,Create 创建一面新墙'
 });
