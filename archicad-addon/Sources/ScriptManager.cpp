@@ -8,7 +8,6 @@
 #include "TapirPalette.hpp"
 #include "ShareDialog.hpp"
 #include "WebLinks.hpp"
-#include "MigrationHelper.hpp"
 #include "JSON/Value.hpp"
 #include "HTTP/Client/ClientConnection.hpp"
 #include "HTTP/Client/Request.hpp"
@@ -21,6 +20,7 @@
 #include "DGMenuItem.hpp"
 #include "DGCommandDescriptor.hpp"
 #include "DGCommandEvent.hpp"
+#include "MigrationHelper.hpp"
 
 #include <algorithm>
 #include <cctype>
