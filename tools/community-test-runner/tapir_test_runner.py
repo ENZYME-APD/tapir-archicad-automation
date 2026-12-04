@@ -57,6 +57,8 @@ HIDDEN_HINT = (" It is on the runner's own desktop, where you can't see it: clic
 # The window runs under pythonw, which has no console: without this, every console program it starts
 # (powershell, netstat) opens a terminal window of its own, every few seconds while Archicad starts.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+# How to get the tester's own Tapir back, in words for the window and the command line alike.
+RESTORE_HINT = "click 'Put my add-on back' in the runner's window (on the command line: python tapir_test_runner.py restore)"
 
 RESULT_MARKER = "tapir-test:"
 VERSION_FILE = Path(__file__).with_name("VERSION")  # written into the website's zip by tools/package_test_runner.py
@@ -750,19 +752,33 @@ class Installation:
             found["title"] = shown[0] if shown else ""
             return found["dialog"] >= 3
         if not wait_for(ready, self.ac.get("startTimeout", 300), 5, control):
-            raise RuntimeError(f"Archicad {self.ac['version']} did not answer with Tapir loaded within "
-                               f"{self.ac.get('startTimeout', 300)} s; it may be waiting at a dialog (project recovery, "
-                               "licence, update). Answer it, quit Archicad, then click 'Put my add-on back' (or run 'restore')." + self.where())
+            raise RuntimeError(self.give_up(f"did not answer with Tapir loaded within {self.ac.get('startTimeout', 300)} s"))
         if "port" not in found:
-            raise RuntimeError(f"Archicad {self.ac['version']} shows a dialog ('{found['title']}') instead of answering "
-                               "with Tapir loaded. Answer it, quit Archicad, then click 'Put my add-on back' (or run 'restore'). If it "
-                               "says some add-ons could not be loaded, see #1150 (set \"addonFile\")." + self.where())
+            raise RuntimeError(self.give_up("showed a dialog instead of answering with Tapir loaded"))
         tapir = Tapir(found["port"])
         running = archicad_version(tapir)
         if running != str(self.ac["version"]):
             raise RuntimeError(f"port {found['port']} answers as Archicad {running}, not {self.ac['version']}; "
                                "ports follow the start order - start only one Archicad while the runner works")
         return tapir
+
+    def give_up(self, why: str) -> str:
+        """Archicad did not start as a test needs: what its dialog says (read before), then the Archicad this
+        test started is closed by force, so its empty project is lost and nothing else; the add-on is put back
+        after it (run_installed). A tester could not answer a dialog on the runner's hidden desktop anyway, and
+        a start is never left stuck. Returns the message, which names the template that was opened."""
+        said = self.shown()
+        for pid in self.started():
+            kill_process(pid)
+        closed = wait_for(lambda: not self.started(), 30, 1)
+        template = self.ac.get("blankTemplate") or "(none)"
+        text = (f"Archicad {self.ac['version']} {why}{said}. It was started with the template {template}. ")
+        text += "If it says some add-ons could not be loaded, see #1150 (set \"addonFile\"). "  # in any language
+        if not closed:
+            return text + f"The runner could not close it: close it yourself, then {RESTORE_HINT}."
+        return (text + "The runner closed it and puts your own Tapir back. To see the dialog yourself, start "
+                f"Archicad {self.ac['version']} by double-clicking that template; if it is the wrong file, change "
+                "\"blankTemplate\" in the runner's configuration (Settings shows the one it uses).")
 
     def shown(self) -> str:
         """What the dialogs of the Archicad this test started say, for the report; "" when it shows none."""
@@ -790,8 +806,8 @@ class Installation:
         for pid in self.started():
             kill_process(pid)
         if not wait_for(lambda: not self.started(), 30, 1, control):
-            raise RuntimeError(f"Archicad {self.ac['version']} did not quit{shown}; close it by hand, then click "
-                               "'Put my add-on back' (or run 'restore')." + self.where())
+            raise RuntimeError(f"Archicad {self.ac['version']} did not quit{shown}; close it by hand, then "
+                               f"{RESTORE_HINT}." + self.where())
         return f"Archicad {self.ac['version']} did not quit{shown}; the runner closed it by force"
 
 

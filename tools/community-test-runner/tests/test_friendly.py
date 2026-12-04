@@ -223,15 +223,15 @@ class InstallationTest(unittest.TestCase):
                 unittest.mock.patch.object(rw, "dialogs", return_value=["Archicad-Umgebung"]) as dialogs, \
                 self.assertRaisesRegex(RuntimeError, "Archicad-Umgebung.*1150"):
             r.Installation(self.ac).start()
-        self.assertEqual(dialogs.call_count, 3)  # three polls in a row, not the whole startTimeout
+        self.assertEqual(dialogs.call_count, 4)  # three polls in a row, not the whole startTimeout, then its text
 
-    def test_hidden_starts_on_the_runners_desktop_and_says_where_a_dialog_is(self):
+    def test_hidden_starts_on_the_runners_desktop_and_closes_it_at_a_dialog(self):
         # hidden() itself, not os.name: an os.name of "nt" makes every Path a WindowsPath elsewhere.
         with unittest.mock.patch.object(r, "find_port", return_value=None), \
                 unittest.mock.patch.object(r.Installation, "hidden", return_value=True), \
                 unittest.mock.patch.object(rw, "start_hidden") as start_hidden, \
                 unittest.mock.patch.object(rw, "dialogs", return_value=["Lizenz"]), \
-                self.assertRaisesRegex(RuntimeError, "click 'Show Archicad' in the runner's window"):
+                self.assertRaisesRegex(RuntimeError, "'Lizenz'.*The runner closed it and puts your own Tapir back"):
             r.Installation(dict(self.ac, hidden=True)).start()
         start_hidden.assert_called_once_with(["Archicad.exe", "t.tpl"])
         r.subprocess.Popen.assert_not_called()

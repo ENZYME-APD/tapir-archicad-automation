@@ -125,8 +125,8 @@
         "<strong>您在任务管理器中关闭了 Archicad。</strong>没关系：之后点击 <em>Put my add-on back</em>，下次就会加载您自己的 Tapir。",
     "<strong>The benchmark says the project is not untitled.</strong> It only runs in a new, empty project: open Archicad, choose <em>File &gt; New</em>, and don't save it. The project's name in your language (<em>Untitled</em>, <em>Ohne Titel</em>, …) doesn't matter.":
         "<strong>基准测试说项目不是无标题的。</strong>它只在新的空项目中运行：打开 Archicad，选择 <em>File &gt; New</em>，不要保存。项目在您语言中的名称 (<em>Untitled</em>, <em>Ohne Titel</em>, …) 无关紧要。",
-    '<strong>Archicad asks a question when the runner starts it</strong>, for example <em>Project Recovery</em> after a crash, or a licence message. Answer it yourself, close Archicad, then click <em>Put my add-on back</em>.':
-        '<strong>运行器启动 Archicad 时，Archicad 提出了问题</strong>，例如崩溃后的 <em>Project Recovery</em>，或者许可证消息。请你自己回答，关闭 Archicad，然后点击 <em>Put my add-on back</em>。',
+    '<strong>Archicad asks a question when the runner starts it</strong>, for example <em>Project Recovery</em> after a crash, a licence message, or that it can\'t read the template. The runner closes that Archicad, puts your own Tapir back and writes the question and the template\'s file into the log. To answer it, double-click that template file, answer, and quit Archicad.':
+        '<strong>运行器启动 Archicad 时它提出了问题</strong>，例如崩溃后的 <em>Project Recovery</em>、许可证消息，或无法读取模板。运行器会关闭这个 Archicad，放回你自己的 Tapir，并把问题和模板文件写入日志。要回答它，请双击该模板文件，回答后退出 Archicad。',
     '<strong>The log says "did not quit" or "stopped".</strong> Close Archicad yourself without saving the untitled project, then click <em>Put my add-on back</em>.':
         '<strong>日志显示“did not quit”或“stopped”。</strong>自己关闭 Archicad，不要保存未命名项目，然后点击 <em>Put my add-on back</em>。',
     '<strong>The log says "has no Add-On Manager settings yet".</strong> Open that Archicad, choose <em>Options &gt; Add-On Manager</em>, close it and quit Archicad. The next test finds its add-on list.':

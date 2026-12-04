@@ -201,61 +201,76 @@ class RunnerWindow:
         self.log_box.configure(state="disabled")
 
     def pump(self) -> None:
-        self.watchdog.window_beat()
-        while True:
-            try:
-                kind, value = self.events.get_nowait()
-            except queue.Empty:
-                break
-            if kind == "trace":  # the watchdog's own line, already in the file; no sign that the test moves
-                self.log(value, to_file=False)
-                continue
-            self.watchdog.work_beat()  # the test, or reading GitHub, said something: it still moves
-            if kind == "log":
-                self.log(value)
-                if r.HIDDEN_HINT in value:
-                    self.offer_show()
-            elif kind == "status":
-                self.status.configure(text=value)
-            elif kind == "rows":
-                self.fill(value)
-            elif kind == "row":
-                self.upsert(value)
-            elif kind == "clear":
-                self.table.delete(*self.table.get_children())
-            elif kind == "progress":
-                value = dict(value)
-                tapir = value.pop("tapir", None)
-                if tapir:
-                    self.show_tapir(tapir)
-                if value:
-                    self.show_progress(value)
-            elif kind == "tapir":
-                self.show_tapir(value)
-            elif kind == "update":
-                self.update_button.pack(side="right", padx=(0, 12))
-                self.log(value)
-            elif kind == "updated":
-                self.after_update(value)
-            elif kind == "done":
-                self.busy = False
-                self.watchdog.busy(False)
-                self.control = None
+        """Takes the worker's events every half second. It always comes back: an event that fails is said
+        in the log, never the end of the loop, which once left the window frozen
+        after every pass, its buttons off and Stop now doing nothing."""
+        try:
+            self.watchdog.window_beat()
+            while True:
+                try:
+                    kind, value = self.events.get_nowait()
+                except queue.Empty:
+                    break
+                try:
+                    self.handle(kind, value)
+                except Exception as exc:  # noqa: BLE001 - one bad event must not stop the window
+                    self.log(f"the window could not show '{kind}' ({type(exc).__name__}: {exc}); please report this")
+            if self.busy and self.progress:
+                self.progress_text.configure(text=self.progress_line())
+            if not self.busy:
+                if self.paused.get():
+                    self.status.configure(text="Automatic testing paused")
+                else:
+                    left = max(0, int(self.next_pass - time.monotonic()))
+                    self.status.configure(text=f"Next automatic pass in {left // 60} min {left % 60:02d} s")
+                    if left == 0:
+                        self.test_due(automatic=True)
+        finally:
+            self.root.after(500, self.pump)
+
+    def handle(self, kind: str, value) -> None:
+        """One event of the worker (see work and run)."""
+        if kind == "trace":  # the watchdog's own line, already in the file; no sign that the test moves
+            self.log(value, to_file=False)
+            return
+        self.watchdog.work_beat()  # the test, or reading GitHub, said something: it still moves
+        if kind == "log":
+            self.log(value)
+            if r.HIDDEN_HINT in value:
+                self.offer_show()
+        elif kind == "status":
+            self.status.configure(text=value)
+        elif kind == "rows":
+            self.fill(value)
+        elif kind == "row":
+            self.upsert(value)
+        elif kind == "clear":
+            self.table.delete(*self.table.get_children())
+        elif kind == "progress":
+            if value is None:  # the pass has ended: clear the bar and the line
                 self.show_progress(None)
-                self.set_buttons("normal")
-                self.next_pass = time.monotonic() + self.cfg.get("pollMinutes", 15) * 60
-                self.read_tapir()  # what each Archicad loads now, also after a test that stopped early
-        if self.busy and self.progress:
-            self.progress_text.configure(text=self.progress_line())
-        if not self.busy:
-            if self.paused.get():
-                self.status.configure(text="Automatic testing paused")
-            else:
-                left = max(0, int(self.next_pass - time.monotonic()))
-                self.status.configure(text=f"Next automatic pass in {left // 60} min {left % 60:02d} s")
-                if left == 0:
-                    self.test_due(automatic=True)
-        self.root.after(500, self.pump)
+                return
+            value = dict(value)
+            tapir = value.pop("tapir", None)
+            if tapir:
+                self.show_tapir(tapir)
+            if value:
+                self.show_progress(value)
+        elif kind == "tapir":
+            self.show_tapir(value)
+        elif kind == "update":
+            self.update_button.pack(side="right", padx=(0, 12))
+            self.log(value)
+        elif kind == "updated":
+            self.after_update(value)
+        elif kind == "done":
+            self.busy = False
+            self.watchdog.busy(False)
+            self.control = None
+            self.show_progress(None)
+            self.set_buttons("normal")
+            self.next_pass = time.monotonic() + self.cfg.get("pollMinutes", 15) * 60
+            self.read_tapir()  # what each Archicad loads now, also after a test that stopped early
 
     def set_buttons(self, state: str) -> None:
         for button in self.actions:
