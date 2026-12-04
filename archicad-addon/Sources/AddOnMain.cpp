@@ -1739,9 +1739,10 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<ApplyFavoritesToElementsCommand> (
             favoritesCommands, "1.5.4",
-            "Apply the given favorites to existing elements. Only settings-type parameters are changed - "
-            "geometry (position, floor, and dimensions such as a Wall's height) is left untouched, so applying "
-            "a Favorite never moves the target element. A Window or Door keeps its wall, marker and placement, "
+            "Apply the given favorites to existing elements. The position and home story of the target "
+            "are left untouched, so applying a Favorite never moves the target element. The height and "
+            "top link of a Wall or Column are Favorite settings and are applied like in Archicad, unless "
+            "keepFields keeps them. A Window or Door keeps its wall, marker and placement, "
             "and takes the Favorite's library part and parameters, size included. For the "
             "hierarchical types (Stair, Railing, Curtain Wall) the settings of the sub-elements are not applied, "
             "because they are inseparable from the Favorite's own geometry. The cross section of a Column or Beam "
