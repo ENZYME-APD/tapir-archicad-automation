@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 12:24 UTC",
+ "generatedAt": "2026-12-04 13:16 UTC",
  "versions": [
   25,
   26,
@@ -20076,7 +20076,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3402,
+     "title": "Keep listed scripts' repository settings valid, and ignore bad filter patterns"
+    }
+   ],
    "issues": []
   },
   {
