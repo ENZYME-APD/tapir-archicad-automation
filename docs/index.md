@@ -14,7 +14,7 @@ Then run the installer, start Archicad and follow [Get started](https://archicad
 
 **Automatic Numbering Based on Polyline** · 6 doors numbered D01–D06
 
-**Mon** [A new release every week](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
+**Weekly** [A new release every Monday](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
 
 ## How it *works.*
 
