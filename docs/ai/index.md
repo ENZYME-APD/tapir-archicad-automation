@@ -14,7 +14,7 @@ AI assistant
 
 1. Which doors on the ground floor have no fire rating?
 2. Tapir: read the doors of the Ground Floor Allowed
-3. 4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?
+3. 4 of the 6 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?
 4. Yes, all four.
 5. Tapir: change the fire rating of 4 doors Allowed
 6. Done: D02, D03, D05 and D06 now have a fire rating of 30 minutes.

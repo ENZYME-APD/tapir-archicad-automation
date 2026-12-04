@@ -204,8 +204,8 @@
         'Tapir: die Türen des Erdgeschosses lesen',
     'Allowed':
         'Erlaubt',
-    '4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
-        '4 der 9 Türen haben keine Feuerwiderstandsklasse: D02, D03, D05 und D06. Ich habe sie in Archicad ausgewählt. Soll ich ihnen 30 Minuten Feuerwiderstand geben?',
+    '4 of the 6 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
+        '4 der 6 Türen haben keine Feuerwiderstandsklasse: D02, D03, D05 und D06. Ich habe sie in Archicad ausgewählt. Soll ich ihnen 30 Minuten Feuerwiderstand geben?',
     'Yes, all four.':
         'Ja, allen vier.',
     'Tapir: change the fire rating of 4 doors':
@@ -229,5 +229,13 @@
     'Or paste into': 'Oder einfügen in',
     'Run once in a terminal': 'Einmal im Terminal ausführen',
     'Run in a terminal, each time': 'Jedes Mal im Terminal ausführen',
-    'Run in a terminal and keep it open': 'Im Terminal ausführen und offen lassen'
+    'Run in a terminal and keep it open': 'Im Terminal ausführen und offen lassen',
+    // The chat's plan: the room names of the home page's plan
+    'Studio': 'Atelier',
+    'Office': 'Büro',
+    'Meeting': 'Besprechung',
+    'WC': 'WC',
+    'Store': 'Lager',
+    'Kitchen': 'Küche',
+    'Corridor': 'Flur'
 });

@@ -204,8 +204,8 @@
         'Tapir: 1 階のドアを読み取る',
     'Allowed':
         '許可済み',
-    '4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
-        '9 つのドアのうち 4 つに防火等級がありません: D02、D03、D05、D06。Archicad で選択しました。防火等級を 30 分に設定しますか？',
+    '4 of the 6 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
+        '6 つのドアのうち 4 つに防火等級がありません: D02、D03、D05、D06。Archicad で選択しました。防火等級を 30 分に設定しますか？',
     'Yes, all four.':
         'はい、4 つとも。',
     'Tapir: change the fire rating of 4 doors':
@@ -229,5 +229,13 @@
     'Or paste into': 'または貼り付け先:',
     'Run once in a terminal': 'ターミナルで一度だけ実行',
     'Run in a terminal, each time': '毎回ターミナルで実行',
-    'Run in a terminal and keep it open': 'ターミナルで実行し、開いたままにする'
+    'Run in a terminal and keep it open': 'ターミナルで実行し、開いたままにする',
+    // The chat's plan: the room names of the home page's plan
+    'Studio': 'スタジオ',
+    'Office': '事務室',
+    'Meeting': '会議室',
+    'WC': 'トイレ',
+    'Store': '倉庫',
+    'Kitchen': 'キッチン',
+    'Corridor': '廊下'
 });

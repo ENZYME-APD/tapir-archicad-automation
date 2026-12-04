@@ -204,8 +204,8 @@
         'Tapir：读取首层的门',
     'Allowed':
         '已允许',
-    '4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
-        '9 扇门中有 4 扇没有防火等级：D02、D03、D05 和 D06。我已在 Archicad 中选中它们。要把它们的防火等级设为 30 分钟吗？',
+    '4 of the 6 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
+        '6 扇门中有 4 扇没有防火等级：D02、D03、D05 和 D06。我已在 Archicad 中选中它们。要把它们的防火等级设为 30 分钟吗？',
     'Yes, all four.':
         '好的，四扇都设。',
     'Tapir: change the fire rating of 4 doors':
@@ -229,5 +229,13 @@
     'Or paste into': '或粘贴到',
     'Run once in a terminal': '在终端中运行一次',
     'Run in a terminal, each time': '每次在终端中运行',
-    'Run in a terminal and keep it open': '在终端中运行并保持打开'
+    'Run in a terminal and keep it open': '在终端中运行并保持打开',
+    // The chat's plan: the room names of the home page's plan
+    'Studio': '工作室',
+    'Office': '办公室',
+    'Meeting': '会议室',
+    'WC': '卫生间',
+    'Store': '储藏室',
+    'Kitchen': '厨房',
+    'Corridor': '走廊'
 });
