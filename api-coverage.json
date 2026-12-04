@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 11:41 UTC",
+ "generatedAt": "2026-12-04 11:46 UTC",
  "versions": [
   25,
   26,
@@ -25146,10 +25146,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3393,
-     "title": "Start faster: compact schemas for Archicad, no schema copies at startup"
-    },
     {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
