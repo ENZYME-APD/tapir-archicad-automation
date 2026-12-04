@@ -374,15 +374,15 @@ With a project open in Archicad, ask it: "What Archicad projects do I have open?
 
 ### Add more scripts
 
-The [Scripts](https://archicad-api.com/scripts/) page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose *Tapir > Script Manager...*, open the *Available* tab, pick a script and click *Install*. It then appears in the palette's list, under *Marketplace*.
+The [Scripts](https://archicad-api.com/scripts/) page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose *Tapir > Script Manager...*, open the *Get scripts* tab, pick a script and click *Install*. It then appears in the palette's list, under *Marketplace*.
 
-  1. **Install it.** In *Tapir > Script Manager...*, the *Available* tab lists the scripts of the Scripts page. Pick one and click *Install*.
+  1. **Install it.** In *Tapir > Script Manager...*, the *Get scripts* tab lists the scripts of the Scripts page. Pick one and click *Install*.
 
   2. **Run it from the palette.** The script is in the palette's list, under *Marketplace*.
 
 A script from somewhere else, or a folder of your own
 
-A script you downloaded or wrote yourself: put it in the `Documents/Tapir/custom-scripts` folder in your user folder (*Scripts folder* in the Script Manager opens it), then choose *Reload scripts...* at the bottom of the palette's list.
+A script you downloaded or wrote yourself: put it in the `Documents/Tapir/custom-scripts` folder in your user folder (*Add scripts... > Open my scripts folder* in the Script Manager opens it), then choose *Reload scripts...* at the bottom of the palette's list.
 
 A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, `Documents/Tapir/config.json` in your user folder (Tapir writes it the first time it runs). Add the folder to its `localFolders` list, keeping the rest of the file as it is:
 
@@ -745,7 +745,7 @@ Install
 
 #### [Install a script](https://archicad-api.com/start/#marketplace)
 
-In Archicad, choose *Tapir > Script Manager...*: its *Available* tab lists the scripts of this page, and *Install* puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.
+In Archicad, choose *Tapir > Script Manager...*: its *Get scripts* tab lists the scripts of this page, and *Install* puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.
 
 [Step by step in Get started](https://archicad-api.com/start/#marketplace)
 
@@ -2120,7 +2120,7 @@ Bulk View Renamer, a script that comes with Tapir, renames the views of the View
 
 Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. Choose *Tapir Palette* from the *Tapir* menu.
 
-Bulk View Renamer is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Available* tab): select *Bulk View Renamer* and click *Install*. With a Tapir whose Script Manager has no *Available* tab, download it from the Scripts page, [Bulk View Renamer](https://archicad-api.com/scripts/?s=bulk-view-renamer), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then pick it in the palette's list and click *Run Script*. It lists the views of the View Map with their folder, ID and name.
+Bulk View Renamer is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Get scripts* tab): select *Bulk View Renamer* and click *Install*. With a Tapir whose Script Manager has no *Get scripts* tab, download it from the Scripts page, [Bulk View Renamer](https://archicad-api.com/scripts/?s=bulk-view-renamer), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then pick it in the palette's list and click *Run Script*. It lists the views of the View Map with their folder, ID and name.
 
 ### Choose the views
 
@@ -2267,7 +2267,7 @@ Tapir comes with a script for it: Property Value Exporter writes the values of t
 
 Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. Choose *Tapir Palette* from the *Tapir* menu.
 
-Property Value Exporter is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Available* tab): select *Property Value Exporter* and click *Install*. With a Tapir whose Script Manager has no *Available* tab, download it from the Scripts page, [Property Value Exporter](https://archicad-api.com/scripts/?s=property-value-exporter), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then pick it in the palette's list and click *Run Script*. It reads every property of the project and opens its window.
+Property Value Exporter is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Get scripts* tab): select *Property Value Exporter* and click *Install*. With a Tapir whose Script Manager has no *Get scripts* tab, download it from the Scripts page, [Property Value Exporter](https://archicad-api.com/scripts/?s=property-value-exporter), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then pick it in the palette's list and click *Run Script*. It reads every property of the project and opens its window.
 
 ### Choose the elements and the properties
 
@@ -2286,7 +2286,7 @@ The file has the columns *GUID*, *Element ID*, *Type* and *Story*, then one colu
 
 ### Bring the edited values back
 
-Edit the values in Excel, then run [Property Value Importer](https://archicad-api.com/scripts/?s=property-value-importer). It is not built in: choose *Tapir > Script Manager...*, find it in the *Available* tab and click *Install*, as [Get started](https://archicad-api.com/start/#marketplace) shows. It then appears in the palette's list, under *Marketplace*.
+Edit the values in Excel, then run [Property Value Importer](https://archicad-api.com/scripts/?s=property-value-importer). It is not built in: choose *Tapir > Script Manager...*, find it in the *Get scripts* tab and click *Install*, as [Get started](https://archicad-api.com/start/#marketplace) shows. It then appears in the palette's list, under *Marketplace*.
 
   - Press *Open file...* and choose the `.xlsx` or `.csv` file. A row is matched to its element by its GUID, or by its Element ID when it has no GUID.
   - The list shows each value that would change as *Current* → *New*, and in red what cannot be written, with the reason. An empty cell leaves the value as it is.
@@ -2413,7 +2413,7 @@ Problems and fixes
 | What you see | What to do |
 | --- | --- |
 | *CountWalls* is not in the palette's list | Check that the file is in `Documents/Tapir/custom-scripts` and that its name ends in `.py`, not `.py.txt`: in Windows Notepad, choose *All files* as the file type when you save. Then choose *Reload scripts...* again. |
-| “uv is not installed, so the script cannot run.” | Let Tapir install uv when it offers to, or click *Install uv* next to the message in the Script Manager (*Tapir > Script Manager...*, *In my palette* tab). Then run the script again. |
+| “uv is not installed, so the script cannot run.” | Let Tapir install uv when it offers to, or click *Install uv* next to the message in the Script Manager (*Tapir > Script Manager...*, *My scripts* tab). Then run the script again. |
 | The first run fails, or takes a long time | The first run downloads Python and multiconn_archicad, which needs an internet connection and can take a minute or two. Check the connection and run the script again; later runs need neither. |
 | “The script failed (exit code 1).” | Python stopped at an error. Click *Details* next to the message in the Script Manager, or look in Archicad's Session Report window: the last line says what went wrong. Compare your file with the script above; a missing quote or bracket is the usual cause. |
 | `APIConnectionError` in the output | The script could not reach Archicad. Run it from the Tapir palette of an Archicad with a project open, not by double-clicking the file. |
@@ -2463,7 +2463,7 @@ Door and Window Numbering by Zone, a script that comes with Tapir, gives every d
 
 Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. Choose *Tapir Palette* from the *Tapir* menu.
 
-Door and Window Numbering by Zone is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Available* tab): select *Door and Window Numbering by Zone* and click *Install*. With a Tapir whose Script Manager has no *Available* tab, download it from the Scripts page, [Door and Window Numbering by Zone](https://archicad-api.com/scripts/?s=door-window-numbering-by-zone), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then open the floor plan, pick it in the palette's list and click *Run Script*. It reads the doors and windows of the current story and shows the new IDs next to the current ones; nothing is changed yet.
+Door and Window Numbering by Zone is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Get scripts* tab): select *Door and Window Numbering by Zone* and click *Install*. With a Tapir whose Script Manager has no *Get scripts* tab, download it from the Scripts page, [Door and Window Numbering by Zone](https://archicad-api.com/scripts/?s=door-window-numbering-by-zone), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then open the floor plan, pick it in the palette's list and click *Run Script*. It reads the doors and windows of the current story and shows the new IDs next to the current ones; nothing is changed yet.
 
 ### Choose the elements
 
