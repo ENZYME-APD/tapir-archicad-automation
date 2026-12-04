@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 67 | 66 | 1 |  |  |  | 8 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 100 % | 1447 | 1447 |  |  |  |  | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-04 21:43 UTC.
+Archicad 25–30 DevKits; updated 2026-12-04 21:51 UTC.
 
 | | Status |
 |---|---|
@@ -423,7 +423,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_LibraryPart_CompareLibPartUnIds` – Compares two library part unique IDs. <sub>(was `APIAny_CompareLibPartUnIdsID`)</sub>
 - ✅ `ACAPI_LibraryPart_Create` <sub>AC27–30</sub> – Starts to create a new Library Part from scratch.
 - ✅ `ACAPI_LibraryPart_EndSection` – Closes the last opened section of the Library Part under creation. <sub>(was `ACAPI_LibPart_EndSection`)</sub>
-- ✅ `ACAPI_LibraryPart_Get` <sub>AC27–30</sub> – Returns the data for a registered library part. — [#3537](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3537 "Library part commands accept a part's name with and without .gsm")
+- ✅ `ACAPI_LibraryPart_Get` <sub>AC27–30</sub> – Returns the data for a registered library part. — [#3548](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3548 "ChangeLibraryPartOfElements: refuse a library part of another element type"), [#3537](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3537 "Library part commands accept a part's name with and without .gsm")
 - ✅ `ACAPI_LibraryPart_GetActParameters` – Returns the actual (edited) values of a Library Part parameter list opened to edit. <sub>(was `APIAny_GetActParametersID`)</sub>
 - ➖ `ACAPI_LibraryPart_GetBuiltInLibpartUnId` – Retrieves the GUID of a built-in library part. <sub>(was `APIAny_GetBuiltInLibpartUnIdID`)</sub> *(returns the id of a library part compiled into the calling add-on as a resource; Tapir has none)*
 - ✅ `ACAPI_LibraryPart_GetDetails` – Returns the detailed parameters of a registered Library Part. <sub>(was `ACAPI_LibPart_GetDetails`)</sub>
@@ -2529,7 +2529,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Favorite::Favorite::GetElementType` <sub>AC29–30</sub> — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
 - ✅ `ACAPI::Favorite::Favorite::GetMemo` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetMemoMarker` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::Favorite::GetName` <sub>AC29–30</sub> — [#3462](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3462 "CreateFavoriteFolder: refuse a name the parent folder already has"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI::Favorite::Favorite::GetName` <sub>AC29–30</sub> — [#3547](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3547 "GetFavoriteContents: folderPath without the root folder's name"), [#3462](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3462 "CreateFavoriteFolder: refuse a name the parent folder already has"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::Favorite::Favorite::GetOldElementDefault` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetParentFolder` <sub>AC29–30</sub>
 - ⛔ `ACAPI::Favorite::Favorite::GetPreviewImage` <sub>AC29–30</sub> *(GetFavoritePreviewImage stays on the C API on purpose (8dbbe7b9))*
@@ -2537,7 +2537,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Favorite::Favorite::GetSubElements` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::IsValid` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteFolder::GetFavorites` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::FavoriteFolder::GetName` <sub>AC29–30</sub> — [#3462](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3462 "CreateFavoriteFolder: refuse a name the parent folder already has")
+- ✅ `ACAPI::Favorite::FavoriteFolder::GetName` <sub>AC29–30</sub> — [#3547](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3547 "GetFavoriteContents: folderPath without the root folder's name"), [#3462](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3462 "CreateFavoriteFolder: refuse a name the parent folder already has")
 - ✅ `ACAPI::Favorite::FavoriteFolder::GetParentFolder` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteFolder::GetPath` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteFolder::GetSubFolders` <sub>AC29–30</sub> — [#3462](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3462 "CreateFavoriteFolder: refuse a name the parent folder already has")

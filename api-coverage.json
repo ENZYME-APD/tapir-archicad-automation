@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 21:43 UTC",
+ "generatedAt": "2026-12-04 21:51 UTC",
  "versions": [
   25,
   26,
@@ -12038,6 +12038,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3548,
+     "title": "ChangeLibraryPartOfElements: refuse a library part of another element type"
+    },
     {
      "number": 3537,
      "title": "Library part commands accept a part's name with and without .gsm"
@@ -27083,6 +27087,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3547,
+     "title": "GetFavoriteContents: folderPath without the root folder's name"
+    },
+    {
      "number": 3462,
      "title": "CreateFavoriteFolder: refuse a name the parent folder already has"
     },
@@ -27227,6 +27235,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3547,
+     "title": "GetFavoriteContents: folderPath without the root folder's name"
+    },
     {
      "number": 3462,
      "title": "CreateFavoriteFolder: refuse a name the parent folder already has"
