@@ -6,6 +6,9 @@
 #include "ScriptRequirements.hpp"
 #include "Sha256.hpp"
 #include "TapirPalette.hpp"
+#include "ShareDialog.hpp"
+#include "WebLinks.hpp"
+#include "JSON/Value.hpp"
 #include "HTTP/Client/ClientConnection.hpp"
 #include "HTTP/Client/Request.hpp"
 #include "HTTP/Client/Response.hpp"
@@ -17,11 +20,17 @@
 #include "DGMenuItem.hpp"
 #include "DGCommandDescriptor.hpp"
 #include "DGCommandEvent.hpp"
+#include "MigrationHelper.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
+#include <tuple>
 #include <utility>
+#include <vector>
 
 const GS::Guid          ScriptManager::paletteGuid ("{8C1F4E27-5B3A-4D96-A0E2-7F64B19C3D58}");
 GS::Ref<ScriptManager>  ScriptManager::instance;
@@ -30,7 +39,6 @@ GS::Ref<ScriptManager>  ScriptManager::instance;
 // never through GitHub's API. Documents/Tapir/config.json's marketplaceCatalogueUrl overrides it for testing.
 static const char* const DefaultCatalogueUrl = "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/site-data/catalogue.json";
 static const char* const ScriptsPageUrl = "https://archicad-api.com/scripts/";
-static const char* const ShareScriptPageUrl = "https://archicad-api.com/scripts/share/";
 
 // A marketplace script may import the helpers of the built-in scripts (marketplace/README.md, "The helpers
 // utilities and aclib"): installing one that does puts copies of both folders, from main, next to it. These are
@@ -66,15 +74,15 @@ static const char* const CategoryKeys[] = {
     "utilities"
 };
 static constexpr short CategoryCount = static_cast<short> (sizeof (CategoryKeys) / sizeof (CategoryKeys[0]));
-static constexpr short AllCategoriesItem = 1;   // the Categories list's first item; the categories follow it
 
-// The columns of the lists
+// The columns of the lists. The scripts list has the name, then on Installed the installed version, on Updates the
+// installed and the new version, and on the Scripts tab the source; Available lists the names only, what a script
+// does is in the details beside it (see LayoutScriptListColumns).
 static constexpr short CategoryNameTab = 1;
 static constexpr short CategoryCountTab = 2;
 static constexpr short ScriptNameTab = 1;
-static constexpr short ScriptSummaryTab = 2;
-static constexpr short ScriptVersionTab = 3;
-static constexpr short ScriptTabCount = 3;
+static constexpr short ScriptSecondTab = 2;
+static constexpr short ScriptThirdTab = 3;
 // Below this client width the window has one column instead of three; it cannot be made smaller than the minimum.
 static constexpr short NarrowWidth = 780;
 static constexpr short MinWidth = 360;
@@ -105,6 +113,33 @@ static GS::UniString ToLowerCased (const GS::UniString& text)
 #endif
 }
 
+// The order of the scripts lists: by name, ignoring case, as the Scripts page orders them by name; the same name by
+// the category's place in CategoryKeys, then by the order they came in. Not by category first, as the page's default
+// order is: the list shows no category, and grouped by it the names would look unsorted.
+static short CategoryOrder (const GS::UniString& category)
+{
+    for (short i = 0; i < CategoryCount; ++i) {
+        if (category == CategoryKeys[i]) {
+            return i;
+        }
+    }
+    return CategoryCount;
+}
+
+template <typename NameOf, typename CategoryOf>
+static void SortByName (std::vector<size_t>& indexes, NameOf nameOf, CategoryOf categoryOf)
+{
+    std::vector<std::tuple<std::string, short, size_t>> keys;
+    keys.reserve (indexes.size ());
+    for (size_t index : indexes) {
+        keys.emplace_back (std::string (ToLowerCased (nameOf (index)).ToCStr (CC_UTF8).Get ()), CategoryOrder (categoryOf (index)), index);
+    }
+    std::sort (keys.begin (), keys.end ());
+    for (size_t i = 0; i < keys.size (); ++i) {
+        indexes[i] = std::get<2> (keys[i]);
+    }
+}
+
 
 // The commands of the Scripts tab's right-click menu. Each is a DG::Command of Tapir's 'MDID' (RFIX/AddOnFix.grc), so
 // that it is never taken for a command of Archicad or another add-on.
@@ -117,7 +152,16 @@ enum LocalMenuCommand : ULong {
     EditCommand,
     ShowInFolderCommand,
     OpenOnGitHubCommand,
-    RemoveCommand
+    RemoveCommand,
+    CopyCommand,
+    ShowInPaletteCommand,
+    HideInPaletteCommand,
+    ReportCommand,
+    RemoveSourceCommand,
+    AddFileCommand,
+    AddFolderCommand,
+    AddRepositoryCommand,
+    OpenScriptsFolderCommand
 };
 
 static void OpenWebpage (const GS::UniString& webpage)
@@ -313,26 +357,6 @@ static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS
     return true;
 }
 
-static bool ReadFileBytes (const IO::Location& location, std::vector<char>& bytes)
-{
-    bool exists = false;
-    if (IO::fileSystem.Contains (location, &exists) != NoError || !exists) {
-        return false;
-    }
-    IO::File file (location);
-    if (file.GetStatus () != NoError || file.Open (IO::File::ReadMode) != NoError) {
-        return false;
-    }
-    UInt64 length = 0;
-    bool ok = file.GetDataLength (&length) == NoError && length > 0 && length < 64ull * 1024 * 1024;
-    if (ok) {
-        bytes.resize (static_cast<size_t> (length));
-        ok = file.ReadBin (bytes.data (), static_cast<USize> (length)) == NoError;
-    }
-    file.Close ();
-    return ok;
-}
-
 // The last good catalogue, kept as {"fetchedAt": <seconds since 1970>, "catalogue": <the catalogue as fetched>}.
 static void WriteCatalogueCache (const std::vector<char>& catalogue, std::time_t fetchedAt)
 {
@@ -393,6 +417,7 @@ static bool ParseCatalogue (const GS::ObjectState& os, std::vector<ScriptManager
             versionOS.Get ("commit", version.commit);
             versionOS.Get ("url", version.url);
             versionOS.Get ("sha256", version.sha256);
+            versionOS.Get ("date", version.date);
             if (!version.version.IsEmpty ()) {
                 script.versions.push_back (version);
             }
@@ -514,20 +539,29 @@ static bool IsInFolder (const IO::Location& location, const IO::Location& folder
     return false;
 }
 
-// The Tapir Palette's shortcut slots that point at a file in folder are set to newLocation, or cleared when it is
-// empty: on Update they follow the script to its new version's folder, on Remove they are cleared.
-static void ReplaceShortcutSlotsIn (const IO::Location& folder, const IO::Location& newLocation)
+// The Tapir Palette's shortcut slots that point at target (inFolder: at a file in the folder target) are set to
+// newLocation, or cleared when it is empty: on Update they follow the script to its new version's folder, on Uninstall
+// and Delete they are cleared. Returns the slots changed with what they pointed at, for Undo.
+static std::vector<std::pair<short, IO::Location>> ReplaceShortcutSlots (const IO::Location& target, bool inFolder, const IO::Location& newLocation)
 {
+    std::vector<std::pair<short, IO::Location>> changed;
     if (!TapirPalette::HasInstance ()) {
-        return;
+        return changed;
     }
     TapirPalette& palette = TapirPalette::Instance ();
     for (short slot = 0; slot < TapirPalette::ScriptShortcutSlotCount; ++slot) {
         const IO::Location assigned = palette.GetShortcutSlot (slot);
-        if (!assigned.IsEmpty () && IsInFolder (assigned, folder)) {
+        if (!assigned.IsEmpty () && (inFolder ? IsInFolder (assigned, target) : assigned == target)) {
+            changed.emplace_back (slot, assigned);
             palette.SetShortcutSlot (slot, newLocation);
         }
     }
+    return changed;
+}
+
+static void ReplaceShortcutSlotsIn (const IO::Location& folder, const IO::Location& newLocation)
+{
+    ReplaceShortcutSlots (folder, true, newLocation);
 }
 
 // text as a JavaScript string literal that is safe inside an HTML <script> element: besides the quote, the backslash
@@ -574,9 +608,159 @@ static GS::UniString GetVersionWebFolder (const ScriptManager::ScriptVersion& ve
     return GS::UniString (version.url.GetSubstring (0, lastSlash));
 }
 
-// The page of the README browser: the README as plain text, then the screenshots. The page fetches them itself, so
-// the window never waits for them. Every text from the catalogue reaches the page as an escaped string and is
-// shown with textContent or as an image address, never as HTML.
+// The page of the README browser: the README, formatted, then the screenshots. The page fetches them itself, so the
+// window never waits for them. The README is not shown as it is written (a heading's #, the lines broken where the
+// file breaks them, the | of a table): ReadmeRenderer turns its headings, paragraphs, lists, tables and code into
+// elements, and leaves out its first heading, the name the window already shows above it, and its images, as the
+// screenshots follow it. Every text from the catalogue and the README reaches the page as an escaped string and is
+// shown with textContent or as an image address, never as HTML; a link shows its text only.
+static const char* const ReadmeRenderer = R"JS(
+function addInline (parent, text) {
+  var pattern = /\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]*\)/g;
+  var last = 0;
+  var match;
+  while ((match = pattern.exec (text)) !== null) {
+    if (match.index > last) {
+      parent.appendChild (document.createTextNode (text.substring (last, match.index)));
+    }
+    var token = match[0];
+    var element;
+    if (token.charAt (0) === '[') {
+      element = document.createElement ('span');
+      addInline (element, token.substring (1, token.indexOf ('](')));
+    } else if (token.charAt (0) === '`') {
+      element = document.createElement ('code');
+      element.textContent = token.substring (1, token.length - 1);
+    } else if (token.charAt (1) === '*') {
+      element = document.createElement ('strong');
+      addInline (element, token.substring (2, token.length - 2));
+    } else {
+      element = document.createElement ('em');
+      addInline (element, token.substring (1, token.length - 1));
+    }
+    parent.appendChild (element);
+    last = pattern.lastIndex;
+  }
+  if (last < text.length) {
+    parent.appendChild (document.createTextNode (text.substring (last)));
+  }
+}
+function setText (block, line) {
+  block.text = block.text === '' ? line : block.text + ' ' + line;
+  while (block.element.firstChild !== null) {
+    block.element.removeChild (block.element.firstChild);
+  }
+  addInline (block.element, block.text);
+}
+function tableCells (line) {
+  var cells = line.trim ().replace (/^\|/, '').replace (/\|$/, '').split ('|');
+  for (var i = 0; i < cells.length; ++i) {
+    cells[i] = cells[i].trim ();
+  }
+  return cells;
+}
+function renderReadme (target, markdown) {
+  var lines = markdown.replace (/\r\n?/g, '\n').split ('\n');
+  var paragraph = null;
+  var lists = [];
+  var table = null;
+  var code = null;
+  var closeBlocks = function () { paragraph = null; lists = []; table = null; };
+  for (var i = 0; i < lines.length; ++i) {
+    var line = lines[i];
+    if (code !== null) {
+      if (/^\s*```/.test (line)) {
+        code = null;
+      } else {
+        code.textContent += line + '\n';
+      }
+      continue;
+    }
+    if (/^\s*```/.test (line)) {
+      closeBlocks ();
+      code = document.createElement ('pre');
+      target.appendChild (code);
+      continue;
+    }
+    if (/^\s*$/.test (line)) {
+      closeBlocks ();
+      continue;
+    }
+    var heading = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/.exec (line);
+    if (heading !== null) {
+      closeBlocks ();
+      if (heading[1].length === 1 && target.childNodes.length === 0) {
+        continue;
+      }
+      var headingElement = document.createElement (heading[1].length <= 2 ? 'h3' : 'h4');
+      addInline (headingElement, heading[2]);
+      target.appendChild (headingElement);
+      continue;
+    }
+    if (/^\s*!\[[^\]]*\]\([^)]*\)\s*$/.test (line)) {
+      continue;
+    }
+    if (/^\s*\|/.test (line)) {
+      paragraph = null;
+      lists = [];
+      if (/^\s*\|[\s:|-]+\|?\s*$/.test (line)) {
+        continue;
+      }
+      var cells = tableCells (line);
+      var row = document.createElement ('tr');
+      for (var c = 0; c < cells.length; ++c) {
+        var cell = document.createElement (table === null ? 'th' : 'td');
+        addInline (cell, cells[c]);
+        row.appendChild (cell);
+      }
+      if (table === null) {
+        table = document.createElement ('table');
+        target.appendChild (table);
+      }
+      table.appendChild (row);
+      continue;
+    }
+    var item = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec (line);
+    if (item !== null) {
+      paragraph = null;
+      table = null;
+      var indent = item[1].length;
+      var ordered = /\d/.test (item[2]);
+      while (lists.length > 0 && indent < lists[lists.length - 1].indent) {
+        lists.pop ();
+      }
+      var top = lists.length > 0 ? lists[lists.length - 1] : null;
+      if (top === null || indent > top.indent || top.ordered !== ordered) {
+        if (top !== null && indent === top.indent) {
+          lists.pop ();
+        }
+        var list = document.createElement (ordered ? 'ol' : 'ul');
+        var parent = (top !== null && indent > top.indent && top.last !== null) ? top.last : target;
+        parent.appendChild (list);
+        top = { element: list, indent: indent, ordered: ordered, last: null };
+        lists.push (top);
+      }
+      var listItem = document.createElement ('li');
+      top.element.appendChild (listItem);
+      top.last = listItem;
+      top.lastText = { element: listItem, text: '' };
+      setText (top.lastText, item[3]);
+      continue;
+    }
+    if (lists.length > 0 && lists[lists.length - 1].last !== null) {
+      setText (lists[lists.length - 1].lastText, line.trim ());
+      continue;
+    }
+    table = null;
+    if (paragraph === null) {
+      paragraph = { element: document.createElement (/^\s*>/.test (line) ? 'blockquote' : 'p'), text: '' };
+      target.appendChild (paragraph.element);
+    }
+    setText (paragraph, line.replace (/^\s*>\s?/, '').trim ());
+  }
+}
+)JS";
+
 static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Array<GS::UniString>& screenshots)
 {
     std::string shots = "[";
@@ -591,18 +775,35 @@ static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Arr
     std::string page =
         "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
         "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
-        "body{font:12px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px;}"
-        "pre{white-space:pre-wrap;word-wrap:break-word;font:12px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;margin:0 0 8px 0;}"
-        "h4{margin:8px 0 4px 0;font-size:12px;}"
+        "body{font:12px/1.45 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px 8px;}"
+        "p,blockquote{margin:0 0 8px 0;}"
+        "blockquote{padding-left:8px;border-left:3px solid #cfd8dc;color:#546e7a;}"
+        "h3{margin:12px 0 4px 0;font-size:13px;}"
+        "h4{margin:10px 0 4px 0;font-size:12px;}"
+        "ul,ol{margin:0 0 8px 0;padding-left:18px;}"
+        "li ul,li ol{margin:2px 0 0 0;}"
+        "li{margin:0 0 2px 0;}"
+        "code{font:11px Consolas,Menlo,monospace;background:#eceff1;padding:0 2px;border-radius:2px;}"
+        "pre{white-space:pre-wrap;word-wrap:break-word;font:11px Consolas,Menlo,monospace;background:#eceff1;padding:6px;margin:0 0 8px 0;}"
+        "table{border-collapse:collapse;margin:0 0 8px 0;}"
+        "th,td{border:1px solid #cfd8dc;padding:2px 4px;text-align:left;vertical-align:top;}"
+        "th{background:#eceff1;}"
+        "#readme{word-wrap:break-word;}"
         "img{display:block;max-width:100%;height:auto;margin:0 0 8px 0;border:1px solid #cfd8dc;}"
-        "</style></head><body><pre id=\"readme\"></pre><div id=\"shots\"></div><script>(function () {"
+        "</style></head><body><div id=\"readme\"></div><div id=\"shots\"></div><script>"
+        + std::string (ReadmeRenderer) +
+        "(function () {"
         "var folder = " + ToJavaScriptString (folder) + ";"
         "var screenshots = " + shots + ";"
         "var readme = document.getElementById ('readme');"
         "readme.textContent = " + ToJavaScriptString (ManagerText (ID_SCRIPT_MANAGER_STRINGS_README_LOADING)) + ";"
         "var failed = " + ToJavaScriptString (ManagerText (ID_SCRIPT_MANAGER_STRINGS_README_FAILED)) + ";"
         "var request = new XMLHttpRequest ();"
-        "request.onload = function () { readme.textContent = (request.status === 200) ? request.responseText : failed; };"
+        "request.onload = function () {"
+        "  if (request.status !== 200) { readme.textContent = failed; return; }"
+        "  readme.textContent = '';"
+        "  try { renderReadme (readme, request.responseText); } catch (error) { readme.textContent = request.responseText; }"
+        "};"
         "request.onerror = function () { readme.textContent = failed; };"
         "request.open ('GET', folder + '/README.md');"
         "request.send ();"
@@ -631,12 +832,282 @@ static GS::UniString AuthorKey (const ScriptManager::Script& script)
     return "name:" + script.authorName;
 }
 
+// The codes of the filters, the items of the filter list and its pop-up. The sources of My scripts and the categories
+// of Get scripts are numbered from their first code; FilterGap is the empty item between the groups.
+static constexpr DGUserData FilterGap = 0;
+static constexpr DGUserData FilterAll = 1;
+static constexpr DGUserData FilterUpdates = 2;
+static constexpr DGUserData FilterHidden = 3;
+static constexpr DGUserData FilterNew = 4;
+static constexpr DGUserData FilterNotInstalled = 5;
+static constexpr DGUserData FilterSourceFirst = 100;
+static constexpr DGUserData FilterCategoryFirst = 1000;
+
+// A script that came out in the last days is New on Get scripts.
+static constexpr int NewScriptDays = 30;
+
+// The file name without ".py".
+static GS::UniString StemOf (const GS::UniString& fileName)
+{
+    if (ToLowerCased (fileName).EndsWith (GS::UniString (".py"))) {
+        return GS::UniString (fileName.GetSubstring (0, fileName.GetLength () - 3));
+    }
+    return fileName;
+}
+
+// A location in folder that nothing has yet: stem + extension, else stem_2 + extension, stem_3 + extension, ...
+static IO::Location UniqueLocation (const IO::Location& folder, const GS::UniString& stem, const GS::UniString& extension)
+{
+    for (int number = 1; number < 1000; ++number) {
+        const GS::UniString name = (number == 1) ? stem + extension : GS::UniString::Printf ("%T_%d", stem.ToPrintf (), number) + extension;
+        const IO::Location location (folder, IO::Name (name));
+        bool exists = false;
+        if (IO::fileSystem.Contains (location, &exists) != NoError || !exists) {
+            return location;
+        }
+    }
+    return IO::Location (folder, IO::Name (stem + extension));
+}
+
+// The file name of a new script: the letters and digits of its name, each word starting with a capital, as the
+// tutorial's CountWalls.py.
+static GS::UniString ScriptFileName (const GS::UniString& name)
+{
+    const std::string text (name.ToCStr (CC_UTF8).Get ());
+    std::string result;
+    bool startsWord = true;
+    for (const char c : text) {
+        const unsigned char u = static_cast<unsigned char> (c);
+        if (u < 0x80 && std::isalnum (u)) {
+            result += startsWord ? static_cast<char> (std::toupper (u)) : c;
+            startsWord = false;
+        } else {
+            startsWord = true;
+        }
+    }
+    if (result.empty ()) {
+        result = "NewScript";
+    } else if (std::isdigit (static_cast<unsigned char> (result[0]))) {
+        result = "Script" + result;
+    }
+    result += ".py";
+    return GS::UniString (result.c_str (), CC_UTF8);
+}
+
+// The script New script writes: the Count Walls script of the website's first tutorial (docs/tutorials/first-python-
+// script/), a multiconn_archicad script, with the name given as its title.
+static std::string NewScriptText (const GS::UniString& title)
+{
+    std::string name (title.ToCStr (CC_UTF8).Get ());
+    name.erase (std::remove_if (name.begin (), name.end (), [] (char c) { return c == '"' || c == '\\' || c == '\r' || c == '\n'; }), name.end ());
+    return
+        "# For uv, which runs the script: the Python version and the package it needs.\n"
+        "# /// script\n"
+        "# requires-python = \">=3.12,<3.15\"\n"
+        "# dependencies = [\"multiconn_archicad\"]\n"
+        "# ///\n"
+        "\n"
+        "# For the Tapir palette: this script only reads the project, it changes nothing.\n"
+        "# /// tapir\n"
+        "# changes = \"read-only\"\n"
+        "# ///\n"
+        "\n"
+        "# The script's name and what it does, which Tapir shows for it.\n"
+        "\"\"\"\n" + name + "\n"
+        "\n"
+        "Prints how many walls the project has.\n"
+        "\"\"\"\n"
+        "\n"
+        "# Load the two parts of multiconn_archicad this script uses.\n"
+        "from multiconn_archicad import UnifiedApi\n"
+        "from multiconn_archicad.models.official.types import ElementType\n"
+        "\n"
+        "# Connect to Archicad: the one whose Tapir palette started the script.\n"
+        "api = UnifiedApi()\n"
+        "\n"
+        "# Ask Archicad for every wall. The answer is a list with one item per wall.\n"
+        "walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)\n"
+        "\n"
+        "# Count the items in the list and print the number, for Archicad to show.\n"
+        "print(f\"{len(walls)} walls in the project.\")\n";
+}
+
+// owner, name and the folder in it of a GitHub repository's address: https://github.com/<owner>/<name>, optionally
+// followed by /tree/<branch>/<folder> (the branch is not kept: the palette reads main), or just <owner>/<name>.
+static bool ParseRepositoryAddress (const GS::UniString& address, GS::UniString& owner, GS::UniString& name, GS::UniString& folder)
+{
+    std::string text (address.ToCStr (CC_UTF8).Get ());
+    for (const char* prefix : { "https://", "http://", "www.", "github.com/" }) {
+        if (text.compare (0, std::strlen (prefix), prefix) == 0) {
+            text.erase (0, std::strlen (prefix));
+        }
+    }
+    const size_t end = text.find_first_of ("?#");
+    if (end != std::string::npos) {
+        text.erase (end);
+    }
+    std::vector<std::string> parts;
+    size_t start = 0;
+    while (start <= text.size ()) {
+        const size_t slash = text.find ('/', start);
+        const std::string part = text.substr (start, slash == std::string::npos ? std::string::npos : slash - start);
+        if (!part.empty ()) {
+            parts.push_back (part);
+        }
+        if (slash == std::string::npos) {
+            break;
+        }
+        start = slash + 1;
+    }
+    if (parts.size () < 2) {
+        return false;
+    }
+    if (parts[1].size () > 4 && parts[1].compare (parts[1].size () - 4, 4, ".git") == 0) {
+        parts[1].erase (parts[1].size () - 4);
+    }
+    for (size_t i = 0; i < 2; ++i) {
+        if (parts[i].empty ()) {
+            return false;
+        }
+        for (const char c : parts[i]) {
+            const unsigned char u = static_cast<unsigned char> (c);
+            if (u >= 0x80 || !(std::isalnum (u) || c == '-' || c == '_' || c == '.')) {
+                return false;
+            }
+        }
+    }
+    std::string folderText;
+    if (parts.size () >= 4 && (parts[2] == "tree" || parts[2] == "blob")) {
+        for (size_t i = 4; i < parts.size (); ++i) {
+            folderText += (folderText.empty () ? "" : "/") + parts[i];
+        }
+    } else if (parts.size () > 2) {
+        return false;
+    }
+    owner = GS::UniString (parts[0].c_str (), CC_UTF8);
+    name = GS::UniString (parts[1].c_str (), CC_UTF8);
+    folder = GS::UniString (folderText.c_str (), CC_UTF8);
+    return true;
+}
+
+// The list of config.json under key, added when it has none.
+static JSON::ArrayValueRef GetConfigList (JSON::ObjectValue& config, const char* key)
+{
+    JSON::ArrayValueRef list;
+    if (!config.GetOptionalMember (key, list) || list == nullptr) {
+        config.Remove (key);
+        list = JSON::ArrayValueRef (new JSON::ArrayValue ());
+        config.AddValue (key, list);
+    }
+    return list;
+}
+
+// Shows a menu at the mouse and returns the command chosen, 0 when none was. An item with the command 0 is a separator.
+static ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items)
+{
+    DG::Menu menu ("-");
+    DG::CommandTable commandTable;
+    for (const auto& item : items) {
+        if (item.first == 0) {
+            menu.AddMenuItem (DG::MenuSeparatorItem ());
+            continue;
+        }
+        const DG::Command command (item.first, TapirDeveloperId, TapirLocalId);
+        commandTable.Add (command, new DG::CommandDescriptor (command, item.second));
+        menu.AddMenuItem (DG::MenuSimpleItem (command));
+    }
+
+    ULong chosenCommand = 0;
+    {
+        DG::ContextMenu contextMenu ("-", &menu);
+        contextMenu.SetEnabledCommands (commandTable);
+        DG::MousePosData mousePos;
+        mousePos.Retrieve ();
+        DG::CommandEvent* commandEvent = contextMenu.Display (mousePos.GetMouseOffsetInNativeUnits ());
+        if (commandEvent != nullptr) {
+            chosenCommand = commandEvent->GetCommand ().GetCommandId ();
+            delete commandEvent;
+        }
+    }
+    for (auto it = commandTable.EnumerateValues (); it != nullptr; ++it) {
+        delete *it;
+    }
+    return chosenCommand;
+}
+
+// The Script Manager's question for a text: the name of a new script, the address of a repository.
+class ScriptManagerInputDialog final : public DG::ModalDialog,
+    public DG::ButtonItemObserver,
+    public DG::TextEditBaseObserver
+{
+public:
+    ScriptManagerInputDialog (const GS::UniString& title, const GS::UniString& prompt)
+        : DG::ModalDialog (ACAPI_GetOwnResModule (), ID_SCRIPT_MANAGER_INPUT_DIALOG, ACAPI_GetOwnResModule ())
+        , okButton (GetReference (), ID_SCRIPT_MANAGER_INPUT_OK)
+        , cancelButton (GetReference (), ID_SCRIPT_MANAGER_INPUT_CANCEL)
+        , promptText (GetReference (), ID_SCRIPT_MANAGER_INPUT_PROMPT)
+        , inputEdit (GetReference (), ID_SCRIPT_MANAGER_INPUT_EDIT)
+    {
+        SetTitle (title);
+        promptText.SetText (prompt);
+        okButton.Disable ();
+        okButton.Attach (*this);
+        cancelButton.Attach (*this);
+        inputEdit.Attach (*this);
+    }
+
+    virtual ~ScriptManagerInputDialog ()
+    {
+        okButton.Detach (*this);
+        cancelButton.Detach (*this);
+        inputEdit.Detach (*this);
+    }
+
+    GS::UniString GetInput () const
+    {
+        GS::UniString text = inputEdit.GetText ();
+        text.Trim ();
+        return text;
+    }
+
+private:
+    virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override
+    {
+        if (ev.GetSource () == &okButton) {
+            PostCloseRequest (DG::ModalDialog::Accept);
+        } else if (ev.GetSource () == &cancelButton) {
+            PostCloseRequest (DG::ModalDialog::Cancel);
+        }
+    }
+
+    virtual void TextEditChanged (const DG::TextEditChangeEvent&) override
+    {
+        okButton.SetStatus (!GetInput ().IsEmpty ());
+    }
+
+    DG::Button   okButton;
+    DG::Button   cancelButton;
+    DG::LeftText promptText;
+    DG::TextEdit inputEdit;
+};
+
+static bool AskForText (const GS::UniString& title, const GS::UniString& prompt, GS::UniString& text)
+{
+    ScriptManagerInputDialog dialog (title, prompt);
+    if (!dialog.Invoke ()) {
+        return false;
+    }
+    text = dialog.GetInput ();
+    return !text.IsEmpty ();
+}
+
 ScriptManager::ScriptManager ()
     : DG::Palette (ACAPI_GetOwnResModule (), ID_SCRIPT_MANAGER, ACAPI_GetOwnResModule (), paletteGuid)
     , searchEdit (GetReference (), ID_SCRIPT_MANAGER_SEARCH)
+    , searchLabel (GetReference (), ID_SCRIPT_MANAGER_SEARCH_LABEL)
     , availableTab (GetReference (), ID_SCRIPT_MANAGER_AVAILABLE_TAB)
-    , installedTab (GetReference (), ID_SCRIPT_MANAGER_INSTALLED_TAB)
-    , updatesTab (GetReference (), ID_SCRIPT_MANAGER_UPDATES_TAB)
+    , copyButton (GetReference (), ID_SCRIPT_MANAGER_COPY)
+    , keepCheckBox (GetReference (), ID_SCRIPT_MANAGER_KEEP)
     , catalogueTimeText (GetReference (), ID_SCRIPT_MANAGER_CATALOGUE_TIME)
     , refreshButton (GetReference (), ID_SCRIPT_MANAGER_REFRESH)
     , categoryList (GetReference (), ID_SCRIPT_MANAGER_CATEGORIES)
@@ -672,32 +1143,44 @@ ScriptManager::ScriptManager ()
     , fixButton (GetReference (), ID_SCRIPT_MANAGER_FIX)
     , addScriptButton (GetReference (), ID_SCRIPT_MANAGER_ADD_SCRIPT)
     , categoryPopUp (GetReference (), ID_SCRIPT_MANAGER_CATEGORY_POPUP)
-    , scriptsFolderButton (GetReference (), ID_SCRIPT_MANAGER_SCRIPTS_FOLDER)
-    , sourcePopUp (GetReference (), ID_SCRIPT_MANAGER_SOURCE_POPUP)
+    , newScriptButton (GetReference (), ID_SCRIPT_MANAGER_NEW_SCRIPT)
+    , versionPopUp (GetReference (), ID_SCRIPT_MANAGER_VERSION_POPUP)
+    , sortPopUp (GetReference (), ID_SCRIPT_MANAGER_SORT_POPUP)
+    , versionLabel (GetReference (), ID_SCRIPT_MANAGER_VERSION_LABEL)
+    , folderButton (GetReference (), ID_SCRIPT_MANAGER_FOLDER)
+    , reportButton (GetReference (), ID_SCRIPT_MANAGER_REPORT)
+    , undoText (GetReference (), ID_SCRIPT_MANAGER_UNDO_TEXT)
+    , undoButton (GetReference (), ID_SCRIPT_MANAGER_UNDO)
 {
     SetGrowType (DG::Dialog::HVGrow);
     SetMinClientSize (MinWidth, MinHeight);
 
+    // What was uninstalled or deleted in an earlier session cannot be undone any more (see UndoAction). This runs once
+    // per Archicad session: the add-on is preloaded (APIAddon_Preload) and stays loaded, closing the window only hides
+    // it, and Release, the only place that drops the instance, runs from FreeData when Archicad quits.
+    IO::fileSystem.Delete (MarketplaceInstalls::GetRemovedScriptsFolder ());
+
     scriptsTab.Select ();
     fitsCheckBox.Check ();
     licenceLabelText = licenceLabel.GetText ();
+    installLabelText = installButton.GetText ();
+    keepLabelText = keepCheckBox.GetText ();
     scriptsPageButton.Hide ();
+    undoText.Hide ();
+    undoButton.Hide ();
 
-    // The categories: "All categories", then the 12 categories, each with the number of scripts beside it.
+    // The filters: the sources or the categories, each with their number beside it (RefreshFilterList fills them).
     const short categoryListWidth = categoryList.GetItemWidth ();
     const short countStart = static_cast<short> (categoryListWidth - 36);
     categoryList.SetTabFieldCount (2);
     categoryList.SetTabFieldProperties (CategoryNameTab, 0, countStart, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     categoryList.SetTabFieldProperties (CategoryCountTab, countStart, categoryListWidth, DG::ListBox::Right, DG::ListBox::NoTruncate, false);
-    for (short category = 0; category <= CategoryCount; ++category) {
-        categoryList.AppendItem ();
-        categoryList.SetTabItemText (static_cast<short> (AllCategoriesItem + category), CategoryNameTab,
-            ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + category));
+
+    for (Int32 order = 0; order < 4; ++order) {
+        sortPopUp.AppendItem ();
+        sortPopUp.SetItemText (static_cast<short> (order + 1), ManagerText (ID_SCRIPT_MANAGER_STRINGS_SORT_FIRST + order));
     }
-    categoryList.SelectItem (AllCategoriesItem);
-    for (short category = 0; category <= CategoryCount; ++category) {
-        categoryPopUp.AppendItem ();   // RefreshCategoryList gives the items their texts and counts
-    }
+    sortPopUp.SelectItem (1);
 
     SetupScriptListColumns ();
     // The scripts of the Tapir Palette are listed first, and the installed ones even when no catalogue can be loaded.
@@ -709,36 +1192,40 @@ ScriptManager::ScriptManager ()
 
     // Attached once the controls are set up, so that setting them up sends no change events here.
     Attach (*this);
-    enabledCheckBox.Attach (*this);
-    installButton.Attach (*this);
-    removeButton.Attach (*this);
-    updateButton.Attach (*this);
-    updateAllButton.Attach (*this);
     searchEdit.Attach (*this);
-    scriptsTab.Attach (*this);
     availableTab.Attach (*this);
-    installedTab.Attach (*this);
-    updatesTab.Attach (*this);
+    scriptsTab.Attach (*this);
+    copyButton.Attach (*this);
+    keepCheckBox.Attach (*this);
     refreshButton.Attach (*this);
-    runButton.Attach (*this);
-    stopButton.Attach (*this);
-    outputButton.Attach (*this);
-    fixButton.Attach (*this);
-    addScriptButton.Attach (*this);
-    scriptsFolderButton.Attach (*this);
-    categoryPopUp.Attach (*this);
-    sourcePopUp.Attach (*this);
     categoryList.Attach (*this);
     fitsCheckBox.Attach (*this);
     scriptList.Attach (*this);
     shareButton.Attach (*this);
     scriptsPageButton.Attach (*this);
     closeButton.Attach (*this);
+    enabledCheckBox.Attach (*this);
+    installButton.Attach (*this);
+    removeButton.Attach (*this);
+    updateButton.Attach (*this);
+    updateAllButton.Attach (*this);
+    runButton.Attach (*this);
+    stopButton.Attach (*this);
+    outputButton.Attach (*this);
+    fixButton.Attach (*this);
+    addScriptButton.Attach (*this);
+    categoryPopUp.Attach (*this);
+    newScriptButton.Attach (*this);
+    versionPopUp.Attach (*this);
+    sortPopUp.Attach (*this);
+    folderButton.Attach (*this);
+    reportButton.Attach (*this);
+    undoButton.Attach (*this);
 
     // A script that was started from the bar, a shortcut or this window changes the result line shown here.
     ScriptRunResults::Instance ().SetChangedHandler ([this] () { ShowRunResult (); });
 
-    // Without this DG sends no drag and drop events, and a .py file dropped on the Scripts tab's list does nothing
+    // Without this DG sends no drag and drop events, and a .py file dropped on My scripts' list does nothing
     EnableDragAndDropEvent ();
 
     BeginEventProcessing ();
@@ -748,18 +1235,10 @@ ScriptManager::~ScriptManager ()
 {
     ScriptRunResults::Instance ().SetChangedHandler (nullptr);
     searchEdit.Detach (*this);
-    scriptsTab.Detach (*this);
-    runButton.Detach (*this);
-    stopButton.Detach (*this);
-    outputButton.Detach (*this);
-    fixButton.Detach (*this);
-    addScriptButton.Detach (*this);
-    scriptsFolderButton.Detach (*this);
-    categoryPopUp.Detach (*this);
-    sourcePopUp.Detach (*this);
     availableTab.Detach (*this);
-    installedTab.Detach (*this);
-    updatesTab.Detach (*this);
+    scriptsTab.Detach (*this);
+    copyButton.Detach (*this);
+    keepCheckBox.Detach (*this);
     refreshButton.Detach (*this);
     categoryList.Detach (*this);
     fitsCheckBox.Detach (*this);
@@ -772,6 +1251,18 @@ ScriptManager::~ScriptManager ()
     removeButton.Detach (*this);
     updateButton.Detach (*this);
     updateAllButton.Detach (*this);
+    runButton.Detach (*this);
+    stopButton.Detach (*this);
+    outputButton.Detach (*this);
+    fixButton.Detach (*this);
+    addScriptButton.Detach (*this);
+    categoryPopUp.Detach (*this);
+    newScriptButton.Detach (*this);
+    versionPopUp.Detach (*this);
+    sortPopUp.Detach (*this);
+    folderButton.Detach (*this);
+    reportButton.Detach (*this);
+    undoButton.Detach (*this);
     EndEventProcessing ();
 }
 
@@ -876,7 +1367,7 @@ void ScriptManager::LoadCatalogue ()
         GS::ObjectState cacheOS;
         GS::ObjectState cachedCatalogueOS;
         std::vector<Script> cachedScripts;
-        if (ReadFileBytes (GetCatalogueCacheLocation (), cached) &&
+        if (MarketplaceInstalls::ReadFileBytes (GetCatalogueCacheLocation (), cached) &&
             BytesToObjectState (cached, cacheOS) &&
             cacheOS.Get ("catalogue", cachedCatalogueOS) &&
             ParseCatalogue (cachedCatalogueOS, cachedScripts))
@@ -938,6 +1429,7 @@ void ScriptManager::MergeInstalledScripts ()
         script.name = installed.name;
         script.entry = installed.entry;
         script.inCatalogue = false;
+        script.builtIn = installed.builtIn;
         ScriptVersion version;
         version.version = installed.version;
         script.versions.push_back (version);
@@ -950,6 +1442,16 @@ const MarketplaceInstalls::InstalledScript* ScriptManager::GetInstalled (const S
     return installs.Find (script.slug);
 }
 
+const ScriptManager::Script* ScriptManager::FindScript (const GS::UniString& slug) const
+{
+    for (const Script& script : scripts) {
+        if (script.slug == slug) {
+            return &script;
+        }
+    }
+    return nullptr;
+}
+
 const ScriptManager::ScriptVersion* ScriptManager::GetUpdate (const Script& script) const
 {
     return FindUpdate (script, GetInstalled (script));
@@ -957,7 +1459,8 @@ const ScriptManager::ScriptVersion* ScriptManager::GetUpdate (const Script& scri
 
 const ScriptManager::ScriptVersion* ScriptManager::FindUpdate (const Script& script, const MarketplaceInstalls::InstalledScript* installed)
 {
-    if (installed == nullptr || !script.inCatalogue) {
+    // A script kept at its version, and a kept built-in script, are never offered an update.
+    if (installed == nullptr || installed->keep || installed->builtIn || !script.inCatalogue) {
         return nullptr;
     }
     // The catalogue lists the versions newest first, so the ones before the installed version are newer. When the
@@ -1000,25 +1503,7 @@ void ScriptManager::NotifyPalette () const
 
 ScriptManager::Tab ScriptManager::GetCurrentTab () const
 {
-    if (scriptsTab.IsSelected ()) {
-        return Tab::Scripts;
-    }
-    if (installedTab.IsSelected ()) {
-        return Tab::Installed;
-    }
-    if (updatesTab.IsSelected ()) {
-        return Tab::Updates;
-    }
-    return Tab::Available;
-}
-
-GS::UniString ScriptManager::GetSelectedCategory () const
-{
-    const short item = categoryList.GetSelectedItem ();
-    if (item <= AllCategoriesItem || item > AllCategoriesItem + CategoryCount) {
-        return GS::EmptyUniString;
-    }
-    return GS::UniString (CategoryKeys[item - AllCategoriesItem - 1]);
+    return scriptsTab.IsSelected () ? Tab::Mine : Tab::Get;
 }
 
 bool ScriptManager::FitsThisArchicad (const Script& script, GS::UniString& reason)
@@ -1049,8 +1534,8 @@ bool ScriptManager::MatchesSearch (const Script& script, const GS::UniString& lo
     if (lowerCasedSearch.IsEmpty ()) {
         return true;
     }
-    if (ToLowerCased (script.name).Contains (lowerCasedSearch) || ToLowerCased (script.authorName).Contains (lowerCasedSearch) ||
-        ToLowerCased (script.authorGithub).Contains (lowerCasedSearch))
+    if (ToLowerCased (script.name).Contains (lowerCasedSearch) || ToLowerCased (script.summary).Contains (lowerCasedSearch) ||
+        ToLowerCased (script.authorName).Contains (lowerCasedSearch) || ToLowerCased (script.authorGithub).Contains (lowerCasedSearch))
     {
         return true;
     }
@@ -1062,7 +1547,23 @@ bool ScriptManager::MatchesSearch (const Script& script, const GS::UniString& lo
     return false;
 }
 
-// The Scripts tab's search: the name, the file name, what the script does and where it comes from.
+// New: its first version came out in the last NewScriptDays days.
+bool ScriptManager::IsNew (const Script& script) const
+{
+    if (!script.inCatalogue || script.versions.back ().date.IsEmpty ()) {
+        return false;
+    }
+    const std::time_t since = std::time (nullptr) - static_cast<std::time_t> (NewScriptDays) * 24 * 60 * 60;
+    const std::tm* sinceTm = std::localtime (&since);
+    if (sinceTm == nullptr) {
+        return false;
+    }
+    char buffer[16] = {};
+    std::strftime (buffer, sizeof (buffer), "%Y-%m-%d", sinceTm);
+    return std::string (script.versions.back ().date.ToCStr (CC_UTF8).Get ()) >= std::string (buffer);
+}
+
+// My scripts' search: the name, the file name, what the script does and where it comes from.
 static bool MatchesLocalSearch (const LocalScript& script, const GS::UniString& lowerCasedSearch)
 {
     return lowerCasedSearch.IsEmpty () || ToLowerCased (script.name).Contains (lowerCasedSearch) ||
@@ -1070,16 +1571,13 @@ static bool MatchesLocalSearch (const LocalScript& script, const GS::UniString& 
         ToLowerCased (script.source).Contains (lowerCasedSearch);
 }
 
-// The scripts of the current tab and search: indexes into localScripts on the Scripts tab, into scripts on the others.
 std::vector<size_t> ScriptManager::GetScriptsOfTabAndSearch () const
 {
     std::vector<size_t> result;
-    const Tab tab = GetCurrentTab ();
     const GS::UniString search = ToLowerCased (searchEdit.GetText ());
-    if (tab == Tab::Scripts) {
+    if (GetCurrentTab () == Tab::Mine) {
         for (UIndex i = 0; i < localScripts.GetSize (); ++i) {
-            const LocalScript& script = localScripts[i];
-            if (MatchesLocalSearch (script, search) && (selectedSource.IsEmpty () || script.source == selectedSource)) {
+            if (MatchesLocalSearch (localScripts[i], search)) {
                 result.push_back (i);
             }
         }
@@ -1087,147 +1585,322 @@ std::vector<size_t> ScriptManager::GetScriptsOfTabAndSearch () const
     }
     const bool onlyFitting = fitsCheckBox.IsChecked ();
     for (size_t i = 0; i < scripts.size (); ++i) {
-        if (!MatchesSearch (scripts[i], search)) {
-            continue;
+        GS::UniString reason;
+        if (scripts[i].inCatalogue && MatchesSearch (scripts[i], search) && (!onlyFitting || FitsThisArchicad (scripts[i], reason))) {
+            result.push_back (i);
         }
-        if (tab == Tab::Installed) {
-            if (GetInstalled (scripts[i]) == nullptr) {
-                continue;
-            }
-        } else if (tab == Tab::Updates) {
-            // The installed scripts with a newer fitting version.
-            if (GetUpdate (scripts[i]) == nullptr) {
-                continue;
-            }
-        } else {
-            GS::UniString reason;
-            if (!scripts[i].inCatalogue || (onlyFitting && !FitsThisArchicad (scripts[i], reason))) {
-                continue;
-            }
-        }
-        result.push_back (i);
     }
     return result;
+}
+
+bool ScriptManager::MatchesFilter (size_t index, DGUserData filter) const
+{
+    if (filter == FilterAll) {
+        return true;
+    }
+    if (GetCurrentTab () == Tab::Mine) {
+        const LocalScript& script = localScripts[static_cast<UIndex> (index)];
+        if (filter == FilterHidden) {
+            return script.isHidden;
+        }
+        if (filter == FilterUpdates) {
+            const Script* marketplaceScript = GetMarketplaceScript (script);
+            return marketplaceScript != nullptr && GetUpdate (*marketplaceScript) != nullptr;
+        }
+        if (filter >= FilterSourceFirst && filter < FilterCategoryFirst) {
+            const UIndex source = static_cast<UIndex> (filter - FilterSourceFirst);
+            return source < localSources.GetSize () && script.source == localSources[source];
+        }
+        return false;
+    }
+    const Script& script = scripts[index];
+    if (filter == FilterNew) {
+        return IsNew (script);
+    }
+    if (filter == FilterNotInstalled) {
+        return GetInstalled (script) == nullptr;
+    }
+    if (filter >= FilterCategoryFirst && filter < FilterCategoryFirst + CategoryCount) {
+        return script.category == CategoryKeys[filter - FilterCategoryFirst];
+    }
+    return false;
+}
+
+DGUserData ScriptManager::GetSelectedFilter () const
+{
+    if (GetCurrentTab () == Tab::Mine) {
+        if (mineFilter == FilterSourceFirst) {
+            const UIndex source = localSources.FindFirst (selectedSource);
+            return source < localSources.GetSize () ? FilterSourceFirst + static_cast<DGUserData> (source) : FilterAll;
+        }
+        return mineFilter;
+    }
+    if (getFilter == FilterCategoryFirst) {
+        return selectedCategory >= 0 ? FilterCategoryFirst + selectedCategory : FilterAll;
+    }
+    return getFilter;
+}
+
+void ScriptManager::SelectFilter (DGUserData filter)
+{
+    if (filter == FilterGap) {
+        return;
+    }
+    if (GetCurrentTab () == Tab::Mine) {
+        if (filter >= FilterSourceFirst && filter < FilterCategoryFirst && static_cast<UIndex> (filter - FilterSourceFirst) < localSources.GetSize ()) {
+            selectedSource = localSources[static_cast<UIndex> (filter - FilterSourceFirst)];
+            mineFilter = FilterSourceFirst;
+        } else {
+            selectedSource = GS::EmptyUniString;
+            mineFilter = filter;
+        }
+        return;
+    }
+    if (filter >= FilterCategoryFirst && filter < FilterCategoryFirst + CategoryCount) {
+        selectedCategory = static_cast<short> (filter - FilterCategoryFirst);
+        getFilter = FilterCategoryFirst;
+    } else {
+        selectedCategory = -1;
+        getFilter = filter;
+    }
 }
 
 void ScriptManager::RefreshAll ()
 {
     RefreshTabTexts ();
-    RefreshCategoryList ();
+    RefreshFilterList ();
     RefreshScriptList ();
 }
 
 void ScriptManager::RefreshTabTexts ()
 {
-    int availableCount = 0;
-    int installedCount = 0;
-    int updatesCount = 0;
     const GS::UniString search = ToLowerCased (searchEdit.GetText ());
     const bool onlyFitting = fitsCheckBox.IsChecked ();
+    int getCount = 0;
+    int updateCount = 0;
     for (const Script& script : scripts) {
-        if (!MatchesSearch (script, search)) {
-            continue;
-        }
         GS::UniString reason;
-        if (script.inCatalogue && (!onlyFitting || FitsThisArchicad (script, reason))) {
-            ++availableCount;
-        }
-        if (GetInstalled (script) != nullptr) {
-            ++installedCount;
+        if (script.inCatalogue && MatchesSearch (script, search) && (!onlyFitting || FitsThisArchicad (script, reason))) {
+            ++getCount;
         }
         if (GetUpdate (script) != nullptr) {
-            ++updatesCount;
+            ++updateCount;
         }
     }
-    int scriptsCount = 0;
+    int mineCount = 0;
     for (const LocalScript& script : localScripts) {
         if (MatchesLocalSearch (script, search)) {
-            ++scriptsCount;
+            ++mineCount;
         }
     }
-    scriptsTab.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SCRIPTS_TAB), scriptsCount));
-    availableTab.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_AVAILABLE_TAB), availableCount));
-    installedTab.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_INSTALLED_TAB), installedCount));
-    updatesTab.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_UPDATES_TAB), updatesCount));
+    scriptsTab.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SCRIPTS_TAB), mineCount));
+    availableTab.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_AVAILABLE_TAB), getCount));
+
     const Tab tab = GetCurrentTab ();
-    fitsCheckBox.SetVisibility (tab == Tab::Available);
-    // The catalogue is the marketplace's: its time and Refresh do not belong to the Scripts tab.
-    catalogueTimeText.SetVisibility (tab != Tab::Scripts && !isNarrow);
-    refreshButton.SetVisibility (tab != Tab::Scripts);
-    scriptsFolderButton.SetVisibility (tab == Tab::Scripts);   // in Refresh's place
+    fitsCheckBox.SetVisibility (tab == Tab::Get);
+    sortPopUp.SetVisibility (tab == Tab::Get);
+    updateAllButton.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_UPDATE_ALL_COUNT), updateCount));
+    updateAllButton.SetVisibility (tab == Tab::Mine && updateCount > 0);
+    undoText.SetVisibility (tab == Tab::Mine && hasUndo);
+    undoButton.SetVisibility (tab == Tab::Mine && hasUndo);
+    LayoutTabs ();
+    ApplyNarrowVisibility ();
 }
 
-void ScriptManager::RefreshCategoryList ()
+// The filter list and its pop-up. My scripts: All my scripts, each source, then Updates available and Hidden. Get
+// scripts: All categories, each category, then New and Not installed. A filter without scripts on this tab with this
+// search is left out, except the selected one, so that it does not vanish while it is shown. Both are filled again
+// only when the filters they list change; otherwise only their counts change.
+void ScriptManager::RefreshFilterList ()
 {
-    RefreshSourcePopUp ();
+    struct Filter {
+        DGUserData    code;
+        GS::UniString text;
+        int           count;
+    };
+    const Tab tab = GetCurrentTab ();
     const std::vector<size_t> tabScripts = GetScriptsOfTabAndSearch ();
-    const int allCount = static_cast<int> (tabScripts.size ());
-    categoryList.SetTabItemText (AllCategoriesItem, CategoryCountTab, GS::UniString::Printf ("%d", allCount));
-    categoryPopUp.SetItemText (AllCategoriesItem, GS::UniString::Printf ("%T (%d)", ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES).ToPrintf (), allCount));
-    const bool onScriptsTab = GetCurrentTab () == Tab::Scripts;
-    for (short category = 0; category < CategoryCount; ++category) {
+    const DGUserData selected = GetSelectedFilter ();
+    std::vector<Filter> filters;
+    const auto addFilter = [&] (DGUserData code, const GS::UniString& text, bool always) {
         int count = 0;
         for (size_t index : tabScripts) {
-            const GS::UniString& scriptCategory = onScriptsTab ? localScripts[static_cast<UIndex> (index)].info.category : scripts[index].category;
-            if (scriptCategory == CategoryKeys[category]) {
+            if (MatchesFilter (index, code)) {
                 ++count;
             }
         }
-        const short item = static_cast<short> (AllCategoriesItem + 1 + category);
-        categoryList.SetTabItemText (item, CategoryCountTab, GS::UniString::Printf ("%d", count));
-        categoryPopUp.SetItemText (item, GS::UniString::Printf ("%T (%d)", ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category).ToPrintf (), count));
+        if (always || count > 0 || code == selected) {
+            filters.push_back (Filter { code, text, count });
+        }
+    };
+    if (tab == Tab::Mine) {
+        addFilter (FilterAll, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_MINE), true);
+        for (UIndex i = 0; i < localSources.GetSize (); ++i) {
+            addFilter (FilterSourceFirst + static_cast<DGUserData> (i), localSources[i], false);
+        }
+        filters.push_back (Filter { FilterGap, GS::EmptyUniString, 0 });
+        addFilter (FilterUpdates, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_UPDATES), false);
+        addFilter (FilterHidden, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_HIDDEN), false);
+    } else {
+        addFilter (FilterAll, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES), true);
+        for (short category = 0; category < CategoryCount; ++category) {
+            addFilter (FilterCategoryFirst + category, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category), false);
+        }
+        filters.push_back (Filter { FilterGap, GS::EmptyUniString, 0 });
+        addFilter (FilterNew, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NEW), false);
+        addFilter (FilterNotInstalled, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NOT_INSTALLED), false);
     }
-    categoryPopUp.SelectItem (categoryList.GetSelectedItem () > 0 ? categoryList.GetSelectedItem () : AllCategoriesItem);
+    if (filters.back ().code == FilterGap) {
+        filters.pop_back ();   // nothing after the gap
+    }
+
+    std::vector<DGUserData> codes;
+    for (const Filter& filter : filters) {
+        codes.push_back (filter.code);
+    }
+    isFillingCategories = true;
+    if (codes != shownFilters || categoryList.GetItemCount () != static_cast<short> (codes.size ())) {
+        shownFilters = codes;
+        categoryList.DisableDraw ();
+        if (categoryList.GetItemCount () > 0) {
+            categoryList.DeleteItem (DG::ListBox::AllItems);
+        }
+        while (categoryPopUp.GetItemCount () > 0) {
+            categoryPopUp.DeleteItem (DG::PopUp::BottomItem);
+        }
+        for (const Filter& filter : filters) {
+            categoryList.AppendItem ();
+            const short item = categoryList.GetItemCount ();
+            categoryList.SetItemValue (item, filter.code);
+            if (filter.code == FilterGap) {
+                categoryList.DisableItem (item);
+                categoryPopUp.AppendSeparator ();
+            } else {
+                categoryPopUp.AppendItem ();
+                categoryPopUp.SetItemValue (categoryPopUp.GetItemCount (), filter.code);
+            }
+        }
+        categoryList.EnableDraw ();
+    }
+    short selectedItem = 1;
+    for (size_t i = 0; i < filters.size (); ++i) {
+        const Filter& filter = filters[i];
+        const short item = static_cast<short> (i + 1);
+        if (filter.code == FilterGap) {
+            continue;
+        }
+        categoryList.SetTabItemText (item, CategoryNameTab, filter.text);
+        categoryList.SetTabItemText (item, CategoryCountTab, GS::UniString::Printf ("%d", filter.count));
+        categoryPopUp.SetItemText (item, GS::UniString::Printf ("%T (%d)", filter.text.ToPrintf (), filter.count));
+        if (filter.code == selected) {
+            selectedItem = item;
+        }
+    }
+    categoryList.SelectItem (selectedItem);
+    categoryPopUp.SelectItem (selectedItem);
+    categoryList.Redraw ();
+    isFillingCategories = false;
+}
+
+// The orders of the Scripts page (docs/scripts/scripts.js): by name, ignoring case; by category, then name; by author,
+// then name; by the newest version's day, the newest first, then name, the scripts without a day last. Ties go by the
+// category's order, then by the catalogue's order, so the order is always the same.
+void ScriptManager::SortShownScripts ()
+{
+    struct Key {
+        std::string name;
+        std::string author;
+        std::string date;
+        short       category;
+        size_t      index;
+    };
+    std::vector<Key> keys;
+    keys.reserve (shownScripts.size ());
+    for (size_t index : shownScripts) {
+        const Script& script = scripts[index];
+        keys.push_back (Key { std::string (ToLowerCased (script.name).ToCStr (CC_UTF8).Get ()),
+            std::string (ToLowerCased (script.authorName).ToCStr (CC_UTF8).Get ()),
+            std::string (script.versions.front ().date.ToCStr (CC_UTF8).Get ()), CategoryOrder (script.category), index });
+    }
+    const SortOrder order = sortOrder;
+    std::sort (keys.begin (), keys.end (), [order] (const Key& a, const Key& b) {
+        switch (order) {
+            case SortOrder::Category:
+                return std::tie (a.category, a.name, a.index) < std::tie (b.category, b.name, b.index);
+            case SortOrder::Author:
+                return std::tie (a.author, a.name, a.category, a.index) < std::tie (b.author, b.name, b.category, b.index);
+            case SortOrder::Updated:
+                if (a.date.empty () != b.date.empty ()) {
+                    return b.date.empty ();
+                }
+                if (a.date != b.date) {
+                    return a.date > b.date;
+                }
+                return std::tie (a.name, a.category, a.index) < std::tie (b.name, b.category, b.index);
+            default:
+                return std::tie (a.name, a.category, a.index) < std::tie (b.name, b.category, b.index);
+        }
+    });
+    for (size_t i = 0; i < keys.size (); ++i) {
+        shownScripts[i] = keys[i].index;
+    }
 }
 
 void ScriptManager::SetupScriptListColumns ()
 {
-    scriptList.SetTabFieldCount (ScriptTabCount);
+    scriptList.SetTabFieldCount (3);
     scriptList.SetHeaderSynchronState (false);
-    scriptList.SetHeaderItemCount (ScriptTabCount);
+    scriptList.SetHeaderItemCount (3);
     LayoutScriptListColumns ();
 }
 
-// Available and Installed: Name, Summary and Version, the summary taking what the others leave of the list's width.
-// Updates: Name, Installed and New, the name taking the rest.
+// Name, then on My scripts the source and on Get scripts what the list is ordered by (the category when it is the
+// name), then the status: an update, Kept, Hidden, Installed or New. The name takes what the others leave.
 void ScriptManager::LayoutScriptListColumns ()
 {
-    const bool updates = GetCurrentTab () == Tab::Updates;
-    const bool listsScripts = GetCurrentTab () == Tab::Scripts;
-    scriptList.SetHeaderItemText (ScriptNameTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_NAME_COLUMN));
-    scriptList.SetHeaderItemText (ScriptSummaryTab, ManagerText (updates ? ID_SCRIPT_MANAGER_STRINGS_INSTALLED_COLUMN : ID_SCRIPT_MANAGER_STRINGS_SUMMARY_COLUMN));
-    scriptList.SetHeaderItemText (ScriptVersionTab, ManagerText (updates ? ID_SCRIPT_MANAGER_STRINGS_NEW_COLUMN : (listsScripts ? ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN : ID_SCRIPT_MANAGER_STRINGS_VERSION_COLUMN)));
-
     const short width = scriptList.GetItemWidth ();
-    const short versionWidth = listsScripts ? 92 : 58;
-    const short versionStart = static_cast<short> (width - versionWidth);
-    const short nameWidth = updates ? static_cast<short> (versionStart - versionWidth) : static_cast<short> (140);
+    short secondWidth = 150;
+    short statusWidth = 110;
+    Int32 secondText = ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN;
+    if (GetCurrentTab () == Tab::Get) {
+        switch (sortOrder) {
+            case SortOrder::Author:  secondText = ID_SCRIPT_MANAGER_STRINGS_AUTHOR_COLUMN;   secondWidth = 150; break;
+            case SortOrder::Updated: secondText = ID_SCRIPT_MANAGER_STRINGS_UPDATED_COLUMN;  secondWidth = 90;  break;
+            default:                 secondText = ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COLUMN; secondWidth = 170; break;
+        }
+    }
+    if (secondWidth + statusWidth > width * 2 / 3) {
+        secondWidth = static_cast<short> (width / 3);
+        statusWidth = static_cast<short> (width / 4);
+    }
+    const short nameWidth = static_cast<short> (width - secondWidth - statusWidth);
+    scriptList.SetHeaderItemText (ScriptNameTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_NAME_COLUMN));
     scriptList.SetTabFieldProperties (ScriptNameTab, 0, nameWidth, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
-    scriptList.SetTabFieldProperties (ScriptSummaryTab, nameWidth, versionStart, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
-    scriptList.SetTabFieldProperties (ScriptVersionTab, versionStart, width, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     scriptList.SetHeaderItemSize (ScriptNameTab, nameWidth);
-    scriptList.SetHeaderItemSize (ScriptSummaryTab, static_cast<short> (versionStart - nameWidth));
-    scriptList.SetHeaderItemSize (ScriptVersionTab, versionWidth);
+    scriptList.SetHeaderItemText (ScriptSecondTab, ManagerText (secondText));
+    scriptList.SetTabFieldProperties (ScriptSecondTab, nameWidth, static_cast<short> (nameWidth + secondWidth), DG::ListBox::Left, DG::ListBox::EndTruncate, false);
+    scriptList.SetHeaderItemSize (ScriptSecondTab, secondWidth);
+    scriptList.SetHeaderItemText (ScriptThirdTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATUS_COLUMN));
+    scriptList.SetTabFieldProperties (ScriptThirdTab, static_cast<short> (width - statusWidth), width, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
+    scriptList.SetHeaderItemSize (ScriptThirdTab, statusWidth);
 }
 
 void ScriptManager::RefreshScriptList ()
 {
-    if (GetCurrentTab () == Tab::Scripts) {
+    if (GetCurrentTab () == Tab::Mine) {
         RefreshLocalScriptList ();
         return;
     }
     // The selected script stays selected when it is still listed (selectedSlug, as the rows may point into a list
     // that was replaced since).
-    const Tab currentTab = GetCurrentTab ();
-    const bool listsInstalled = currentTab != Tab::Available;
-    LayoutScriptListColumns ();   // the columns of Updates differ
-    const GS::UniString category = GetSelectedCategory ();
+    const DGUserData filter = GetSelectedFilter ();
     shownScripts.clear ();
     for (size_t index : GetScriptsOfTabAndSearch ()) {
-        if (category.IsEmpty () || scripts[index].category == category) {
+        if (MatchesFilter (index, filter)) {
             shownScripts.push_back (index);
         }
     }
+    SortShownScripts ();
 
     const Gfx::Color grey (128, 128, 128);
     short itemToSelect = 0;
@@ -1235,30 +1908,43 @@ void ScriptManager::RefreshScriptList ()
     if (scriptList.GetItemCount () > 0) {
         scriptList.DeleteItem (DG::ListBox::AllItems);
     }
+    LayoutScriptListColumns ();   // each tab has its own columns
     for (size_t row = 0; row < shownScripts.size (); ++row) {
         const Script& script = scripts[shownScripts[row]];
         const short item = static_cast<short> (row + 1);
         scriptList.AppendItem ();
-        GS::UniString reason;
-        // On Installed, the installed version, and nothing greyed out: an installed script is listed in any case.
-        const MarketplaceInstalls::InstalledScript* installed = GetInstalled (script);
-        const bool fits = listsInstalled || FitsThisArchicad (script, reason);
         scriptList.SetTabItemText (item, ScriptNameTab, script.name);
-        const ScriptVersion* update = (currentTab == Tab::Updates) ? GetUpdate (script) : nullptr;
-        if (update != nullptr && installed != nullptr) {
-            // Updates: the installed version, and the new one in bold.
-            scriptList.SetTabItemText (item, ScriptSummaryTab, installed->version);
-            scriptList.SetTabItemText (item, ScriptVersionTab, update->version);
-            scriptList.SetTabItemFontStyle (item, ScriptVersionTab, DG::Font::Bold);
+
+        // What the list is ordered by
+        GS::UniString key;
+        if (sortOrder == SortOrder::Author) {
+            key = script.authorName;
+        } else if (sortOrder == SortOrder::Updated) {
+            key = script.versions.front ().date;
         } else {
-            // A script that does not fit is only listed with Fits this Archicad off: greyed out, with the reason.
-            scriptList.SetTabItemText (item, ScriptSummaryTab, fits ? script.summary : reason + " - " + script.summary);
-            scriptList.SetTabItemText (item, ScriptVersionTab,
-                (listsInstalled && installed != nullptr) ? installed->version : script.versions.front ().version);
+            const short category = CategoryOrder (script.category);
+            key = category < CategoryCount ? ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category) : script.category;
         }
-        if (!fits) {
-            for (short tab = 1; tab <= ScriptTabCount; ++tab) {
-                scriptList.SetTabItemColor (item, tab, grey);
+        scriptList.SetTabItemText (item, ScriptSecondTab, key);
+
+        const MarketplaceInstalls::InstalledScript* installed = GetInstalled (script);
+        const ScriptVersion* update = GetUpdate (script);
+        if (update != nullptr) {
+            scriptList.SetTabItemText (item, ScriptThirdTab, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATUS_UPDATE), update->version.ToPrintf ()));
+            scriptList.SetTabItemFontStyle (item, ScriptThirdTab, DG::Font::Bold);
+        } else if (installed != nullptr && installed->keep) {
+            scriptList.SetTabItemText (item, ScriptThirdTab, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATUS_KEPT), installed->version.ToPrintf ()));
+        } else if (installed != nullptr) {
+            scriptList.SetTabItemText (item, ScriptThirdTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_INSTALLED_COLUMN));
+        } else if (IsNew (script)) {
+            scriptList.SetTabItemText (item, ScriptThirdTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_NEW_COLUMN));
+            scriptList.SetTabItemFontStyle (item, ScriptThirdTab, DG::Font::Bold);
+        }
+        // A script that does not fit is only listed with Fits this Archicad off: greyed out, the reason in its details.
+        GS::UniString reason;
+        if (!FitsThisArchicad (script, reason)) {
+            for (short column = ScriptNameTab; column <= ScriptThirdTab; ++column) {
+                scriptList.SetTabItemColor (item, column, grey);
             }
         }
         if (script.slug == selectedSlug) {
@@ -1279,6 +1965,9 @@ void ScriptManager::RefreshScriptList ()
 
 const ScriptManager::Script* ScriptManager::GetSelectedScript () const
 {
+    if (GetCurrentTab () != Tab::Get) {
+        return nullptr;
+    }
     const short item = scriptList.GetSelectedItem ();
     if (item < 1 || static_cast<size_t> (item) > shownScripts.size () || shownScripts[static_cast<size_t> (item - 1)] >= scripts.size ()) {
         return nullptr;
@@ -1286,10 +1975,26 @@ const ScriptManager::Script* ScriptManager::GetSelectedScript () const
     return &scripts[shownScripts[static_cast<size_t> (item - 1)]];
 }
 
+// The catalogue's script the details show: the selected one on Get scripts, the selected marketplace script on My
+// scripts.
+const ScriptManager::Script* ScriptManager::GetDetailsScript () const
+{
+    if (GetCurrentTab () == Tab::Get) {
+        return GetSelectedScript ();
+    }
+    const LocalScript* localScript = GetSelectedLocalScript ();
+    return localScript != nullptr ? GetMarketplaceScript (*localScript) : nullptr;
+}
+
 void ScriptManager::RefreshDetails ()
 {
-    RefreshDetailsOfTab ();
+    if (GetCurrentTab () == Tab::Mine) {
+        RefreshLocalDetails ();
+    } else {
+        RefreshGetDetails ();
+    }
     ApplyNarrowVisibility ();
+    LayoutDetails ();
 }
 
 void ScriptManager::ApplyNarrowVisibility ()
@@ -1297,71 +2002,177 @@ void ScriptManager::ApplyNarrowVisibility ()
     if (!isNarrow) {
         return;
     }
-    for (DG::Item* item : { static_cast<DG::Item*> (&archicadLabel), static_cast<DG::Item*> (&archicadValue), static_cast<DG::Item*> (&tapirLabel),
-                            static_cast<DG::Item*> (&tapirValue), static_cast<DG::Item*> (&licenceLabel), static_cast<DG::Item*> (&licenceValue),
-                            static_cast<DG::Item*> (&whatIsNewTitle), static_cast<DG::Item*> (&changelogText), static_cast<DG::Item*> (&catalogueTimeText) }) {
+    DG::Item* const wideOnlyItems[] = {
+        &archicadLabel, &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &whatIsNewTitle,
+        &changelogText, &catalogueTimeText, &versionLabel, &versionPopUp, &keepCheckBox, &copyButton, &removeButton,
+        &folderButton, &reportButton, &enabledCheckBox, &undoText, &undoButton, &updateAllButton, &shareButton,
+        &scriptsPageButton
+    };
+    for (DG::Item* item : wideOnlyItems) {
         item->SetVisibility (false);
     }
 }
 
-void ScriptManager::RefreshDetailsOfTab ()
+// The Version pop-up: the versions that can be downloaded, and the installed one, newest first, with their day. The
+// one chosen at first is the update, else the installed version, else the newest that fits.
+void ScriptManager::RefreshVersions (const Script* script)
 {
-    if (GetCurrentTab () == Tab::Scripts) {
-        RefreshLocalDetails ();
+    isFillingVersions = true;
+    while (versionPopUp.GetItemCount () > 0) {
+        versionPopUp.DeleteItem (DG::PopUp::BottomItem);
+    }
+    if (script != nullptr && script->inCatalogue) {
+        const MarketplaceInstalls::InstalledScript* installed = GetInstalled (*script);
+        const ScriptVersion* update = GetUpdate (*script);
+        short updateItem = 0;
+        short installedItem = 0;
+        short newestFittingItem = 0;
+        for (size_t i = 0; i < script->versions.size (); ++i) {
+            const ScriptVersion& version = script->versions[i];
+            const bool isInstalled = installed != nullptr && installed->version == version.version;
+            if (!isInstalled && (version.url.IsEmpty () || version.sha256.IsEmpty ())) {
+                continue;
+            }
+            GS::UniString text = version.date.IsEmpty () ? version.version :
+                GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_ITEM), version.version.ToPrintf (), version.date.ToPrintf ());
+            if (isInstalled) {
+                text = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_INSTALLED), text.ToPrintf ());
+            } else if (i == 0) {
+                text = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_NEWEST), text.ToPrintf ());
+            }
+            GS::UniString reason;
+            const bool fits = FitsThisArchicad (version, reason);
+            if (!fits) {
+                text = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_NOT_FITTING), text.ToPrintf ());
+            }
+            versionPopUp.AppendItem ();
+            const short item = versionPopUp.GetItemCount ();
+            versionPopUp.SetItemText (item, text);
+            versionPopUp.SetItemValue (item, static_cast<DGUserData> (i + 1));
+            if (&version == update) {
+                updateItem = item;
+            }
+            if (isInstalled) {
+                installedItem = item;
+            }
+            if (fits && newestFittingItem == 0) {
+                newestFittingItem = item;
+            }
+        }
+        short itemToSelect = updateItem != 0 ? updateItem : installedItem != 0 ? installedItem : newestFittingItem != 0 ? newestFittingItem : static_cast<short> (1);
+        if (versionPopUp.GetItemCount () > 0) {
+            versionPopUp.SelectItem (itemToSelect);
+        }
+    }
+    const bool hasVersions = versionPopUp.GetItemCount () > 0;
+    versionLabel.SetVisibility (hasVersions);
+    versionPopUp.SetVisibility (hasVersions);
+    isFillingVersions = false;
+}
+
+const ScriptManager::ScriptVersion* ScriptManager::GetChosenVersion (const Script& script) const
+{
+    const short item = versionPopUp.GetSelectedItem ();
+    if (item < 1 || item > versionPopUp.GetItemCount ()) {
+        return nullptr;
+    }
+    const DGUserData value = versionPopUp.GetItemValue (item);
+    if (value < 1 || static_cast<size_t> (value) > script.versions.size ()) {
+        return nullptr;
+    }
+    return &script.versions[static_cast<size_t> (value - 1)];
+}
+
+// Install on Get scripts, the Update button on My scripts: Install, Install <version>, Update to <version> or Go back
+// to <version>, for the version chosen in the Version pop-up. My scripts leaves it out while the installed version
+// is chosen.
+void ScriptManager::RefreshVersionButton (const Script* script)
+{
+    const bool onGet = GetCurrentTab () == Tab::Get;
+    DG::Button& button = onGet ? installButton : updateButton;
+    const ScriptVersion* chosen = script != nullptr ? GetChosenVersion (*script) : nullptr;
+    const MarketplaceInstalls::InstalledScript* installed = script != nullptr ? GetInstalled (*script) : nullptr;
+    if (chosen == nullptr) {
+        button.SetText (installLabelText);
+        button.SetVisibility (onGet && script != nullptr);
+        button.Disable ();
         return;
     }
-    // The controls of the Scripts tab, and the label it renamed, are the marketplace's again.
-    for (DG::Item* item : { static_cast<DG::Item*> (&resultText), static_cast<DG::Item*> (&runButton), static_cast<DG::Item*> (&stopButton),
-                            static_cast<DG::Item*> (&outputButton), static_cast<DG::Item*> (&fixButton), static_cast<DG::Item*> (&addScriptButton) }) {
+    GS::UniString text;
+    bool enabled = !chosen->url.IsEmpty () && !chosen->sha256.IsEmpty ();
+    if (installed == nullptr) {
+        text = (chosen == &script->versions.front ()) ? installLabelText :
+            GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_INSTALL_VERSION), chosen->version.ToPrintf ());
+    } else if (installed->version == chosen->version) {
+        text = ManagerText (ID_SCRIPT_MANAGER_STRINGS_INSTALLED_COLUMN);
+        enabled = false;
+    } else {
+        // Newer when it comes before the installed version (newest first), or by its number when that is not listed
+        bool isNewer = false;
+        bool installedListed = false;
+        for (const ScriptVersion& version : script->versions) {
+            if (version.version == installed->version) {
+                installedListed = true;
+                break;
+            }
+            if (&version == chosen) {
+                isNewer = true;
+            }
+        }
+        if (!installedListed) {
+            isNewer = IsNewerVersion (chosen->version, installed->version);
+        }
+        text = GS::UniString::Printf (ManagerText (isNewer ? ID_SCRIPT_MANAGER_STRINGS_UPDATE_TO : ID_SCRIPT_MANAGER_STRINGS_GO_BACK_TO), chosen->version.ToPrintf ());
+    }
+    button.SetText (text);
+    button.SetStatus (enabled);
+    button.SetVisibility (onGet || installed == nullptr || installed->version != chosen->version);
+}
+
+void ScriptManager::RefreshGetDetails ()
+{
+    // The controls of My scripts
+    DG::Item* const mineItems[] = {
+        &resultText, &runButton, &stopButton, &outputButton, &fixButton, &copyButton, &removeButton, &updateButton,
+        &enabledCheckBox, &folderButton, &keepCheckBox, &whatIsNewTitle, &changelogText
+    };
+    for (DG::Item* item : mineItems) {
         item->SetVisibility (false);
     }
     licenceLabel.SetText (licenceLabelText);
-    summaryText.SetVisibility (true);
     const Script* script = GetSelectedScript ();
     DG::Item* const detailItems[] = {
         &nameText, &bylineText, &summaryText, &changesLabel, &changesValue, &archicadLabel, &archicadValue,
-        &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText,
-        &enabledCheckBox, &installButton, &removeButton, &updateButton
+        &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &installButton, &reportButton
     };
     for (DG::Item* item : detailItems) {
         item->SetVisibility (script != nullptr);
     }
     RefreshReadme (script);
-    // Update all, under the list of the Updates tab.
-    updateAllButton.SetVisibility (GetCurrentTab () == Tab::Updates);
-    updateAllButton.SetStatus (!shownScripts.empty ());
+    RefreshVersions (script);
+    RefreshVersionButton (script);
     if (script == nullptr) {
         return;
     }
     selectedSlug = script->slug;
 
-    const Tab tab = GetCurrentTab ();
     const MarketplaceInstalls::InstalledScript* installed = GetInstalled (*script);
     const ScriptVersion& newest = script->versions.front ();
     nameText.SetText (script->name);
-    if (!script->inCatalogue) {
-        bylineText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE_NOT_IN_CATALOGUE),
-            installed != nullptr ? installed->version.ToPrintf () : newest.version.ToPrintf ()));
-    } else if (installed != nullptr) {
+    if (installed != nullptr) {
         bylineText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE_INSTALLED),
             script->authorName.ToPrintf (), installed->version.ToPrintf (), newest.version.ToPrintf ()));
     } else {
         bylineText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE),
             script->authorName.ToPrintf (), newest.version.ToPrintf ()));
     }
-    summaryText.SetText (script->summary);
-
-    // Enabled, for an installed script; Install on Available, for a script not installed yet; Remove on Installed
-    // and Updates, with Update beside it when a newer fitting version exists.
-    enabledCheckBox.SetVisibility (installed != nullptr);
-    if (installed != nullptr) {
-        enabledCheckBox.SetState (installed->enabled);
+    // What it does; for a script that does not fit (listed greyed out with Fits this Archicad off), why first.
+    GS::UniString reason;
+    if (!FitsThisArchicad (*script, reason)) {
+        summaryText.SetText (reason + " - " + script->summary);
+    } else {
+        summaryText.SetText (script->summary);
     }
-    installButton.SetVisibility (tab == Tab::Available);
-    installButton.SetStatus (installed == nullptr && script->inCatalogue && !newest.url.IsEmpty () && !newest.sha256.IsEmpty ());
-    removeButton.SetVisibility (tab != Tab::Available && installed != nullptr);
-    const ScriptVersion* update = GetUpdate (*script);
-    updateButton.SetVisibility (tab != Tab::Available && update != nullptr);
 
     // What it changes: the badge of the entry script's header; the row is left out when the header has none.
     const GS::UniString badge = GetChangesBadge (script->changes);
@@ -1373,32 +2184,6 @@ void ScriptManager::RefreshDetailsOfTab ()
     tapirValue.SetText (newest.minTapirVersion.IsEmpty () ? GS::EmptyUniString :
         GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_OR_NEWER), newest.minTapirVersion.ToPrintf ()));
     licenceValue.SetText (script->license);
-
-    // On Available, what is new in the newest version. On Installed, the change log of each version newer than the
-    // installed one, newest first (the catalogue lists the versions newest first), or the installed version's own
-    // when there is none newer.
-    GS::UniString changelog = newest.changelog;
-    if (tab != Tab::Available && installed != nullptr) {
-        size_t installedIndex = script->versions.size ();
-        for (size_t i = 0; i < script->versions.size (); ++i) {
-            if (script->versions[i].version == installed->version) {
-                installedIndex = i;
-                break;
-            }
-        }
-        if (installedIndex > 0 && installedIndex < script->versions.size ()) {
-            changelog = GS::EmptyUniString;
-            for (size_t i = 0; i < installedIndex; ++i) {
-                if (!changelog.IsEmpty ()) {
-                    changelog += "\n";
-                }
-                changelog += GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_CHANGELOG_LINE),
-                    script->versions[i].version.ToPrintf (), script->versions[i].changelog.ToPrintf ());
-            }
-        }
-    }
-    whatIsNewTitle.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_WHAT_IS_NEW), newest.version.ToPrintf ()));
-    changelogText.SetText (changelog);
 }
 
 void ScriptManager::RefreshReadme (const Script* script)
@@ -1422,6 +2207,11 @@ void ScriptManager::ShowInstallError (const Script& script, bool isUpdate, const
         reason, ManagerText (ID_SCRIPT_MANAGER_STRINGS_OK));
 }
 
+void ScriptManager::ShowError (const GS::UniString& text, const GS::UniString& details) const
+{
+    DGAlert (DG_ERROR, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALERT_TITLE), text, details, ManagerText (ID_SCRIPT_MANAGER_STRINGS_OK));
+}
+
 bool ScriptManager::Install (const Script& script, const ScriptVersion& version)
 {
     // An update when another version of the script is installed: that version's folder is removed afterwards.
@@ -1432,8 +2222,10 @@ bool ScriptManager::Install (const Script& script, const ScriptVersion& version)
         }
     }
     const bool isUpdate = !oldVersion.IsEmpty ();
+    // A kept built-in script (#3047) is copied from the built-in script's file, not downloaded.
+    const bool isLocalCopy = !version.localFile.IsEmpty ();
 
-    if (version.url.IsEmpty () || version.sha256.IsEmpty ()) {
+    if (!isLocalCopy && (version.url.IsEmpty () || version.sha256.IsEmpty ())) {
         ShowInstallError (script, isUpdate, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_NO_DOWNLOAD), version.version.ToPrintf ()));
         return false;
     }
@@ -1446,9 +2238,9 @@ bool ScriptManager::Install (const Script& script, const ScriptVersion& version)
         }
     }
 
-    // Asked once per author, before their first script is installed.
+    // Asked once per author, before their first script is installed; Tapir's own built-in scripts need no question.
     const GS::UniString authorKey = AuthorKey (script);
-    if (!installs.IsAuthorAllowed (authorKey)) {
+    if (!script.builtIn && !installs.IsAuthorAllowed (authorKey)) {
         const GS::UniString author = script.authorName.IsEmpty () ? script.authorGithub : script.authorName;
         const short response = DGAlert (DG_WARNING, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALERT_TITLE),
             GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALLOW_AUTHOR), author.ToPrintf (), author.ToPrintf ()),
@@ -1460,34 +2252,52 @@ bool ScriptManager::Install (const Script& script, const ScriptVersion& version)
         }
     }
 
-    // Everything is downloaded and checked before anything is written.
+    // Everything is downloaded (or read) and checked before anything is written.
     std::vector<char> code;
     GS::UniString error;
-    if (!DownloadBytes (version.url, code, error)) {
-        ShowInstallError (script, isUpdate, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_DOWNLOAD_FAILED), script.entry.ToPrintf (), error.ToPrintf ()));
-        return false;
-    }
-    const GS::UniString actualHash (Sha256::HexDigest (code.data (), code.size ()).c_str ());
-    const GS::UniString expectedHash = ToLowerCased (version.sha256);
-    if (actualHash != expectedHash) {
-        ShowInstallError (script, isUpdate, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_HASH_MISMATCH),
-            script.entry.ToPrintf (), actualHash.ToPrintf (), expectedHash.ToPrintf ()));
-        return false;
+    if (isLocalCopy) {
+        // The version is the hash of the code, so a file that changed since it was listed is not copied under it.
+        if (!MarketplaceInstalls::ReadFileBytes (version.localFile, code) || MarketplaceInstalls::BuiltInVersion (code) != version.version) {
+            ShowInstallError (script, isUpdate, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_READ_FAILED), LocationText (version.localFile).ToPrintf ()));
+            return false;
+        }
+    } else {
+        if (!DownloadBytes (version.url, code, error)) {
+            ShowInstallError (script, isUpdate, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_DOWNLOAD_FAILED), script.entry.ToPrintf (), error.ToPrintf ()));
+            return false;
+        }
+        const GS::UniString actualHash (Sha256::HexDigest (code.data (), code.size ()).c_str ());
+        const GS::UniString expectedHash = ToLowerCased (version.sha256);
+        if (actualHash != expectedHash) {
+            ShowInstallError (script, isUpdate, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_HASH_MISMATCH),
+                script.entry.ToPrintf (), actualHash.ToPrintf (), expectedHash.ToPrintf ()));
+            return false;
+        }
     }
 
-    // The helpers of the built-in scripts, from main, when the script imports them.
+    // The helpers of the built-in scripts when the script imports them: from main, or for a kept built-in script the
+    // ones next to it, which are the ones it ran with (from main when one is missing).
     std::vector<std::pair<IO::RelativeLocation, std::vector<char>>> helpers;
     if (ImportsHelpers (code)) {
         for (const auto& helper : HelperFiles) {
             const GS::UniString relativePath = GS::UniString (helper[0]) + "/" + helper[1];
+            IO::RelativeLocation relativeLocation;
+            relativeLocation.Append (IO::Name (helper[0]));
+            relativeLocation.Append (IO::Name (helper[1]));
             std::vector<char> content;
+            if (isLocalCopy) {
+                IO::Location localHelper = version.localFile;
+                localHelper.DeleteLastLocalName ();
+                localHelper.AppendToLocal (relativeLocation);
+                if (MarketplaceInstalls::ReadFileBytes (localHelper, content, true)) {
+                    helpers.emplace_back (relativeLocation, std::move (content));
+                    continue;
+                }
+            }
             if (!DownloadBytes (GS::UniString (HelpersBaseUrl) + relativePath, content, error, true)) {
                 ShowInstallError (script, isUpdate, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_DOWNLOAD_FAILED), relativePath.ToPrintf (), error.ToPrintf ()));
                 return false;
             }
-            IO::RelativeLocation relativeLocation;
-            relativeLocation.Append (IO::Name (helper[0]));
-            relativeLocation.Append (IO::Name (helper[1]));
             helpers.emplace_back (relativeLocation, std::move (content));
         }
     }
@@ -1527,6 +2337,22 @@ bool ScriptManager::Install (const Script& script, const ScriptVersion& version)
         return false;
     }
 
+    // Kept at this version when a newer version that fits and can be downloaded exists: the user chose this one,
+    // so no update is offered for it (Keep this version unticks it). A kept built-in script is never updated anyway.
+    bool keep = false;
+    if (!script.builtIn) {
+        for (const ScriptVersion& other : script.versions) {
+            if (other.version == version.version) {
+                break;
+            }
+            GS::UniString reason;
+            if (!other.url.IsEmpty () && !other.sha256.IsEmpty () && FitsThisArchicad (other, reason)) {
+                keep = true;
+                break;
+            }
+        }
+    }
+
     // installed.json, read again first so that nothing written since the window loaded it is lost.
     installs = MarketplaceInstalls::Load ();
     MarketplaceInstalls::InstalledScript* existing = installs.Find (script.slug);
@@ -1541,12 +2367,14 @@ bool ScriptManager::Install (const Script& script, const ScriptVersion& version)
     installed.entry = script.entry;
     installed.enabled = existing != nullptr ? existing->enabled : true;
     installed.authorAllowed = true;
+    installed.keep = (existing != nullptr && existing->version == version.version) ? existing->keep : keep;
+    installed.builtIn = script.builtIn;
     if (existing != nullptr) {
         *existing = installed;
     } else {
         installs.scripts.push_back (installed);
     }
-    if (!installs.IsAuthorAllowed (authorKey)) {
+    if (!script.builtIn && !installs.IsAuthorAllowed (authorKey)) {
         installs.allowedAuthors.Push (authorKey);
     }
     if (!MarketplaceInstalls::Save (installs)) {
@@ -1558,8 +2386,8 @@ bool ScriptManager::Install (const Script& script, const ScriptVersion& version)
         return false;
     }
 
-    // An update: the old version's folder goes only now that the new one is written and listed, and a shortcut slot
-    // that pointed at the old version points at the new one (Enabled was kept above).
+    // Another version: the old version's folder goes only now that the new one is written and listed, and a shortcut
+    // slot that pointed at the old version points at the new one (shown or hidden was kept above).
     if (!previous.version.IsEmpty () && previous.version != version.version) {
         const IO::Location oldVersionFolder = MarketplaceInstalls::GetVersionFolder (script.slug, previous.version);
         IO::Location newEntryLocation = versionFolder;
@@ -1576,15 +2404,111 @@ bool ScriptManager::Install (const Script& script, const ScriptVersion& version)
     return true;
 }
 
+// Moves the script's folder to removed-scripts, takes it out of installed.json and clears its shortcut slots (a kept
+// built-in script's slots run the built-in script again), remembering all of it for Undo.
+bool ScriptManager::Uninstall (const Script& script)
+{
+    installs = MarketplaceInstalls::Load ();
+    const MarketplaceInstalls::InstalledScript* found = installs.Find (script.slug);
+    if (found == nullptr) {
+        return false;
+    }
+    const MarketplaceInstalls::InstalledScript installed = *found;
+    const IO::Location scriptFolder = MarketplaceInstalls::GetScriptFolder (script.slug);
+    const IO::Location removedFolder = MarketplaceInstalls::GetRemovedScriptsFolder ();
+    const IO::Location movedTo = UniqueLocation (removedFolder, script.slug, GS::EmptyUniString);
+    if (IO::fileSystem.CreateFolderTree (removedFolder) != NoError || IO::fileSystem.Move (scriptFolder, movedTo) != NoError) {
+        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_MOVE_FAILED), LocationText (scriptFolder).ToPrintf (), LocationText (removedFolder).ToPrintf ()));
+        return false;
+    }
+
+    std::vector<MarketplaceInstalls::InstalledScript> kept;
+    for (const MarketplaceInstalls::InstalledScript& other : installs.scripts) {
+        if (other.slug != script.slug) {
+            kept.push_back (other);
+        }
+    }
+    installs.scripts = std::move (kept);
+    if (!MarketplaceInstalls::Save (installs)) {
+        IO::fileSystem.Move (movedTo, scriptFolder);
+        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_FAILED), script.name.ToPrintf ()));
+        LoadInstalls ();
+        return false;
+    }
+
+    undo = UndoAction ();
+    undo.name = script.name;
+    undo.movedTo = movedTo;
+    undo.movedFrom = scriptFolder;
+    undo.hasInstalled = true;
+    undo.installed = installed;
+    const IO::Location slotTarget = installed.builtIn ? MarketplaceInstalls::GetBuiltInScript (installed.entry) : IO::Location ();
+    undo.slots = ReplaceShortcutSlots (scriptFolder, true, slotTarget);
+    ACAPI_WriteReport (ManagerText (ID_SCRIPT_MANAGER_STRINGS_MOVED_REPORT), false, script.name.ToPrintf (), LocationText (movedTo).ToPrintf ());
+    ShowUndo (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_UNINSTALLED), script.name.ToPrintf ()));
+    return true;
+}
+
+// Keep this version of a built-in script (#3047, taken over from #3340): a copy of it is installed like a marketplace
+// script, under the slug builtin-<file name>, and the Tapir Palette lists the copy in its place, also after Tapir is
+// updated. "Use Tapir's version" (Uninstall) goes back to the built-in script.
+void ScriptManager::KeepBuiltIn (const LocalScript& localScript)
+{
+    const GS::UniString& entry = localScript.builtInEntry;
+    Script script;
+    script.slug = "builtin-" + StemOf (entry);
+    script.name = localScript.name;
+    script.entry = entry;
+    script.inCatalogue = false;
+    script.builtIn = true;
+
+    std::vector<char> code;
+    if (!MarketplaceInstalls::ReadFileBytes (localScript.fileLocation, code)) {
+        ShowInstallError (script, false, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_READ_FAILED), LocationText (localScript.fileLocation).ToPrintf ()));
+        return;
+    }
+    ScriptVersion version;
+    version.version = MarketplaceInstalls::BuiltInVersion (code);
+    version.localFile = localScript.fileLocation;
+    script.versions.push_back (version);
+    if (!Install (script, version)) {
+        return;
+    }
+
+    // A shortcut slot of the built-in script runs the kept copy from now on, as the built-in script is no longer listed.
+    IO::Location keptEntry = MarketplaceInstalls::GetVersionFolder (script.slug, version.version);
+    keptEntry.AppendToLocal (IO::Name (entry));
+    ReplaceShortcutSlots (localScript.fileLocation, false, keptEntry);
+    selectedLocalLocation = keptEntry;
+    LoadInstalls ();
+    NotifyPalette ();   // the palette lists the kept copy in place of the built-in script, and refills My scripts
+    RefreshAll ();
+}
+
+void ScriptManager::SetKept (const Script& script, bool keep)
+{
+    installs = MarketplaceInstalls::Load ();
+    MarketplaceInstalls::InstalledScript* installed = installs.Find (script.slug);
+    if (installed == nullptr) {
+        return;
+    }
+    installed->keep = keep;
+    if (!MarketplaceInstalls::Save (installs)) {
+        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_WRITE_FAILED), script.name.ToPrintf ()));
+    }
+    LoadInstalls ();
+    NotifyPalette ();
+    RefreshAll ();
+}
+
 bool ScriptManager::UpdateAll ()
 {
-    // What the Updates tab lists, with its search and category. Copies: each update re-reads installed.json and
-    // rebuilds the list the rows point into.
+    // Copies: each update re-reads installed.json and rebuilds the list.
     std::vector<std::pair<Script, ScriptVersion>> updates;
-    for (size_t index : shownScripts) {
-        const ScriptVersion* update = index < scripts.size () ? GetUpdate (scripts[index]) : nullptr;
+    for (const Script& script : scripts) {
+        const ScriptVersion* update = GetUpdate (script);
         if (update != nullptr) {
-            updates.emplace_back (scripts[index], *update);
+            updates.emplace_back (script, *update);
         }
     }
     bool anyUpdated = false;
@@ -1597,46 +2521,7 @@ bool ScriptManager::UpdateAll ()
     return anyUpdated;
 }
 
-bool ScriptManager::Remove (const Script& script)
-{
-    const MarketplaceInstalls::InstalledScript* installed = GetInstalled (script);
-    if (installed == nullptr) {
-        return false;
-    }
-    const IO::Location scriptFolder = MarketplaceInstalls::GetScriptFolder (script.slug);
-    const short response = DGAlert (DG_WARNING, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALERT_TITLE),
-        GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_QUESTION), script.name.ToPrintf ()),
-        GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_DETAILS), LocationText (scriptFolder).ToPrintf ()),
-        ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE),
-        ManagerText (ID_SCRIPT_MANAGER_STRINGS_CANCEL));
-    if (response != DG_OK) {
-        return false;
-    }
-
-    // The script leaves installed.json first, so it is never listed without its files.
-    installs = MarketplaceInstalls::Load ();
-    std::vector<MarketplaceInstalls::InstalledScript> kept;
-    for (const MarketplaceInstalls::InstalledScript& other : installs.scripts) {
-        if (other.slug != script.slug) {
-            kept.push_back (other);
-        }
-    }
-    installs.scripts = std::move (kept);
-    if (!MarketplaceInstalls::Save (installs)) {
-        DGAlert (DG_ERROR, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALERT_TITLE),
-            GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_FAILED), script.name.ToPrintf ()),
-            GS::EmptyUniString, ManagerText (ID_SCRIPT_MANAGER_STRINGS_OK));
-        LoadInstalls ();
-        return false;
-    }
-    // A shortcut slot pointing at the script would run nothing any more.
-    ReplaceShortcutSlotsIn (scriptFolder, IO::Location ());
-    IO::fileSystem.Delete (scriptFolder);
-    ACAPI_WriteReport (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVED_REPORT), false, script.name.ToPrintf ());
-    return true;
-}
-
-// ---- The Scripts tab ----
+// ---- My scripts ----
 
 void ScriptManager::LoadLocalScripts ()
 {
@@ -1662,48 +2547,11 @@ void ScriptManager::CollectLocalSources ()
             localSources.Push (script.source);
         }
     }
-    // A source whose scripts are all gone (a folder or repository removed): All sources again
+    // A source whose scripts are all gone (a folder or repository removed): All my scripts again
     if (!selectedSource.IsEmpty () && !localSources.Contains (selectedSource)) {
         selectedSource = GS::EmptyUniString;
+        mineFilter = FilterAll;
     }
-}
-
-void ScriptManager::RefreshSourcePopUp ()
-{
-    const GS::UniString search = ToLowerCased (searchEdit.GetText ());
-    int allCount = 0;
-    std::vector<int> counts (localSources.GetSize (), 0);
-    for (const LocalScript& script : localScripts) {
-        if (!MatchesLocalSearch (script, search)) {
-            continue;
-        }
-        ++allCount;
-        const UIndex sourceIndex = localSources.FindFirst (script.source);
-        if (sourceIndex < localSources.GetSize ()) {
-            ++counts[sourceIndex];
-        }
-    }
-
-    // Filling it sends no change of the selection here (see PopUpChanged)
-    isFillingSourcePopUp = true;
-    const short itemCount = static_cast<short> (localSources.GetSize () + 1);
-    while (sourcePopUp.GetItemCount () > itemCount) {
-        sourcePopUp.DeleteItem (DG::PopUp::BottomItem);
-    }
-    while (sourcePopUp.GetItemCount () < itemCount) {
-        sourcePopUp.AppendItem ();
-    }
-    short itemToSelect = 1;
-    sourcePopUp.SetItemText (1, GS::UniString::Printf ("%T (%d)", ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_SOURCES).ToPrintf (), allCount));
-    for (UIndex i = 0; i < localSources.GetSize (); ++i) {
-        const short item = static_cast<short> (i + 2);
-        sourcePopUp.SetItemText (item, GS::UniString::Printf ("%T (%d)", localSources[i].ToPrintf (), counts[i]));
-        if (localSources[i] == selectedSource) {
-            itemToSelect = item;
-        }
-    }
-    sourcePopUp.SelectItem (itemToSelect);
-    isFillingSourcePopUp = false;
 }
 
 void ScriptManager::LocalScriptsChanged ()
@@ -1729,33 +2577,75 @@ const LocalScript* ScriptManager::GetLocalScriptOfRow (short row) const
 
 const LocalScript* ScriptManager::GetSelectedLocalScript () const
 {
-    if (GetCurrentTab () != Tab::Scripts) {
+    if (GetCurrentTab () != Tab::Mine) {
         return nullptr;
     }
     return GetLocalScriptOfRow (scriptList.GetSelectedItem ());
 }
 
-// The scripts of the Tapir Palette's list, by category and search; the row's value is the script's index + 1.
+// The catalogue's (or installed.json's) script of a marketplace script and of a kept built-in script.
+const ScriptManager::Script* ScriptManager::GetMarketplaceScript (const LocalScript& script) const
+{
+    if (script.kind != LocalScriptKind::Marketplace || script.marketplaceSlug.IsEmpty ()) {
+        return nullptr;
+    }
+    return FindScript (script.marketplaceSlug);
+}
+
+// My scripts' list, by the filter and the search, by name; the row's value is the script's index + 1. The columns:
+// the name, where it comes from (with the installed version of a marketplace script) and its status.
 void ScriptManager::RefreshLocalScriptList ()
 {
-    LayoutScriptListColumns ();   // the columns of the other tabs differ
-    const GS::UniString category = GetSelectedCategory ();
+    const DGUserData filter = GetSelectedFilter ();
+    std::vector<size_t> rows;
+    for (size_t index : GetScriptsOfTabAndSearch ()) {
+        if (MatchesFilter (index, filter)) {
+            rows.push_back (index);
+        }
+    }
+    SortByName (rows,
+        [this] (size_t index) -> const GS::UniString& { return localScripts[static_cast<UIndex> (index)].name; },
+        [this] (size_t index) -> const GS::UniString& { return localScripts[static_cast<UIndex> (index)].info.category; });
+
+    const Gfx::Color grey (128, 128, 128);
     scriptList.DisableDraw ();
     if (scriptList.GetItemCount () > 0) {
         scriptList.DeleteItem (DG::ListBox::AllItems);
     }
+    LayoutScriptListColumns ();   // each tab has its own columns
     short itemToSelect = 0;
-    for (size_t index : GetScriptsOfTabAndSearch ()) {
+    for (size_t index : rows) {
         const LocalScript& script = localScripts[static_cast<UIndex> (index)];
-        if (!category.IsEmpty () && script.info.category != category) {
-            continue;
-        }
         scriptList.AppendItem ();
         const short item = scriptList.GetItemCount ();
-        scriptList.SetTabItemText (item, ScriptNameTab, script.name);
-        scriptList.SetTabItemText (item, ScriptSummaryTab, script.info.summary);
-        scriptList.SetTabItemText (item, ScriptVersionTab, script.source);
         scriptList.SetItemValue (item, static_cast<DGUserData> (index + 1));
+        scriptList.SetTabItemText (item, ScriptNameTab, script.name);
+
+        const Script* marketplaceScript = GetMarketplaceScript (script);
+        const MarketplaceInstalls::InstalledScript* installed = marketplaceScript != nullptr ? GetInstalled (*marketplaceScript) : nullptr;
+        GS::UniString source = script.source;
+        if (installed != nullptr && !installed->builtIn) {
+            source = GS::UniString::Printf ("%T %T", source.ToPrintf (), installed->version.ToPrintf ());
+        }
+        scriptList.SetTabItemText (item, ScriptSecondTab, source);
+
+        const ScriptVersion* update = marketplaceScript != nullptr ? GetUpdate (*marketplaceScript) : nullptr;
+        if (update != nullptr) {
+            scriptList.SetTabItemText (item, ScriptThirdTab, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATUS_UPDATE), update->version.ToPrintf ()));
+            scriptList.SetTabItemFontStyle (item, ScriptThirdTab, DG::Font::Bold);
+        } else if (installed != nullptr && installed->builtIn) {
+            scriptList.SetTabItemText (item, ScriptThirdTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATUS_KEPT_BUILT_IN));
+        } else if (installed != nullptr && installed->keep) {
+            scriptList.SetTabItemText (item, ScriptThirdTab, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATUS_KEPT), installed->version.ToPrintf ()));
+        } else if (script.isHidden) {
+            scriptList.SetTabItemText (item, ScriptThirdTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_HIDDEN));
+        }
+        // A hidden script is listed greyed out: it is not in the palette's dropdown.
+        if (script.isHidden) {
+            for (short column = ScriptNameTab; column <= ScriptThirdTab; ++column) {
+                scriptList.SetTabItemColor (item, column, grey);
+            }
+        }
         if (!selectedLocalLocation.IsEmpty () && script.fileLocation == selectedLocalLocation) {
             itemToSelect = item;
         }
@@ -1769,7 +2659,7 @@ void ScriptManager::RefreshLocalScriptList ()
     scriptList.EnableDraw ();
     scriptList.Redraw ();
 
-    RefreshLocalDetails ();
+    RefreshDetails ();
 }
 
 static GS::UniString HtmlEscaped (const GS::UniString& text)
@@ -1787,43 +2677,72 @@ static GS::UniString HtmlEscaped (const GS::UniString& text)
     return GS::UniString (escaped.c_str (), CC_UTF8);
 }
 
-// What the selected script does, in the browser control that shows a marketplace script's README.
+// A problem with a script can be reported where it comes from: Tapir's repository for a built-in or marketplace
+// script, the script's own repository for one of an added repository. Not for the user's own files.
+static bool CanReport (const LocalScript& script)
+{
+    return script.kind == LocalScriptKind::Marketplace || script.kind == LocalScriptKind::BuiltIn || script.kind == LocalScriptKind::Repository;
+}
+
+// A script the user edits in place (Edit, Share): the same scripts the palette's Edit button opens, all but those of a
+// repository, the marketplace and Tapir, which an update replaces.
+static bool IsOwnFile (const LocalScript& script)
+{
+    return script.kind == LocalScriptKind::Added || script.kind == LocalScriptKind::Custom || script.kind == LocalScriptKind::LocalFolder;
+}
+
+// The details of the selected script of My scripts: what it is, its versions for a marketplace script, and what can be
+// done with it.
 void ScriptManager::RefreshLocalDetails ()
 {
     const LocalScript* script = GetSelectedLocalScript ();
 
-    // The details of a marketplace script that the Scripts tab does not use.
-    for (DG::Item* item : { static_cast<DG::Item*> (&summaryText), static_cast<DG::Item*> (&enabledCheckBox), static_cast<DG::Item*> (&installButton),
-                            static_cast<DG::Item*> (&removeButton), static_cast<DG::Item*> (&updateButton), static_cast<DG::Item*> (&updateAllButton) }) {
-        item->SetVisibility (false);
-    }
-    addScriptButton.SetVisibility (true);
-    for (DG::Item* item : { static_cast<DG::Item*> (&nameText), static_cast<DG::Item*> (&bylineText), static_cast<DG::Item*> (&licenceLabel),
-                            static_cast<DG::Item*> (&licenceValue), static_cast<DG::Item*> (&whatIsNewTitle), static_cast<DG::Item*> (&changelogText) }) {
+    // The controls of Get scripts
+    installButton.SetVisibility (false);
+
+    DG::Item* const detailItems[] = {
+        &nameText, &bylineText, &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText, &copyButton, &folderButton,
+        &enabledCheckBox
+    };
+    for (DG::Item* item : detailItems) {
         item->SetVisibility (script != nullptr);
     }
     if (script == nullptr) {
-        for (DG::Item* item : { static_cast<DG::Item*> (&changesLabel), static_cast<DG::Item*> (&changesValue), static_cast<DG::Item*> (&archicadLabel),
-                                static_cast<DG::Item*> (&archicadValue), static_cast<DG::Item*> (&tapirLabel), static_cast<DG::Item*> (&tapirValue) }) {
+        DG::Item* const optionalItems[] = {
+            &summaryText, &changesLabel, &changesValue, &archicadLabel, &archicadValue, &tapirLabel, &tapirValue,
+            &keepCheckBox, &removeButton, &updateButton, &reportButton, &versionLabel, &versionPopUp, &readmeBrowser
+        };
+        for (DG::Item* item : optionalItems) {
             item->SetVisibility (false);
         }
-        readmeBrowser.SetVisibility (false);
         shownReadmeFolder = GS::EmptyUniString;
         ShowRunResult ();
         return;
     }
     selectedLocalLocation = script->fileLocation;
+    const Script* marketplaceScript = GetMarketplaceScript (*script);
+    const MarketplaceInstalls::InstalledScript* installed = marketplaceScript != nullptr ? GetInstalled (*marketplaceScript) : nullptr;
+    const bool isKeptBuiltIn = installed != nullptr && installed->builtIn;
+    const bool hasCatalogueEntry = marketplaceScript != nullptr && marketplaceScript->inCatalogue && !isKeptBuiltIn;
 
     nameText.SetText (script->name);
     GS::UniString byline;
-    if (!script->info.author.IsEmpty ()) {
-        byline = GS::UniString::Printf (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_BY_AUTHOR), script->info.author.ToPrintf ());
-    }
-    if (!script->info.version.IsEmpty ()) {
-        if (!byline.IsEmpty ()) {
-            byline += ", ";
+    if (isKeptBuiltIn) {
+        byline = ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE_KEPT_BUILT_IN);
+    } else if (hasCatalogueEntry) {
+        byline = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE_MINE), marketplaceScript->authorName.ToPrintf ());
+    } else if (installed != nullptr) {
+        byline = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE_NOT_IN_CATALOGUE), installed->version.ToPrintf ());
+    } else {
+        if (!script->info.author.IsEmpty ()) {
+            byline = GS::UniString::Printf (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_BY_AUTHOR), script->info.author.ToPrintf ());
         }
-        byline += GS::UniString::Printf (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_VERSION), script->info.version.ToPrintf ());
+        if (!script->info.version.IsEmpty ()) {
+            if (!byline.IsEmpty ()) {
+                byline += ", ";
+            }
+            byline += GS::UniString::Printf (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_VERSION), script->info.version.ToPrintf ());
+        }
     }
     bylineText.SetText (byline);
 
@@ -1841,40 +2760,96 @@ void ScriptManager::RefreshLocalDetails ()
     tapirValue.SetVisibility (hasTapir);
     tapirValue.SetText (hasTapir ? GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_OR_NEWER), script->info.minTapirVersion.ToPrintf ()) : GS::EmptyUniString);
 
-    // Where it comes from, and its file.
+    // Where it comes from; then what is new in its update, or its file.
     licenceLabel.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SOURCE_LABEL));
     licenceValue.SetText (script->source);
-    whatIsNewTitle.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILE_LABEL));
-    changelogText.SetText (script->fileName);
-
-    // The description, whole.
-    GS::UniString filePath;
-    script->fileLocation.ToPath (&filePath);
-    const GS::UniString pageKey = "local:" + filePath;
-    readmeBrowser.SetVisibility (!script->info.summary.IsEmpty ());
-    if (pageKey != shownReadmeFolder) {
-        shownReadmeFolder = pageKey;
-        readmeBrowser.LoadHTML (GS::UniString (
-            "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
-            "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
-            "body{font:12px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px;}"
-            "p{margin:0;white-space:pre-wrap;word-wrap:break-word;}"
-            "</style></head><body><p>") + HtmlEscaped (script->info.summary) + GS::UniString ("</p></body></html>"));
+    const ScriptVersion* update = marketplaceScript != nullptr ? GetUpdate (*marketplaceScript) : nullptr;
+    if (update != nullptr) {
+        GS::UniString changelog;
+        for (const ScriptVersion& version : marketplaceScript->versions) {
+            if (version.version == installed->version) {
+                break;
+            }
+            if (!changelog.IsEmpty ()) {
+                changelog += "\n";
+            }
+            changelog += GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_CHANGELOG_LINE), version.version.ToPrintf (), version.changelog.ToPrintf ());
+        }
+        whatIsNewTitle.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_WHAT_IS_NEW), update->version.ToPrintf ()));
+        changelogText.SetText (changelog);
+    } else {
+        whatIsNewTitle.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILE_LABEL));
+        changelogText.SetText (script->fileName);
     }
+
+    // A marketplace script: what the catalogue says it does, its README and its versions. Any other: its docstring.
+    summaryText.SetVisibility (hasCatalogueEntry);
+    if (hasCatalogueEntry) {
+        summaryText.SetText (marketplaceScript->summary);
+        RefreshReadme (marketplaceScript);
+        RefreshVersions (marketplaceScript);
+    } else {
+        RefreshVersions (nullptr);
+        GS::UniString filePath;
+        script->fileLocation.ToPath (&filePath);
+        const GS::UniString pageKey = "local:" + filePath;
+        readmeBrowser.SetVisibility (!script->info.summary.IsEmpty ());
+        if (pageKey != shownReadmeFolder) {
+            shownReadmeFolder = pageKey;
+            readmeBrowser.LoadHTML (GS::UniString (
+                "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
+                "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
+                "body{font:12px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px;}"
+                "p{margin:0;white-space:pre-wrap;word-wrap:break-word;}"
+                "</style></head><body><p>") + HtmlEscaped (script->info.summary) + GS::UniString ("</p></body></html>"));
+        }
+    }
+    RefreshVersionButton (hasCatalogueEntry ? marketplaceScript : nullptr);
+    if (!hasCatalogueEntry) {
+        updateButton.SetVisibility (false);
+    }
+
+    // Keep this version: a marketplace script, a built-in script (a copy is kept) and a kept copy of one.
+    const bool canKeepBuiltIn = script->kind == LocalScriptKind::BuiltIn && !script->builtInEntry.IsEmpty ();
+    keepCheckBox.SetVisibility (hasCatalogueEntry || canKeepBuiltIn || isKeptBuiltIn);
+    keepCheckBox.SetText (hasCatalogueEntry ? keepLabelText : ManagerText (ID_SCRIPT_MANAGER_STRINGS_KEEP_BUILT_IN));
+    keepCheckBox.SetState (isKeptBuiltIn || (installed != nullptr && installed->keep));
+
+    // Edit for the user's own file, else Make my own copy.
+    copyButton.SetText (ManagerText (IsOwnFile (*script) ? ID_SCRIPT_MANAGER_STRINGS_EDIT : ID_SCRIPT_MANAGER_STRINGS_MAKE_COPY));
+    // Uninstall (Use Tapir's version for a kept built-in script), Delete or Remove from list. A script of a folder or
+    // repository leaves with its source (the right-click menus), a built-in script cannot be removed.
+    Int32 removeText = 0;
+    if (isKeptBuiltIn) {
+        removeText = ID_SCRIPT_MANAGER_STRINGS_USE_TAPIRS_VERSION;
+    } else if (script->kind == LocalScriptKind::Marketplace) {
+        removeText = ID_SCRIPT_MANAGER_STRINGS_UNINSTALL;
+    } else if (script->kind == LocalScriptKind::Custom) {
+        removeText = ID_SCRIPT_MANAGER_STRINGS_DELETE;
+    } else if (script->kind == LocalScriptKind::Added) {
+        removeText = ID_SCRIPT_MANAGER_STRINGS_REMOVE_FROM_LIST;
+    }
+    removeButton.SetVisibility (removeText != 0);
+    if (removeText != 0) {
+        removeButton.SetText (ManagerText (removeText));
+    }
+    folderButton.SetText (ManagerText (script->webUrl.IsEmpty () ? ID_SCRIPT_MANAGER_STRINGS_SHOW_IN_FOLDER : ID_SCRIPT_MANAGER_STRINGS_OPEN_ON_GITHUB));
+    enabledCheckBox.SetState (!script->isHidden);
     ShowRunResult ();
 }
 
-// The Run and Stop buttons and the result of the selected script's last run, wherever it was started.
+// The Run and Stop buttons and the result of the selected script's last run, wherever it was started. Report a
+// problem gives way to the fix button, which reports the failed run.
 void ScriptManager::ShowRunResult ()
 {
-    const bool onScriptsTab = GetCurrentTab () == Tab::Scripts;
+    const bool onMine = GetCurrentTab () == Tab::Mine;
     const LocalScript* script = GetSelectedLocalScript ();
-    const bool hasScript = onScriptsTab && script != nullptr;
+    const bool hasScript = onMine && script != nullptr;
     const bool isRunning = hasScript && localActions.isRunning (script->fileLocation);
 
-    runButton.SetVisibility (onScriptsTab);
-    stopButton.SetVisibility (onScriptsTab);
-    resultText.SetVisibility (onScriptsTab);
+    runButton.SetVisibility (hasScript);
+    stopButton.SetVisibility (hasScript);
+    resultText.SetVisibility (hasScript);
     runButton.SetStatus (hasScript && !isRunning);
     stopButton.SetStatus (isRunning);
 
@@ -1886,38 +2861,55 @@ void ScriptManager::ShowRunResult ()
     if (display.fixTextIndex != 0) {
         fixButton.SetText (LocalScriptText (display.fixTextIndex));
     }
-    outputButton.SetVisibility (onScriptsTab && display.showOutputButton);
-    fixButton.SetVisibility (onScriptsTab && display.fixTextIndex != 0);
+    outputButton.SetVisibility (hasScript && display.showOutputButton);
+    fixButton.SetVisibility (hasScript && display.fixTextIndex != 0);
+    if (onMine) {
+        reportButton.SetVisibility (hasScript && display.fixTextIndex == 0 && CanReport (*script));
+    } else {
+        reportButton.SetVisibility (GetSelectedScript () != nullptr);
+    }
+    ApplyNarrowVisibility ();
 }
 
-// Run, Stop, Details, the fix button, Add script and Scripts folder. True when the button was one of them.
+// Run, Stop, Details, the fix button and the buttons of My scripts' details. True when the button was one of them.
 bool ScriptManager::HandleLocalButton (const DG::ButtonClickEvent& ev)
 {
-    if (ev.GetSource () == &addScriptButton) {
-        localActions.addScriptWithDialog ();   // refills the palette's list, and with it this one
-        return true;
-    }
-    if (ev.GetSource () == &scriptsFolderButton) {
-        localActions.openScriptsFolder ();
-        return true;
-    }
     const bool isRunButton = ev.GetSource () == &runButton;
     const bool isStopButton = ev.GetSource () == &stopButton;
     const bool isOutputButton = ev.GetSource () == &outputButton;
     const bool isFixButton = ev.GetSource () == &fixButton;
-    if (!isRunButton && !isStopButton && !isOutputButton && !isFixButton) {
+    const bool isDetailButton = ev.GetSource () == &copyButton || ev.GetSource () == &removeButton || ev.GetSource () == &folderButton ||
+        (ev.GetSource () == &reportButton && GetCurrentTab () == Tab::Mine);
+    if (!isRunButton && !isStopButton && !isOutputButton && !isFixButton && !isDetailButton) {
         return false;
     }
 
-    const LocalScript* script = GetSelectedLocalScript ();
-    if (script == nullptr) {
+    const LocalScript* selected = GetSelectedLocalScript ();
+    if (selected == nullptr) {
         return true;
     }
-    // A copy: running or stopping the script changes the results.
-    // run and stop do nothing when the script already runs or does not run.
-    const IO::Location fileLocation = script->fileLocation;
+    // A copy: running, removing or copying the script changes the list.
+    const LocalScript script = *selected;
+    const IO::Location fileLocation = script.fileLocation;
 
-    if (isRunButton) {
+    if (ev.GetSource () == &copyButton) {
+        if (IsOwnFile (script)) {
+            localActions.editFile (fileLocation);
+        } else {
+            MakeOwnCopy (script);
+        }
+    } else if (ev.GetSource () == &removeButton) {
+        RemoveLocalScript (script);
+        return true;
+    } else if (ev.GetSource () == &folderButton) {
+        if (script.webUrl.IsEmpty ()) {
+            localActions.showInFolder (fileLocation);
+        } else {
+            localActions.openWebpage (script.webUrl);
+        }
+    } else if (ev.GetSource () == &reportButton) {
+        ReportProblem (&script, GetMarketplaceScript (script));
+    } else if (isRunButton) {
         localActions.run (fileLocation);
     } else if (isStopButton) {
         localActions.stop (fileLocation);
@@ -1949,9 +2941,41 @@ bool ScriptManager::HandleLocalButton (const DG::ButtonClickEvent& ev)
     return true;
 }
 
+// Right-click on My scripts' list: the menu of the script under the mouse. On the filter list: Remove from the list
+// for an added folder or repository.
 void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed)
 {
-    if (ev.GetSource () != &scriptList || GetCurrentTab () != Tab::Scripts) {
+    if (GetCurrentTab () != Tab::Mine) {
+        return;
+    }
+    if (ev.GetSource () == &categoryList) {
+        const short row = ev.GetItem ();
+        if (row < 1 || row > categoryList.GetItemCount ()) {
+            return;
+        }
+        const DGUserData code = categoryList.GetItemValue (row);
+        if (code < FilterSourceFirst || code >= FilterCategoryFirst || static_cast<UIndex> (code - FilterSourceFirst) >= localSources.GetSize ()) {
+            return;
+        }
+        const GS::UniString source = localSources[static_cast<UIndex> (code - FilterSourceFirst)];
+        for (const LocalScript& script : localScripts) {
+            if (script.source == source && (script.kind == LocalScriptKind::LocalFolder || script.kind == LocalScriptKind::Repository)) {
+                const LocalScript sourceScript = script;
+                const std::vector<std::pair<ULong, GS::UniString>> items = {
+                    { RemoveSourceCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE), source.ToPrintf ()) }
+                };
+                if (ShowMenuAtMouse (items) == RemoveSourceCommand) {
+                    RemoveSource (sourceScript);
+                }
+                if (processed != nullptr) {
+                    *processed = true;
+                }
+                return;
+            }
+        }
+        return;
+    }
+    if (ev.GetSource () != &scriptList) {
         return;
     }
     // The script under the mouse becomes the selected one, so the details show what the menu acts on.
@@ -1964,7 +2988,7 @@ void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEve
     scriptList.SelectItem (row);
     RefreshDetails ();
 
-    // A copy: a command may refill the list (Remove) and with it the scripts.
+    // A copy: a command may refill the list and with it the scripts.
     const LocalScript clickedScript = *script;
     ShowLocalContextMenu (clickedScript);
     if (processed != nullptr) {
@@ -1972,89 +2996,399 @@ void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEve
     }
 }
 
-// Run (Stop while it runs), Assign Shortcut, Edit and Show in Folder for a local file or Open on GitHub for a
-// repository's script, and Remove for a script the user added.
+// Run (Stop while it runs) and Assign Shortcut; Edit or Make my own copy, Show in folder or Open on GitHub; Show or
+// Hide in the Tapir palette; Report a problem; then Uninstall, Delete, Remove from list, or Remove its folder or
+// repository from the list. The narrow layout has only this menu for most of them.
 void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
 {
-    const bool isRunning = localActions.isRunning (script.fileLocation);
-    const bool isLocalFile = script.webUrl.IsEmpty ();
-
-    DG::Menu menu ("-");
-    DG::CommandTable commandTable;
-    const auto addCommandWithText = [&menu, &commandTable] (ULong commandId, const GS::UniString& text) {
-        const DG::Command command (commandId, TapirDeveloperId, TapirLocalId);
-        commandTable.Add (command, new DG::CommandDescriptor (command, text));
-        menu.AddMenuItem (DG::MenuSimpleItem (command));
-    };
-    const auto addCommand = [&addCommandWithText] (ULong commandId, Int32 textIndex) {
-        addCommandWithText (commandId, LocalScriptText (textIndex));
-    };
-    if (isRunning) {
-        addCommand (StopCommand, ID_LOCAL_SCRIPT_STRINGS_MENU_STOP);
+    std::vector<std::pair<ULong, GS::UniString>> items;
+    if (localActions.isRunning (script.fileLocation)) {
+        items.emplace_back (StopCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_STOP));
     } else {
-        addCommand (RunCommand, ID_LOCAL_SCRIPT_STRINGS_MENU_RUN);
+        items.emplace_back (RunCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_RUN));
     }
     // The key the script's shortcut slot has in Work Environment (Archicad 29 and later), e.g. "Assign Shortcut... (Ctrl+Alt+H)".
     const GS::UniString shortcutKeys = localActions.shortcutKeys ? localActions.shortcutKeys (script.fileLocation) : GS::UniString ();
-    if (shortcutKeys.IsEmpty ()) {
-        addCommand (AssignShortcutCommand, ID_LOCAL_SCRIPT_STRINGS_MENU_ASSIGN_SHORTCUT);
+    items.emplace_back (AssignShortcutCommand, shortcutKeys.IsEmpty () ? LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_ASSIGN_SHORTCUT) :
+        GS::UniString::Printf (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_ASSIGN_SHORTCUT_KEY), shortcutKeys.ToPrintf ()));
+    items.emplace_back (0, GS::EmptyUniString);
+    if (IsOwnFile (script)) {
+        items.emplace_back (EditCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_EDIT));
     } else {
-        addCommandWithText (AssignShortcutCommand, GS::UniString::Printf (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_ASSIGN_SHORTCUT_KEY), shortcutKeys.ToPrintf ()));
+        items.emplace_back (CopyCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_MAKE_COPY));
     }
-    menu.AddMenuItem (DG::MenuSeparatorItem ());
-    if (isLocalFile) {
-        addCommand (EditCommand, ID_LOCAL_SCRIPT_STRINGS_MENU_EDIT);
-        addCommand (ShowInFolderCommand, ID_LOCAL_SCRIPT_STRINGS_MENU_SHOW_IN_FOLDER);
+    if (script.webUrl.IsEmpty ()) {
+        items.emplace_back (ShowInFolderCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_SHOW_IN_FOLDER));
     } else {
-        addCommand (OpenOnGitHubCommand, ID_LOCAL_SCRIPT_STRINGS_MENU_OPEN_ON_GITHUB);
+        items.emplace_back (OpenOnGitHubCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_OPEN_ON_GITHUB));
     }
-    if (script.isAdded) {
-        menu.AddMenuItem (DG::MenuSeparatorItem ());
-        addCommand (RemoveCommand, ID_LOCAL_SCRIPT_STRINGS_MENU_REMOVE);
+    if (script.isHidden) {
+        items.emplace_back (ShowInPaletteCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_MENU_SHOW_IN_PALETTE));
+    } else {
+        items.emplace_back (HideInPaletteCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_MENU_HIDE_IN_PALETTE));
+    }
+    if (CanReport (script)) {
+        items.emplace_back (ReportCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_REPORT_PROBLEM));
+    }
+    const Script* marketplaceScript = GetMarketplaceScript (script);
+    const MarketplaceInstalls::InstalledScript* installed = marketplaceScript != nullptr ? GetInstalled (*marketplaceScript) : nullptr;
+    Int32 removeText = 0;
+    if (installed != nullptr && installed->builtIn) {
+        removeText = ID_SCRIPT_MANAGER_STRINGS_USE_TAPIRS_VERSION;
+    } else if (script.kind == LocalScriptKind::Marketplace) {
+        removeText = ID_SCRIPT_MANAGER_STRINGS_UNINSTALL;
+    } else if (script.kind == LocalScriptKind::Custom) {
+        removeText = ID_SCRIPT_MANAGER_STRINGS_DELETE;
+    } else if (script.kind == LocalScriptKind::Added) {
+        removeText = ID_SCRIPT_MANAGER_STRINGS_REMOVE_FROM_LIST;
+    }
+    if (removeText != 0) {
+        items.emplace_back (0, GS::EmptyUniString);
+        items.emplace_back (RemoveCommand, ManagerText (removeText));
+    } else if (script.kind == LocalScriptKind::LocalFolder || script.kind == LocalScriptKind::Repository) {
+        items.emplace_back (0, GS::EmptyUniString);
+        items.emplace_back (RemoveSourceCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE), script.source.ToPrintf ()));
     }
 
-    ULong chosenCommand = 0;
-    {
-        DG::ContextMenu contextMenu ("-", &menu);
-        contextMenu.SetEnabledCommands (commandTable);
-        DG::MousePosData mousePos;
-        mousePos.Retrieve ();
-        DG::CommandEvent* commandEvent = contextMenu.Display (mousePos.GetMouseOffsetInNativeUnits ());
-        if (commandEvent != nullptr) {
-            chosenCommand = commandEvent->GetCommand ().GetCommandId ();
-            delete commandEvent;
-        }
-    }
-    for (auto it = commandTable.EnumerateValues (); it != nullptr; ++it) {
-        delete *it;
-    }
-
-    switch (chosenCommand) {
-        case RunCommand:
-            localActions.run (script.fileLocation);
-            break;
-        case StopCommand:
-            localActions.stop (script.fileLocation);
-            break;
-        case AssignShortcutCommand:
-            localActions.openShortcuts ();
-            break;
-        case EditCommand:
-            localActions.editFile (script.fileLocation);
-            break;
-        case ShowInFolderCommand:
-            localActions.showInFolder (script.fileLocation);
-            break;
-        case OpenOnGitHubCommand:
-            localActions.openWebpage (script.webUrl);
-            break;
-        case RemoveCommand:
-            localActions.remove (script.fileLocation);   // refills the palette's list, and with it this one
-            break;
-        default:
-            break;
+    switch (ShowMenuAtMouse (items)) {
+        case RunCommand:            localActions.run (script.fileLocation); break;
+        case StopCommand:           localActions.stop (script.fileLocation); break;
+        case AssignShortcutCommand: localActions.openShortcuts (); break;
+        case EditCommand:           localActions.editFile (script.fileLocation); break;
+        case CopyCommand:           MakeOwnCopy (script); return;
+        case ShowInFolderCommand:   localActions.showInFolder (script.fileLocation); break;
+        case OpenOnGitHubCommand:   localActions.openWebpage (script.webUrl); break;
+        case ShowInPaletteCommand:  ShowInPalette (script, true); return;
+        case HideInPaletteCommand:  ShowInPalette (script, false); return;
+        case ReportCommand:         ReportProblem (&script, marketplaceScript); break;
+        case RemoveCommand:         RemoveLocalScript (script); return;
+        case RemoveSourceCommand:   RemoveSource (script); return;
+        default:                    break;
     }
     ShowRunResult ();
+}
+
+// Add scripts...: a file, a folder, a GitHub repository, or the folder the user's own scripts are in.
+void ScriptManager::ShowAddMenu ()
+{
+    const std::vector<std::pair<ULong, GS::UniString>> items = {
+        { AddFileCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_FILE) },
+        { AddFolderCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_FOLDER) },
+        { AddRepositoryCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_REPOSITORY) },
+        { 0, GS::EmptyUniString },
+        { OpenScriptsFolderCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_OPEN_SCRIPTS_FOLDER) }
+    };
+    switch (ShowMenuAtMouse (items)) {
+        case AddFileCommand:           localActions.addScriptWithDialog (); break;   // refills the palette's list, and with it this one
+        case AddFolderCommand:         AddFolder (); break;
+        case AddRepositoryCommand:     AddRepository (); break;
+        case OpenScriptsFolderCommand: localActions.openScriptsFolder (); break;
+        default:                       break;
+    }
+}
+
+void ScriptManager::ShowUndo (const GS::UniString& text)
+{
+    hasUndo = true;
+    undoText.SetText (text);
+    RefreshTabTexts ();
+}
+
+// Puts back what was uninstalled or deleted last: its files, its entry in installed.json and its shortcut slots.
+void ScriptManager::Undo ()
+{
+    if (!hasUndo) {
+        return;
+    }
+    const UndoAction action = undo;
+    hasUndo = false;
+    undo = UndoAction ();
+    RefreshTabTexts ();
+
+    bool exists = false;
+    if (IO::fileSystem.Contains (action.movedFrom, &exists) != NoError || exists ||
+        IO::fileSystem.Move (action.movedTo, action.movedFrom) != NoError)
+    {
+        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_MOVE_FAILED), LocationText (action.movedTo).ToPrintf (), LocationText (action.movedFrom).ToPrintf ()));
+        return;
+    }
+    if (action.hasInstalled) {
+        installs = MarketplaceInstalls::Load ();
+        if (installs.Find (action.installed.slug) == nullptr) {
+            installs.scripts.push_back (action.installed);
+        }
+        if (!MarketplaceInstalls::Save (installs)) {
+            ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_WRITE_FAILED), action.name.ToPrintf ()));
+        }
+    }
+    if (TapirPalette::HasInstance ()) {
+        for (const auto& slot : action.slots) {
+            TapirPalette::Instance ().SetShortcutSlot (slot.first, slot.second);
+        }
+    }
+    if (action.hasInstalled) {
+        LoadInstalls ();
+        NotifyPalette ();   // refills My scripts
+        RefreshAll ();
+    } else {
+        localActions.reload (false);
+    }
+}
+
+void ScriptManager::ShowInPalette (const LocalScript& script, bool show)
+{
+    localActions.setHidden (script, !show);   // refills the palette's list, and with it this one
+    if (script.kind == LocalScriptKind::Marketplace) {
+        LoadInstalls ();
+    }
+    LoadLocalScripts ();
+    RefreshAll ();
+}
+
+// A copy of the script in the custom-scripts folder, <name>_copy.py, opened in the editor: the user's own to change.
+void ScriptManager::MakeOwnCopy (const LocalScript& script)
+{
+    const IO::Location folder = localActions.scriptsFolder ();
+    const IO::Location copy = UniqueLocation (folder, StemOf (script.fileName) + "_copy", ".py");
+    if (IO::fileSystem.Copy (script.fileLocation, copy) != NoError) {
+        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_COPY_FAILED), LocationText (script.fileLocation).ToPrintf (), LocationText (folder).ToPrintf ()));
+        return;
+    }
+    ACAPI_WriteReport (ManagerText (ID_SCRIPT_MANAGER_STRINGS_COPIED_REPORT), false, script.name.ToPrintf (), LocationText (copy).ToPrintf ());
+    selectedLocalLocation = copy;
+    mineFilter = FilterAll;
+    selectedSource = GS::EmptyUniString;
+    localActions.reload (false);   // refills the palette's list, and with it this one
+    localActions.editFile (copy);
+}
+
+// Uninstall a marketplace script (or a kept copy of a built-in one), Delete a file of the custom-scripts folder, Remove
+// an added script from the list.
+void ScriptManager::RemoveLocalScript (const LocalScript& script)
+{
+    if (script.kind == LocalScriptKind::Marketplace) {
+        const Script* marketplaceScript = GetMarketplaceScript (script);
+        if (marketplaceScript == nullptr) {
+            return;
+        }
+        const Script copy = *marketplaceScript;
+        if (Uninstall (copy)) {
+            LoadInstalls ();
+            NotifyPalette ();   // refills My scripts
+            RefreshAll ();
+        }
+    } else if (script.kind == LocalScriptKind::Custom) {
+        DeleteOwnFile (script);
+    } else if (script.kind == LocalScriptKind::Added) {
+        localActions.remove (script.fileLocation);   // refills the palette's list, and with it this one
+    }
+}
+
+// Moves the user's own file to removed-scripts, where Undo takes it back from until Archicad quits.
+bool ScriptManager::DeleteOwnFile (const LocalScript& script)
+{
+    const IO::Location removedFolder = MarketplaceInstalls::GetRemovedScriptsFolder ();
+    const IO::Location movedTo = UniqueLocation (removedFolder, StemOf (script.fileName), ".py");
+    if (IO::fileSystem.CreateFolderTree (removedFolder) != NoError || IO::fileSystem.Move (script.fileLocation, movedTo) != NoError) {
+        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_MOVE_FAILED), LocationText (script.fileLocation).ToPrintf (), LocationText (removedFolder).ToPrintf ()));
+        return false;
+    }
+    undo = UndoAction ();
+    undo.name = script.name;
+    undo.movedTo = movedTo;
+    undo.movedFrom = script.fileLocation;
+    undo.slots = ReplaceShortcutSlots (script.fileLocation, false, IO::Location ());
+    ACAPI_WriteReport (ManagerText (ID_SCRIPT_MANAGER_STRINGS_MOVED_REPORT), false, script.name.ToPrintf (), LocationText (movedTo).ToPrintf ());
+    ShowUndo (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_DELETED), script.name.ToPrintf ()));
+    localActions.reload (false);   // refills the palette's list, and with it this one
+    return true;
+}
+
+// New script...: asks for a name, writes the website's first tutorial script under it to the custom-scripts folder,
+// lists it and opens it in the editor.
+void ScriptManager::NewScript ()
+{
+    GS::UniString name;
+    if (!AskForText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_NEW_SCRIPT_TITLE), ManagerText (ID_SCRIPT_MANAGER_STRINGS_NEW_SCRIPT_PROMPT), name)) {
+        return;
+    }
+    const IO::Location folder = localActions.scriptsFolder ();
+    const GS::UniString fileName = ScriptFileName (name);
+    const IO::Location location (folder, IO::Name (fileName));
+    bool exists = false;
+    if (IO::fileSystem.Contains (location, &exists) != NoError || exists) {
+        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_NEW_SCRIPT_EXISTS), fileName.ToPrintf ()));
+        return;
+    }
+    const std::string text = NewScriptText (name);
+    if (!WriteFileBytes (location, std::vector<char> (text.begin (), text.end ()))) {
+        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_WRITE_FAILED), LocationText (location).ToPrintf ()));
+        return;
+    }
+    if (GetCurrentTab () != Tab::Mine) {
+        scriptsTab.Select ();
+        LayoutItems ();
+    }
+    selectedLocalLocation = location;
+    mineFilter = FilterAll;
+    selectedSource = GS::EmptyUniString;
+    searchEdit.SetText (GS::EmptyUniString);
+    localActions.reload (false);   // refills the palette's list, and with it this one
+    localActions.editFile (location);
+}
+
+// Add a folder of scripts: a localFolders entry of config.json, listed in the palette under the folder's name.
+void ScriptManager::AddFolder ()
+{
+    DG::FileDialog dialog (DG::FileDialog::OpenFolder);
+    dialog.SetHeader (ManagerText (ID_SCRIPT_MANAGER_STRINGS_FOLDER_TITLE));
+    if (!dialog.Invoke ()) {
+        return;
+    }
+    const IO::Location folder = dialog.GetSelectedFolder ();
+    GS::UniString path;
+    folder.ToPath (&path);
+    IO::Name folderName;
+    folder.GetLastLocalName (&folderName);
+    for (const Config::LocalFolder& listed : Config::Instance ().LocalFolders ()) {
+        if (IO::Location (listed.path) == folder) {
+            ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALREADY_LISTED), path.ToPrintf ()));
+            return;
+        }
+    }
+    const bool saved = UpdateConfigFile ([&] (JSON::ObjectValue& config) {
+        JSON::ObjectValueRef entry (new JSON::ObjectValue ());
+        entry->Add ("displayName", folderName.ToString ());
+        entry->Add ("path", path);
+        entry->Add ("includePattern", GS::EmptyUniString);
+        entry->Add ("excludePattern", GS::EmptyUniString);
+        entry->Add ("uvProject", GS::EmptyUniString);
+        GetConfigList (config, "localFolders")->AddValue (entry);
+    });
+    if (!saved) {
+        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_CONFIG_FAILED), LocationText (Config::GetConfigFileLocation ()).ToPrintf ()));
+        return;
+    }
+    Config::Instance ().Reload ();
+    selectedSource = folderName.ToString ();
+    mineFilter = FilterSourceFirst;
+    localActions.reload (false);   // refills the palette's list, and with it this one
+}
+
+// Add a GitHub repository: a repositories entry of config.json, downloaded at once as "Reload scripts..." does.
+void ScriptManager::AddRepository ()
+{
+    GS::UniString address;
+    if (!AskForText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REPOSITORY_TITLE), ManagerText (ID_SCRIPT_MANAGER_STRINGS_REPOSITORY_PROMPT), address)) {
+        return;
+    }
+    GS::UniString owner;
+    GS::UniString name;
+    GS::UniString folder;
+    if (!ParseRepositoryAddress (address, owner, name, folder)) {
+        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REPOSITORY_INVALID), address.ToPrintf ()));
+        return;
+    }
+    for (const Config::Repository& listed : Config::Instance ().Repositories ()) {
+        if (listed.repoOwner.Compare (owner, CaseInsensitive) == GS::UniString::Equal &&
+            listed.repoName.Compare (name, CaseInsensitive) == GS::UniString::Equal && listed.relativeLoc == folder)
+        {
+            ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALREADY_LISTED), address.ToPrintf ()));
+            return;
+        }
+    }
+    const bool saved = UpdateConfigFile ([&] (JSON::ObjectValue& config) {
+        JSON::ObjectValueRef entry (new JSON::ObjectValue ());
+        entry->Add ("displayName", name);
+        entry->Add ("repoOwner", owner);
+        entry->Add ("repoName", name);
+        entry->Add ("relativeLoc", folder);
+        entry->Add ("token", GS::EmptyUniString);
+        entry->Add ("excludeFromDownloadPattern", GS::EmptyUniString);
+        entry->Add ("includePattern", GS::EmptyUniString);
+        entry->Add ("excludePattern", GS::EmptyUniString);
+        entry->Add ("uvProject", GS::EmptyUniString);
+        GetConfigList (config, "repositories")->AddValue (entry);
+    });
+    if (!saved) {
+        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_CONFIG_FAILED), LocationText (Config::GetConfigFileLocation ()).ToPrintf ()));
+        return;
+    }
+    Config::Instance ().Reload ();
+    localActions.reload (true);   // downloads it; the palette's list, and with it this one, is filled again when it is done
+}
+
+// Takes the folder or repository the script comes from out of config.json. Nothing is deleted: only its entry goes.
+void ScriptManager::RemoveSource (const LocalScript& script)
+{
+    const short response = DGAlert (DG_WARNING, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALERT_TITLE),
+        GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE_QUESTION), script.source.ToPrintf ()),
+        GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE_DETAILS), LocationText (Config::GetConfigFileLocation ()).ToPrintf ()),
+        ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE),
+        ManagerText (ID_SCRIPT_MANAGER_STRINGS_CANCEL));
+    if (response != DG_OK) {
+        return;
+    }
+    const bool isFolder = script.kind == LocalScriptKind::LocalFolder;
+    const bool saved = UpdateConfigFile ([&] (JSON::ObjectValue& config) {
+        JSON::ArrayValueRef list;
+        if (!config.GetOptionalMember (isFolder ? "localFolders" : "repositories", list) || list == nullptr) {
+            return;
+        }
+        for (UIndex i = list->GetSize (); i > 0; --i) {
+            const JSON::ObjectValueRef entry = JSON::ObjectValue::Cast (list->Get (i - 1));
+            if (entry == nullptr) {
+                continue;
+            }
+            bool matches = false;
+            if (isFolder) {
+                GS::UniString path;
+                matches = entry->GetOptionalMember ("path", path) && path == script.folderPath;
+            } else {
+                GS::UniString owner;
+                GS::UniString name;
+                GS::UniString folder;
+                entry->GetOptionalMember ("relativeLoc", folder);
+                matches = entry->GetOptionalMember ("repoOwner", owner) && entry->GetOptionalMember ("repoName", name) &&
+                    owner.Compare (script.repoOwner, CaseInsensitive) == GS::UniString::Equal &&
+                    name.Compare (script.repoName, CaseInsensitive) == GS::UniString::Equal && folder == script.repoFolder;
+            }
+            if (matches) {
+                list->Remove (i - 1);
+            }
+        }
+    });
+    if (!saved) {
+        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_CONFIG_FAILED), LocationText (Config::GetConfigFileLocation ()).ToPrintf ()));
+        return;
+    }
+    Config::Instance ().Reload ();
+    selectedSource = GS::EmptyUniString;
+    mineFilter = FilterAll;
+    localActions.reload (false);   // refills the palette's list, and with it this one
+}
+
+// Report a problem: a new issue with the script's name, version, Tapir's and Archicad's versions, in Tapir's
+// repository, or in the script's own repository for one of an added repository.
+void ScriptManager::ReportProblem (const LocalScript* localScript, const Script* script) const
+{
+    GS::UniString name = script != nullptr ? script->name : localScript != nullptr ? localScript->name : GS::EmptyUniString;
+    GS::UniString version;
+    if (script != nullptr) {
+        const MarketplaceInstalls::InstalledScript* installed = GetInstalled (*script);
+        version = installed != nullptr ? installed->version : script->versions.front ().version;
+    } else if (localScript != nullptr) {
+        version = localScript->info.version;
+    }
+    GS::UniString repository ("ENZYME-APD/tapir-archicad-automation");
+    if (localScript != nullptr && localScript->kind == LocalScriptKind::Repository) {
+        repository = localScript->repoOwner + "/" + localScript->repoName;
+    }
+    const GS::UniString title = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_ISSUE_TITLE), name.ToPrintf (), version.ToPrintf ());
+    const GS::UniString tapirVersion (ADDON_VERSION);
+    const GS::UniString body = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_ISSUE_BODY), name.ToPrintf (), version.ToPrintf (),
+        tapirVersion.ToPrintf (), static_cast<int> (VersionChecker::ArchicadMainVersion ()));
+    OpenWebpage ("https://github.com/" + repository + "/issues/new?title=" + EncodeUrlComponent (title) + "&body=" + EncodeUrlComponent (body));
 }
 
 GS::Array<IO::Location> ScriptManager::GetDroppedScripts (const DG::ListBoxDropTargetEvent& ev)
@@ -2074,10 +3408,10 @@ GS::Array<IO::Location> ScriptManager::GetDroppedScripts (const DG::ListBoxDropT
     return files;
 }
 
-// Copy when .py files are dragged over the Scripts tab's list, else Reject.
+// Copy when .py files are dragged over My scripts' list, else Reject.
 DG::DragDrop::Effect ScriptManager::GetDropEffect (const DG::ListBoxDropTargetEvent& ev) const
 {
-    return (GetCurrentTab () == Tab::Scripts && !GetDroppedScripts (ev).IsEmpty ()) ? DG::DragDrop::Effect::Copy : DG::DragDrop::Effect::Reject;
+    return (GetCurrentTab () == Tab::Mine && !GetDroppedScripts (ev).IsEmpty ()) ? DG::DragDrop::Effect::Copy : DG::DragDrop::Effect::Reject;
 }
 
 void ScriptManager::ListBoxDragEntered (const DG::ListBoxDropTargetEvent& ev, DG::DragDrop::Effect* effect, bool*)
@@ -2112,7 +3446,7 @@ void ScriptManager::ListBoxDropped (const DG::ListBoxDropTargetEvent& ev, DG::Dr
         return;
     }
     const GS::Array<IO::Location> files = GetDroppedScripts (ev);
-    const bool accepted = GetCurrentTab () == Tab::Scripts && !files.IsEmpty ();
+    const bool accepted = GetCurrentTab () == Tab::Mine && !files.IsEmpty ();
     if (effect != nullptr) {
         *effect = accepted ? DG::DragDrop::Effect::Copy : DG::DragDrop::Effect::Reject;
     }
@@ -2132,128 +3466,132 @@ void ScriptManager::PanelResized (const DG::PanelResizeEvent&)
     LayoutItems ();
 }
 
-// Wide: the categories on the left, the list in the middle and the details on the right; the list and the README follow
+static void PlaceItem (DG::Item& item, short x, short y, short w, short h)
+{
+    item.SetPosition (x, y);
+    item.SetSize (w, h > 0 ? h : static_cast<short> (1));
+}
+
+// Wide: the filters on the left, the list in the middle and the details on the right; the list and the README follow
 // the window's size, the buttons stay at its right and bottom edges. Narrow: one column, so that the window can be
-// docked in a side panel: the search and the tabs on top, the categories as a dropdown, the list, then the details and
-// the buttons under it.
+// docked in a side panel: the search and the tabs on top, the filters as a dropdown, the list, then the details and
+// the buttons under it; the right-click menu has what the narrow layout leaves out.
 void ScriptManager::LayoutItems ()
 {
     const short width = GetClientWidth ();
     const short height = GetClientHeight ();
     const bool wasNarrow = isNarrow;
     isNarrow = width < NarrowWidth;
-
-    const auto place = [] (DG::Item& item, short x, short y, short w, short h) {
-        item.SetPosition (x, y);
-        item.SetSize (w, h);
-    };
+    const bool onMine = GetCurrentTab () == Tab::Mine;
 
     // Not between BeginMoveResizeItems and EndMoveResizeItems: moves there are applied twice
     if (!isNarrow) {
-        place (searchEdit, 10, 10, 220, 22);
-        place (scriptsTab, 240, 12, 108, 18);
-        place (availableTab, 350, 12, 108, 18);
-        place (installedTab, 460, 12, 108, 18);
-        place (updatesTab, 570, 12, 108, 18);
-        place (catalogueTimeText, static_cast<short> (width - 256), 12, 142, 18);
-        place (refreshButton, static_cast<short> (width - 110), 9, 100, 24);
-        {
-            // The catalogue's time is hidden on its tab. Right of the Updates tab (ends at 678), narrower when needed.
-            const short folderX = static_cast<short> (width - 140 > 688 ? width - 140 : 688);
-            const short folderWidth = static_cast<short> (width - 10 - folderX < 130 ? width - 10 - folderX : 130);
-            place (scriptsFolderButton, folderX, 9, folderWidth, 24);
+        PlaceItem (searchLabel, 10, 12, 46, 18);
+        PlaceItem (searchEdit, 58, 10, 172, 22);
+        PlaceItem (refreshButton, static_cast<short> (width - 110), 9, 100, 24);
+        PlaceItem (categoryList, 10, 44, 200, static_cast<short> (height - 94));
+        const short listWidth = static_cast<short> (width - 530);
+        PlaceItem (scriptList, 220, 68, listWidth, static_cast<short> (height - 118));
+        // Above the list: Fits this Archicad and the order on Get scripts; Undo and Update all on My scripts.
+        short sortWidth = static_cast<short> (listWidth - 150 < 190 ? listWidth - 150 : 190);
+        if (sortWidth < 90) {
+            sortWidth = 90;
         }
-        place (fitsCheckBox, 220, 44, 410, 18);
-        place (scriptList, 220, 66, static_cast<short> (width - 530), static_cast<short> (height - 116));
+        PlaceItem (sortPopUp, static_cast<short> (220 + listWidth - sortWidth), 42, sortWidth, 22);
+        PlaceItem (fitsCheckBox, 220, 44, static_cast<short> (listWidth - sortWidth - 10 > 60 ? listWidth - sortWidth - 10 : 60), 18);
+        short undoTextWidth = static_cast<short> (listWidth - 130 - 84 - 10);
+        if (undoTextWidth < 60) {
+            undoTextWidth = 60;
+        }
+        PlaceItem (undoText, 220, 46, undoTextWidth, 18);
+        PlaceItem (undoButton, static_cast<short> (220 + undoTextWidth + 4), 42, 80, 22);
+        PlaceItem (updateAllButton, static_cast<short> (220 + listWidth - 130), 42, 130, 22);
+
+        // The details' bottom rows; LayoutDetails places the rows above them.
         const short x = static_cast<short> (width - 300);
-        const short valueX = static_cast<short> (x + 105);
-        place (nameText, x, 44, 290, 20);
-        place (bylineText, x, 66, 290, 32);
-        place (summaryText, x, 100, 290, 48);
-        place (changesLabel, x, 152, 100, 18);
-        place (changesValue, valueX, 152, 185, 18);
-        place (archicadLabel, x, 172, 100, 18);
-        place (archicadValue, valueX, 172, 185, 18);
-        place (tapirLabel, x, 192, 100, 18);
-        place (tapirValue, valueX, 192, 185, 18);
-        place (licenceLabel, x, 212, 100, 18);
-        place (licenceValue, valueX, 212, 185, 18);
-        place (whatIsNewTitle, x, 238, 290, 18);
-        place (changelogText, x, 258, 290, 48);
-        place (readmeBrowser, x, 312, 290, static_cast<short> (height - 414));
-        place (shareButton, 10, static_cast<short> (height - 40), 140, 24);
-        place (scriptsPageButton, 160, static_cast<short> (height - 40), 200, 24);
-        place (closeButton, static_cast<short> (width - 110), static_cast<short> (height - 40), 100, 24);
-        place (enabledCheckBox, x, static_cast<short> (height - 96), 290, 18);
-        place (resultText, x, static_cast<short> (height - 96), 290, 18);
-        place (installButton, static_cast<short> (width - 110), static_cast<short> (height - 74), 100, 24);
-        place (removeButton, static_cast<short> (width - 110), static_cast<short> (height - 74), 100, 24);
-        place (updateButton, static_cast<short> (width - 220), static_cast<short> (height - 74), 100, 24);
-        place (updateAllButton, static_cast<short> (width - 430), static_cast<short> (height - 40), 120, 24);
-        place (runButton, x, static_cast<short> (height - 74), 64, 24);
-        place (stopButton, static_cast<short> (x + 68), static_cast<short> (height - 74), 64, 24);
-        place (outputButton, static_cast<short> (x + 136), static_cast<short> (height - 74), 70, 24);
-        place (fixButton, x, static_cast<short> (height - 40), 170, 24);
-        place (addScriptButton, static_cast<short> (width - 430), static_cast<short> (height - 40), 120, 24);
+        PlaceItem (enabledCheckBox, x, static_cast<short> (height - 180), 290, 18);
+        PlaceItem (resultText, x, static_cast<short> (height - 158), 214, 18);
+        PlaceItem (outputButton, static_cast<short> (x + 220), static_cast<short> (height - 160), 70, 24);
+        PlaceItem (runButton, x, static_cast<short> (height - 130), 70, 24);
+        PlaceItem (stopButton, static_cast<short> (x + 74), static_cast<short> (height - 130), 69, 24);
+        PlaceItem (updateButton, static_cast<short> (x + 147), static_cast<short> (height - 130), 143, 24);
+        PlaceItem (copyButton, x, static_cast<short> (height - 102), 143, 24);
+        PlaceItem (removeButton, static_cast<short> (x + 147), static_cast<short> (height - 102), 143, 24);
+        PlaceItem (folderButton, x, static_cast<short> (height - 74), 143, 24);
+        PlaceItem (reportButton, static_cast<short> (x + 147), static_cast<short> (height - 74), 143, 24);
+        PlaceItem (fixButton, static_cast<short> (x + 147), static_cast<short> (height - 74), 143, 24);
+        PlaceItem (installButton, x, static_cast<short> (height - 74), 143, 24);
+
+        // The bottom bar
+        PlaceItem (newScriptButton, 10, static_cast<short> (height - 40), 110, 24);
+        PlaceItem (addScriptButton, 124, static_cast<short> (height - 40), 120, 24);
+        PlaceItem (shareButton, 248, static_cast<short> (height - 40), 130, 24);
+        PlaceItem (scriptsPageButton, 382, static_cast<short> (height - 40), 180, 24);
+        PlaceItem (closeButton, static_cast<short> (width - 110), static_cast<short> (height - 40), 100, 24);
+        categoryList.SetVisibility (true);
+        categoryPopUp.SetVisibility (false);
+        sortPopUp.SetVisibility (!onMine);
+        fitsCheckBox.SetVisibility (!onMine);
     } else {
         constexpr short margin = 8;
         const short contentWidth = static_cast<short> (width - 2 * margin);
-        place (searchEdit, margin, margin, contentWidth, 22);
-        const short tabWidth = static_cast<short> (contentWidth / 4);
-        place (scriptsTab, margin, 36, tabWidth, 18);
-        place (availableTab, static_cast<short> (margin + tabWidth), 36, tabWidth, 18);
-        place (installedTab, static_cast<short> (margin + 2 * tabWidth), 36, tabWidth, 18);
-        place (updatesTab, static_cast<short> (margin + 3 * tabWidth), 36, tabWidth, 18);
-        // Refresh and, on the Scripts tab, Scripts folder in its place, beside the categories (see LayoutFilters)
-        place (refreshButton, static_cast<short> (width - margin - 110), 61, 110, 24);
-        place (scriptsFolderButton, static_cast<short> (width - margin - 110), 61, 110, 24);
+        PlaceItem (searchLabel, margin, static_cast<short> (margin + 2), 46, 18);
+        PlaceItem (searchEdit, static_cast<short> (margin + 48), margin, static_cast<short> (contentWidth - 48), 22);
+        // The filters and, on Get scripts, the order beside them, then Refresh
+        const short filtersWidth = static_cast<short> (contentWidth - 118);
+        const short filterWidth = onMine ? filtersWidth : static_cast<short> ((filtersWidth - 4) / 2);
+        PlaceItem (categoryPopUp, margin, 62, filterWidth, 22);
+        PlaceItem (sortPopUp, static_cast<short> (margin + filterWidth + 4), 62, static_cast<short> (filtersWidth - filterWidth - 4), 22);
+        PlaceItem (refreshButton, static_cast<short> (width - margin - 110), 61, 110, 24);
+        categoryList.SetVisibility (false);
+        categoryPopUp.SetVisibility (true);
+        sortPopUp.SetVisibility (!onMine);
 
-        // The bottom rows: what the selected script's tab offers, the buttons, and Share, Update all and Close.
+        // The bottom rows: how the last run ended or Fits this Archicad, Run or Install, and the window's buttons.
         const short rowC = static_cast<short> (height - 34);
         const short rowB = static_cast<short> (height - 62);
         const short rowA = static_cast<short> (height - 86);
         const short bottomTop = static_cast<short> (rowA - 4);
         constexpr short listTop = 90;
-        constexpr short detailsHeader = 94;   // name, author line, summary and what it changes
+        constexpr short detailsHeader = 110;   // name, author line, summary and what it changes
         short listHeight = static_cast<short> ((bottomTop - listTop - detailsHeader - 6) * 55 / 100);
         if (listHeight < 70) {
             listHeight = 70;
         }
-        place (scriptList, margin, listTop, contentWidth, listHeight);
+        PlaceItem (scriptList, margin, listTop, contentWidth, listHeight);
         const short detailsTop = static_cast<short> (listTop + listHeight + 6);
-        place (nameText, margin, detailsTop, contentWidth, 20);
-        place (bylineText, margin, static_cast<short> (detailsTop + 20), contentWidth, 16);
-        place (summaryText, margin, static_cast<short> (detailsTop + 38), contentWidth, 32);
-        place (changesLabel, margin, static_cast<short> (detailsTop + 72), 100, 18);
-        place (changesValue, static_cast<short> (margin + 105), static_cast<short> (detailsTop + 72), static_cast<short> (contentWidth - 105), 18);
+        PlaceItem (nameText, margin, detailsTop, contentWidth, 20);
+        PlaceItem (bylineText, margin, static_cast<short> (detailsTop + 20), contentWidth, 16);
+        PlaceItem (summaryText, margin, static_cast<short> (detailsTop + 38), contentWidth, 48);
+        PlaceItem (changesLabel, margin, static_cast<short> (detailsTop + 88), 100, 18);
+        PlaceItem (changesValue, static_cast<short> (margin + 105), static_cast<short> (detailsTop + 88), static_cast<short> (contentWidth - 105), 18);
         const short browserTop = static_cast<short> (detailsTop + detailsHeader);
         short browserHeight = static_cast<short> (bottomTop - browserTop);
         if (browserHeight < 40) {
             browserHeight = 40;
         }
-        place (readmeBrowser, margin, browserTop, contentWidth, browserHeight);
+        PlaceItem (readmeBrowser, margin, browserTop, contentWidth, browserHeight);
 
-        place (resultText, margin, rowA, static_cast<short> (contentWidth - 138), 20);
-        place (fixButton, static_cast<short> (width - margin - 130), static_cast<short> (rowA - 2), 130, 24);
-        place (enabledCheckBox, margin, rowA, contentWidth, 18);
-        place (fitsCheckBox, margin, rowA, contentWidth, 18);
-        place (runButton, margin, rowB, 64, 24);
-        place (stopButton, static_cast<short> (margin + 68), rowB, 64, 24);
-        place (outputButton, static_cast<short> (margin + 136), rowB, 70, 24);
-        place (addScriptButton, static_cast<short> (width - margin - 120), rowB, 120, 24);
-        place (installButton, static_cast<short> (width - margin - 100), rowB, 100, 24);
-        place (removeButton, static_cast<short> (width - margin - 100), rowB, 100, 24);
-        place (updateButton, static_cast<short> (width - margin - 208), rowB, 100, 24);
-        place (shareButton, margin, rowC, 150, 24);
-        place (scriptsPageButton, margin, rowC, 150, 24);
-        place (updateAllButton, static_cast<short> (width - margin - 80 - 4 - 110), rowC, 110, 24);
-        place (closeButton, static_cast<short> (width - margin - 80), rowC, 80, 24);
+        PlaceItem (resultText, margin, rowA, static_cast<short> (contentWidth - 138), 20);
+        PlaceItem (fixButton, static_cast<short> (width - margin - 130), static_cast<short> (rowA - 2), 130, 24);
+        PlaceItem (fitsCheckBox, margin, rowA, contentWidth, 18);
+        fitsCheckBox.SetVisibility (!onMine);
+        PlaceItem (runButton, margin, rowB, 64, 24);
+        PlaceItem (stopButton, static_cast<short> (margin + 68), rowB, 64, 24);
+        PlaceItem (outputButton, static_cast<short> (margin + 136), rowB, 70, 24);
+        PlaceItem (updateButton, static_cast<short> (width - margin - 140), rowB, 140, 24);
+        PlaceItem (installButton, static_cast<short> (width - margin - 140), rowB, 140, 24);
+        PlaceItem (newScriptButton, margin, rowC, 110, 24);
+        PlaceItem (addScriptButton, static_cast<short> (margin + 114), rowC, 120, 24);
+        PlaceItem (closeButton, static_cast<short> (width - margin - 80), rowC, 80, 24);
     }
-    LayoutFilters ();
+    LayoutTabs ();
     if (wasNarrow != isNarrow) {
         // The rows and the header that only one of the layouts has.
         RefreshTabTexts ();
         RefreshDetails ();
+    } else {
+        LayoutDetails ();
     }
     ApplyNarrowVisibility ();
     LayoutScriptListColumns ();
@@ -2261,44 +3599,92 @@ void ScriptManager::LayoutItems ()
     // DG does not repaint the items that were moved or resized by itself: without this part of the window keeps what
     // the other layout drew.
     DG::Item* const allItems[] = {
-        &searchEdit, &scriptsTab, &availableTab, &installedTab, &updatesTab, &catalogueTimeText, &refreshButton, &categoryList,
+        &searchLabel, &searchEdit, &scriptsTab, &availableTab, &catalogueTimeText, &refreshButton, &categoryList,
         &categoryPopUp, &fitsCheckBox, &scriptList, &nameText, &bylineText, &summaryText, &changesLabel, &changesValue,
         &archicadLabel, &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText,
         &shareButton, &scriptsPageButton, &closeButton, &enabledCheckBox, &installButton, &removeButton, &updateButton,
         &updateAllButton, &readmeBrowser, &resultText, &runButton, &stopButton, &outputButton, &fixButton, &addScriptButton,
-        &scriptsFolderButton, &sourcePopUp
+        &newScriptButton, &versionPopUp, &sortPopUp, &versionLabel, &copyButton, &keepCheckBox, &folderButton, &reportButton,
+        &undoText, &undoButton
     };
     for (DG::Item* item : allItems) {
         item->Invalidate ();
     }
 }
 
-// The Scripts tab has the Source pop-up too (#3203). Wide: above the categories, which start under it. Narrow: the
-// categories and the sources share the row beside Refresh / Scripts folder.
-void ScriptManager::LayoutFilters ()
+// The two tabs side by side. Wide: after the search, then the catalogue's time on Get scripts (when there is room for
+// it), up to Refresh. Narrow: a row of their own under the search, sharing its width.
+void ScriptManager::LayoutTabs ()
 {
-    const bool showsSources = GetCurrentTab () == Tab::Scripts;
-    const short height = GetClientHeight ();
-    if (!isNarrow) {
-        categoryList.SetPosition (10, showsSources ? 72 : 44);
-        categoryList.SetSize (200, static_cast<short> (height - (showsSources ? 122 : 94)));
-        sourcePopUp.SetPosition (10, 44);
-        sourcePopUp.SetSize (200, 22);
-    } else {
-        constexpr short margin = 8;
-        const short filtersWidth = static_cast<short> (GetClientWidth () - 2 * margin - 118);
-        const short categoryWidth = showsSources ? static_cast<short> ((filtersWidth - 4) / 2) : filtersWidth;
-        categoryPopUp.SetPosition (margin, 62);
-        categoryPopUp.SetSize (categoryWidth, 22);
-        sourcePopUp.SetPosition (static_cast<short> (margin + categoryWidth + 4), 62);
-        sourcePopUp.SetSize (static_cast<short> (filtersWidth - categoryWidth - 4), 22);
+    DG::RadioButton* const tabs[] = { &scriptsTab, &availableTab };
+    const short width = GetClientWidth ();
+    constexpr short margin = 8;
+    const short tabWidth = static_cast<short> (isNarrow ? (width - 2 * margin) / 2 : 140);
+    short x = static_cast<short> (isNarrow ? margin : 240);
+    for (DG::RadioButton* tab : tabs) {
+        tab->SetPosition (x, static_cast<short> (isNarrow ? 36 : 12));
+        tab->SetSize (tabWidth, 18);
+        tab->Invalidate ();
+        x = static_cast<short> (x + tabWidth + (isNarrow ? 0 : 2));
     }
-    categoryList.SetVisibility (!isNarrow);
-    categoryPopUp.SetVisibility (isNarrow);
-    sourcePopUp.SetVisibility (showsSources);
-    categoryList.Invalidate ();
-    categoryPopUp.Invalidate ();
-    sourcePopUp.Invalidate ();
+    if (isNarrow) {
+        catalogueTimeText.SetVisibility (false);
+        return;
+    }
+    const short timeX = static_cast<short> (x + 8);
+    const short timeWidth = static_cast<short> (width - 120 - timeX);
+    catalogueTimeText.SetPosition (timeX, 12);
+    catalogueTimeText.SetSize (static_cast<short> (timeWidth > 0 ? timeWidth : 1), 18);
+    catalogueTimeText.SetVisibility (GetCurrentTab () == Tab::Get && timeWidth >= 120);
+    catalogueTimeText.Invalidate ();
+}
+
+// The details' rows, one under the other from the top, leaving out the hidden ones; the README fills what is left
+// above the bottom rows (wide layout only).
+void ScriptManager::LayoutDetails ()
+{
+    if (isNarrow) {
+        return;
+    }
+    const short height = GetClientHeight ();
+    const short x = static_cast<short> (GetClientWidth () - 300);
+    const short valueX = static_cast<short> (x + 105);
+    short y = 44;
+    PlaceItem (nameText, x, y, 290, 20);
+    y = static_cast<short> (y + 22);
+    PlaceItem (bylineText, x, y, 290, 32);
+    y = static_cast<short> (y + 34);
+    if (summaryText.IsVisible ()) {
+        PlaceItem (summaryText, x, y, 290, 48);
+        y = static_cast<short> (y + 50);
+    }
+    if (versionPopUp.IsVisible ()) {
+        PlaceItem (versionLabel, x, static_cast<short> (y + 2), 100, 18);
+        PlaceItem (versionPopUp, valueX, y, 185, 22);
+        y = static_cast<short> (y + 26);
+    }
+    if (keepCheckBox.IsVisible ()) {
+        PlaceItem (keepCheckBox, x, y, 290, 18);
+        y = static_cast<short> (y + 22);
+    }
+    const std::pair<DG::Item*, DG::Item*> rows[] = {
+        { &changesLabel, &changesValue }, { &archicadLabel, &archicadValue }, { &tapirLabel, &tapirValue }, { &licenceLabel, &licenceValue }
+    };
+    for (const auto& row : rows) {
+        if (row.first->IsVisible ()) {
+            PlaceItem (*row.first, x, y, 100, 18);
+            PlaceItem (*row.second, valueX, y, 185, 18);
+            y = static_cast<short> (y + 20);
+        }
+    }
+    if (whatIsNewTitle.IsVisible ()) {
+        y = static_cast<short> (y + 4);
+        PlaceItem (whatIsNewTitle, x, y, 290, 18);
+        PlaceItem (changelogText, x, static_cast<short> (y + 20), 290, 48);
+        y = static_cast<short> (y + 72);
+    }
+    const short readmeBottom = static_cast<short> (GetCurrentTab () == Tab::Mine ? height - 186 : height - 80);
+    PlaceItem (readmeBrowser, x, y, 290, static_cast<short> (readmeBottom - y > 20 ? readmeBottom - y : 20));
 }
 
 void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
@@ -2309,38 +3695,44 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
     if (ev.GetSource () == &refreshButton) {
         LoadCatalogue ();
     } else if (ev.GetSource () == &shareButton) {
-        // The Share a script issue wires this button to its own dialog later.
-        OpenWebpage (ShareScriptPageUrl);
+        // The selected script of the user's own, else asked for
+        const LocalScript* local = GetSelectedLocalScript ();
+        if (local != nullptr && IsOwnFile (*local)) {
+            ShareDialog::Open (local->fileLocation);
+        } else {
+            ShareDialog::OpenWithFileDialog ();
+        }
     } else if (ev.GetSource () == &scriptsPageButton) {
         OpenWebpage (ScriptsPageUrl);
     } else if (ev.GetSource () == &closeButton) {
         Hide ();
+    } else if (ev.GetSource () == &newScriptButton) {
+        NewScript ();
+    } else if (ev.GetSource () == &addScriptButton) {
+        ShowAddMenu ();
+    } else if (ev.GetSource () == &undoButton) {
+        Undo ();
+    } else if (ev.GetSource () == &reportButton) {
+        ReportProblem (nullptr, GetSelectedScript ());
     } else if (ev.GetSource () == &updateAllButton) {
         if (UpdateAll ()) {
             LoadInstalls ();
             NotifyPalette ();
         }
         RefreshAll ();
-    } else if (ev.GetSource () == &installButton || ev.GetSource () == &removeButton || ev.GetSource () == &updateButton) {
-        const Script* selected = GetSelectedScript ();
+    } else if (ev.GetSource () == &installButton || ev.GetSource () == &updateButton) {
+        const Script* selected = GetDetailsScript ();
         if (selected == nullptr) {
             return;
         }
-        // Copies: installing, updating or removing rebuilds the list the selection points into.
+        // Copies: installing rebuilds the list the selection points into.
         const Script script = *selected;
-        bool changed = false;
-        if (ev.GetSource () == &removeButton) {
-            changed = Remove (script);
-        } else if (ev.GetSource () == &installButton) {
-            changed = Install (script, script.versions.front ());
-        } else {
-            const ScriptVersion* update = GetUpdate (script);
-            if (update != nullptr) {
-                const ScriptVersion version = *update;
-                changed = Install (script, version);
-            }
+        const ScriptVersion* chosen = GetChosenVersion (script);
+        if (chosen == nullptr) {
+            return;
         }
-        if (changed) {
+        const ScriptVersion version = *chosen;
+        if (Install (script, version)) {
             LoadInstalls ();
             NotifyPalette ();
         }
@@ -2351,6 +3743,20 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
 void ScriptManager::ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev)
 {
     if (ev.GetSource () == &categoryList) {
+        if (isFillingCategories) {
+            return;
+        }
+        const short item = categoryList.GetSelectedItem ();
+        if (item < 1) {
+            return;
+        }
+        const DGUserData code = categoryList.GetItemValue (item);
+        if (code == FilterGap) {
+            RefreshFilterList ();   // selects the filter that was selected again
+            return;
+        }
+        SelectFilter (code);
+        RefreshFilterList ();
         RefreshScriptList ();
     } else if (ev.GetSource () == &scriptList) {
         RefreshDetails ();
@@ -2364,53 +3770,69 @@ void ScriptManager::TextEditChanged (const DG::TextEditChangeEvent&)
 
 void ScriptManager::CheckItemChanged (const DG::CheckItemChangeEvent& ev)
 {
-    if (ev.GetSource () != &enabledCheckBox) {
-        RefreshAll ();
+    if (ev.GetSource () == &enabledCheckBox) {
+        // Show in the Tapir palette: unticked, the script stays where it is but leaves the palette's dropdown.
+        const LocalScript* local = GetSelectedLocalScript ();
+        if (local != nullptr) {
+            const LocalScript copy = *local;
+            ShowInPalette (copy, enabledCheckBox.IsChecked ());
+        }
         return;
     }
-
-    // Enabled in the Tapir Palette: unticked, the script stays installed but leaves the palette's list.
-    const Script* selected = GetSelectedScript ();
-    if (selected == nullptr) {
+    if (ev.GetSource () == &keepCheckBox) {
+        const LocalScript* local = GetSelectedLocalScript ();
+        if (local == nullptr) {
+            return;
+        }
+        const LocalScript copy = *local;
+        const Script* marketplaceScript = GetMarketplaceScript (copy);
+        const MarketplaceInstalls::InstalledScript* installed = marketplaceScript != nullptr ? GetInstalled (*marketplaceScript) : nullptr;
+        if (installed != nullptr && installed->builtIn) {
+            if (!keepCheckBox.IsChecked ()) {
+                RemoveLocalScript (copy);   // Use Tapir's version
+            }
+        } else if (marketplaceScript != nullptr) {
+            const Script script = *marketplaceScript;
+            SetKept (script, keepCheckBox.IsChecked ());
+        } else if (copy.kind == LocalScriptKind::BuiltIn && keepCheckBox.IsChecked ()) {
+            KeepBuiltIn (copy);
+        }
+        RefreshDetails ();
         return;
     }
-    const GS::UniString slug = selected->slug;
-    installs = MarketplaceInstalls::Load ();
-    MarketplaceInstalls::InstalledScript* installed = installs.Find (slug);
-    if (installed != nullptr) {
-        installed->enabled = enabledCheckBox.IsChecked ();
-        MarketplaceInstalls::Save (installs);
-    }
-    MergeInstalledScripts ();
-    RefreshAll ();
-    NotifyPalette ();
+    RefreshAll ();   // Fits this Archicad
 }
 
 void ScriptManager::RadioItemChanged (const DG::RadioItemChangeEvent&)
 {
-    LayoutFilters ();   // the Source pop-up is on the Scripts tab only
+    shownFilters.clear ();   // each tab has its own filters
+    LayoutItems ();
     RefreshAll ();
 }
 
 void ScriptManager::PopUpChanged (const DG::PopUpChangeEvent& ev)
 {
-    if (ev.GetSource () == &sourcePopUp) {
-        if (isFillingSourcePopUp) {
-            return;
-        }
-        const short item = sourcePopUp.GetSelectedItem ();
-        selectedSource = item >= 2 && static_cast<UIndex> (item - 2) < localSources.GetSize ()
-            ? localSources[static_cast<UIndex> (item - 2)]
-            : GS::EmptyUniString;
-        // The categories count only the scripts of the selected source
-        RefreshCategoryList ();
+    if (ev.GetSource () == &sortPopUp) {
+        const short item = sortPopUp.GetSelectedItem ();
+        sortOrder = item == 2 ? SortOrder::Category : item == 3 ? SortOrder::Author : item == 4 ? SortOrder::Updated : SortOrder::Name;
         RefreshScriptList ();
         return;
     }
-    if (ev.GetSource () != &categoryPopUp) {
+    if (ev.GetSource () == &versionPopUp) {
+        if (!isFillingVersions) {
+            RefreshVersionButton (GetDetailsScript ());
+        }
         return;
     }
-    categoryList.SelectItem (categoryPopUp.GetSelectedItem ());
+    if (ev.GetSource () != &categoryPopUp || isFillingCategories) {
+        return;
+    }
+    const short item = categoryPopUp.GetSelectedItem ();
+    if (item < 1) {
+        return;
+    }
+    SelectFilter (categoryPopUp.GetItemValue (item));
+    RefreshFilterList ();
     RefreshScriptList ();
 }
 
