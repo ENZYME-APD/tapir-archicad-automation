@@ -199,5 +199,7 @@
 
     // Before and after of the six jobs
     'Before': 'Prima',
-    'After': 'Dopo'
+    'After': 'Dopo',
+    // What to do with each code box
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'Salva come CountWalls.py in Documents/Tapir/custom-scripts'
 });

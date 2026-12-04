@@ -37,7 +37,6 @@
         '<strong>uv:</strong>MCP サーバーをダウンロードして起動するツールです。Tapir パレットからスクリプトを実行したことがあれば、すでにインストールされています。まだなら、お使いのシステム用の下の行を Windows では PowerShell、macOS ではターミナルで実行し、そのウィンドウを閉じてください。',
     '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
         '<strong>MCP に対応した AI アプリ:</strong>Claude Desktop、Claude Code、Antigravity、Cursor、VS Code など。',
-    'only if you do not have uv': 'uv がない場合のみ',
     'Add Tapir to Claude': 'Claude に Tapir を追加する',
     '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
         '<strong>Claude Desktop:</strong><em>Settings &gt; Developer</em> を開き、<em>Edit Config</em> をクリックします。ファイル <span class="mono">claude_desktop_config.json</span> が表示されるので、テキストエディターで開きます。',
@@ -140,7 +139,6 @@
         'Tapir アドオンを読み込んだ Archicad でプロジェクトを開き、AI ツールにこのプロンプトを渡します。読み取るだけなので、どのプロジェクトでも安心して試せます。',
     'When the answer looks right, ask for a change in the same plain words, and say exactly which elements it may change: "Set the property X to Y on the selected walls only."':
         '答えが正しそうなら、同じように普段の言葉で変更を頼み、変更してよい要素を正確に伝えます。例：「選択した壁だけ、プロパティ X を Y に設定して。」',
-    'prompt': 'プロンプト',
     'read only': '読み取りのみ',
     'Use Tapir to look at the Archicad project I have open. Do not change anything; only read. 1. List the stories with their names and levels. 2. Count the walls, slabs, columns, doors and windows on each story. 3. Show the result as one table, one row per story. Tell me which Tapir commands you used.':
         'Tapir を使って、私が開いている Archicad プロジェクトを調べてください。\n何も変更せず、読み取るだけにしてください。\n1. フロアを名前とレベル付きで一覧にしてください。\n2. 各フロアの壁、スラブ、柱、ドア、窓の数を数えてください。\n3. 結果をフロアごとに一行の表一つにまとめてください。\n使った Tapir コマンドも教えてください。',
@@ -237,5 +235,12 @@
     'WC': 'トイレ',
     'Store': '倉庫',
     'Kitchen': 'キッチン',
-    'Corridor': '廊下'
+    'Corridor': '廊下',
+    // What to do with each code box
+    'Run in PowerShell': 'PowerShell で実行',
+    'Run in Terminal': 'ターミナルで実行',
+    'Type in a new chat': '新しいチャットに入力',
+    'Type in the chat': 'チャットに入力',
+    'Add to your message in the chat': 'チャットのメッセージに追加',
+    'Attach to your message, as tapir_example.py': 'tapir_example.py としてメッセージに添付'
 });

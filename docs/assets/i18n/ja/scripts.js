@@ -144,5 +144,7 @@
         'Archicad で <em>Tapir &gt; Script Manager...</em> を選びます。<em>Available</em> タブにこのページのスクリプトが並び、<em>Install</em> で Tapir パレットに追加できます。サイトは見るための場所で、スクリプトは Archicad で動きます。',
     'Show the code': 'コードを表示',
     'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Available</em> tab and click <em>Install</em>.':
-        'Archicad で <em>Tapir &gt; Script Manager...</em> を選び、<em>Available</em> タブで <strong class="detail-name-ref"></strong> を見つけて <em>Install</em> をクリックします。'
+        'Archicad で <em>Tapir &gt; Script Manager...</em> を選び、<em>Available</em> タブで <strong class="detail-name-ref"></strong> を見つけて <em>Install</em> をクリックします。',
+    // What to do with each code box
+    'install it with the Script Manager': 'Script Manager でインストール'
 });

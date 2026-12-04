@@ -37,7 +37,6 @@
         '<strong>uv :</strong> l\'outil qui télécharge et lance le serveur MCP. Si vous avez déjà lancé un script depuis la palette Tapir, il est déjà installé. Sinon, lancez la ligne ci-dessous pour votre système, dans PowerShell sous Windows ou dans le Terminal sous macOS, puis fermez cette fenêtre.',
     '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
         '<strong>Une application d\'IA compatible MCP :</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code et d\'autres.',
-    'only if you do not have uv': 'seulement si vous n\'avez pas uv',
     'Add Tapir to Claude': 'Ajouter Tapir à Claude',
     '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
         '<strong>Claude Desktop :</strong> ouvrez <em>Settings &gt; Developer</em> et cliquez sur <em>Edit Config</em>. Cela affiche le fichier <span class="mono">claude_desktop_config.json</span> ; ouvrez-le dans un éditeur de texte.',
@@ -141,7 +140,6 @@
         'Ouvrez un projet dans Archicad, avec l\'Add-On Tapir chargé, et donnez ce prompt à votre outil d\'IA. Il ne fait que lire : vous pouvez l\'essayer sans risque sur n\'importe quel projet.',
     'When the answer looks right, ask for a change in the same plain words, and say exactly which elements it may change: "Set the property X to Y on the selected walls only."':
         'Quand la réponse semble juste, demandez une modification avec les mêmes mots simples, en précisant quels éléments elle peut modifier : « Mets la propriété X à Y uniquement sur les murs sélectionnés. »',
-    'prompt': 'prompt',
     'read only': 'lecture seule',
     'Use Tapir to look at the Archicad project I have open. Do not change anything; only read. 1. List the stories with their names and levels. 2. Count the walls, slabs, columns, doors and windows on each story. 3. Show the result as one table, one row per story. Tell me which Tapir commands you used.':
         'Utilise Tapir pour examiner le projet Archicad que j\'ai ouvert.\nNe modifie rien ; lis seulement.\n1. Liste les étages avec leurs noms et leurs niveaux.\n2. Compte les murs, dalles, poteaux, portes et fenêtres de chaque étage.\n3. Présente le résultat dans un seul tableau, une ligne par étage.\nDis-moi quelles commandes Tapir tu as utilisées.',
@@ -238,5 +236,12 @@
     'WC': 'WC',
     'Store': 'Stock',
     'Kitchen': 'Cuisine',
-    'Corridor': 'Couloir'
+    'Corridor': 'Couloir',
+    // What to do with each code box
+    'Run in PowerShell': 'Exécuter dans PowerShell',
+    'Run in Terminal': 'Exécuter dans le Terminal',
+    'Type in a new chat': 'Saisir dans une nouvelle conversation',
+    'Type in the chat': 'Saisir dans la conversation',
+    'Add to your message in the chat': 'Ajouter à votre message dans la conversation',
+    'Attach to your message, as tapir_example.py': 'Joindre à votre message, sous le nom tapir_example.py'
 });

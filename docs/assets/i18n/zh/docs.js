@@ -109,5 +109,8 @@
     'Join Discord': '加入 Discord',
     'Open an issue': '提交 issue',
     'Tapir\'s documentation: guides and tutorials, every JSON command, the Grasshopper components, the Python client, what Tapir covers of the Archicad API, and how a call to Tapir works.':
-        'Tapir 文档：指南和教程、每条 JSON 命令、Grasshopper 组件、Python 客户端、Tapir 覆盖的 Archicad API，以及调用 Tapir 的方式。'
+        'Tapir 文档：指南和教程、每条 JSON 命令、Grasshopper 组件、Python 客户端、Tapir 覆盖的 Archicad API，以及调用 Tapir 的方式。',
+    // What to do with each code box
+    'What a script sends': '脚本发送的内容',
+    'What Archicad answers': 'Archicad 的回答'
 });

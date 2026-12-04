@@ -253,11 +253,11 @@
                         <details class="reveal">
                             <summary><span data-i18n>No uv yet? The line that installs it</span></summary>
                             <div class="term">
-                                <div class="bar"><span>Windows · PowerShell</span><span data-i18n>only if you do not have uv</span></div>
+                                <div class="bar"><span data-i18n>Run in PowerShell</span><span>Windows</span></div>
 <pre><code>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</code></pre>
                             </div>
                             <div class="term gap-top-sm">
-                                <div class="bar"><span>macOS · Terminal</span><span data-i18n>only if you do not have uv</span></div>
+                                <div class="bar"><span data-i18n>Run in Terminal</span><span>macOS</span></div>
 <pre><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code></pre>
                             </div>
                         </details>
@@ -328,7 +328,7 @@
                             tool; allow it. It answers with the open Archicad and its project name. Then try the <a href="#prompt">prompt to start with</a>.
                         </p>
                         <div class="term">
-                            <div class="bar"><span data-i18n>prompt</span><span data-i18n>a first test</span></div>
+                            <div class="bar"><span data-i18n>Type in a new chat</span><span data-i18n>a first test</span></div>
 <pre><code data-i18n>What Archicad projects do I have open?</code></pre>
                         </div>
                     </div>
@@ -562,7 +562,7 @@ args = [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</s
                 </p>
             </div>
             <div class="term">
-                <div class="bar"><span data-i18n>prompt</span><span data-i18n>read only</span></div>
+                <div class="bar"><span data-i18n>Type in the chat</span><span data-i18n>read only</span></div>
 <pre><code data-i18n>Use Tapir to look at the Archicad project I have open.
 Do not change anything; only read.
 1. List the stories with their names and levels.
@@ -605,7 +605,7 @@ Tell me which Tapir commands you used.</code></pre>
                     </p>
                 </div>
                 <div class="term">
-                    <div class="bar"><span data-i18n>prompt</span><span data-i18n>add to any request</span></div>
+                    <div class="bar"><span data-i18n>Add to your message in the chat</span><span data-i18n>add to any request</span></div>
 <pre><code data-i18n>Before you use a name taken from my words (a story,
 property, classification, layer, building material,
 composite, surface, zone category or element type),
@@ -633,7 +633,7 @@ it would change.</code></pre>
                 <div data-i18n><b aria-hidden="true">3</b><strong>Read it, then run it</strong><span>Read the script before you run it, from the Tapir palette or a terminal. Try one that changes the model on a copy of your project first.</span></div>
             </div>
             <div class="term gap-top">
-                <div class="bar"><span data-i18n>prompt</span><span data-i18n>for Claude or any AI tool</span></div>
+                <div class="bar"><span data-i18n>Type in the chat</span><span data-i18n>for Claude or any AI tool</span></div>
 <pre><code data-i18n>Write a Python script that uses only the standard
 library and sends Tapir commands to Archicad on
 http://127.0.0.1:19723, like the example I attach.
@@ -647,7 +647,7 @@ Only read the model; change nothing.</code></pre>
             <details class="reveal gap-top-sm">
                 <summary><span data-i18n>Show the working example to give the AI</span></summary>
                 <div class="term">
-                    <div class="bar"><span>tapir_example.py</span><span>port 19723</span></div>
+                    <div class="bar"><span data-i18n>Attach to your message, as tapir_example.py</span><span>port 19723</span></div>
 <pre><code><span class="k">import</span> json
 <span class="k">import</span> urllib.request
 

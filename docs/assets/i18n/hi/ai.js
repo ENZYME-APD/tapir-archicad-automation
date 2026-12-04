@@ -37,7 +37,6 @@
         '<strong>uv:</strong> वह tool जो MCP सर्वर download करके चलाता है। अगर आपने Tapir palette से कोई script चलाई है, तो यह पहले से install है। नहीं तो अपने system के लिए नीचे की line चलाएँ, Windows पर PowerShell में या macOS पर Terminal में, फिर वह window बंद कर दें।',
     '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
         '<strong>MCP के साथ काम करने वाला AI app:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code और दूसरे।',
-    'only if you do not have uv': 'सिर्फ़ तब जब uv आपके पास नहीं है',
     'Add Tapir to Claude': 'Tapir को Claude में जोड़ें',
     '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
         '<strong>Claude Desktop:</strong> <em>Settings &gt; Developer</em> खोलें और <em>Edit Config</em> पर click करें। यह file <span class="mono">claude_desktop_config.json</span> दिखाता है; उसे किसी text editor में खोलें।',
@@ -140,7 +139,6 @@
         'Tapir Add-On load करके Archicad में एक प्रोजेक्ट खोलें, और अपने AI tool को यह प्रॉम्प्ट दें। यह सिर्फ़ पढ़ता है, इसलिए किसी भी प्रोजेक्ट पर आज़माना सुरक्षित है।',
     'When the answer looks right, ask for a change in the same plain words, and say exactly which elements it may change: "Set the property X to Y on the selected walls only."':
         'जब जवाब सही लगे, तो उन्हीं सीधे शब्दों में बदलाव माँगें, और साफ़ बताएँ कि वह कौन-से elements बदल सकता है: "सिर्फ़ चुनी गई walls पर property X को Y पर सेट करो।"',
-    'prompt': 'प्रॉम्प्ट',
     'read only': 'सिर्फ़ पढ़ना',
     'Use Tapir to look at the Archicad project I have open. Do not change anything; only read. 1. List the stories with their names and levels. 2. Count the walls, slabs, columns, doors and windows on each story. 3. Show the result as one table, one row per story. Tell me which Tapir commands you used.':
         'मेरे खुले हुए Archicad प्रोजेक्ट को देखने के लिए Tapir का इस्तेमाल करो।\nकुछ भी मत बदलो; सिर्फ़ पढ़ो।\n1. Stories को उनके नाम और levels के साथ सूचीबद्ध करो।\n2. हर story पर walls, slabs, columns, doors और windows गिनो।\n3. नतीजा एक table में दिखाओ, हर story के लिए एक row।\nमुझे बताओ कि तुमने कौन-से Tapir कमांड इस्तेमाल किए।',
@@ -239,5 +237,12 @@
     'WC': 'WC',
     'Store': 'स्टोर',
     'Kitchen': 'रसोई',
-    'Corridor': 'गलियारा'
+    'Corridor': 'गलियारा',
+    // What to do with each code box
+    'Run in PowerShell': 'PowerShell में चलाएँ',
+    'Run in Terminal': 'Terminal में चलाएँ',
+    'Type in a new chat': 'नई चैट में लिखें',
+    'Type in the chat': 'चैट में लिखें',
+    'Add to your message in the chat': 'चैट में अपने संदेश में जोड़ें',
+    'Attach to your message, as tapir_example.py': 'tapir_example.py के रूप में अपने संदेश के साथ जोड़ें'
 });

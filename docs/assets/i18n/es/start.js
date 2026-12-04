@@ -133,5 +133,10 @@
         '<strong>Abre el instalador.</strong> Lista cada Archicad del ordenador y qué Tapir tiene cada uno. Deja elegido <em>Install for me</em>, marca las versiones de Archicad que quieras y haz clic en <em>Install</em>.',
     '<strong>Windows:</strong> <em>Install for me</em> needs no administrator rights. <em>Install for all users of this computer</em> puts the add-on into the Archicad folder under Program Files, which asks for them.':
         '<strong>Windows:</strong> <em>Install for me</em> no necesita derechos de administrador. <em>Install for all users of this computer</em> pone el add-on en la carpeta de Archicad en Program Files, y por eso los pide.',
-    'What the installer looks like': 'Cómo se ve el instalador'
+    'What the installer looks like': 'Cómo se ve el instalador',
+    // What to do with each code box
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'Guardar como CountWalls.py en Documents/Tapir/custom-scripts',
+    'Paste into claude_desktop_config.json': 'Pegar en claude_desktop_config.json',
+    'Add to Documents/Tapir/config.json': 'Añadir a Documents/Tapir/config.json',
+    'Save as version.py and run it with Python': 'Guardar como version.py y ejecutarlo con Python'
 });

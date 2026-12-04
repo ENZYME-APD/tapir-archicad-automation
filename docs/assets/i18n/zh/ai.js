@@ -37,7 +37,6 @@
         '<strong>uv:</strong>下载并启动 MCP 服务器的工具。如果您已从 Tapir 面板运行过脚本,它已经装好了。否则,请运行下面适用于您系统的那一行:Windows 上在 PowerShell 中,macOS 上在终端中,然后关闭该窗口。',
     '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
         '<strong>支持 MCP 的 AI 应用:</strong>Claude Desktop、Claude Code、Antigravity、Cursor、VS Code 等。',
-    'only if you do not have uv': '仅在尚未安装 uv 时',
     'Add Tapir to Claude': '把 Tapir 添加到 Claude',
     '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
         '<strong>Claude Desktop:</strong>打开 <em>Settings &gt; Developer</em>,点击 <em>Edit Config</em>。它会显示文件 <span class="mono">claude_desktop_config.json</span>;用文本编辑器打开它。',
@@ -140,7 +139,6 @@
         '在已加载 Tapir Add-On 的 Archicad 中打开一个项目，然后把这个提示词交给您的 AI 工具。它只读取数据，因此可以放心地在任何项目上尝试。',
     'When the answer looks right, ask for a change in the same plain words, and say exactly which elements it may change: "Set the property X to Y on the selected walls only."':
         '如果回答看起来正确，再用同样的日常语言提出修改，并明确说明它可以修改哪些构件：“仅将所选墙的属性 X 设为 Y。”',
-    'prompt': '提示词',
     'read only': '只读',
     'Use Tapir to look at the Archicad project I have open. Do not change anything; only read. 1. List the stories with their names and levels. 2. Count the walls, slabs, columns, doors and windows on each story. 3. Show the result as one table, one row per story. Tell me which Tapir commands you used.':
         '用 Tapir 查看我打开的 Archicad 项目。\n不要修改任何内容，只读取。\n1. 列出所有楼层及其名称和标高。\n2. 统计每个楼层的墙、楼板、柱、门和窗的数量。\n3. 用一张表显示结果，每个楼层一行。\n告诉我你用了哪些 Tapir 命令。',
@@ -237,5 +235,12 @@
     'WC': '卫生间',
     'Store': '储藏室',
     'Kitchen': '厨房',
-    'Corridor': '走廊'
+    'Corridor': '走廊',
+    // What to do with each code box
+    'Run in PowerShell': '在 PowerShell 中运行',
+    'Run in Terminal': '在终端中运行',
+    'Type in a new chat': '在新对话中输入',
+    'Type in the chat': '在对话中输入',
+    'Add to your message in the chat': '添加到你在对话中的消息',
+    'Attach to your message, as tapir_example.py': '作为 tapir_example.py 附在消息中'
 });

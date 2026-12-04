@@ -53,13 +53,13 @@ The steps use Claude; for Antigravity, Codex, local models and other apps, only 
 
 No uv yet? The line that installs it
 
-Windows · PowerShellonly if you do not have uv
+Run in PowerShellWindows
 
 ```
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-macOS · Terminalonly if you do not have uv
+Run in TerminalmacOS
 
 ```
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -106,7 +106,7 @@ Quit the app completely and open it again: closing its window is not enough. On 
 
 With a project open in Archicad, start a new chat and ask the question below. The AI asks before it uses a Tapir tool; allow it. It answers with the open Archicad and its project name. Then try the [prompt to start with](https://archicad-api.com/ai/#prompt).
 
-prompta first test
+Type in a new chata first test
 
 ```
 What Archicad projects do I have open?
@@ -248,7 +248,7 @@ Open a project in Archicad, with the Tapir Add-On loaded, and give your AI tool 
 
 When the answer looks right, ask for a change in the same plain words, and say exactly which elements it may change: "Set the property X to Y on the selected walls only."
 
-promptread only
+Type in the chatread only
 
 ```
 Use Tapir to look at the Archicad project I have open.
@@ -273,7 +273,7 @@ Add these lines to your prompt, or to the instructions of your MCP server, so th
 
 Before a change, ask for a preview. The commands that delete or replace, such as [DeleteElements](https://archicad-api.com/archicad-addon/#DeleteElements), [DeleteAttributes](https://archicad-api.com/archicad-addon/#DeleteAttributes) and [DeleteAndReplaceAttributes](https://archicad-api.com/archicad-addon/#DeleteAndReplaceAttributes), take "dryRun": true: nothing changes, and the response lists what would. The command reference says which commands have it.
 
-promptadd to any request
+Add to your message in the chatadd to any request
 
 ```
 Before you use a name taken from my words (a story,
@@ -299,7 +299,7 @@ Without an MCP server, describe the task, give the AI the command list, and run 
 
 **Read it, then run it**Read the script before you run it, from the Tapir palette or a terminal. Try one that changes the model on a copy of your project first.
 
-promptfor Claude or any AI tool
+Type in the chatfor Claude or any AI tool
 
 ```
 Write a Python script that uses only the standard
@@ -315,7 +315,7 @@ Only read the model; change nothing.
 
 Show the working example to give the AI
 
-tapir_example.pyport 19723
+Attach to your message, as tapir_example.pyport 19723
 
 ```
 import json

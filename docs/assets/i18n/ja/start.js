@@ -133,5 +133,10 @@
         '<strong>インストーラーを開きます。</strong>コンピューター上のすべての Archicad と、それぞれの Tapir が一覧表示されます。<em>Install for me</em> を選んだまま、使う Archicad のバージョンにチェックを入れて <em>Install</em> をクリックします。',
     '<strong>Windows:</strong> <em>Install for me</em> needs no administrator rights. <em>Install for all users of this computer</em> puts the add-on into the Archicad folder under Program Files, which asks for them.':
         '<strong>Windows:</strong><em>Install for me</em> は管理者権限が不要です。<em>Install for all users of this computer</em> は Program Files 内の Archicad フォルダーにアドオンを入れるため、管理者権限を求めます。',
-    'What the installer looks like': 'インストーラーの画面'
+    'What the installer looks like': 'インストーラーの画面',
+    // What to do with each code box
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'CountWalls.py として Documents/Tapir/custom-scripts に保存',
+    'Paste into claude_desktop_config.json': 'claude_desktop_config.json に貼り付け',
+    'Add to Documents/Tapir/config.json': 'Documents/Tapir/config.json に追加',
+    'Save as version.py and run it with Python': 'version.py として保存し、Python で実行'
 });

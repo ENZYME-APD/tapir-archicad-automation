@@ -198,5 +198,7 @@
 
     // Before and after of the six jobs
     'Before': '之前',
-    'After': '之后'
+    'After': '之后',
+    // What to do with each code box
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': '另存为 Documents/Tapir/custom-scripts 中的 CountWalls.py'
 });

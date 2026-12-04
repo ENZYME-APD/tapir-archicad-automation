@@ -198,5 +198,7 @@
 
     // Before and after of the six jobs
     'Before': 'Vorher',
-    'After': 'Nachher'
+    'After': 'Nachher',
+    // What to do with each code box
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'Als CountWalls.py in Documents/Tapir/custom-scripts speichern'
 });

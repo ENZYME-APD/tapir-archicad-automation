@@ -200,7 +200,7 @@ No package, or another language? Every command is plain JSON on `http://127.0.0.
 
 [Your first Python script, step by step](https://archicad-api.com/tutorials/first-python-script/)
 
-CountWalls.pyPython
+Save as CountWalls.py in Documents/Tapir/custom-scriptsPython
 
 ```
 # /// script

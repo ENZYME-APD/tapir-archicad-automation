@@ -270,7 +270,7 @@ Use these from `site.css` before making a new one; a new component that a second
 | Spec | `.spec > dl` | Key/value facts of one item |
 | Callout | `p.callout` with `strong.callout-label` | One note the reader must not miss |
 | Prose | `.prose` | Running text, at most 46 em wide |
-| Terminal | `.term > .bar + pre` | Code with a title bar |
+| Terminal | `.term > .bar + pre` | Code with a title bar. The bar's first span says what to do with the code and where, in words: "Paste into mcp.json", "Run once in a terminal", "Save as CountWalls.py in Documents/Tapir/custom-scripts", "Type in the chat"; the second names the app, system or format it is for. Never only a file name or "terminal" |
 | Pills, chips | `.pill`, `.chip` (a button with `aria-pressed`) | Tags, filters |
 | Keyboard | `.kbd` | A key or a button name in Archicad or Grasshopper |
 | Video | `a.video > .frame + .text` in `ul.videos` | Video links |
