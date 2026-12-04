@@ -18,9 +18,11 @@
 #include "DGCommandDescriptor.hpp"
 #include "DGCommandEvent.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <tuple>
 #include <utility>
 
 const GS::Guid          ScriptManager::paletteGuid ("{8C1F4E27-5B3A-4D96-A0E2-7F64B19C3D58}");
@@ -104,6 +106,33 @@ static GS::UniString ToLowerCased (const GS::UniString& text)
 #else
     return text.ToLowerCase ();
 #endif
+}
+
+// The order of the scripts lists: by name, ignoring case, as the Scripts page orders them by name; the same name by
+// the category's place in CategoryKeys, then by the order they came in. Not by category first, as the page's default
+// order is: the list shows no category, and grouped by it the names would look unsorted.
+static short CategoryOrder (const GS::UniString& category)
+{
+    for (short i = 0; i < CategoryCount; ++i) {
+        if (category == CategoryKeys[i]) {
+            return i;
+        }
+    }
+    return CategoryCount;
+}
+
+template <typename NameOf, typename CategoryOf>
+static void SortByName (std::vector<size_t>& indexes, NameOf nameOf, CategoryOf categoryOf)
+{
+    std::vector<std::tuple<std::string, short, size_t>> keys;
+    keys.reserve (indexes.size ());
+    for (size_t index : indexes) {
+        keys.emplace_back (std::string (ToLowerCased (nameOf (index)).ToCStr (CC_UTF8).Get ()), CategoryOrder (categoryOf (index)), index);
+    }
+    std::sort (keys.begin (), keys.end ());
+    for (size_t i = 0; i < keys.size (); ++i) {
+        indexes[i] = std::get<2> (keys[i]);
+    }
 }
 
 
@@ -1468,6 +1497,9 @@ void ScriptManager::RefreshScriptList ()
             shownScripts.push_back (index);
         }
     }
+    SortByName (shownScripts,
+        [this] (size_t index) -> const GS::UniString& { return scripts[index].name; },
+        [this] (size_t index) -> const GS::UniString& { return scripts[index].category; });
 
     const Gfx::Color grey (128, 128, 128);
     short itemToSelect = 0;
@@ -1995,11 +2027,17 @@ void ScriptManager::RefreshLocalScriptList ()
     }
     LayoutScriptListColumns ();   // the columns of the other tabs differ
     short itemToSelect = 0;
+    std::vector<size_t> rows;
     for (size_t index : GetScriptsOfTabAndSearch ()) {
-        const LocalScript& script = localScripts[static_cast<UIndex> (index)];
-        if (!category.IsEmpty () && script.info.category != category) {
-            continue;
+        if (category.IsEmpty () || localScripts[static_cast<UIndex> (index)].info.category == category) {
+            rows.push_back (index);
         }
+    }
+    SortByName (rows,
+        [this] (size_t index) -> const GS::UniString& { return localScripts[static_cast<UIndex> (index)].name; },
+        [this] (size_t index) -> const GS::UniString& { return localScripts[static_cast<UIndex> (index)].info.category; });
+    for (size_t index : rows) {
+        const LocalScript& script = localScripts[static_cast<UIndex> (index)];
         scriptList.AppendItem ();
         const short item = scriptList.GetItemCount ();
         scriptList.SetTabItemText (item, ScriptNameTab, script.name);
