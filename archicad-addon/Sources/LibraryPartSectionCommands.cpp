@@ -1,6 +1,9 @@
 #include "LibraryPartSectionCommands.hpp"
 #include "ObjectState.hpp"
 #include "MigrationHelper.hpp"
+#include "LibraryPartEditing.hpp"
+
+#include <vector>
 
 #ifdef ServerMainVers_2800
 #include "ACAPI/Library/LibraryManager.hpp"
@@ -110,11 +113,16 @@ static GS::UniString NormalizeLineEndings (const GS::UniString& text)
     return normalized;
 }
 
-// Refuses a part that is not editable (from a library package or a read-only library), as
-// SetLibraryPartScripts does. The check needs the Library Manager of Archicad 28; before that
-// the section functions themselves report such parts.
-static GSErrCode CheckLibraryPartIsEditable (const GS::UniString& name, const GS::UniString& fileName, GS::UniString& errorMessage)
+static const char* NotEditableLibraryPartText = " is not editable, nothing was changed. Only a library part loaded from a writable file can be modified: a part of the embedded library, or of a local library folder whose file is writable. A part of a library package, a BIMcloud, built-in or read-only library must first be copied into the embedded library or a local library folder (CopyLibraryParts).";
+
+// Whether the object of the part in the loaded library is editable, so the section functions can
+// change it. Archicad does not report a part of the embedded library of a saved project, or one made
+// by CreateLibraryPartFromElements, editable (#3509); such a part is changed in a file instead
+// (LibraryPartFileChanges), as SetLibraryPartScripts does. The check needs the Library Manager of
+// Archicad 28; before that the section functions themselves report a part they cannot change.
+static GSErrCode IsLibraryPartEditableInLibrary (const GS::UniString& name, const GS::UniString& fileName, bool& editable, GS::UniString& errorMessage)
 {
+    editable = true;
 #ifdef ServerMainVers_2800
     auto libraryManager = ACAPI::Library::GetLibraryManager ();
     if (libraryManager.IsErr ()) {
@@ -131,16 +139,61 @@ static GSErrCode CheckLibraryPartIsEditable (const GS::UniString& name, const GS
         errorMessage = "Failed to get the GSM object of the library part '" + name + "', nothing was changed.";
         return gsmObject.UnwrapErr ().kind;
     }
-    if (!gsmObject->IsEditable ()) {
-        errorMessage = "The library part '" + name + "' is not editable, nothing was changed. Only a library part loaded from a writable file can be modified; a part of a library package or a read-only library must first be copied into a writable library.";
-        return APIERR_GENERAL;
-    }
+    editable = gsmObject->IsEditable ();
 #else
     UNUSED_PARAMETER (name);
     UNUSED_PARAMETER (fileName);
     UNUSED_PARAMETER (errorMessage);
 #endif
     return NoError;
+}
+
+#ifdef ServerMainVers_2800
+using LibraryPartTextSectionSetter = ACAPI::Result<void> (*) (ACAPI::Library::GSMObject::Modifier&, const GS::UniString&);
+
+// The GSMObject::Modifier function that writes the text section of sectType, for a part changed in
+// a file; nullptr for a section the Modifier has no function for (the Copyright section holds the
+// author and the license, which SetLibraryPartMetadata sets one by one). The Comment section is
+// the description of the object. The read-back after the change shows whether it took effect.
+static LibraryPartTextSectionSetter GetLibraryPartTextSectionSetter (GSType sectType)
+{
+    using ACAPI::Library::GSMObject;
+    switch (sectType) {
+        case API_Sect1DScript: return [] (GSMObject::Modifier& modifier, const GS::UniString& text) { return modifier.SetMasterScript (text); };
+        case API_Sect2DScript: return [] (GSMObject::Modifier& modifier, const GS::UniString& text) { return modifier.Set2DScript (text); };
+        case API_Sect3DScript: return [] (GSMObject::Modifier& modifier, const GS::UniString& text) { return modifier.Set3DScript (text); };
+        case API_SectVLScript: return [] (GSMObject::Modifier& modifier, const GS::UniString& text) { return modifier.SetParameterScript (text); };
+        case API_SectUIScript: return [] (GSMObject::Modifier& modifier, const GS::UniString& text) { return modifier.SetInterfaceScript (text); };
+        case API_SectComText:  return [] (GSMObject::Modifier& modifier, const GS::UniString& text) { return modifier.SetDescription (text); };
+        case API_SectKeywords: return [] (GSMObject::Modifier& modifier, const GS::UniString& text) { return modifier.SetKeywords (text); };
+        default:               return nullptr;
+    }
+}
+#endif
+
+// A section changed in a file, read back once the libraries are reloaded.
+struct LibraryPartSectionToReadBack
+{
+    UIndex              resultIndex;
+    API_LibPartSection  section;
+    GS::UniString       typeName;
+    GS::UniString       text;
+};
+
+// Reads the section back from the loaded library, and returns the failure when it does not have the
+// text, else nothing.
+static GS::Optional<GS::ObjectState> ReadBackLibraryPartSection (Int32 libInd, const GS::UniString& name, API_LibPartSection section, const GS::UniString& typeName, const GS::UniString& text)
+{
+    GSHandle updatedHdl = nullptr;
+    GS::UniString updatedText;
+    GSErrCode err = TAPIR_LibraryPart_GetSection (libInd, &section, &updatedHdl, &updatedText);
+    if (updatedHdl != nullptr) {
+        BMKillHandle (&updatedHdl);
+    }
+    if (err != NoError || NormalizeLineEndings (updatedText) != NormalizeLineEndings (text)) {
+        return CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, "The '" + typeName + "' section of the library part '" + name + "' does not have the new text after the update.");
+    }
+    return GS::NoValue;
 }
 
 UpdateLibraryPartSectionsCommand::UpdateLibraryPartSectionsCommand () :
@@ -207,12 +260,62 @@ GS::ObjectState UpdateLibraryPartSectionsCommand::Execute (const GS::ObjectState
     GS::UniString fileName;
     GSErrCode partErr = FindLibraryPartIndexByName (name, libInd, &fileName);
     GS::UniString partErrorMessage = "No loaded library part with the name '" + name + "'.";
+    bool editableInLibrary = true;
     if (partErr == NoError) {
-        partErr = CheckLibraryPartIsEditable (name, fileName, partErrorMessage);
+        partErr = IsLibraryPartEditableInLibrary (name, fileName, editableInLibrary, partErrorMessage);
     }
 
-    GS::ObjectState response;
-    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    // The results go into the response after fileChanges.Finish, which may still turn one into a failure.
+    GS::Array<GS::ObjectState> results;
+    const auto executionResults = [&results] (const GS::ObjectState& result) { results.Push (result); };
+#ifdef ServerMainVers_2800
+    std::vector<LibraryPartSectionToReadBack> sectionsToReadBack;
+    auto libraryManager = ACAPI::Library::GetLibraryManager ();
+    LibraryPartFileChanges fileChanges;
+
+    // Changes the section of a part the loaded library does not report editable with GSMObject::Modify,
+    // in the object LibraryPartFileChanges gives (a temporary copy for a part of the embedded library),
+    // as SetLibraryPartScripts does, and returns the execution result.
+    const auto ChangeSectionInFile = [&] (const API_LibPartSection& section, const GS::UniString& typeName, const GS::UniString& text) -> GS::ObjectState {
+        const LibraryPartTextSectionSetter setter = GetLibraryPartTextSectionSetter (section.sectType);
+        if (setter == nullptr || section.subIdent != 0) {
+            return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "The '" + typeName + "' section of the library part '" + name + "' was not changed: Archicad does not report the part editable in the loaded library (as a part of the embedded library), so it is changed in a file, where only the scripts, the Comment and the Keywords with subIdent 0 can be replaced. Set the author and the license of the Copyright section with SetLibraryPartMetadata.");
+        }
+        if (libraryManager.IsErr ()) {
+            return CreateFailedExecutionResult (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
+        }
+        auto libPart = libraryManager->GetLibPartByName (fileName);
+        if (libPart.IsErr ()) {
+            return CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'.");
+        }
+        LibraryPartFileChanges::FileIndex fileIndex;
+        auto gsmObject = fileChanges.GetGSMObjectToModify (libraryManager.Unwrap (), libPart.Unwrap (), fileIndex);
+        if (gsmObject.IsErr ()) {
+            return CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "' (" + GS::UniString (gsmObject.UnwrapErr ().text.c_str ()) + "), nothing was changed.");
+        }
+        if (!gsmObject->IsEditable ()) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, "The library part '" + name + "'" + NotEditableLibraryPartText);
+        }
+        GS::UniString failedText;
+        ACAPI::Result<void> modifyResult = gsmObject->Modify ([&] (ACAPI::Library::GSMObject::Modifier& modifier) -> GSErrCode {
+            ACAPI::Result<void> setResult = setter (modifier, text);
+            if (setResult.IsErr ()) {
+                failedText = setResult.UnwrapErr ().text.c_str ();
+                return setResult.UnwrapErr ().kind;
+            }
+            return NoError;
+        });
+        if (modifyResult.IsErr ()) {
+            if (failedText.IsEmpty ()) {
+                failedText = modifyResult.UnwrapErr ().text.c_str ();
+            }
+            return CreateFailedExecutionResult (modifyResult.UnwrapErr ().kind, "Failed to update the '" + typeName + "' section of the library part '" + name + "'" + (failedText.IsEmpty () ? GS::UniString () : " (" + failedText + ")") + ".");
+        }
+        fileChanges.Changed (fileIndex, results.GetSize ());
+        sectionsToReadBack.push_back ({ results.GetSize (), section, typeName, text });
+        return CreateSuccessfulExecutionResult ();
+    };
+#endif
 
     // The section functions modify the project's library, so they run in a command scope, as
     // SetLibraryPartScripts does; undoing it does not restore the library part file.
@@ -251,6 +354,15 @@ GS::ObjectState UpdateLibraryPartSectionsCommand::Execute (const GS::ObjectState
                 continue;
             }
 
+            if (!editableInLibrary) {
+#ifdef ServerMainVers_2800
+                executionResults (ChangeSectionInFile (section, typeName, text));
+#else
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The library part '" + name + "'" + NotEditableLibraryPartText));
+#endif
+                continue;
+            }
+
             err = TAPIR_LibraryPart_UpdateSection (libInd, &section, sectionHdl, &text);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, "Failed to update the '" + typeName + "' section of the library part '" + name + "'. A part of a library package or a read-only library cannot be modified."));
@@ -259,22 +371,38 @@ GS::ObjectState UpdateLibraryPartSectionsCommand::Execute (const GS::ObjectState
 
             // Read back, so a section that Archicad accepted but did not change is not reported
             // as a success.
-            GSHandle updatedHdl = nullptr;
-            GS::UniString updatedText;
-            err = TAPIR_LibraryPart_GetSection (libInd, &section, &updatedHdl, &updatedText);
-            if (updatedHdl != nullptr) {
-                BMKillHandle (&updatedHdl);
-            }
-            if (err != NoError || NormalizeLineEndings (updatedText) != NormalizeLineEndings (text)) {
-                executionResults (CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, "The '" + typeName + "' section of the library part '" + name + "' does not have the new text after the update."));
-                continue;
-            }
-
-            executionResults (CreateSuccessfulExecutionResult ());
+            GS::Optional<GS::ObjectState> readBackFailure = ReadBackLibraryPartSection (libInd, name, section, typeName, text);
+            executionResults (readBackFailure.HasValue () ? readBackFailure.Get () : CreateSuccessfulExecutionResult ());
         }
         return NoError;
     });
 
+#ifdef ServerMainVers_2800
+    // Puts the changed copy back and reloads the libraries, then reads the sections changed in a file
+    // back from the reloaded library, where the part may have another index.
+    fileChanges.Finish (results);
+    if (!sectionsToReadBack.empty ()) {
+        Int32 reloadedLibInd = 0;
+        const GSErrCode findErr = FindLibraryPartIndexByName (name, reloadedLibInd);
+        for (const LibraryPartSectionToReadBack& readBack : sectionsToReadBack) {
+            bool success = false;
+            if (!results[readBack.resultIndex].Get ("success", success) || !success) {
+                continue;
+            }
+            if (findErr != NoError) {
+                results[readBack.resultIndex] = CreateFailedExecutionResult (findErr, "The library part '" + name + "' is not loaded after the libraries were reloaded, so the '" + readBack.typeName + "' section could not be read back.");
+                continue;
+            }
+            GS::Optional<GS::ObjectState> readBackFailure = ReadBackLibraryPartSection (reloadedLibInd, name, readBack.section, readBack.typeName, readBack.text);
+            if (readBackFailure.HasValue ()) {
+                results[readBack.resultIndex] = readBackFailure.Get ();
+            }
+        }
+    }
+#endif
+
+    GS::ObjectState response;
+    response.Add ("executionResults", results);
     return response;
 }
 
