@@ -159,5 +159,14 @@
     'Test on your computer': 'अपने computer पर टेस्ट करें',
     'Lend your Archicad while you are away from it: the test runner tries new fixes in it and posts what it finds.':
         'जब आप Archicad इस्तेमाल न कर रहे हों, उसे उधार दें: test runner उसमें नए fixes आज़माता है और जो मिलता है उसे पोस्ट करता है।',
-    'Set up the runner': 'Runner सेट करें'
+    'Set up the runner': 'Runner सेट करें',
+    // Drawings
+    'The About Tapir dialog':
+        'About Tapir डायलॉग',
+    '<strong>Tapir &gt; About Tapir...</strong> shows the version to put in the report.':
+        '<strong>Tapir &gt; About Tapir...</strong> वह संस्करण दिखाता है जो रिपोर्ट में लिखना है।',
+    'The comment with the downloads':
+        'डाउनलोड वाली टिप्पणी',
+    '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
+        '<strong>डाउनलोड वाली टिप्पणी।</strong> अपने Archicad संस्करण और सिस्टम वाला चुनिए, यहाँ Windows पर Archicad 29।'
 });

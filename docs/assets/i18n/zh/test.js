@@ -185,5 +185,12 @@
     'What the setup window looks like': '设置窗口的样子',
 
     // The runner works on macOS too
-    'Windows 10 or 11, or macOS.': 'Windows 10 或 11，或 macOS。'
+    'Windows 10 or 11, or macOS.': 'Windows 10 或 11，或 macOS。',
+    // Drawings
+    'Where to look first':
+        '先看哪里',
+    '<strong>The log says what is wrong.</strong> Its last lines name the problem and the button that fixes it, most often <em>Put my add-on back</em>.':
+        '<strong>日志会说明哪里出了问题。</strong>最后几行写明问题和能解决它的按钮，最常见的是 <em>Put my add-on back</em>。',
+    '<strong>On the runner\'s own desktop.</strong> <em>Show Archicad</em> takes you there to answer Archicad\'s question; this window takes you back.':
+        '<strong>在运行器自己的桌面上。</strong><em>Show Archicad</em> 带你去那里回答 Archicad 的问题；这个窗口带你回来。'
 });

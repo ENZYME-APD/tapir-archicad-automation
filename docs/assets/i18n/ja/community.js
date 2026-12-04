@@ -159,5 +159,14 @@
     'Test on your computer': 'あなたのコンピューターでテスト',
     'Lend your Archicad while you are away from it: the test runner tries new fixes in it and posts what it finds.':
         'Archicad を使っていない間に貸してください。test runner がそこで新しい修正を試し、見つけたことを投稿します。',
-    'Set up the runner': 'runner を設定する'
+    'Set up the runner': 'runner を設定する',
+    // Drawings
+    'The About Tapir dialog':
+        'About Tapir ダイアログ',
+    '<strong>Tapir &gt; About Tapir...</strong> shows the version to put in the report.':
+        '<strong>Tapir &gt; About Tapir...</strong> で、報告に書くバージョンが表示されます。',
+    'The comment with the downloads':
+        'ダウンロード付きのコメント',
+    '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
+        '<strong>ダウンロード付きのコメント。</strong>あなたの Archicad のバージョンとシステムに合うものを選びます（ここでは Windows の Archicad 29）。'
 });

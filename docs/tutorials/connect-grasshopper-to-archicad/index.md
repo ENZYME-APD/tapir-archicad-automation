@@ -16,6 +16,8 @@ The Grasshopper components send their commands to the Add-On. Install it with th
 
 In Rhino 7 or 8, open *Tools > Package Manager* (or type `PackageManager`), search for tapir and click *Install*. Restart Rhino.
 
+  1. **Rhino's Package Manager.** On the *Online* tab, search for tapir, pick it and click *Install*; then restart Rhino.
+
 ## Open Archicad, then Grasshopper
 
 With a project open in Archicad, start Grasshopper. The *Tapir* tab appears in its toolbar. With more than one Archicad open, give the port of the one you want to the **ConnectArchicad** component (*Tapir > General*); the first Archicad uses 19723.

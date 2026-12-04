@@ -58,6 +58,8 @@ Post it on Discord or open an issue on GitHub; both reach the same place. A repo
 - what you expected and what happened instead, with the error message;
 - whether the project is a Teamwork project, and which libraries are loaded, when it matters.
 
+1. **Tapir > About Tapir...** shows the version to put in the report.
+
 **Public** Issues and Discord channels are public. Leave out client names, project names and file paths you don't want to share.
 
 [Open an issue on GitHub](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new) [Post on Discord](https://discord.gg/NAnSennmpY)
@@ -73,6 +75,8 @@ A fix is only known to work once someone has run it in Archicad. The bots can bu
 3. In Archicad, open *Options > Add-On Manager > Edit List of Available Add-Ons*, remove or disable the installed Tapir, then *Add* the `.apx` (Windows) or `.bundle` (macOS) and click OK.
 4. Do what went wrong before, in a copy of your project.
 5. Say on the pull request whether it works and fixes your case. Afterwards, put your installed Tapir back the same way.
+
+1. **The comment with the downloads.** Pick the one for your Archicad version and system, here Archicad 29 on Windows.
 
 Testing often? The [community test runner](https://archicad-api.com/test/) tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and macOS and needs Python and a GitHub account.
 

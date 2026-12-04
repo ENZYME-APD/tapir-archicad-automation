@@ -954,6 +954,8 @@ The components talk to Archicad through the Add-On. [Get started](https://archic
 
 In Rhino 7 or 8, open *Tools > Package Manager* (or type `PackageManager`), search for **tapir** and click Install. Restart Rhino.
 
+  1. **Rhino's Package Manager.** On the *Online* tab, search for tapir, pick it and click *Install*; then restart Rhino.
+
 #### Open Archicad, then Grasshopper
 
 With a project open in Archicad, start Grasshopper. The **Tapir** tab appears in its toolbar. With more than one Archicad open, give the port of the one you want to the **ConnectArchicad** component (*Tapir > General*); the first Archicad uses 19723.
@@ -1567,6 +1569,8 @@ Post it on Discord or open an issue on GitHub; both reach the same place. A repo
 - what you expected and what happened instead, with the error message;
 - whether the project is a Teamwork project, and which libraries are loaded, when it matters.
 
+1. **Tapir > About Tapir...** shows the version to put in the report.
+
 **Public** Issues and Discord channels are public. Leave out client names, project names and file paths you don't want to share.
 
 [Open an issue on GitHub](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new) [Post on Discord](https://discord.gg/NAnSennmpY)
@@ -1582,6 +1586,8 @@ A fix is only known to work once someone has run it in Archicad. The bots can bu
 3. In Archicad, open *Options > Add-On Manager > Edit List of Available Add-Ons*, remove or disable the installed Tapir, then *Add* the `.apx` (Windows) or `.bundle` (macOS) and click OK.
 4. Do what went wrong before, in a copy of your project.
 5. Say on the pull request whether it works and fixes your case. Afterwards, put your installed Tapir back the same way.
+
+1. **The comment with the downloads.** Pick the one for your Archicad version and system, here Archicad 29 on Windows.
 
 Testing often? The [community test runner](https://archicad-api.com/test/) tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and macOS and needs Python and a GitHub account.
 
@@ -1853,6 +1859,10 @@ A list of the changes waiting on GitHub at the top, a row of buttons, and a log 
 ### If something goes *wrong.*
 
 Most problems are a question Archicad asks, which the runner can't answer for you.
+
+1. **The log says what is wrong.** Its last lines name the problem and the button that fixes it, most often *Put my add-on back*.
+
+2. **On the runner's own desktop.** *Show Archicad* takes you there to answer Archicad's question; this window takes you back.
 
 - **Nothing seems to happen.** Read the last line of the log. *0 marked 'needs-test'* means there is nothing to test yet; you can still select a row and click *Test selected*. *Archicad 30 is open* means the tests wait until you close it.
 - **You can't see Archicad, but Task Manager shows it running.** The runner starts Archicad on a desktop of its own, so it never covers your work. When Archicad stops there at a question, the runner asks whether to show it; you can also click *Show Archicad*. Answer or close it there, click *Back to my desktop*, then *Put my add-on back*. If you'd rather see Archicad all the time, click *Settings* and answer `n` to *Start Archicad on a desktop of its own*.
@@ -2180,6 +2190,8 @@ The Grasshopper components send their commands to the Add-On. Install it with th
 ### Install the tapir package in Rhino
 
 In Rhino 7 or 8, open *Tools > Package Manager* (or type `PackageManager`), search for tapir and click *Install*. Restart Rhino.
+
+  1. **Rhino's Package Manager.** On the *Online* tab, search for tapir, pick it and click *Install*; then restart Rhino.
 
 ### Open Archicad, then Grasshopper
 

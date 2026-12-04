@@ -224,6 +224,21 @@
                 <p data-i18n>Most problems are a question Archicad asks, which the runner can't answer for you.</p>
             </div>
             <div class="prose">
+                <!-- The log lines and buttons from tools/community-test-runner (runner_gui.py, tapir_test_runner.py, runner_windows.py). -->
+                <ol class="ui-board two" aria-label="Where to look first" data-i18n-attrs="aria-label">
+                    <li>
+                        <div class="ui-frame" aria-hidden="true">
+                            <div class="ui-win ui-script"><div class="ui-win-title">Tapir test runner</div><div class="ui-win-body"><div class="ui-log"><span>6 open pull request(s), 0 marked 'needs-test' for you to test - automatic testing has nothing to do until a developer marks one (you can still select a row and click Test selected)</span><span>AC30 is open - skipped (the runner only works while it is closed; 'check' runs against an open one)</span><span>Archicad 29 did not quit; close it by hand, then click 'Put my add-on back' (or run 'restore').</span></div><div class="ui-row"><span class="ui-buttons ui-left"><span>Test selected</span><span class="primary">Put my add-on back</span></span><span class="ui-buttons"><span>Show Archicad</span><span>Settings</span></span></div></div></div>
+                        </div>
+                        <p class="ui-cap" data-i18n><strong>The log says what is wrong.</strong> Its last lines name the problem and the button that fixes it, most often <em>Put my add-on back</em>.</p>
+                    </li>
+                    <li>
+                        <div class="ui-frame" aria-hidden="true">
+                            <div class="ui-win"><div class="ui-win-title">Tapir test runner</div><div class="ui-win-body"><span>This is the test runner's desktop. Answer Archicad's dialog here, then go back to your own desktop.</span><div class="ui-buttons"><span class="primary">Back to my desktop</span></div></div></div>
+                        </div>
+                        <p class="ui-cap" data-i18n><strong>On the runner's own desktop.</strong> <em>Show Archicad</em> takes you there to answer Archicad's question; this window takes you back.</p>
+                    </li>
+                </ol>
                 <ul>
                     <li data-i18n><strong>Nothing seems to happen.</strong> Read the last line of the log. <em>0 marked 'needs-test'</em> means there is nothing to test yet; you can still select a row and click <em>Test selected</em>. <em>Archicad 30 is open</em> means the tests wait until you close it.</li>
                     <li data-i18n><strong>You can't see Archicad, but Task Manager shows it running.</strong> The runner starts Archicad on a desktop of its own, so it never covers your work. When Archicad stops there at a question, the runner asks whether to show it; you can also click <em>Show Archicad</em>. Answer or close it there, click <em>Back to my desktop</em>, then <em>Put my add-on back</em>. If you'd rather see Archicad all the time, click <em>Settings</em> and answer <code>n</code> to <em>Start Archicad on a desktop of its own</em>.</li>

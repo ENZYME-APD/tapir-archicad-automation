@@ -97,5 +97,10 @@
 
     // The drawing of what Refresh, Execute and Create do
     'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
-        'Refresh は Archicad の壁を Walls コンポーネントに読み込み、Execute は設定を同じ壁に書き戻し、Create は新しい壁を作ります'
+        'Refresh は Archicad の壁を Walls コンポーネントに読み込み、Execute は設定を同じ壁に書き戻し、Create は新しい壁を作ります',
+    // Drawings
+    'Rhino\'s Package Manager':
+        'Rhino の Package Manager',
+    '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
+        '<strong>Rhino の Package Manager。</strong><em>Online</em> タブで <span class="mono">tapir</span> を検索し、選んで <em>Install</em> をクリックし、Rhino を再起動します。'
 });
