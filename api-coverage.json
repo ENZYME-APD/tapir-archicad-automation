@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 19:54 UTC",
+ "generatedAt": "2026-12-04 20:59 UTC",
  "versions": [
   25,
   26,
@@ -4902,10 +4902,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3477,
-     "title": "GetModelExtent works from the floor plan; 3DModel element states fail outside the 3D window"
-    },
-    {
      "number": 3442,
      "title": "ModifyStory: work while a worksheet or layout is in front"
     },
@@ -7355,6 +7351,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3540,
+     "title": "GetRevisionChangesOfElements: report the Change a Change Marker is linked to"
+    },
     {
      "number": 3522,
      "title": "Hotlinks: return a relinked node's id; Break and Delete no longer report success when nothing happened"
@@ -16850,7 +16850,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3542,
+     "title": "Boolean properties: accept \"true\"/\"false\" in every Archicad language"
+    }
+   ],
    "issues": []
   },
   {
@@ -17405,7 +17410,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3540,
+     "title": "GetRevisionChangesOfElements: report the Change a Change Marker is linked to"
+    }
+   ],
    "issues": []
   },
   {
@@ -31335,6 +31345,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3538,
+     "title": "ReindexLayers: name the views it cannot read, skip the ones that do not exist yet"
+    },
+    {
      "number": 3536,
      "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
     },
@@ -44558,6 +44572,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3538,
+     "title": "ReindexLayers: name the views it cannot read, skip the ones that do not exist yet"
+    },
+    {
      "number": 3536,
      "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
     },
@@ -47697,6 +47715,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3538,
+     "title": "ReindexLayers: name the views it cannot read, skip the ones that do not exist yet"
+    },
     {
      "number": 3536,
      "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
@@ -54991,7 +55013,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3539,
+     "title": "GetIFCSpatialStructure: the IFC story of an element from its home story"
+    }
+   ],
    "issues": []
   },
   {
@@ -55153,7 +55180,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3539,
+     "title": "GetIFCSpatialStructure: the IFC story of an element from its home story"
+    }
+   ],
    "issues": []
   },
   {
