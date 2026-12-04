@@ -177,5 +177,12 @@
     'Join Discord':
         'Discord に参加',
     'See what needs testing':
-        'テストが必要なものを見る'
+        'テストが必要なものを見る',
+
+    // The drawn setup questions and the desktop of its own
+    '<strong>A desktop of its own (Windows):</strong> press Enter. Archicad then tests on a desktop of its own, so it never takes the focus or covers your work.':
+        '<strong>専用のデスクトップ(Windows):</strong>Enter を押します。Archicad は専用のデスクトップでテストするので、フォーカスを奪ったり作業を隠したりしません。',
+    '<strong>The setup questions.</strong> <b>⏎</b> is Enter, which takes the suggestion in square brackets; type <code>y</code> only where you want something else.':
+        '<strong>セットアップの質問。</strong><b>⏎</b> は Enter キーで、角かっこ内の候補を受け入れます。別の答えにしたいときだけ <code>y</code> と入力します。',
+    'What the setup window looks like': 'セットアップ画面の様子'
 });

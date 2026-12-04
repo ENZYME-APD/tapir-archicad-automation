@@ -64,6 +64,12 @@
     'How fixes happen': 'Come nascono le correzioni',
     'Roadmap': 'Roadmap',
     'About Tapir': 'Informazioni su Tapir',
+    'Grasshopper': 'Grasshopper',
+    'AI': 'IA',
+    'Grasshopper guide': 'Guida a Grasshopper',
+    'Grasshopper components': 'Componenti Grasshopper',
+    'Field coverage': 'Copertura dei campi',
+    'Help test': 'Aiuta a testare',
     'Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.':
         'Non affiliato a Graphisoft. Archicad è un marchio di Graphisoft SE.',
     'Search': 'Cerca',

@@ -49,11 +49,11 @@
         <a class="brand" href="../"><img src="../assets/tapir_mark_cream.svg" alt="" width="30" height="30"><img class="brand-tile" src="../assets/tapir_mark_moss.svg" alt="" width="30" height="30">Tapir</a>
         <nav class="site-nav" aria-label="Site"><ul>
             <li><a href="../start/" aria-current="page">Get started</a></li>
-            <li><a href="../docs/">Docs</a></li>
             <li><a href="../scripts/">Scripts</a></li>
-            <li><a href="../scripts/share/">Share</a></li>
+            <li><a href="../grasshopper/">Grasshopper</a></li>
+            <li><a href="../ai/">AI</a></li>
+            <li><a href="../docs/">Docs</a></li>
             <li><a href="../community/">Community</a></li>
-            <li><a href="../about/">About</a></li>
         </ul></nav>
         <div class="right">
             <button class="toggle display-button" id="display-button" type="button" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.5h7M13 4.5h1M2 11.5h1M7 11.5h7"/><circle cx="11" cy="4.5" r="2"/><circle cx="5" cy="11.5" r="2"/></g></svg><span class="visually-hidden">Display</span></button>
@@ -68,22 +68,17 @@
         <div class="wrap">
             <p class="crumb" data-i18n><a href="../">Tapir</a> / Get started</p>
             <h1 data-i18n>Get <em>started.</em></h1>
-            <p data-i18n>From download to your first script in about ten minutes. Steps 1 to 3 need no programming.</p>
+            <p data-i18n>From download to your first script in about ten minutes. Steps 1 to 4 need no programming.</p>
         </div>
     </div>
 
     <div class="wrap page-body">
-        <p class="callout" data-i18n>
-            <strong class="callout-label"><span aria-hidden="true">&#9654;</span> Video</strong>
-            Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it.
-        </p>
-        <p class="callout gap-top-xs" data-i18n>
-            <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Tutorials</strong>
-            Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.
-        </p>
-
-        <section>
-            <ol class="timeline">
+        <section aria-label="Steps" data-i18n-attrs="aria-label">
+            <p class="callout" data-i18n>
+                <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Tutorials</strong>
+                Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it. Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.
+            </p>
+            <ol class="timeline gap-top">
                 <li>
                     <span class="n" aria-hidden="true">1</span>
                     <div class="body">
@@ -92,12 +87,36 @@
                             <strong>With the installer (recommended).</strong> It finds every Archicad version on the computer and
                             installs the matching add-on into each, so Archicad loads it on its next start.
                         </p>
+                        <!-- The Archicad versions are read live from devkits.json and left out when they can't be read. -->
+                        <p data-live="archicad-range" hidden><span data-i18n>Tapir works with Archicad <span data-live-value="archicad-range"></span>, on Windows and macOS.</span></p>
                         <div class="ctas">
                             <a class="btn btn-primary" href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Win.exe" data-i18n>Download <span class="os">Windows</span></a>
                             <a class="btn btn-line" href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Mac.zip" data-i18n>Download <span class="os">macOS</span></a>
                         </div>
+                        <!-- Drawn from the installer's own English labels and layout (archicad-addon/Installer/tapir_installer.py,
+                             InstallerApp and its rows). Keep them in step when those change. -->
+                        <ol class="ui-board" aria-label="What the installer looks like" data-i18n-attrs="aria-label">
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                    <div class="ui-win ui-installer">
+                                        <div class="ui-win-title">Tapir Add-On Installer</div>
+                                        <div class="ui-win-body">
+                                            <div><span class="lead">Tapir Add-On Installer</span><br><span class="muted">Latest Tapir release: 2.1.0</span></div>
+                                            <span class="ui-section">INSTALL</span>
+                                            <span>&#9673; Install for me (no administrator rights needed)</span>
+                                            <span class="muted">&#9675; Install for all users of this computer (needs administrator rights)</span>
+                                            <div class="ui-row"><span class="ui-section">ARCHICAD INSTALLATIONS</span><span class="ui-link">Select all</span></div>
+                                            <div class="ui-card"><span class="ui-tick">&#10003;</span><span><b>Archicad 29</b><br><span class="muted">C:\Users\you\AppData\Local\Tapir\AC29</span></span><span class="ui-badge">Not installed</span></div>
+                                            <div class="ui-card"><span class="ui-tick off"></span><span><b>Archicad 28</b><br><span class="muted">C:\Users\you\AppData\Local\Tapir\AC28</span></span><span class="ui-badge">Installed 2.1.0</span></div>
+                                            <div class="ui-row"><span class="muted">1 of 2 selected</span><span class="ui-buttons"><span>Close</span><span>Uninstall</span><span class="primary">Install</span></span></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>Open the installer.</strong> It lists every Archicad on the computer and what Tapir each has. Leave <em>Install for me</em> chosen, tick the Archicad versions you want and click <em>Install</em>.</p>
+                            </li>
+                        </ol>
                         <ul>
-                            <li data-i18n><strong>Windows:</strong> the installer asks for administrator rights, because it copies the add-on into the Archicad folder under Program Files.</li>
+                            <li data-i18n><strong>Windows:</strong> <em>Install for me</em> needs no administrator rights. <em>Install for all users of this computer</em> puts the add-on into the Archicad folder under Program Files, which asks for them.</li>
                             <li data-i18n><strong>macOS:</strong> unzip the download and open the app.</li>
                         </ul>
                         <p data-i18n>
@@ -107,6 +126,15 @@
                             <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>, browse to the file and click <em>OK</em>.
                         </p>
                         <p data-i18n>Tapir keeps itself up to date: it tells you when a new version is out and installs it for you.</p>
+                        <h3 id="uninstall" data-i18n>Uninstall or remove Tapir</h3>
+                        <p data-i18n>
+                            Close Archicad, run the installer again, select the Archicad versions and click <em>Uninstall</em>.
+                            If Tapir was installed for all users of the computer, choose that option first (it needs administrator rights).
+                        </p>
+                        <p data-i18n>
+                            Added by hand? In Archicad, open <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons</em>,
+                            select the Tapir add-on, click <em>Remove</em> and restart Archicad. Then delete the add-on file if you no longer need it.
+                        </p>
                     </div>
                 </li>
 
@@ -115,17 +143,90 @@
                     <div class="body">
                         <h2 id="palette" data-i18n>Run your first script</h2>
                         <p data-i18n>
-                            Tapir adds a <em>Tapir</em> menu to Archicad. Choose <em>Tapir Palette</em> from it, pick a script in the
-                            palette's list and click <em>Run Script</em>. The built-in scripts are there from the start: try
-                            <em>ProjectHealthCheck</em>, which lists elements without an ID, zones with the same number,
-                            unclassified elements and more. It only reads the model.
+                            Tapir adds a <em>Tapir</em> menu to Archicad, with the <em>Tapir Palette</em>: a small bar with a list of
+                            scripts and a button that runs the one you pick. The built-in scripts are there from the start. Try
+                            <em>ProjectHealthCheck.py</em>: it lists elements without an ID, zones with the same number, unclassified
+                            elements and more, and changes the model only when you ask it to create Issues.
                         </p>
+                        <!-- Drawn, not screenshots: the labels are the add-on's own (archicad-addon/Sources/RINT/AddOn.grc: the
+                             Tapir menu, and the palette 'GDLG' with its icons from RFIX/Images) and those of
+                             builtin-scripts/ProjectHealthCheck.py. Keep them in step when those change. -->
+                        <ol class="ui-board" aria-label="What this step looks like in Archicad" data-i18n-attrs="aria-label">
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                    <div class="ui-menu">
+                                        <div class="ui-menubar"><span>…</span><span class="on">Tapir</span></div>
+                                        <div class="ui-menu-items">
+                                            <span class="on">Tapir Palette</span>
+                                            <span>Script Manager...</span>
+                                            <span>Check for Updates...</span>
+                                            <span>About Tapir...</span>
+                                            <span class="sep">Share a Script...</span>
+                                            <span>My Shared Scripts...</span>
+                                            <span class="sep">Manage Script Shortcuts...</span>
+                                            <span class="off">Run Script Shortcut 1</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>Open the palette.</strong> In Archicad's menu bar, choose <em>Tapir &gt; Tapir Palette</em>.</p>
+                            </li>
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                    <div class="ui-pop-wrap">
+                                        <div class="ui-palette">
+                                            <div class="ui-win-title">Tapir Palette</div>
+                                            <div class="ui-palette-row">
+                                                <span class="ui-icon"><svg width="16" height="16" viewBox="0 0 128 128" aria-hidden="true"><circle cx="59.6" cy="59.6" r="4.4" fill="currentColor"/><path fill="currentColor" d="M64 0C36 0 12.4 18 3.6 42.8c2.8 0 4.8-.4 6-.8 4.8-2 10-3.2 15.6-4 1.2-4 3.2-7.2 7.2-7.2 4 .4 4 2.8 2.8 6.4 29.6-.8 65.2 12.8 78.4 42.4.8 2-3.6 3.2-5.6 4.8C106 86 94 74.8 93.2 75.6 92.4 76.8 64.4 89.6 38.4 90.4 25.2 90.8 18 96 12.4 102 24 117.6 42.8 128 64 128c35.2 0 64-28.8 64-64S99.2 0 64 0Z"/></svg></span>
+                                                <span class="ui-pop"><b>ProjectHealthCheck.py (Tapir)</b><i>▾</i></span>
+                                                <span class="ui-icon on"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5 19.5 12 4.5 21.5v-19"/></svg></span>
+                                                <span class="ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.1l2.29 6.35 6.75.21-5.33 4.15 1.87 6.48L12 16.5l-5.58 3.79 1.87-6.48-5.33-4.15 6.75-.21Z"/></svg></span>
+                                                <span class="ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3.5l4 4-12 12-5 1 1-5ZM14 6l4 4"/></svg></span>
+                                                <span class="ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z"/></svg></span>
+                                            </div>
+                                        </div>
+                                        <div class="ui-pop-list">
+                                            <span>OrthoWallFinder.py (Tapir)</span>
+                                            <span class="on">ProjectHealthCheck.py (Tapir)</span>
+                                            <span>PropertyHighlighter.py (Tapir)</span>
+                                            <span>SolidOperationExplorer.py (Tapir)</span>
+                                            <span>UnusedViewCleaner.py (Tapir)</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>Pick a script, run it.</strong> Choose <em>ProjectHealthCheck.py</em> in the palette's list, then click the triangle, <em>Run Script</em>.</p>
+                            </li>
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                    <div class="ui-win">
+                                        <div class="ui-win-title">Project Health Check</div>
+                                        <div class="ui-win-body">
+                                            <span class="lead">Project Health Check</span>
+                                            <div class="ui-stats">
+                                                <span><b>1248</b>elements checked</span>
+                                                <span><b>1</b>errors</span>
+                                                <span><b>3</b>warnings</span>
+                                                <span><b>2</b>notes</span>
+                                            </div>
+                                            <div class="ui-tree">
+                                                <span class="warn">✖&nbsp; Duplicate elements in the same place</span>
+                                                <span class="warn sel">⚠&nbsp; Elements without an Element ID</span>
+                                                <span class="warn">⚠&nbsp; Zones with the same number</span>
+                                                <span class="warn">⚠&nbsp; Unclassified elements</span>
+                                                <span>✔&nbsp; Elements far from the project origin</span>
+                                            </div>
+                                            <div class="ui-buttons"><span>Select in Archicad</span><span>Create Issues</span><span>Export...</span><span class="primary">Run checks</span></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>See what it found.</strong> The script opens its own window: press <em>Run checks</em>, then click a finding to see it highlighted in the model.</p>
+                            </li>
+                        </ol>
                         <p data-i18n>
                             Tapir runs the scripts with <a href="https://docs.astral.sh/uv/">uv</a>, which brings the Python and the
                             packages each script needs. If uv is not installed yet, Tapir offers to install it the first time you run a script.
                         </p>
                         <p data-i18n>
-                            <em>Manage Shortcuts</em> on the palette puts up to six scripts in the Tapir menu, as
+                            <em>Tapir &gt; Manage Script Shortcuts...</em> puts up to six scripts in the Tapir menu, as
                             <em>Run Script Shortcut 1</em> to <em>6</em>.
                         </p>
                     </div>
@@ -134,22 +235,101 @@
                 <li>
                     <span class="n" aria-hidden="true">3</span>
                     <div class="body">
+                        <h2 id="ai" data-i18n>Connect an AI assistant</h2>
+                        <p data-i18n>
+                            Claude, Antigravity, Codex or a local model in LM Studio or Ollama can read and change your project
+                            through Tapir while you chat: you ask in plain words, and it sends the Tapir commands. It connects through
+                            the Tapir MCP server, which runs with uv, the tool from step 2: run a script once first, so that uv is installed.
+                        </p>
+                        <p data-i18n>
+                            For <strong>Claude Desktop</strong>: open <em>Settings &gt; Developer</em>, click <em>Edit Config</em>, paste this into
+                            <span class="mono">claude_desktop_config.json</span> and save. Then quit Claude completely (closing its window is not
+                            enough) and open it again.
+                        </p>
+                        <details class="reveal">
+                            <summary><span data-i18n>Show the text to paste</span></summary>
+                        <div class="term">
+                            <div class="bar"><span>claude_desktop_config.json</span><span>Claude Desktop</span></div>
+<pre><code>{
+  <span class="s">"mcpServers"</span>: {
+    <span class="s">"ArchicadTapir"</span>: {
+      <span class="s">"command"</span>: <span class="s">"uvx"</span>,
+      <span class="s">"args"</span>: [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</span>, <span class="s">"archicad-server"</span>]
+    }
+  }
+}</code></pre>
+                        </div>
+                        </details>
+                        <p data-i18n>
+                            With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change
+                            the model too, so try changes on a copy of your project first.
+                        </p>
+                        <p data-i18n><a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a></p>
+                    </div>
+                </li>
+
+                <li>
+                    <span class="n" aria-hidden="true">4</span>
+                    <div class="body">
                         <h2 id="marketplace" data-i18n>Add more scripts</h2>
                         <p data-i18n>
                             The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed
-                            before it is listed. The Tapir palette is getting a window to find and install them in one click.
+                            before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the
+                            <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette's list, under
+                            <em>Marketplace</em>.
                         </p>
-                        <p class="callout" data-i18n>
-                            <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Until then</strong>
-                            If your palette has no such window yet, add a script by hand, as below.
-                        </p>
-                        <p data-i18n>
-                            Download the scripts you want into a folder, then tell Tapir about that folder in its configuration file,
-                            <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs).
-                            Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:
-                        </p>
-                        <div class="term">
-                            <div class="bar"><span>Documents/Tapir/config.json</span><span>JSON</span></div>
+                        <!-- Drawn from the Script Manager's 'GDLG' and strings in archicad-addon/Sources/RINT/AddOn.grc, with a
+                             script of the catalogue (marketplace/label-finder). -->
+                        <ol class="ui-board two" aria-label="What this step looks like in Archicad" data-i18n-attrs="aria-label">
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                    <div class="ui-win ui-manager">
+                                        <div class="ui-win-title">Tapir Script Manager</div>
+                                        <div class="ui-win-body">
+                                            <div class="ui-tabs"><span class="ui-search">Search</span><span>Scripts</span><span class="on">Available (35)</span><span>Installed (0)</span><span>Updates (0)</span></div>
+                                            <div class="ui-manager-cols">
+                                                <div class="ui-tree ui-cats"><span>All categories</span><span>Documentation / layouts</span><span>Modeling / geometry</span><span class="sel">Quality assurance</span><span>Zones / areas</span></div>
+                                                <div class="ui-tree ui-rows"><span class="head">Name</span><span>Electrical and Plumbing Check</span><span class="sel">Label Finder</span><span>Wall Clearance</span></div>
+                                                <div class="ui-details">
+                                                    <b>Label Finder</b>
+                                                    <span class="muted">by radry - 1.0.0 available</span>
+                                                    <span>Finds labels by text in the current view, whole project or selection, lists them, highlights chosen rows in red and selects them in Archicad.</span>
+                                                    <span><span class="muted">What it changes</span> <b>Read only</b></span>
+                                                    <div class="ui-buttons"><span class="primary">Install</span></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.</p>
+                            </li>
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                    <div class="ui-pop-list ui-pop-alone">
+                                        <span>SolidOperationExplorer.py (Tapir)</span>
+                                        <span>UnusedViewCleaner.py (Tapir)</span>
+                                        <span class="head sep">Marketplace</span>
+                                        <span class="on">Label Finder</span>
+                                        <span class="sep">Reload scripts...</span>
+                                    </div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>Run it from the palette.</strong> The script is in the palette's list, under <em>Marketplace</em>.</p>
+                            </li>
+                        </ol>
+                        <details class="reveal">
+                            <summary><span data-i18n>A script from somewhere else, or a folder of your own</span></summary>
+                            <p data-i18n>
+                                A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your
+                                user folder (<em>Scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the
+                                bottom of the palette's list.
+                            </p>
+                            <p data-i18n>
+                                A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file,
+                                <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs).
+                                Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:
+                            </p>
+                            <div class="term">
+                                <div class="bar"><span>Documents/Tapir/config.json</span><span>JSON</span></div>
 <pre><code>{
     "repositories": [ ... ],
     "localFolders": [
@@ -160,13 +340,14 @@
     ],
     ...
 }</code></pre>
-                        </div>
-                        <ul>
-                            <li data-i18n><code>path</code> is the folder (on macOS for example <code>/Users/me/Documents/Tapir scripts</code>). In JSON, a Windows path's backslashes are doubled.</li>
-                            <li data-i18n><code>displayName</code> is the name the palette shows for the folder's scripts; without it, the folder's name is used.</li>
-                            <li data-i18n>Optionally, <code>includePattern</code> and <code>excludePattern</code> are regular expressions that choose which files of the folder the palette lists.</li>
-                        </ul>
-                        <p data-i18n>The palette lists the folder's scripts next to the built-in ones the next time it loads its scripts.</p>
+                            </div>
+                            <ul>
+                                <li data-i18n><code>path</code> is the folder (on macOS for example <code>/Users/me/Documents/Tapir scripts</code>). In JSON, a Windows path's backslashes are doubled.</li>
+                                <li data-i18n><code>displayName</code> is the name the palette shows for the folder's scripts; without it, the folder's name is used.</li>
+                                <li data-i18n>Optionally, <code>includePattern</code> and <code>excludePattern</code> are regular expressions that choose which files of the folder the palette lists.</li>
+                            </ul>
+                            <p data-i18n>The palette lists the folder's scripts next to the built-in ones the next time it loads its scripts.</p>
+                        </details>
                         <p data-i18n>
                             Many scripts use the helpers of the built-in scripts, the <code>utilities</code> and <code>aclib</code> folders.
                             A Tapir newer than 2.0.0 gives them to every script it runs, so nothing more is needed. With Tapir 2.0.0 or older,
@@ -177,7 +358,7 @@
                 </li>
 
                 <li>
-                    <span class="n" aria-hidden="true">4</span>
+                    <span class="n" aria-hidden="true">5</span>
                     <div class="body">
                         <h2 id="python" data-i18n>Write a script of your own</h2>
                         <p data-i18n>
@@ -197,7 +378,8 @@
     body = json.dumps({
         <span class="s">'command'</span>: <span class="s">'API.ExecuteAddOnCommand'</span>,
         <span class="s">'parameters'</span>: {
-            <span class="s">'addOnCommandId'</span>: {<span class="s">'commandNamespace'</span>: <span class="s">'TapirCommand'</span>, <span class="s">'commandName'</span>: command},
+            <span class="s">'addOnCommandId'</span>: {<span class="s">'commandNamespace'</span>: <span class="s">'TapirCommand'</span>,
+                               <span class="s">'commandName'</span>: command},
             <span class="s">'addOnCommandParameters'</span>: parameters <span class="k">or</span> {}
         }
     }).encode(<span class="s">'utf-8'</span>)
@@ -228,7 +410,7 @@
                 </li>
 
                 <li>
-                    <span class="n" aria-hidden="true">5</span>
+                    <span class="n" aria-hidden="true">6</span>
                     <div class="body">
                         <h2 id="grasshopper" data-i18n>Use it from Grasshopper</h2>
                         <p data-i18n>
@@ -245,7 +427,7 @@
         </section>
 
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Next step</span><i></i></div>
-        <section>
+        <section aria-label="Next step" data-i18n-attrs="aria-label">
             <div class="teasers">
                 <a class="teaser" href="../scripts/">
                     <span class="tagline" data-i18n>Scripts</span>
@@ -286,7 +468,8 @@
                     <li><a href="../start/">Get started</a></li>
                     <li><a href="../scripts/">Scripts</a></li>
                     <li><a href="../scripts/share/">Share a script</a></li>
-                    <li><a href="../grasshopper/">Grasshopper</a></li>
+                    <li><a href="../grasshopper/">Grasshopper guide</a></li>
+                    <li><a href="../grasshopper-components/">Grasshopper components</a></li>
                     <li><a href="../ai/">Tapir and AI</a></li>
                 </ul>
             </div>
@@ -295,8 +478,10 @@
                 <ul>
                     <li><a href="../docs/">All docs</a></li>
                     <li><a href="../archicad-addon/">Commands</a></li>
+                    <li><a href="../tutorials/">Tutorials</a></li>
                     <li><a href="../api-coverage/">API coverage</a></li>
                     <li><a href="../gh-coverage/">Grasshopper coverage</a></li>
+                    <li><a href="../field-coverage/">Field coverage</a></li>
                     <li><a href="../limits/">API limits</a></li>
                 </ul>
             </div>
@@ -305,9 +490,9 @@
                 <ul>
                     <li><a href="https://discord.gg/NAnSennmpY">Discord</a></li>
                     <li><a href="https://github.com/ENZYME-APD/tapir-archicad-automation">GitHub</a></li>
-                    <li><a href="../tutorials/">Tutorials</a></li>
                     <li><a href="../community/#bots">How fixes happen</a></li>
                     <li><a href="../roadmap/">Roadmap</a></li>
+                    <li><a href="../test/">Help test</a></li>
                     <li><a href="../about/">About Tapir</a></li>
                 </ul>
             </div>

@@ -9,7 +9,8 @@ name: Archicad Add-On Build Check
 # and GitHub's required checks all count as passing. build_win still runs
 # when a check under archicad-addon/Test/checks/ changed (the community test
 # runner tests it with this build). generate_docs and devkits always run, and
-# pushes to main always build. Not paths-ignore: that would skip the whole
+# pushes to main skip the same way, measured against main's last green build
+# (see build-gate). Not paths-ignore: that would skip the whole
 # workflow, and the checks the steward and auto-merge wait for would never
 # appear.
 on:
@@ -82,6 +83,10 @@ jobs:
   # If it fails, they build (`changes` outputs nothing, which is not 'false').
   changes:
     runs-on: ubuntu-latest
+    # actions: read for build-gate, which reads main's last green run on a push to main.
+    permissions:
+      contents: read
+      actions: read
     outputs:
       build: ${{ steps.gate.outputs.build }}
       win-build: ${{ steps.gate.outputs.win-build }}
@@ -333,7 +338,7 @@ jobs:
         # The cache folder, for every later step (the runner context is not available in the job's env).
         "CCACHE_DIR=$(Join-Path $env:RUNNER_TEMP 'ccache')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
     - name: Restore the compiler cache
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v5
       with:
         path: ${{ runner.temp }}\ccache
         key: ccache-win-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
@@ -378,7 +383,7 @@ jobs:
     # repository's 10 GB of cache is not filled with near copies on every merge.
     - name: Save the compiler cache
       if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.ccache.outputs.misses != '' && fromJSON(steps.ccache.outputs.misses) > 5 }}
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v5
       with:
         path: ${{ runner.temp }}\ccache
         key: ccache-win-AC${{ matrix.params.acVersion }}-${{ github.run_id }}

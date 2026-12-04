@@ -152,5 +152,12 @@
     'Testers, developers and the maintainers answer there. Or open an issue on GitHub.':
         'Allí responden quienes prueban, los desarrolladores y los mantenedores. O abra un issue en GitHub.',
     'Join Discord': 'Unirse a Discord',
-    'See what needs testing': 'Ver qué hay que probar'
+    'See what needs testing': 'Ver qué hay que probar',
+
+    // The drawn setup questions and the desktop of its own
+    '<strong>A desktop of its own (Windows):</strong> press Enter. Archicad then tests on a desktop of its own, so it never takes the focus or covers your work.':
+        '<strong>Un escritorio propio (Windows):</strong> pulsa Intro. Archicad prueba entonces en un escritorio propio, así nunca toma el foco ni tapa tu trabajo.',
+    '<strong>The setup questions.</strong> <b>⏎</b> is Enter, which takes the suggestion in square brackets; type <code>y</code> only where you want something else.':
+        '<strong>Las preguntas de la configuración.</strong> <b>⏎</b> es Intro, que acepta la sugerencia entre corchetes; escribe <code>y</code> solo donde quieras otra cosa.',
+    'What the setup window looks like': 'Cómo se ve la ventana de configuración'
 });
