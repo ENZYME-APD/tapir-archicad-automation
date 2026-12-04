@@ -1,0 +1,194 @@
+{
+  "title": "CreateObjects, ModifyObjects, CreateLamps and ModifyLamps set the elevation from the z of coordinates and origin (#3415)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "an Object of the loaded library",
+      "command": "GetAvailableLibraryParts",
+      "creates": false,
+      "params": { "filterByTypeId": "Object" },
+      "save": { "objectParent": "libraryParts[0].guid" }
+    },
+    {
+      "id": "a Lamp of the loaded library",
+      "command": "GetAvailableLibraryParts",
+      "creates": false,
+      "params": { "filterByTypeId": "Lamp" },
+      "save": { "lampParent": "libraryParts[0].guid" }
+    },
+    {
+      "id": "own object and lamp library parts",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Object 3415",
+            "parentId": "${objectParent}",
+            "type": "Object",
+            "path": "TapirCheckElevation3415/Tapir Check Object 3415.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5"
+          },
+          {
+            "name": "Tapir Check Lamp 3415",
+            "parentId": "${lampParent}",
+            "type": "Lamp",
+            "path": "TapirCheckElevation3415/Tapir Check Lamp 3415.gsm",
+            "a": 0.4,
+            "b": 0.4,
+            "script2D": "CIRCLE2 0, 0, A / 2",
+            "script3D": "SPHERE A / 2"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 2, "name": "one answer per part" },
+        { "path": "libraryParts[0].path", "exists": true, "name": "object part created" },
+        { "path": "libraryParts[1].path", "exists": true, "name": "lamp part created" }
+      ]
+    },
+    {
+      "id": "create object at 0.7",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "Tapir Check Object 3415",
+            "coordinates": { "x": 3415.0, "y": 940.0, "z": 0.7 }
+          }
+        ]
+      },
+      "save": { "object": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "object created" }
+      ]
+    },
+    {
+      "id": "create lamp at 2.4",
+      "command": "CreateLamps",
+      "params": {
+        "lampsData": [
+          {
+            "libraryPartName": "Tapir Check Lamp 3415",
+            "coordinates": { "x": 3420.0, "y": 940.0, "z": 2.4 }
+          }
+        ]
+      },
+      "save": { "lamp": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "lamp created" }
+      ]
+    },
+    {
+      "id": "read the created elevations",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${object}" } },
+          { "elementId": { "guid": "${lamp}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.origin.x", "approx": 3415.0, "name": "object x as created" },
+        { "path": "detailsOfElements[0].details.origin.z", "approx": 0.7, "tol": 0.001, "name": "object z as created" },
+        { "path": "detailsOfElements[1].details.origin.x", "approx": 3420.0, "name": "lamp x as created" },
+        { "path": "detailsOfElements[1].details.origin.z", "approx": 2.4, "tol": 0.001, "name": "lamp z as created" }
+      ]
+    },
+    {
+      "id": "raise the object with coordinates",
+      "command": "ModifyObjects",
+      "creates": false,
+      "params": {
+        "objectsWithDetails": [
+          {
+            "elementId": { "guid": "${object}" },
+            "coordinates": { "x": 3415.5, "y": 940.0, "z": 1.2 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": true, "name": "object modified" }
+      ]
+    },
+    {
+      "id": "lower the lamp with origin",
+      "command": "ModifyLamps",
+      "creates": false,
+      "params": {
+        "lampsWithDetails": [
+          {
+            "elementId": { "guid": "${lamp}" },
+            "origin": { "x": 3420.0, "y": 940.0, "z": 1.9 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": true, "name": "lamp modified" }
+      ]
+    },
+    {
+      "id": "read the modified elevations",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${object}" } },
+          { "elementId": { "guid": "${lamp}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.origin.x", "approx": 3415.5, "name": "object moved in x" },
+        { "path": "detailsOfElements[0].details.origin.z", "approx": 1.2, "tol": 0.001, "name": "object raised to 1.2" },
+        { "path": "detailsOfElements[1].details.origin.z", "approx": 1.9, "tol": 0.001, "name": "lamp lowered to 1.9" }
+      ]
+    },
+    {
+      "id": "lower the object back to 0.2",
+      "command": "ModifyObjects",
+      "creates": false,
+      "params": {
+        "objectsWithDetails": [
+          {
+            "elementId": { "guid": "${object}" },
+            "origin": { "x": 3415.5, "y": 940.0, "z": 0.2 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "object modified" }
+      ]
+    },
+    {
+      "id": "read the lowered object",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${object}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.origin.z", "approx": 0.2, "tol": 0.001, "name": "object lowered to 0.2" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheckElevation3415" }
+        ]
+      }
+    }
+  ]
+}
