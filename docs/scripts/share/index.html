@@ -133,7 +133,22 @@
                 <h2 id="what-changes" data-i18n>What the AI <em>changes.</em></h2>
                 <p data-i18n>It keeps what your script does. It changes how, so the script is safe and works in other offices, and lists every change in plain words in the pull request.</p>
             </div>
-            <div class="two">
+            <!-- The window on the right is the real one of marketplace/door-window-numbering-by-zone (its Numbering group); the copy on the left is an example. -->
+            <ol class="ui-board" aria-label="An example of what changes" data-i18n-attrs="aria-label">
+                <li>
+                    <div class="ui-frame" aria-hidden="true">
+                        <div class="ui-win ui-script"><div class="ui-win-title">number_doors.py</div><div class="ui-console"><span class="muted"># Your office's names, typed in</span><span>ELEMENTS = "Ground Floor"</span><span>DOOR_ID = "T-{n}"</span><span>WINDOW_ID = "F-{n}"</span><span>WRITE_TO = "Türnummer"</span></div></div>
+                    </div>
+                    <p class="ui-cap" data-i18n><strong>Your copy.</strong> Your story, your ID patterns and your own property, typed into the script.</p>
+                </li>
+                <li>
+                    <div class="ui-frame" aria-hidden="true">
+                        <div class="ui-win ui-script"><div class="ui-win-title">Door and Window Numbering by Zone</div><div class="ui-win-body"><div class="ui-group"><span class="ui-legend">Numbering</span><div class="ui-form"><span>Elements:</span><span class="ui-input">Current story &#9662;</span><span>Zone side first:</span><span class="ui-input">To zone &#9662;</span><span>Doors:</span><span class="ui-input">{zone}-D{n}</span><span>Start at:</span><span class="ui-input">1</span><span>Windows:</span><span class="ui-input">{zone}-W{n}</span><span>Digits:</span><span class="ui-input">1</span></div><div class="ui-opts"><span>Write to:</span><span class="ui-input">Element ID &#9662;</span></div></div><div class="ui-row"><span>&#9745; Keep on top</span><span class="ui-buttons"><span>Read elements</span><span class="primary">Rename</span></span></div></div></div>
+                    </div>
+                    <p class="ui-cap" data-i18n><strong>The shared copy.</strong> The same choices, as fields of its window, so every office picks its own.</p>
+                </li>
+            </ol>
+            <div class="two gap-top-sm">
                 <article class="way">
                     <span class="who" data-i18n>Made safe</span>
                     <h3 data-i18n>Removed, or flagged for a maintainer</h3>

@@ -95,5 +95,26 @@
 
     // The community test runner tries feature pull requests too
     'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        'एक साफ़ और चाहा गया request fix की तरह बनाया जाता है: bot उसे लिखता है और pull request खोलता है, और आपसे उसे आज़माने को कहा जाता है, जैसा testers के <a href="../test/">community test runners</a> भी करते हैं। बड़े request को हिस्सों में बाँटा जाता है। जब design तय नहीं होता, तो bot विकल्प बताता है और एक maintainer फ़ैसला करता है।'
+        'एक साफ़ और चाहा गया request fix की तरह बनाया जाता है: bot उसे लिखता है और pull request खोलता है, और आपसे उसे आज़माने को कहा जाता है, जैसा testers के <a href="../test/">community test runners</a> भी करते हैं। बड़े request को हिस्सों में बाँटा जाता है। जब design तय नहीं होता, तो bot विकल्प बताता है और एक maintainer फ़ैसला करता है।',
+    // Drawings
+    'From a message to an issue':
+        'संदेश से issue तक',
+    'Can Tapir number the doors along a polyline I draw through the plan, in the order it passes them?':
+        'क्या Tapir प्लान में मेरी खींची polyline के साथ-साथ दरवाज़ों को उसी क्रम में नंबर दे सकता है जिसमें वह उनसे गुज़रती है?',
+    '<strong>On Discord.</strong> Say it in your own words: what you want to do in Archicad.':
+        '<strong>Discord पर।</strong> अपने शब्दों में बताइए: आप Archicad में क्या करना चाहते हैं।',
+    '<strong>On GitHub.</strong> The bot files it as an issue by itself, with a link back to your message.':
+        '<strong>GitHub पर।</strong> बॉट अपने-आप इसे issue बना देता है, आपके संदेश के लिंक के साथ।',
+    'The issue form':
+        'issue फ़ॉर्म',
+    '<strong>The <em>Archicad API request</em> form.</strong> Name the functions as the API coverage page lists them, and say what you would do with them.':
+        '<strong><em>Archicad API request</em> फ़ॉर्म।</strong> functions के नाम वैसे लिखिए जैसे API coverage पेज पर हैं, और बताइए कि आप उनसे क्या करेंगे।',
+    'What a request goes through':
+        'एक अनुरोध किन चरणों से गुज़रता है',
+    '<strong>The pull request.</strong> Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.':
+        '<strong>pull request।</strong> हर Archicad संस्करण के लिए build, review और असली Archicad में test होकर, आपके आज़माने की राह देखता है।',
+    'The update in Archicad':
+        'Archicad में अपडेट',
+    '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
+        '<strong>सोमवार को, Archicad में।</strong> Tapir खुद नया संस्करण पेश करता है, और आपकी सहमति पर अपडेट होकर Archicad को फिर से शुरू करता है।'
 });

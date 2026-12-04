@@ -192,38 +192,38 @@ Select elements by type, layer, classification or nested properties.
 
 Rename views, layouts and Publisher Sets to match the project's standards.
 
-## One file, *no packages.*
+## One file, *run from the palette.*
 
-With a project open, Archicad answers JSON commands on `http://127.0.0.1:19723`. Tapir's commands go through Archicad's `API.ExecuteAddOnCommand`. Save this as `walls.py` and run it with any Python 3.
+Save this as `CountWalls.py` in `Documents/Tapir/custom-scripts`, pick it in the Tapir palette and click *Run Script*. It uses `multiconn_archicad`, Tapir's official Python client, which the palette installs for you on the first run.
 
-With several Archicads open, the next ones answer on 19724, 19725 and so on.
+No package, or another language? Every command is plain JSON on `http://127.0.0.1:19723`: [Get started](https://archicad-api.com/start/#without-packages) shows how.
 
-[Your first Python script, step by step](https://archicad-api.com/start/#python)
+[Your first Python script, step by step](https://archicad-api.com/tutorials/first-python-script/)
 
-walls.pyport 19723
+CountWalls.pyPython
 
 ```
-import json
-import urllib.request
+# /// script
+# requires-python = ">=3.12,<3.15"
+# dependencies = ["multiconn_archicad"]
+# ///
 
-def run_tapir_command(command, parameters=None):
-    body = json.dumps({
-        'command': 'API.ExecuteAddOnCommand',
-        'parameters': {
-            'addOnCommandId': {'commandNamespace': 'TapirCommand', 'commandName': command},
-            'addOnCommandParameters': parameters or {}
-        }
-    }).encode('utf-8')
-    request = urllib.request.Request('http://127.0.0.1:19723', body, {'Content-Type': 'application/json'})
-    with urllib.request.urlopen(request) as response:
-        result = json.loads(response.read())
-    if not result['succeeded']:
-        raise RuntimeError(result['error'])
-    return result['result']['addOnCommandResponse']
+# /// tapir
+# changes = "read-only"
+# ///
 
-print(run_tapir_command('GetAddOnVersion'))
-walls = run_tapir_command('GetElementsByType', {'elementType': 'Wall'})['elements']
-print(len(walls),'walls')
+"""
+Count Walls
+
+Prints how many walls the project has.
+"""
+
+from multiconn_archicad import UnifiedApi
+from multiconn_archicad.models.official.types import ElementType
+
+api = UnifiedApi()
+walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+print(f"{len(walls)} walls in the project.")
 ```
 
 ## Where to go *next.*

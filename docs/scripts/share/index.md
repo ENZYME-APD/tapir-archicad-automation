@@ -54,6 +54,10 @@ Only share a script you wrote, or one whose author agreed to share it.
 
 It keeps what your script does. It changes how, so the script is safe and works in other offices, and lists every change in plain words in the pull request.
 
+1. **Your copy.** Your story, your ID patterns and your own property, typed into the script.
+
+2. **The shared copy.** The same choices, as fields of its window, so every office picks its own.
+
 Made safe
 
 ### Removed, or flagged for a maintainer

@@ -106,5 +106,12 @@
     'Post your script': '发布你的脚本',
     'Share it in <code>#share-a-script</code> on Discord, and we take it from there.':
         '在 Discord 的 <code>#share-a-script</code> 中分享，剩下的交给我们。',
-    'Browse scripts': '浏览脚本'
+    'Browse scripts': '浏览脚本',
+    // Drawings
+    'An example of what changes':
+        '改动示例',
+    '<strong>Your copy.</strong> Your story, your ID patterns and your own property, typed into the script.':
+        '<strong>你的版本。</strong>你的楼层、你的 ID 格式和你自己的属性，直接写在脚本里。',
+    '<strong>The shared copy.</strong> The same choices, as fields of its window, so every office picks its own.':
+        '<strong>共享的版本。</strong>同样的选择变成窗口中的字段，每个事务所都可以选自己的。'
 });
