@@ -454,8 +454,11 @@ in, as the second argument to `RegisterCommand<>` in `AddOnMain.cpp`: use the ve
 ships it as a patch release, except that the first release of a calendar month is a
 minor release (1.6.1 ships as 1.7.0), and a release after a merged PR labeled
 `major-release` is a major one (1.6.1 ships as 2.0.0). For those two the release
-workflow rewrites the version files and the commands registered with the skipped
-version, so new commands keep using the version `main` carries. Label a PR
+workflow rewrites the version files, so new commands keep using the version `main`
+carries. Every release also gives the commands it is the first to contain its own
+version (`tools/update_version.py --introduced-in <version> <previous tag>`), whatever
+they were registered with: a pull request written before a minor release and merged
+after it still carries the skipped version. Label a PR
 `major-release` only for a significant change, not for a new command or
 Grasshopper component.
 
@@ -561,8 +564,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `claude_auto_merge.yml`), and the merge starts the release again. An unpublished
   tag left on an older commit is deleted with its draft releases and the fixed
   `main` re-tagged under the same version, only when that version has no published
-  release and no Grasshopper pipeline run on the tag (which may have pushed it to
-  yak); otherwise the run stops and asks a person, as before. A dry run only reports
+  release and no Grasshopper pipeline run on the tag that reached (or may still reach)
+  its "Deploy yak package" step, the push to yak; a run that failed before it pushed
+  nothing. Otherwise the run stops and asks a person, as before. A dry run only reports
   that deletion.
   The release notes are the installer links, a short summary written by
   `tools/release_notes.py` (the new commands per group, the new Grasshopper components
