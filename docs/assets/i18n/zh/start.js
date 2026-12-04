@@ -20,8 +20,6 @@
     'Download <span class="os">macOS</span>': '下载 <span class="os">macOS</span>',
     'Tapir works with Archicad <span data-live-value="archicad-range"></span>, on Windows and macOS.':
         'Tapir 支持 Archicad <span data-live-value="archicad-range"></span>，适用于 Windows 和 macOS。',
-    '<strong>Windows:</strong> the installer asks for administrator rights, because it copies the add-on into the Archicad folder under Program Files.':
-        '<strong>Windows：</strong>安装程序会请求管理员权限，因为它要把插件复制到 Program Files 下的 Archicad 文件夹中。',
     '<strong>macOS:</strong> unzip the download and open the app.':
         '<strong>macOS：</strong>解压下载的文件并打开应用。',
     '<strong>Prefer to install by hand?</strong> Download the <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> or <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> file for your Archicad version from the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">latest release</a>, then in Archicad: <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>, browse to the file and click <em>OK</em>.':
@@ -125,4 +123,11 @@
         '你下载或自己编写的脚本：把它放进用户文件夹中的 <code>Documents/Tapir/custom-scripts</code> 文件夹（Script Manager 中的 <em>Scripts folder</em> 可以打开它），然后在面板列表底部选择 <em>Reload scripts...</em>。',
     'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
         '放在别处的文件夹，例如事务所共享的文件夹：在 Tapir 的配置文件中告诉它，即用户文件夹中的 <code>Documents/Tapir/config.json</code>（Tapir 第一次运行时会创建它）。把该文件夹加入其中的 <code>localFolders</code> 列表，文件的其余部分保持不变：',
+
+    // The drawn installer and its install modes
+    '<strong>Open the installer.</strong> It lists every Archicad on the computer and what Tapir each has. Leave <em>Install for me</em> chosen, tick the Archicad versions you want and click <em>Install</em>.':
+        '<strong>打开安装程序。</strong>它列出电脑上的每个 Archicad 及其已装的 Tapir。保持选中 <em>Install for me</em>,勾选想要的 Archicad 版本,然后点击 <em>Install</em>。',
+    '<strong>Windows:</strong> <em>Install for me</em> needs no administrator rights. <em>Install for all users of this computer</em> puts the add-on into the Archicad folder under Program Files, which asks for them.':
+        '<strong>Windows:</strong><em>Install for me</em> 不需要管理员权限。<em>Install for all users of this computer</em> 会把插件放进 Program Files 下的 Archicad 文件夹,因此需要管理员权限。',
+    'What the installer looks like': '安装程序的样子'
 });

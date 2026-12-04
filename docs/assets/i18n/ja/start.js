@@ -20,8 +20,6 @@
     'Download <span class="os">macOS</span>': 'ダウンロード <span class="os">macOS</span>',
     'Tapir works with Archicad <span data-live-value="archicad-range"></span>, on Windows and macOS.':
         'Tapir は Archicad <span data-live-value="archicad-range"></span> に対応し、Windows と macOS で動きます。',
-    '<strong>Windows:</strong> the installer asks for administrator rights, because it copies the add-on into the Archicad folder under Program Files.':
-        '<strong>Windows：</strong>インストーラーは Program Files 内の Archicad フォルダーにアドオンをコピーするため、管理者権限を求めます。',
     '<strong>macOS:</strong> unzip the download and open the app.':
         '<strong>macOS：</strong>ダウンロードしたファイルを解凍し、アプリを開きます。',
     '<strong>Prefer to install by hand?</strong> Download the <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> or <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> file for your Archicad version from the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">latest release</a>, then in Archicad: <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>, browse to the file and click <em>OK</em>.':
@@ -125,4 +123,11 @@
         'ダウンロードしたスクリプトや自分で書いたスクリプトは、ユーザーフォルダーの <code>Documents/Tapir/custom-scripts</code> フォルダーに入れます（Script Manager の <em>Scripts folder</em> で開けます）。その後、パレットの一覧の一番下にある <em>Reload scripts...</em> を選びます。',
     'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
         '事務所で共有しているフォルダーなど、別の場所にあるフォルダーは、Tapir の設定ファイル、ユーザーフォルダーの <code>Documents/Tapir/config.json</code> で指定します（初回起動時に Tapir が作成します）。ファイルのほかの部分はそのままにして、<code>localFolders</code> の一覧にフォルダーを追加します:',
+
+    // The drawn installer and its install modes
+    '<strong>Open the installer.</strong> It lists every Archicad on the computer and what Tapir each has. Leave <em>Install for me</em> chosen, tick the Archicad versions you want and click <em>Install</em>.':
+        '<strong>インストーラーを開きます。</strong>コンピューター上のすべての Archicad と、それぞれの Tapir が一覧表示されます。<em>Install for me</em> を選んだまま、使う Archicad のバージョンにチェックを入れて <em>Install</em> をクリックします。',
+    '<strong>Windows:</strong> <em>Install for me</em> needs no administrator rights. <em>Install for all users of this computer</em> puts the add-on into the Archicad folder under Program Files, which asks for them.':
+        '<strong>Windows:</strong><em>Install for me</em> は管理者権限が不要です。<em>Install for all users of this computer</em> は Program Files 内の Archicad フォルダーにアドオンを入れるため、管理者権限を求めます。',
+    'What the installer looks like': 'インストーラーの画面'
 });

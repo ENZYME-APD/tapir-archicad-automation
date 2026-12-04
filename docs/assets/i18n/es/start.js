@@ -20,8 +20,6 @@
     'Download <span class="os">macOS</span>': 'Descargar <span class="os">macOS</span>',
     'Tapir works with Archicad <span data-live-value="archicad-range"></span>, on Windows and macOS.':
         'Tapir funciona con Archicad <span data-live-value="archicad-range"></span>, en Windows y macOS.',
-    '<strong>Windows:</strong> the installer asks for administrator rights, because it copies the add-on into the Archicad folder under Program Files.':
-        '<strong>Windows:</strong> el instalador pide derechos de administrador, porque copia el add-on en la carpeta de Archicad dentro de Program Files.',
     '<strong>macOS:</strong> unzip the download and open the app.':
         '<strong>macOS:</strong> descomprime la descarga y abre la aplicación.',
     '<strong>Prefer to install by hand?</strong> Download the <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> or <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> file for your Archicad version from the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">latest release</a>, then in Archicad: <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>, browse to the file and click <em>OK</em>.':
@@ -125,4 +123,11 @@
         'Un script que has descargado o escrito tú: ponlo en la carpeta <code>Documents/Tapir/custom-scripts</code> de tu carpeta de usuario (<em>Scripts folder</em> en el Script Manager la abre) y elige <em>Reload scripts...</em> al final de la lista de la paleta.',
     'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
         'Una carpeta en otro sitio, como una que comparte tu estudio: indícasela a Tapir en su archivo de configuración, <code>Documents/Tapir/config.json</code> en tu carpeta de usuario (Tapir lo escribe la primera vez que se ejecuta). Añade la carpeta a su lista <code>localFolders</code>, dejando el resto del archivo como está:',
+
+    // The drawn installer and its install modes
+    '<strong>Open the installer.</strong> It lists every Archicad on the computer and what Tapir each has. Leave <em>Install for me</em> chosen, tick the Archicad versions you want and click <em>Install</em>.':
+        '<strong>Abre el instalador.</strong> Lista cada Archicad del ordenador y qué Tapir tiene cada uno. Deja elegido <em>Install for me</em>, marca las versiones de Archicad que quieras y haz clic en <em>Install</em>.',
+    '<strong>Windows:</strong> <em>Install for me</em> needs no administrator rights. <em>Install for all users of this computer</em> puts the add-on into the Archicad folder under Program Files, which asks for them.':
+        '<strong>Windows:</strong> <em>Install for me</em> no necesita derechos de administrador. <em>Install for all users of this computer</em> pone el add-on en la carpeta de Archicad en Program Files, y por eso los pide.',
+    'What the installer looks like': 'Cómo se ve el instalador'
 });

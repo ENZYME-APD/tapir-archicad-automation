@@ -93,8 +93,30 @@
                             <a class="btn btn-primary" href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Win.exe" data-i18n>Download <span class="os">Windows</span></a>
                             <a class="btn btn-line" href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Mac.zip" data-i18n>Download <span class="os">macOS</span></a>
                         </div>
+                        <!-- Drawn from the installer's own English labels and layout (archicad-addon/Installer/tapir_installer.py,
+                             InstallerApp and its rows). Keep them in step when those change. -->
+                        <ol class="ui-board" aria-label="What the installer looks like" data-i18n-attrs="aria-label">
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                    <div class="ui-win ui-installer">
+                                        <div class="ui-win-title">Tapir Add-On Installer</div>
+                                        <div class="ui-win-body">
+                                            <div><span class="lead">Tapir Add-On Installer</span><br><span class="muted">Latest Tapir release: 2.1.0</span></div>
+                                            <span class="ui-section">INSTALL</span>
+                                            <span>&#9673; Install for me (no administrator rights needed)</span>
+                                            <span class="muted">&#9675; Install for all users of this computer (needs administrator rights)</span>
+                                            <div class="ui-row"><span class="ui-section">ARCHICAD INSTALLATIONS</span><span class="ui-link">Select all</span></div>
+                                            <div class="ui-card"><span class="ui-tick">&#10003;</span><span><b>Archicad 29</b><br><span class="muted">C:\Users\you\AppData\Local\Tapir\AC29</span></span><span class="ui-badge">Not installed</span></div>
+                                            <div class="ui-card"><span class="ui-tick off"></span><span><b>Archicad 28</b><br><span class="muted">C:\Users\you\AppData\Local\Tapir\AC28</span></span><span class="ui-badge">Installed 2.1.0</span></div>
+                                            <div class="ui-row"><span class="muted">1 of 2 selected</span><span class="ui-buttons"><span>Close</span><span>Uninstall</span><span class="primary">Install</span></span></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>Open the installer.</strong> It lists every Archicad on the computer and what Tapir each has. Leave <em>Install for me</em> chosen, tick the Archicad versions you want and click <em>Install</em>.</p>
+                            </li>
+                        </ol>
                         <ul>
-                            <li data-i18n><strong>Windows:</strong> the installer asks for administrator rights, because it copies the add-on into the Archicad folder under Program Files.</li>
+                            <li data-i18n><strong>Windows:</strong> <em>Install for me</em> needs no administrator rights. <em>Install for all users of this computer</em> puts the add-on into the Archicad folder under Program Files, which asks for them.</li>
                             <li data-i18n><strong>macOS:</strong> unzip the download and open the app.</li>
                         </ul>
                         <p data-i18n>

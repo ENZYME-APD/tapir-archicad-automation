@@ -518,6 +518,15 @@ details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
 .ui-table .sel { background: var(--badge) }
 .ui-table .off { color: var(--muted) }
 .ui-progress { flex: 0 1 160px; height: 8px; border: 1px solid var(--border-strong) }
+/* The Tapir Installer (archicad-addon/Installer/tapir_installer.py): its sections, rows and badges. */
+.ui-win.ui-installer { max-width: 480px }
+.ui-section { font-weight: 600; color: var(--muted) }
+.ui-link { color: var(--link); font-weight: 600 }
+.ui-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-small) }
+.ui-card .muted { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom }
+.ui-tick { display: grid; place-items: center; width: 16px; height: 16px; border-radius: var(--radius-small); background: var(--ochre); color: var(--charcoal); font-weight: 700 }
+.ui-tick.off { background: var(--surface); border: 1px solid var(--border-strong) }
+.ui-badge { padding: 0 8px; border-radius: 999px; background: var(--badge); white-space: nowrap }
 .ui-log { display: grid; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-small); font: 400 .75rem/1.5 var(--mono) }
 .ui-result { margin: 0; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: center }
 .ui-result .ui-frame { padding: 24px }
@@ -546,6 +555,9 @@ details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
 .uses-grid.three { grid-template-columns: repeat(3, 1fr) }
 /* A cell whose heading is a link is a link as a whole, like a way card. */
 .uses-grid li { position: relative }
+.uses-grid svg { width: 32px; height: 32px; color: var(--fg) }
+.uses-grid .accent { fill: var(--ochre) }
+.uses-grid .accent-line { stroke: var(--ochre) }
 .uses-grid li:has(h3 > a) { transition: background .15s ease }
 .uses-grid h3 > a { color: var(--link); text-decoration: none }
 .uses-grid h3 > a::after { content: ""; position: absolute; inset: 0 }
@@ -1000,6 +1012,9 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
 :root:not([data-style="legacy"]) .ui-draw .hi-line, :root:not([data-style="legacy"]) .ui-draw .dash { stroke: var(--link) }
 :root:not([data-style="legacy"]) .ui-draw .on-hi { fill: var(--on-accent) }
 :root:not([data-style="legacy"]) .way .accent { fill: var(--accent-fill) }
+:root:not([data-style="legacy"]) .uses-grid .accent { fill: var(--accent-fill) }
+:root:not([data-style="legacy"]) .uses-grid .accent-line { stroke: var(--accent-fill) }
+:root:not([data-style="legacy"]) .ui-tick:not(.off) { background: var(--accent-fill); color: var(--on-accent) }
 :root:not([data-style="legacy"]) .way .accent-line { stroke: var(--accent-fill) }
 :root:not([data-style="legacy"]) .stack .box.addon span { color: var(--on-accent) }
 :root:not([data-style="legacy"]) .stack .box.archicad, :root:not([data-style="legacy"])[data-theme="dark"] .stack .box.archicad {

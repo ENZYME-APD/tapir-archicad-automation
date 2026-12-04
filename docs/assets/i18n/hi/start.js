@@ -20,8 +20,6 @@
     'Download <span class="os">macOS</span>': 'डाउनलोड <span class="os">macOS</span>',
     'Tapir works with Archicad <span data-live-value="archicad-range"></span>, on Windows and macOS.':
         'Tapir Archicad <span data-live-value="archicad-range"></span> के साथ Windows और macOS पर काम करता है।',
-    '<strong>Windows:</strong> the installer asks for administrator rights, because it copies the add-on into the Archicad folder under Program Files.':
-        '<strong>Windows:</strong> installer administrator अधिकार माँगता है, क्योंकि वह add-on को Program Files के अंदर Archicad folder में कॉपी करता है।',
     '<strong>macOS:</strong> unzip the download and open the app.':
         '<strong>macOS:</strong> डाउनलोड की गई फ़ाइल को unzip करें और app खोलें।',
     '<strong>Prefer to install by hand?</strong> Download the <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> or <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> file for your Archicad version from the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">latest release</a>, then in Archicad: <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>, browse to the file and click <em>OK</em>.':
@@ -125,4 +123,11 @@
         'जो script आपने डाउनलोड की या ख़ुद लिखी: उसे अपने user फ़ोल्डर के <code>Documents/Tapir/custom-scripts</code> फ़ोल्डर में रखें (Script Manager में <em>Scripts folder</em> उसे खोलता है), फिर palette की सूची के नीचे <em>Reload scripts...</em> चुनें।',
     'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
         'किसी और जगह का फ़ोल्डर, जैसे आपके office का साझा फ़ोल्डर: उसे Tapir की configuration फ़ाइल, अपने user फ़ोल्डर में <code>Documents/Tapir/config.json</code>, में बताएँ (Tapir पहली बार चलने पर इसे लिखता है)। फ़ाइल का बाक़ी हिस्सा जैसा है वैसा रखते हुए फ़ोल्डर को उसकी <code>localFolders</code> सूची में जोड़ें:',
+
+    // The drawn installer and its install modes
+    '<strong>Open the installer.</strong> It lists every Archicad on the computer and what Tapir each has. Leave <em>Install for me</em> chosen, tick the Archicad versions you want and click <em>Install</em>.':
+        '<strong>Installer खोलें।</strong> यह computer पर हर Archicad और उसमें लगा Tapir दिखाता है। <em>Install for me</em> चुना रहने दें, जो Archicad versions चाहिए उन पर tick करें और <em>Install</em> पर click करें।',
+    '<strong>Windows:</strong> <em>Install for me</em> needs no administrator rights. <em>Install for all users of this computer</em> puts the add-on into the Archicad folder under Program Files, which asks for them.':
+        '<strong>Windows:</strong> <em>Install for me</em> के लिए administrator rights नहीं चाहिए। <em>Install for all users of this computer</em> add-on को Program Files में Archicad के folder में रखता है, इसलिए वह इन्हें माँगता है।',
+    'What the installer looks like': 'Installer ऐसा दिखता है'
 });

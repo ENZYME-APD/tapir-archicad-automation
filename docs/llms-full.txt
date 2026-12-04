@@ -49,7 +49,7 @@ Then run the installer, start Archicad and follow [Get started](https://archicad
 
 **Automatic Numbering Based on Polyline** · 6 doors numbered D01–D06
 
-**Mon** [A new release every week](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
+**Weekly** [A new release every Monday](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
 
 ### How it *works.*
 
@@ -316,12 +316,22 @@ From download to your first script in about ten minutes. Steps 1 to 4 need no pr
 
 [Download Windows](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Win.exe) [Download macOS](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Mac.zip)
 
-  - **Windows:** the installer asks for administrator rights, because it copies the add-on into the Archicad folder under Program Files.
+1.
+
+**Open the installer.** It lists every Archicad on the computer and what Tapir each has. Leave *Install for me* chosen, tick the Archicad versions you want and click *Install*.
+
+  - **Windows:** *Install for me* needs no administrator rights. *Install for all users of this computer* puts the add-on into the Archicad folder under Program Files, which asks for them.
   - **macOS:** unzip the download and open the app.
 
 **Prefer to install by hand?** Download the `TapirAddOn_AC<version>_Win.apx` or `TapirAddOn_AC<version>_Mac.zip` file for your Archicad version from the [latest release](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest), then in Archicad: *Options > Add-On Manager > Edit List of Available Add-Ons > Add*, browse to the file and click *OK*.
 
 Tapir keeps itself up to date: it tells you when a new version is out and installs it for you.
+
+#### Uninstall or remove Tapir
+
+Close Archicad, run the installer again, select the Archicad versions and click *Uninstall*. If Tapir was installed for all users of the computer, choose that option first (it needs administrator rights).
+
+Added by hand? In Archicad, open *Options > Add-On Manager > Edit List of Available Add-Ons*, select the Tapir add-on, click *Remove* and restart Archicad. Then delete the add-on file if you no longer need it.
 
 ### Run your first script
 
