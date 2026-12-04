@@ -24,9 +24,12 @@
 #include <functional>
 #include <vector>
 
-// The share service. The "shareServiceUrl" key of Documents/Tapir/config.json overrides it, e.g. with
-// "http://localhost:8787" to test against a local server.
-static const char* DefaultShareServiceUrl = "https://share.archicad-api.com";
+// Where the share service's address is published: {"url": "https://..."} on the website, written in the repository
+// (docs/scripts/share/service.json), so the service can move, and sharing be switched off with an empty url, without
+// a new add-on. The "shareServiceUrl" key of Documents/Tapir/config.json overrides it, e.g. with
+// "http://localhost:8787" to test against a local server (tools/share-service/README.md).
+static const char* ServiceAddressOrigin = "https://archicad-api.com";
+static const char* ServiceAddressPath = "/scripts/share/service.json";
 // Opened when the share service does not answer: it explains sharing on Discord and by pull request.
 static const char* ShareWebsiteUrl = "https://archicad-api.com/scripts/share/";
 // Only links to the project's issues are opened from the service's answer.
@@ -35,6 +38,8 @@ static const char* IssueUrlPrefix = "https://github.com/ENZYME-APD/tapir-archica
 static constexpr int ShareRequestTimeoutMs = 15 * 1000;
 // A script is sent whole in one request; anything larger is not a script to share.
 static constexpr GS::USize MaxScriptSize = 1024 * 1024;
+// What fits in the GitHub issue the service makes of it (MAX_SCRIPT_CHARS in tools/share-service/worker.js).
+static constexpr GS::USize MaxScriptChars = 48000;
 // The answer of the service is a small JSON object.
 static constexpr GS::USize MaxAnswerSize = 64 * 1024;
 
@@ -269,15 +274,104 @@ static bool SplitServiceUrl (GS::UniString url, GS::UniString& origin, GS::UniSt
     return origin.GetLength () > schemeEnd + 3;
 }
 
-// The share service: the "shareServiceUrl" key of config.json, else the project's service.
+// One HTTP request: false when no connection could be made (or it broke before an answer), else the answer's status
+// and at most a little more than maxAnswerSize bytes of its body.
+static bool HttpExchange (HTTP::MessageHeader::Method::Id method, const GS::UniString& origin, const GS::UniString& pathAndQuery,
+                          const GS::UniString* requestBody, GS::USize maxAnswerSize, int& statusCode, std::vector<char>& answerBytes)
+{
+    statusCode = 0;
+    answerBytes.clear ();
+    try {
+        const IO::URI::URI connectionUrl (origin);
+        HTTP::Client::ClientConnection clientConnection (connectionUrl);
+        clientConnection.SetTimeout (ShareRequestTimeoutMs);
+        clientConnection.Connect ();
+
+        HTTP::Client::Request request (method, pathAndQuery);
+        request.GetRequestHeaderFieldCollection ().Add (HTTP::MessageHeader::HeaderFieldName::UserAgent, "Tapir-Archicad-AddOn/" ADDON_VERSION);
+        if (requestBody != nullptr) {
+            request.GetRequestHeaderFieldCollection ().Add (HTTP::MessageHeader::HeaderFieldName::ContentType, "application/json; charset=utf-8");
+            const auto body = requestBody->ToCStr (CC_UTF8);
+            clientConnection.Send (request, body.Get (), static_cast<GS::USize> (std::strlen (body.Get ())));
+        } else {
+            clientConnection.Send (request);
+        }
+
+        HTTP::Client::Response response;
+        HTTP::Encoding::BodyIBinaryChannel& responseBody = clientConnection.BeginReceive (response);
+        statusCode = static_cast<int> (response.GetStatusCode ());
+
+        constexpr GS::USize BufferSize = 4096;
+        char buffer[BufferSize];
+        try {
+            while (answerBytes.size () <= maxAnswerSize) {
+                const GS::USize bytesRead = responseBody.Read (buffer, BufferSize);
+                if (bytesRead == 0) {
+                    break;
+                }
+                answerBytes.insert (answerBytes.end (), buffer, buffer + bytesRead);
+            }
+        } catch (const GS::Exception&) {
+            // End of input: the channel signalled it with an exception instead of returning 0.
+        }
+        clientConnection.FinishReceive ();
+        clientConnection.Close (false);
+    } catch (...) {
+        // A connection that broke after the answer began is a bad answer (-1), not a missing connection.
+        if (statusCode == 0) {
+            return false;
+        }
+        statusCode = -1;
+    }
+    return true;
+}
+
+// The JSON object of a 2xx answer, or nullptr.
+static JSON::ObjectValueRef ParseAnswerObject (int statusCode, const std::vector<char>& answerBytes, GS::USize maxAnswerSize)
+{
+    if (statusCode < 200 || statusCode > 299 || answerBytes.size () > maxAnswerSize || !IsValidUTF8Text (answerBytes)) {
+        return JSON::ObjectValueRef ();
+    }
+    GS::UniString answerText = UTF8BytesToString (answerBytes);
+    answerText.Trim ();
+    if (answerText.IsEmpty ()) {
+        return JSON::ObjectValueRef ();
+    }
+    try {
+        JSON::JDOMStringParser parser;
+        return GS::DynamicCast<JSON::ObjectValue> (parser.Parse (answerText));
+    } catch (...) {
+        return JSON::ObjectValueRef ();
+    }
+}
+
+// The share service: the "shareServiceUrl" key of config.json, else the address published on the website, read once
+// per session. Empty when neither gives one: sharing is switched off, and the dialog opens the website instead.
 static GS::UniString GetShareServiceUrl ()
 {
     GS::UniString serviceUrl = GetConfigString (ReadConfigObject (), "shareServiceUrl");
     serviceUrl.Trim ();
-    if (serviceUrl.IsEmpty ()) {
-        serviceUrl = DefaultShareServiceUrl;
+    if (!serviceUrl.IsEmpty ()) {
+        return serviceUrl;
     }
-    return serviceUrl;
+
+    static GS::UniString publishedUrl;
+    static bool published = false;
+    if (!published) {
+        constexpr GS::USize MaxAddressSize = 4 * 1024;
+        int statusCode = 0;
+        std::vector<char> answerBytes;
+        if (!HttpExchange (HTTP::MessageHeader::Method::Get, GS::UniString (ServiceAddressOrigin), GS::UniString (ServiceAddressPath), nullptr, MaxAddressSize, statusCode, answerBytes)) {
+            return GS::EmptyUniString;    // no connection: asked again next time
+        }
+        const JSON::ObjectValueRef answer = ParseAnswerObject (statusCode, answerBytes, MaxAddressSize);
+        GS::UniString url = GetConfigString (answer, "url");
+        url.Trim ();
+        // Only an https address is taken from the website.
+        publishedUrl = url.BeginsWith ("https://") ? url : GS::EmptyUniString;
+        published = (statusCode >= 200 && statusCode <= 299) || statusCode == 404;
+    }
+    return publishedUrl;
 }
 
 enum class ServiceCallResult {
@@ -285,7 +379,7 @@ enum class ServiceCallResult {
     Answered,
     // The service was reached but its answer was something else
     BadAnswer,
-    // No connection or a timeout
+    // No connection or a timeout, or no service address
     NoConnection
 };
 
@@ -304,59 +398,13 @@ static ServiceCallResult CallShareService (HTTP::MessageHeader::Method::Id metho
 
     int statusCode = 0;
     std::vector<char> answerBytes;
-    try {
-        const IO::URI::URI connectionUrl (origin);
-        HTTP::Client::ClientConnection clientConnection (connectionUrl);
-        clientConnection.SetTimeout (ShareRequestTimeoutMs);
-        clientConnection.Connect ();
-
-        HTTP::Client::Request request (method, basePath + pathAndQuery);
-        request.GetRequestHeaderFieldCollection ().Add (HTTP::MessageHeader::HeaderFieldName::UserAgent, "Tapir-Archicad-AddOn/" ADDON_VERSION);
-        if (requestBody != nullptr) {
-            request.GetRequestHeaderFieldCollection ().Add (HTTP::MessageHeader::HeaderFieldName::ContentType, "application/json; charset=utf-8");
-            const auto body = requestBody->ToCStr (CC_UTF8);
-            clientConnection.Send (request, body.Get (), static_cast<GS::USize> (std::strlen (body.Get ())));
-        } else {
-            clientConnection.Send (request);
-        }
-
-        HTTP::Client::Response response;
-        HTTP::Encoding::BodyIBinaryChannel& responseBody = clientConnection.BeginReceive (response);
-        statusCode = static_cast<int> (response.GetStatusCode ());
-
-        constexpr GS::USize BufferSize = 4096;
-        char buffer[BufferSize];
-        try {
-            while (answerBytes.size () <= MaxAnswerSize) {
-                const GS::USize bytesRead = responseBody.Read (buffer, BufferSize);
-                if (bytesRead == 0) {
-                    break;
-                }
-                answerBytes.insert (answerBytes.end (), buffer, buffer + bytesRead);
-            }
-        } catch (const GS::Exception&) {
-            // End of input: the channel signalled it with an exception instead of returning 0.
-        }
-        clientConnection.FinishReceive ();
-        clientConnection.Close (false);
-    } catch (...) {
-        return statusCode == 0 ? ServiceCallResult::NoConnection : ServiceCallResult::BadAnswer;
+    if (!HttpExchange (method, origin, basePath + pathAndQuery, requestBody, MaxAnswerSize, statusCode, answerBytes)) {
+        return ServiceCallResult::NoConnection;
     }
-
     if (statusCode < 200 || statusCode > 299 || answerBytes.size () > MaxAnswerSize || !IsValidUTF8Text (answerBytes)) {
         return ServiceCallResult::BadAnswer;
     }
-
-    GS::UniString answerText = UTF8BytesToString (answerBytes);
-    answerText.Trim ();
-    if (!answerText.IsEmpty ()) {
-        try {
-            JSON::JDOMStringParser parser;
-            answerObject = GS::DynamicCast<JSON::ObjectValue> (parser.Parse (answerText));
-        } catch (...) {
-            answerObject = JSON::ObjectValueRef ();
-        }
-    }
+    answerObject = ParseAnswerObject (statusCode, answerBytes, MaxAnswerSize);
     return (answerObject != nullptr || anyAnswer) ? ServiceCallResult::Answered : ServiceCallResult::BadAnswer;
 }
 
@@ -388,8 +436,8 @@ static bool SendShare (const GS::UniString& requestBody, ShareAnswer& answer)
         !answer.shareId.IsEmpty () && !answer.key.IsEmpty ();
 }
 
-static GS::UniString BuildShareRequestBody (const GS::UniString& fileName, const GS::UniString& content, const GS::UniString& summary,
-                                            const GS::UniString& creditName, const GS::UniString& email)
+// What is sent: the file, the name it is credited under (empty: shared anonymously) and the versions, nothing else.
+static GS::UniString BuildShareRequestBody (const GS::UniString& fileName, const GS::UniString& content, const GS::UniString& creditName)
 {
     JSON::ObjectValueRef file (new JSON::ObjectValue ());
     file->Add ("name", fileName);
@@ -398,9 +446,7 @@ static GS::UniString BuildShareRequestBody (const GS::UniString& fileName, const
     JSON::ObjectValueRef body (new JSON::ObjectValue ());
     body->Add ("version", static_cast<Int32> (1));
     body->AddValue ("file", file);
-    body->Add ("summary", summary);
     body->Add ("creditName", creditName);
-    body->Add ("email", email);
     body->Add ("archicadVersion", static_cast<Int32> (VersionChecker::ArchicadMainVersion ()));
     body->Add ("tapirVersion", GS::UniString (ADDON_VERSION));
 #if defined (WINDOWS)
@@ -417,7 +463,10 @@ static GS::UniString BuildShareRequestBody (const GS::UniString& fileName, const
 void ShareDialog::Open (const IO::Location& script)
 {
     GS::UniString content;
-    const ReadResult result = ReadTextFile (script, MaxScriptSize, content);
+    ReadResult result = ReadTextFile (script, MaxScriptSize, content);
+    if (result == ReadResult::Ok && content.GetLength () > MaxScriptChars) {
+        result = ReadResult::TooLarge;
+    }
     if (result != ReadResult::Ok) {
         IO::Name fileName;
         script.GetLastLocalName (&fileName);
@@ -463,10 +512,7 @@ ShareDialog::ShareDialog (const IO::Location& scriptIn, const GS::UniString& con
     , content (contentIn)
     , shareButton (GetReference (), ID_SHARE_DIALOG_SHARE_BUTTON)
     , cancelButton (GetReference (), ID_SHARE_DIALOG_CANCEL_BUTTON)
-    , summaryEdit (GetReference (), ID_SHARE_DIALOG_SUMMARY_EDIT)
     , creditNameEdit (GetReference (), ID_SHARE_DIALOG_CREDIT_NAME_EDIT)
-    , emailEdit (GetReference (), ID_SHARE_DIALOG_EMAIL_EDIT)
-    , licenceCheck (GetReference (), ID_SHARE_DIALOG_LICENCE_CHECK)
     , statusText (GetReference (), ID_SHARE_DIALOG_STATUS_TEXT)
     , openIssueButton (GetReference (), ID_SHARE_DIALOG_OPEN_ISSUE_BUTTON)
     , yourSharesButton (GetReference (), ID_SHARE_DIALOG_YOUR_SHARES_BUTTON)
@@ -477,7 +523,6 @@ ShareDialog::ShareDialog (const IO::Location& scriptIn, const GS::UniString& con
     contentEdit.Show ();
 
     creditNameEdit.SetText (GetConfigString (ReadConfigObject (), "shareCreditName"));
-    licenceCheck.Uncheck ();
     statusText.SetText (GS::EmptyUniString);
     openIssueButton.Hide ();
 
@@ -485,9 +530,6 @@ ShareDialog::ShareDialog (const IO::Location& scriptIn, const GS::UniString& con
     cancelButton.Attach (*this);
     openIssueButton.Attach (*this);
     yourSharesButton.Attach (*this);
-    licenceCheck.Attach (*this);
-    summaryEdit.Attach (*this);
-    creditNameEdit.Attach (*this);
 
     UpdateShareButton ();
 }
@@ -498,9 +540,6 @@ ShareDialog::~ShareDialog ()
     cancelButton.Detach (*this);
     openIssueButton.Detach (*this);
     yourSharesButton.Detach (*this);
-    licenceCheck.Detach (*this);
-    summaryEdit.Detach (*this);
-    creditNameEdit.Detach (*this);
 }
 
 void ShareDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
@@ -516,25 +555,10 @@ void ShareDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
     }
 }
 
-void ShareDialog::CheckItemChanged (const DG::CheckItemChangeEvent&)
-{
-    UpdateShareButton ();
-}
-
-void ShareDialog::TextEditChanged (const DG::TextEditChangeEvent&)
-{
-    UpdateShareButton ();
-}
-
-// Share stays disabled until the licence is accepted and the sentence and the name are filled in, and after the
-// script was shared.
+// Share is ready at once, with or without a name, and off once the script was shared.
 void ShareDialog::UpdateShareButton ()
 {
-    GS::UniString summary = summaryEdit.GetText ();
-    GS::UniString creditName = creditNameEdit.GetText ();
-    summary.Trim ();
-    creditName.Trim ();
-    if (!shared && licenceCheck.IsChecked () && !summary.IsEmpty () && !creditName.IsEmpty ()) {
+    if (!shared) {
         shareButton.Enable ();
     } else {
         shareButton.Disable ();
@@ -543,24 +567,20 @@ void ShareDialog::UpdateShareButton ()
 
 void ShareDialog::Share ()
 {
-    GS::UniString summary = summaryEdit.GetText ();
     GS::UniString creditName = creditNameEdit.GetText ();
-    GS::UniString email = emailEdit.GetText ();
-    summary.Trim ();
     creditName.Trim ();
-    email.Trim ();
-    if (shared || !licenceCheck.IsChecked () || summary.IsEmpty () || creditName.IsEmpty ()) {
+    if (shared) {
         return;
     }
 
-    // The name is remembered for next time, whether or not the service answers.
+    // The name is remembered for next time in the person's own config.json, whether or not the service answers.
     UpdateConfig ([&] (JSON::ObjectValue& config) {
         SetConfigString (config, "shareCreditName", creditName);
     });
 
     IO::Name fileName;
     script.GetLastLocalName (&fileName);
-    const GS::UniString requestBody = BuildShareRequestBody (fileName.ToString (), content, summary, creditName, email);
+    const GS::UniString requestBody = BuildShareRequestBody (fileName.ToString (), content, creditName);
 
     shareButton.Disable ();
     statusText.SetText (ShareText (ID_SHARE_STRINGS_SENDING));

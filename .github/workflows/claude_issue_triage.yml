@@ -307,6 +307,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+          # The share service's account (tools/share-service/README.md): its issues are filed for someone else,
+          # named in the issue, so it is never credited itself.
+          SHARE_SERVICE_LOGIN: ${{ vars.SHARE_SERVICE_LOGIN }}
         run: |
           # Never fails the job: without the author's name the run just credits nobody.
           set -uo pipefail
@@ -316,7 +319,7 @@ jobs:
           login=${login:-}; id=${id:-}; type=${type:-}
           credit="none"
           # GitHub logins are letters, digits and hyphens; anything else stays out of the prompt.
-          if [ "$type" = "User" ] && [[ "$login" =~ ^[A-Za-z0-9-]{1,39}$ ]] && [[ "$id" =~ ^[0-9]+$ ]]; then
+          if [ "$type" = "User" ] && [ "${login,,}" != "${SHARE_SERVICE_LOGIN,,}" ] && [[ "$login" =~ ^[A-Za-z0-9-]{1,39}$ ]] && [[ "$id" =~ ^[0-9]+$ ]]; then
             credit="Co-authored-by: $login <$id+$login@users.noreply.github.com>"
           fi
           echo "Credit: $credit"
@@ -829,6 +832,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+          # The share service's account (tools/share-service/README.md): its issues are filed for someone else,
+          # named in the issue, so it is never credited itself.
+          SHARE_SERVICE_LOGIN: ${{ vars.SHARE_SERVICE_LOGIN }}
         run: |
           # Never fails the job: without the author's name the run just credits nobody.
           set -uo pipefail
@@ -838,7 +844,7 @@ jobs:
           login=${login:-}; id=${id:-}; type=${type:-}
           credit="none"
           # GitHub logins are letters, digits and hyphens; anything else stays out of the prompt.
-          if [ "$type" = "User" ] && [[ "$login" =~ ^[A-Za-z0-9-]{1,39}$ ]] && [[ "$id" =~ ^[0-9]+$ ]]; then
+          if [ "$type" = "User" ] && [ "${login,,}" != "${SHARE_SERVICE_LOGIN,,}" ] && [[ "$login" =~ ^[A-Za-z0-9-]{1,39}$ ]] && [[ "$id" =~ ^[0-9]+$ ]]; then
             credit="Co-authored-by: $login <$id+$login@users.noreply.github.com>"
           fi
           echo "Credit: $credit"
