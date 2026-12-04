@@ -50,10 +50,10 @@ private:
     mutable GS::Optional<GS::UniString> mSchemaDefinitions;
 };
 
-// What Archicad gets for a command (RegisterCommand installs it): the command itself, but with the
-// "$ref"s of its input schema written the way Archicad resolves them (see ToArchicadSchemaReferences
-// in SchemaDefinitions.hpp). Without it Archicad accepts any value for a part of an input that is a
-// "$ref". The docs and GetCommands keep reading the command's own schemas.
+// What Archicad gets for a command (RegisterCommand installs it): the command itself, but with its
+// input schema and definitions compact and their "$ref"s written the way Archicad resolves them (see
+// ToArchicadSchema in SchemaDefinitions.hpp). Without the references Archicad accepts any value for a
+// part of an input that is a "$ref". The docs and GetCommands keep reading the command's own schemas.
 class ArchicadSchemaCommand : public API_AddOnCommand
 {
 public:
