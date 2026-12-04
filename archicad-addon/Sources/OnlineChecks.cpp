@@ -143,14 +143,15 @@ static void WriteState (const State& state)
 {
     try {
         GS::ObjectState updateChecksOs;
-        for (const auto& [version, check] : state.updateChecks) {
+        for (const auto& entry : state.updateChecks) {
+            const UpdateCheck& check = entry.second;
             GS::ObjectState checkOs;
             checkOs.Add (CheckedAtKey, check.checkedAt);
             checkOs.Add ("latestVersion", check.release.latestVersion);
             checkOs.Add ("latestVersionName", check.release.latestVersionName);
             checkOs.Add ("latestVersionDownloadUrl", check.release.latestVersionDownloadUrl);
             checkOs.Add ("latestInstallerDownloadUrl", check.release.latestInstallerDownloadUrl);
-            updateChecksOs.Add (std::to_string (version).c_str (), checkOs);
+            updateChecksOs.Add (std::to_string (static_cast<unsigned> (entry.first)).c_str (), checkOs);
         }
         GS::ObjectState os;
         os.Add ("version", StateFileVersion);
