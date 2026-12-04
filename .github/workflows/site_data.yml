@@ -5,7 +5,8 @@
 # issues opened and pull requests merged here, and the Discord messages and
 # members of the project's server, plus the totals and top contributors the
 # Momentum section shows. Only counts, never the text of a message. It runs
-# daily and by hand.
+# daily and by hand. It also takes the day's snapshot of the release downloads
+# (downloadHistory, kept for good: GitHub has no history of them).
 #
 # It publishes community.json as one commit on the site-data branch (never on
 # main), read by docs/community/community.js from raw.githubusercontent.com.

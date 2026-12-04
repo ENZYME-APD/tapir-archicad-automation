@@ -6,7 +6,8 @@
         "months": [{"month": "2026-10", "commits": 1861, "issuesOpened": 41, "pullRequestsMerged": 37,
                     "discordMessages": 512, "discordMembers": 637}, ...],
         "totals": {"commits": 4321, "discordMessages": 12345, "discordMembers": 678,
-                   "discordMembersChange": {"diff": 23, "days": 30}, "participants": 234},
+                   "discordMembersChange": {"diff": 23, "days": 30}, "participants": 234,
+                   "downloads": 105040, "downloadsChange": {"diff": 41200, "days": 30}},
         "topContributors": [{"name": "Jane Doe", "login": "janedoe", "commits": 120, "reports": 6,
                              "tests": 3}, ...]}
    Every key but "version" is optional, and so is every key inside "totals".
@@ -25,7 +26,9 @@
    its left scale are drawn again for the layers shown; the last stacked layer shown stays on.
    totals: each figure is shown only when it is a whole number of at least 0. discordMembersChange
    is the change in members between the two member counts compared, "days" apart ("+23 in 30
-   days"); it is left out unless both are whole numbers and days is at least 1.
+   days"); it is left out unless both are whole numbers and days is at least 1. downloads is the
+   download count of every published release's files, and downloadsChange its change, the same
+   way. The file's downloadHistory (a snapshot a day) is not read here.
    topContributors: per person, "commits" (co-authored commits included), "reports" (issues they
    opened that a merged fix closed) and "tests" (pull requests they tested in Archicad, passed or
    failed), and "login", their GitHub login, which links the name to their GitHub profile. Every
@@ -679,8 +682,9 @@
                 continue;
             }
             figures[i].querySelector ('strong').textContent = value.toLocaleString (LOCALE);
-            if (key === 'discordMembers') {
-                var change = totals.discordMembersChange;
+            // "+23 in 30 days" under a figure that has a <key>Change (Discord members, downloads).
+            if (figures[i].querySelector ('.change')) {
+                var change = totals[key + 'Change'];
                 var changeElement = figures[i].querySelector ('.change');
                 if (change && typeof change.diff === 'number' && Math.floor (change.diff) === change.diff && isCount (change.days) && change.days >= 1) {
                     changeElement.textContent = format (momentum.getAttribute ('data-change'), {

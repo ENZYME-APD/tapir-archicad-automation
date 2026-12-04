@@ -756,7 +756,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `docs/community/community.js` (the Momentum figures and the growth chart). The
   Discord bot token is `DISCORD_STATS_TOKEN`, else `DISCORD_BOT_TOKEN`; members per
   month need the bot's Server Members Intent, and without a token only the public
-  invite's member count is read. Every run also writes `catalogue.json` (the
+  invite's member count is read. The daily and manual runs also take a snapshot of the release
+  downloads (every published release's file downloads, summed: `totals.downloads`, with
+  `downloadsChange` over 30 days, the Momentum figure "Release downloads"), appended to
+  `downloadHistory`, which is never cut: GitHub keeps only a running total per file, so these
+  snapshots are the only record of when downloads happened. Every run also writes `catalogue.json` (the
   marketplace scripts, read by `docs/scripts/scripts.js` and the site's live
   script count) to the same branch with `tools/generate_catalogue.py`, which needs
   the full history for each version's commit, URL and SHA-256; a push run writes

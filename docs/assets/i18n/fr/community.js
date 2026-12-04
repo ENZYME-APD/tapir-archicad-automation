@@ -79,6 +79,7 @@
     'Discord messages': 'Messages Discord',
     'Discord members <span class="change"></span>': 'Membres Discord <span class="change"></span>',
     'People taking part, last 12 months': 'Personnes participantes, 12 derniers mois',
+    'Release downloads <span class="change"></span>': 'Téléchargements des versions <span class="change"></span>',
     'Top contributors': 'Principaux contributeurs',
     'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed).':
         'Sont comptés : les commits (co-auteurs compris), les issues signalées qu\'un correctif fusionné a fermées, et les pull requests testées dans Archicad (réussies ou non).',
