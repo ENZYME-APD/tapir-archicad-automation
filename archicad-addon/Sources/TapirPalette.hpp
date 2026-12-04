@@ -44,6 +44,12 @@ public:
     // Shows "Update Tapir to <version>..." on the update menu item when a newer version exists, and keeps the item
     // enabled. Needs no palette, so it is static.
     static void ApplyUpdateMenuItemState ();
+    // At Archicad's start (Initialize): looks up the latest release on its own thread when the onlineChecks setting
+    // says so (OnlineChecks), else shows what the last lookup found. Needs no palette.
+    static void StartUpdateCheckAtStart ();
+    // Looks up the latest release on its own thread; once it is done, the palette and the menu show the result, it
+    // is saved for the next starts, and with showResult CheckForUpdates runs again to tell it.
+    static void StartUpdateLookup (bool showResult);
 
     static constexpr short ScriptShortcutSlotCount = 6;
     void RunShortcutSlot (short slotIndex);   // 0-based, 0..ScriptShortcutSlotCount-1
@@ -236,7 +242,9 @@ private:
     void AddScriptsFromRepositories ();   // from the files on disk; never waits for the network
     // Downloads the configured repositories on a background thread; once it is done, their files are written and
     // the scripts are listed again (RepositoryDownloadCompleted). Asked for while one runs, one more follows it.
-    void StartRepositoryDownload ();
+    // automatic: Tapir starts it by itself (at start, when the palette is opened after one that failed), which the
+    // onlineChecks setting may leave out (OnlineChecks); "Reload scripts..." always downloads.
+    void StartRepositoryDownload (bool automatic);
     void RepositoryDownloadCompleted (bool allListed);   // on the main thread; allListed: every repository was listed
     static void StopRepositoryDownloadOnQuit ();          // from StopRunningScriptOnQuit
     void AddScriptsFromLocalFolders ();

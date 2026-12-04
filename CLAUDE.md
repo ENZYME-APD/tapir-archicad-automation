@@ -161,6 +161,11 @@ sandbox/                 Experiments / scratch
   (`Tools/PackBuiltInScripts.py`, the 'FILE' resource `ID_BUILTIN_SCRIPTS_FILE`), and the palette
   writes the files out to the Tapir temporary folder instead of downloading them from GitHub
   (`UnpackBuiltInScripts`), so a change there reaches users with the next release.
+- **Online checks:** what Tapir does online by itself (the update lookup and the download of the
+  repositories a user added and of the marketplace catalogue, at start) follows the `onlineChecks`
+  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also three Tapir menu items),
+  in `OnlineChecks.cpp` with its rules in `OnlineCheckRules.cpp`. What a user asks for (Check for
+  Updates, Reload scripts, the Script Manager) always goes online. A new automatic request follows it too.
 - **UI:** the Add-On adds a menu + palette ([TapirPalette](archicad-addon/Sources/TapirPalette.cpp)),
   an About dialog, and an auto-update/version check ([VersionChecker](archicad-addon/Sources/VersionChecker.cpp)).
 - **Auto-update:** the update is done by the Tapir Installer (see Installation). The
