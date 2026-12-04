@@ -8459,7 +8459,10 @@ GS::UniString TextStyleFieldsNotApplied (const GS::ObjectState& style, const API
         }
     };
     check ("justification", got.just != wanted.just);
-    check ("spacing", std::abs (got.spacing - wanted.spacing) > tolerance);
+    // An out-of-range spacing is only accepted as the current value, and the rebuild writes -1.0
+    // into the paragraphs then (BuildTextParagraphs), so that is what reads back.
+    const double wantedSpacing = (wanted.spacing <= -1.0 && wanted.spacing >= -10.0) ? wanted.spacing : -1.0;
+    check ("spacing", std::abs (got.spacing - wantedSpacing) > tolerance);
 #ifdef ServerMainVers_2800
     check ("textFrameShape", got.textFrame.shapeType != wanted.textFrame.shapeType);
     check ("textFrameSizeFixed", got.textFrame.isSizeFixed != wanted.textFrame.isSizeFixed);
