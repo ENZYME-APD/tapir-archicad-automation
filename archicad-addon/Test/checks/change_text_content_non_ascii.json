@@ -1,0 +1,55 @@
+{
+  "title": "ChangeTextContent inserts non-ASCII characters; positions count characters",
+  "minTapir": "2.1.0",
+  "requiresEmpty": [ "Text" ],
+  "steps": [
+    {
+      "id": "a text",
+      "command": "CreateTexts",
+      "params": {
+        "textsData": [
+          {
+            "coordinate": { "x": 960.0, "y": 960.0, "z": 0.0 },
+            "floorIndex": 0,
+            "style": { "fontName": "Arial", "height": 2.5, "bold": false, "italic": false, "underline": false },
+            "text": "DO NOT SCALE"
+          }
+        ]
+      },
+      "save": { "t1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text created" }
+      ]
+    },
+    {
+      "id": "insert an en dash and an e acute, then ASCII after them",
+      "command": "ChangeTextContent",
+      "creates": false,
+      "params": {
+        "contentChanges": [
+          { "elementId": { "guid": "${t1}" }, "from": 7, "range": 0, "content": "–" },
+          { "elementId": { "guid": "${t1}" }, "from": 8, "range": 0, "content": "é" },
+          { "elementId": { "guid": "${t1}" }, "from": 9, "range": 0, "content": "X" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 3, "name": "one result per change" },
+        { "path": "executionResults[0].success", "eq": true, "name": "en dash inserted" },
+        { "path": "executionResults[1].success", "eq": true, "name": "e acute inserted" },
+        { "path": "executionResults[2].success", "eq": true, "name": "position after non-ASCII counts characters" }
+      ]
+    },
+    {
+      "id": "the content read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${t1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.text", "eq": "DO NOT –éXSCALE", "name": "text as inserted" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${t1}" } } ] } }
+  ]
+}

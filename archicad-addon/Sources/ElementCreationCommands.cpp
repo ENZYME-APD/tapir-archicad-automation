@@ -6049,9 +6049,10 @@ GS::ObjectState ChangeTextContentCommand::Execute (const GS::ObjectState& parame
             // of the from, range, content and separator blocks, which the DevKit marks as GSPtr (the struct's
             // comments in the AC25 header), so they must be memory manager blocks from BMpAll. Stack and
             // std::vector memory made Archicad refuse every change, even an insertion at 0 (#1860). separator
-            // holds the end (byte) position of each piece in the concatenated content; with one piece it is
-            // the content's length. The content is passed as UTF-8, terminated; that Archicad reads it as UTF-8
-            // and not in the system code page is unverified, so non-ASCII content must be checked in Archicad.
+            // holds the end position of each piece in the concatenated content; with one piece it is the
+            // content's length. The content is passed as UTF-8, terminated, but Archicad counts the positions
+            // (from, range, separator) in characters, not bytes: a byte length made every non-ASCII content
+            // fail with APIERR_BADPARS (#3108, seen in AC26 and AC29).
             const auto contentCStr = content.ToCStr (CC_UTF8);
             const Int32 contentLength = Strlen32 (contentCStr.Get ());
             Int32* fromBlock = reinterpret_cast<Int32*> (BMpAll (sizeof (Int32)));
@@ -6071,7 +6072,7 @@ GS::ObjectState ChangeTextContentCommand::Execute (const GS::ObjectState& parame
             }
             *fromBlock = from;
             *rangeBlock = range;
-            *separatorBlock = contentLength;
+            *separatorBlock = static_cast<Int32> (content.GetLength ());
             std::copy (contentCStr.Get (), contentCStr.Get () + contentLength + 1, contentBlock);
 
             API_ContentPars contentPars = {};
