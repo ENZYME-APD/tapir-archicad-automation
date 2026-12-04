@@ -27,8 +27,6 @@
         '<b>公开</b><strong>结果发布在 GitHub 上</strong><span>每个结果，无论通过还是失败，都会以你的名义发布在 GitHub 上，让开发者看到。</span>',
     'What you need':
         '所需条件',
-    'Windows 10 or 11.':
-        'Windows 10 或 11。',
     'Archicad 26 or newer, any versions you have installed.':
         'Archicad 26 或更新版本，你安装的任何版本均可。',
     'A free <a href="https://github.com/signup">GitHub account</a>.':
@@ -184,5 +182,8 @@
         '<strong>独立的桌面(Windows):</strong>按 Enter。Archicad 会在独立的桌面上测试,不会抢走焦点,也不会遮住您的工作。',
     '<strong>The setup questions.</strong> <b>⏎</b> is Enter, which takes the suggestion in square brackets; type <code>y</code> only where you want something else.':
         '<strong>设置时的问题。</strong><b>⏎</b> 是 Enter 键,接受方括号中的建议;只有想要别的选择时才输入 <code>y</code>。',
-    'What the setup window looks like': '设置窗口的样子'
+    'What the setup window looks like': '设置窗口的样子',
+
+    // The runner works on macOS too
+    'Windows 10 or 11, or macOS.': 'Windows 10 或 11，或 macOS。'
 });

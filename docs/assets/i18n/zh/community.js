@@ -34,8 +34,6 @@
         '<b aria-hidden="true">2</b><strong>一个 issue</strong><span>每半小时，看起来像 bug 报告或功能请求的 Discord 帖子会变成 GitHub issue，机器人会回复链接。</span>',
     '<b aria-hidden="true">3</b><strong>A draft fix</strong><span>The issue bot answers, asks for what it is missing, or writes the fix and opens a pull request. It is built for every Archicad version and reviewed.</span>':
         '<b aria-hidden="true">3</b><strong>修复草案</strong><span>issue 机器人会回答、询问缺少的信息，或者编写修复并创建 pull request。它会为每个 Archicad 版本构建并经过审查。</span>',
-    '<b aria-hidden="true">4</b><strong>You test</strong><span>A comment on the pull request links the built add-on and asks the person who reported it to try it.</span>':
-        '<b aria-hidden="true">4</b><strong>你来测试</strong><span>pull request 上的一条评论会给出构建好的插件的链接，并请报告问题的人试用。</span>',
     '<b aria-hidden="true">5</b><strong>Released</strong><span>Green and reviewed, it is merged three days later unless a maintainer stops it, and ships in Monday\'s <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases">release</a>.</span>':
         '<b aria-hidden="true">5</b><strong>发布</strong><span>构建通过并经过审查后，除非维护者叫停，它会在三天后合并，并随周一的<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases">版本</a>发布。</span>',
 
@@ -73,8 +71,6 @@
         '在项目的副本中，重复之前出错的操作。',
     'Say on the pull request whether it works and fixes your case. Afterwards, put your installed Tapir back the same way.':
         '在 pull request 上说明它是否有效、是否解决了你的问题。之后，用同样的方法恢复你原来安装的 Tapir。',
-    'Testing often? The <a href="../test/">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and needs Python and a GitHub account.':
-        '经常测试？<a href="../test/">community test runner</a> 会在你的 Archicad 关闭时，用它测试未合并的 pull request，不动你安装的 Tapir，并发布结果。它在 Windows 上运行，需要 Python 和 GitHub 账号。',
 
     // Momentum (community.js fills in the numbers)
     '{sign}{diff} in {days} days': '{days} 天内 {sign}{diff}',
@@ -153,5 +149,15 @@
     "{place}, {country}: {count} people": "{place}，{country}：{count} 人",
     "{count} person": "{count} 人",
     "{count} people": "{count} 人",
-    "World map of where people use Tapir: {people} people in {countries} countries. The list below names every country.": "Tapir 用户分布世界地图：{countries} 个国家的 {people} 人。下方列表列出了每个国家。"
+    "World map of where people use Tapir: {people} people in {countries} countries. The list below names every country.": "Tapir 用户分布世界地图：{countries} 个国家的 {people} 人。下方列表列出了每个国家。",
+
+    // The community test runner, easier to find
+    '<b aria-hidden="true">4</b><strong>You test</strong><span>A comment on the pull request links the built add-on and asks the person who reported it to try it. Testers\' <a href="../test/">community test runners</a> try it in Archicad too, and post the result.</span>':
+        '<b aria-hidden="true">4</b><strong>你来测试</strong><span>pull request 上的一条评论会给出构建好的插件的链接，并请报告问题的人试用。测试者的 <a href="../test/">community test runners</a> 也会在 Archicad 中试用它，并发布结果。</span>',
+    'Testing often? The <a href="../test/">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and macOS and needs Python and a GitHub account.':
+        '经常测试？<a href="../test/">community test runner</a> 会在你的 Archicad 关闭时，用它测试未合并的 pull request，不动你安装的 Tapir，并发布结果。它在 Windows 和 macOS 上运行，需要 Python 和 GitHub 账号。',
+    'Test on your computer': '在你的电脑上测试',
+    'Lend your Archicad while you are away from it: the test runner tries new fixes in it and posts what it finds.':
+        '在你不用 Archicad 时把它借出来：test runner 会在其中试用新的修复，并发布结果。',
+    'Set up the runner': '设置 runner'
 });

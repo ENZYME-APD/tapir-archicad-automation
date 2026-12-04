@@ -41,6 +41,8 @@
        archicad-count   the number of supported Archicad versions  } from archicad-addon/devkits.json
        archicad-range   e.g. "25–30"                               } on main
        coverage         the Archicad API coverage, e.g. "99%", from the coverage workflow's badge
+       fields           the share of element settings with a command key of their own, e.g. "76%", from the
+                        field coverage badge the same workflow publishes
        release          the latest release, e.g. "1.8.0", from shields.io's release badge
        scripts          the number of scripts in the marketplace catalogue (site-data branch)
    The values read are kept for an hour in sessionStorage, so moving between pages reads them once. */
@@ -1369,6 +1371,13 @@
                 return match ? { coverage: match[1] + '%' } : null;
             });
         },
+        fields: function () {
+            // The field coverage badge, e.g. "76 % (2828/3704)".
+            return fetchJson (RAW_BASE + 'api-coverage/field-coverage-badge.json').then (function (data) {
+                var match = data && typeof data.message === 'string' ? /^\s*(\d{1,3}(?:\.\d+)?)\s*%/.exec (data.message) : null;
+                return match ? { fields: match[1] + '%' } : null;
+            });
+        },
         release: function () {
             return fetchJson ('https://img.shields.io/github/v/release/' + REPO + '.json').then (function (data) {
                 var match = data && typeof data.value === 'string' ? /^v?(\d+\.\d+\.\d+)$/.exec (data.value.trim ()) : null;
@@ -1393,7 +1402,7 @@
             });
         }
     };
-    var SOURCE_OF = { 'commands': 'commands', 'archicad-count': 'archicad', 'archicad-range': 'archicad', 'coverage': 'coverage', 'release': 'release', 'scripts': 'scripts' };
+    var SOURCE_OF = { 'commands': 'commands', 'archicad-count': 'archicad', 'archicad-range': 'archicad', 'coverage': 'coverage', 'fields': 'fields', 'release': 'release', 'scripts': 'scripts' };
 
     function setUpLiveFigures () {
         var elements = Array.prototype.slice.call (document.querySelectorAll ('[data-live]'));

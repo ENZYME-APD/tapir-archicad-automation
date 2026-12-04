@@ -59,6 +59,7 @@
     'JSON commands': 'JSON 命令',
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Archicad 版本，<span data-live-value="archicad-range"></span>',
     'Of the Archicad API': 'Archicad API 覆盖率',
+    'Of element settings named by a command': '命令按名称读写的元素设置',
     'Scripts to install': '可安装的脚本',
     'Weekly': '每周',
     'A new release every Monday': '每周一发布新版本',

@@ -27,8 +27,6 @@
         '<b>सार्वजनिक</b><strong>नतीजे GitHub पर</strong><span>यह हर नतीजा, पास हो या फ़ेल, आपके नाम से GitHub पर पोस्ट करता है, ताकि डेवलपर्स उसे देख सकें।</span>',
     'What you need':
         'आपको क्या चाहिए',
-    'Windows 10 or 11.':
-        'Windows 10 या 11।',
     'Archicad 26 or newer, any versions you have installed.':
         'Archicad 26 या नया, आपके इंस्टॉल किए हुए कोई भी संस्करण।',
     'A free <a href="https://github.com/signup">GitHub account</a>.':
@@ -184,5 +182,8 @@
         '<strong>अपना अलग desktop (Windows):</strong> Enter दबाएँ। तब Archicad अलग desktop पर test करता है, इसलिए वह कभी focus नहीं लेता और आपके काम को नहीं ढकता।',
     '<strong>The setup questions.</strong> <b>⏎</b> is Enter, which takes the suggestion in square brackets; type <code>y</code> only where you want something else.':
         '<strong>Setup के सवाल।</strong> <b>⏎</b> Enter है, जो square brackets में दिया सुझाव मान लेता है; <code>y</code> सिर्फ़ वहीं टाइप करें जहाँ आपको कुछ और चाहिए।',
-    'What the setup window looks like': 'Setup window ऐसा दिखता है'
+    'What the setup window looks like': 'Setup window ऐसा दिखता है',
+
+    // The runner works on macOS too
+    'Windows 10 or 11, or macOS.': 'Windows 10 या 11, या macOS।'
 });

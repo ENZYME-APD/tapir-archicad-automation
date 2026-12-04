@@ -59,6 +59,7 @@
     'JSON commands': 'Commandes JSON',
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Versions d\'Archicad, <span data-live-value="archicad-range"></span>',
     'Of the Archicad API': 'De l\'API Archicad',
+    'Of element settings named by a command': 'Des réglages d\'éléments nommés par une commande',
     'Scripts to install': 'Scripts à installer',
     'Weekly': 'Hebdo',
     'A new release every Monday': 'Une nouvelle version chaque lundi',

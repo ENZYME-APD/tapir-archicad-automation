@@ -68,7 +68,7 @@
         <div class="wrap">
             <p class="crumb" data-i18n><a href="../">Tapir</a> / Get started</p>
             <h1 data-i18n>Get <em>started.</em></h1>
-            <p data-i18n>From download to your first script in about ten minutes. Steps 1 to 4 need no programming.</p>
+            <p data-i18n>From download to your first script in about ten minutes. Steps 1 to 4 need no programming; step 3 has you paste a few lines into a settings file.</p>
         </div>
     </div>
 
@@ -246,6 +246,10 @@
                             <span class="mono">claude_desktop_config.json</span> and save. Then quit Claude completely (closing its window is not
                             enough) and open it again.
                         </p>
+                        <p data-i18n>
+                            If the file already lists other servers, keep them: add only the
+                            <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.
+                        </p>
                         <details class="reveal">
                             <summary><span data-i18n>Show the text to paste</span></summary>
                         <div class="term">
@@ -349,10 +353,8 @@
                             <p data-i18n>The palette lists the folder's scripts next to the built-in ones the next time it loads its scripts.</p>
                         </details>
                         <p data-i18n>
-                            Many scripts use the helpers of the built-in scripts, the <code>utilities</code> and <code>aclib</code> folders.
-                            A Tapir newer than 2.0.0 gives them to every script it runs, so nothing more is needed. With Tapir 2.0.0 or older,
-                            copy those two folders from <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">builtin-scripts</a>
-                            next to the script.
+                            Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in
+                            the <em>Tapir</em> menu.
                         </p>
                     </div>
                 </li>
@@ -433,7 +435,7 @@ walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
                         <p data-i18n>
                             Graphisoft's <a href="https://pypi.org/project/archicad/"><code>archicad</code> package</a> sends the same
                             commands and finds the port by itself, if you prefer it.
-                            Put your script in a <a href="#marketplace">local folder</a> to run it from the Tapir palette.
+                            Save your script in the <a href="#marketplace">custom-scripts folder</a> to run it from the Tapir palette.
                         </p>
                         <p data-i18n><a href="../archicad-addon/">All commands, with schemas and examples</a></p>
                     </div>

@@ -25,7 +25,6 @@
 
     // What you need
     'What you need': 'Ce qu\'il vous faut',
-    'Windows 10 or 11.': 'Windows 10 ou 11.',
     'Archicad 26 or newer, any versions you have installed.':
         'Archicad 26 ou plus récent, toutes les versions que vous avez installées.',
     'A free <a href="https://github.com/signup">GitHub account</a>.':
@@ -160,5 +159,8 @@
         '<strong>Un bureau à part (Windows) :</strong> appuyez sur Entrée. Archicad teste alors sur un bureau à part, sans jamais prendre le focus ni couvrir votre travail.',
     '<strong>The setup questions.</strong> <b>⏎</b> is Enter, which takes the suggestion in square brackets; type <code>y</code> only where you want something else.':
         '<strong>Les questions de l\'installation.</strong> <b>⏎</b> est la touche Entrée, qui accepte la suggestion entre crochets ; tapez <code>y</code> seulement là où vous voulez autre chose.',
-    'What the setup window looks like': 'À quoi ressemble la fenêtre d\'installation'
+    'What the setup window looks like': 'À quoi ressemble la fenêtre d\'installation',
+
+    // The runner works on macOS too
+    'Windows 10 or 11, or macOS.': 'Windows 10 ou 11, ou macOS.'
 });
