@@ -338,7 +338,7 @@ jobs:
         # The cache folder, for every later step (the runner context is not available in the job's env).
         "CCACHE_DIR=$(Join-Path $env:RUNNER_TEMP 'ccache')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
     - name: Restore the compiler cache
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v5
       with:
         path: ${{ runner.temp }}\ccache
         key: ccache-win-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
@@ -383,7 +383,7 @@ jobs:
     # repository's 10 GB of cache is not filled with near copies on every merge.
     - name: Save the compiler cache
       if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.ccache.outputs.misses != '' && fromJSON(steps.ccache.outputs.misses) > 5 }}
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v5
       with:
         path: ${{ runner.temp }}\ccache
         key: ccache-win-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
