@@ -1,0 +1,124 @@
+{
+  "title": "CreateAnalyticalLoads answers an error item, not a crash, for a load on an element that is not a member of the Structural Analytical Model (#3523)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "load group",
+      "command": "CreateAnalyticalLoadGroups",
+      "creates": false,
+      "params": {
+        "loadGroups": [
+          { "name": "Tapir check non-member group", "groupType": "VariableLoad", "relation": "StandardRelation", "loadType": "" }
+        ]
+      },
+      "save": {
+        "group": "loadGroupIds[0].loadGroupId.guid"
+      }
+    },
+    {
+      "id": "load case",
+      "command": "CreateAnalyticalLoadCases",
+      "creates": false,
+      "params": {
+        "loadCases": [
+          { "name": "Tapir check non-member case", "description": "", "actionType": "VariableAction",
+            "loadGroupId": { "guid": "${group}" }, "loadType": "StaticLoad" }
+        ]
+      },
+      "save": {
+        "case": "loadCaseIds[0].loadCaseId.guid"
+      }
+    },
+    {
+      "id": "a polyline, which is never a member",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          { "coordinates": [ { "x": 760.0, "y": 760.0 }, { "x": 766.0, "y": 760.0 } ] }
+        ]
+      },
+      "save": {
+        "polyline": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "polyline created" }
+      ]
+    },
+    {
+      "id": "[point load on a custom vertex of the polyline, point load on a guid of no element, edge load on the polyline]",
+      "command": "CreateAnalyticalLoads",
+      "creates": false,
+      "params": {
+        "loads": [
+          {
+            "pointLoad": {
+              "loadSettings": {
+                "loadCaseId": { "guid": "${case}" },
+                "loadForceType": "Force",
+                "coordinateSystemType": "Global",
+                "xValue": 0.0, "yValue": 0.0, "zValue": -10000.0
+              },
+              "loadedMemberPartRef": {
+                "elemGuid": { "guid": "${polyline}" },
+                "partRefType": "CustomVertex",
+                "customVertexData": { "customVertexCoord": { "x": 762.0, "y": 760.0, "z": 3.0 } }
+              }
+            }
+          },
+          {
+            "pointLoad": {
+              "loadSettings": {
+                "loadCaseId": { "guid": "${case}" },
+                "loadForceType": "Force",
+                "coordinateSystemType": "Global",
+                "xValue": 0.0, "yValue": 0.0, "zValue": -10000.0
+              },
+              "loadedMemberPartRef": { "elemGuid": { "guid": "00000000-0000-0000-0000-00000000BEEF" }, "partRefType": "BegVertex" }
+            }
+          },
+          {
+            "edgeLoad": {
+              "loadSettings": {
+                "loadCaseId": { "guid": "${case}" },
+                "loadForceType": "Force",
+                "loadDistributionType": "Uniform",
+                "coordinateSystemType": "Global",
+                "startValue": { "x": 0.0, "y": 0.0, "z": -5000.0 },
+                "endValue": { "x": 0.0, "y": 0.0, "z": -5000.0 }
+              },
+              "loadedMemberPartRef": { "elemGuid": { "guid": "${polyline}" }, "partRefType": "Edge" }
+            },
+            "customData": {
+              "curve": [
+                { "type": "Line",
+                  "begNode": { "nodeId": 0, "coord": { "x": 760.0, "y": 760.0, "z": 3.0 } },
+                  "endNode": { "nodeId": 0, "coord": { "x": 766.0, "y": 760.0, "z": 3.0 } },
+                  "midCoords": [] }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements", "len": 3, "name": "one item per load" },
+        { "path": "elements[0].error.message", "contains": "not a member", "name": "point load on the polyline: error item" },
+        { "path": "elements[1].error.message", "contains": "not a member", "name": "point load on no element: error item" },
+        { "path": "elements[2].error.message", "contains": "not a member", "name": "edge load on the polyline: error item" }
+      ]
+    },
+    {
+      "id": "Archicad still answers",
+      "command": "GetAnalyticalMembers",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "curveMembers", "exists": true }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case}" } } ] } },
+    { "command": "DeleteAnalyticalLoadGroups", "params": { "loadGroupIds": [ { "loadGroupId": { "guid": "${group}" } } ] } }
+  ]
+}

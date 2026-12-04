@@ -3762,7 +3762,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateAnalyticalLoadsCommand> (
             analyticalCommands, "1.8.0",
-            "Creates analytical point, edge and surface loads from their settings, loaded member part and custom data, as GetAnalyticalLoads returns them, in one undo step. Available from Archicad 26."
+            "Creates analytical point, edge and surface loads from their settings, loaded member part and custom data, as GetAnalyticalLoads returns them, in one undo step. A load on an element that is not a member of the Structural Analytical Model of the current view (run UpdateAnalyticalModel first) is not created and answers an error item. Available from Archicad 26."
         );
 
         err |= RegisterCommand<CreateElementsFromAnalyticalMembersCommand> (
