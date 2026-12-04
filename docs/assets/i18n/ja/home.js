@@ -60,6 +60,7 @@
     'JSON commands': 'JSON コマンド',
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Archicad バージョン (<span data-live-value="archicad-range"></span>)',
     'Of the Archicad API': 'Archicad API のカバー率',
+    'Of element settings named by a command': 'コマンドが名前で読み書きできる要素設定',
     'Scripts to install': 'インストールできるスクリプト',
     'Weekly': '毎週',
     'A new release every Monday': '毎週月曜に新しいリリース',
