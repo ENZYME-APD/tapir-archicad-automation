@@ -14031,6 +14031,12 @@
         "type": "integer",
         "minimum": 0
     },
+    "NewElementDrawIndex": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 14,
+        "description": "Optional Display Order level (1 to 14) of the new element, the drawIndex GetDetailsOfElements returns and SetDetailsOfElements sets. The element is moved to it right after it is created, in the same undo step. When omitted the new element stays where Archicad puts it: on the default level of its type, on top of the elements already there. When Archicad does not keep the level, the new element is deleted again and the item fails, naming the level it got."
+    },
     "ShellClass": {
         "type": "string",
         "enum": [

@@ -5401,6 +5401,17 @@ static void ApplyDrawIndexStrategy (GS::Array<API_Guid>& guids, const API_Elem_H
     }
 }
 
+void MoveElementToDrawIndex (const API_Elem_Head& head, Int32 target)
+{
+    GS::Array<API_Guid> guids = { head.guid };
+    if (target == 0 && IsResetOrderReliable (head)) {
+        ACAPI_Grouping_Tool (guids, APITool_ResetOrder, nullptr);
+    } else {
+        const Int32 resolvedTarget = (target == 0) ? GetDefaultDrwIndex (head) : target;
+        ApplyDrawIndexStrategy (guids, head, resolvedTarget, (Int32) head.drwIndex);
+    }
+}
+
 static GS::HashTable<API_Guid, API_Guid> BuildOpeningToHostMap (const GS::HashSet<API_Guid>& targetGuids)
 {
     GS::HashTable<API_Guid, API_Guid> result;
@@ -6358,8 +6369,6 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             }
 
             if (drwIndexTarget >= 0) {
-                GS::Array<API_Guid> guids = { elem.header.guid };
-
                 if (IsOpeningType (elem.header) && drwIndexTarget > 7) {
                     // Openings (Door/Window/Skylight) can only reach levels above 7 by
                     // temporarily elevating their host wall/roof step by step, then
@@ -6390,11 +6399,8 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         GS::Array<API_Guid> hostGuids = { *hostGuidPtr };
                         ACAPI_Grouping_Tool (hostGuids, APITool_ResetOrder, nullptr);
                     }
-                } else if (drwIndexTarget == 0 && IsResetOrderReliable (elem.header)) {
-                    ACAPI_Grouping_Tool (guids, APITool_ResetOrder, nullptr);
                 } else {
-                    const short resolvedTarget = (drwIndexTarget == 0) ? (short) GetDefaultDrwIndex (elem.header) : drwIndexTarget;
-                    ApplyDrawIndexStrategy (guids, elem.header, (Int32) resolvedTarget, (Int32) elem.header.drwIndex);
+                    MoveElementToDrawIndex (elem.header, (Int32) drwIndexTarget);
                 }
             }
 
