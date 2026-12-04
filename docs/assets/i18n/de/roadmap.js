@@ -20,8 +20,6 @@
     'The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.':
         'Die Seite <a href="../api-coverage/">API-Abdeckung</a> listet jede Funktion der Archicad-API auf und ob Tapir einen Befehl dafür hat. Fragen Sie eine fehlende mit dem Issue-Formular <em>Archicad API request</em> an.',
     'The issue bot picks it up': 'Der Issue-Bot nimmt es auf',
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        'Eine klare, gewünschte Anfrage wird wie eine Korrektur umgesetzt: Der Bot schreibt sie und eröffnet einen Pull Request, und Sie werden gebeten, sie auszuprobieren. Eine große wird in Teile aufgeteilt. Ist der Entwurf offen, beschreibt der Bot die Möglichkeiten und ein Maintainer entscheidet.',
     'It ships on a Monday': 'Sie erscheint an einem Montag',
     'Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.':
         'Übernommene Änderungen werden jeden Montag veröffentlicht. Die Versionshinweise führen sie auf, und das Add-On bietet an, sich selbst zu aktualisieren.',
@@ -92,5 +90,9 @@
     'Open an issue, or describe it on Discord and the bot files it for you.':
         'Eröffnen Sie ein Issue oder beschreiben Sie es auf Discord, und der Bot legt es für Sie an.',
     'Request a feature on GitHub': 'Eine Funktion auf GitHub anfragen',
-    'Ask on Discord': 'Auf Discord fragen'
+    'Ask on Discord': 'Auf Discord fragen',
+
+    // The community test runner tries feature pull requests too
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
+        'Eine klare, gewünschte Anfrage wird wie eine Korrektur umgesetzt: Der Bot schreibt sie und eröffnet einen Pull Request, und Sie werden gebeten, sie auszuprobieren, wie es auch die <a href="../test/">community test runners</a> von Testern tun. Eine große wird in Teile aufgeteilt. Ist der Entwurf offen, beschreibt der Bot die Möglichkeiten und ein Maintainer entscheidet.'
 });

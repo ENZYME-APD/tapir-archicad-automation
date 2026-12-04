@@ -20,8 +20,6 @@
     'The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.':
         'La página <a href="../api-coverage/">Cobertura de la API</a> enumera cada función de la API de Archicad e indica si Tapir tiene un comando para ella. Use el formulario de issue <em>Archicad API request</em> para pedir una que falte.',
     'The issue bot picks it up': 'El bot de issues se encarga',
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        'Una petición clara y deseada se desarrolla como una corrección: el bot la escribe y abre un pull request, y se le pide a usted que la pruebe. Una grande se divide en partes. Cuando el diseño está abierto, el bot describe las opciones y decide un mantenedor.',
     'It ships on a Monday': 'Sale un lunes',
     'Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.':
         'Los cambios fusionados se publican cada lunes. Las notas de la versión los enumeran, y el add-on ofrece actualizarse solo.',
@@ -92,5 +90,9 @@
     'Open an issue, or describe it on Discord and the bot files it for you.':
         'Abra un issue, o descríbalo en Discord y el bot lo crea por usted.',
     'Request a feature on GitHub': 'Pedir una función en GitHub',
-    'Ask on Discord': 'Preguntar en Discord'
+    'Ask on Discord': 'Preguntar en Discord',
+
+    // The community test runner tries feature pull requests too
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
+        'Una petición clara y deseada se desarrolla como una corrección: el bot la escribe y abre un pull request, y se le pide a usted que la pruebe, como hacen los <a href="../test/">community test runners</a> de los testers. Una grande se divide en partes. Cuando el diseño está abierto, el bot describe las opciones y decide un mantenedor.'
 });

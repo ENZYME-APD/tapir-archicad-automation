@@ -21,8 +21,6 @@
     'The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.':
         '<a href="../api-coverage/">API कवरेज</a> पेज Archicad API का हर function दिखाता है, और यह भी कि Tapir में उसके लिए command है या नहीं। जो नहीं है, उसे माँगने के लिए <em>Archicad API request</em> issue form इस्तेमाल करें।',
     'The issue bot picks it up': 'Issue bot उसे उठा लेता है',
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        'एक साफ़ और चाहा गया request fix की तरह बनाया जाता है: bot उसे लिखता है और pull request खोलता है, और आपसे उसे आज़माने को कहा जाता है। बड़े request को हिस्सों में बाँटा जाता है। जब design तय नहीं होता, तो bot विकल्प बताता है और एक maintainer फ़ैसला करता है।',
     'It ships on a Monday': 'वह सोमवार को release होता है',
     'Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.':
         'Merge हुए बदलाव हर सोमवार release होते हैं। Release notes उनकी सूची देते हैं, और add-on ख़ुद को अपडेट करने का विकल्प देता है।',
@@ -93,5 +91,9 @@
     'Open an issue, or describe it on Discord and the bot files it for you.':
         'एक issue खोलें, या Discord पर उसका वर्णन करें और bot आपके लिए issue बना देता है।',
     'Request a feature on GitHub': 'GitHub पर feature माँगें',
-    'Ask on Discord': 'Discord पर पूछें'
+    'Ask on Discord': 'Discord पर पूछें',
+
+    // The community test runner tries feature pull requests too
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
+        'एक साफ़ और चाहा गया request fix की तरह बनाया जाता है: bot उसे लिखता है और pull request खोलता है, और आपसे उसे आज़माने को कहा जाता है, जैसा testers के <a href="../test/">community test runners</a> भी करते हैं। बड़े request को हिस्सों में बाँटा जाता है। जब design तय नहीं होता, तो bot विकल्प बताता है और एक maintainer फ़ैसला करता है।'
 });

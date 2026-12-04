@@ -20,7 +20,7 @@ It only works while Archicad is closed, and it never opens your own projects.
 
 ### What you need
 
-- Windows 10 or 11.
+- Windows 10 or 11, or macOS.
 - Archicad 26 or newer, any versions you have installed.
 - A free [GitHub account](https://github.com/signup).
 - Python, a free program the runner is written in. Step 1 installs it.

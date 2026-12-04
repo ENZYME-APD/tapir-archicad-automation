@@ -27,8 +27,6 @@
         '<b>公開</b><strong>結果は GitHub に</strong><span>合格・不合格を問わず、各結果をあなたの名前で GitHub に投稿するので、開発者が確認できます。</span>',
     'What you need':
         '必要なもの',
-    'Windows 10 or 11.':
-        'Windows 10 または 11。',
     'Archicad 26 or newer, any versions you have installed.':
         'Archicad 26 以降。インストール済みのどのバージョンでも構いません。',
     'A free <a href="https://github.com/signup">GitHub account</a>.':
@@ -184,5 +182,8 @@
         '<strong>専用のデスクトップ(Windows):</strong>Enter を押します。Archicad は専用のデスクトップでテストするので、フォーカスを奪ったり作業を隠したりしません。',
     '<strong>The setup questions.</strong> <b>⏎</b> is Enter, which takes the suggestion in square brackets; type <code>y</code> only where you want something else.':
         '<strong>セットアップの質問。</strong><b>⏎</b> は Enter キーで、角かっこ内の候補を受け入れます。別の答えにしたいときだけ <code>y</code> と入力します。',
-    'What the setup window looks like': 'セットアップ画面の様子'
+    'What the setup window looks like': 'セットアップ画面の様子',
+
+    // The runner works on macOS too
+    'Windows 10 or 11, or macOS.': 'Windows 10 または 11、あるいは macOS。'
 });
