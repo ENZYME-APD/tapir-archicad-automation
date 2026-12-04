@@ -200,8 +200,10 @@ main { display: block }
 /* Each cell draws the line on its right and under it; the frame clips those of the last column and the
    last row. So a last row with fewer cells than the columns still ends in a line, and the empty space
    after it is closed off, not an open corner of the grid (#2892). */
-.figures > div { padding: 20px; display: grid; gap: 8px; align-content: start; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); min-width: 0 }
-.figures strong { font: 900 clamp(2.5rem, 5vw, 4rem)/.9 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em }
+.figures > div { padding: 20px; display: grid; gap: 8px; align-content: start; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); min-width: 0; container-type: inline-size }
+/* A figure never runs past its cell: it is also at most a quarter of the cell's width (a word such as
+   "Weekly" is wider than a number). */
+.figures strong { font: 900 min(clamp(2.5rem, 5vw, 4rem), 25cqi)/.9 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em }
 .figures strong sup { font-size: .4em; vertical-align: top; color: var(--link) }
 .figures span { font: 500 .8125rem/1.4 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em }
 .figures span a { color: inherit }
@@ -1226,7 +1228,7 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
     .share-steps li { padding: 18px }
     .video .text { padding: 16px }
     .figures > div { padding: 16px }
-    .figures strong { font-size: 2.25rem }
+    .figures strong { font-size: min(2.25rem, 25cqi) }
     .uses-grid li, .flow > div { padding: 16px }
     .flow.with-icons > div { padding-right: 48px }
     .flow.with-icons > div::after { top: 16px; right: 16px }
