@@ -1,8 +1,8 @@
 {
  "version": 1,
- "generatedAt": "2026-12-03T02:26:21Z",
+ "generatedAt": "2026-12-04T04:29:39Z",
  "totals": {
-  "people": 56,
+  "people": 58,
   "places": 52,
   "countries": 32
  },
@@ -14,6 +14,15 @@
    "lat": 52.52,
    "lon": 13.4,
    "people": 2
+  },
+  {
+   "name": "Brazil",
+   "country": "Brazil",
+   "countryCode": "BR",
+   "lat": -10.33,
+   "lon": -53.2,
+   "people": 2,
+   "countryOnly": true
   },
   {
    "name": "Budapest",
@@ -41,6 +50,15 @@
    "countryOnly": true
   },
   {
+   "name": "Switzerland",
+   "country": "Switzerland",
+   "countryCode": "CH",
+   "lat": 46.8,
+   "lon": 8.23,
+   "people": 2,
+   "countryOnly": true
+  },
+  {
    "name": "Barcelona",
    "country": "Spain",
    "countryCode": "ES",
@@ -55,15 +73,6 @@
    "lat": 52.26,
    "lon": 10.52,
    "people": 1
-  },
-  {
-   "name": "Brazil",
-   "country": "Brazil",
-   "countryCode": "BR",
-   "lat": -10.33,
-   "lon": -53.2,
-   "people": 1,
-   "countryOnly": true
   },
   {
    "name": "Brisbane",
@@ -111,6 +120,14 @@
    "countryCode": "NZ",
    "lat": -37.79,
    "lon": 175.28,
+   "people": 1
+  },
+  {
+   "name": "Hawaii",
+   "country": "United States",
+   "countryCode": "US",
+   "lat": 19.59,
+   "lon": -155.43,
    "people": 1
   },
   {
@@ -382,15 +399,6 @@
    "people": 1
   },
   {
-   "name": "Switzerland",
-   "country": "Switzerland",
-   "countryCode": "CH",
-   "lat": 46.8,
-   "lon": 8.23,
-   "people": 1,
-   "countryOnly": true
-  },
-  {
    "name": "Sydney",
    "country": "Australia",
    "countryCode": "AU",
@@ -421,14 +429,6 @@
    "countryCode": "PL",
    "lat": 52.23,
    "lon": 21.01,
-   "people": 1
-  },
-  {
-   "name": "Welcome",
-   "country": "United States",
-   "countryCode": "US",
-   "lat": 34.82,
-   "lon": -82.45,
    "people": 1
   },
   {
@@ -472,6 +472,11 @@
    "people": 3
   },
   {
+   "name": "Brazil",
+   "code": "BR",
+   "people": 2
+  },
+  {
    "name": "Finland",
    "code": "FI",
    "people": 2
@@ -502,6 +507,11 @@
    "people": 2
   },
   {
+   "name": "Switzerland",
+   "code": "CH",
+   "people": 2
+  },
+  {
    "name": "Argentina",
    "code": "AR",
    "people": 1
@@ -509,11 +519,6 @@
   {
    "name": "Armenia",
    "code": "AM",
-   "people": 1
-  },
-  {
-   "name": "Brazil",
-   "code": "BR",
    "people": 1
   },
   {
@@ -584,11 +589,6 @@
   {
    "name": "South Korea",
    "code": "KR",
-   "people": 1
-  },
-  {
-   "name": "Switzerland",
-   "code": "CH",
    "people": 1
   },
   {
@@ -729,6 +729,14 @@
    "countryCode": "GR",
    "lat": 35.34,
    "lon": 25.13,
+   "kind": "settlement"
+  },
+  "hi": {
+   "name": "Hawaii",
+   "country": "United States",
+   "countryCode": "US",
+   "lat": 19.59,
+   "lon": -155.43,
    "kind": "settlement"
   },
   "hi, architect from prague, cz here": null,

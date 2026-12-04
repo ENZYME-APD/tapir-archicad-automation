@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-03T02:09:39Z",
+ "generatedAt": "2026-12-04T04:12:36Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,14 +428,14 @@
   }
  ],
  "totals": {
-  "commits": 1578,
-  "discordMessages": 12776,
-  "discordMembers": 717,
+  "commits": 1591,
+  "discordMessages": 12818,
+  "discordMembers": 724,
   "discordMembersChange": {
-   "diff": 77,
-   "days": 27
+   "diff": 84,
+   "days": 28
   },
-  "participants": 577
+  "participants": 586
  },
  "topContributors": [
   {
@@ -448,23 +448,23 @@
   {
    "name": "archispatialist",
    "login": "archispatialist",
-   "commits": 169,
-   "reports": 223,
+   "commits": 171,
+   "reports": 226,
    "tests": 0
   },
   {
    "name": "parikshit99",
    "login": "parikshit99",
-   "commits": 131,
-   "reports": 194,
+   "commits": 143,
+   "reports": 202,
    "tests": 3
   },
   {
    "name": "weltmaister",
    "login": "weltmaister",
-   "commits": 56,
-   "reports": 23,
-   "tests": 177
+   "commits": 59,
+   "reports": 25,
+   "tests": 178
   },
   {
    "name": "MathiasJon",
@@ -497,8 +497,8 @@
   {
    "name": "Ben Tristem",
    "login": "BenTristem",
-   "commits": 88,
-   "reports": 24,
+   "commits": 90,
+   "reports": 25,
    "tests": 0
   },
   {
@@ -516,17 +516,17 @@
    "tests": 0
   },
   {
+   "name": "cmartif",
+   "login": "cmartif",
+   "commits": 29,
+   "reports": 20,
+   "tests": 0
+  },
+  {
    "name": "grzegorzwilk",
    "login": "grzegorzwilk",
    "commits": 39,
    "reports": 2,
-   "tests": 0
-  },
-  {
-   "name": "cmartif",
-   "login": "cmartif",
-   "commits": 21,
-   "reports": 20,
    "tests": 0
   },
   {
@@ -626,6 +626,20 @@
    "tests": 0
   },
   {
+   "name": "Stef-anL",
+   "login": "Stef-anL",
+   "commits": 0,
+   "reports": 0,
+   "tests": 10
+  },
+  {
+   "name": "cichym",
+   "login": "cichym",
+   "commits": 1,
+   "reports": 8,
+   "tests": 0
+  },
+  {
    "name": "Developer",
    "commits": 8,
    "reports": 0,
@@ -636,6 +650,13 @@
    "login": "poco2018",
    "commits": 8,
    "reports": 0,
+   "tests": 0
+  },
+  {
+   "name": "radry",
+   "login": "radry",
+   "commits": 7,
+   "reports": 1,
    "tests": 0
   },
   {
@@ -657,20 +678,6 @@
    "login": "gabrielggordillo-boop",
    "commits": 6,
    "reports": 1,
-   "tests": 0
-  },
-  {
-   "name": "radry",
-   "login": "radry",
-   "commits": 6,
-   "reports": 1,
-   "tests": 0
-  },
-  {
-   "name": "cichym",
-   "login": "cichym",
-   "commits": 0,
-   "reports": 7,
    "tests": 0
   },
   {
@@ -702,17 +709,10 @@
    "tests": 0
   },
   {
-   "name": "fabfer1965",
-   "login": "fabfer1965",
-   "commits": 1,
-   "reports": 4,
-   "tests": 0
-  },
-  {
-   "name": "Hcf-Archi",
-   "login": "Hcf-Archi",
-   "commits": 0,
-   "reports": 5,
+   "name": "SHINYA-OZ",
+   "login": "shinya-oz",
+   "commits": 2,
+   "reports": 3,
    "tests": 0
   }
  ],
@@ -824,6 +824,10 @@
   {
    "date": "2026-12-03",
    "members": 717
+  },
+  {
+   "date": "2026-12-04",
+   "members": 724
   }
  ]
 }
