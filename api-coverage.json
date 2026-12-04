@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 14:55 UTC",
+ "generatedAt": "2026-12-04 15:03 UTC",
  "versions": [
   25,
   26,
@@ -6723,6 +6723,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3413,
+     "title": "ModifyZones, SetDetailsOfElements: apply the zone cover fill origin, or fail naming the origin/angle Archicad did not keep"
+    },
+    {
      "number": 2550,
      "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
     },
@@ -7238,6 +7242,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3413,
+     "title": "ModifyZones, SetDetailsOfElements: apply the zone cover fill origin, or fail naming the origin/angle Archicad did not keep"
+    },
+    {
+     "number": 3411,
+     "title": "ModifyTexts: justification and spacing apply on their own; unapplied style fields fail"
+    },
     {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
@@ -25153,6 +25165,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3412,
+     "title": "ModifyStairs: apply finishVisible with the treads and risers, fail on uniform* flags Archicad keeps (#3408)"
+    },
+    {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     },
@@ -37228,6 +37244,18 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3413,
+     "title": "ModifyZones, SetDetailsOfElements: apply the zone cover fill origin, or fail naming the origin/angle Archicad did not keep"
+    },
+    {
+     "number": 3412,
+     "title": "ModifyStairs: apply finishVisible with the treads and risers, fail on uniform* flags Archicad keeps (#3408)"
+    },
+    {
+     "number": 3411,
+     "title": "ModifyTexts: justification and spacing apply on their own; unapplied style fields fail"
+    },
     {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
