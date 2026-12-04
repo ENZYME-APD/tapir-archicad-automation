@@ -188,6 +188,12 @@ Spacing stays in `px` (so the Display menu's Text size changes text only).
 | Cell padding (`.flow`, `.uses-grid`, `.figures`, `.spec`) | 20 px | 16 px |
 | Footer | 72 px above | 40 px |
 
+**One width for text and what stands beside it.** Running text stops at 46 em (`.prose`, a step's
+`.timeline .body`, the command reference's introduction at `--text-width`), and a code box, a drawing,
+a folded `details` or a callout in the same column stops at the same edge: never text that ends while
+the block under it runs on to the card's or the page's edge. A block that needs more room is a section
+of its own at the full width (a `.two`, a grid, a schedule), not a wider child of a text column.
+
 Grids collapse to one column below 900 px (two columns for `.uses-grid`), as `site.css` does for
 `.two`, `.ways`, `.teasers`, `.doc-grid`, `.uses`, `.videos`, `.share-steps ol` and `.flow`. A new grid
 joins those lists rather than adding its own breakpoint. Breakpoints are 900, 640 and 400 px, and the
@@ -216,9 +222,17 @@ Every page has, in order:
 3. `<div class="wrap page-body">` with the sections.
 4. The footer.
 
-The breadcrumb is `Tapir / <section> / <page>`, every part but the last a link, the section being the
-nav item the page sits under (the same one that has `aria-current`): Docs for the references, guides
-and limits, Community for tutorials and the roadmap. The JSON-LD `BreadcrumbList` repeats it.
+The header's six nav links are the ways into Tapir: Get started, Scripts, Grasshopper, AI, Docs and
+Community. Every page sits under one of them, which has `aria-current` (`"page"` on the section's own
+page, `"true"` on the pages under it): Scripts for the script schedule and Share, Grasshopper for the
+guide and the component reference, AI for the AI page, Docs for the references, the coverage pages,
+the limits and the tutorials, Community for the roadmap, Help test and About. The footer lists every
+page, in its Product (Get started, Scripts, Grasshopper, AI), Docs and Community columns; a new page
+gets a footer link in the column of its section, on every page.
+
+The breadcrumb is `Tapir / <section> / <page>` (with one more part for a page under a page, as the
+tutorials are under Tutorials), every part but the last a link, the section being the nav item the page
+sits under. A section's own page is `Tapir / <section>`. The JSON-LD `BreadcrumbList` repeats it.
 
 Sections:
 
@@ -245,12 +259,12 @@ Use these from `site.css` before making a new one; a new component that a second
 | Dimension line | `.dim > i + span + i` | Between sections |
 | Teaser | `a.teaser > .tagline + h3 + p + .go` | A card that is one link to another page |
 | Next step | `div.teaser.dark > .tagline + h3 + p + .ctas` | The end of a page |
-| Way | `article.way > .who + h3 + p + a` (an icon `svg` optional) | A card with its own links or list |
+| Way | `article.way > .who + h3 + p + a` (an icon `svg` optional) | A card with its own links or list. When the card is about one page, its heading is a link to it (`h3 > a`, `data-i18n` on the `a`): the whole card is then that link, its other links stay their own, and only such a card lifts on hover |
 | Grids | `.ways`, `.comm`, `.teasers` (3 columns), `.ways.four`, `.doc-grid`, `.two` (2) | Cards in a row |
 | Uses grid | `ul.uses-grid` (4 columns) or `.uses-grid.three` | Short facts in a frame of cells |
 | Figures | `.figures > div > strong + span` | Live numbers |
-| Flow | `.flow` (5), `.flow-3`, `.flow-4` `> div > b + strong + span`; `.flow.steps` when `b` is a step number | A short sequence or a set of parallel points |
-| Timeline | `ol.timeline > li > span.n + .body` | Numbered steps with a paragraph or more each: one card per step, as the share steps' cards, the number beside the text (above it on phones) |
+| Flow | `.flow` (5), `.flow-3`, `.flow-4` `> div > b + strong + span`; `.flow.steps` when `b` is a step number; `.flow.with-icons` and a page's icon list (`--flow-icon` per cell, drawn by CSS in the link colour, so the translated text is untouched) | A short sequence or a set of parallel points |
+| Timeline | `ol.timeline > li > span.n + .body` | Numbered steps with a paragraph or more each: one card per step, as the share steps' cards, the number beside the text (above it on phones). Everything in `.body` (text, code, drawings, folded text) shares its 46 em width |
 | Share steps | `.share-steps ol > li > b + strong + span` | Three big numbered steps |
 | Schedule | `.schedule-wrap > table.schedule` | Tables; on phones each row is a card (`data-label` on each cell) |
 | Spec | `.spec > dl` | Key/value facts of one item |
@@ -260,6 +274,9 @@ Use these from `site.css` before making a new one; a new component that a second
 | Pills, chips | `.pill`, `.chip` (a button with `aria-pressed`) | Tags, filters |
 | Keyboard | `.kbd` | A key or a button name in Archicad or Grasshopper |
 | Video | `a.video > .frame + .text` in `ul.videos` | Video links |
+| Drawn screens | `ol.ui-board > li > .ui-frame + p.ui-cap` (two frames to a row, a last odd one across the row; `.ui-board.two` puts a wide window above what it leads to); `figure.ui-chat > .ui-chat-win + .ui-chat-plan + figcaption` | What a step looks like in Archicad, drawn in the site's colours instead of a screenshot, so the reader sees it before reading it. The drawn windows (`.ui-menu`, `.ui-palette`, `.ui-win`, `.ui-pop-list`) are `aria-hidden` and keep the add-on's English labels, taken from `archicad-addon/Sources/RINT/AddOn.grc` (never invented; the test runner's window, `.ui-win.ui-runner`, from `tools/community-test-runner/runner_gui.py`); the caption under each frame says the same in words and is translated. A chat's text is translated; its plan is an `svg` with a `title`. Text in a drawn window is the Label step (`.75rem`), corners are `--radius` and `--radius-small`, and every `svg` has `width` and `height` attributes (a plan also its stroke and fill), so a browser that still holds the previous `site.css` for its 10 minutes draws it small, not page-wide |
+| Drawn results | `figure.ui-ba > div > svg.ui-draw + span` (before, `b` arrow, after) on a card; `section > figure.ui-result > .ui-frame + figcaption` at the top of a tutorial | What a script or a tutorial leaves in the project, drawn in the site's colours with the `.ui-draw` classes (`wall`, `ink`, `thin`, `paper`, `tint`, `hi`, `dash`, `warn`, `label`). Text inside a drawing is only data (IDs, numbers, the names Archicad or Grasshopper shows), never words to translate; a drawing on its own has a translated `title`, one on a card is `aria-hidden` because the card says it. In a frame a drawing keeps 440 px and the frame scrolls on a phone. A tutorial's card shows its result as a 160 px high thumbnail (`.teaser > .ui-draw`, `aria-hidden`) |
+| Reveal | `details.reveal > summary > span` + the folded content | Text a reader needs only sometimes: a setup file, a command to type, a script to read. The summary says what is inside ("Show the text to paste"); the step's own words stay outside it |
 
 A component is used whole: no extra wrapper, no inline style, no page-specific restyling of a shared
 class (a page that needs a variant adds a modifier class in `site.css`).

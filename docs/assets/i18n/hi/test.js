@@ -177,5 +177,12 @@
     'Join Discord':
         'Discord से जुड़ें',
     'See what needs testing':
-        'देखें क्या टेस्ट करना है'
+        'देखें क्या टेस्ट करना है',
+
+    // The drawn setup questions and the desktop of its own
+    '<strong>A desktop of its own (Windows):</strong> press Enter. Archicad then tests on a desktop of its own, so it never takes the focus or covers your work.':
+        '<strong>अपना अलग desktop (Windows):</strong> Enter दबाएँ। तब Archicad अलग desktop पर test करता है, इसलिए वह कभी focus नहीं लेता और आपके काम को नहीं ढकता।',
+    '<strong>The setup questions.</strong> <b>⏎</b> is Enter, which takes the suggestion in square brackets; type <code>y</code> only where you want something else.':
+        '<strong>Setup के सवाल।</strong> <b>⏎</b> Enter है, जो square brackets में दिया सुझाव मान लेता है; <code>y</code> सिर्फ़ वहीं टाइप करें जहाँ आपको कुछ और चाहिए।',
+    'What the setup window looks like': 'Setup window ऐसा दिखता है'
 });

@@ -64,6 +64,12 @@
     'How fixes happen': '问题如何被修复',
     'Roadmap': '路线图',
     'About Tapir': '关于 Tapir',
+    'Grasshopper': 'Grasshopper',
+    'AI': 'AI',
+    'Grasshopper guide': 'Grasshopper 指南',
+    'Grasshopper components': 'Grasshopper 组件',
+    'Field coverage': '字段覆盖率',
+    'Help test': '帮助测试',
     'Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.':
         '本项目与 Graphisoft 无隶属关系。Archicad 是 Graphisoft SE 的商标。',
     'Search': '搜索',

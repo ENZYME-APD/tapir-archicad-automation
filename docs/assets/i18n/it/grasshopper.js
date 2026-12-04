@@ -4,8 +4,7 @@
     'Archicad Grasshopper live connection | Tapir': 'Connessione live tra Grasshopper e Archicad | Tapir',
     'Connect Grasshopper live to a running Archicad with the Tapir plugin: read, change and create Archicad elements from Rhino geometry, without writing code.':
         'Collega Grasshopper in tempo reale a un Archicad aperto con il plugin Tapir: leggi, modifica e crea elementi di Archicad dalla geometria di Rhino, senza scrivere codice.',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Grasshopper':
-        '<a href="../">Tapir</a> / <a href="../docs/">Documentazione</a> / Grasshopper',
+    '<a href="../">Tapir</a> / Grasshopper': '<a href="../">Tapir</a> / Grasshopper',
     'Grasshopper, <em>visually.</em>': 'Grasshopper, <em>visivamente.</em>',
     'The Tapir plugin connects Grasshopper to a running Archicad: read elements and their settings, change them, and create new ones from Rhino geometry, without writing code.':
         'Il plugin Tapir collega Grasshopper a un Archicad aperto: leggi gli elementi e le loro impostazioni, modificali e creane di nuovi dalla geometria di Rhino, senza scrivere codice.',
@@ -90,5 +89,13 @@
     'Videos': 'Video',
     'Watch it work': 'Guardalo all\'opera',
     'The Archicad and Grasshopper tutorials.': 'I tutorial su Archicad e Grasshopper.',
-    'Watch the tutorials': 'Guarda i tutorial'
+    'Watch the tutorials': 'Guarda i tutorial',
+
+    // The drawn definition of the first wall
+    'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
+        'La definizione: due parametri Point vanno a StartPoint ed EndPoint del componente Walls, un Panel al suo ingresso GeometryAndPositioning_JSON; Create crea un muro di 5 m in Archicad',
+
+    // The drawing of what Refresh, Execute and Create do
+    'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
+        'Refresh legge il muro di Archicad nel componente Walls, Execute riscrive le impostazioni nello stesso muro e Create crea un muro nuovo'
 });

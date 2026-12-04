@@ -78,6 +78,14 @@ class Links (unittest.TestCase):
         self.assertIn ('command GetOldThing', errors[0])
         self.assertIn ('component CreateDoors', errors[1])
 
+    def test_links_to_command_groups (self):
+        pages = [('docs/index.html', '<a href="../archicad-addon/#group-element-commands">x</a>'
+                                     '<a href="../archicad-addon/#group-mep-commands-extended">y</a>'
+                                     '<a href="../archicad-addon/#group-old-commands">z</a>')]
+        errors = c.check_links (pages, set (), set (), ['Element Commands', 'MEP Commands (extended)'])
+        self.assertEqual (len (errors), 1, errors)
+        self.assertIn ('command group group-old-commands', errors[0])
+
     def test_generated_files_are_skipped (self):
         names = [relative for relative, _ in c.hand_written_pages ()]
         self.assertNotIn ('archicad-addon/command_definitions.js', names)

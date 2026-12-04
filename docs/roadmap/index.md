@@ -94,7 +94,7 @@ Two ideas from the old list that nobody has asked for in an issue yet. Want one?
 
 Idea
 
-### Clearer error messages in Python
+### [Clearer error messages in Python](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new)
 
 Tracebacks and command errors that say what went wrong and how to fix it, so a script is easier to troubleshoot.
 
@@ -102,7 +102,7 @@ Tracebacks and command errors that say what went wrong and how to fix it, so a s
 
 Idea
 
-### Tapir scripts in CI
+### [Tapir scripts in CI](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new)
 
 Running Tapir scripts automatically, for example in a GitHub Actions pipeline.
 

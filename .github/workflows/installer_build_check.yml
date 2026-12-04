@@ -14,7 +14,7 @@ name: Tapir Installer Build Check
 # touches nothing the installer build reads (the `installer` output of
 # build-gate: Installer/**, the legacy update script, tools/package_info.json,
 # this workflow, build-gate) skips it the same way, so an add-on change no
-# longer takes a macOS runner for it. Pushes to main always build. Not paths-ignore: that would skip the whole workflow, and the check
+# longer takes a macOS runner for it. Pushes to main skip the same way, measured against main's last green build (see build-gate). Not paths-ignore: that would skip the whole workflow, and the check
 # the steward and auto-merge wait for would never appear.
 on:
   # Pushes to main only: a pull request's branch is built by its
@@ -40,6 +40,10 @@ jobs:
   # If it fails, it builds (`changes` outputs nothing, which is not 'false').
   changes:
     runs-on: ubuntu-latest
+    # actions: read for build-gate, which reads main's last green run on a push to main.
+    permissions:
+      contents: read
+      actions: read
     outputs:
       build: ${{ steps.gate.outputs.build }}
       installer: ${{ steps.gate.outputs.installer }}

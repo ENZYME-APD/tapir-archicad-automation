@@ -177,5 +177,12 @@
     'Join Discord':
         '加入 Discord',
     'See what needs testing':
-        '查看待测试的内容'
+        '查看待测试的内容',
+
+    // The drawn setup questions and the desktop of its own
+    '<strong>A desktop of its own (Windows):</strong> press Enter. Archicad then tests on a desktop of its own, so it never takes the focus or covers your work.':
+        '<strong>独立的桌面(Windows):</strong>按 Enter。Archicad 会在独立的桌面上测试,不会抢走焦点,也不会遮住您的工作。',
+    '<strong>The setup questions.</strong> <b>⏎</b> is Enter, which takes the suggestion in square brackets; type <code>y</code> only where you want something else.':
+        '<strong>设置时的问题。</strong><b>⏎</b> 是 Enter 键,接受方括号中的建议;只有想要别的选择时才输入 <code>y</code>。',
+    'What the setup window looks like': '设置窗口的样子'
 });

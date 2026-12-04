@@ -66,7 +66,8 @@
 .motion .term pre .ln.on { opacity: 1; transform: none }
 .motion .term pre .caret { display: inline-block; width: 7px; height: 1.1em; background: var(--ochre-light); vertical-align: -.2em; animation: m-blink 1s steps(1) infinite }
 @keyframes m-blink { 50% { opacity: 0 } }
-.motion .term .bar::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--signal); margin-right: 8px; vertical-align: 1px; animation: m-ping 2.4s infinite }
+/* The dot sits inside the bar's first label: as a flex item of its own it pushed that label to the middle. */
+.motion .term .bar > span:first-child::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--signal); margin-right: 8px; vertical-align: 1px; animation: m-ping 2.4s infinite }
 @keyframes m-ping { 0% { box-shadow: 0 0 0 0 var(--signal-60) } 80%, 100% { box-shadow: 0 0 0 7px transparent } }
 
 /* 8. Header: a shadow once the page scrolls */
@@ -164,7 +165,7 @@ html.m-splash.m-fade::after { opacity: 0; transition: opacity .4s ease }
 :root:not([data-style="legacy"]) .motion .page-head h1::before, :root:not([data-style="legacy"]) .motion .page-head .h1::before { background: var(--link) }
 :root:not([data-style="legacy"]) .motion .term pre .caret { background: var(--pre-focus) }
 /* The terminal's dot is the accent (#2509); its ping fades out from the dot's own colour. */
-:root:not([data-style="legacy"]) .motion .term .bar::before { background: var(--link); animation-name: m-ping-accent }
+:root:not([data-style="legacy"]) .motion .term .bar > span:first-child::before { background: var(--link); animation-name: m-ping-accent }
 @keyframes m-ping-accent { 0% { box-shadow: 0 0 0 0 var(--link) } 80%, 100% { box-shadow: 0 0 0 7px transparent } }
 :root:not([data-style="legacy"]) .m-coords { color: var(--link) }
 :root:not([data-style="legacy"]) .motion .page-head { animation: none }
