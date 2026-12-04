@@ -169,11 +169,11 @@
 
     // Your first script
     'Your first script': 'Su primer script',
-    'One file, <em>no packages.</em>': 'Un archivo, <em>sin paquetes.</em>',
-    'With a project open, Archicad answers JSON commands on <code>http://127.0.0.1:19723</code>. Tapir\'s commands go through Archicad\'s <code>API.ExecuteAddOnCommand</code>. Save this as <code>walls.py</code> and run it with any Python 3.':
-        'Con un proyecto abierto, Archicad responde a comandos JSON en <code>http://127.0.0.1:19723</code>. Los comandos de Tapir pasan por <code>API.ExecuteAddOnCommand</code> de Archicad. Guarde esto como <code>walls.py</code> y ejecútelo con cualquier Python 3.',
-    'With several Archicads open, the next ones answer on 19724, 19725 and so on.':
-        'Con varios Archicad abiertos, los siguientes responden en 19724, 19725, etc.',
+    'One file, <em>run from the palette.</em>': 'Un archivo, <em>ejecutado desde la paleta.</em>',
+    'Save this as <code>CountWalls.py</code> in <code>Documents/Tapir/custom-scripts</code>, pick it in the Tapir palette and click <em>Run Script</em>. It uses <code>multiconn_archicad</code>, Tapir\'s official Python client, which the palette installs for you on the first run.':
+        'Guarde esto como <code>CountWalls.py</code> en <code>Documents/Tapir/custom-scripts</code>, selecciónelo en la paleta de Tapir y haga clic en <em>Run Script</em>. Usa <code>multiconn_archicad</code>, el cliente oficial de Python de Tapir, que la paleta instala por usted en la primera ejecución.',
+    'No package, or another language? Every command is plain JSON on <code>http://127.0.0.1:19723</code>: <a href="start/#without-packages">Get started</a> shows how.':
+        '¿Sin paquetes, o en otro lenguaje? Cada comando es JSON simple en <code>http://127.0.0.1:19723</code>: <a href="start/#without-packages">Empezar</a> muestra cómo.',
     'Your first Python script, step by step': 'Su primer script de Python, paso a paso',
 
     // More

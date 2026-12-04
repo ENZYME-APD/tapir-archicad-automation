@@ -168,11 +168,11 @@
 
     // Your first script
     'Your first script': 'आपकी पहली script',
-    'One file, <em>no packages.</em>': 'एक फ़ाइल, <em>कोई पैकेज नहीं।</em>',
-    'With a project open, Archicad answers JSON commands on <code>http://127.0.0.1:19723</code>. Tapir\'s commands go through Archicad\'s <code>API.ExecuteAddOnCommand</code>. Save this as <code>walls.py</code> and run it with any Python 3.':
-        'प्रोजेक्ट खुला होने पर Archicad <code>http://127.0.0.1:19723</code> पर JSON कमांड का जवाब देता है। Tapir के कमांड Archicad के <code>API.ExecuteAddOnCommand</code> से होकर जाते हैं। इसे <code>walls.py</code> नाम से सेव करें और किसी भी Python 3 से चलाएँ।',
-    'With several Archicads open, the next ones answer on 19724, 19725 and so on.':
-        'कई Archicad खुले हों तो अगले वाले 19724, 19725 इत्यादि पर जवाब देते हैं।',
+    'One file, <em>run from the palette.</em>': 'एक फ़ाइल, <em>palette से चलाएँ।</em>',
+    'Save this as <code>CountWalls.py</code> in <code>Documents/Tapir/custom-scripts</code>, pick it in the Tapir palette and click <em>Run Script</em>. It uses <code>multiconn_archicad</code>, Tapir\'s official Python client, which the palette installs for you on the first run.':
+        'इसे <code>Documents/Tapir/custom-scripts</code> में <code>CountWalls.py</code> नाम से सेव करें, Tapir palette में चुनें और <em>Run Script</em> पर क्लिक करें। यह Tapir का official Python client <code>multiconn_archicad</code> इस्तेमाल करती है, जिसे palette पहली बार चलाने पर आपके लिए इंस्टॉल कर देती है।',
+    'No package, or another language? Every command is plain JSON on <code>http://127.0.0.1:19723</code>: <a href="start/#without-packages">Get started</a> shows how.':
+        'कोई package नहीं, या कोई दूसरी भाषा? हर कमांड <code>http://127.0.0.1:19723</code> पर सादा JSON है: <a href="start/#without-packages">शुरू करें</a> बताता है कैसे।',
     'Your first Python script, step by step': 'आपकी पहली Python script, क़दम-दर-क़दम',
 
     // More

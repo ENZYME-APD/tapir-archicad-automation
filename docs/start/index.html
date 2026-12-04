@@ -364,10 +364,48 @@
                     <div class="body">
                         <h2 id="python" data-i18n>Write a script of your own</h2>
                         <p data-i18n>
-                            Archicad answers JSON commands on <code>http://127.0.0.1:19723</code> while a project is open (with several
-                            Archicads open, the next ones use 19724, 19725 and so on). Tapir's commands are called through Archicad's
+                            Save this as <code>CountWalls.py</code> in the folder <code>Documents/Tapir/custom-scripts</code> (make the
+                            folder if it is not there yet). In Archicad, choose <em>Tapir Palette</em> from the <em>Tapir</em> menu, then
+                            <em>Reload scripts...</em> at the bottom of its script list, pick <em>CountWalls</em> and click <em>Run Script</em>.
+                            What it prints appears in Archicad's Session Report window.
+                        </p>
+                        <div class="term">
+                            <div class="bar"><span>CountWalls.py</span><span>Python</span></div>
+<pre><code><span class="c"># /// script</span>
+<span class="c"># requires-python = "&gt;=3.12,&lt;3.15"</span>
+<span class="c"># dependencies = ["multiconn_archicad"]</span>
+<span class="c"># ///</span>
+
+<span class="c"># /// tapir</span>
+<span class="c"># changes = "read-only"</span>
+<span class="c"># ///</span>
+
+<span class="s">"""
+Count Walls
+
+Prints how many walls the project has.
+"""</span>
+
+<span class="k">from</span> multiconn_archicad <span class="k">import</span> UnifiedApi
+<span class="k">from</span> multiconn_archicad.models.official.types <span class="k">import</span> ElementType
+
+api = UnifiedApi()
+walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+<span class="b">print</span>(<span class="s">f"{len(walls)} walls in the project."</span>)</code></pre>
+                        </div>
+                        <p data-i18n>
+                            The script uses <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>,
+                            Tapir's official Python client: a method for every Tapir and official command, parameters checked before they
+                            are sent, and typed answers. The palette runs the script with uv, which installs Python and the package for you
+                            on the first run. The <a href="../tutorials/first-python-script/">first Python script tutorial</a> explains every
+                            line and what to do when it does not work.
+                        </p>
+                        <p id="without-packages" data-i18n>
+                            <strong>Without any package</strong>, for another language or to see what goes over the wire: Archicad answers
+                            JSON commands on <code>http://127.0.0.1:19723</code> while a project is open (with several Archicads open, the
+                            next ones use 19724, 19725 and so on). Tapir's commands are called through Archicad's
                             <code>API.ExecuteAddOnCommand</code> command, in the <code>TapirCommand</code> namespace. Python's standard
-                            library is enough; there are no packages to install.
+                            library is enough:
                         </p>
                         <div class="term">
                             <div class="bar"><span>version.py</span><span>port 19723</span></div>
@@ -398,14 +436,6 @@
                             Graphisoft's <a href="https://pypi.org/project/archicad/"><code>archicad</code> package</a> sends the same
                             commands and finds the port by itself, if you prefer it.
                             Save your script in the <a href="#marketplace">custom-scripts folder</a> to run it from the Tapir palette.
-                        </p>
-                        <p data-i18n>
-                            For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>,
-                            Tapir's official Python client: a method for every Tapir and official command, parameters checked before they
-                            are sent, and typed answers. Start with its
-                            <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started page</a>:
-                            a short script that counts the walls of the open project. The
-                            <a href="../tutorials/first-python-script/">first Python script tutorial</a> runs it from the Tapir palette.
                         </p>
                         <p data-i18n><a href="../archicad-addon/">All commands, with schemas and examples</a></p>
                     </div>
