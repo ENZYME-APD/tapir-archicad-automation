@@ -6442,5 +6442,13 @@ namespace TapirGrasshopperPlugin.Properties
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
+
+        internal static System.Drawing.Bitmap SetDrawOrder
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetDrawOrder", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
     }
 }
