@@ -53,6 +53,7 @@ public:
         GS::UniString    commit;
         GS::UniString    url;
         GS::UniString    sha256;
+        GS::UniString    date;   // the day it came out, YYYY-MM-DD (the catalogue's date); empty when unknown
     };
 
     // A script of the catalogue: the fields of its marketplace/<slug>/listing.json, the changes key of its entry
@@ -156,6 +157,7 @@ private:
     DG::PopUp            categoryPopUp;   // the categories, in place of categoryList when the window is narrow
     DG::Button           scriptsFolderButton;   // the Scripts tab, in Refresh's place: opens the custom-scripts folder
     DG::PopUp            sourcePopUp;     // the Scripts tab: All sources, then each source of localScripts (#3203)
+    DG::PopUp            sortPopUp;       // Available: the order of the list, the Scripts page's orders
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
@@ -183,6 +185,15 @@ private:
     std::vector<short>       shownCategories;
     short                    selectedCategory = -1;
     bool                     isFillingCategories = false;   // filling the list sends no selection change here
+    // The order of the Available tab's list, as the Scripts page offers them; the items of sortPopUp in this order.
+    // Kept while the window exists.
+    enum class SortOrder {
+        Name,       // A to Z
+        Category,   // by the order of the categories, then by name
+        Author,     // by the author's name, then by name
+        Updated     // the newest version's day, the newest first, then by name; scripts without a day last
+    };
+    SortOrder                sortOrder = SortOrder::Name;
     // Installed and Updates are only shown once they can list something (see RefreshTabTexts)
     bool                     showsInstalledTab = false;
     bool                     showsUpdatesTab = false;
@@ -238,6 +249,8 @@ private:
     void RefreshReadme (const Script* script);
     void SetupScriptListColumns ();
     short GetScriptListColumnCount () const;
+    // Orders shownScripts by sortOrder on Available, by name on the other tabs.
+    void SortShownScripts ();
     void LayoutScriptListColumns ();
 
     const Script* GetSelectedScript () const;

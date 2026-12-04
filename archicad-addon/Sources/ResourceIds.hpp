@@ -349,6 +349,7 @@
 #define ID_SCRIPT_MANAGER_SCRIPTS_FOLDER         40   // the Scripts tab: opens Documents/Tapir/custom-scripts (#3048)
 #define ID_SCRIPT_MANAGER_SOURCE_POPUP           41   // the Scripts tab: show the scripts of one source (#3203)
 #define ID_SCRIPT_MANAGER_SEARCH_LABEL           42   // "Search" before the search field
+#define ID_SCRIPT_MANAGER_SORT_POPUP             43   // Available: the order of the list
 
 #define ID_SCRIPT_MANAGER_STRINGS            32121
 // "All categories", then the display names of the 12 categories in the order of CategoryKeys in ScriptManager.cpp
@@ -402,6 +403,12 @@
 #define ID_SCRIPT_MANAGER_STRINGS_SOURCE_LABEL   60
 #define ID_SCRIPT_MANAGER_STRINGS_FILE_LABEL     61
 #define ID_SCRIPT_MANAGER_STRINGS_ALL_SOURCES    62
+// The items of the Sort pop-up, in the order of ScriptManager::SortOrder, then the headers of the list's second column
+// on Available for each order but Name
+#define ID_SCRIPT_MANAGER_STRINGS_SORT_FIRST     63
+#define ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COLUMN 67
+#define ID_SCRIPT_MANAGER_STRINGS_AUTHOR_COLUMN  68
+#define ID_SCRIPT_MANAGER_STRINGS_UPDATED_COLUMN 69
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1

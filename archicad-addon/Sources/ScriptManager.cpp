@@ -423,6 +423,7 @@ static bool ParseCatalogue (const GS::ObjectState& os, std::vector<ScriptManager
             versionOS.Get ("commit", version.commit);
             versionOS.Get ("url", version.url);
             versionOS.Get ("sha256", version.sha256);
+            versionOS.Get ("date", version.date);
             if (!version.version.IsEmpty ()) {
                 script.versions.push_back (version);
             }
@@ -868,6 +869,7 @@ ScriptManager::ScriptManager ()
     , categoryPopUp (GetReference (), ID_SCRIPT_MANAGER_CATEGORY_POPUP)
     , scriptsFolderButton (GetReference (), ID_SCRIPT_MANAGER_SCRIPTS_FOLDER)
     , sourcePopUp (GetReference (), ID_SCRIPT_MANAGER_SOURCE_POPUP)
+    , sortPopUp (GetReference (), ID_SCRIPT_MANAGER_SORT_POPUP)
 {
     SetGrowType (DG::Dialog::HVGrow);
     SetMinClientSize (MinWidth, MinHeight);
@@ -884,6 +886,12 @@ ScriptManager::ScriptManager ()
     categoryList.SetTabFieldCount (2);
     categoryList.SetTabFieldProperties (CategoryNameTab, 0, countStart, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     categoryList.SetTabFieldProperties (CategoryCountTab, countStart, categoryListWidth, DG::ListBox::Right, DG::ListBox::NoTruncate, false);
+
+    for (Int32 order = 0; order < 4; ++order) {
+        sortPopUp.AppendItem ();
+        sortPopUp.SetItemText (static_cast<short> (order + 1), ManagerText (ID_SCRIPT_MANAGER_STRINGS_SORT_FIRST + order));
+    }
+    sortPopUp.SelectItem (1);
 
     SetupScriptListColumns ();
     // The scripts of the Tapir Palette are listed first, and the installed ones even when no catalogue can be loaded.
@@ -914,6 +922,7 @@ ScriptManager::ScriptManager ()
     scriptsFolderButton.Attach (*this);
     categoryPopUp.Attach (*this);
     sourcePopUp.Attach (*this);
+    sortPopUp.Attach (*this);
     categoryList.Attach (*this);
     fitsCheckBox.Attach (*this);
     scriptList.Attach (*this);
@@ -943,6 +952,7 @@ ScriptManager::~ScriptManager ()
     scriptsFolderButton.Detach (*this);
     categoryPopUp.Detach (*this);
     sourcePopUp.Detach (*this);
+    sortPopUp.Detach (*this);
     availableTab.Detach (*this);
     installedTab.Detach (*this);
     updatesTab.Detach (*this);
@@ -1423,6 +1433,50 @@ short ScriptManager::GetCategoryOfItem (short item) const
     return shownCategories[static_cast<size_t> (item - AllCategoriesItem - 1)];
 }
 
+// The orders of the Scripts page (docs/scripts/scripts.js): by name, ignoring case; by category, then name; by author,
+// then name; by the newest version's day, the newest first, then name, the scripts without a day last. Ties go by the
+// category's order, then by the catalogue's order, so the order is always the same.
+void ScriptManager::SortShownScripts ()
+{
+    struct Key {
+        std::string name;
+        std::string author;
+        std::string date;
+        short       category;
+        size_t      index;
+    };
+    std::vector<Key> keys;
+    keys.reserve (shownScripts.size ());
+    for (size_t index : shownScripts) {
+        const Script& script = scripts[index];
+        keys.push_back (Key { std::string (ToLowerCased (script.name).ToCStr (CC_UTF8).Get ()),
+            std::string (ToLowerCased (script.authorName).ToCStr (CC_UTF8).Get ()),
+            std::string (script.versions.front ().date.ToCStr (CC_UTF8).Get ()), CategoryOrder (script.category), index });
+    }
+    const SortOrder order = GetCurrentTab () == Tab::Available ? sortOrder : SortOrder::Name;
+    std::sort (keys.begin (), keys.end (), [order] (const Key& a, const Key& b) {
+        switch (order) {
+            case SortOrder::Category:
+                return std::tie (a.category, a.name, a.index) < std::tie (b.category, b.name, b.index);
+            case SortOrder::Author:
+                return std::tie (a.author, a.name, a.category, a.index) < std::tie (b.author, b.name, b.category, b.index);
+            case SortOrder::Updated:
+                if (a.date.empty () != b.date.empty ()) {
+                    return b.date.empty ();
+                }
+                if (a.date != b.date) {
+                    return a.date > b.date;
+                }
+                return std::tie (a.name, a.category, a.index) < std::tie (b.name, b.category, b.index);
+            default:
+                return std::tie (a.name, a.category, a.index) < std::tie (b.name, b.category, b.index);
+        }
+    });
+    for (size_t i = 0; i < keys.size (); ++i) {
+        shownScripts[i] = keys[i].index;
+    }
+}
+
 void ScriptManager::SetupScriptListColumns ()
 {
     scriptList.SetTabFieldCount (GetScriptListColumnCount ());
@@ -1437,7 +1491,7 @@ void ScriptManager::SetupScriptListColumns ()
 short ScriptManager::GetScriptListColumnCount () const
 {
     switch (GetCurrentTab ()) {
-        case Tab::Available: return 1;
+        case Tab::Available: return sortOrder == SortOrder::Name ? 1 : 2;
         case Tab::Updates:   return 3;
         default:             return 2;
     }
@@ -1456,18 +1510,28 @@ void ScriptManager::LayoutScriptListColumns ()
     }
 
     const short width = scriptList.GetItemWidth ();
-    const short columnWidth = static_cast<short> (tab == Tab::Scripts ? 92 : 58);
+    short columnWidth = static_cast<short> (tab == Tab::Scripts ? 92 : 58);
+    Int32 secondText = ID_SCRIPT_MANAGER_STRINGS_VERSION_COLUMN;
+    if (tab == Tab::Updates) {
+        secondText = ID_SCRIPT_MANAGER_STRINGS_INSTALLED_COLUMN;
+    } else if (tab == Tab::Scripts) {
+        secondText = ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN;
+    } else if (tab == Tab::Available) {
+        // What the list is ordered by, when it is not the name
+        switch (sortOrder) {
+            case SortOrder::Category: secondText = ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COLUMN; columnWidth = 170; break;
+            case SortOrder::Author:   secondText = ID_SCRIPT_MANAGER_STRINGS_AUTHOR_COLUMN;   columnWidth = 150; break;
+            default:                  secondText = ID_SCRIPT_MANAGER_STRINGS_UPDATED_COLUMN;  columnWidth = 90;  break;
+        }
+    }
+    if (columnWidth > width / 2) {
+        columnWidth = static_cast<short> (width / 2);
+    }
     const short nameWidth = static_cast<short> (width - (columnCount - 1) * columnWidth);
     scriptList.SetHeaderItemText (ScriptNameTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_NAME_COLUMN));
     scriptList.SetTabFieldProperties (ScriptNameTab, 0, nameWidth, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     scriptList.SetHeaderItemSize (ScriptNameTab, nameWidth);
     if (columnCount >= 2) {
-        Int32 secondText = ID_SCRIPT_MANAGER_STRINGS_VERSION_COLUMN;
-        if (tab == Tab::Updates) {
-            secondText = ID_SCRIPT_MANAGER_STRINGS_INSTALLED_COLUMN;
-        } else if (tab == Tab::Scripts) {
-            secondText = ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN;
-        }
         const short secondEnd = static_cast<short> (nameWidth + columnWidth);
         scriptList.SetHeaderItemText (ScriptSecondTab, ManagerText (secondText));
         scriptList.SetTabFieldProperties (ScriptSecondTab, nameWidth, secondEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
@@ -1497,9 +1561,7 @@ void ScriptManager::RefreshScriptList ()
             shownScripts.push_back (index);
         }
     }
-    SortByName (shownScripts,
-        [this] (size_t index) -> const GS::UniString& { return scripts[index].name; },
-        [this] (size_t index) -> const GS::UniString& { return scripts[index].category; });
+    SortShownScripts ();
 
     const Gfx::Color grey (128, 128, 128);
     short itemToSelect = 0;
@@ -1525,6 +1587,18 @@ void ScriptManager::RefreshScriptList ()
             scriptList.SetTabItemText (item, ScriptSecondTab, installed->version);
             scriptList.SetTabItemText (item, ScriptThirdTab, update->version);
             scriptList.SetTabItemFontStyle (item, ScriptThirdTab, DG::Font::Bold);
+        } else if (columnCount >= 2 && currentTab == Tab::Available) {
+            // What the list is ordered by
+            GS::UniString key;
+            if (sortOrder == SortOrder::Category) {
+                const short category = CategoryOrder (script.category);
+                key = category < CategoryCount ? ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category) : script.category;
+            } else if (sortOrder == SortOrder::Author) {
+                key = script.authorName;
+            } else {
+                key = script.versions.front ().date;
+            }
+            scriptList.SetTabItemText (item, ScriptSecondTab, key);
         } else if (columnCount >= 2) {
             scriptList.SetTabItemText (item, ScriptSecondTab, installed != nullptr ? installed->version : script.versions.front ().version);
         }
@@ -2542,7 +2616,7 @@ void ScriptManager::LayoutItems ()
         &archicadLabel, &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText,
         &shareButton, &scriptsPageButton, &closeButton, &enabledCheckBox, &installButton, &removeButton, &updateButton,
         &updateAllButton, &readmeBrowser, &resultText, &runButton, &stopButton, &outputButton, &fixButton, &addScriptButton,
-        &scriptsFolderButton, &sourcePopUp
+        &scriptsFolderButton, &sourcePopUp, &sortPopUp
     };
     for (DG::Item* item : allItems) {
         item->Invalidate ();
@@ -2594,32 +2668,47 @@ void ScriptManager::LayoutTabs ()
     scriptsFolderButton.Invalidate ();
 }
 
-// The Scripts tab has the Source pop-up too (#3203). Wide: above the categories, which start under it. Narrow: the
-// categories and the sources share the row beside Refresh / Scripts folder.
+// The Scripts tab has the Source pop-up too (#3203), and Available the Sort pop-up. Wide: Source above the
+// categories, which start under it; Sort at the right end of Fits this Archicad's row, above the list. Narrow: the
+// categories share the row beside Refresh / Scripts folder with the sources or with Sort.
 void ScriptManager::LayoutFilters ()
 {
     const bool showsSources = GetCurrentTab () == Tab::Scripts;
+    const bool showsSort = GetCurrentTab () == Tab::Available;
     const short height = GetClientHeight ();
     if (!isNarrow) {
         categoryList.SetPosition (10, showsSources ? 72 : 44);
         categoryList.SetSize (200, static_cast<short> (height - (showsSources ? 122 : 94)));
         sourcePopUp.SetPosition (10, 44);
         sourcePopUp.SetSize (200, 22);
+        const short listWidth = static_cast<short> (GetClientWidth () - 530);
+        short sortWidth = static_cast<short> (listWidth - 150 < 190 ? listWidth - 150 : 190);
+        if (sortWidth < 90) {
+            sortWidth = 90;
+        }
+        sortPopUp.SetPosition (static_cast<short> (220 + listWidth - sortWidth), 42);
+        sortPopUp.SetSize (sortWidth, 22);
+        fitsCheckBox.SetSize (static_cast<short> (listWidth - sortWidth - 10 > 60 ? listWidth - sortWidth - 10 : 60), 18);
     } else {
         constexpr short margin = 8;
         const short filtersWidth = static_cast<short> (GetClientWidth () - 2 * margin - 118);
-        const short categoryWidth = showsSources ? static_cast<short> ((filtersWidth - 4) / 2) : filtersWidth;
+        const short categoryWidth = (showsSources || showsSort) ? static_cast<short> ((filtersWidth - 4) / 2) : filtersWidth;
         categoryPopUp.SetPosition (margin, 62);
         categoryPopUp.SetSize (categoryWidth, 22);
-        sourcePopUp.SetPosition (static_cast<short> (margin + categoryWidth + 4), 62);
-        sourcePopUp.SetSize (static_cast<short> (filtersWidth - categoryWidth - 4), 22);
+        for (DG::PopUp* second : { &sourcePopUp, &sortPopUp }) {
+            second->SetPosition (static_cast<short> (margin + categoryWidth + 4), 62);
+            second->SetSize (static_cast<short> (filtersWidth - categoryWidth - 4), 22);
+        }
     }
     categoryList.SetVisibility (!isNarrow);
     categoryPopUp.SetVisibility (isNarrow);
     sourcePopUp.SetVisibility (showsSources);
+    sortPopUp.SetVisibility (showsSort);
     categoryList.Invalidate ();
     categoryPopUp.Invalidate ();
     sourcePopUp.Invalidate ();
+    sortPopUp.Invalidate ();
+    fitsCheckBox.Invalidate ();
 }
 
 void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
@@ -2729,6 +2818,12 @@ void ScriptManager::PopUpChanged (const DG::PopUpChangeEvent& ev)
             : GS::EmptyUniString;
         // The categories count only the scripts of the selected source
         RefreshCategoryList ();
+        RefreshScriptList ();
+        return;
+    }
+    if (ev.GetSource () == &sortPopUp) {
+        const short item = sortPopUp.GetSelectedItem ();
+        sortOrder = item == 2 ? SortOrder::Category : item == 3 ? SortOrder::Author : item == 4 ? SortOrder::Updated : SortOrder::Name;
         RefreshScriptList ();
         return;
     }

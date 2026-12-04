@@ -314,6 +314,13 @@
 /* [ 60] */ "Source"
 /* [ 61] */ "File"
 /* [ 62] */ "All sources"
+/* [ 63] */ "By name, A-Z"
+/* [ 64] */ "By category"
+/* [ 65] */ "By author"
+/* [ 66] */ "Recently updated"
+/* [ 67] */ "Category"
+/* [ 68] */ "Author"
+/* [ 69] */ "Updated"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -447,6 +454,7 @@
 /* [ 40] */ Button                   800   9 130  24    LargePlain  "Scripts folder"
 /* [ 41] */ PopupControl               10  44 200  22    80  3
 /* [ 42] */ LeftText                  10  12  46  18    LargePlain  vCenter  "Search"
+/* [ 43] */ PopupControl              440  42 190  22    80  3
 }
 
 'DLGH' ID_SCRIPT_MANAGER Tapir_Script_Manager {
@@ -492,6 +500,7 @@
 40   "Open the custom-scripts folder: the Python scripts put in it are listed in the Tapir Palette"   ScriptsFolderButton
 41   "Show the scripts of one source: built-in, marketplace, your own, or an added folder or repository"   SourcePopUp
 42   ""                                SearchLabel
+43   "The order of the list: the orders of the Scripts page on archicad-api.com"   SortPopUp
 }
 
 'GDLG' ID_SCRIPTUI_PALETTE Palette | leftCaption | close | grow   0   0  600  450  "Tapir Script UI"  {
