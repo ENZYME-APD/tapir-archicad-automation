@@ -272,14 +272,24 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
             // favorite or layerIndex), but then refuses to write its id and to delete it again,
             // so the element would stay with an automatic id while the item answers that it was
             // not created (#2632). Refuse such an item before anything is created.
+            // Moving it to a requested drawIndex is refused there the same way (#3496).
             GS::UniString id;
             const bool hasId = data.Get ("id", id);
-            if (hasId) {
+            Int32 drawIndex = 0;
+            double drawIndexValue = 0.0;
+            bool hasDrawIndex = data.Get ("drawIndex", drawIndex);
+            if (!hasDrawIndex && data.Get ("drawIndex", drawIndexValue)) {
+                drawIndex = static_cast<Int32> (std::floor (drawIndexValue));
+                hasDrawIndex = true;
+            }
+            if (hasId || hasDrawIndex) {
                 GS::UniString layerReason;
                 err = GetLayerChangeError (element.header.layer, layerReason);
                 if (err != NoError) {
+                    const GS::UniString notSettable = hasId && hasDrawIndex ? GS::UniString ("its id and drawIndex cannot be set")
+                        : (hasId ? GS::UniString ("its id cannot be set") : GS::UniString ("its drawIndex cannot be set"));
                     elements (CreateErrorResponse (err, "The " + elemTypeName + " was not created, because " + layerReason +
-                        ", so its id cannot be set. Show or unlock the layer, or give the layerIndex of a visible, unlocked layer."));
+                        ", so " + notSettable + ". Show or unlock the layer, or give the layerIndex of a visible, unlocked layer."));
                     continue;
                 }
             }
@@ -309,13 +319,6 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
             // of its type, on top of it; it is moved to the requested level in this undo step, as
             // SetDetailsOfElements moves it, and read back, so a level Archicad does not keep
             // fails the item instead of leaving the element on the wrong level.
-            Int32 drawIndex = 0;
-            double drawIndexValue = 0.0;
-            bool hasDrawIndex = data.Get ("drawIndex", drawIndex);
-            if (!hasDrawIndex && data.Get ("drawIndex", drawIndexValue)) {
-                drawIndex = static_cast<Int32> (std::floor (drawIndexValue));
-                hasDrawIndex = true;
-            }
             if (hasDrawIndex) {
                 API_Elem_Head newHead = {};
                 newHead.guid = element.header.guid;
