@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker, {
   CONFIDENTIAL_RULE, closingPullRequests, codeFence, handle, issueBody, keyMatches, listingSlugOf, neutralizeMentions,
-  plainQuestion, readCredit, readShare, shareKey, statusOf, MAX_SCRIPT_CHARS,
+  plainQuestion, readCredit, readShare, shareKey, statusOf, MAX_SCRIPT_CHARS, TERMS_VERSION,
 } from './worker.js';
 
 const ENV = { GITHUB_TOKEN: 'ghp_test', SHARE_KEY_SECRET: 'secret-for-tests' };
@@ -11,7 +11,7 @@ const UA = 'Tapir-Archicad-AddOn/2.1.1';
 const REPO = 'ENZYME-APD/tapir-archicad-automation';
 
 function share(extra = {}) {
-  return { version: 1, file: { name: 'CountWalls.py', content: 'print("hi")\n' }, archicadVersion: 29, tapirVersion: '2.1.1', os: 'Windows', ...extra };
+  return { version: 1, file: { name: 'CountWalls.py', content: 'print("hi")\n' }, termsVersion: 1, archicadVersion: 29, tapirVersion: '2.1.1', os: 'Windows', ...extra };
 }
 
 function request(method, path, body, { ua = UA, headers = {} } = {}) {
@@ -57,7 +57,7 @@ test('a share becomes a script-share issue and the answer has the issue, its id 
   assert.match(created.body.body, /<!-- tapir-share-service: v1 -->/);
 });
 
-test('the released add-on\'s longer request works, and its email is never used', async () => {
+test('a request with the released add-on\'s summary and email works, and the email is never used', async () => {
   const gh = fakeGitHub({
     'GET /users/Jane%20Doe': [404, {}],
     [`POST /repos/${REPO}/issues`]: [201, { number: 7, html_url: 'https://github.com/' + REPO + '/issues/7' }],
@@ -269,4 +269,20 @@ test('the issue tells the issue bot to leave confidential content out without re
   assert.ok(body.includes(CONFIDENTIAL_RULE));
   assert.match(CONFIDENTIAL_RULE, /trademarks/);
   assert.match(CONFIDENTIAL_RULE, /without repeating it/);
+});
+
+test('a share without the agreed sharing terms is refused, and nothing is posted', async () => {
+  for (const termsVersion of [undefined, 0, TERMS_VERSION + 1, '1', 1.5]) {
+    const gh = fakeGitHub({});
+    // The released add-on sends no termsVersion: it never showed the terms.
+    const response = await handle(request('POST', '/share', share({ termsVersion })), ENV, { fetchImpl: gh.fetchImpl, today: '2026-12-04' });
+    assert.equal(response.status, 400, String(termsVersion));
+    assert.match((await response.json()).error, /sharing terms/);
+    assert.equal(gh.calls.length, 0);
+  }
+});
+
+test('the issue records the version of the sharing terms that was agreed to', () => {
+  const body = issueBody(readShare(share()), { kind: 'anonymous' });
+  assert.match(body, /\*\*Terms:\*\* the author agreed to the \[sharing terms\]\(https:\/\/archicad-api\.com\/scripts\/share\/terms\/\), version 1\./);
 });

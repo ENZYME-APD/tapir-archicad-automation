@@ -510,7 +510,8 @@
 /* The script's text is shown above the name field in a read-only MultiLineEdit that ShareDialog.cpp creates
    (10, 32, 630, 330). The only thing asked is the name the script is credited under, and it is optional. The file is
    posted as it is in a public GitHub issue before the bot adapts it, so the dialog says so, and Share stays off until
-   the person confirms it holds nothing confidential. */
+   the person confirms it holds nothing confidential and agrees to the sharing terms (docs/scripts/share/terms/), which
+   Read the Terms opens. */
 'GDLG' ID_SHARE_DIALOG Modal | noGrow    60   60  640  560  "Share a script" {
 /* [  1] */ Button       545  526   85   24    LargePlain  "Share"
 /* [  2] */ Button       450  526   85   24    LargePlain  "Cancel"
@@ -522,7 +523,8 @@
 /* [  8] */ LeftText      10  480  620   40    LargePlain  ""
 /* [  9] */ Button        10  526  150   24    LargePlain  "Open the Issue"
 /* [ 10] */ Button       170  526  150   24    LargePlain  "Your Shares"
-/* [ 11] */ CheckBox      10  452  620   22    LargePlain  "It holds nothing confidential, and it may be published under the MIT licence"
+/* [ 11] */ CheckBox      10  452  465   22    LargePlain  "It holds nothing confidential, and I agree to the sharing terms"
+/* [ 12] */ Button       485  451  145   24    LargePlain  "Read the Terms"
 }
 
 'DLGH' ID_SHARE_DIALOG Tapir_Share_Dialog {
@@ -537,6 +539,7 @@
 9    ""        OpenIssueButton
 10   ""        YourSharesButton
 11   "Share stays off until you confirm this"        ConfidentialCheck
+12   "The sharing terms on archicad-api.com"        TermsButton
 }
 
 /* The reviewer's questions (10, 228, 630, 318) and the answer box (10, 350, 630, 400) are MultiLineEdits that

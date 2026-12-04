@@ -48,6 +48,8 @@
         'Condividi solo uno script che hai scritto tu, o uno il cui autore ha accettato di condividerlo.',
     'The script is posted as you sent it in a public GitHub issue, where anyone can read it, before it is adapted. Remove anything confidential first: client, project and office names, trademarks, internal paths and codes.':
         'Lo script viene pubblicato così come l\'hai inviato in una issue pubblica di GitHub, che chiunque può leggere, prima di essere adattato. Rimuovi prima tutto ciò che è riservato: nomi di clienti, progetti e studi, marchi, percorsi e codici interni.',
+    'Sharing from Archicad means agreeing to the <a class="inline" href="terms/">sharing terms</a>.':
+        'Condividere da Archicad significa accettare le <a class="inline" href="terms/">condizioni di condivisione</a>.',
 
     // What the AI changes
     'What the AI changes': 'Cosa cambia l\'IA',

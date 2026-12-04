@@ -18,6 +18,13 @@ confirmation of the adapted script.
   under the MIT licence. The issue tells the issue bot to leave out whatever was missed, by
   [the marketplace rules](../../marketplace/README.md#confidential-always-removed-never-repeated),
   without repeating it in the pull request or its comments (`CONFIDENTIAL_RULE` in `worker.js`).
+- **The sharing terms:** the same checkbox is the agreement to the
+  [sharing terms](https://archicad-api.com/scripts/share/terms/) (`docs/scripts/share/terms/`), which the
+  dialog's *Read the Terms* button opens. The add-on sends the version it showed as `termsVersion`, the
+  issue records it, and a request without one, or with a version outside `MIN_TERMS_VERSION` to
+  `TERMS_VERSION`, is refused before anything is posted. To change the terms, raise their version on the
+  page, `TERMS_VERSION` in `worker.js` and `SharingTermsVersion` in `ShareDialog.cpp` together; raise
+  `MIN_TERMS_VERSION` too when people must agree to the new version before sharing again.
 - **What the add-on adds:** the Tapir, Archicad and OS versions, which help the bot adapt the
   script. The released add-on also sends an email field; it is never used or written anywhere.
 - **No address, no log:**
