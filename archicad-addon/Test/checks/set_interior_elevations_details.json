@@ -1,6 +1,6 @@
 {
-  "title": "SetInteriorElevationsDetails changes an Interior Elevation's settings and one segment's name, ID and settings, keeps its GUID and viewpoints, and refuses bad input (#2851)",
-  "minTapir": "2.0.1",
+  "title": "SetInteriorElevationsDetails changes an Interior Elevation's settings and one segment's name, ID and settings, keeps its GUID and viewpoints, and refuses bad input (#2851), and changes the element's own settings without a segment change (#3485)",
+  "minTapir": "2.1.1",
   "requiresEmpty": [ "InteriorElevation", "CutPlane" ],
   "steps": [
     {
@@ -158,6 +158,65 @@
       "expect": [
         { "path": "detailsOfElements[0].details.commonMarkerPenIndex", "eq": 7, "name": "pen not changed by the refused call" },
         { "path": "detailsOfElements[0].details.segments[0].name", "contains": "TapirCheck IE Set", "name": "name not changed by the refused call" }
+      ]
+    },
+    {
+      "id": "element settings only, no segment: show on all stories (#3485)",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": {
+        "interiorElevationsWithDetails": [
+          { "elementId": { "guid": "${ie}" }, "details": { "showOnStories": "All" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "showOnStories alone applied" }
+      ]
+    },
+    {
+      "id": "element settings only: common marker off, size and text size (#3485)",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": {
+        "interiorElevationsWithDetails": [
+          { "elementId": { "guid": "${ie}" }, "details": { "commonMarkerPenIndex": 5 } },
+          { "elementId": { "guid": "${ie}" }, "details": { "commonMarkerSize": 20.0 } },
+          { "elementId": { "guid": "${ie}" }, "details": { "commonMarkerTextSize": 3.0 } },
+          { "elementId": { "guid": "${ie}" }, "details": { "commonMarkerTextSize": 3.0 } },
+          { "elementId": { "guid": "${ie}" }, "details": { "useCommonMarker": false } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "commonMarkerPenIndex alone applied" },
+        { "path": "executionResults[1].success", "eq": true, "name": "commonMarkerSize alone applied" },
+        { "path": "executionResults[2].success", "eq": true, "name": "commonMarkerTextSize alone applied" },
+        { "path": "executionResults[3].success", "eq": true, "name": "the same commonMarkerTextSize again succeeds" },
+        { "path": "executionResults[4].success", "eq": true, "name": "useCommonMarker alone applied" }
+      ]
+    },
+    {
+      "id": "read the element settings back (#3485)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.showOnStories", "eq": "All" },
+        { "path": "detailsOfElements[0].details.commonMarkerPenIndex", "eq": 5 },
+        { "path": "detailsOfElements[0].details.commonMarkerSize", "approx": 20.0 },
+        { "path": "detailsOfElements[0].details.commonMarkerTextSize", "approx": 3.0 },
+        { "path": "detailsOfElements[0].details.useCommonMarker", "eq": false },
+        { "path": "detailsOfElements[0].details.segments", "len": 2, "name": "still two segments" },
+        { "path": "detailsOfElements[0].details.segments[1].name", "eq": "TapirCheck IE East", "name": "segment name kept" },
+        { "path": "detailsOfElements[0].details.segments[1].settings.linePenIndex", "eq": 5, "name": "segment settings kept" }
+      ]
+    },
+    {
+      "id": "the viewpoints are still kept (#3485)",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "InteriorElevation" ] },
+      "expect": [
+        { "path": "databases", "len": 2, "name": "still one viewpoint per segment" }
       ]
     },
     {

@@ -27699,7 +27699,8 @@ static void AddSectionSegmentMaskBits (const API_Element& cutPlaneMask, API_Sect
 // AC28 runs of #2851). So the interior elevation is changed with ACAPI_Element_ChangeExt, which
 // changes one segment, subIndex, at a time, as the DevKit's Do_ChangeInteriorElevation does: once
 // for each changed segment, with the segment in element.interiorElevation.segment and in the memo,
-// or once with subIndex 0 and no segment fields in the mask when no segment changes. Both keep the
+// or once with subIndex 0, the unchanged segments in the memo and no segment fields in the mask
+// when no segment changes (without the memo, AC29 refused it, #3485). Both keep the
 // element's GUID and the segments' viewpoints. What Archicad still did not apply is read back and
 // reported as a failure rather than as a success.
 GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
@@ -27744,16 +27745,15 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
             GS::Optional<GS::UniString> segmentError;
             // The mask of each changed segment, by its index.
             std::map<Int32, API_SectionSegment> segmentMasks;
+            err = ACAPI_Element_GetMemo (elem.header.guid, &memo, APIMemoMask_All);
+            const GSSize nSegments = (err == NoError && memo.intElevSegments != nullptr)
+                ? BMGetPtrSize (reinterpret_cast<GSPtr> (memo.intElevSegments)) / sizeof (API_SectionSegment)
+                : 0;
+            if (nSegments == 0) {
+                results.Push (CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, "Failed to read the segments of the interior elevation."));
+                continue;
+            }
             if (!segmentChanges.IsEmpty ()) {
-                err = ACAPI_Element_GetMemo (elem.header.guid, &memo, APIMemoMask_All);
-                const GSSize nSegments = (err == NoError && memo.intElevSegments != nullptr)
-                    ? BMGetPtrSize (reinterpret_cast<GSPtr> (memo.intElevSegments)) / sizeof (API_SectionSegment)
-                    : 0;
-                if (nSegments == 0) {
-                    results.Push (CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, "Failed to read the segments of the interior elevation."));
-                    continue;
-                }
-
                 for (USize i = 0; i < segmentChanges.GetSize () && !segmentError.HasValue (); ++i) {
                     const GS::ObjectState& change = segmentChanges[i];
                     Int32 segmentIndex = -1;
@@ -27816,7 +27816,10 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
             }
 
             if (segmentMasks.empty ()) {
-                err = ACAPI_Element_ChangeExt (&elem, &mask, nullptr, 0, 0, nullptr, true, 0);
+                // The segments go along unchanged: without them Archicad refused the change of
+                // the element's own settings on AC29 (#3485), and the DevKit always passes them.
+                elem.interiorElevation.segment = memo.intElevSegments[0];
+                err = ACAPI_Element_ChangeExt (&elem, &mask, &memo, APIMemoMask_SectionSegments, 0, nullptr, true, 0);
             } else {
                 for (const auto& entry : segmentMasks) {
                     API_Element segmentChangeMask = mask;
@@ -27829,7 +27832,25 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
                 }
             }
             if (err != NoError) {
-                results.Push (CreateFailedExecutionResult (err, "Failed to modify the interior elevation."));
+                GS::UniString message ("Archicad refused to change the interior elevation (see the error code); the change asked for:");
+                const std::pair<bool, const char*> requestedFields[] = {
+                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, cutPlShow), "showOnStories" },
+                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, storyToShowOn), "storyToShowOn" },
+                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, useCommonMarker), "useCommonMarker" },
+                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerPen), "commonMarkerPenIndex" },
+                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerFont), "commonMarkerFontIndex" },
+                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerSize), "commonMarkerSize" },
+                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerTextSize), "commonMarkerTextSize" },
+                    { !segmentMasks.empty (), "segments" }
+                };
+                const char* separator = " ";
+                for (const auto& field : requestedFields) {
+                    if (field.first) {
+                        message += GS::UniString (separator) + field.second;
+                        separator = ", ";
+                    }
+                }
+                results.Push (CreateFailedExecutionResult (err, message + "."));
                 continue;
             }
 
