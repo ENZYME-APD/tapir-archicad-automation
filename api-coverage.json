@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05 16:28 UTC",
+ "generatedAt": "2026-12-05 17:24 UTC",
  "versions": [
   25,
   26,
@@ -10,9 +10,8 @@
  ],
  "counts": {
   "not applicable": 563,
-  "done": 2284,
-  "skipped": 31,
-  "merged": 1
+  "done": 2285,
+  "skipped": 31
  },
  "items": [
   {
@@ -4031,6 +4030,26 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3572,
+     "title": "[4/4] ExecuteCommands: several commands as one undo step, rolled back as a whole when one fails"
+    },
+    {
+     "number": 3571,
+     "title": "[3/4] Property and classification commands open their undo step through the shared helper"
+    },
+    {
+     "number": 3570,
+     "title": "[2/4] Element modify commands open their undo step through the shared helper"
+    },
+    {
+     "number": 3569,
+     "title": "[1/4] Shared undo-step helper that can run inside a batch's undo step"
+    },
+    {
+     "number": 3568,
+     "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
+    },
+    {
      "number": 3488,
      "title": "RenameNavigatorItem: rename an independent detail or worksheet through its database"
     }
@@ -5799,6 +5818,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3572,
+     "title": "[4/4] ExecuteCommands: several commands as one undo step, rolled back as a whole when one fails"
+    },
+    {
+     "number": 3568,
+     "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
+    },
+    {
      "number": 3478,
      "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
     },
@@ -6863,6 +6890,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3572,
+     "title": "[4/4] ExecuteCommands: several commands as one undo step, rolled back as a whole when one fails"
+    },
+    {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
     }
@@ -6932,6 +6963,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3568,
+     "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
+    },
     {
      "number": 3497,
      "title": "SetInteriorElevationsDetails: pass the segments when only the element's settings change"
@@ -7374,6 +7409,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3568,
+     "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
+    },
+    {
      "number": 3540,
      "title": "GetRevisionChangesOfElements: report the Change a Change Marker is linked to"
     },
@@ -7637,7 +7676,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3572,
+     "title": "[4/4] ExecuteCommands: several commands as one undo step, rolled back as a whole when one fails"
+    }
+   ],
    "issues": []
   },
   {
@@ -7978,6 +8022,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3568,
+     "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
+    },
     {
      "number": 3497,
      "title": "SetInteriorElevationsDetails: pass the segments when only the element's settings change"
@@ -16091,7 +16139,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 2185,
+     "title": "[2/2] Add-On: \"Update when Archicad closes\" choice, pending marker and README (#2182)"
+    }
+   ],
    "issues": []
   },
   {
@@ -22103,7 +22156,7 @@
     26
    ],
    "olderNames": [],
-   "status": "merged",
+   "status": "done",
    "reason": "",
    "pullRequests": [],
    "issues": []
@@ -25599,6 +25652,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3568,
+     "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
+    },
     {
      "number": 3554,
      "title": "CreateAssociativeDimensions: one witness point for an Elevation dimension, coordinate3D of a static point"
@@ -37947,6 +38004,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3568,
+     "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
+    },
     {
      "number": 3554,
      "title": "CreateAssociativeDimensions: one witness point for an Elevation dimension, coordinate3D of a static point"
