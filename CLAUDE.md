@@ -784,7 +784,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   the people in `Co-authored-by` trailers, bots and AI assistants left out, each
   person once whatever names and addresses they used), and publishes
   `community.json` to the `site-data` branch (never to `main`), read by
-  `docs/community/community.js` (the Momentum figures and the growth chart). The
+  `docs/community/community.js` (the Momentum figures and the growth chart). It reads only what
+  changed since the last run, from `community-state.json` next to it (the counts so far, the issues
+  and pull requests, how far each Discord channel was read; Discord authors and commit addresses
+  only as hashes), and everything again every 28 days, without that file, or when run by hand with
+  "Read everything again". The
   Discord bot token is `DISCORD_STATS_TOKEN`, else `DISCORD_BOT_TOKEN`; members per
   month need the bot's Server Members Intent, and without a token only the public
   invite's member count is read. Every run also writes `catalogue.json` (the
