@@ -27,8 +27,8 @@ Corrections: tools/user_map_overrides.json maps a message id (Discord: right-cli
 Copy Message ID) to the place it means ("Maribor, Slovenia"), or to null to leave it out.
 
 Reading only what is new: user-map-state.json (--state, --state-out) keeps, per person (by a hash
-of their Discord id keyed with the bot token, never the id), the candidate places of the messages
-that may still decide where they are, and how far each channel and thread was read, so a run
+of their Discord id keyed with the bot token, never the id), only the place that placed them (the
+phrase it was found by, as in "geocode"), and how far each channel and thread was read, so a run
 reads only the messages since the last one. Everything is read again every 28 days (an edited or
 deleted message), when the state is missing, when this script, the overrides, USER_MAP_CHANNEL or
 USER_MAP_SINCE changed, when the question is asked again, and with --full.
@@ -257,10 +257,10 @@ def question_of (messages, welcome):
 # For each person (by a hash of their Discord id, as generate_community_data.py keeps them) the
 # state keeps what may place them, so a run needs to read only the messages since the last one:
 #   "where": the place their latest /where answer names, or "remove";
-#   "answers", "statements": the candidate places of their answers to the question and of their
-#   statements elsewhere, one list per message, newest first, or None for a message an override
-#   leaves out. Only messages that could still decide are kept: up to the newest one that places
-#   them (see settle).
+#   "answers", "statements": per answer to the question and per statement elsewhere, newest
+#   first, up to the one that places them: the phrase that placed them, [] for an answer that
+#   could not be placed, None for a message an override leaves out. A new message comes with
+#   all its candidate places, and settle reduces it to that.
 
 def add_messages (people, messages, token, welcome, question, overrides):
     """Adds the messages, oldest first, to what each person said."""
@@ -285,9 +285,12 @@ def add_messages (people, messages, token, welcome, question, overrides):
 
 def settle (people, cache):
     """The place of each person (latest /where first, then answers to the question, then
-    statements elsewhere, each latest first), and how many answers could not be placed. Drops what
-    can no longer decide: older messages than the one that placed a person, and their answers and
-    statements once a /where or an answer decides."""
+    statements elsewhere, each latest first), and how many answers could not be placed.
+
+    Keeps of what each person said only what can still decide, and no more of their words than
+    the place: the phrase that placed them, older messages and lower groups dropped; newer
+    messages that could not be placed as [] (an answer, still counted as not placed) or dropped (a
+    statement); only a message whose lookup failed this time keeps its phrases, to try again."""
     chosen, unplaced = {}, 0
     for key, person in people.items ():
         if 'where' in person:
@@ -299,19 +302,26 @@ def settle (people, cache):
             person.pop ('statements', None)
             continue
         for group in ('answers', 'statements'):
-            items = person.get (group) or []
-            for n, phrases in enumerate (items):
+            kept = []
+            for phrases in person.get (group) or []:
                 if phrases is None:
                     chosen[key] = None  # left out on purpose
-                else:
-                    chosen[key] = next ((p for p in (geocode (phrase, cache) for phrase in phrases) if p), None)
-                    if not chosen[key]:
-                        del chosen[key]
-                        if group == 'answers':
-                            unplaced += 1
-                        continue
-                del items[n + 1:]
-                break
+                    kept.append (None)
+                    break
+                found = next ((phrase for phrase in phrases if geocode (phrase, cache)), None)
+                if found:
+                    chosen[key] = geocode (found, cache)
+                    kept.append ([found])
+                    break
+                if group == 'answers':
+                    unplaced += 1
+                pending = [phrase for phrase in phrases if unicodedata.normalize ('NFKC', phrase).lower () not in cache]
+                if pending or group == 'answers':
+                    kept.append (phrases if pending else [])
+            if kept:
+                person[group] = kept
+            else:
+                person.pop (group, None)
             if key in chosen:
                 if group == 'answers':
                     person.pop ('statements', None)

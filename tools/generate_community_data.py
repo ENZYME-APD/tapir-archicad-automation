@@ -58,7 +58,7 @@ and the threads archived since. Everything else comes from the state:
                 "logins": {"<address hash>": "<login>" or ""}},
      "discord": {"readAt", "fullAt", "guild", "key", "months": {"2026-11": 512, ...},
                  "newest": {"<channel or thread id>": "<newest message id read>"},
-                 "authors": {"<author key>": "<time of their last message>"}}}
+                 "authors": {"<author key>": "<day of their last message>"}}}
 
 Each part is read again in full when it is missing, unusable (another Discord server or token),
 or its last full read ("fullAt") is more than FULL_READ_DAYS old, or with --full; that puts right
@@ -753,8 +753,8 @@ def main ():
             authors = dict (discord.get ('authors') or {})
             for date, author in messages:
                 months[month_of (date)] += 1
-                authors[author] = max (date, authors.get (author, ''))
-            cutoff = (stamp - datetime.timedelta (days=AUTHOR_DAYS)).isoformat ()
+                authors[author] = max (date[:10], authors.get (author, '')[:10])  # the day only
+            cutoff = (stamp - datetime.timedelta (days=AUTHOR_DAYS)).date ().isoformat ()
             new_state['discord'] = stamped (discord, stamp, {
                 'guild': guild, 'key': token_key (token), 'months': dict (sorted (months.items ())),
                 'newest': newest, 'authors': {a: d for a, d in sorted (authors.items ()) if d >= cutoff}})
@@ -775,7 +775,7 @@ def main ():
     if counted and sum (counted['months'].values ()):
         series['discordMessages'].update (counted['months'])
         totals['discordMessages'] = sum (counted['months'].values ())
-        people.update ('discord:' + a for a, d in counted['authors'].items () if d >= year_ago)
+        people.update ('discord:' + a for a, d in counted['authors'].items () if d[:10] >= year_ago[:10])
 
     if isinstance (members_now, int):
         totals['discordMembers'] = members_now

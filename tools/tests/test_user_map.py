@@ -91,7 +91,7 @@ class FakeDiscord:
         return list (reversed (rows))
 
 
-def run (server, state=None, overrides=None, now='2026-12-05T03:17:00Z'):
+def run (server, state=None, overrides=None, now='2026-12-05T03:17:00Z', lookup=None):
     """One run: (user-map.json, user-map-state.json, the requests made)."""
     server.requests.clear ()
     with tempfile.TemporaryDirectory () as folder:
@@ -105,7 +105,7 @@ def run (server, state=None, overrides=None, now='2026-12-05T03:17:00Z'):
                 mock.patch.object (community, 'discord_get', side_effect=server.get), \
                 mock.patch.object (community, 'discord_token', return_value='token'), \
                 mock.patch.object (community, 'now', return_value=stamp), \
-                mock.patch.object (user_map, 'nominatim', side_effect=nominatim), \
+                mock.patch.object (user_map, 'nominatim', side_effect=lookup or nominatim), \
                 mock.patch.object (user_map, 'load_json', side_effect=lambda path, default: (
                     overrides or {}) if path == user_map.OVERRIDES else json.loads (pathlib.Path (path).read_text ())
                     if path and pathlib.Path (path).exists () else default):
@@ -139,7 +139,9 @@ class MapTest (unittest.TestCase):
         first, state, _ = run (server)
         self.assertEqual (places (first), {('Oslo', 1), ('Braunschweig', 1), ('Maribor', 1), ('Pune', 1), ('Espoo', 1)})
         self.assertNotIn ('u1', json.dumps (state))  # people are kept as keyed hashes, not ids
-        self.assertNotIn ('Hi all', json.dumps (state))  # nor are the texts of their messages
+        self.assertNotIn ('Hi all', json.dumps (state))  # nor are the texts of their messages,
+        self.assertNotIn ('Somewhere', json.dumps (state))  # nor what could not be placed
+        self.assertIn ('Germany, Braunschweig', json.dumps (state))  # only the place that placed them
 
         # The next day: u1 answers the question, u2 moves (only their latest says where they are),
         # u5 uses /where, u6 removes themselves, and u8 says where they are in the forum thread.
@@ -180,6 +182,19 @@ class MapTest (unittest.TestCase):
         self.assertEqual (places (data), places (full))
         self.assertEqual (state['map']['fullAt'], '2026-12-07T03:17:00Z')
         self.assertNotIn (('Braunschweig', 1), places (data))  # "Germany, Braunschweig" is no statement
+
+    def test_a_failed_lookup_is_tried_again_on_the_next_run (self):
+        server = self.server
+        def down (query, feature):
+            if 'espoo' in query.lower ():
+                raise user_map.urllib.error.URLError ('down')
+            return nominatim (query, feature)
+        with mock.patch ('sys.stderr'):
+            data, state, _ = run (server, lookup=down)
+        self.assertNotIn (('Espoo', 1), places (data))
+        data, _, requests = run (server, state, now='2026-12-06T03:17:00Z')
+        self.assertIn (('Espoo', 1), places (data))
+        self.assertFalse ([r for r in requests if '/messages' in r])  # from the state, not read again
 
 
 if __name__ == '__main__':
