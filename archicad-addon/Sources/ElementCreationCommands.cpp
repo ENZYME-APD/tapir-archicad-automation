@@ -2234,15 +2234,15 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
 static const char* LineFamilySettingsSchemaProperties = R"(
                     "roomSeparator": {
                         "type": "boolean",
-                        "description": "Is this a zone boundary line? Optional, defaults to false."
+                        "description": "Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not."
                     },
                     "linePenIndex": {
                         "type": "integer",
-                        "description": "Optional pen index. By default the current pen is used."
+                        "description": "Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used."
                     },
                     "lineTypeId": {
                         "$ref": "#/AttributeId",
-                        "description": "Optional line type attribute. By default the current line type is used."
+                        "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
                     })";
 
 // The arrowheads of Line/PolyLine/Arc/Spline creation (not Circle, which has no ends).
