@@ -6,8 +6,10 @@
 
 #include "File.hpp"
 #include "JSON/SchemaDocument.hpp"
+#include "GSProcessControl.hpp"
 
 #include <algorithm>
+#include <thread>
 #include <utility>
 
 static std::vector<CommandGroup> gCommandGroups;
@@ -834,4 +836,161 @@ GS::ObjectState GetAddOnStartupStatisticsCommand::Execute (const GS::ObjectState
     schemaLoading.Add ("compact", SchemaVariantResult (compact));
     response.Add ("schemaLoading", schemaLoading);
     return response;
+}
+
+TestProgressWindowCommand::TestProgressWindowCommand () :
+    CommandBase (CommonSchema::NotUsed)
+{
+}
+
+GS::String TestProgressWindowCommand::GetName () const
+{
+    return "TestProgressWindow";
+}
+
+GS::Optional<GS::UniString> TestProgressWindowCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "steps": {
+                "type": "integer",
+                "description": "How many steps to count in the process window. Default: 100.",
+                "minimum": 1,
+                "maximum": 10000
+            },
+            "stepMilliseconds": {
+                "type": "integer",
+                "description": "The pause after each step, in milliseconds, so that a person can see the window and press Cancel. Default: 50 (5 seconds for 100 steps).",
+                "minimum": 0,
+                "maximum": 1000
+            }
+        },
+        "additionalProperties": false
+    })";
+}
+
+GS::Optional<GS::UniString> TestProgressWindowCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "archicadProcessWindowAllowed": {
+                "type": "boolean",
+                "description": "Whether the command asked Archicad to show its own process window (IsProcessWindowVisible): false for TestProgressWindow, as for every other command, true for TestProgressWindowWithArchicadWindow."
+            },
+            "openError": {
+                "type": "integer",
+                "description": "What opening the process window (ACAPI_ProcessWindow_InitProcessWindow) returned: 0 when Archicad accepted it. Whether the window could be seen only a person can tell."
+            },
+            "phaseError": {
+                "type": "integer",
+                "description": "What starting its progress bar (ACAPI_ProcessWindow_SetNextProcessPhase) returned: 0 when Archicad accepted it; the open error when the window did not open."
+            },
+            "steps": {
+                "type": "integer",
+                "description": "The steps asked for."
+            },
+            "stepsCompleted": {
+                "type": "integer",
+                "description": "The steps counted before the end or the cancel."
+            },
+            "cancelledByProcessWindow": {
+                "type": "boolean",
+                "description": "ACAPI_ProcessWindow_IsProcessCanceled answered APIERR_CANCEL: the Cancel button of the window or Esc reached the command."
+            },
+            "cancelledByProcessControl": {
+                "type": "boolean",
+                "description": "The process control Archicad passes to the command (GS::ProcessControl::TestBreak) reported a break."
+            },
+            "elapsedMilliseconds": {
+                "type": "integer",
+                "description": "How long the count took."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "archicadProcessWindowAllowed",
+            "openError",
+            "phaseError",
+            "steps",
+            "stepsCompleted",
+            "cancelledByProcessWindow",
+            "cancelledByProcessControl",
+            "elapsedMilliseconds"
+        ]
+    })";
+}
+
+GS::ObjectState TestProgressWindowCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
+{
+    Int32 steps = 100;
+    parameters.Get ("steps", steps);
+    Int32 stepMilliseconds = 50;
+    parameters.Get ("stepMilliseconds", stepMilliseconds);
+
+    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now ();
+
+    const GS::UniString title ("Tapir: progress window test (#2193)");
+    Int32 phaseCount = 1;
+    API_ProcessControlTypeID controlType = API_MenuCommandDisabled;
+    const GSErrCode openError = ACAPI_ProcessWindow_InitProcessWindow (&title, &phaseCount, &controlType);
+    GSErrCode phaseError = openError;
+    if (openError == NoError) {
+        const GS::UniString subtitle = GS::UniString::Printf ("Counting to %d. Press Cancel or Esc to stop.", static_cast<int> (steps));
+        Int32 maxValue = steps;
+        // Archicad passes maxValue on to the progress bar only with showPercent (as in DownloadProcessWindow)
+        bool showPercent = true;
+        phaseError = ACAPI_ProcessWindow_SetNextProcessPhase (&subtitle, &maxValue, &showPercent);
+    }
+
+    Int32 stepsCompleted = 0;
+    bool cancelledByProcessWindow = false;
+    bool cancelledByProcessControl = false;
+    while (stepsCompleted < steps) {
+        if (stepMilliseconds > 0) {
+            std::this_thread::sleep_for (std::chrono::milliseconds (stepMilliseconds));
+        }
+        ++stepsCompleted;
+        if (openError == NoError) {
+            Int32 value = stepsCompleted;
+            ACAPI_ProcessWindow_SetProcessValue (&value);
+        }
+        cancelledByProcessWindow = ACAPI_ProcessWindow_IsProcessCanceled () == APIERR_CANCEL;
+        cancelledByProcessControl = processControl.TestBreak ();
+        if (cancelledByProcessWindow || cancelledByProcessControl) {
+            break;
+        }
+    }
+
+    if (openError == NoError) {
+        ACAPI_ProcessWindow_CloseProcessWindow ();
+    }
+
+    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds> (std::chrono::steady_clock::now () - start);
+    GS::ObjectState response;
+    // Archicad 25 has no IsProcessWindowVisible: its own window is never asked for there
+    bool archicadProcessWindowAllowed = false;
+#ifdef ServerMainVers_2600
+    archicadProcessWindowAllowed = ShowsArchicadProcessWindow ();
+#endif
+    response.Add ("archicadProcessWindowAllowed", archicadProcessWindowAllowed);
+    response.Add ("openError", static_cast<Int32> (openError));
+    response.Add ("phaseError", static_cast<Int32> (phaseError));
+    response.Add ("steps", steps);
+    response.Add ("stepsCompleted", stepsCompleted);
+    response.Add ("cancelledByProcessWindow", cancelledByProcessWindow);
+    response.Add ("cancelledByProcessControl", cancelledByProcessControl);
+    response.Add ("elapsedMilliseconds", static_cast<Int32> (elapsed.count ()));
+    return response;
+}
+
+GS::String TestProgressWindowWithArchicadWindowCommand::GetName () const
+{
+    return "TestProgressWindowWithArchicadWindow";
+}
+
+bool TestProgressWindowWithArchicadWindowCommand::ShowsArchicadProcessWindow () const
+{
+    return true;
 }

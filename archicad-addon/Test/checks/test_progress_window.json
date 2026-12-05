@@ -1,0 +1,34 @@
+{
+  "title": "TestProgressWindow: a process window the add-on opens from a JSON command, and its cancel (#2193)",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "the add-on's process window, Archicad's own hidden (as for every command)",
+      "command": "TestProgressWindow",
+      "creates": false,
+      "params": { "steps": 20, "stepMilliseconds": 10 },
+      "expect": [
+        { "path": "openError", "eq": 0, "name": "Archicad opened the process window from inside a JSON command (0 = no error)" },
+        { "path": "phaseError", "eq": 0, "name": "Archicad started its progress bar" },
+        { "path": "stepsCompleted", "eq": 20, "name": "counted every step: nothing reported a cancel by itself" },
+        { "path": "cancelledByProcessWindow", "eq": false },
+        { "path": "cancelledByProcessControl", "eq": false },
+        { "path": "archicadProcessWindowAllowed", "eq": false }
+      ]
+    },
+    {
+      "id": "the same with Archicad's own process window allowed",
+      "command": "TestProgressWindowWithArchicadWindow",
+      "creates": false,
+      "params": { "steps": 20, "stepMilliseconds": 10 },
+      "expect": [
+        { "path": "openError", "eq": 0, "name": "Archicad opened the process window from inside a JSON command (0 = no error)" },
+        { "path": "phaseError", "eq": 0, "name": "Archicad started its progress bar" },
+        { "path": "stepsCompleted", "eq": 20, "name": "counted every step: nothing reported a cancel by itself" },
+        { "path": "cancelledByProcessWindow", "eq": false },
+        { "path": "cancelledByProcessControl", "eq": false }
+      ]
+    }
+  ]
+}
