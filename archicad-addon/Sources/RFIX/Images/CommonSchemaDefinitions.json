@@ -12407,7 +12407,7 @@
             },
             "surfaceType": {
                 "type": "integer",
-                "description": "The surface type of the polygon: the numeric value of API_SurfaceTypeID as ACAPI_Polygon_PolygonId2SurfaceType returns it."
+                "description": "The surface type of the polygon: the numeric value of API_SurfaceTypeID as ACAPI_Polygon_PolygonId2SurfaceType returns it. 0 (APISurfaceType_NotSpecified) for a polygon Archicad has no surface type for: surface types exist only for beams, columns, slabs, walls, shells and roofs, so every polygon of a window, door or other GDL-based element has 0."
             }
         },
         "additionalProperties": false,
