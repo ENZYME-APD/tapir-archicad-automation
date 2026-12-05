@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05 17:42 UTC",
+ "generatedAt": "2026-12-05 18:49 UTC",
  "versions": [
   25,
   26,
@@ -4781,6 +4781,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3583,
+     "title": "SetViewSettings: rotation turns the stored zoom on instead of being dropped"
+    },
+    {
      "number": 3552,
      "title": "SetDetailsOfElements: change an element of another database in its own database"
     },
@@ -4925,6 +4929,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3583,
+     "title": "SetViewSettings: rotation turns the stored zoom on instead of being dropped"
+    },
     {
      "number": 3552,
      "title": "SetDetailsOfElements: change an element of another database in its own database"
@@ -5818,6 +5826,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3584,
+     "title": "Marker commands: also take skylights"
+    },
     {
      "number": 3572,
      "title": "[4/4] ExecuteCommands: several commands as one undo step, rolled back as a whole when one fails"
@@ -6961,6 +6973,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3584,
+     "title": "Marker commands: also take skylights"
+    },
+    {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     },
@@ -7405,6 +7421,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3584,
+     "title": "Marker commands: also take skylights"
+    },
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
@@ -7906,7 +7926,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3583,
+     "title": "SetViewSettings: rotation turns the stored zoom on instead of being dropped"
+    }
+   ],
    "issues": []
   },
   {
@@ -9915,12 +9940,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 2185,
-     "title": "[2/2] Add-On: \"Update when Archicad closes\" choice, pending marker and README (#2182)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -12373,7 +12393,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3584,
+     "title": "Marker commands: also take skylights"
+    }
+   ],
    "issues": []
   },
   {
@@ -20330,6 +20355,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3583,
+     "title": "SetViewSettings: rotation turns the stored zoom on instead of being dropped"
+    },
     {
      "number": 3488,
      "title": "RenameNavigatorItem: rename an independent detail or worksheet through its database"
