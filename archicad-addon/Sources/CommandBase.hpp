@@ -50,6 +50,38 @@ private:
     mutable GS::Optional<GS::UniString> mSchemaDefinitions;
 };
 
+// What Archicad gets for a command (RegisterCommand installs it): the command itself, but with its
+// input schema and definitions compact and their "$ref"s written the way Archicad resolves them (see
+// ToArchicadSchema in SchemaDefinitions.hpp). Without the references Archicad accepts any value for a
+// part of an input that is a "$ref". The docs and GetCommands keep reading the command's own schemas.
+class ArchicadSchemaCommand : public API_AddOnCommand
+{
+public:
+    explicit ArchicadSchemaCommand (GS::Owner<CommandBase> command);
+
+    virtual GS::String GetName () const override;
+    virtual GS::String GetNamespace () const override;
+    virtual GS::Optional<GS::UniString> GetSchemaDefinitions () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetResponseSchema () const override;
+    virtual API_AddOnCommandExecutionPolicy GetExecutionPolicy () const override;
+#ifdef ServerMainVers_2600
+    virtual bool IsProcessWindowVisible () const override;
+#endif
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+    virtual void OnResponseValidationFailed (const GS::ObjectState& response) const override;
+
+private:
+    GS::Owner<CommandBase> mCommand;
+    mutable std::once_flag mInputParametersSchemaOnce;
+    mutable GS::Optional<GS::UniString> mInputParametersSchema;
+};
+
+// Installs the command for Archicad, wrapped in ArchicadSchemaCommand. Not a template, so the
+// wrapping is compiled once, not once per command: RegisterCommand is instantiated for every
+// command in one file, and MSVC refuses that file with C1128 (too many sections) otherwise.
+GSErrCode InstallArchicadSchemaCommand (GS::Owner<CommandBase> command);
+
 GS::ObjectState CreateErrorResponse (GSErrCode errorCode, const GS::UniString& errorMessage);
 GS::ObjectState CreateFailedExecutionResult (GSErrCode errorCode, const GS::UniString& errorMessage);
 // The FailedExecutionResult shape for an error already built with CreateErrorResponse.
@@ -60,6 +92,16 @@ GS::ObjectState CreateSuccessfulExecutionResult ();
 // already exists at location (or that cannot be checked), returns the message to fail with, naming
 // the path; empty otherwise.
 GS::UniString GetOverwriteRefusal (const GS::ObjectState& parameters, const IO::Location& location);
+
+// The navigator item of a guid given by the caller. A guid that belongs to another kind of object (an
+// element, a database, an attribute, ...) makes ACAPI_Navigator_GetNavigatorItem fail an ODB
+// assertion, and Archicad quits (#2342, Archicad 29 and 30). So the guid is looked for in the navigator
+// trees first, and one that is in none of them gets APIERR_BADID.
+GSErrCode GetNavigatorItemOfGuid (const API_Guid& guid, API_NavigatorItem& item);
+
+// Frees what ACAPI_Navigator_GetNavigatorView allocates for a view with custom settings (as the
+// DevKit's Navigator_Test example does). Call it on every view ACAPI_Navigator_GetNavigatorView filled.
+void FreeNavigatorView (API_NavigatorView& navigatorView);
 
 // The optional boolean "dryRun" input of the commands that delete or change (#2195), the #/DryRun
 // schema definition. A dry run makes every check of a real run and resolves the same targets, with
@@ -106,6 +148,16 @@ void AddGuidDifference (const GS::HashSet<API_Guid>& from, const GS::HashSet<API
     }
 }
 
+// Marks a whole member of an element mask, every byte of it, the way ACAPI_ELEMENT_MASK_SETFULL
+// marks the whole element: ACAPI_ELEMENT_MASK_SET only marks the first byte, which for a struct
+// member (a story visibility, a cover fill transformation, an overridden pen) is only its first
+// field, so Archicad keeps the others (#2821).
+template <typename T>
+void MaskWholeMember (T& maskMember)
+{
+    memset (&maskMember, 0xFF, sizeof (T));
+}
+
 API_Guid    GetGuidFromObjectState (const GS::ObjectState& os);
 
 // A guid string field that may be left out. Archicad does not check the type of fields whose schema
@@ -123,7 +175,6 @@ inline API_Guid GetGuidFromDatabaseArrayItem (const GS::ObjectState& os)        
 bool   IsSame2DCoordinate (const API_Coord& c1, const API_Coord& c2);
 bool   IsSame3DCoordinate (const API_Coord3D& c1, const API_Coord3D& c2);
 bool   IsSame2DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2);
-bool   IsSame3DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2);
 API_Coord   Get2DCoordinateFromObjectState (const GS::ObjectState& objectState);
 API_Coord3D Get3DCoordinateFromObjectState (const GS::ObjectState& objectState);
 API_RGBColor GetColorFromObjectState (const GS::ObjectState& objectState);
@@ -168,10 +219,13 @@ void AddPolygonWithHolesFromMemoCoords (const API_Guid& elemGuid, GS::ObjectStat
 void AddPolygonWithHolesFromMemoCoords (const API_ElementMemo& memo, GS::ObjectState& os, const GS::String& coordsFieldName, const GS::Optional<GS::String>& arcsFieldName, const GS::String& holesArrayFieldName, const GS::String& holeCoordsFieldName, const GS::Optional<GS::String>& holeArcsFieldName, bool includeZCoords = false);
 bool GetHoleGeometry (const GS::ObjectState& holeOs, GS::Array<GS::ObjectState>& outCoords, GS::Array<GS::ObjectState>& outArcs);
 GS::Optional<GS::UniString> ValidateHoles (const GS::Array<GS::ObjectState>& holes);
+GS::Array<GS::ObjectState> GetOpenHatchOutline (const GS::Array<GS::ObjectState>& coordinates);
 bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& coordinates, const GS::Array<GS::ObjectState>& arcs, const GS::Array<GS::ObjectState>& holes, API_Polygon& poly, API_ElementMemo& memo);
 void AddBeamHolesFromMemo (const API_Guid& elemGuid, GS::ObjectState& os, const GS::String& holesFieldName);
 void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
+GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCutData& cut);
+void AddEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 GS::UniString AnchorIdToString (API_AnchorID anchorId);
 API_AnchorID AnchorIdFromString (const GS::UniString& str, API_AnchorID defaultValue = APIAnc_MM);
 GS::UniString WallReferenceLineLocationToString (API_WallReferenceLineLocationID location);
@@ -197,6 +251,13 @@ GS::UniString HatchOrientationTypeToString (API_HatchOrientationTypeID type);
 API_HatchOrientationTypeID HatchOrientationTypeFromString (const GS::UniString& str, API_HatchOrientationTypeID defaultValue = API_HatchGlobal);
 GS::ObjectState CreateHatchOrientationObjectState (const API_HatchOrientation& orientation);
 API_HatchOrientation GetHatchOrientationFromObjectState (const GS::ObjectState& os, const API_HatchOrientation& currentOrientation);
+// Applies the fillOrientation object of a Hatch, as SetDetailsOfElements and CreateHatches share it:
+// a given origin unsnaps the fill from the project origin and turns a Global fill into a Rotated
+// one unless a type is given as well.
+void ApplyHatchFillOrientation (const GS::ObjectState& os, API_HatchOrientation& orientation);
+// The fill category of a Hatch (API_HatchType::determination): Drafting, Cut or Cover.
+GS::UniString HatchFillCategoryToString (short determination);
+bool HatchFillCategoryFromString (const GS::UniString& str, short& determination);
 
 // ACAPI_ELEMENT_MASK_SET marks only the first byte of a field, so masking a whole
 // API_HatchOrientation would let only its type through: every member is masked on its own.
@@ -225,11 +286,66 @@ void AddMorphBodyFromMemo (const API_Element& elem, GS::ObjectState& typeSpecifi
 // (ApplySkylightDetails) - defined next to them in ExtendedElementCommands.cpp.
 void AddSkylightDetails (const API_Element& elem, GS::ObjectState& typeSpecificDetails);
 
+// The GetDetailsOfElements keys of a Window or Door for its anchor, sub-floor, reveal anchor,
+// surface and plane settings (#2575), the ones ApplyWindowOrDoorDetails writes, plus the values
+// Archicad computes - defined next to them in ExtendedElementCommands.cpp.
+void AddWindowOrDoorPositioningDetails (const API_Element& elem, GS::ObjectState& typeSpecificDetails);
+
 // Shared by Morph and Wall (Get and Modify/Create) - defined in ExtendedElementCommands.cpp.
 GS::UniString ElemDisplayOptionToString (API_ElemDisplayOptionsID displayOption);
 bool ElemDisplayOptionFromString (const GS::UniString& str, API_ElemDisplayOptionsID& out);
 GS::UniString ViewDepthLimitationToString (API_ElemViewDepthLimitationsID viewDepthLimitation);
 bool ViewDepthLimitationFromString (const GS::UniString& str, API_ElemViewDepthLimitationsID& out);
+
+// API_ColumnType::coreSymbolType (1 Plain, 2 Slash, 3 X, 4 CrossHair) <-> its name (#2858).
+// ToString returns false for a value outside 1-4. Defined in ExtendedElementCommands.cpp.
+bool ColumnCoreSymbolTypeToString (short coreSymbolType, GS::UniString& out);
+bool ColumnCoreSymbolTypeFromString (const GS::UniString& str, short& out);
+
+// API_PolyLineType::drawSegmentMode (0: the line type's dashes restart on every segment,
+// 1: they run continuously over the whole polyline) <-> "SegmentBySegment" / "Continuous".
+// Shared by CreatePolylines and Get/SetDetailsOfElements.
+GS::UniString PolylineDrawSegmentModeToString (short drawSegmentMode);
+bool PolylineDrawSegmentModeFromString (const GS::UniString& str, short& out);
+
+// The arrowheads of a Line, PolyLine, Arc or Spline (the "startArrow"/"endArrow" JSON keys,
+// definition LineArrowhead). Archicad 29 stores one API_ArrowData per end (startArrowData,
+// endArrowData, plus linkedArrowAttributes); Archicad 25-28 store one arrowData whose type, size
+// and pen both ends share, with a begArrow/endArrow flag per end. LineArrows refers to those
+// members of one element (or of a mask), whichever layout the DevKit has.
+struct LineArrows {
+#ifdef ServerMainVers_2900
+    API_ArrowData& start;
+    API_ArrowData& end;
+    bool&          linked;
+#else
+    API_ArrowData& data;
+#endif
+};
+
+// T is API_LineType, API_PolyLineType, API_ArcType or API_SplineType (same member names).
+template <typename T>
+LineArrows GetLineArrows (T& lineElem)
+{
+#ifdef ServerMainVers_2900
+    return LineArrows { lineElem.startArrowData, lineElem.endArrowData, lineElem.linkedArrowAttributes };
+#else
+    return LineArrows { lineElem.arrowData };
+#endif
+}
+
+// Adds "startArrow" and "endArrow" (visible, type, size, pen) to the details, and from Archicad 29
+// "linkedArrowAttributes".
+void AddLineArrowsDetails (GS::ObjectState& os, const LineArrows& arrows);
+
+// Applies the optional "startArrow"/"endArrow" objects and "linkedArrowAttributes" flag of the
+// parameters. Sets changed when any was given. Returns an error text for an unknown type, for
+// linked ends given different sizes or pens, or, before Archicad 29, for two ends given different
+// types, sizes or pens or for linkedArrowAttributes false.
+GS::Optional<GS::UniString> ApplyLineArrows (const GS::ObjectState& parameters, const LineArrows& arrows, bool& changed);
+
+// Marks every arrowhead member in the mask (pass GetLineArrows of the mask's union member).
+void SetLineArrowsMask (const LineArrows& maskArrows);
 
 struct Story {
     Story (short _index, double _level)
@@ -256,6 +372,21 @@ double GetZPos (const short floorIndex, const double offset, const Stories& stor
 GS::Pair<short, double> ResolveFloorIndexAndOffset (const GS::ObjectState& parameters, const char* floorIndexFieldName, const double zPos, const Stories& stories);
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID);
 API_ElemTypeID GetElementTypeFromNonLocalizedName (const GS::UniString& typeStr);
+
+// The server-side element filter of #/ElementTypeFloorLayerFilter (types, floorIndices,
+// layerIndices), used by GetDetailsOfElements, GetElementsByCriteria and ApplyFavoritesToElements:
+// an element matches when its type, home story and layer are each among the listed ones; an
+// omitted or empty list does not filter.
+struct ElementTypeFloorLayerFilter {
+    GS::Array<API_ElemTypeID> types;
+    GS::Array<short> floorIndices;
+    GS::Array<Int32> layerIndices;
+
+    // Reads the fields from os; returns an error message for an unknown element type.
+    GS::Optional<GS::UniString> Read (const GS::ObjectState& os);
+    bool Matches (const API_Elem_Head& header) const;
+};
+
 // The model element a section/elevation element was cut from, or elemGuid itself for any other element.
 API_Guid GetParentElemOfSectElem (const API_Guid& elemGuid);
 short ParseAnchorPointString (const GS::UniString& anchorPoint);
@@ -287,6 +418,10 @@ GS::Optional<GS::UniString> ApplyColumnVeneer (const GS::ObjectState& veneer, AP
 // when no loaded font has the name, or the index none.
 GS::Optional<short> GetFontIndexFromName (const GS::UniString& fontName);
 GS::Optional<GS::UniString> GetFontNameFromIndex (short fontIndex);
+// Archicad's own font search (ACAPI_Font_SearchFont, ACAPI_Attribute_Search before Archicad 27),
+// limited to the fonts that were loaded before it: for a name no font has, Archicad can answer
+// NoError with a new index past the loaded fonts (#2470), which is refused here. NoValue then.
+GS::Optional<short> SearchLoadedFont (const GS::UniString& fontName);
 
 class DatabaseIdResolver {
 public:
@@ -322,7 +457,7 @@ GS::ObjectState ExecuteForEachIdInList (
     const std::function<GS::ObjectState (const API_Guid&)>& perItem,
     bool dryRun = false);
 
-// The Project Map item of an independent worksheet or detail database, found by its database;
+// The Project Map item of an independent worksheet, detail or 3D Document database, found by its database;
 // NoValue for any other database type or when the Project Map has no such item.
 GS::Optional<API_Guid> FindProjectMapItemOfWorksheetOrDetail (const API_DatabaseInfo& database);
 
@@ -390,6 +525,38 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
     const GS::Array<GS::ObjectState>& polygonArcs,
     const GS::Array<GS::ObjectState>& holes);
 
+// ACAPI_Favorite_Get, except that it refuses an Analytical Support, Point Load, Edge (Line) Load or
+// Surface Load Favorite with APIERR_REFUSEDCMD without asking Archicad. Archicad 29 ends while it hands
+// out their settings as an API_Element, and nothing can catch it (#3289): for a support it throws
+// (AMIO::AM2AMIO_AnalyticalSupportSettings) and aborts, as in #1704 through
+// Favorite::GetOldElementDefault; for a load it dereferences a null pointer (AMElem::Load::GetDrawIndex).
+// Analytical Link Favorites read fine. APIERR_REFUSEDCMD is what Archicad itself answers for a Drawing
+// Favorite, so callers that skip a refused Favorite or fall back on the Favorite manager
+// (GetFavoriteDetails) do the same for these. Only from Archicad 29, where the Favorite manager gives a
+// Favorite's type without building its settings; before, it is ACAPI_Favorite_Get. Every caller of
+// ACAPI_Favorite_Get goes through it. Defined in FavoritesCommands.cpp.
+GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite);
+
+// One Solid Element Operation link of an element, seen from that element: the element at its other
+// end, and the link's operation and flags.
+struct SolidElementLink {
+    API_Guid                other = APINULLGuid;
+    API_SolidOperationID    operation = APISolid_Substract;
+    GSFlags                 flags = 0;
+};
+
+// The Solid Element Operation links an element takes part in, read before the element is deleted and
+// made again, so that the new one can be linked the same way. On Archicad 27
+// ACAPI_Element_SolidLink_GetFlags is missing from the API library and the shim in MigrationHelper.hpp
+// answers 0, so the links come back there without their flags.
+struct SolidElementLinksOfElement {
+    GS::Array<SolidElementLink> operators;  // the elements that cut it: it is their target
+    GS::Array<SolidElementLink> targets;    // the elements it cuts: it is their operator
+};
+
+// Reads every Solid Element Operation link of elemGuid. Defined in CommandBase.cpp.
+GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementLinksOfElement& links);
+
 // Pushes the named favorite into the tool defaults of expectedTypeId, so a subsequent
 // ACAPI_Element_GetDefaults returns the favorite's settings as the baseline for a new
 // element. Mirrors ApplyFavoritesToElementDefaultsCommand: the element state plus the
@@ -412,7 +579,24 @@ bool DoesElementExist (const API_Guid& elementGuid, API_ElemTypeID expectedTypeI
 // is shown and unlocked.
 GSErrCode GetLayerChangeError (const API_AttributeIndex& layer, GS::UniString& reason);
 
-// Writes the Element ID of an existing element: the elemInfoString memo part, which
-// GetDetailsOfElements reads back as "id" (APIMemoMask_ElemInfoString). Must be called
-// inside an undoable command. Defined in CommandBase.cpp.
+// Reads the Element ID of an element, the "id" of GetDetailsOfElements: with
+// ACAPI_Element_GetElementInfoString, or the elemInfoString memo part when that fails.
+// Defined in CommandBase.cpp.
+GSErrCode GetElementId (const API_Guid& elementGuid, GS::UniString& id);
+
+// Writes the Element ID of an existing element with ACAPI_Element_ChangeElementInfoString
+// (APIDb_ChangeElementInfoStringID before Archicad 27) and reads it back with GetElementId:
+// APIERR_REFUSEDPAR when Archicad did not keep it. When that call refuses the element
+// (APIERR_BADID, APIERR_BADELEMENTTYPE) the elemInfoString memo part is tried instead, and an
+// ID that is not kept then answers with that call's refusal. From Archicad 29 a failed write on a
+// line, arc, circle, polyline, spline or hotspot, which have no Element ID, always answers
+// APIERR_BADELEMENTTYPE, as the Create* commands document (#2762). Must be called inside an
+// undoable command. Defined in CommandBase.cpp.
 GSErrCode ChangeElementId (const API_Guid& elementGuid, const GS::UniString& id);
+
+// Deletes a new element that a create command could not finish (its id or a later setting could
+// not be written) and returns the end of the item's error message: "so it was not created", or,
+// when Archicad refuses the delete too, that the element was left in the project, with its guid,
+// so the caller is never told that an existing element does not exist (#2632). Must be called
+// inside an undoable command. Defined in CommandBase.cpp.
+GS::UniString DeleteUnfinishedElement (const API_Guid& elementGuid);

@@ -1,0 +1,130 @@
+{
+  "title": "IFCFileOperation saves the project as IFC to the temporary folder, with and without a named export translator, and the file is there afterwards: a second save with overwrite false refuses because it exists. Options that do not belong to the method are refused, and a merge to a story that does not exist merges nothing (#3283)",
+  "minTapir": "2.0.0",
+  "steps": [
+    {
+      "id": "temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderTypes": [ "Temporary" ] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [ { "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" } ]
+    },
+    {
+      "id": "wall to export",
+      "command": "CreateWalls",
+      "stopOnFail": true,
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1600.0, "y": 1600.0 }, "endCoordinate": { "x": 1605.0, "y": 1600.0 },
+            "zCoordinate": 0, "height": 2.5, "structureType": "Basic", "thickness": 0.2 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "export translators",
+      "command": "GetIFCExportTranslators",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": { "translator": "translators[0].name" },
+      "expect": [ { "path": "translators[0].name", "exists": true, "name": "a translator to save with" } ]
+    },
+    {
+      "id": "save as IFC",
+      "command": "IFCFileOperation",
+      "creates": false,
+      "timeout": 180,
+      "params": { "method": "save", "ifcFilePath": "${tmp}/TapirCheckIFC3283.ifc", "fileType": "ifc", "overwrite": true },
+      "expect": [
+        { "path": "success", "eq": true, "name": "the save reports success" },
+        { "path": "error", "exists": false, "name": "no error" }
+      ]
+    },
+    {
+      "id": "the saved file is there: overwrite false refuses",
+      "command": "IFCFileOperation",
+      "creates": false,
+      "params": { "method": "save", "ifcFilePath": "${tmp}/TapirCheckIFC3283.ifc", "fileType": "ifc", "overwrite": false },
+      "expect": [
+        { "path": "success", "eq": false, "name": "not a success" },
+        { "path": "error.message", "contains": "already exists", "name": "because the file the save wrote exists" }
+      ]
+    },
+    {
+      "id": "save as IFC with the named translator",
+      "command": "IFCFileOperation",
+      "creates": false,
+      "timeout": 180,
+      "params": { "method": "save", "ifcFilePath": "${tmp}/TapirCheckIFC3283Translator.ifc", "fileType": "ifc",
+                  "translatorName": "${translator}", "overwrite": true },
+      "expect": [
+        { "path": "success", "eq": true, "name": "the save with the translator reports success" },
+        { "path": "error", "exists": false, "name": "no error" }
+      ]
+    },
+    {
+      "id": "the file saved with the translator is there: overwrite false refuses",
+      "command": "IFCFileOperation",
+      "creates": false,
+      "params": { "method": "save", "ifcFilePath": "${tmp}/TapirCheckIFC3283Translator.ifc", "fileType": "ifc",
+                  "translatorName": "${translator}", "overwrite": false },
+      "expect": [
+        { "path": "success", "eq": false, "name": "not a success" },
+        { "path": "error.message", "contains": "already exists", "name": "because the file the save wrote exists" }
+      ]
+    },
+    {
+      "id": "storyIndex with the save method",
+      "command": "IFCFileOperation",
+      "creates": false,
+      "params": { "method": "save", "ifcFilePath": "${tmp}/TapirCheckIFC3283Refused.ifc", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        { "path": "error.message", "contains": "only valid with the merge method", "name": "says storyIndex is for a merge" }
+      ]
+    },
+    {
+      "id": "elementsToExport without translatorName",
+      "command": "IFCFileOperation",
+      "creates": false,
+      "params": { "method": "save", "ifcFilePath": "${tmp}/TapirCheckIFC3283Refused.ifc", "elementsToExport": "EntireProject" },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        { "path": "error.message", "contains": "only valid together with translatorName", "name": "says the filter needs a translator" }
+      ]
+    },
+    {
+      "id": "overwrite with the merge method",
+      "command": "IFCFileOperation",
+      "creates": false,
+      "params": { "method": "merge", "ifcFilePath": "${tmp}/TapirCheckIFC3283.ifc", "overwrite": false },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        { "path": "error.message", "contains": "only valid with the save method", "name": "says overwrite is for a save" }
+      ]
+    },
+    {
+      "id": "merge to a story that does not exist",
+      "command": "IFCFileOperation",
+      "creates": false,
+      "params": { "method": "merge", "ifcFilePath": "${tmp}/TapirCheckIFC3283.ifc", "storyIndex": 9999 },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        { "path": "error.message", "contains": "out of range", "name": "says the story index is out of range" }
+      ]
+    },
+    {
+      "id": "nothing was merged: the wall is still the only wall",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Wall" },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one wall" },
+        { "path": "elements[0].elementId.guid", "eq": "${wall}", "name": "the check's own wall" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "title": "GetAutoTextName answers the display name of a generic autotext key and of a property based key, in the order of the keys, and gives an error item for an unknown key and for a property that does not exist",
+  "minTapir": "1.5.9",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "the autotext keys Archicad lists",
+      "command": "GetAutoTextKeys",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": { "k0": "autoTextKeys[0].key", "n0": "autoTextKeys[0].name" },
+      "expect": [
+        { "path": "autoTextKeys[0].key", "exists": true, "name": "the project has autotexts" },
+        { "path": "autoTextKeys[*].key", "contains": "PROJECTNAME", "name": "the project name autotext is listed" }
+      ]
+    },
+    {
+      "id": "a property group",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "propertyGroups": [ { "propertyGroup": { "name": "Tapir check autotext group", "description": "" } } ] },
+      "save": { "grp": "propertyGroupIds[0].propertyGroupId.guid" },
+      "expect": [ { "path": "propertyGroupIds[0].propertyGroupId.guid", "exists": true, "name": "group created" } ]
+    },
+    {
+      "id": "a property in it",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir check autotext property",
+              "description": "",
+              "type": "string",
+              "isEditable": true,
+              "availability": [],
+              "group": { "propertyGroupId": { "guid": "${grp}" } },
+              "defaultValue": { "basicDefaultValue": { "type": "string", "status": "normal", "value": "abc" } }
+            }
+          }
+        ]
+      },
+      "save": { "prop": "propertyIds[0].propertyId.guid" },
+      "expect": [ { "path": "propertyIds[0].propertyId.guid", "exists": true, "name": "property created" } ]
+    },
+    {
+      "id": "the names of five keys: a generic one, the property, an unknown generic key, a property that does not exist, the project name",
+      "command": "GetAutoTextName",
+      "creates": false,
+      "params": {
+        "keys": [
+          "${k0}",
+          "PROPERTY-${prop}",
+          "TAPIRCHECKNOSUCHAUTOTEXT",
+          "PROPERTY-00000000-0000-4000-8000-0000000C1060",
+          "PROJECTNAME"
+        ]
+      },
+      "expect": [
+        { "path": "autoTextNames", "len": 5, "name": "one result per key, in order" },
+        { "path": "autoTextNames[0].name", "eq": "${n0}", "name": "the name GetAutoTextKeys lists for the first key" },
+        {
+          "path": "autoTextNames[1].name",
+          "eq": "Tapir check autotext property",
+          "name": "the name of the property, by its guid"
+        },
+        {
+          "path": "autoTextNames[2].error.message",
+          "contains": "No autotext found for this key",
+          "name": "an unknown generic key is an error item"
+        },
+        {
+          "path": "autoTextNames[3].error.message",
+          "contains": "Failed to find a property definition",
+          "name": "a property that does not exist is an error item"
+        },
+        { "path": "autoTextNames[4].name", "exists": true, "name": "the project name autotext has a name" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeletePropertyDefinitions",
+      "params": { "propertyIds": [ { "propertyId": { "guid": "${prop}" } } ] }
+    },
+    {
+      "command": "DeletePropertyGroups",
+      "params": { "propertyGroupIds": [ { "propertyGroupId": { "guid": "${grp}" } } ] }
+    }
+  ]
+}

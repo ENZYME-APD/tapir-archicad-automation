@@ -1,0 +1,413 @@
+{
+  "title": "GetElementsInCreationOrder lists the elements in the order they were created, not grouped by type: the new elements of the floor plan are listed (after the template's own) the same way with and without databases, and in a new worksheet the list is exactly the four elements in creation order",
+  "minTapir": "2.0.1",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "the floor plan before (the template has elements of its own here, so the list is not empty)",
+      "command": "GetElementsInCreationOrder",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "elements",
+          "exists": true,
+          "name": "a list of elements"
+        }
+      ]
+    },
+    {
+      "id": "1st: a wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 700,
+              "y": 700
+            },
+            "endCoordinate": {
+              "x": 704,
+              "y": 700
+            },
+            "floorIndex": 0,
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": {
+        "first": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "2nd: a slab",
+      "command": "CreateSlabs",
+      "params": {
+        "slabsData": [
+          {
+            "level": 0,
+            "floorIndex": 0,
+            "thickness": 0.3,
+            "structureType": "Basic",
+            "polygonCoordinates": [
+              {
+                "x": 710,
+                "y": 700
+              },
+              {
+                "x": 714,
+                "y": 700
+              },
+              {
+                "x": 714,
+                "y": 704
+              },
+              {
+                "x": 710,
+                "y": 704
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "second": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "3rd: a second wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 720,
+              "y": 700
+            },
+            "endCoordinate": {
+              "x": 724,
+              "y": 700
+            },
+            "floorIndex": 0,
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": {
+        "third": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "4th: a column",
+      "command": "CreateColumns",
+      "params": {
+        "columnsData": [
+          {
+            "coordinates": {
+              "x": 730,
+              "y": 700,
+              "z": 0
+            },
+            "height": 3.0
+          }
+        ]
+      },
+      "save": {
+        "fourth": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "the floor plan after: the four new elements are listed",
+      "command": "GetElementsInCreationOrder",
+      "creates": false,
+      "params": {},
+      "save": {
+        "afterAll": "elements[*].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[*].elementId.guid",
+          "contains": "${first}",
+          "name": "the first wall"
+        },
+        {
+          "path": "elements[*].elementId.guid",
+          "contains": "${second}",
+          "name": "the slab"
+        },
+        {
+          "path": "elements[*].elementId.guid",
+          "contains": "${third}",
+          "name": "the second wall"
+        },
+        {
+          "path": "elements[*].elementId.guid",
+          "contains": "${fourth}",
+          "name": "the column"
+        }
+      ]
+    },
+    {
+      "id": "the floor plan database",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "save": {
+        "planDb": "databaseId.guid"
+      },
+      "expect": [
+        {
+          "path": "currentWindowType",
+          "eq": "FloorPlan",
+          "name": "the floor plan is the current window"
+        }
+      ]
+    },
+    {
+      "id": "the same list asked for the floor plan database",
+      "command": "GetElementsInCreationOrder",
+      "creates": false,
+      "params": {
+        "databases": [
+          {
+            "databaseId": {
+              "guid": "${planDb}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResultForDatabases",
+          "len": 1,
+          "name": "one result for the database"
+        },
+        {
+          "path": "executionResultForDatabases[0].success",
+          "eq": true,
+          "name": "the database was read"
+        },
+        {
+          "path": "elements[*].elementId.guid",
+          "eq": "${afterAll}",
+          "name": "the same elements in the same order as without databases"
+        }
+      ]
+    },
+    {
+      "id": "a new, empty worksheet",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "params": {
+        "worksheetsData": [
+          {
+            "name": "Tapir check creation order",
+            "referenceId": "TC-CRORD"
+          }
+        ]
+      },
+      "save": {
+        "wsDb": "databases[0].databaseId.guid",
+        "wsItem": "databases[0].navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "databases[0].databaseId.guid",
+          "exists": true,
+          "name": "worksheet created"
+        }
+      ]
+    },
+    {
+      "id": "worksheet 1st: a line",
+      "command": "CreateLineElements",
+      "params": {
+        "databaseId": {
+          "guid": "${wsDb}"
+        },
+        "linesData": [
+          {
+            "begCoordinate": {
+              "x": 0,
+              "y": 0
+            },
+            "endCoordinate": {
+              "x": 2,
+              "y": 0
+            }
+          }
+        ]
+      },
+      "save": {
+        "w1": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "worksheet 2nd: a circle",
+      "command": "CreateCircles",
+      "params": {
+        "databaseId": {
+          "guid": "${wsDb}"
+        },
+        "circlesData": [
+          {
+            "origin": {
+              "x": 4,
+              "y": 0
+            },
+            "radius": 0.5
+          }
+        ]
+      },
+      "save": {
+        "w2": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "worksheet 3rd: a second line, after the circle",
+      "command": "CreateLineElements",
+      "params": {
+        "databaseId": {
+          "guid": "${wsDb}"
+        },
+        "linesData": [
+          {
+            "begCoordinate": {
+              "x": 0,
+              "y": 2
+            },
+            "endCoordinate": {
+              "x": 2,
+              "y": 2
+            }
+          }
+        ]
+      },
+      "save": {
+        "w3": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "worksheet 4th: a polyline",
+      "command": "CreatePolylines",
+      "params": {
+        "databaseId": {
+          "guid": "${wsDb}"
+        },
+        "polylinesData": [
+          {
+            "coordinates": [
+              {
+                "x": 0,
+                "y": 4
+              },
+              {
+                "x": 1,
+                "y": 5
+              },
+              {
+                "x": 2,
+                "y": 4
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "w4": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "the order of creation in the worksheet, with the two lines apart (so it is not the order of the types)",
+      "command": "GetElementsInCreationOrder",
+      "creates": false,
+      "params": {
+        "databases": [
+          {
+            "databaseId": {
+              "guid": "${wsDb}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResultForDatabases[0].success",
+          "eq": true,
+          "name": "the worksheet was read"
+        },
+        {
+          "path": "elements",
+          "len": 4,
+          "name": "only the four elements created in it"
+        },
+        {
+          "path": "elements[0].elementId.guid",
+          "eq": "${w1}",
+          "name": "first: the first line"
+        },
+        {
+          "path": "elements[1].elementId.guid",
+          "eq": "${w2}",
+          "name": "second: the circle"
+        },
+        {
+          "path": "elements[2].elementId.guid",
+          "eq": "${w3}",
+          "name": "third: the second line, after the circle"
+        },
+        {
+          "path": "elements[3].elementId.guid",
+          "eq": "${w4}",
+          "name": "fourth: the polyline"
+        }
+      ]
+    },
+    {
+      "id": "the front window is still the floor plan",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "currentWindowType",
+          "eq": "FloorPlan",
+          "name": "reading another database switched back"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${wsItem}"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

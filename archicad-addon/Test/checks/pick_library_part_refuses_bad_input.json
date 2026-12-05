@@ -1,0 +1,34 @@
+{
+  "title": "PickLibraryPart and PickLibraryPartSaveLocation refuse bad input with an error before they open a dialog (the dialogs themselves are untested: they wait for a user)",
+  "minTapir": "2.0.0",
+  "steps": [
+    {
+      "id": "PickLibraryPart with a subtypeUnID longer than Archicad takes",
+      "command": "PickLibraryPart",
+      "creates": false,
+      "params": {
+        "elementType": "Object",
+        "subtypeUnID": "{00000000-0000-0000-0000-000000000000}-{00000000-0000-0000-0000-000000000000}-{00000000-0000-0000-0000-000000000000}-{00000000-0000-0000-0000-000000000000}"
+      },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused" },
+        { "path": "error.message", "contains": "subtypeUnID is too long", "name": "the error names subtypeUnID" },
+        { "path": "cancelled", "exists": false, "name": "no dialog answer" }
+      ]
+    },
+    {
+      "id": "PickLibraryPartSaveLocation with an empty defaultPath",
+      "command": "PickLibraryPartSaveLocation",
+      "creates": false,
+      "params": {
+        "defaultPath": "",
+        "libraryPartType": "Object"
+      },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused" },
+        { "path": "error.message", "contains": "defaultPath is empty", "name": "the error names defaultPath" },
+        { "path": "cancelled", "exists": false, "name": "no dialog answer" }
+      ]
+    }
+  ]
+}

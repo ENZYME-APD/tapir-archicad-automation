@@ -2587,7 +2587,7 @@ GS::Optional<GS::UniString> GetAnalyticalVisibilitySettingsCommand::GetRawRespon
 GS::ObjectState GetAnalyticalVisibilitySettingsCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
 {
 #ifdef ServerMainVers_2600
-    API_AM_VisibilitySettings settings;
+    API_AM_VisibilitySettings settings {};
     const GSErrCode err = TAPIR_GetAnalyticalVisibilitySettings (settings);
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to get the Structural Analytical Model visibility settings.");
@@ -2641,7 +2641,7 @@ GS::ObjectState SetAnalyticalVisibilitySettingsCommand::Execute (const GS::Objec
         return CreateFailedExecutionResult (APIERR_BADPARS, "visibilitySettings is missing.");
     }
 
-    API_AM_VisibilitySettings settings;
+    API_AM_VisibilitySettings settings {};
     GSErrCode err = TAPIR_GetAnalyticalVisibilitySettings (settings);
     if (err != NoError) {
         return CreateFailedExecutionResult (err, "Failed to get the Structural Analytical Model visibility settings.");
@@ -2664,6 +2664,30 @@ GS::ObjectState SetAnalyticalVisibilitySettingsCommand::Execute (const GS::Objec
     });
     if (err != NoError) {
         return CreateFailedExecutionResult (err, "Failed to set the Structural Analytical Model visibility settings.");
+    }
+
+    // Read back, so a given field Archicad did not keep is reported instead of a success.
+    API_AM_VisibilitySettings kept {};
+    err = TAPIR_GetAnalyticalVisibilitySettings (kept);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, "Failed to read the Structural Analytical Model visibility settings back after the change.");
+    }
+    GS::UniString notKept;
+    if (settingsOS->Contains ("visibilityMode") && kept.visibilityMode != settings.visibilityMode) {
+        const char* keptName = EnumToString (AnalyticalVisibilityModeNames, kept.visibilityMode);
+        notKept += GS::UniString (" visibilityMode is ") + (keptName != nullptr ? keptName : "unknown") + ".";
+    }
+    for (const VisibilityFlag& flag : AnalyticalVisibilityFlags) {
+        if (settingsOS->Contains (flag.name) && kept.*(flag.field) != settings.*(flag.field)) {
+            notKept += GS::UniString (" ") + flag.name + (kept.*(flag.field) ? " is true." : " is false.");
+        }
+    }
+    if (settingsOS->Contains ("loadVisibilityMode") && kept.loadVisibilityMode != settings.loadVisibilityMode) {
+        const char* keptName = EnumToString (AnalyticalLoadVisibilityModeNames, kept.loadVisibilityMode);
+        notKept += GS::UniString (" loadVisibilityMode is ") + (keptName != nullptr ? keptName : "unknown") + ".";
+    }
+    if (!notKept.IsEmpty ()) {
+        return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not keep every given visibility setting:" + notKept);
     }
 
     return CreateSuccessfulExecutionResult ();
@@ -2706,21 +2730,12 @@ GS::Optional<GS::UniString> GetAnalyticalMemberTypesOfElementsCommand::GetRawRes
         "properties": {
             "memberTypesOfElements": {
                 "type": "array",
-                "description": "The analytical member type of each element, in the order of the input. An element the type cannot be got for is represented by an error object.",
+                "description": "The analytical member type of each element, in the order of the input, as the Complementary Project (the structural analysis project exchanged with Archicad) gives it: Unknown for every element when the project has none. An element that does not exist, or whose type cannot be got, is represented by an error object.",
                 "items": {
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "memberType": {
-                                    "$ref": "#/AnalyticalMemberType"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "memberType"
-                            ]
+                            "$ref": "#/AnalyticalMemberTypeResult"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -2751,8 +2766,16 @@ GS::ObjectState GetAnalyticalMemberTypesOfElementsCommand::Execute (const GS::Ob
             continue;
         }
 
+        // The API answers Unknown, not an error, for a guid that is no element, so check it first.
+        API_Elem_Head elemHead = {};
+        elemHead.guid = GetGuidFromObjectState (*elementId);
+        if (ACAPI_Element_GetHeader (&elemHead) != NoError) {
+            memberTypesOfElements (CreateErrorResponse (APIERR_BADID, "The element does not exist."));
+            continue;
+        }
+
         API_AnalyticalMemberType memberType = {};
-        const GSErrCode err = TAPIR_GetComplementaryProjectMemberType (GetGuidFromObjectState (*elementId), memberType);
+        const GSErrCode err = TAPIR_GetComplementaryProjectMemberType (elemHead.guid, memberType);
         if (err != NoError) {
             memberTypesOfElements (CreateErrorResponse (err, "Failed to get the analytical member type of the element."));
             continue;
@@ -3251,6 +3274,24 @@ GS::String GetAnalyticalLoadGroupsCommand::GetName () const
     return "GetAnalyticalLoadGroups";
 }
 
+GS::Optional<GS::UniString> GetAnalyticalLoadGroupsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "loadGroupIds": {
+                "type": "array",
+                "description": "The load groups to read, answered in this order, an error object for one that does not exist. Every load group of the project is listed when it is omitted.",
+                "items": {
+                    "$ref": "#/AnalyticalLoadGroupIdArrayItem"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    })";
+}
+
 GS::Optional<GS::UniString> GetAnalyticalLoadGroupsCommand::GetRawResponseSchema () const
 {
     return R"({
@@ -3258,7 +3299,7 @@ GS::Optional<GS::UniString> GetAnalyticalLoadGroupsCommand::GetRawResponseSchema
         "properties": {
             "loadGroups": {
                 "type": "array",
-                "description": "The load groups of the project. A load group that cannot be read is represented by an error object.",
+                "description": "The load groups of the project, or the ones given in loadGroupIds. A load group that cannot be read is represented by an error object.",
                 "items": {
                     "type": "object",
                     "oneOf": [
@@ -3279,17 +3320,25 @@ GS::Optional<GS::UniString> GetAnalyticalLoadGroupsCommand::GetRawResponseSchema
     })";
 }
 
-GS::ObjectState GetAnalyticalLoadGroupsCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
+GS::ObjectState GetAnalyticalLoadGroupsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<API_Guid> loadGroupGuids;
-    const GSErrCode err = TAPIR_GetAnalyticalLoadGroups (loadGroupGuids);
-    if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to get the analytical load groups.");
+    if (parameters.Contains ("loadGroupIds")) {
+        loadGroupGuids = GetGuidsFromIdList (parameters, "loadGroupIds", "loadGroupId");
+    } else {
+        const GSErrCode err = TAPIR_GetAnalyticalLoadGroups (loadGroupGuids);
+        if (err != NoError) {
+            return CreateErrorResponse (err, "Failed to get the analytical load groups.");
+        }
     }
 
     GS::ObjectState response;
     const auto& loadGroups = response.AddList<GS::ObjectState> ("loadGroups");
     for (const API_Guid& loadGroupGuid : loadGroupGuids) {
+        if (loadGroupGuid == APINULLGuid) {
+            loadGroups (CreateErrorResponse (APIERR_BADPARS, "loadGroupId is missing or invalid."));
+            continue;
+        }
         API_AnalyticalLoadGroup loadGroup = {};
         const GSErrCode getErr = TAPIR_GetAnalyticalLoadGroup (loadGroupGuid, loadGroup);
         if (getErr != NoError) {
@@ -3398,6 +3447,24 @@ GS::String GetAnalyticalLoadCombinationsCommand::GetName () const
     return "GetAnalyticalLoadCombinations";
 }
 
+GS::Optional<GS::UniString> GetAnalyticalLoadCombinationsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "loadCombinationIds": {
+                "type": "array",
+                "description": "The load combinations to read, answered in this order, an error object for one that does not exist. Every load combination of the project is listed when it is omitted.",
+                "items": {
+                    "$ref": "#/AnalyticalLoadCombinationIdArrayItem"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    })";
+}
+
 GS::Optional<GS::UniString> GetAnalyticalLoadCombinationsCommand::GetRawResponseSchema () const
 {
     return R"({
@@ -3405,7 +3472,7 @@ GS::Optional<GS::UniString> GetAnalyticalLoadCombinationsCommand::GetRawResponse
         "properties": {
             "loadCombinations": {
                 "type": "array",
-                "description": "The load combinations of the project. A load combination that cannot be read is represented by an error object.",
+                "description": "The load combinations of the project, or the ones given in loadCombinationIds. A load combination that cannot be read is represented by an error object.",
                 "items": {
                     "type": "object",
                     "oneOf": [
@@ -3426,17 +3493,25 @@ GS::Optional<GS::UniString> GetAnalyticalLoadCombinationsCommand::GetRawResponse
     })";
 }
 
-GS::ObjectState GetAnalyticalLoadCombinationsCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
+GS::ObjectState GetAnalyticalLoadCombinationsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<API_Guid> loadCombinationGuids;
-    const GSErrCode err = TAPIR_GetAnalyticalLoadCombinations (loadCombinationGuids);
-    if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to get the analytical load combinations.");
+    if (parameters.Contains ("loadCombinationIds")) {
+        loadCombinationGuids = GetGuidsFromIdList (parameters, "loadCombinationIds", "loadCombinationId");
+    } else {
+        const GSErrCode err = TAPIR_GetAnalyticalLoadCombinations (loadCombinationGuids);
+        if (err != NoError) {
+            return CreateErrorResponse (err, "Failed to get the analytical load combinations.");
+        }
     }
 
     GS::ObjectState response;
     const auto& loadCombinations = response.AddList<GS::ObjectState> ("loadCombinations");
     for (const API_Guid& loadCombinationGuid : loadCombinationGuids) {
+        if (loadCombinationGuid == APINULLGuid) {
+            loadCombinations (CreateErrorResponse (APIERR_BADPARS, "loadCombinationId is missing or invalid."));
+            continue;
+        }
         API_AnalyticalLoadCombination loadCombination = {};
         const GSErrCode getErr = TAPIR_GetAnalyticalLoadCombination (loadCombinationGuid, loadCombination);
         if (getErr != NoError) {
@@ -3468,28 +3543,7 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadGroupsCommand::GetInputParameter
                 "type": "array",
                 "description": "The load groups to create.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string"
-                        },
-                        "groupType": {
-                            "$ref": "#/AnalyticalLoadGroupType"
-                        },
-                        "relation": {
-                            "$ref": "#/AnalyticalLoadGroupRelation"
-                        },
-                        "loadType": {
-                            "type": "string",
-                            "description": "The load type of the group as free text. Empty when it is omitted."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "groupType",
-                        "relation"
-                    ]
+                    "$ref": "#/AnalyticalLoadGroupData"
                 }
             }
         },
@@ -3512,16 +3566,7 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadGroupsCommand::GetRawResponseSch
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "loadGroupId": {
-                                    "$ref": "#/GuidId"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "loadGroupId"
-                            ]
+                            "$ref": "#/AnalyticalLoadGroupIdArrayItem"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -3585,36 +3630,7 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadCasesCommand::GetInputParameters
                 "type": "array",
                 "description": "The load cases to create.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string"
-                        },
-                        "description": {
-                            "type": "string",
-                            "description": "Empty when it is omitted."
-                        },
-                        "actionType": {
-                            "$ref": "#/AnalyticalLoadCaseActionType"
-                        },
-                        "loadGroupId": {
-                            "$ref": "#/GuidId",
-                            "description": "The identifier of the load group the load case belongs to."
-                        },
-                        "loadType": {
-                            "$ref": "#/AnalyticalLoadCaseLoadType"
-                        },
-                        "duration": {
-                            "$ref": "#/AnalyticalLoadCaseDuration"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "actionType",
-                        "loadGroupId",
-                        "loadType"
-                    ]
+                    "$ref": "#/AnalyticalLoadCaseData"
                 }
             }
         },
@@ -3637,16 +3653,7 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadCasesCommand::GetRawResponseSche
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "loadCaseId": {
-                                    "$ref": "#/GuidId"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "loadCaseId"
-                            ]
+                            "$ref": "#/AnalyticalLoadCaseIdArrayItem"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -3710,37 +3717,7 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadCombinationsCommand::GetInputPar
                 "type": "array",
                 "description": "The load combinations to create.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string"
-                        },
-                        "description": {
-                            "type": "string",
-                            "description": "Empty when it is omitted."
-                        },
-                        "category": {
-                            "$ref": "#/AnalyticalLoadCombinationCategory"
-                        },
-                        "nationalStandard": {
-                            "$ref": "#/AnalyticalLoadCombinationNationalStandard"
-                        },
-                        "type": {
-                            "$ref": "#/AnalyticalLoadCombinationType"
-                        },
-                        "loadFactors": {
-                            "type": "array",
-                            "description": "The load cases of the combination with their factors.",
-                            "items": {
-                                "$ref": "#/AnalyticalLoadFactor"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "category"
-                    ]
+                    "$ref": "#/AnalyticalLoadCombinationData"
                 }
             }
         },
@@ -3763,16 +3740,7 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadCombinationsCommand::GetRawRespo
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "loadCombinationId": {
-                                    "$ref": "#/GuidId"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "loadCombinationId"
-                            ]
+                            "$ref": "#/AnalyticalLoadCombinationIdArrayItem"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -3836,16 +3804,7 @@ GS::Optional<GS::UniString> DeleteAnalyticalLoadGroupsCommand::GetInputParameter
                 "type": "array",
                 "description": "The load groups to delete.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "loadGroupId": {
-                            "$ref": "#/GuidId"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "loadGroupId"
-                    ]
+                    "$ref": "#/AnalyticalLoadGroupIdArrayItem"
                 }
             }
         },
@@ -3897,16 +3856,7 @@ GS::Optional<GS::UniString> DeleteAnalyticalLoadCasesCommand::GetInputParameters
                 "type": "array",
                 "description": "The load cases to delete.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "loadCaseId": {
-                            "$ref": "#/GuidId"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "loadCaseId"
-                    ]
+                    "$ref": "#/AnalyticalLoadCaseIdArrayItem"
                 }
             }
         },
@@ -3947,16 +3897,7 @@ GS::Optional<GS::UniString> DeleteAnalyticalLoadCombinationsCommand::GetInputPar
                 "type": "array",
                 "description": "The load combinations to delete.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "loadCombinationId": {
-                            "$ref": "#/GuidId"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "loadCombinationId"
-                    ]
+                    "$ref": "#/AnalyticalLoadCombinationIdArrayItem"
                 }
             }
         },
@@ -4176,62 +4117,13 @@ GS::Optional<GS::UniString> GetAnalyticalMemberDetailsCommand::GetRawResponseSch
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "curveMember": {
-                                    "$ref": "#/AnalyticalCurveMember"
-                                },
-                                "connections": {
-                                    "$ref": "#/AnalyticalMemberConnections"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "curveMember",
-                                "connections"
-                            ]
+                            "$ref": "#/AnalyticalCurveMemberDetails"
                         },
                         {
-                            "type": "object",
-                            "properties": {
-                                "surfaceMember": {
-                                    "$ref": "#/AnalyticalSurfaceMember"
-                                },
-                                "idMapping": {
-                                    "$ref": "#/AnalyticalExportIdMapping"
-                                },
-                                "connections": {
-                                    "$ref": "#/AnalyticalMemberConnections"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "surfaceMember",
-                                "connections"
-                            ]
+                            "$ref": "#/AnalyticalSurfaceMemberDetails"
                         },
                         {
-                            "type": "object",
-                            "properties": {
-                                "segmentedSurfaceMembers": {
-                                    "type": "array",
-                                    "description": "The segments of the surface member.",
-                                    "items": {
-                                        "$ref": "#/AnalyticalSurfaceMember"
-                                    }
-                                },
-                                "idMapping": {
-                                    "$ref": "#/AnalyticalExportIdMapping"
-                                },
-                                "connections": {
-                                    "$ref": "#/AnalyticalMemberConnections"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "segmentedSurfaceMembers",
-                                "connections"
-                            ]
+                            "$ref": "#/AnalyticalSegmentedSurfaceMemberDetails"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4382,16 +4274,7 @@ GS::Optional<GS::UniString> GetAnalyticalReleasesCommand::GetRawResponseSchema (
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "release": {
-                                    "$ref": "#/AnalyticalRelease"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "release"
-                            ]
+                            "$ref": "#/AnalyticalReleaseResult"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4464,20 +4347,7 @@ GS::Optional<GS::UniString> SetAnalyticalReleasesCommand::GetInputParametersSche
                 "type": "array",
                 "description": "The element and its new release, as GetAnalyticalReleases returns it. The release replaces the element's release as a whole.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "release": {
-                            "$ref": "#/AnalyticalRelease"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId",
-                        "release"
-                    ]
+                    "$ref": "#/ElementAnalyticalRelease"
                 }
             }
         },
@@ -4592,22 +4462,7 @@ GS::Optional<GS::UniString> GetCustomCurveMemberStretchCommand::GetRawResponseSc
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "begAdditionalLength": {
-                                    "type": "number",
-                                    "description": "The length added to the curve member at its start."
-                                },
-                                "endAdditionalLength": {
-                                    "type": "number",
-                                    "description": "The length added to the curve member at its end."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "begAdditionalLength",
-                                "endAdditionalLength"
-                            ]
+                            "$ref": "#/AnalyticalCurveMemberStretch"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4677,26 +4532,7 @@ GS::Optional<GS::UniString> SetCustomCurveMemberStretchCommand::GetInputParamete
                 "type": "array",
                 "description": "The element of the curve member and the lengths to add to it.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "begAdditionalLength": {
-                            "type": "number",
-                            "description": "The length added to the curve member at its start."
-                        },
-                        "endAdditionalLength": {
-                            "type": "number",
-                            "description": "The length added to the curve member at its end."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId",
-                        "begAdditionalLength",
-                        "endAdditionalLength"
-                    ]
+                    "$ref": "#/AnalyticalCurveMemberStretchUpdate"
                 }
             }
         },
@@ -4782,20 +4618,7 @@ GS::Optional<GS::UniString> GetLCSOfAnalyticalMembersCommand::GetInputParameters
                 "type": "array",
                 "description": "The member parts to get the local coordinate system of.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "memberPartRef": {
-                            "$ref": "#/AnalyticalMemberPartRef"
-                        },
-                        "intersectingMemberPartRef": {
-                            "$ref": "#/AnalyticalMemberPartRef",
-                            "description": "When given, the local coordinate system of memberPartRef in its intersection with this member part is returned."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "memberPartRef"
-                    ]
+                    "$ref": "#/AnalyticalMemberCoordinateSystemRequest"
                 }
             }
         },
@@ -4818,16 +4641,7 @@ GS::Optional<GS::UniString> GetLCSOfAnalyticalMembersCommand::GetRawResponseSche
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "localCoordinateSystem": {
-                                    "$ref": "#/AnalyticalCoordinateSystem"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "localCoordinateSystem"
-                            ]
+                            "$ref": "#/AnalyticalMemberCoordinateSystem"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4849,6 +4663,41 @@ GS::ObjectState GetLCSOfAnalyticalMembersCommand::Execute (const GS::ObjectState
     GS::Array<GS::ObjectState> memberParts;
     parameters.Get ("memberParts", memberParts);
 
+    // Archicad stops with an access violation when the local coordinate system of an element that is not a member of
+    // the Structural Analytical Model is asked for (Archicad 29, with the guid of no element), so only members are
+    // passed on: the curve and surface members of the current model from Archicad 27, existing elements before (Archicad 26
+    // has no current model). When the members cannot be read, the command fails rather than guess.
+#ifdef ServerMainVers_2700
+    API_Guid analyticalModelGuid = APINULLGuid;
+    const GS::Optional<GS::ObjectState> modelError = GetAnalyticalModelGuidFromParameters (parameters, analyticalModelGuid);
+    if (modelError.HasValue ()) {
+        return *modelError;
+    }
+    GS::Array<API_Guid> curveElements;
+    GSErrCode membersErr = TAPIR_GetCurveElements (analyticalModelGuid, curveElements);
+    if (membersErr != NoError) {
+        return CreateErrorResponse (membersErr, "Failed to get the curve members of the Structural Analytical Model.");
+    }
+    GS::Array<API_Guid> surfaceElements;
+    membersErr = TAPIR_GetSurfaceElements (analyticalModelGuid, surfaceElements);
+    if (membersErr != NoError) {
+        return CreateErrorResponse (membersErr, "Failed to get the surface members of the Structural Analytical Model.");
+    }
+    GS::HashSet<API_Guid> members = CreateGuidSet (curveElements);
+    for (const API_Guid& guid : surfaceElements) {
+        members.Add (guid);
+    }
+    const auto isMember = [&] (const API_Guid& guid) {
+        return members.Contains (guid);
+    };
+#else
+    const auto isMember = [] (const API_Guid& guid) {
+        API_Elem_Head elemHead = {};
+        elemHead.guid = guid;
+        return ACAPI_Element_GetHeader (&elemHead) == NoError;
+    };
+#endif
+
     GS::ObjectState response;
     const auto& localCoordinateSystems = response.AddList<GS::ObjectState> ("localCoordinateSystems");
 
@@ -4864,6 +4713,10 @@ GS::ObjectState GetLCSOfAnalyticalMembersCommand::Execute (const GS::ObjectState
             localCoordinateSystems (*partRefError);
             continue;
         }
+        if (!isMember (memberPartRef.elemGuid)) {
+            localCoordinateSystems (CreateErrorResponse (APIERR_BADID, "The element is not a member of the Structural Analytical Model."));
+            continue;
+        }
 
         API_CoordinateSystem coordinateSystem;
         GSErrCode err = NoError;
@@ -4873,6 +4726,10 @@ GS::ObjectState GetLCSOfAnalyticalMembersCommand::Execute (const GS::ObjectState
             partRefError = GetAnalyticalMemberPartRefFromObjectState (*intersectingMemberPartRefOS, intersectingMemberPartRef);
             if (partRefError.HasValue ()) {
                 localCoordinateSystems (*partRefError);
+                continue;
+            }
+            if (!isMember (intersectingMemberPartRef.elemGuid)) {
+                localCoordinateSystems (CreateErrorResponse (APIERR_BADID, "The intersecting element is not a member of the Structural Analytical Model."));
                 continue;
             }
             err = TAPIR_GetLCSOfAnalyticalMemberInIntersection (memberPartRef, intersectingMemberPartRef, coordinateSystem);
@@ -4939,28 +4796,10 @@ GS::Optional<GS::UniString> GetAnalyticalMemberPartGeometriesCommand::GetRawResp
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "node": {
-                                    "$ref": "#/AnalyticalNode"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "node"
-                            ]
+                            "$ref": "#/AnalyticalMemberPartNode"
                         },
                         {
-                            "type": "object",
-                            "properties": {
-                                "curve": {
-                                    "$ref": "#/AnalyticalCurve"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "curve"
-                            ]
+                            "$ref": "#/AnalyticalMemberPartCurve"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -5079,20 +4918,7 @@ GS::Optional<GS::UniString> GetAnalyticalSupportsCommand::GetRawResponseSchema (
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "support": {
-                                    "$ref": "#/AnalyticalSupport"
-                                },
-                                "geometry": {
-                                    "$ref": "#/AnalyticalSupportGeometry"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "support",
-                                "geometry"
-                            ]
+                            "$ref": "#/AnalyticalSupportDetails"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -5205,20 +5031,7 @@ GS::Optional<GS::UniString> GetAnalyticalLinksCommand::GetRawResponseSchema () c
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "link": {
-                                    "$ref": "#/AnalyticalLink"
-                                },
-                                "geometry": {
-                                    "$ref": "#/AnalyticalLinkGeometry"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "link",
-                                "geometry"
-                            ]
+                            "$ref": "#/AnalyticalLinkDetails"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -5493,16 +5306,7 @@ GS::Optional<GS::UniString> ConvertAnalyticalLinksToNonShortestCommand::GetRawRe
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "link": {
-                                    "$ref": "#/AnalyticalLink"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "link"
-                            ]
+                            "$ref": "#/ConvertedAnalyticalLink"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -5604,69 +5408,13 @@ GS::Optional<GS::UniString> GetAnalyticalLoadsCommand::GetRawResponseSchema () c
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "pointLoad": {
-                                    "$ref": "#/AnalyticalPointLoad"
-                                },
-                                "geometry": {
-                                    "type": "object",
-                                    "properties": {
-                                        "coordinate": {
-                                            "$ref": "#/Coordinate3D"
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "coordinate"
-                                    ]
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "pointLoad",
-                                "geometry"
-                            ]
+                            "$ref": "#/AnalyticalPointLoadDetails"
                         },
                         {
-                            "type": "object",
-                            "properties": {
-                                "edgeLoad": {
-                                    "$ref": "#/AnalyticalEdgeLoad"
-                                },
-                                "customData": {
-                                    "$ref": "#/AnalyticalEdgeLoadCustomData"
-                                },
-                                "geometry": {
-                                    "$ref": "#/AnalyticalEdgeLoadCustomData"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "edgeLoad",
-                                "customData",
-                                "geometry"
-                            ]
+                            "$ref": "#/AnalyticalEdgeLoadDetails"
                         },
                         {
-                            "type": "object",
-                            "properties": {
-                                "surfaceLoad": {
-                                    "$ref": "#/AnalyticalSurfaceLoad"
-                                },
-                                "customData": {
-                                    "$ref": "#/AnalyticalSurfaceLoadCustomData"
-                                },
-                                "geometry": {
-                                    "$ref": "#/AnalyticalSurfaceLoadCustomData"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "surfaceLoad",
-                                "customData",
-                                "geometry"
-                            ]
+                            "$ref": "#/AnalyticalSurfaceLoadDetails"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -5723,6 +5471,7 @@ GS::String CreateAnalyticalLoadsCommand::GetName () const
     return "CreateAnalyticalLoads";
 }
 
+// The oneOf alternatives are written out, never a bare "$ref" (#1911, #3210).
 GS::Optional<GS::UniString> CreateAnalyticalLoadsCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -5852,47 +5601,7 @@ GS::Optional<GS::UniString> CreateElementsFromAnalyticalMembersCommand::GetInput
                 "type": "array",
                 "description": "The analytical members to create elements from, in the form GetAnalyticalMemberDetails returns them, so a member read there can be passed on as it is. The elemGuid of a member is ignored. A curve member needs analyticalMemberType and curve, a surface member (or segment) analyticalMemberType and contour; the other fields are zero when left out.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "curveMember": {
-                            "$ref": "#/AnalyticalCurveMember",
-                            "description": "A curve member, creating a beam or a column."
-                        },
-                        "surfaceMember": {
-                            "$ref": "#/AnalyticalSurfaceMember",
-                            "description": "A surface member, creating a wall, a slab or a roof."
-                        },
-                        "segmentedSurfaceMembers": {
-                            "type": "array",
-                            "description": "The segments of a segmented surface member (a curved wall), creating one element.",
-                            "items": {
-                                "$ref": "#/AnalyticalSurfaceMember"
-                            },
-                            "minItems": 1
-                        },
-                        "favoriteName": {
-                            "type": "string",
-                            "description": "The name of the favorite whose settings the new element gets."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "oneOf": [
-                        {
-                            "required": [
-                                "curveMember"
-                            ]
-                        },
-                        {
-                            "required": [
-                                "surfaceMember"
-                            ]
-                        },
-                        {
-                            "required": [
-                                "segmentedSurfaceMembers"
-                            ]
-                        }
-                    ]
+                    "$ref": "#/ElementFromAnalyticalMemberData"
                 }
             }
         },
@@ -5915,19 +5624,7 @@ GS::Optional<GS::UniString> CreateElementsFromAnalyticalMembersCommand::GetRawRe
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "elementId": {
-                                    "$ref": "#/ElementId"
-                                },
-                                "idMapping": {
-                                    "$ref": "#/AnalyticalImportIdMapping"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "elementId"
-                            ]
+                            "$ref": "#/ElementFromAnalyticalMember"
                         },
                         {
                             "$ref": "#/ErrorItem"

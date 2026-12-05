@@ -1,7 +1,7 @@
 /* 日本語: the Roadmap page (roadmap/index.html). See ../README.md.
    Command names, the label enhancement and the names of the issue form and of the old list stay English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Tapir roadmap – Archicad automation': 'Tapir ロードマップ – Archicad 自動化',
+    'Archicad automation roadmap | Tapir': 'Archicad 自動化ロードマップ | Tapir',
     'How to ask for a feature in Tapir, the Archicad add-on, what people are asking for now, what shipped from the old list and which ideas are still open.':
         'Archicad アドオン Tapir に機能をリクエストする方法、いまリクエストされているもの、旧リストからリリースされたもの、まだ実現していないアイデア。',
     '<a href="../">Tapir</a> / <a href="../community/">Community</a> / Roadmap':
@@ -20,8 +20,6 @@
     'The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.':
         '<a href="../api-coverage/">API カバレッジ</a>のページには、Archicad API のすべての関数と、Tapir にそのコマンドがあるかどうかが載っています。足りないものは <em>Archicad API request</em> の issue フォームでリクエストしてください。',
     'The issue bot picks it up': 'issue ボットが引き受ける',
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        '明確で求められているリクエストは、修正と同じように作られます。ボットが実装して pull request を作成し、あなたに試してもらいます。大きなリクエストはいくつかの部分に分けられます。設計が決まっていない場合は、ボットが選択肢を説明し、メンテナーが決めます。',
     'It ships on a Monday': '月曜日にリリース',
     'Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.':
         'マージされた変更は毎週月曜日にリリースされます。リリースノートに一覧が載り、アドオンは自分自身の更新を提案します。',
@@ -92,5 +90,30 @@
     'Open an issue, or describe it on Discord and the bot files it for you.':
         'issue を作成するか、Discord で説明してください。ボットが代わりに issue を作成します。',
     'Request a feature on GitHub': 'GitHub で機能をリクエスト',
-    'Ask on Discord': 'Discord で質問'
+    'Ask on Discord': 'Discord で質問',
+
+    // The community test runner tries feature pull requests too
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
+        '明確で求められているリクエストは、修正と同じように作られます。ボットが実装して pull request を作成し、あなたに試してもらいます。テスターの <a href="../test/">community test runners</a> も同じように試します。大きなリクエストはいくつかの部分に分けられます。設計が決まっていない場合は、ボットが選択肢を説明し、メンテナーが決めます。',
+    // Drawings
+    'From a message to an issue':
+        'メッセージから issue へ',
+    'Can Tapir number the doors along a polyline I draw through the plan, in the order it passes them?':
+        '平面図に描いたポリラインに沿って、通過する順にドアへ番号を振れますか？',
+    '<strong>On Discord.</strong> Say it in your own words: what you want to do in Archicad.':
+        '<strong>Discord で。</strong>自分の言葉で、Archicad で何をしたいかを書きます。',
+    '<strong>On GitHub.</strong> The bot files it as an issue by itself, with a link back to your message.':
+        '<strong>GitHub で。</strong>ボットが自動で issue にし、元のメッセージへのリンクを付けます。',
+    'The issue form':
+        'issue のフォーム',
+    '<strong>The <em>Archicad API request</em> form.</strong> Name the functions as the API coverage page lists them, and say what you would do with them.':
+        '<strong><em>Archicad API request</em> フォーム。</strong>API カバレッジのページにある名前で関数を挙げ、それで何をしたいかを書きます。',
+    'What a request goes through':
+        'リクエストがたどる流れ',
+    '<strong>The pull request.</strong> Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.':
+        '<strong>プルリクエスト。</strong>すべての Archicad バージョン向けにビルドされ、レビューされ、実際の Archicad でテストされて、あなたが試すのを待っています。',
+    'The update in Archicad':
+        'Archicad での更新',
+    '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
+        '<strong>月曜日、Archicad で。</strong>Tapir が新しいバージョンを自ら知らせ、同意すると更新して Archicad を再起動します。'
 });

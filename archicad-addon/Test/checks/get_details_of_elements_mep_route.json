@@ -1,0 +1,71 @@
+{
+  "title": "GetDetailsOfElements gives an MEP route, its routing segment, routing node and rigid segment the details the MEP commands give (was 'Not yet supported element type')",
+  "minTapir": "2.0.2",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0}
+    },
+    {
+      "id": "an L duct 0.3 x 0.2 at z 3",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {"domain": "Ventilation", "crossSectionShape": "Rectangular", "crossSectionWidth": 0.3, "crossSectionHeight": 0.2,
+           "nodeCoordinates": [{"x": 0.0, "y": -100.0, "z": 3.0}, {"x": 4.0, "y": -100.0, "z": 3.0}, {"x": 4.0, "y": -97.0, "z": 3.0}]}
+        ]
+      },
+      "save": {"route": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true}]
+    },
+    {
+      "id": "its parts",
+      "command": "GetMEPRoutingElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${route}"}}]},
+      "save": {
+        "segment": "routingElements[0].segments[0].elementId.guid",
+        "corner": "routingElements[0].nodes[1].elementId.guid",
+        "rigid": "routingElements[0].segments[0].rigidSegments[0].elementId.guid"
+      }
+    },
+    {
+      "id": "[route, routing segment, corner node, rigid segment]",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {"elementId": {"guid": "${route}"}},
+          {"elementId": {"guid": "${segment}"}},
+          {"elementId": {"guid": "${corner}"}},
+          {"elementId": {"guid": "${rigid}"}}
+        ]
+      },
+      "expect": [
+        {"path": "detailsOfElements[0].details.error", "exists": false, "name": "route is supported"},
+        {"path": "detailsOfElements[0].details.domain", "eq": "Ventilation"},
+        {"path": "detailsOfElements[0].details.polyline", "len": 3, "name": "route's polyline"},
+        {"path": "detailsOfElements[0].details.polyline[1].x", "approx": 4.0, "tol": 1e-6},
+        {"path": "detailsOfElements[0].details.segments", "len": 2},
+        {"path": "detailsOfElements[0].details.segments[0].elementId.guid", "eq": "${segment}"},
+        {"path": "detailsOfElements[1].details.error", "exists": false, "name": "routing segment is supported"},
+        {"path": "detailsOfElements[1].details.elementId.guid", "eq": "${segment}"},
+        {"path": "detailsOfElements[1].details.routingElementId.guid", "eq": "${route}"},
+        {"path": "detailsOfElements[1].details.crossSectionWidth", "approx": 0.3, "tol": 1e-6},
+        {"path": "detailsOfElements[1].details.crossSectionShape", "eq": "Rectangular"},
+        {"path": "detailsOfElements[1].details.rigidSegments[0].elementId.guid", "eq": "${rigid}"},
+        {"path": "detailsOfElements[2].details.error", "exists": false, "name": "routing node is supported"},
+        {"path": "detailsOfElements[2].details.position.x", "approx": 4.0, "tol": 1e-6, "name": "corner node where it was drawn"},
+        {"path": "detailsOfElements[2].details.position.y", "approx": -100.0, "tol": 1e-6},
+        {"path": "detailsOfElements[2].details.incomingSegmentId.guid", "eq": "${segment}"},
+        {"path": "detailsOfElements[3].details.error", "exists": false, "name": "rigid segment is supported"},
+        {"path": "detailsOfElements[3].details.type", "eq": "RigidSegment"},
+        {"path": "detailsOfElements[3].details.domain", "eq": "Ventilation"},
+        {"path": "detailsOfElements[3].details.routingSegmentId.guid", "eq": "${segment}"}
+      ]
+    }
+  ]
+}

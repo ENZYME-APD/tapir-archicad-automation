@@ -1,0 +1,86 @@
+{
+  "title": "CreateRoofs and ModifyRoofs take a single-plane roof angle of 0 or below, and refuse one steeper than 89 degrees (#3215)",
+  "minTapir": "2.0.3",
+  "steps": [
+    {
+      "id": "single-plane roofs at 0, -0.5 and 89 degrees; one at 1.6 rad refused, the others still made",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 3.0, "floorIndex": 0, "thickness": 0.2, "structureType": "Basic",
+            "polygonCoordinates": [ { "x": 840, "y": 700 }, { "x": 846, "y": 700 }, { "x": 846, "y": 704 }, { "x": 840, "y": 704 } ],
+            "pivotLine": { "begCoordinate": { "x": 840, "y": 700 }, "endCoordinate": { "x": 846, "y": 700 } },
+            "angle": 0.0
+          },
+          {
+            "level": 3.0, "floorIndex": 0, "thickness": 0.2, "structureType": "Basic",
+            "polygonCoordinates": [ { "x": 850, "y": 700 }, { "x": 856, "y": 700 }, { "x": 856, "y": 704 }, { "x": 850, "y": 704 } ],
+            "pivotLine": { "begCoordinate": { "x": 850, "y": 700 }, "endCoordinate": { "x": 856, "y": 700 } },
+            "angle": -0.5
+          },
+          {
+            "level": 3.0, "floorIndex": 0, "thickness": 0.2, "structureType": "Basic",
+            "polygonCoordinates": [ { "x": 860, "y": 700 }, { "x": 866, "y": 700 }, { "x": 866, "y": 704 }, { "x": 860, "y": 704 } ],
+            "pivotLine": { "begCoordinate": { "x": 860, "y": 700 }, "endCoordinate": { "x": 866, "y": 700 } },
+            "angle": 1.6
+          },
+          {
+            "level": 3.0, "floorIndex": 0, "thickness": 0.2, "structureType": "Basic",
+            "polygonCoordinates": [ { "x": 870, "y": 700 }, { "x": 876, "y": 700 }, { "x": 876, "y": 704 }, { "x": 870, "y": 704 } ],
+            "pivotLine": { "begCoordinate": { "x": 870, "y": 700 }, "endCoordinate": { "x": 876, "y": 700 } },
+            "angle": 1.5533430342749532
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements", "len": 4, "name": "one item per roof" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "flat roof (angle 0) created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "negative angle roof created" },
+        { "path": "elements[2].error", "exists": true, "name": "angle beyond 89 degrees refused" },
+        { "path": "elements[3].elementId.guid", "exists": true, "name": "89 degree roof created" }
+      ],
+      "save": { "flat": "elements[0].elementId.guid", "neg": "elements[1].elementId.guid", "steep": "elements[3].elementId.guid" }
+    },
+    {
+      "id": "read the angles back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${flat}" } }, { "elementId": { "guid": "${neg}" } }, { "elementId": { "guid": "${steep}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.angle", "approx": 0.0, "tol": 0.0001, "name": "flat roof keeps angle 0" },
+        { "path": "detailsOfElements[1].details.angle", "approx": -0.5, "tol": 0.0001, "name": "negative angle kept" },
+        { "path": "detailsOfElements[2].details.angle", "approx": 1.5533430342749532, "tol": 0.0001, "name": "89 degrees kept" }
+      ]
+    },
+    {
+      "id": "modify: flat roof to -0.3, negative roof to 0, steep roof to 2.0 (refused)",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": {
+        "roofsWithDetails": [
+          { "elementId": { "guid": "${flat}" }, "angle": -0.3 },
+          { "elementId": { "guid": "${neg}" }, "angle": 0.0 },
+          { "elementId": { "guid": "${steep}" }, "angle": 2.0 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 3, "name": "one result per item" },
+        { "path": "executionResults[0].success", "eq": true, "name": "negative angle set" },
+        { "path": "executionResults[1].success", "eq": true, "name": "angle 0 set" },
+        { "path": "executionResults[2].success", "eq": false, "name": "angle beyond 89 degrees refused, not silently clamped" }
+      ]
+    },
+    {
+      "id": "read the modified angles back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${flat}" } }, { "elementId": { "guid": "${neg}" } }, { "elementId": { "guid": "${steep}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.angle", "approx": -0.3, "tol": 0.0001, "name": "angle -0.3 written" },
+        { "path": "detailsOfElements[1].details.angle", "approx": 0.0, "tol": 0.0001, "name": "angle 0 written" },
+        { "path": "detailsOfElements[2].details.angle", "approx": 1.5533430342749532, "tol": 0.0001, "name": "refused item left the roof at 89 degrees" }
+      ]
+    }
+  ]
+}

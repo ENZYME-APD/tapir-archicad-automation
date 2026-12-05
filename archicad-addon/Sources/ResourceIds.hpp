@@ -49,6 +49,80 @@
 #define ID_SHORTCUTS_DIALOG_POPUP_6              19
 #define ID_SHORTCUTS_DIALOG_LABELEDIT_6          20
 #define ID_SHORTCUTS_DIALOG_CLOSE_BUTTON         21
+#define ID_SHORTCUTS_DIALOG_KEY_HEADER           22
+#define ID_SHORTCUTS_DIALOG_KEY_1                23   // the keys of slots 2-6 follow it (24-28)
+#define ID_SHORTCUTS_DIALOG_WE_HINT              29
+
+// Sharing a script (ShareDialog): the ids 32130-32134 and icons 32550-32559 are kept for it.
+#define ID_SHARE_DIALOG                      32130
+#define ID_SHARE_DIALOG_SHARE_BUTTON              1
+#define ID_SHARE_DIALOG_CANCEL_BUTTON             2
+#define ID_SHARE_DIALOG_SUMMARY_EDIT              5
+#define ID_SHARE_DIALOG_CREDIT_NAME_EDIT          7
+#define ID_SHARE_DIALOG_EMAIL_EDIT                9
+#define ID_SHARE_DIALOG_LICENCE_CHECK            10
+#define ID_SHARE_DIALOG_STATUS_TEXT              11
+#define ID_SHARE_DIALOG_OPEN_ISSUE_BUTTON        12
+#define ID_SHARE_DIALOG_YOUR_SHARES_BUTTON       13
+
+#define ID_SHARE_STRINGS                     32131
+#define ID_SHARE_STRINGS_TITLE                    1
+#define ID_SHARE_STRINGS_SELECT_SCRIPT_TITLE      2
+#define ID_SHARE_STRINGS_SELECT_SCRIPT_BUTTON     3
+#define ID_SHARE_STRINGS_FILE_CANNOT_READ         4
+#define ID_SHARE_STRINGS_FILE_TOO_LARGE           5
+#define ID_SHARE_STRINGS_FILE_NOT_TEXT            6
+#define ID_SHARE_STRINGS_OK                       7
+#define ID_SHARE_STRINGS_SENDING                  8
+#define ID_SHARE_STRINGS_SHARED                   9
+#define ID_SHARE_STRINGS_SERVICE_NOT_AVAILABLE   10
+#define ID_SHARE_STRINGS_CLOSE                   11
+#define ID_SHARE_STRINGS_STATUS_CHECKING         12
+#define ID_SHARE_STRINGS_STATUS_UNKNOWN          13
+#define ID_SHARE_STRINGS_STATUS_WAITING          14
+#define ID_SHARE_STRINGS_STATUS_QUESTIONS        15
+#define ID_SHARE_STRINGS_STATUS_ACCEPTED         16
+#define ID_SHARE_STRINGS_STATUS_DECLINED         17
+#define ID_SHARE_STRINGS_NO_SHARES               18
+#define ID_SHARE_STRINGS_DETAILS_CHECKING        19
+#define ID_SHARE_STRINGS_DETAILS_UNKNOWN         20
+#define ID_SHARE_STRINGS_DETAILS_WAITING         21
+#define ID_SHARE_STRINGS_DETAILS_QUESTIONS       22
+#define ID_SHARE_STRINGS_DETAILS_ACCEPTED        23
+#define ID_SHARE_STRINGS_DETAILS_DECLINED        24
+#define ID_SHARE_STRINGS_ANSWER_SENT             25
+#define ID_SHARE_STRINGS_ANSWER_FAILED           26
+#define ID_SHARE_STRINGS_CONFIRM_SENT            27
+#define ID_SHARE_STRINGS_CONFIRM_FAILED          28
+#define ID_SHARE_STRINGS_COLUMN_FILE             29
+#define ID_SHARE_STRINGS_COLUMN_DATE             30
+#define ID_SHARE_STRINGS_COLUMN_STATUS           31
+
+#define ID_ADDON_MENU_FOR_SHARE              32132
+#define ID_ADDON_MENU_SHARE                       1
+
+#define ID_YOUR_SHARES_DIALOG                32133
+#define ID_YOUR_SHARES_DIALOG_CLOSE_BUTTON        1
+#define ID_YOUR_SHARES_DIALOG_LIST                2
+#define ID_YOUR_SHARES_DIALOG_DETAILS_TEXT        3
+#define ID_YOUR_SHARES_DIALOG_OPEN_ISSUE_BUTTON   4
+#define ID_YOUR_SHARES_DIALOG_OPEN_LISTING_BUTTON 5
+#define ID_YOUR_SHARES_DIALOG_REFRESH_BUTTON      6
+#define ID_YOUR_SHARES_DIALOG_QUESTIONS_LABEL     7
+#define ID_YOUR_SHARES_DIALOG_ANSWER_LABEL        8
+#define ID_YOUR_SHARES_DIALOG_SEND_ANSWER_BUTTON  9
+#define ID_YOUR_SHARES_DIALOG_MESSAGE_TEXT       10
+#define ID_YOUR_SHARES_DIALOG_CONFIRM_TEXT       11
+#define ID_YOUR_SHARES_DIALOG_CONFIRM_BUTTON     12
+
+#define ID_ADDON_MENU_FOR_MY_SHARES          32134
+#define ID_ADDON_MENU_MY_SHARES                   1
+
+// When Tapir goes online by itself (OnlineChecks.hpp): the onlineChecks setting of config.json, one item each
+#define ID_ADDON_MENU_FOR_ONLINE_CHECKS      32136
+#define ID_ADDON_MENU_ONLINE_EVERY_START          1
+#define ID_ADDON_MENU_ONLINE_DAILY                2
+#define ID_ADDON_MENU_ONLINE_ON_REQUEST           3
 
 #define ID_PALETTE_STRINGS              32010
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_TITLE  1
@@ -85,6 +159,40 @@
 #define ID_PALETTE_STRINGS_UV_START_FAILED       32
 #define ID_PALETTE_STRINGS_EXECUTE_FAILED        33
 #define ID_PALETTE_STRINGS_EXECUTE_UNEXPECTED    34
+#define ID_PALETTE_STRINGS_SHORTCUT_NO_KEY       35
+#define ID_PALETTE_STRINGS_SHORTCUT_WE_TEXT      36
+
+// The texts of the Script Manager's Scripts tab: where a script comes from, how its last run ended, and its right-click menu
+#define ID_LOCAL_SCRIPT_STRINGS         32111
+#define ID_LOCAL_SCRIPT_STRINGS_BUILT_IN                  1
+#define ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE               2
+#define ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS                3
+#define ID_LOCAL_SCRIPT_STRINGS_BY_AUTHOR                 4
+#define ID_LOCAL_SCRIPT_STRINGS_VERSION                   5
+#define ID_LOCAL_SCRIPT_STRINGS_INSTALL_UV                6
+#define ID_LOCAL_SCRIPT_STRINGS_TRY_AGAIN                 7
+#define ID_LOCAL_SCRIPT_STRINGS_REPORT_PROBLEM            8
+#define ID_LOCAL_SCRIPT_STRINGS_RUNNING                   9
+#define ID_LOCAL_SCRIPT_STRINGS_FINISHED                  10
+#define ID_LOCAL_SCRIPT_STRINGS_STOPPED                   11
+#define ID_LOCAL_SCRIPT_STRINGS_ERROR_UV_MISSING          12
+#define ID_LOCAL_SCRIPT_STRINGS_ERROR_NOT_STARTED         13
+#define ID_LOCAL_SCRIPT_STRINGS_ERROR_CONNECTION_BUSY     14
+#define ID_LOCAL_SCRIPT_STRINGS_ERROR_EXIT_CODE           15
+#define ID_LOCAL_SCRIPT_STRINGS_OUTPUT_TITLE              16
+#define ID_LOCAL_SCRIPT_STRINGS_OUTPUT_HEADER             17
+#define ID_LOCAL_SCRIPT_STRINGS_OUTPUT_EMPTY              18
+#define ID_LOCAL_SCRIPT_STRINGS_ISSUE_TITLE               19
+#define ID_LOCAL_SCRIPT_STRINGS_ISSUE_BODY                20
+// The right-click menu of a script
+#define ID_LOCAL_SCRIPT_STRINGS_MENU_RUN                  21
+#define ID_LOCAL_SCRIPT_STRINGS_MENU_STOP                 22
+#define ID_LOCAL_SCRIPT_STRINGS_MENU_ASSIGN_SHORTCUT      23
+#define ID_LOCAL_SCRIPT_STRINGS_MENU_EDIT                 24
+#define ID_LOCAL_SCRIPT_STRINGS_MENU_SHOW_IN_FOLDER       25
+#define ID_LOCAL_SCRIPT_STRINGS_MENU_OPEN_ON_GITHUB       26
+#define ID_LOCAL_SCRIPT_STRINGS_MENU_REMOVE               27
+#define ID_LOCAL_SCRIPT_STRINGS_MENU_ASSIGN_SHORTCUT_KEY  28
 
 #define ID_AUTOUPDATE_STRINGS           32011
 #define ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE 1
@@ -95,10 +203,7 @@
 #define ID_AUTOUPDATE_LATESTVERSION_ALERT_TITLE  6
 #define ID_AUTOUPDATE_LATESTVERSION_ALERT_TEXT   7
 #define ID_AUTOUPDATE_LATESTVERSION_ALERT_BUTTON 8
-#define ID_AUTOUPDATE_CHECK_BUTTON_TEXT          9
-#define ID_AUTOUPDATE_UPDATE_BUTTON_TEXT        10
 #define ID_AUTOUPDATE_UPDATE_MENU_TEXT          11
-#define ID_AUTOUPDATE_INSTALLED_VERSION_TEXT    12
 #define ID_AUTOUPDATE_ALERT_TITLE               13
 #define ID_AUTOUPDATE_OK_BUTTON                 14
 #define ID_AUTOUPDATE_STILL_CHECKING_TEXT1      15
@@ -127,11 +232,25 @@
 #define ID_AUTOUPDATE_ERROR_NO_INTEL_CODE       38
 #define ID_AUTOUPDATE_ERROR_OPEN_FAILED         39
 #define ID_AUTOUPDATE_ERROR_CANNOT_CREATE       40
-#define ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_BUTTON 41
-#define ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_TEXT   42
-#define ID_AUTOUPDATE_PENDING_TEXT              43
-#define ID_AUTOUPDATE_USING_VERSION_TEXT        44
-#define ID_AUTOUPDATE_ARRANGE_FAILED            45
+#define ID_AUTOUPDATE_UNSAVED_TEXT1             41
+#define ID_AUTOUPDATE_UNSAVED_TEXT2             42
+#define ID_AUTOUPDATE_SAVE_AND_UPDATE_BUTTON    43
+#define ID_AUTOUPDATE_CANCEL_BUTTON             44
+#define ID_AUTOUPDATE_UPDATE_WITHOUT_SAVING     45
+#define ID_AUTOUPDATE_UNSENT_TEXT1              46
+#define ID_AUTOUPDATE_UNSENT_TEXT2              47
+#define ID_AUTOUPDATE_SEND_AND_UPDATE_BUTTON    48
+#define ID_AUTOUPDATE_UPDATE_WITHOUT_SENDING    49
+#define ID_AUTOUPDATE_UNTITLED_TEXT1            50
+#define ID_AUTOUPDATE_UNTITLED_TEXT2            51
+#define ID_AUTOUPDATE_SAVE_FAILED               52
+#define ID_AUTOUPDATE_SEND_FAILED               53
+#define ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_BUTTON 54
+#define ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_TEXT   55
+#define ID_AUTOUPDATE_PENDING_TEXT              56
+#define ID_AUTOUPDATE_USING_VERSION_TEXT        57
+#define ID_AUTOUPDATE_ARRANGE_FAILED            58
+#define ID_AUTOUPDATE_QUIT_NOW_BUTTON           59
 
 // The 'uv' messages of UvManager
 #define ID_UV_STRINGS                   32012
@@ -160,6 +279,7 @@
 #define ID_UV_STRINGS_INSTALL_FAILED_TITLE      23
 #define ID_UV_STRINGS_INSTALL_FAILED_TEXT       24
 #define ID_UV_STRINGS_GO_TO_UV_WEBSITE          25
+#define ID_UV_STRINGS_ABORTED_HINT              26
 
 // The messages the add-on writes to the Report window
 #define ID_REPORT_STRINGS               32013
@@ -184,6 +304,113 @@
 #define ID_REPORT_STRINGS_CONFIG_LOAD_FAILED    19
 #define ID_REPORT_STRINGS_CONFIG_SAVE_FAILED    20
 #define ID_REPORT_STRINGS_COMMAND_NOT_REGISTERED 21
+#define ID_REPORT_STRINGS_LIST_FAILED_WITH_STATUS 22
+#define ID_REPORT_STRINGS_USING_EARLIER_DOWNLOAD 23
+#define ID_REPORT_STRINGS_DOWNLOAD_FAILED_WITH_STATUS 24
+#define ID_REPORT_STRINGS_INVALID_FILTER_PATTERN 25
+
+// The Script Manager (#2408): its window, its texts and its menu item. #2408 reserves 32120-32122 and the icons
+// 32540-32549 for it.
+#define ID_SCRIPT_MANAGER                    32120
+#define ID_SCRIPT_MANAGER_SEARCH                  1
+#define ID_SCRIPT_MANAGER_AVAILABLE_TAB           2
+#define ID_SCRIPT_MANAGER_INSTALLED_TAB           3
+#define ID_SCRIPT_MANAGER_UPDATES_TAB             4
+#define ID_SCRIPT_MANAGER_CATALOGUE_TIME          5
+#define ID_SCRIPT_MANAGER_REFRESH                 6
+#define ID_SCRIPT_MANAGER_CATEGORIES              7
+#define ID_SCRIPT_MANAGER_FITS                    8
+#define ID_SCRIPT_MANAGER_SCRIPTS                 9
+#define ID_SCRIPT_MANAGER_NAME                   10
+#define ID_SCRIPT_MANAGER_BYLINE                 11
+#define ID_SCRIPT_MANAGER_SUMMARY                12
+#define ID_SCRIPT_MANAGER_CHANGES_LABEL          13
+#define ID_SCRIPT_MANAGER_CHANGES_VALUE          14
+#define ID_SCRIPT_MANAGER_ARCHICAD_LABEL         15
+#define ID_SCRIPT_MANAGER_ARCHICAD_VALUE         16
+#define ID_SCRIPT_MANAGER_TAPIR_LABEL            17
+#define ID_SCRIPT_MANAGER_TAPIR_VALUE            18
+#define ID_SCRIPT_MANAGER_LICENCE_LABEL          19
+#define ID_SCRIPT_MANAGER_LICENCE_VALUE          20
+#define ID_SCRIPT_MANAGER_WHAT_IS_NEW            21
+#define ID_SCRIPT_MANAGER_CHANGELOG              22
+#define ID_SCRIPT_MANAGER_SHARE                  23
+#define ID_SCRIPT_MANAGER_SCRIPTS_PAGE           24
+#define ID_SCRIPT_MANAGER_CLOSE                  25
+#define ID_SCRIPT_MANAGER_ENABLED                26
+#define ID_SCRIPT_MANAGER_INSTALL                27
+#define ID_SCRIPT_MANAGER_REMOVE                 28
+#define ID_SCRIPT_MANAGER_UPDATE                 29
+#define ID_SCRIPT_MANAGER_UPDATE_ALL             30
+#define ID_SCRIPT_MANAGER_README                 31   // a browser: the README and the screenshots
+// The Scripts tab: its tab, the result of the last run of the selected script, the buttons that run and stop it, and
+// Add script
+#define ID_SCRIPT_MANAGER_SCRIPTS_TAB            32
+#define ID_SCRIPT_MANAGER_RESULT                 33
+#define ID_SCRIPT_MANAGER_RUN                    34
+#define ID_SCRIPT_MANAGER_STOP                   35
+#define ID_SCRIPT_MANAGER_OUTPUT                 36   // Details: the last lines of the script's output
+#define ID_SCRIPT_MANAGER_FIX                    37   // Install uv, Try again or Report a problem
+#define ID_SCRIPT_MANAGER_ADD_SCRIPT             38
+#define ID_SCRIPT_MANAGER_CATEGORY_POPUP         39   // the categories as a dropdown, for the narrow layout
+#define ID_SCRIPT_MANAGER_SCRIPTS_FOLDER         40   // the Scripts tab: opens Documents/Tapir/custom-scripts (#3048)
+#define ID_SCRIPT_MANAGER_SOURCE_POPUP           41   // the Scripts tab: show the scripts of one source (#3203)
+
+#define ID_SCRIPT_MANAGER_STRINGS            32121
+// "All categories", then the display names of the 12 categories in the order of CategoryKeys in ScriptManager.cpp
+#define ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES  1
+#define ID_SCRIPT_MANAGER_STRINGS_AVAILABLE_TAB  14
+#define ID_SCRIPT_MANAGER_STRINGS_INSTALLED_TAB  15
+#define ID_SCRIPT_MANAGER_STRINGS_UPDATES_TAB    16
+#define ID_SCRIPT_MANAGER_STRINGS_CHECKED        17
+#define ID_SCRIPT_MANAGER_STRINGS_CHECKED_OFFLINE 18
+#define ID_SCRIPT_MANAGER_STRINGS_TODAY          19
+#define ID_SCRIPT_MANAGER_STRINGS_NOT_LOADED     20
+#define ID_SCRIPT_MANAGER_STRINGS_FETCH_FAILED_REPORT 21
+#define ID_SCRIPT_MANAGER_STRINGS_NOT_A_CATALOGUE 22
+#define ID_SCRIPT_MANAGER_STRINGS_NAME_COLUMN    23
+#define ID_SCRIPT_MANAGER_STRINGS_SUMMARY_COLUMN 24
+#define ID_SCRIPT_MANAGER_STRINGS_VERSION_COLUMN 25
+#define ID_SCRIPT_MANAGER_STRINGS_BYLINE         26
+#define ID_SCRIPT_MANAGER_STRINGS_OR_NEWER       27
+#define ID_SCRIPT_MANAGER_STRINGS_WHAT_IS_NEW    28
+#define ID_SCRIPT_MANAGER_STRINGS_BYLINE_INSTALLED 29
+#define ID_SCRIPT_MANAGER_STRINGS_BYLINE_NOT_IN_CATALOGUE 30
+#define ID_SCRIPT_MANAGER_STRINGS_ALERT_TITLE    31
+#define ID_SCRIPT_MANAGER_STRINGS_ALLOW_AUTHOR   32
+#define ID_SCRIPT_MANAGER_STRINGS_ALLOW          33
+#define ID_SCRIPT_MANAGER_STRINGS_CANCEL         34
+#define ID_SCRIPT_MANAGER_STRINGS_OK             35
+#define ID_SCRIPT_MANAGER_STRINGS_INSTALL_FAILED 36
+#define ID_SCRIPT_MANAGER_STRINGS_NO_DOWNLOAD    37
+#define ID_SCRIPT_MANAGER_STRINGS_UNSAFE_NAME    38
+#define ID_SCRIPT_MANAGER_STRINGS_DOWNLOAD_FAILED 39
+#define ID_SCRIPT_MANAGER_STRINGS_HASH_MISMATCH  40
+#define ID_SCRIPT_MANAGER_STRINGS_WRITE_FAILED   41
+#define ID_SCRIPT_MANAGER_STRINGS_REMOVE_QUESTION 42
+#define ID_SCRIPT_MANAGER_STRINGS_REMOVE_DETAILS 43
+#define ID_SCRIPT_MANAGER_STRINGS_REMOVE         44
+#define ID_SCRIPT_MANAGER_STRINGS_REMOVE_FAILED  45
+#define ID_SCRIPT_MANAGER_STRINGS_INSTALLED_REPORT 46
+#define ID_SCRIPT_MANAGER_STRINGS_REMOVED_REPORT 47
+#define ID_SCRIPT_MANAGER_STRINGS_CHANGELOG_LINE 48
+#define ID_SCRIPT_MANAGER_STRINGS_INSTALLED_COLUMN 49
+#define ID_SCRIPT_MANAGER_STRINGS_NEW_COLUMN     50
+#define ID_SCRIPT_MANAGER_STRINGS_UPDATE_FAILED  51
+#define ID_SCRIPT_MANAGER_STRINGS_UPDATED_REPORT 52
+#define ID_SCRIPT_MANAGER_STRINGS_PALETTE_SECTION 53   // the Tapir Palette's Marketplace section (#2408)
+#define ID_SCRIPT_MANAGER_STRINGS_UPDATE_AVAILABLE 54  // after a marketplace script's name in the Tapir Palette
+#define ID_SCRIPT_MANAGER_STRINGS_README_LOADING 55
+#define ID_SCRIPT_MANAGER_STRINGS_README_FAILED  56
+#define ID_SCRIPT_MANAGER_STRINGS_SCREENSHOTS    57
+#define ID_SCRIPT_MANAGER_STRINGS_SCRIPTS_TAB    58
+#define ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN  59
+#define ID_SCRIPT_MANAGER_STRINGS_SOURCE_LABEL   60
+#define ID_SCRIPT_MANAGER_STRINGS_FILE_LABEL     61
+#define ID_SCRIPT_MANAGER_STRINGS_ALL_SOURCES    62
+
+#define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
+#define ID_ADDON_MENU_SCRIPT_MANAGER              1
 
 #define ID_BUILTINSCRIPTS_NAMES         32004
 
@@ -191,15 +418,38 @@
 #define ID_TAPIR_LOGO_MINI              32503
 #define ID_RUN_BUTTON_ICON              32504
 #define ID_KILL_BUTTON_ICON             32505
-#define ID_OPENSCRIPT_BUTTON_ICON       32506
-#define ID_ADDSCRIPT_BUTTON_ICON        32507
-#define ID_DELSCRIPT_BUTTON_ICON        32508
 #define ID_RUNWITHUPDATE_BUTTON_ICON    32509
 #define ID_UPDATE_ICON                  32510
-#define ID_SHORTCUTS_BUTTON_ICON        32511
+// The marks before each script in the palette's script list: a running script, and an empty one of the same size
+// for every other item, so that the names stay aligned.
+#define ID_SCRIPT_RUNNING_ICON          32514
+#define ID_SCRIPT_NOT_RUNNING_ICON      32515
+// The Script Manager's button on the palette bar (#2408, icons 32540-32549)
+#define ID_SCRIPTMANAGER_BUTTON_ICON    32540
+
+// The Tapir Palette's favourites: icons 32520-32529 and the 'STR#' list 32100
+#define ID_STAR_BUTTON_ICON             32520
+#define ID_STARFILLED_BUTTON_ICON       32521
+
+#define ID_PALETTE_FAVOURITE_STRINGS            32100
+#define ID_PALETTE_FAVOURITE_STRINGS_ADD        1
+#define ID_PALETTE_FAVOURITE_STRINGS_REMOVE     2
+
+// The palette's Edit button: opens the selected script in VS Code when it is installed, else in a text editor
+// (icons 32530-32539 and the 'STR#' list 32101)
+#define ID_EDIT_BUTTON_ICON                     32530
+#define ID_PALETTE_EDIT_STRINGS                 32101
+#define ID_PALETTE_EDIT_STRINGS_EDIT            1
+#define ID_PALETTE_EDIT_STRINGS_NOT_EDITABLE    2
+
+// The items of ID_PALETTE that are not created in the order of the bar
+#define ID_PALETTE_FAVOURITE_BUTTON     4
+#define ID_PALETTE_SCRIPTMANAGER_BUTTON 5   // opens the Script Manager (#2408)
+#define ID_PALETTE_EDIT_BUTTON          6   // opens the selected script in an editor
 
 #define ID_ABOUT_DIALOG                 32003
 #define ID_PALETTE                      32004
 
 #define ID_COMMON_SCHEMA_DEFINITIONS_FILE 32001
 #define ID_ACLIB_INIT_PY_FILE             32000
+#define ID_BUILTIN_SCRIPTS_FILE           32002   // builtin-scripts/, packed (Tools/PackBuiltInScripts.py)

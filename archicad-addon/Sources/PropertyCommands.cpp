@@ -399,6 +399,79 @@ static GSErrCode GetPropertyValueStringInSIUnits (const API_Property& propertyVa
     return NoError;
 }
 
+// The details of a property definition, as GetAllProperties and SearchProperties return them
+// (#/PropertyDetails). includeAvailability adds the availability of a custom property,
+// includeEnumValues the possible and default values of an enumeration.
+static GS::ObjectState CreatePropertyDetailsObjectState (const API_PropertyDefinition& definition, const API_PropertyGroup& group, bool includeAvailability, bool includeEnumValues)
+{
+    GS::ObjectState details;
+
+    GS::ObjectState propertyId;
+    propertyId.Add ("guid", APIGuidToString (definition.guid));
+    details.Add ("propertyId", propertyId);
+
+    details.Add ("propertyType", GetPropertyTypeString (definition.definitionType));
+    details.Add ("propertyGroupName", group.name);
+    details.Add ("propertyName", definition.name);
+    details.Add ("propertyCollectionType", GetPropertyTypeString (definition.collectionType));
+    details.Add ("propertyValueType", GetPropertyTypeString (definition.valueType));
+    details.Add ("propertyMeasureType", GetPropertyTypeString (definition.measureType));
+    details.Add ("propertyIsEditable", definition.canValueBeEditable);
+    details.Add ("isExpressionBased", definition.defaultValue.hasExpression);
+    details.Add ("propertyGroupId", CreateGuidObjectState (group.guid));
+    details.Add ("propertyDescription", definition.description);
+    if (definition.definitionType == API_PropertyCustomDefinitionType) {
+        if (!definition.defaultValue.hasExpression &&
+            definition.defaultValue.basicValue.variantStatus == API_VariantStatusNormal) {
+            API_Property defaultProperty;
+            defaultProperty.definition = definition;
+            defaultProperty.isDefault = true;
+            defaultProperty.status = API_Property_HasValue;
+            defaultProperty.value = definition.defaultValue.basicValue;
+            GS::UniString defaultString;
+            if (GetPropertyValueString (defaultProperty, defaultString) == NoError) {
+                details.Add ("defaultValueDisplay", defaultString);
+            }
+        }
+        if (includeAvailability) {
+            const auto& availabilityList = details.AddList<GS::ObjectState> ("availability");
+            for (const API_Guid& itemGuid : definition.availability) {
+                availabilityList (CreateIdObjectState ("classificationItemId", itemGuid));
+            }
+        }
+        // The option guids an enum default holds. The display text above joins the
+        // options of a multi-choice default, and two options can share a text, so a
+        // caller checking "is this option the default" needs the guids.
+        if (includeEnumValues && !definition.defaultValue.hasExpression &&
+            definition.defaultValue.basicValue.variantStatus == API_VariantStatusNormal) {
+            if (definition.collectionType == API_PropertySingleChoiceEnumerationCollectionType) {
+                const auto& ids = details.AddList<GS::ObjectState> ("defaultEnumValueIds");
+                ids (CreateGuidObjectState (definition.defaultValue.basicValue.singleVariant.variant.guidValue));
+            } else if (definition.collectionType == API_PropertyMultipleChoiceEnumerationCollectionType) {
+                const auto& ids = details.AddList<GS::ObjectState> ("defaultEnumValueIds");
+                for (const API_Variant& v : definition.defaultValue.basicValue.listVariant.variants) {
+                    ids (CreateGuidObjectState (v.guidValue));
+                }
+            }
+        }
+    }
+
+    if (includeEnumValues && !definition.possibleEnumValues.IsEmpty ()) {
+        const auto& enumValueList = details.AddList<GS::ObjectState> ("possibleEnumValues");
+        for (const API_SingleEnumerationVariant& variant : definition.possibleEnumValues) {
+            enumValueList (CreateEnumValueObjectState (variant));
+        }
+    }
+    if (definition.defaultValue.hasExpression) {
+        const auto& expressionList = details.AddList<GS::UniString> ("expressions");
+        for (const GS::UniString& expr : definition.defaultValue.propertyExpressions) {
+            expressionList (expr);
+        }
+    }
+
+    return details;
+}
+
 GetAllPropertiesCommand::GetAllPropertiesCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -422,12 +495,7 @@ GS::Optional<GS::UniString> GetAllPropertiesCommand::GetInputParametersSchema ()
                 "type": "array",
                 "description": "Returns only the properties of these types. All types are returned when omitted.",
                 "items": {
-                    "type": "string",
-                    "enum": [
-                        "StaticBuiltIn",
-                        "DynamicBuiltIn",
-                        "Custom"
-                    ]
+                    "$ref": "#/PropertyDefinitionType"
                 }
             },
             "includeAvailability": {
@@ -510,72 +578,7 @@ GS::ObjectState GetAllPropertiesCommand::Execute (const GS::ObjectState& paramet
                 continue;
             }
 
-            GS::ObjectState details;
-
-            GS::ObjectState propertyId;
-            propertyId.Add ("guid", APIGuidToString (definition.guid));
-            details.Add ("propertyId", propertyId);
-
-            details.Add ("propertyType", propertyType);
-            details.Add ("propertyGroupName", group.name);
-            details.Add ("propertyName", definition.name);
-            details.Add ("propertyCollectionType", GetPropertyTypeString (definition.collectionType));
-            details.Add ("propertyValueType", GetPropertyTypeString (definition.valueType));
-            details.Add ("propertyMeasureType", GetPropertyTypeString (definition.measureType));
-            details.Add ("propertyIsEditable", definition.canValueBeEditable);
-            details.Add ("isExpressionBased", definition.defaultValue.hasExpression);
-            details.Add ("propertyGroupId", CreateGuidObjectState (group.guid));
-            details.Add ("propertyDescription", definition.description);
-            if (definition.definitionType == API_PropertyCustomDefinitionType) {
-                if (!definition.defaultValue.hasExpression &&
-                    definition.defaultValue.basicValue.variantStatus == API_VariantStatusNormal) {
-                    API_Property defaultProperty;
-                    defaultProperty.definition = definition;
-                    defaultProperty.isDefault = true;
-                    defaultProperty.status = API_Property_HasValue;
-                    defaultProperty.value = definition.defaultValue.basicValue;
-                    GS::UniString defaultString;
-                    if (GetPropertyValueString (defaultProperty, defaultString) == NoError) {
-                        details.Add ("defaultValueDisplay", defaultString);
-                    }
-                }
-                if (includeAvailability) {
-                    const auto& availabilityList = details.AddList<GS::ObjectState> ("availability");
-                    for (const API_Guid& itemGuid : definition.availability) {
-                        availabilityList (CreateIdObjectState ("classificationItemId", itemGuid));
-                    }
-                }
-                // The option guids an enum default holds. The display text above joins the
-                // options of a multi-choice default, and two options can share a text, so a
-                // caller checking "is this option the default" needs the guids.
-                if (!definition.defaultValue.hasExpression &&
-                    definition.defaultValue.basicValue.variantStatus == API_VariantStatusNormal) {
-                    if (definition.collectionType == API_PropertySingleChoiceEnumerationCollectionType) {
-                        const auto& ids = details.AddList<GS::ObjectState> ("defaultEnumValueIds");
-                        ids (CreateGuidObjectState (definition.defaultValue.basicValue.singleVariant.variant.guidValue));
-                    } else if (definition.collectionType == API_PropertyMultipleChoiceEnumerationCollectionType) {
-                        const auto& ids = details.AddList<GS::ObjectState> ("defaultEnumValueIds");
-                        for (const API_Variant& v : definition.defaultValue.basicValue.listVariant.variants) {
-                            ids (CreateGuidObjectState (v.guidValue));
-                        }
-                    }
-                }
-            }
-
-            if (!definition.possibleEnumValues.IsEmpty ()) {
-                const auto& enumValueList = details.AddList<GS::ObjectState> ("possibleEnumValues");
-                for (const API_SingleEnumerationVariant& variant : definition.possibleEnumValues) {
-                    enumValueList (CreateEnumValueObjectState (variant));
-                }
-            }
-            if (definition.defaultValue.hasExpression) {
-                const auto& expressionList = details.AddList<GS::UniString> ("expressions");
-                for (const GS::UniString& expr : definition.defaultValue.propertyExpressions) {
-                    expressionList (expr);
-                }
-            }
-
-            propertyAdder (details);
+            propertyAdder (CreatePropertyDetailsObjectState (definition, group, includeAvailability, true));
         }
     }
 
@@ -753,6 +756,320 @@ GS::ObjectState GetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
         }
 
         propertyValuesForElements (CreatePropertyValuesObjectState (properties, fetchedProperties, includeAvailability ? &elemGuid : nullptr, useSIUnits));
+    }
+
+    return response;
+}
+
+// ---- GetTypedPropertyValuesOfElements (#285) ----
+//
+// The same values as GetPropertyValuesOfElements, but in JSON's own types instead of display
+// strings: each value is a PropertyValueDetails ({type, status, value}, the shape Graphisoft's
+// own API and CreatePropertyDefinitions use), with isDefault next to it. Measured values stay in
+// the SI units the API keeps them in (meters, square meters, cubic meters, radians), so the
+// project's working units and language do not change what a script reads.
+
+// The PropertyDataType of a property definition ("length", "integerList", "multiEnum" ...), the
+// way PropertyTypeDictionary names them; empty for a type that has no name there (a Guid value).
+static GS::UniString GetPropertyDataTypeString (const API_PropertyDefinition& definition)
+{
+    if (definition.collectionType == API_PropertySingleChoiceEnumerationCollectionType) {
+        return definition.valueType == API_PropertyStringValueType ? GS::UniString ("singleEnum") : GS::EmptyUniString;
+    }
+    if (definition.collectionType == API_PropertyMultipleChoiceEnumerationCollectionType) {
+        return definition.valueType == API_PropertyStringValueType ? GS::UniString ("multiEnum") : GS::EmptyUniString;
+    }
+    const bool isList = definition.collectionType == API_PropertyListCollectionType;
+    if (!isList && definition.collectionType != API_PropertySingleCollectionType) {
+        return GS::EmptyUniString;
+    }
+
+    GS::UniString dataType;
+    switch (definition.valueType) {
+        case API_PropertyIntegerValueType: dataType = "integer"; break;
+        case API_PropertyStringValueType:  dataType = "string"; break;
+        case API_PropertyBooleanValueType: dataType = "boolean"; break;
+        case API_PropertyRealValueType:
+            switch (definition.measureType) {
+                case API_PropertyLengthMeasureType: dataType = "length"; break;
+                case API_PropertyAreaMeasureType:   dataType = "area"; break;
+                case API_PropertyVolumeMeasureType: dataType = "volume"; break;
+                case API_PropertyAngleMeasureType:  dataType = "angle"; break;
+                default:                            dataType = "number"; break;
+            }
+            break;
+        default:
+            return GS::EmptyUniString;
+    }
+    if (isList) {
+        dataType.Append ("List");
+    }
+    return dataType;
+}
+
+// The EnumValueId of the option a key variant refers to: its nonLocalizedValue when it has one (the
+// same in every language), else its displayValue. False when the definition has no such option.
+static bool CreateEnumValueIdObjectState (const API_PropertyDefinition& definition, const API_Variant& keyVariant, GS::ObjectState& enumValueId)
+{
+    for (const API_SingleEnumerationVariant& option : definition.possibleEnumValues) {
+        if (option.keyVariant.guidValue != keyVariant.guidValue) {
+            continue;
+        }
+        if (option.nonLocalizedValue.HasValue () && !option.nonLocalizedValue->IsEmpty ()) {
+            enumValueId.Add ("type", "nonLocalizedValue");
+            enumValueId.Add ("nonLocalizedValue", *option.nonLocalizedValue);
+        } else {
+            enumValueId.Add ("type", "displayValue");
+            enumValueId.Add ("displayValue", option.displayVariant.uniStringValue);
+        }
+        return true;
+    }
+    return false;
+}
+
+// Adds the normal value of a property under "value" of propertyValue, in the JSON type of its
+// PropertyValueDetails. Returns an error text for a value that has no JSON form (a real that is not
+// finite, an option that is not in the definition), and an empty one when the value was added.
+static GS::UniString AddTypedPropertyValue (const API_Property& property, GS::ObjectState& propertyValue)
+{
+    const API_PropertyDefinition& definition = property.definition;
+    switch (definition.collectionType) {
+        case API_PropertySingleCollectionType: {
+            const API_Variant& variant = property.value.singleVariant.variant;
+            switch (definition.valueType) {
+                case API_PropertyIntegerValueType: propertyValue.Add ("value", variant.intValue); break;
+                case API_PropertyStringValueType:  propertyValue.Add ("value", variant.uniStringValue); break;
+                case API_PropertyBooleanValueType: propertyValue.Add ("value", variant.boolValue); break;
+                case API_PropertyRealValueType:
+                    if (!std::isfinite (variant.doubleValue)) {
+                        return "The value of the property is not a finite number.";
+                    }
+                    propertyValue.Add ("value", variant.doubleValue);
+                    break;
+                default:
+                    return "The value type of the property has no typed form.";
+            }
+        } break;
+        case API_PropertyListCollectionType: {
+            const GS::Array<API_Variant>& variants = property.value.listVariant.variants;
+            switch (definition.valueType) {
+                case API_PropertyIntegerValueType: {
+                    const auto& values = propertyValue.AddList<Int32> ("value");
+                    for (const API_Variant& variant : variants) {
+                        values (variant.intValue);
+                    }
+                } break;
+                case API_PropertyStringValueType: {
+                    const auto& values = propertyValue.AddList<GS::UniString> ("value");
+                    for (const API_Variant& variant : variants) {
+                        values (variant.uniStringValue);
+                    }
+                } break;
+                case API_PropertyBooleanValueType: {
+                    const auto& values = propertyValue.AddList<bool> ("value");
+                    for (const API_Variant& variant : variants) {
+                        values (variant.boolValue);
+                    }
+                } break;
+                case API_PropertyRealValueType: {
+                    for (const API_Variant& variant : variants) {
+                        if (!std::isfinite (variant.doubleValue)) {
+                            return "A value of the property is not a finite number.";
+                        }
+                    }
+                    const auto& values = propertyValue.AddList<double> ("value");
+                    for (const API_Variant& variant : variants) {
+                        values (variant.doubleValue);
+                    }
+                } break;
+                default:
+                    return "The value type of the property has no typed form.";
+            }
+        } break;
+        case API_PropertySingleChoiceEnumerationCollectionType: {
+            GS::ObjectState enumValueId;
+            if (!CreateEnumValueIdObjectState (definition, property.value.singleVariant.variant, enumValueId)) {
+                return "The chosen option is not one of the property's options.";
+            }
+            propertyValue.Add ("value", enumValueId);
+        } break;
+        case API_PropertyMultipleChoiceEnumerationCollectionType: {
+            GS::Array<GS::ObjectState> enumValueIds;
+            for (const API_Variant& variant : property.value.listVariant.variants) {
+                GS::ObjectState enumValueId;
+                if (!CreateEnumValueIdObjectState (definition, variant, enumValueId)) {
+                    return "A chosen option is not one of the property's options.";
+                }
+                enumValueIds.Push (GS::ObjectState ("enumValueId", enumValueId));
+            }
+            const auto& values = propertyValue.AddList<GS::ObjectState> ("value");
+            for (const GS::ObjectState& enumValueId : enumValueIds) {
+                values (enumValueId);
+            }
+        } break;
+        default:
+            return "The collection type of the property has no typed form.";
+    }
+    return GS::EmptyUniString;
+}
+
+// One TypedPropertyValue or error per requested property, in the order of the request, from the
+// properties fetched for one element.
+static GS::ObjectState CreateTypedPropertyValuesObjectState (const GS::Array<GS::ObjectState>& properties, const GS::Array<API_Property>& fetchedProperties)
+{
+    GS::HashTable<API_Guid, const API_Property*> propertyMap;
+    for (const API_Property& prop : fetchedProperties) {
+        if (!propertyMap.ContainsKey (prop.definition.guid)) {
+            propertyMap.Add (prop.definition.guid, &prop);
+        }
+    }
+
+    GS::ObjectState propertyValuesForElement;
+    const auto& propertyValues = propertyValuesForElement.AddList<GS::ObjectState> ("propertyValues");
+
+    for (const GS::ObjectState& property : properties) {
+        const GS::ObjectState* propertyId = property.Get ("propertyId");
+        if (propertyId == nullptr) {
+            propertyValues (CreateErrorResponse (APIERR_BADPARS, "The 'propertyId' field is missing"));
+            continue;
+        }
+
+        const API_Guid propertyGuid = GetGuidFromObjectState (*propertyId);
+        if (!propertyMap.ContainsKey (propertyGuid)) {
+            propertyValues (CreateErrorResponse (APIERR_BADPROPERTY, "Property not found or invalid"));
+            continue;
+        }
+
+        const API_Property& fetched = *propertyMap[propertyGuid];
+        const GS::UniString dataType = GetPropertyDataTypeString (fetched.definition);
+        if (dataType.IsEmpty ()) {
+            propertyValues (CreateErrorResponse (APIERR_BADPROPERTY, "The type of the property has no typed form (for example a Guid value); GetPropertyValuesOfElements returns it as text."));
+            continue;
+        }
+
+        GS::ObjectState propertyValue;
+        propertyValue.Add ("type", dataType);
+
+        if (fetched.status == API_Property_NotAvailable) {
+            propertyValue.Add ("status", "notAvailable");
+            propertyValues (GS::ObjectState ("propertyValue", propertyValue));
+            continue;
+        }
+        if (fetched.status != API_Property_HasValue) {
+            propertyValues (CreateErrorResponse (APIERR_BADPROPERTY, "The property could not be evaluated for the element."));
+            continue;
+        }
+
+        if (fetched.value.variantStatus == API_VariantStatusUserUndefined) {
+            propertyValue.Add ("status", "userUndefined");
+        } else if (fetched.value.variantStatus == API_VariantStatusNormal) {
+            propertyValue.Add ("status", "normal");
+            const GS::UniString valueError = AddTypedPropertyValue (fetched, propertyValue);
+            if (!valueError.IsEmpty ()) {
+                propertyValues (CreateErrorResponse (APIERR_BADPROPERTY, valueError));
+                continue;
+            }
+        } else {
+            propertyValues (CreateErrorResponse (APIERR_BADPROPERTY, "The property has no valid value for the element."));
+            continue;
+        }
+
+        GS::ObjectState item ("propertyValue", propertyValue);
+        item.Add ("isDefault", fetched.isDefault);
+        propertyValues (item);
+    }
+
+    return propertyValuesForElement;
+}
+
+GetTypedPropertyValuesOfElementsCommand::GetTypedPropertyValuesOfElementsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String GetTypedPropertyValuesOfElementsCommand::GetName () const
+{
+    return "GetTypedPropertyValuesOfElements";
+}
+
+GS::Optional<GS::UniString> GetTypedPropertyValuesOfElementsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "elements": {
+                "$ref": "#/Elements"
+            },
+            "properties": {
+                "$ref": "#/PropertyIds"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elements",
+            "properties"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> GetTypedPropertyValuesOfElementsCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "propertyValuesForElements": {
+                "type": "array",
+                "description": "One item per given element, in their order: the values of the element's properties, or an error for an element that was not found.",
+                "items": {
+                    "type": "object",
+                    "oneOf": [
+                        {
+                            "$ref": "#/TypedPropertyValuesForElement"
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "propertyValuesForElements"
+        ]
+    })";
+}
+
+GS::ObjectState GetTypedPropertyValuesOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> elements;
+    parameters.Get ("elements", elements);
+
+    GS::Array<GS::ObjectState> properties;
+    parameters.Get ("properties", properties);
+
+    GS::ObjectState response;
+    const auto& propertyValuesForElements = response.AddList<GS::ObjectState> ("propertyValuesForElements");
+
+    const GS::Array<API_Guid> propertyGuids = GetPropertyGuids (properties);
+
+    for (const GS::ObjectState& element : elements) {
+        const GS::ObjectState* elementId = element.Get ("elementId");
+        if (elementId == nullptr) {
+            propertyValuesForElements (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
+            continue;
+        }
+
+        const API_Guid elemGuid = GetGuidFromObjectState (*elementId);
+
+        GS::Array<API_Property> fetchedProperties;
+        const GSErrCode err = ACAPI_Element_GetPropertyValuesByGuid (elemGuid, propertyGuids, fetchedProperties);
+        if (err != NoError) {
+            propertyValuesForElements (CreateErrorResponse (err, "Failed to get property values for element"));
+            continue;
+        }
+
+        propertyValuesForElements (CreateTypedPropertyValuesObjectState (properties, fetchedProperties));
     }
 
     return response;
@@ -988,41 +1305,7 @@ GS::Optional<GS::UniString> GetPropertyDefinitionsOfElementComponentsCommand::Ge
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "propertyDefinitions": {
-                                    "type": "array",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "propertyId": {
-                                                "$ref": "#/PropertyId"
-                                            },
-                                            "propertyName": {
-                                                "type": "string"
-                                            },
-                                            "propertyType": {
-                                                "type": "string",
-                                                "enum": [
-                                                    "StaticBuiltIn",
-                                                    "DynamicBuiltIn",
-                                                    "Custom"
-                                                ]
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "propertyId",
-                                            "propertyName",
-                                            "propertyType"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "propertyDefinitions"
-                            ]
+                            "$ref": "#/ComponentPropertyDefinitions"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -1593,6 +1876,21 @@ GS::Optional<GS::UniString> SetPropertyValuesOfElementDefaultsCommand::GetRawRes
     })";
 }
 
+// Archicad throws, instead of answering, for some built-in properties of some tool defaults (the
+// Label default's arrow pen with a Section window active), and an exception that reaches Archicad's
+// command loop ends Archicad. Turns it into APIERR_GENERAL.
+template <typename ArchicadCall>
+static GSErrCode CatchArchicadException (ArchicadCall&& archicadCall)
+{
+    try {
+        return archicadCall ();
+    } catch (...) {
+        return APIERR_GENERAL;
+    }
+}
+
+static const char* ToolDefaultPropertyThrewMessage = "Archicad failed to compute this property of the tool defaults.";
+
 GS::ObjectState SetPropertyValuesOfElementDefaultsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementDefaultPropertyValues;
@@ -1649,7 +1947,11 @@ GS::ObjectState SetPropertyValuesOfElementDefaultsCommand::Execute (const GS::Ob
             GS::Array<API_PropertyDefinition> propertyDefinitions;
             propertyDefinitions.Push (definition);
             GS::Array<API_Property> propertyValues;
-            err = TAPIR_Element_GetPropertyValuesOfDefaultElem (typeID, propertyDefinitions, propertyValues);
+            err = CatchArchicadException ([&] { return TAPIR_Element_GetPropertyValuesOfDefaultElem (typeID, propertyDefinitions, propertyValues); });
+            if (err == APIERR_GENERAL) {
+                executionResults (CreateFailedExecutionResult (err, ToolDefaultPropertyThrewMessage));
+                continue;
+            }
             if (err != NoError || propertyValues.IsEmpty ()) {
                 executionResults (CreateFailedExecutionResult (err != NoError ? err : APIERR_BADPROPERTY, "Failed to get property value for the element defaults"));
                 continue;
@@ -1722,54 +2024,7 @@ GS::Optional<GS::UniString> GetPropertyValuesOfAttributesCommand::GetRawResponse
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "propertyValues": {
-                                    "type": "array",
-                                    "items": {
-                                        "oneOf": [
-                                            {
-                                                "$ref": "#/PropertyValueArrayItem"
-                                            },
-                                            {
-                                                "type": "object",
-                                                "description": "A property value with its status, returned when includeStatus is true.",
-                                                "properties": {
-                                                    "propertyValue": {
-                                                        "$ref": "#/PropertyValue",
-                                                        "description": "Missing when the value is not available or not evaluated."
-                                                    },
-                                                    "isAvailable": {
-                                                        "type": "boolean",
-                                                        "description": "Whether the property definition is available for the attribute."
-                                                    },
-                                                    "isEditable": {
-                                                        "type": "boolean",
-                                                        "description": "Whether the value of the property is editable for the attribute."
-                                                    },
-                                                    "isVisible": {
-                                                        "type": "boolean",
-                                                        "description": "Whether the property definition is visible for the attribute."
-                                                    }
-                                                },
-                                                "additionalProperties": false,
-                                                "required": [
-                                                    "isAvailable",
-                                                    "isEditable",
-                                                    "isVisible"
-                                                ]
-                                            },
-                                            {
-                                                "$ref": "#/ErrorItem"
-                                            }
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "propertyValues"
-                            ]
+                            "$ref": "#/AttributePropertyValuesResult"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -2055,36 +2310,7 @@ GS::Optional<GS::UniString> SetBuiltInPropertyValuesOfAttributesCommand::GetInpu
                 "type": "array",
                 "description": "The attributes and the built-in property values to set on each.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "attributeId": {
-                            "$ref": "#/AttributeId"
-                        },
-                        "properties": {
-                            "type": "array",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "propertyId": {
-                                        "$ref": "#/PropertyId"
-                                    },
-                                    "propertyValue": {
-                                        "$ref": "#/PropertyValue"
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "propertyId",
-                                    "propertyValue"
-                                ]
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "attributeId",
-                        "properties"
-                    ]
+                    "$ref": "#/AttributeBuiltInPropertyValues"
                 }
             }
         },
@@ -2504,14 +2730,7 @@ GS::Optional<GS::UniString> GetPropertiesOfToolDefaultsCommand::GetInputParamete
                 }
             },
             "filter": {
-                "type": "string",
-                "description": "Which property definitions to return: the user defined (custom) ones, the fundamental built-in ones, the user level built-in ones, or all of them. The default is All. From Archicad 28 the API no longer separates the two kinds of built-in properties, so there FundamentalBuiltIn and UserLevelBuiltIn both return every built-in property.",
-                "enum": [
-                    "UserDefined",
-                    "FundamentalBuiltIn",
-                    "UserLevelBuiltIn",
-                    "All"
-                ]
+                "$ref": "#/ToolDefaultPropertyFilter"
             },
             "includeValues": {
                 "type": "boolean",
@@ -2536,44 +2755,7 @@ GS::Optional<GS::UniString> GetPropertiesOfToolDefaultsCommand::GetRawResponseSc
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "properties": {
-                                    "type": "array",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "propertyId": {
-                                                "$ref": "#/PropertyId"
-                                            },
-                                            "propertyName": {
-                                                "type": "string"
-                                            },
-                                            "propertyGroupId": {
-                                                "$ref": "#/PropertyGroupId"
-                                            },
-                                            "propertyValue": {
-                                                "$ref": "#/PropertyValue",
-                                                "description": "The value in the tool default, in the format of GetPropertyValuesOfElements. Only returned when includeValues is true."
-                                            },
-                                            "error": {
-                                                "$ref": "#/Error",
-                                                "description": "Why the value could not be read. Only returned when includeValues is true."
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "propertyId",
-                                            "propertyName",
-                                            "propertyGroupId"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "properties"
-                            ]
+                            "$ref": "#/ToolDefaultProperties"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -2650,8 +2832,10 @@ GS::ObjectState GetPropertiesOfToolDefaultsCommand::Execute (const GS::ObjectSta
                 };
 
                 API_Property propertyValue;
-                err = TAPIR_Element_GetPropertyValueOfDefaultElem (typeID, definition.guid, propertyValue);
-                if (err != NoError) {
+                err = CatchArchicadException ([&] { return TAPIR_Element_GetPropertyValueOfDefaultElem (typeID, definition.guid, propertyValue); });
+                if (err == APIERR_GENERAL) {
+                    addError (err, ToolDefaultPropertyThrewMessage);
+                } else if (err != NoError) {
                     addError (err, "Failed to get the property value of the tool defaults");
                 } else if (propertyValue.status == API_Property_NotAvailable || propertyValue.status == API_Property_NotEvaluated) {
                     addError (APIERR_BADPROPERTY, "Not available or not evaluated property");
@@ -3345,14 +3529,16 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
 
             GS::Array<GS::ObjectState> possibleEnumValues;
             if (propertyDefinition->Get ("possibleEnumValues", possibleEnumValues)) {
-                API_SingleEnumerationVariant v;
-                v.displayVariant.type = apiPropertyDefinition.valueType;
-                v.keyVariant.type = API_PropertyGuidValueType;
                 for (const GS::ObjectState& e : possibleEnumValues) {
                     const GS::ObjectState* enumValue = e.Get ("enumValue");
                     if (enumValue == nullptr) {
                         continue;
                     }
+                    // A fresh value for each option: a reused one kept the nonlocalized
+                    // value of the option before, and Archicad refuses duplicate ones.
+                    API_SingleEnumerationVariant v;
+                    v.displayVariant.type = apiPropertyDefinition.valueType;
+                    v.keyVariant.type = API_PropertyGuidValueType;
                     v.keyVariant.guidValue = GetRandomGuid ();
 
                     if (!enumValue->Get ("displayValue", v.displayVariant.uniStringValue)) {
@@ -4017,18 +4203,43 @@ GS::ObjectState GetPropertyValuesOfElementDefaultsCommand::Execute (const GS::Ob
     parameters.Get ("properties", properties);
 
     GS::Array<API_Guid> propertyGuids;
+    GS::Array<API_PropertyDefinition> propertyDefinitions;
     for (const GS::ObjectState& property : properties) {
         const GS::ObjectState* propertyId = property.Get ("propertyId");
         if (propertyId != nullptr) {
-            const API_Guid propertyGuid = GetGuidFromObjectState (*propertyId);
-            if (propertyGuid != APINULLGuid) {
-                propertyGuids.Push (propertyGuid);
+            // A property that does not exist makes Archicad fail the whole call,
+            // so only the existing ones are asked for; the others become error items below.
+            API_PropertyDefinition definition = {};
+            definition.guid = GetGuidFromObjectState (*propertyId);
+            if (definition.guid != APINULLGuid && ACAPI_Property_GetPropertyDefinition (definition) == NoError) {
+                propertyGuids.Push (definition.guid);
+                propertyDefinitions.Push (definition);
             }
         }
     }
 
     GS::Array<API_Property> fetchedProperties;
-    GSErrCode err = TAPIR_Element_GetPropertyValuesOfDefaultElemByGuid (elemTypeId, propertyGuids, fetchedProperties);
+    GS::HashTable<API_Guid, GSErrCode> failedProperties;
+    GSErrCode err = propertyGuids.IsEmpty () ? NoError :
+        CatchArchicadException ([&] { return TAPIR_Element_GetPropertyValuesOfDefaultElemByGuid (elemTypeId, propertyGuids, fetchedProperties); });
+    if (err == APIERR_GENERAL) {
+        // One property threw: ask for them one by one, so that the others still answer.
+        // The single read leaves the definition out, which the value string needs, so the one read above is kept.
+        fetchedProperties.Clear ();
+        err = NoError;
+        for (const API_PropertyDefinition& definition : propertyDefinitions) {
+            API_Property property;
+            const GSErrCode propertyErr = CatchArchicadException ([&] { return TAPIR_Element_GetPropertyValueOfDefaultElem (elemTypeId, definition.guid, property); });
+            if (propertyErr != NoError) {
+                if (!failedProperties.ContainsKey (definition.guid)) {
+                    failedProperties.Add (definition.guid, propertyErr);
+                }
+                continue;
+            }
+            property.definition = definition;
+            fetchedProperties.Push (property);
+        }
+    }
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to get property values of the tool default");
     }
@@ -4052,6 +4263,11 @@ GS::ObjectState GetPropertyValuesOfElementDefaultsCommand::Execute (const GS::Ob
 
         const API_Guid propertyGuid = GetGuidFromObjectState (*propertyId);
 
+        if (failedProperties.ContainsKey (propertyGuid)) {
+            const GSErrCode propertyErr = failedProperties[propertyGuid];
+            propertyValues (CreateErrorResponse (propertyErr, propertyErr == APIERR_GENERAL ? ToolDefaultPropertyThrewMessage : "Failed to get the property value of the tool defaults"));
+            continue;
+        }
         if (!propertyMap.ContainsKey (propertyGuid)) {
             propertyValues (CreateErrorResponse (APIERR_BADPROPERTY, "Property not found or invalid"));
             continue;
@@ -4308,20 +4524,7 @@ GS::Optional<GS::UniString> CheckPropertyValuesCommand::GetInputParametersSchema
                 "type": "array",
                 "description": "The values to check, each with the property definition it is checked against.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "propertyId": {
-                            "$ref": "#/PropertyId"
-                        },
-                        "propertyValue": {
-                            "$ref": "#/PropertyValue"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "propertyId",
-                        "propertyValue"
-                    ]
+                    "$ref": "#/PropertyValueCheckInput"
                 }
             }
         },
@@ -4343,20 +4546,7 @@ GS::Optional<GS::UniString> CheckPropertyValuesCommand::GetRawResponseSchema () 
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "isValid": {
-                                    "type": "boolean",
-                                    "description": "True if the value can be converted to the type of the property and Archicad accepts it for the property definition."
-                                },
-                                "error": {
-                                    "$ref": "#/Error"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "isValid"
-                            ]
+                            "$ref": "#/PropertyValueCheck"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4478,42 +4668,7 @@ GS::Optional<GS::UniString> GetPropertyEditabilityCommand::GetRawResponseSchema 
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "propertyEditabilities": {
-                                    "type": "array",
-                                    "items": {
-                                        "type": "object",
-                                        "oneOf": [
-                                            {
-                                                "type": "object",
-                                                "properties": {
-                                                    "editable": {
-                                                        "type": "boolean",
-                                                        "description": "Whether the value of the property can be modified for the element. False for example for read-only properties or expressions with cyclic references."
-                                                    },
-                                                    "visible": {
-                                                        "type": "boolean",
-                                                        "description": "Whether the property is visible for the element."
-                                                    }
-                                                },
-                                                "additionalProperties": false,
-                                                "required": [
-                                                    "editable",
-                                                    "visible"
-                                                ]
-                                            },
-                                            {
-                                                "$ref": "#/ErrorItem"
-                                            }
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "propertyEditabilities"
-                            ]
+                            "$ref": "#/ElementPropertyEditabilityResult"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4528,37 +4683,7 @@ GS::Optional<GS::UniString> GetPropertyEditabilityCommand::GetRawResponseSchema 
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "propertyEditabilities": {
-                                    "type": "array",
-                                    "items": {
-                                        "type": "object",
-                                        "oneOf": [
-                                            {
-                                                "type": "object",
-                                                "properties": {
-                                                    "editable": {
-                                                        "type": "boolean",
-                                                        "description": "Whether the value of the property can be modified in the tool default of the element type."
-                                                    }
-                                                },
-                                                "additionalProperties": false,
-                                                "required": [
-                                                    "editable"
-                                                ]
-                                            },
-                                            {
-                                                "$ref": "#/ErrorItem"
-                                            }
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "propertyEditabilities"
-                            ]
+                            "$ref": "#/ToolDefaultPropertyEditabilityResult"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4755,22 +4880,7 @@ GS::Optional<GS::UniString> GetPropertyAvailabilityOfDefaultsCommand::GetRawResp
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "available": {
-                                    "type": "boolean",
-                                    "description": "Whether the property is available for the tool default of the element type."
-                                },
-                                "visible": {
-                                    "type": "boolean",
-                                    "description": "Whether the property is visible for the tool default of the element type."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "available",
-                                "visible"
-                            ]
+                            "$ref": "#/DefaultPropertyAvailability"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4994,4 +5104,165 @@ GS::ObjectState MakePropertyUnavailableForElementsCommand::Execute (const GS::Ob
     UNUSED_PARAMETER (parameters);
     return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "This command is available only in Archicad 25, 26 and 27. The Archicad API of later versions has no function to change the availability of a property for elements directly.");
 #endif
+}
+
+SearchPropertiesCommand::SearchPropertiesCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String SearchPropertiesCommand::GetName () const
+{
+    return "SearchProperties";
+}
+
+GS::Optional<GS::UniString> SearchPropertiesCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "query": {
+                "type": "string",
+                "description": "Case-insensitive substring to search in property name or property group name."
+            },
+            "propertyGroup": {
+                "type": "string",
+                "description": "Optional case-insensitive substring to filter by property group name."
+            },
+            "propertyType": {
+                "$ref": "#/PropertyType",
+                "description": "Optional filter by property definition type."
+            },
+            "valueType": {
+                "type": "string",
+                "description": "Optional filter by property value type.",
+                "enum": ["Integer", "Real", "String", "Boolean", "Guid"]
+            },
+            "collectionType": {
+                "type": "string",
+                "description": "Optional filter by property collection type.",
+                "enum": ["Single", "List", "SingleChoiceEnumeration", "MultipleChoiceEnumeration"]
+            },
+            "includeEnumValues": {
+                "type": "boolean",
+                "description": "If true, includes possibleEnumValues for enumeration properties. Default is false to minimize token footprint."
+            },
+            "includeAvailability": {
+                "type": "boolean",
+                "description": "If true, includes classification availability. Default is false to minimize token footprint."
+            },
+            "limit": {
+                "type": "integer",
+                "description": "Maximum number of matching properties to return.",
+                "minimum": 1
+            }
+        },
+        "additionalProperties": false
+    })";
+}
+
+GS::Optional<GS::UniString> SearchPropertiesCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "properties": {
+                "type": "array",
+                "description": "A list of property details matching the search criteria.",
+                "items": {
+                    "$ref": "#/PropertyDetails"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "properties"
+        ]
+    })";
+}
+
+GS::ObjectState SearchPropertiesCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::UniString query;
+    bool hasQuery = parameters.Get ("query", query) && !query.IsEmpty ();
+    GS::UniString queryLower = hasQuery ? GetLowerCasedString (query) : GS::EmptyUniString;
+
+    GS::UniString propertyGroupFilter;
+    bool hasGroupFilter = parameters.Get ("propertyGroup", propertyGroupFilter) && !propertyGroupFilter.IsEmpty ();
+    GS::UniString groupFilterLower = hasGroupFilter ? GetLowerCasedString (propertyGroupFilter) : GS::EmptyUniString;
+
+    GS::UniString propertyTypeFilter;
+    bool hasPropertyTypeFilter = parameters.Get ("propertyType", propertyTypeFilter) && !propertyTypeFilter.IsEmpty ();
+
+    GS::UniString valueTypeFilter;
+    bool hasValueTypeFilter = parameters.Get ("valueType", valueTypeFilter) && !valueTypeFilter.IsEmpty ();
+
+    GS::UniString collectionTypeFilter;
+    bool hasCollectionTypeFilter = parameters.Get ("collectionType", collectionTypeFilter) && !collectionTypeFilter.IsEmpty ();
+
+    bool includeEnumValues = false;
+    parameters.Get ("includeEnumValues", includeEnumValues);
+
+    bool includeAvailability = false;
+    parameters.Get ("includeAvailability", includeAvailability);
+
+    Int32 limit = 0;
+    bool hasLimit = parameters.Get ("limit", limit) && limit > 0;
+
+    GS::ObjectState response;
+    auto propertyAdder = response.AddList<GS::ObjectState> ("properties");
+
+    GS::Array<API_PropertyGroup> groups;
+    ACAPI_Property_GetPropertyGroups (groups);
+
+    Int32 matchCount = 0;
+
+    for (const API_PropertyGroup& group : groups) {
+        if (hasLimit && matchCount >= limit) {
+            break;
+        }
+
+        const GS::UniString groupNameLower = GetLowerCasedString (group.name);
+        if (hasGroupFilter && !groupNameLower.Contains (groupFilterLower)) {
+            continue;
+        }
+
+        const bool groupMatchesQuery = hasQuery && groupNameLower.Contains (queryLower);
+
+        GS::Array<API_PropertyDefinition> definitions;
+        ACAPI_Property_GetPropertyDefinitions (group.guid, definitions);
+
+        for (const API_PropertyDefinition& definition : definitions) {
+            if (hasLimit && matchCount >= limit) {
+                break;
+            }
+
+            const GS::UniString propTypeStr = GetPropertyTypeString (definition.definitionType);
+            if (hasPropertyTypeFilter && propTypeStr != propertyTypeFilter) {
+                continue;
+            }
+
+            const GS::UniString valTypeStr = GetPropertyTypeString (definition.valueType);
+            if (hasValueTypeFilter && valTypeStr != valueTypeFilter) {
+                continue;
+            }
+
+            const GS::UniString collTypeStr = GetPropertyTypeString (definition.collectionType);
+            if (hasCollectionTypeFilter && collTypeStr != collectionTypeFilter) {
+                continue;
+            }
+
+            if (hasQuery) {
+                const GS::UniString propNameLower = GetLowerCasedString (definition.name);
+                if (!groupMatchesQuery && !propNameLower.Contains (queryLower)) {
+                    continue;
+                }
+            }
+
+            propertyAdder (CreatePropertyDetailsObjectState (definition, group, includeAvailability, includeEnumValues));
+            matchCount++;
+        }
+    }
+
+    return response;
 }

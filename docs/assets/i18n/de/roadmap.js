@@ -1,7 +1,7 @@
 /* Deutsch: the Roadmap page (roadmap/index.html). See ../README.md.
    Command names, the label enhancement and the names of the issue form and of the old list stay English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Tapir roadmap – Archicad automation': 'Tapir-Roadmap – Archicad-Automatisierung',
+    'Archicad automation roadmap | Tapir': 'Roadmap der Archicad-Automatisierung | Tapir',
     'How to ask for a feature in Tapir, the Archicad add-on, what people are asking for now, what shipped from the old list and which ideas are still open.':
         'Wie Sie eine Funktion in Tapir, dem Add-On für Archicad, anfragen, was Nutzer gerade wünschen, was von der alten Liste erschienen ist und welche Ideen noch offen sind.',
     '<a href="../">Tapir</a> / <a href="../community/">Community</a> / Roadmap':
@@ -20,8 +20,6 @@
     'The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.':
         'Die Seite <a href="../api-coverage/">API-Abdeckung</a> listet jede Funktion der Archicad-API auf und ob Tapir einen Befehl dafür hat. Fragen Sie eine fehlende mit dem Issue-Formular <em>Archicad API request</em> an.',
     'The issue bot picks it up': 'Der Issue-Bot nimmt es auf',
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        'Eine klare, gewünschte Anfrage wird wie eine Korrektur umgesetzt: Der Bot schreibt sie und eröffnet einen Pull Request, und Sie werden gebeten, sie auszuprobieren. Eine große wird in Teile aufgeteilt. Ist der Entwurf offen, beschreibt der Bot die Möglichkeiten und ein Maintainer entscheidet.',
     'It ships on a Monday': 'Sie erscheint an einem Montag',
     'Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.':
         'Übernommene Änderungen werden jeden Montag veröffentlicht. Die Versionshinweise führen sie auf, und das Add-On bietet an, sich selbst zu aktualisieren.',
@@ -92,5 +90,30 @@
     'Open an issue, or describe it on Discord and the bot files it for you.':
         'Eröffnen Sie ein Issue oder beschreiben Sie es auf Discord, und der Bot legt es für Sie an.',
     'Request a feature on GitHub': 'Eine Funktion auf GitHub anfragen',
-    'Ask on Discord': 'Auf Discord fragen'
+    'Ask on Discord': 'Auf Discord fragen',
+
+    // The community test runner tries feature pull requests too
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
+        'Eine klare, gewünschte Anfrage wird wie eine Korrektur umgesetzt: Der Bot schreibt sie und eröffnet einen Pull Request, und Sie werden gebeten, sie auszuprobieren, wie es auch die <a href="../test/">community test runners</a> von Testern tun. Eine große wird in Teile aufgeteilt. Ist der Entwurf offen, beschreibt der Bot die Möglichkeiten und ein Maintainer entscheidet.',
+    // Drawings
+    'From a message to an issue':
+        'Von der Nachricht zum Issue',
+    'Can Tapir number the doors along a polyline I draw through the plan, in the order it passes them?':
+        'Kann Tapir die Türen entlang einer Polylinie nummerieren, die ich durch den Grundriss zeichne, in der Reihenfolge, in der sie sie kreuzt?',
+    '<strong>On Discord.</strong> Say it in your own words: what you want to do in Archicad.':
+        '<strong>Auf Discord.</strong> Sagen Sie es mit Ihren eigenen Worten: was Sie in Archicad tun möchten.',
+    '<strong>On GitHub.</strong> The bot files it as an issue by itself, with a link back to your message.':
+        '<strong>Auf GitHub.</strong> Der Bot legt daraus selbst ein Issue an, mit einem Link zurück zu Ihrer Nachricht.',
+    'The issue form':
+        'Das Issue-Formular',
+    '<strong>The <em>Archicad API request</em> form.</strong> Name the functions as the API coverage page lists them, and say what you would do with them.':
+        '<strong>Das Formular <em>Archicad API request</em>.</strong> Nennen Sie die Funktionen so, wie die Seite zur API-Abdeckung sie aufführt, und sagen Sie, was Sie damit tun würden.',
+    'What a request goes through':
+        'Was eine Anfrage durchläuft',
+    '<strong>The pull request.</strong> Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.':
+        '<strong>Der Pull Request.</strong> Für jede Archicad-Version gebaut, geprüft, in echten Archicads getestet und bereit, dass Sie ihn ausprobieren.',
+    'The update in Archicad':
+        'Das Update in Archicad',
+    '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
+        '<strong>Am Montag, in Archicad.</strong> Tapir bietet die neue Version selbst an, aktualisiert sich und startet Archicad neu, wenn Sie zustimmen.'
 });

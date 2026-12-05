@@ -1,0 +1,65 @@
+{
+  "title": "DeleteElements names the window Archicad deleted together with its wall, and says nothing on a dry run or for a wall without one (#3248)",
+  "minTapir": "2.0.3",
+  "requiresEmpty": [ "Wall", "Window", "Door" ],
+  "steps": [
+    {
+      "id": "wall A along y 1240 and wall B along y 1250",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1240.0, "y": 1240.0 }, "endCoordinate": { "x": 1250.0, "y": 1240.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 },
+          { "begCoordinate": { "x": 1240.0, "y": 1250.0 }, "endCoordinate": { "x": 1250.0, "y": 1250.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 }
+        ]
+      },
+      "save": { "a": "elements[0].elementId.guid", "b": "elements[1].elementId.guid" },
+      "stopOnFail": true
+    },
+    {
+      "id": "a window in wall A",
+      "command": "CreateWindows",
+      "params": { "windowsData": [ { "ownerWallId": { "guid": "${a}" }, "centerOffset": 2.0, "width": 1.0, "height": 1.2, "sillHeight": 0.9 } ] },
+      "save": { "w": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "window created in wall A" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "dry run of deleting wall A",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${a}" } } ], "dryRun": true },
+      "expect": [
+        { "path": "executionResults[0].wouldDelete", "eq": true, "name": "wall A would be deleted" },
+        { "path": "deletedDependentElements", "exists": false, "name": "a dry run deletes nothing, so it names nothing" }
+      ]
+    },
+    {
+      "id": "delete wall B, which has no window",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "wall B deleted" },
+        { "path": "deletedDependentElements", "exists": false, "name": "nothing else was deleted, so the list is left out" }
+      ]
+    },
+    {
+      "id": "delete wall A, which holds the window",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${a}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "wall A deleted" },
+        { "path": "deletedDependentElements", "len": 1, "name": "one element was deleted with it" },
+        { "path": "deletedDependentElements[*].elementId.guid", "contains": "${w}", "name": "it is the window of wall A" }
+      ]
+    },
+    {
+      "id": "the window is gone",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w}" } } ] },
+      "expect": [ { "path": "detailsOfElements[0].error.code", "exists": true, "name": "the window no longer exists" } ]
+    }
+  ]
+}

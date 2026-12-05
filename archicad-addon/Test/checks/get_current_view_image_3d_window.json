@@ -1,0 +1,80 @@
+{
+  "title": "GetCurrentViewImage returns the 3D window as a base64 png by default and as a jpg when asked, with the same size in pixels",
+  "minTapir": "1.7.3",
+  "minArchicad": "30",
+  "steps": [
+    {
+      "id": "floor plan of the first story",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    },
+    {
+      "id": "a wall to have something in the model",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1900, "y": 1900 },
+            "endCoordinate": { "x": 1906, "y": 1900 },
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" } ]
+    },
+    {
+      "id": "the 3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "3DModel" },
+      "expect": [ { "path": "success", "eq": true, "name": "3D window opened" } ]
+    },
+    {
+      "id": "the 3D window is the current one (gives Archicad a turn to draw it)",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "expect": [ { "path": "currentWindowType", "eq": "3DModel", "name": "a 3D window" } ]
+    },
+    {
+      "id": "the image of the 3D window, by default",
+      "command": "GetCurrentViewImage",
+      "creates": false,
+      "params": {},
+      "save": { "w": "width", "h": "height" },
+      "expect": [
+        { "path": "image", "contains": "iVBORw0KGgo", "name": "a base64 png: its signature" },
+        { "path": "width", "gt": 0, "name": "with a width in pixels" },
+        { "path": "height", "gt": 0, "name": "and a height in pixels" }
+      ]
+    },
+    {
+      "id": "asked for the 3D window and a png",
+      "command": "GetCurrentViewImage",
+      "creates": false,
+      "params": { "source": "3DWindow", "format": "png" },
+      "expect": [
+        { "path": "image", "contains": "iVBORw0KGgo", "name": "a base64 png, the same as the default" },
+        { "path": "width", "eq": "${w}", "name": "the same width" },
+        { "path": "height", "eq": "${h}", "name": "the same height" }
+      ]
+    },
+    {
+      "id": "asked for a jpg",
+      "command": "GetCurrentViewImage",
+      "creates": false,
+      "params": { "format": "jpg" },
+      "expect": [
+        { "path": "image", "contains": "/9j/", "name": "a base64 jpg: its signature" },
+        { "path": "width", "eq": "${w}", "name": "the width of the png" },
+        { "path": "height", "eq": "${h}", "name": "the height of the png" }
+      ]
+    }
+  ],
+  "teardown": [ { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } } ]
+}

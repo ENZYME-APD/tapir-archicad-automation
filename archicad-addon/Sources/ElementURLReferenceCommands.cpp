@@ -66,24 +66,7 @@ GS::Optional<GS::UniString> GetURLReferencesOfElementsCommand::GetRawResponseSch
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "title": "URLReference",
-                            "description": "The web link of an element.",
-                            "properties": {
-                                "url": {
-                                    "type": "string",
-                                    "description": "The URL of the link, e.g. https://www.graphisoft.com."
-                                },
-                                "description": {
-                                    "type": "string",
-                                    "description": "The description of the link, e.g. GRAPHISOFT Home Page."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "url",
-                                "description"
-                            ]
+                            "$ref": "#/ElementURLReference"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -169,25 +152,7 @@ GS::Optional<GS::UniString> SetURLReferencesOfElementsCommand::GetInputParameter
                 "type": "array",
                 "description": "The elements and the web link to set on each.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "url": {
-                            "type": "string",
-                            "description": "The URL of the link, e.g. https://www.graphisoft.com. At most 511 bytes in UTF-8."
-                        },
-                        "description": {
-                            "type": "string",
-                            "description": "The description of the link, e.g. GRAPHISOFT Home Page. At most 255 bytes in UTF-8. Empty when omitted."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId",
-                        "url"
-                    ]
+                    "$ref": "#/ElementURLReferenceUpdate"
                 }
             }
         },
@@ -247,11 +212,23 @@ GS::ObjectState SetURLReferencesOfElementsCommand::Execute (const GS::ObjectStat
             }
             GS::UniString description;
             elementWithURLReference.Get ("description", description);
+            // Archicad refuses a link with an empty description (#3054), so an omitted or
+            // empty description is replaced by the URL itself.
+            const bool descriptionFromURL = description.IsEmpty ();
+            if (descriptionFromURL) {
+                description = url;
+            }
 
             API_ElemURLRef urlRef = {};
             GS::UniString errorMessage;
-            if (!SetCharArrayFromUniString (url, urlRef.urlLink, errorMessage, "url") ||
-                !SetCharArrayFromUniString (description, urlRef.description, errorMessage, "description")) {
+            if (!SetCharArrayFromUniString (url, urlRef.urlLink, errorMessage, "url")) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, errorMessage));
+                continue;
+            }
+            if (!SetCharArrayFromUniString (description, urlRef.description, errorMessage, "description")) {
+                if (descriptionFromURL) {
+                    errorMessage = "description is omitted or empty, and the url, which is used instead, is longer than 255 bytes in UTF-8: give a description.";
+                }
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, errorMessage));
                 continue;
             }

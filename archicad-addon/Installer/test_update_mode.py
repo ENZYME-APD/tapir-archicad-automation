@@ -20,6 +20,7 @@ import io
 import itertools
 import json
 import os
+import plistlib
 import pathlib
 import re
 import shlex
@@ -34,6 +35,8 @@ import time
 import types
 import unittest
 import unittest.mock
+import urllib.error
+import urllib.request
 
 sys.path.insert (0, os.path.dirname (os.path.abspath (__file__)))
 import tapir_installer
@@ -164,6 +167,7 @@ class UpdateModeTestBase (unittest.TestCase):
         self.Patch (tapir_installer, 'ARCHICAD_QUIT_TIMEOUT_SECONDS', 2)
         self.Patch (tapir_installer, 'ARCHICAD_PROCESS_EXIT_TIMEOUT_SECONDS', 10)
         self.Patch (tapir_installer, 'ARCHICAD_POLL_INTERVAL_SECONDS', 0.1)
+        self.Patch (tapir_installer, 'DOWNLOAD_RETRY_WAITS_SECONDS', (0, 0, 0))
         self.Patch (tapir_installer, 'ARCHICAD_ANSWER_TIMEOUT_SECONDS', 0.3)
         self.Patch (tapir_installer, 'REPLACE_RETRY_TIMEOUT_SECONDS', 3)
         self.Patch (tapir_installer, 'UPDATE_LOCK_WAIT_SECONDS', 0.5)
@@ -869,6 +873,146 @@ class WaitingModeTests (UpdateModeTestBase):
             tapir_installer.UpdateAddOn (self.CreateWaitingTarget (process.pid, markerPath), self.releaseInfo, True)
         self.assertTrue (os.path.exists (markerPath))
         self.AssertAddOnIsOld ()
+
+    def CreateAddOnMarker (self, entries = None):
+        # A marker as the Add-On writes it: five lines, then 'key=value' lines.
+        lines = ['2.9.9', 'installer', self.targetPath, '0', '2.0.0'] + ['{0}={1}'.format (key, value) for key, value in (entries or [])]
+        markerPath = os.path.join (self.tempFolderPath, 'TapirPendingUpdate_0123456789abcdef.txt')
+        with open (markerPath, 'w', encoding = 'utf-8') as markerFile:
+            markerFile.write ('\n'.join (lines) + '\n')
+        return markerPath
+
+    def testRegistersItsProcessInTheMarker (self):
+        # The Add-On tells a pending update from one whose installer was
+        # killed by this process id.
+        process = self.StartProcess (60)
+        markerPath = self.CreateAddOnMarker ()
+        cancelEvent = threading.Event ()
+        markerEntries = []
+        def waitingCallback (isWaiting):
+            if isWaiting:
+                markerEntries.extend (tapir_installer.ReadPendingMarkerEntries (markerPath))
+                cancelEvent.set ()
+        with self.assertRaises (tapir_installer.UpdateCancelledError):
+            tapir_installer.UpdateAddOn (self.CreateWaitingTarget (process.pid, markerPath), self.releaseInfo, False,
+                cancelEvent = cancelEvent, waitingCallback = waitingCallback)
+        self.assertIn ((tapir_installer.MARKER_INSTALLER_PID_KEY, str (os.getpid ())), markerEntries)
+        self.assertFalse (os.path.exists (markerPath))
+
+    def testDoesNotRecreateADeletedMarker (self):
+        markerPath = os.path.join (self.tempFolderPath, 'TapirPendingUpdate_gone.txt')
+        self.assertFalse (tapir_installer.AppendToPendingMarker (markerPath, [('installerPid', 1)]))
+        self.assertFalse (os.path.exists (markerPath))
+
+    def testWaitsForEveryArchicadInTheMarker (self):
+        # A second Archicad on the same add-on file added itself: the add-on
+        # is replaced only once that one has exited too.
+        firstProcess = self.StartProcess (0.5)
+        secondProcessSeconds = 3
+        secondProcess = self.StartProcess (secondProcessSeconds)
+        secondStart = tapir_installer.GetProcessStartTime (secondProcess.pid)
+        markerPath = self.CreateAddOnMarker ([(tapir_installer.MARKER_ALSO_WAIT_FOR_KEY, '{0} {1}'.format (secondProcess.pid, secondStart))])
+        statusTexts = []
+        startTime = time.monotonic ()
+        tapir_installer.UpdateAddOn (self.CreateWaitingTarget (firstProcess.pid, markerPath), self.releaseInfo, False, statusTexts.append)
+        self.assertGreater (time.monotonic () - startTime, secondProcessSeconds - 1)
+        self.assertIsNotNone (secondProcess.poll ())
+        self.assertIn ('Waiting for another Archicad that uses this Tapir...', statusTexts)
+        self.AssertAddOnIsNew ()
+
+    @unittest.skipUnless (sys.platform.startswith ('linux'), 'reads the start time from /proc')
+    def testReusedProcessIdIsNotWaitedFor (self):
+        # The marker names the Archicad with its start time: a process with
+        # that id that started at another time is not that Archicad.
+        process = self.StartProcess (60)
+        start = tapir_installer.GetProcessStartTime (process.pid)
+        markerPath = self.CreateAddOnMarker ([(tapir_installer.MARKER_ARCHICAD_START_KEY, start - 100)])
+        cancelEvent = self.CreateCancelEvent (10.0)
+        tapir_installer.UpdateAddOn (self.CreateWaitingTarget (process.pid, markerPath), self.releaseInfo, False, cancelEvent = cancelEvent)
+        self.assertIsNone (process.poll ())
+        self.AssertAddOnIsNew ()
+
+    @unittest.skipUnless (sys.platform.startswith ('linux'), 'reads the start time from /proc')
+    def testProcessStartTime (self):
+        process = self.StartProcess (60)
+        start = tapir_installer.GetProcessStartTime (process.pid)
+        self.assertIsNotNone (start)
+        self.assertLessEqual (abs (start - time.time ()), 5)
+        self.assertTrue (tapir_installer.IsSameProcessStart (process.pid, start))
+        self.assertFalse (tapir_installer.IsSameProcessStart (process.pid, start - 100))
+        process.kill ()
+        process.wait ()
+        self.assertIsNone (tapir_installer.GetProcessStartTime (process.pid))
+
+    def testDeclinedAdministratorStopsAtOnce (self):
+        process = self.StartProcess (60)
+        markerPath = self.CreateAddOnMarker ()
+        updateTarget = self.CreateWaitingTarget (process.pid, markerPath)
+        updateTarget.administratorDeclined = True
+        with self.assertRaises (tapir_installer.InstallerError) as context:
+            tapir_installer.UpdateAddOn (updateTarget, self.releaseInfo, False)
+        self.assertIn ('administrator rights', str (context.exception))
+        self.assertIsNone (process.poll ())
+        self.assertFalse (os.path.exists (markerPath))
+        self.AssertAddOnIsOld ()
+
+
+class FinishAtNextLoginTests (UpdateModeTestBase):
+    # The waiting update, finished at the next login when the computer was
+    # shut down with Archicad open.
+    def CreateWaitingTarget (self):
+        markerPath = os.path.join (self.tempFolderPath, 'TapirPendingUpdate_0123456789abcdef.txt')
+        WriteFiles (self.tempFolderPath, { 'TapirPendingUpdate_0123456789abcdef.txt' : '' })
+        return tapir_installer.AddOnUpdateTarget (ARCHICAD_VERSION, self.targetPath, None, 1, True, True, markerPath)
+
+    def testRequestIsNamedAfterTheMarkerAndReadOnce (self):
+        updateTarget = self.CreateWaitingTarget ()
+        self.assertEqual (tapir_installer.GetFinishUpdateName (updateTarget), 'TapirFinishUpdate_0123456789abcdef')
+        requestPath = tapir_installer.WriteFinishUpdateRequest (updateTarget)
+        self.assertEqual (os.path.dirname (requestPath), self.tempFolderPath)
+        request = tapir_installer.ReadFinishUpdateRequest (requestPath)
+        self.assertEqual (request, { 'addOnFile' : self.targetPath, 'version' : ARCHICAD_VERSION })
+        self.assertFalse (os.path.exists (requestPath))
+        self.assertIsNone (tapir_installer.ReadFinishUpdateRequest (requestPath))
+        self.assertEqual (tapir_installer.GetFinishUpdateArguments (request, 'GER'),
+            ['--addOnFile', self.targetPath, '--versions', str (ARCHICAD_VERSION), '--language', 'GER'])
+
+    def testNoRequestWithoutMarker (self):
+        updateTarget = tapir_installer.AddOnUpdateTarget (ARCHICAD_VERSION, self.targetPath, None, 1, True, True, None)
+        self.assertIsNone (tapir_installer.WriteFinishUpdateRequest (updateTarget))
+        self.assertFalse (tapir_installer.RegisterFinishAtNextLoginMac (updateTarget, self.tempFolderPath))
+
+    def testLaunchAgentRunsOnceAndRemovesItself (self):
+        updateTarget = self.CreateWaitingTarget ()
+        launchAgentsFolderPath = os.path.join (self.tempFolderPath, 'LaunchAgents')
+        self.assertTrue (tapir_installer.RegisterFinishAtNextLoginMac (updateTarget, launchAgentsFolderPath))
+        plistPath = tapir_installer.GetFinishUpdateLaunchAgentPath (updateTarget, launchAgentsFolderPath)
+        with open (plistPath, 'rb') as plistFile:
+            launchAgent = plistlib.load (plistFile)
+        self.assertEqual (launchAgent['Label'], 'com.enzyme-apd.tapir.TapirFinishUpdate_0123456789abcdef')
+        self.assertTrue (launchAgent['RunAtLoad'])
+        arguments = launchAgent['ProgramArguments']
+        self.assertEqual (arguments[:2], ['/bin/sh', '-c'])
+        self.assertTrue (arguments[2].startswith ('rm -f '))
+        self.assertIn ('--finishUpdate', arguments)
+        requestPath = arguments[arguments.index ('--finishUpdate') + 1]
+        self.assertTrue (os.path.isfile (requestPath))
+        tapir_installer.UnregisterFinishAtNextLogin (updateTarget)
+        self.assertFalse (os.path.exists (requestPath))
+
+    def testFinishUpdateReplacesTheAddOnOnce (self):
+        updateTarget = self.CreateWaitingTarget ()
+        requestPath = tapir_installer.WriteFinishUpdateRequest (updateTarget)
+        exitCode, stdout, stderr = self.RunMain (['--console', '--finishUpdate', requestPath])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertIn ('Tapir was updated to {0}.'.format (RELEASE_TAG), stdout)
+        self.assertEqual (self.startedArchicadLocations, [])
+        self.AssertAddOnIsNew ()
+        self.assertFalse (os.path.exists (requestPath))
+        # The request is used up: a second run does nothing.
+        exitCode, stdout, stderr = self.RunMain (['--console', '--finishUpdate', requestPath])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertEqual (stdout.strip (), '')
 
 
 @unittest.skipIf (IS_MAC, 'tests the Windows add-on file logic')
@@ -1691,6 +1835,96 @@ class ArgumentTests (UpdateModeTestBase):
         self.assertEqual (languages, ['GER', 'FRA', 'INT'])
 
 
+class DownloadRetryTests (unittest.TestCase):
+    """ A release download that fails transiently (a 5xx, a connection that ends early) is tried
+    again; one that fails for good (a 404) is not. Offline: a local server stands in for GitHub. """
+
+    def setUp (self):
+        patcher = unittest.mock.patch.object (tapir_installer, 'DOWNLOAD_RETRY_WAITS_SECONDS', (0, 0, 0))
+        patcher.start ()
+        self.addCleanup (patcher.stop)
+        self.answers = []
+        self.requests = 0
+        test = self
+
+        class Handler (http.server.BaseHTTPRequestHandler):
+            def log_message (self, *args):
+                pass
+
+            def do_GET (self):
+                test.requests += 1
+                status, body, length = test.answers.pop (0) if test.answers else (200, b'MZ new', None)
+                self.send_response (status)
+                self.send_header ('Content-Length', str (length if length is not None else len (body)))
+                self.end_headers ()
+                self.wfile.write (body)
+
+        self.server = http.server.ThreadingHTTPServer (('127.0.0.1', 0), Handler)
+        threading.Thread (target = self.server.serve_forever, daemon = True).start ()
+        self.addCleanup (self.server.server_close)
+        self.addCleanup (self.server.shutdown)
+        self.folder = tempfile.mkdtemp ()
+        self.addCleanup (shutil.rmtree, self.folder, True)
+        opener = urllib.request.build_opener (urllib.request.ProxyHandler ({}))
+        patcher = unittest.mock.patch.object (tapir_installer, 'UrlOpen', lambda request: opener.open (request, timeout = 10))
+        patcher.start ()
+        self.addCleanup (patcher.stop)
+
+    def Asset (self):
+        return { 'name' : 'TapirAddOn_AC29_Win.apx', 'browser_download_url' : 'http://127.0.0.1:{}/asset'.format (self.server.server_port) }
+
+    def testAServerErrorIsTriedAgain (self):
+        self.answers = [(504, b'Gateway Time-out', None), (502, b'Bad Gateway', None)]
+        path = tapir_installer.DownloadAsset (self.Asset (), self.folder)
+        self.assertEqual (self.requests, 3)
+        self.assertEqual (ReadBinaryFile (path), b'MZ new')
+
+    def testADownloadThatEndsEarlyIsTriedAgain (self):
+        self.answers = [(200, b'MZ n', 6)]
+        path = tapir_installer.DownloadAsset (self.Asset (), self.folder)
+        self.assertEqual (self.requests, 2)
+        self.assertEqual (ReadBinaryFile (path), b'MZ new')
+
+    def testAMissingFileIsNotTriedAgain (self):
+        self.answers = [(404, b'Not Found', None)]
+        with self.assertRaises (urllib.error.HTTPError):
+            tapir_installer.DownloadAsset (self.Asset (), self.folder)
+        self.assertEqual (self.requests, 1)
+
+    def testItGivesUpAfterTheLastWait (self):
+        self.answers = [(503, b'Unavailable', None)] * 10
+        with self.assertRaises (urllib.error.HTTPError):
+            tapir_installer.DownloadAsset (self.Asset (), self.folder)
+        self.assertEqual (self.requests, len (tapir_installer.DOWNLOAD_RETRY_WAITS_SECONDS) + 1)
+
+    def testDownloadUrlIsTriedAgain (self):
+        self.answers = [(500, b'Internal', None)]
+        self.assertEqual (tapir_installer.DownloadUrl (self.Asset ()['browser_download_url']), b'MZ new')
+        self.assertEqual (self.requests, 2)
+
+
+class UpdateAvailableTests (unittest.TestCase):
+    def testParsesVersionsAndReleaseTags (self):
+        self.assertEqual (tapir_installer.ParseTapirVersion ('1.7.0'), (1, 7, 0))
+        self.assertEqual (tapir_installer.ParseTapirVersion ('v1.10.2'), (1, 10, 2))
+        for text in ['latest', '?', '', None, '1.7', '1.7.0.1', 'v1.7.0-beta']:
+            self.assertIsNone (tapir_installer.ParseTapirVersion (text), text)
+
+    def testUpdateIsAvailableOnlyForANewerRelease (self):
+        self.assertTrue (tapir_installer.IsUpdateAvailable ('1.6.0', '1.7.0'))
+        self.assertTrue (tapir_installer.IsUpdateAvailable ('1.9.3', 'v1.10.0'))
+        self.assertTrue (tapir_installer.IsUpdateAvailable ('1.99.0', '2.0.0'))
+        self.assertFalse (tapir_installer.IsUpdateAvailable ('1.7.0', '1.7.0'))
+        self.assertFalse (tapir_installer.IsUpdateAvailable ('1.7.1', '1.7.0'))
+        self.assertFalse (tapir_installer.IsUpdateAvailable (None, '1.7.0'))
+        self.assertFalse (tapir_installer.IsUpdateAvailable ('1.6.0', 'latest'))
+
+    def testReleaseVersionTextDropsTheTagPrefix (self):
+        self.assertEqual (tapir_installer.GetReleaseVersionText ('v1.7.0'), '1.7.0')
+        self.assertEqual (tapir_installer.GetReleaseVersionText ('1.7.0'), '1.7.0')
+        self.assertEqual (tapir_installer.GetReleaseVersionText ('latest'), 'latest')
+
+
 class LanguageTests (unittest.TestCase):
     def setUp (self):
         patcher = unittest.mock.patch.object (tapir_installer, 'LANGUAGE', tapir_installer.DEFAULT_LANGUAGE)
@@ -1716,6 +1950,58 @@ class LanguageTests (unittest.TestCase):
                 with self.subTest (language = language, key = key):
                     self.assertIn (key, englishTexts)
                     self.assertEqual (GetPlaceholders (text), GetPlaceholders (englishTexts[key]))
+
+    def testShippedLanguagesAreComplete (self):
+        # Every shipped table has every English text, with the same
+        # placeholders (each as often as in English), line breaks and option
+        # names, and each fills in with as many arguments as the English one.
+        def GetPlaceholders (text):
+            return sorted (re.findall (r'\{\d+\}', text))
+        def GetOptionNames (text):
+            return sorted (re.findall (r'--\w+', text))
+        englishTexts = tapir_installer.TEXTS['INT']
+        self.assertLessEqual ({ 'INT', 'GER', 'FRA', 'SPA', 'ITA', 'CHI', 'JPN' }, set (tapir_installer.TEXTS))
+        for language, texts in tapir_installer.TEXTS.items ():
+            with self.subTest (language = language):
+                self.assertEqual (sorted (texts), sorted (englishTexts))
+            for key, englishText in englishTexts.items ():
+                with self.subTest (language = language, key = key):
+                    text = texts[key]
+                    self.assertIsInstance (text, str)
+                    self.assertNotEqual (text.strip (), '')
+                    self.assertEqual (GetPlaceholders (text), GetPlaceholders (englishText))
+                    self.assertEqual (text.count ('\n'), englishText.count ('\n'))
+                    self.assertEqual (GetOptionNames (text), GetOptionNames (englishText))
+                    arguments = ['<{0}>'.format (index) for index in range (len (GetPlaceholders (englishText)))]
+                    filledText = text.format (*arguments)
+                    for argument in arguments:
+                        self.assertEqual (filledText.count (argument), 1)
+
+    def testShippedLanguagesAreUsed (self):
+        for language in tapir_installer.TEXTS:
+            with self.subTest (language = language):
+                tapir_installer.SetLanguage (language)
+                self.assertEqual (tapir_installer.GetText ('archicadVersion', '29'), 'Archicad 29')
+                self.assertEqual (tapir_installer.GetText ('buttonClose'), tapir_installer.TEXTS[language]['buttonClose'])
+                if language != tapir_installer.DEFAULT_LANGUAGE:
+                    self.assertNotEqual (tapir_installer.GetText ('buttonClose'), tapir_installer.TEXTS['INT']['buttonClose'])
+
+    def testAustrianAndSwissUseGerman (self):
+        for language in ['AUT', 'CHE']:
+            with self.subTest (language = language):
+                tapir_installer.SetLanguage (language)
+                self.assertEqual (tapir_installer.GetText ('buttonClose'), tapir_installer.TEXTS['GER']['buttonClose'])
+        tapir_installer.SetLanguage (tapir_installer.DEFAULT_LANGUAGE)
+
+    def testUnprintableCharactersAreReplaced (self):
+        # A Japanese text printed to a console that cannot show it.
+        stream = io.TextIOWrapper (io.BytesIO (), encoding = 'cp1252', newline = '\n')
+        with unittest.mock.patch.object (sys, 'stdout', stream), unittest.mock.patch.object (sys, 'stderr', None):
+            tapir_installer.ReplaceUnprintableCharacters ()
+            tapir_installer.SetLanguage ('JPN')
+            print (tapir_installer.GetText ('consoleError', 'x'))
+        stream.flush ()
+        self.assertEqual (stream.buffer.getvalue (), b'????x\n')
 
     def testProtocolTextsAreTheEnglishOnes (self):
         texts = tapir_installer.TEXTS['INT']
@@ -1756,7 +2042,7 @@ class LanguageTests (unittest.TestCase):
             self.assertEqual (tapir_installer.GetText ('buttonCancel'), 'Cancel')
             # A wrong placeholder does not break the message.
             self.assertEqual (tapir_installer.GetText ('updated', '1.2.3'), 'Tapir was updated to 1.2.3.')
-            tapir_installer.SetLanguage ('AUT')
+            tapir_installer.SetLanguage ('KOR')
             self.assertEqual (tapir_installer.GetText ('buttonClose'), 'Close')
 
 

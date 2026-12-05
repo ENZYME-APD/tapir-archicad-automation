@@ -1,0 +1,181 @@
+{
+  "title": "CreateLabels without text, runs or favoriteName keeps the content of the Label tool's current settings, like Document > Label Selected Items, in the floor plan and in a Section (#2877)",
+  "minTapir": "2.0.2",
+  "requiresEmpty": [ "CutPlane", "Wall", "Label" ],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "text label to make the Label tool settings from",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "labelClass": "Text", "text": "Tapir default content 2877",
+            "begCoordinate": { "x": 1600, "y": 1600 }, "midCoordinate": { "x": 1601, "y": 1601 }, "endCoordinate": { "x": 1603, "y": 1601 } }
+        ]
+      },
+      "save": { "source": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "source label created" }
+      ]
+    },
+    {
+      "id": "favorite from the label",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          { "elementId": { "guid": "${source}" }, "favorite": "Tapir check label tool default 2877" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "label favorite created" }
+      ]
+    },
+    {
+      "id": "the favorite becomes the Label tool's current settings",
+      "command": "ApplyFavoritesToElementDefaults",
+      "creates": false,
+      "params": { "favorites": [ "Tapir check label tool default 2877" ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "applied to the Label tool" }
+      ]
+    },
+    {
+      "id": "wall to label",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1610.0, "y": 1600.0 }, "endCoordinate": { "x": 1618.0, "y": 1600.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+      ]
+    },
+    {
+      "id": "[label of the wall without text, label of the wall with text]",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "parentElementId": { "guid": "${wall}" } },
+          { "parentElementId": { "guid": "${wall}" }, "text": "Tapir given text 2877" }
+        ]
+      },
+      "save": {
+        "kept": "elements[0].elementId.guid",
+        "given": "elements[1].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "one result per label" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label without text, runs or favorite created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "label with text created" }
+      ]
+    },
+    {
+      "id": "read the floor plan labels",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${kept}" } }, { "elementId": { "guid": "${given}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.labelClass", "eq": "Text", "name": "label 1 is a text label" },
+        { "path": "detailsOfElements[0].details.text", "eq": "Tapir default content 2877", "name": "label 1 kept the Label tool's content" },
+        { "path": "detailsOfElements[0].details.ownerElementId.guid", "eq": "${wall}", "name": "label 1 is associative to the wall" },
+        { "path": "detailsOfElements[1].details.text", "eq": "Tapir given text 2877", "name": "label 2: the given text replaced it" },
+        { "path": "detailsOfElements[1].details.ownerElementId.guid", "eq": "${wall}", "name": "label 2 is associative to the wall" }
+      ]
+    },
+    {
+      "id": "section cutting the wall",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1614.0, "y": 1595.0 }, "endCoordinate": { "x": 1614.0, "y": 1605.0 }, "depth": 3.0, "name": "TapirCheck Label default content", "floorIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "its viewpoint",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Section" ] },
+      "save": { "sectionDb": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "the Section window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${sectionDb}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "[label of the wall without text in the Section]",
+      "command": "CreateLabels",
+      "creates": false,
+      "params": {
+        "labelsData": [
+          { "parentElementId": { "guid": "${wall}" } }
+        ]
+      },
+      "save": { "sectionLabel": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created in the Section" }
+      ]
+    },
+    {
+      "id": "read the section label",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionLabel}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.text", "eq": "Tapir default content 2877", "name": "it kept the Label tool's content" },
+        { "path": "detailsOfElements[0].details.ownerElementId.guid", "eq": "${wall}", "name": "associative: owned by the wall" }
+      ]
+    },
+    {
+      "id": "delete the section label in its own window",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionLabel}" } } ] }
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "command": "DeleteFavorites",
+      "params": {
+        "favorites": [ "Tapir check label tool default 2877" ]
+      }
+    }
+  ]
+}

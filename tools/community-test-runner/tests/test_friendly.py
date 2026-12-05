@@ -60,6 +60,13 @@ class AddOnListTest(unittest.TestCase):
         self.assertEqual(rw.manager_key(self.registry, "30"), KEY)
         self.assertEqual(set(self.list.tapirs()), {self.own, self.addons / "Tapir" / "TapirAddOn_AC30_Win.apx"})
 
+    def test_a_key_in_capitals_is_found_too(self):
+        upper = r"Software\GRAPHISOFT\Archicad\ARCHICAD 25.0.0 GER R1\Add-On Manager"
+        registry = FakeRegistry({upper + "\\Include": rw.numbered("Include", [rw.to_url(self.own)])})
+        self.assertEqual(rw.manager_key(registry, "25"), upper)
+        with self.assertRaisesRegex(RuntimeError, "open Options > Add-On Manager once"):
+            rw.AddOnList("26", registry, Path(self.tmp.name)).key()
+
     def test_install_loads_only_the_build_and_restore_puts_everything_back(self):
         build = Path(self.tmp.name) / "runner" / "TapirAddOn_AC30_Win.apx"
         self.list.install(build)
@@ -143,12 +150,37 @@ class AddOnListTest(unittest.TestCase):
         found = {a["version"]: Path(a["blankTemplate"]).name for a in rw.find_archicads(str(root))}
         self.assertEqual(found, {"26": "01 Archicad Beispiel-Vorlage.tpl", "30": "00 Archicad INT Template.tpl"})
 
+    def test_finds_archicads_installed_anywhere(self):
+        elsewhere = Path(self.tmp.name) / "E" / "Apps" / "AC29"
+        elsewhere.mkdir(parents=True)
+        (elsewhere / "Archicad.exe").write_bytes(b"")
+        programs = [("Archicad 29 R1 INT", str(elsewhere)), ("Archicad 30 R1 INT", str(Path(self.tmp.name) / "removed")),
+                    ("Archicad Licensing", ""), ("ARCHICAD 24 INT", str(elsewhere))]
+        with unittest.mock.patch.object(rw, "installed_programs", return_value=programs), \
+             unittest.mock.patch.object(rw, "graphisoft_folder", return_value=[]):
+            found = rw.find_archicads()
+        self.assertEqual([(a["version"], a["archicadExe"]) for a in found], [("29", str(elsewhere / "Archicad.exe")),
+                                                                        ("24", str(elsewhere / "Archicad.exe"))])
+
     def test_listening_ports_in_a_localized_netstat(self):
         out = ("  TCP    0.0.0.0:19723          0.0.0.0:0              ABHÖREN         45264\n"
                "  TCP    0.0.0.0:19724          0.0.0.0:0              LISTENING       39092\n"
                "  TCP    [::]:19725             [::]:0                 ABHÖREN         45264\n"
                "  TCP    127.0.0.1:19723        127.0.0.1:63357        WARTEND         45264\n")
         self.assertEqual(r.listening_ports(out, {45264}), {19723, 19725})
+
+    def test_powershell_and_netstat_open_no_window(self):
+        # Under pythonw (the runner's window) each would flash a terminal, every few seconds while Archicad starts.
+        done = unittest.mock.Mock(stdout="")
+        with unittest.mock.patch.object(r, "MACOS", False), \
+             unittest.mock.patch.object(r.subprocess, "run", return_value=done) as run, \
+             unittest.mock.patch.object(r, "archicad_pids", return_value={45264}):
+            r.processes()
+            r.ports_of("Archicad.exe")
+        self.assertEqual([c.args[0][0] for c in run.call_args_list], ["powershell", "netstat"])
+        self.assertTrue(all(c.kwargs.get("creationflags") == r.NO_WINDOW for c in run.call_args_list))
+        if os.name == "nt":
+            self.assertEqual(r.NO_WINDOW, r.subprocess.CREATE_NO_WINDOW)
 
     @unittest.skipUnless(os.name == "nt", "a Windows path")
     def test_urls_round_trip(self):
@@ -166,6 +198,7 @@ class InstallationTest(unittest.TestCase):
                         unittest.mock.patch.object(r, "archicad_running", return_value=False),
                         unittest.mock.patch.object(r, "archicad_pids", return_value={1}),
                         unittest.mock.patch.object(r.subprocess, "Popen"),
+                        unittest.mock.patch.object(r, "without_tapir", return_value=None),  # Archicad not answering yet
                         unittest.mock.patch.object(r.time, "sleep")]
         for p in self.patches:
             p.start()
@@ -176,23 +209,78 @@ class InstallationTest(unittest.TestCase):
         for p in self.patches:
             p.stop()
 
+    def test_a_crash_report_left_open_by_an_earlier_crash_is_not_this_runs(self):
+        folder = str(Path(tempfile.gettempdir()) / "Archicad 28")
+        exe, reporter = str(Path(folder) / "Archicad.exe"), str(Path(folder) / "GSReport.exe")
+        with unittest.mock.patch.object(r, "processes", return_value={7: reporter, 9: exe}):
+            before = r.crash_reporters(exe)
+            self.assertEqual(before, {7})
+            self.assertFalse(r.crash_reporter_running(exe, before))
+        with unittest.mock.patch.object(r, "processes", return_value={7: reporter, 8: reporter}):
+            self.assertTrue(r.crash_reporter_running(exe, before))
+
     def test_a_dialog_stops_the_start_and_is_named(self):
         with unittest.mock.patch.object(r, "find_port", return_value=None), \
                 unittest.mock.patch.object(rw, "dialogs", return_value=["Archicad-Umgebung"]) as dialogs, \
                 self.assertRaisesRegex(RuntimeError, "Archicad-Umgebung.*1150"):
             r.Installation(self.ac).start()
-        self.assertEqual(dialogs.call_count, 3)  # three polls in a row, not the whole startTimeout
+        self.assertEqual(dialogs.call_count, 4)  # three polls in a row, not the whole startTimeout, then its text
 
-    def test_hidden_starts_on_the_runners_desktop_and_says_where_a_dialog_is(self):
+    def test_hidden_starts_on_the_runners_desktop_and_closes_it_at_a_dialog(self):
         # hidden() itself, not os.name: an os.name of "nt" makes every Path a WindowsPath elsewhere.
         with unittest.mock.patch.object(r, "find_port", return_value=None), \
                 unittest.mock.patch.object(r.Installation, "hidden", return_value=True), \
                 unittest.mock.patch.object(rw, "start_hidden") as start_hidden, \
                 unittest.mock.patch.object(rw, "dialogs", return_value=["Lizenz"]), \
-                self.assertRaisesRegex(RuntimeError, "'show' takes you there"):
+                self.assertRaisesRegex(RuntimeError, "'Lizenz'.*The runner closed it and puts your own Tapir back"):
             r.Installation(dict(self.ac, hidden=True)).start()
         start_hidden.assert_called_once_with(["Archicad.exe", "t.tpl"])
         r.subprocess.Popen.assert_not_called()
+
+    def test_in_place_names_the_testers_tapir_and_a_test_build_in_its_place(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        own, build = Path(tmp.name) / "TapirAddOn_AC26_Win.apx", Path(tmp.name) / "build" / "TapirAddOn_AC26_Win.apx"
+        build.parent.mkdir()
+        own.write_bytes(b"own 2.0.0")
+        build.write_bytes(b"build 2.0.3")
+        ac = dict(self.ac, addonFile=str(own))
+        version = lambda p: Path(p).read_bytes().split()[1].decode()  # noqa: E731 - the file says its version
+        with unittest.mock.patch.object(rw, "addon_version", side_effect=version):
+            install = r.Installation(ac)
+            self.assertEqual(install.in_place(), {"ac": "26", "own": "2.0.0", "test": None})
+            install.install(build)
+            self.assertEqual(install.in_place(), {"ac": "26", "own": "2.0.0", "test": "2.0.3"})
+            install.restore()
+            self.assertEqual(install.in_place(), {"ac": "26", "own": "2.0.0", "test": None})
+
+    def test_a_test_reports_the_build_then_the_testers_tapir_back(self):
+        reports: list[dict] = []
+        fake = unittest.mock.Mock(own_version=unittest.mock.Mock(return_value="2.0.0"))
+        with unittest.mock.patch.object(r, "Installation", return_value=fake), \
+                unittest.mock.patch.object(r, "addon_version", return_value="2.0.3"), \
+                unittest.mock.patch.object(r, "archicad_running", side_effect=[True, False]), \
+                unittest.mock.patch.object(r, "archicad_label", return_value="26 INT"), \
+                unittest.mock.patch.object(r, "run_checks", return_value=([], "2.0.3")), \
+                unittest.mock.patch.object(r, "processes", return_value={}):
+            r.run_installed(self.ac, Path("build.apx"), [], r.Control(reports.append))
+        self.assertEqual([x["tapir"] for x in reports if "tapir" in x],
+                         [{"ac": "26", "own": "2.0.0", "test": "2.0.3"}, {"ac": "26", "own": "2.0.0", "test": None}])
+        self.assertLess(next(i for i, x in enumerate(reports) if x.get("phase") == "restoring"),
+                        next(i for i, x in enumerate(reports) if x.get("tapir", {}).get("test", 1) is None))
+
+    def test_the_window_says_which_tapir_is_in_place(self):
+        try:
+            import runner_gui
+        except ImportError:  # no tkinter here
+            self.skipTest("tkinter is not installed")
+        own = {"ac": "30", "own": "2.0.0", "test": None}
+        test = {"ac": "30", "own": "2.0.0", "test": "2.0.3"}
+        self.assertEqual(runner_gui.tapir_line(own, busy=False), "AC30: your Tapir 2.0.0")
+        self.assertEqual(runner_gui.tapir_line(test, busy=True, number=3230),
+                         "AC30: the test build 2.0.3 of #3230 while the test runs; your Tapir 2.0.0 comes back after it")
+        self.assertIn("'Put my add-on back' brings back your Tapir 2.0.0", runner_gui.tapir_line(test, busy=False))
+        self.assertEqual(runner_gui.tapir_line(dict(own, own=None), busy=False), "AC30: your own Tapir")
 
     def test_no_administrator_rights_is_said_plainly(self):
         with unittest.mock.patch.object(r.shutil, "copy2", side_effect=PermissionError(13, "Access is denied")), \
