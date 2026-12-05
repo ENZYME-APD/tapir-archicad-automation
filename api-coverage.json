@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05 17:24 UTC",
+ "generatedAt": "2026-12-05 17:42 UTC",
  "versions": [
   25,
   26,
@@ -10,8 +10,9 @@
  ],
  "counts": {
   "not applicable": 563,
-  "done": 2285,
-  "skipped": 31
+  "done": 2284,
+  "skipped": 31,
+  "merged": 1
  },
  "items": [
   {
@@ -6834,10 +6835,6 @@
     {
      "number": 2550,
      "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
-    },
-    {
-     "number": 2522,
-     "title": "ModifyRoofs: keep the side surface when the edge surfaces are written"
     }
    ],
    "issues": [
@@ -16139,12 +16136,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 2185,
-     "title": "[2/2] Add-On: \"Update when Archicad closes\" choice, pending marker and README (#2182)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -22156,7 +22148,7 @@
     26
    ],
    "olderNames": [],
-   "status": "done",
+   "status": "merged",
    "reason": "",
    "pullRequests": [],
    "issues": []

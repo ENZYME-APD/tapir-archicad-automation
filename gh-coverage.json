@@ -1,8 +1,9 @@
 {
- "generatedAt": "2026-12-05 17:24 UTC",
+ "generatedAt": "2026-12-05 17:42 UTC",
  "counts": {
-  "done": 794,
+  "done": 789,
   "open": 41,
+  "merged": 5,
   "not applicable": 2
  },
  "parameters": {
@@ -1271,7 +1272,7 @@
    "group": "Project Commands",
    "version": "2.0.1",
    "brief": "Deletes one story. Archicad deletes every element whose home story it is together with it, so a story that is the home story of any element is only deleted with deleteElements: true; otherwise it fails and gives the number of those elements. dryRun reports, without changing anything, whether the story would be deleted and how many elements with it.",
-   "status": "done",
+   "status": "merged",
    "reason": "",
    "components": [
     {
@@ -3948,7 +3949,7 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones. Reaches the settings the other commands do not return.",
-   "status": "done",
+   "status": "merged",
    "reason": "",
    "components": [
     {
@@ -8782,7 +8783,7 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Recreates Door elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a door into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29). The new door is created as CreateDoors creates one, from the Door tool defaults with the tool's marker, with the old door's settings (size, sill, anchor, reveal, sides, pens, line types, surfaces and the rest of API_DoorType), library part and GDL parameters, layer and renovation status; its marker gets the old marker's parameters when both are of the same marker library part. It also gets the old door's Element ID, classifications, element categories and property values, and the old door is then deleted. Each door is recreated in its own undo step, and when any step fails nothing is changed for that door. The new door has a new GUID: the result maps the old GUID to the new one and lists what could not be carried over (labels, dimensions of the current database that measured the old door, group).",
-   "status": "done",
+   "status": "merged",
    "reason": "",
    "components": [
     {
@@ -12435,7 +12436,7 @@
    "group": "Attribute Commands",
    "version": "2.0.1",
    "brief": "Changes the given settings of existing layers: shown or hidden, locked, wireframe, the intersection group and the name. Only the given fields of a layer are changed; every other setting is kept, so unlike CreateLayers with overwriteExisting the whole layer need not be given. Archicad keeps the shown, locked and wireframe state of a layer per open window; like CreateLayers, this changes it in the current window. A name must not be empty or used by another layer, and the built-in Archicad Layer cannot be renamed. Each layer gets its own execution result. In a Teamwork project the LayerSettingsDialog lockable object set must be reserved first (see ReserveLockableObjectSet).",
-   "status": "done",
+   "status": "merged",
    "reason": "",
    "components": [
     {
@@ -18410,7 +18411,7 @@
    "group": "Design Options Commands",
    "version": "2.0.1",
    "brief": "Retrieves which design option, or the Main Model, is the default that new elements go to. The Archicad API has no function for it, so in a project with design options the command creates a temporary slab in the floor plan, reads its design option, moves it to the Main Model and deletes it (without design options the answer is the Main Model and nothing is created). Archicad puts a new element into the default design option only when the undo step that created it ends, so this takes two undo steps, creating and removing the slab, which together leave the project as it was. Needs a window where design options can be edited. Available from Archicad 29.",
-   "status": "done",
+   "status": "merged",
    "reason": "",
    "components": [
     {
