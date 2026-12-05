@@ -3025,16 +3025,21 @@ def GetProcessStartTime (pid):
         if IsUsingMacOS ():
             import ctypes
             import ctypes.util
-            # struct proc_bsdinfo of <sys/proc_info.h>: pbi_start_tvsec is the
-            # 64-bit field at offset 120 of the 136 bytes.
+            # struct proc_bsdinfo of <sys/proc_info.h>: pbi_pid is the 32-bit
+            # field at offset 12, pbi_start_tvsec the 64-bit field at offset
+            # 120 of the 136 bytes. The pid is checked, so that a different
+            # layout gives no start time rather than a wrong one.
             PROC_PIDTBSDINFO = 3
             PROC_BSDINFO_SIZE = 136
+            PBI_PID_OFFSET = 12
             PBI_START_TVSEC_OFFSET = 120
             libproc = ctypes.CDLL (ctypes.util.find_library ('proc') or '/usr/lib/libproc.dylib', use_errno = True)
             libproc.proc_pidinfo.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_int]
             libproc.proc_pidinfo.restype = ctypes.c_int
             buffer = ctypes.create_string_buffer (PROC_BSDINFO_SIZE)
             if libproc.proc_pidinfo (pid, PROC_PIDTBSDINFO, 0, buffer, PROC_BSDINFO_SIZE) != PROC_BSDINFO_SIZE:
+                return None
+            if int.from_bytes (buffer.raw[PBI_PID_OFFSET : PBI_PID_OFFSET + 4], sys.byteorder) != pid:
                 return None
             return int.from_bytes (buffer.raw[PBI_START_TVSEC_OFFSET : PBI_START_TVSEC_OFFSET + 8], sys.byteorder)
         # Linux (the tests): field 22 of /proc/<pid>/stat is the start in
@@ -3049,12 +3054,16 @@ def GetProcessStartTime (pid):
 
 
 def IsSameProcessStart (pid, expectedStartTime):
-    # False when the process id now belongs to a process that started at
-    # another time: the expected process has exited and its id was reused.
+    # False when the process id now belongs to a process that started later:
+    # the expected process has exited and its id was reused. A process that
+    # reuses an id always starts after the one that had it, so an earlier or
+    # unreadable start time counts as the same process: a wrong reading can
+    # only make the installer wait longer, never replace the add-on of an
+    # Archicad that still runs.
     if expectedStartTime is None:
         return True
     startTime = GetProcessStartTime (pid)
-    return startTime is None or abs (startTime - expectedStartTime) <= PROCESS_START_TIME_TOLERANCE_SECONDS
+    return startTime is None or startTime <= expectedStartTime + PROCESS_START_TIME_TOLERANCE_SECONDS
 
 
 def ReadPendingMarkerEntries (markerPath):

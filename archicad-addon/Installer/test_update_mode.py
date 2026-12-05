@@ -940,6 +940,9 @@ class WaitingModeTests (UpdateModeTestBase):
         self.assertLessEqual (abs (start - time.time ()), 5)
         self.assertTrue (tapir_installer.IsSameProcessStart (process.pid, start))
         self.assertFalse (tapir_installer.IsSameProcessStart (process.pid, start - 100))
+        # A start time before the expected one is never a reused id: a wrong
+        # reading must not end the wait while Archicad runs.
+        self.assertTrue (tapir_installer.IsSameProcessStart (process.pid, start + 100))
         process.kill ()
         process.wait ()
         self.assertIsNone (tapir_installer.GetProcessStartTime (process.pid))
