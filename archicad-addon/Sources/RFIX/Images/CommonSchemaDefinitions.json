@@ -28714,10 +28714,12 @@
                 "$ref": "#/AnalyticalLoadCombinationCategory"
             },
             "nationalStandard": {
-                "$ref": "#/AnalyticalLoadCombinationNationalStandard"
+                "$ref": "#/AnalyticalLoadCombinationNationalStandard",
+                "description": "Only for the ANS category (give its load factors without factor); for any other category the item is an error, as Archicad does not keep it. The load combination is read back after it is created: when Archicad did not keep this value, the load combination is deleted again and its item is an error."
             },
             "type": {
-                "$ref": "#/AnalyticalLoadCombinationType"
+                "$ref": "#/AnalyticalLoadCombinationType",
+                "description": "Not for the ANS and ALS categories; for them the item is an error, as Archicad does not keep it. The load combination is read back after it is created: when Archicad did not keep this value, the load combination is deleted again and its item is an error."
             },
             "loadFactors": {
                 "type": "array",
