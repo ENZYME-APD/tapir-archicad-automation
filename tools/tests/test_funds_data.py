@@ -67,6 +67,17 @@ class Summarise (unittest.TestCase):
         self.assertEqual ([n['name'] for n in supporters['named']], ['A Firm', 'Ana'])
         self.assertNotIn ('amount', supporters['named'][0])
 
+    def test_refunds_cancel_out (self):
+        refunded = dict (credit ('2026-03-10T10:00:00Z', 4000, 'bob', 'Bob'), isRefunded=True)
+        refund = dict (debit ('2026-03-12T10:00:00Z', 4000, kind='CONTRIBUTION'), isRefund=True)
+        unpaid = dict (debit ('2026-03-15T10:00:00Z', 3000, tags=['AI'], legacy=14, text='Paid twice'), isRefunded=True)
+        returned = dict (credit ('2026-03-16T10:00:00Z', 3000, '', kind='EXPENSE'), isRefund=True)
+        result = funds.summarise (ACCOUNT, self.ledger + [refunded, refund, unpaid, returned], '2026-04-10T03:00:00Z')
+        self.assertEqual (result['totals'], self.result['totals'])
+        self.assertEqual (result['categories'], self.result['categories'])
+        self.assertEqual (result['expenses'], self.result['expenses'])
+        self.assertEqual (result['supporters'], self.result['supporters'])
+
     def test_empty_ledger (self):
         result = funds.summarise (ACCOUNT, [], '2026-04-10T03:00:00Z')
         self.assertEqual (result['months'], [{'month': '2026-04', 'in': 0, 'out': 0}])

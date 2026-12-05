@@ -66,7 +66,7 @@ query Funds ($slug: String!, $limit: Int!, $offset: Int!) {
   transactions (account: {slug: $slug}, limit: $limit, offset: $offset) {
     totalCount
     nodes {
-      id kind type createdAt description
+      id kind type createdAt description isRefund isRefunded
       amount { valueInCents currency }
       fromAccount { name slug type }
       expense { legacyId description tags }
@@ -121,6 +121,10 @@ def summarise (account, transactions, generated_at, sample=False):
     names = {}
     contributors = set ()
     for node in sorted (transactions, key=lambda t: t['createdAt']):
+        # A refunded donation, an expense marked unpaid and their fees cancel out: both the original
+        # (isRefunded) and its refund (isRefund) are left out, so neither is counted in or out.
+        if node.get ('isRefund') or node.get ('isRefunded'):
+            continue
         cents = abs (int (node['amount']['valueInCents']))
         month = node['createdAt'][:7]
         if node['type'] == 'CREDIT':
