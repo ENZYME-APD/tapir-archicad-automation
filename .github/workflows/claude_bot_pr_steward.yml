@@ -371,24 +371,34 @@ jobs:
           # step for that head without a call.
           markTestBuild() {
             gh api "repos/$REPO/statuses/$1" -f state=success -f context=steward-test-build \
-              -f description="The test build links are posted on the pull request" >/dev/null \
+              -f description="${2:-The test build links are posted on the pull request}" >/dev/null \
               || echo "::warning::could not set the steward-test-build status on ${1:0:7}"
           }
           testBuild() {
-            local pr=$1 head=$2 branch=$3 prBody=$4 links="" wf prefix run issue author kind body comments existing files
+            local pr=$1 head=$2 branch=$3 prBody=$4 links="" wf prefix run arts addOnRead=false issue author kind body comments existing files
             # A Markdown link per artifact of the successful run of each build
             # check on this head.
             for wf in archicad_addon_build_check.yml:Tapir_Add-On grasshopper_plugin_build_check.yml:Tapir_Grasshopper; do
               prefix=${wf#*:}; prefix=${prefix//_/ }
               run=$(gh run list --repo "$REPO" --workflow "${wf%%:*}" --commit "$head" \
-                --limit 20 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // ""')
+                --limit 20 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // ""') || run=""
               [ -n "$run" ] || continue
-              links+=$(gh api "repos/$REPO/actions/runs/$run/artifacts?per_page=100" \
+              arts=$(gh api "repos/$REPO/actions/runs/$run/artifacts?per_page=100" \
                 --jq '.artifacts[] | select((.expired | not) and (.name | startswith("'"$prefix"'")))
-                      | "- [\(.name)](https://github.com/'"$REPO"'/actions/runs/'"$run"'/artifacts/\(.id))"' | sort -V)$'\n'
+                      | "- [\(.name)](https://github.com/'"$REPO"'/actions/runs/'"$run"'/artifacts/\(.id))"') || continue
+              links+=$(sort -V <<<"$arts")$'\n'
+              [ "${wf%%:*}" != archicad_addon_build_check.yml ] || addOnRead=true
             done
             links=$(grep -v '^$' <<<"$links" || true)
             if ! grep -q 'Tapir Add-On' <<<"$links"; then
+              # The add-on build check passed on this head without building the
+              # add-on (build-gate skips it for a change to docs, tests or
+              # marketplace/ only), or its artifacts have expired: there is
+              # nothing to link, so later sweeps need not look again. A head
+              # whose runs could not be read is left for a later sweep.
+              if [ "$addOnRead" = true ]; then
+                markTestBuild "$head" "No add-on was built for this head, so there is nothing to link"
+              fi
               return 0
             fi
             comments=$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
