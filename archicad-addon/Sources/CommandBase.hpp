@@ -103,6 +103,35 @@ GSErrCode GetNavigatorItemOfGuid (const API_Guid& guid, API_NavigatorItem& item)
 // DevKit's Navigator_Test example does). Call it on every view ACAPI_Navigator_GetNavigatorView filled.
 void FreeNavigatorView (API_NavigatorView& navigatorView);
 
+// The undo step of a command (#1820). Runs body as one undoable command named undoString, as
+// ACAPI_CallUndoableCommand does, and returns its error. Inside an UndoableBatchScope it runs body
+// directly instead and returns body's error: Archicad refuses an undoable command that the same
+// add-on opens inside another one (APIERR_REFUSEDCMD) and does not run its body, so a command
+// that runs inside the one undo step of a batch must not open its own. There an error of body is
+// recorded in the scope (UndoableBatchScope::BodyFailed), because Archicad rolls back only the
+// whole outer step, and an exception thrown by body reaches the caller of the batch's own
+// ACAPI_CallUndoableCommand, which rolls the step back. Commands use this, not
+// ACAPI_CallUndoableCommand, so that they can run in a batch.
+GSErrCode CallUndoableCommand (const GS::UniString& undoString, const std::function<GSErrCode ()>& body);
+
+// Open while a batch of commands runs inside one undo step the batch opened itself (#1820): every
+// CallUndoableCommand meanwhile runs its body inside that step. Open it inside the batch's
+// ACAPI_CallUndoableCommand, around the commands. Scopes nest; the failure record is cleared when
+// the outermost one opens.
+class UndoableBatchScope
+{
+public:
+    UndoableBatchScope ();
+    ~UndoableBatchScope ();
+    UndoableBatchScope (const UndoableBatchScope&) = delete;
+    UndoableBatchScope& operator= (const UndoableBatchScope&) = delete;
+
+    // Whether a body run by CallUndoableCommand returned an error since the outermost scope opened.
+    bool BodyFailed () const;
+    // Whether a scope is open, so CallUndoableCommand opens no undo step of its own.
+    static bool IsOpen ();
+};
+
 // The optional boolean "dryRun" input of the commands that delete or change (#2195), the #/DryRun
 // schema definition. A dry run makes every check of a real run and resolves the same targets, with
 // the same errors, but changes nothing in the project. A command reads the flag once with

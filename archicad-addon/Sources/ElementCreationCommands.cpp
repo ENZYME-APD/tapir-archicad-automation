@@ -144,8 +144,20 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
     API_NotifyElementType notification = {};
     notification.notifID = APINotifyElement_BeginEvents;
     AddElementNotificationClientCommand::ElementEventHandlerProc (&notification);
+    // Also when the body throws inside a batch's undo step (CallUndoableCommand passes the
+    // exception on there, to the batch).
+    const GS::OnExit endEvents ([] () {
+        API_NotifyElementType endNotification = {};
+        endNotification.notifID = APINotifyElement_EndEvents;
+        AddElementNotificationClientCommand::ElementEventHandlerProc (&endNotification);
+    });
 
-    ACAPI_CallUndoableCommand ("Create " + elemTypeName, [&] () -> GSErrCode {
+    // Whether Archicad ran the body: a refused undoable command (APIERR_REFUSEDCMD, e.g. one opened
+    // inside another of this add-on) does not, and the command answered an empty "elements" list
+    // as if nothing had been asked (#1820).
+    bool bodyRan = false;
+    const GSErrCode undoErr = CallUndoableCommand ("Create " + elemTypeName, [&] () -> GSErrCode {
+        bodyRan = true;
         if (databaseIdOs != nullptr) {
             databaseErr = ChangeCurrentDatabaseTo (GetGuidFromObjectState (*databaseIdOs));
             if (databaseErr != NoError) {
@@ -343,10 +355,13 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
         return NoError;
     });
 
-    notification = {};
-    notification.notifID = APINotifyElement_EndEvents;
-    AddElementNotificationClientCommand::ElementEventHandlerProc (&notification);
-
+    if (undoErr != NoError) {
+        // The body itself always returns NoError, so this is Archicad's: it refused the undoable
+        // command, or the body threw and Archicad rolled back what it had created.
+        return CreateErrorResponse (undoErr, bodyRan
+            ? GS::UniString ("Creating the " + elemTypeName + " elements failed, and Archicad undid what was created, so nothing was created.")
+            : GS::UniString ("Archicad did not start the undoable command, so nothing was created."));
+    }
     if (databaseErr != NoError) {
         return CreateErrorResponse (databaseErr, "Failed to switch to the database given by databaseId, so nothing was created. A worksheet or detail whose window was never opened can be opened once with ChangeWindow by its databaseId.");
     }

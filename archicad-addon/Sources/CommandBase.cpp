@@ -248,6 +248,45 @@ void FreeNavigatorView (API_NavigatorView& navigatorView)
     BMKillPtr ((GSPtr*) &navigatorView.dimPrefs);
 }
 
+// The state of UndoableBatchScope. Commands run on Archicad's main thread, one at a time.
+static int  undoableBatchDepth = 0;
+static bool undoableBatchBodyFailed = false;
+
+UndoableBatchScope::UndoableBatchScope ()
+{
+    if (undoableBatchDepth == 0) {
+        undoableBatchBodyFailed = false;
+    }
+    ++undoableBatchDepth;
+}
+
+UndoableBatchScope::~UndoableBatchScope ()
+{
+    --undoableBatchDepth;
+}
+
+bool UndoableBatchScope::BodyFailed () const
+{
+    return undoableBatchBodyFailed;
+}
+
+bool UndoableBatchScope::IsOpen ()
+{
+    return undoableBatchDepth > 0;
+}
+
+GSErrCode CallUndoableCommand (const GS::UniString& undoString, const std::function<GSErrCode ()>& body)
+{
+    if (!UndoableBatchScope::IsOpen ()) {
+        return ACAPI_CallUndoableCommand (undoString, body);
+    }
+    const GSErrCode err = body ();
+    if (err != NoError) {
+        undoableBatchBodyFailed = true;
+    }
+    return err;
+}
+
 bool IsDryRun (const GS::ObjectState& parameters)
 {
     bool dryRun = false;
@@ -260,7 +299,7 @@ GSErrCode CallUndoableCommandUnlessDryRun (bool dryRun, const GS::UniString& und
     if (dryRun) {
         return NoError;
     }
-    return ACAPI_CallUndoableCommand (undoString, write);
+    return CallUndoableCommand (undoString, write);
 }
 
 void AddDryRunField (GS::ObjectState& response, bool dryRun)
@@ -282,7 +321,7 @@ GSErrCode CallUndoableCommandOrDryRun (bool dryRun, const GS::UniString& undoStr
     if (dryRun) {
         return body ();
     }
-    return ACAPI_CallUndoableCommand (undoString, body);
+    return CallUndoableCommand (undoString, body);
 }
 
 GS::ObjectState CreateWouldChangeExecutionResult (const GS::ObjectState& wouldChange)
@@ -2208,7 +2247,7 @@ GS::ObjectState ExecuteForEachIdInList (
     if (dryRun) {
         forEachItem ();
     } else {
-        const GSErrCode err = ACAPI_CallUndoableCommand (undoName, forEachItem);
+        const GSErrCode err = CallUndoableCommand (undoName, forEachItem);
         if (err != NoError && !itemsVisited) {
             // Archicad did not start the undoable command, so no item was handled: an empty
             // executionResults list would read as if nothing had been asked.
