@@ -111,6 +111,8 @@
         '<strong>Guarda cosa ha trovato.</strong> Lo script apre una sua finestra: premi <em>Run checks</em>, poi fai clic su un risultato per vederlo evidenziato nel modello.',
     '<em>Tapir &gt; Manage Script Shortcuts...</em> puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
         '<em>Tapir &gt; Manage Script Shortcuts...</em> mette fino a sei script nel menu Tapir, come <em>Run Script Shortcut 1</em>–<em>6</em>.',
+    'The round button at the right end of the palette, <em>Record</em>, records the commands Archicad is sent while it is on, by your scripts, Grasshopper or an AI assistant. Press it again to stop: Tapir saves them as a Python script that sends the same commands again, listed in the palette under <em>Recordings</em>. Official Archicad commands are in it when Tapir\'s scripts or its Grasshopper plugin sent them.':
+        'Il pulsante rotondo all\'estremità destra della palette, <em>Record</em>, registra i comandi che Archicad riceve finché è attivo: dai vostri script, da Grasshopper o da un assistente IA. Premetelo di nuovo per fermarlo: Tapir li salva come script Python che invia di nuovo gli stessi comandi, elencato nella palette sotto <em>Recordings</em>. I comandi ufficiali di Archicad ci sono quando li hanno inviati gli script di Tapir o il suo plugin Grasshopper.',
     'Show the text to paste':
         'Mostra il testo da incollare',
     'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':

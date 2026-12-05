@@ -12,8 +12,23 @@ using Xunit;
 
 namespace TapirGrasshopperPlugin.Tests
 {
+    // ArchicadConnection.ReportToRecorder is static: the tests that set it
+    // run one after the other.
+    [CollectionDefinition("ArchicadConnection", DisableParallelization = true)]
+    public class ArchicadConnectionCollection
+    {
+    }
+
+    [Collection("ArchicadConnection")]
     public class ArchicadConnectionTests
     {
+        public ArchicadConnectionTests()
+        {
+            // The servers here answer one request; asking them whether Tapir
+            // records would wait for an answer that never comes.
+            ArchicadConnection.ReportToRecorder = false;
+        }
+
         [Fact]
         public void TheClientIsCreatedOnce()
         {
