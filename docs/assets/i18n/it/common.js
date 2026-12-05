@@ -61,6 +61,7 @@
     'Grasshopper components': 'Componenti Grasshopper',
     'Field coverage': 'Copertura dei campi',
     'Help test': 'Aiuta a testare',
+    'Downloads': 'Download',
     'Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.':
         'Non affiliato a Graphisoft. Archicad è un marchio di Graphisoft SE.',
     'Search': 'Cerca',

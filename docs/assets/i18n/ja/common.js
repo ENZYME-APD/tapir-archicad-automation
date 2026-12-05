@@ -61,6 +61,7 @@
     'Grasshopper components': 'Grasshopper コンポーネント',
     'Field coverage': 'フィールドカバレッジ',
     'Help test': 'テストに協力',
+    'Downloads': 'ダウンロード',
     'Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.':
         'Graphisoft とは提携していません。Archicad は Graphisoft SE の商標です。',
     'Search': '検索',
