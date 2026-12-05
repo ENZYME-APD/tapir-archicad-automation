@@ -28,6 +28,9 @@ docs/zh/** linguist-generated
 docs/ja/** linguist-generated
 docs/hi/** linguist-generated
 
+# tools/render_share_images.js: the link preview images, drawn from the pages (run by hand)
+docs/assets/share/*.png linguist-generated
+
 # tools/generate_element_field_table.py
 archicad-addon/Sources/ElementFieldTable.cpp linguist-generated
 

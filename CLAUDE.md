@@ -90,7 +90,8 @@ docs/                    Generated docs (archicad-addon command reference),
                          commands.md, <page>/index.md, sitemap.xml, robots.txt; generated,
                          never hand-edited), <language>/ (de/, fr/, es/, it/, zh/, ja/, hi/: each
                          translated page translated, for search engines; generated, never
-                         hand-edited); .nojekyll, so Pages serves the files as they are
+                         hand-edited), assets/share/ (the link preview images, drawn from the
+                         pages); .nojekyll, so Pages serves the files as they are
 tools/                   Version bump scripts (update_version.py), package_info.json,
                          Add-On docs generator (generate_addon_docs.py),
                          expanded-schema dump and compare (expand_schemas.py),
@@ -118,6 +119,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Grasshopper component reference (generate_gh_docs.py),
                          site copies for AI assistants (generate_llm_files.py),
                          the pages' copies in each language (generate_language_pages.py),
+                         the link preview images (render_share_images.js, Node and Playwright,
+                         run by hand),
                          release notes summary (release_notes.py)
   discord-issue-bot/     Discord -> GitHub issue bot (run by .github/workflows/discord_issue_bot.yml)
     triage-command/      The Discord /triage slash command (Cloudflare Worker that starts that workflow)

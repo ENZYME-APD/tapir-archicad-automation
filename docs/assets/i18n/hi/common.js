@@ -77,5 +77,7 @@
     'Page': 'पेज',
     'Section': 'सेक्शन',
     'Command': 'Command',
-    'Built-in script': 'पहले से शामिल script'
+    'Built-in script': 'पहले से शामिल script',
+    // the description of the link preview image (og:image:alt)
+    'Tapir: Automation for Archicad': 'Tapir: Archicad के लिए automation'
 });
