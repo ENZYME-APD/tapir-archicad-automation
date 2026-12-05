@@ -816,13 +816,9 @@ jobs:
         if: env.VERDICT == 'clean' && vars.RELEASE_FIX != 'false'
         run: |
           set -euo pipefail
-          waiting=$(gh api "repos/$REPO/actions/workflows/claude_auto_merge.yml/runs?per_page=50" \
-            --jq '[.workflow_runs[] | select(.status == "queued" or .status == "pending" or .status == "waiting" or .status == "requested")] | length')
-          if [ "$waiting" -eq 0 ]; then
-            gh workflow run claude_auto_merge.yml --repo "$REPO" --ref main
-          else
-            echo "An auto-merge run is already waiting to run."
-          fi
+          # Only this pull request, which costs a handful of API calls instead
+          # of a sweep of every open one (see claude_auto_merge.yml).
+          gh workflow run claude_auto_merge.yml --repo "$REPO" --ref main -f pr_number="$PR_NUMBER"
 
 # Not merging
 # -----------

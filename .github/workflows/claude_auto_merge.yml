@@ -1,4 +1,8 @@
 name: Auto Merge
+# A finished build or a passing review looks only at its own pull request; the
+# six-hourly run and a dispatch without pr_number look at every open one. The
+# run name tells them apart: the step-aside below only concerns sweeps.
+run-name: "${{ github.event_name == 'workflow_run' && format('Auto Merge {0}', github.event.workflow_run.head_sha) || inputs.pr_number != '' && format('Auto Merge #{0}', inputs.pr_number) || 'Auto Merge sweep' }}"
 
 # Merges pull requests that clear three gates:
 #
@@ -91,12 +95,25 @@ on:
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Only this pull request (empty: every open pull request)'
+        required: false
+        default: ''
 
 # No concurrency group: with one, every finished build queued a run that the
-# next one replaced, and each replaced run showed as cancelled on main. A run
-# instead steps aside for a newer one (first step). Two passes that still
+# next one replaced, and each replaced run showed as cancelled on main. A sweep
+# instead steps aside for a newer sweep (first step); a run for one pull
+# request never does, as a newer one may be for another. Two passes that still
 # overlap cannot double-merge: the merge is pinned to the head commit, and a
 # refused merge only skips that pull request.
+#
+# API budget: every workflow of the repository shares one GITHUB_TOKEN rate
+# limit. A sweep costs a few calls per open pull request; when every finished
+# build swept all of them (about 100 open, about 40 builds an hour) the limit
+# ran out and every workflow failed with "API rate limit exceeded" (5 Dec
+# 2026). So a finished build checks only the pull requests whose head is the
+# commit it built, and claude_pr_review.yml names the pull request it passed.
 
 jobs:
   merge:
@@ -113,6 +130,7 @@ jobs:
     steps:
       - name: Leave the pass to a newer run
         id: newer
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.pr_number == '')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -120,18 +138,21 @@ jobs:
         run: |
           set -euo pipefail
           newer=$(gh api "repos/$REPO/actions/workflows/claude_auto_merge.yml/runs?per_page=50" \
-            --jq "[.workflow_runs[] | select(.id > $RUN_ID and .status != \"completed\")] | length")
-          echo "Newer runs waiting or running: $newer"
+            --jq "[.workflow_runs[] | select(.id > $RUN_ID and .status != \"completed\" and .display_title == \"Auto Merge sweep\")] | length")
+          echo "Newer sweeps waiting or running: $newer"
           echo "count=$newer" >> "$GITHUB_OUTPUT"
 
       - name: Merge everything that qualifies
-        if: steps.newer.outputs.count == '0'
+        if: steps.newer.outputs.count == '0' || steps.newer.conclusion == 'skipped'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           BOT_AUTO_MERGE: ${{ vars.BOT_AUTO_MERGE }}
           BOT_DELAY_HOURS: ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }}
           RELEASE_FIX: ${{ vars.RELEASE_FIX }}
+          EVENT: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          ONLY_PR: ${{ inputs.pr_number }}
         run: |
           set -euo pipefail
 
@@ -180,17 +201,28 @@ jobs:
             ' >/dev/null
           }
 
-          # Every trigger sweeps the open pull requests rather than reading the
-          # candidates off the event. The event payloads carry no pull requests
-          # for forks, and a sweep costs a handful of API calls - so this is
-          # both simpler and the only version that works for outside
-          # contributions. `gh pr list` returns only the newest 30 without
+          # Which pull requests to look at. A finished build: the open ones
+          # whose head is the commit it built, found in the open list rather
+          # than in the event, whose payload carries no pull requests for
+          # forks (a build of main matches none). A dispatch naming one: that
+          # one. The six-hourly run and a dispatch naming none: every open
+          # pull request. `gh pr list` returns only the newest 30 without
           # --limit, which left every older pull request unevaluated.
-          candidates=$(gh pr list --repo "$REPO" --state open --base main --limit 1000 \
-            --json number --jq '.[].number')
+          if [ "$EVENT" = "workflow_dispatch" ] && [ -n "${ONLY_PR:-}" ]; then
+            if ! [[ "$ONLY_PR" =~ ^[0-9]+$ ]]; then
+              echo "::error::pr_number must be a number, got '$ONLY_PR'"; exit 1
+            fi
+            candidates=$ONLY_PR
+          elif [ "$EVENT" = "workflow_run" ]; then
+            candidates=$(gh pr list --repo "$REPO" --state open --base main --limit 1000 \
+              --json number,headRefOid | jq -r --arg sha "$HEAD_SHA" '.[] | select(.headRefOid == $sha) | .number')
+          else
+            candidates=$(gh pr list --repo "$REPO" --state open --base main --limit 1000 \
+              --json number --jq '.[].number')
+          fi
 
           if [ -z "${candidates:-}" ]; then
-            echo "No open pull requests to consider."
+            echo "No open pull request to consider."
             exit 0
           fi
 

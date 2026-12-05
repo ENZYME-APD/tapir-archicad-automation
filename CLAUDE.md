@@ -709,6 +709,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (default 72), with no open thread by a person and no changes requested;
   `BOT_AUTO_MERGE=false` turns that off. A `do-not-merge` or `needs-maintainer`
   label holds any PR, a person's as well as the bot's.
+  A finished build checks only the pull requests whose head it built, and a passing review
+  dispatches it with that pull request's `pr_number`; only the six-hourly run (and a dispatch
+  without `pr_number`) sweeps every open pull request. Every workflow shares one
+  `GITHUB_TOKEN` API limit, which a sweep after every build used up (5 Dec 2026).
   This is a deliberate maintainer decision to minimize human maintenance.
   A bot PR that fixes a `release-failure` issue (the Actions bot's open issue with
   that label, whose body starts with `<!-- release-failure: <version> run=<id> -->`
