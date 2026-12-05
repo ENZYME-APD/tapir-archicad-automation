@@ -4973,7 +4973,7 @@ static GS::UniString BuildLibraryPartBasedModifySchema (const char* arrayFieldNa
         "properties": {
             "%s": {
                 "type": "array",
-                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is.",
+                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
                 "items": {
                     "type": "object",
                     "properties": {
@@ -5011,6 +5011,72 @@ static GS::UniString BuildLibraryPartBasedModifySchema (const char* arrayFieldNa
     })", arrayFieldName);
 
     return schema;
+}
+
+// Reads an Object or Lamp back after ModifyObjects or ModifyLamps changed it, and names each field
+// of 'visibility' (and 'isAutoOnStoryVisibility') given in item that Archicad did not keep, with the
+// value read back. Archicad 29 answered NoError to showAllBelow true with showAllAbove false and
+// stored showAllAbove true (#3417), so the item reported success for a state it does not have.
+static GS::Optional<GS::UniString> GetUnappliedObjectLampVisibility (const API_Guid& guid, const GS::ObjectState& item)
+{
+    const GS::ObjectState* visibilityOS = item.Get ("visibility");
+    if (visibilityOS == nullptr && !item.Contains ("isAutoOnStoryVisibility")) {
+        return {};
+    }
+
+    API_Element readBack = {};
+    readBack.header.guid = guid;
+    if (ACAPI_Element_Get (&readBack) != NoError) {
+        return GS::UniString ("Modified the element, but failed to read it back to check 'visibility'.");
+    }
+
+    GS::UniString list;
+    const auto add = [&list] (const GS::UniString& field, bool value) {
+        list += (list.IsEmpty () ? "" : ", ") + field + " (read back " + (value ? "true" : "false") + ")";
+    };
+    const auto addNumber = [&list] (const GS::UniString& field, short value) {
+        list += (list.IsEmpty () ? "" : ", ") + field + GS::UniString::Printf (" (read back %d)", (int) value);
+    };
+
+    bool isAutoOnStoryVisibility = false;
+    if (item.Get ("isAutoOnStoryVisibility", isAutoOnStoryVisibility) && readBack.object.isAutoOnStoryVisibility != isAutoOnStoryVisibility) {
+        add ("isAutoOnStoryVisibility", readBack.object.isAutoOnStoryVisibility);
+    }
+    if (visibilityOS != nullptr) {
+        const API_StoryVisibility& actual = readBack.object.visibility;
+        struct Flag { const char* name; bool value; };
+        const Flag flags[] = {
+            { "showOnHome", actual.showOnHome },
+            { "showAllAbove", actual.showAllAbove },
+            { "showAllBelow", actual.showAllBelow }
+        };
+        for (const Flag& flag : flags) {
+            bool requested = false;
+            if (visibilityOS->Get (flag.name, requested) && requested != flag.value) {
+                add (GS::UniString ("visibility.") + flag.name, flag.value);
+            }
+        }
+        struct Count { const char* name; short value; };
+        const Count counts[] = {
+            { "showRelAbove", actual.showRelAbove },
+            { "showRelBelow", actual.showRelBelow }
+        };
+        for (const Count& count : counts) {
+            Int32 requested = 0;
+            if (visibilityOS->Get (count.name, requested) && (short) requested != count.value) {
+                addNumber (GS::UniString ("visibility.") + count.name, count.value);
+            }
+        }
+    }
+    if (list.IsEmpty ()) {
+        return {};
+    }
+
+    GS::UniString message = GS::UniString ("Archicad did not apply ") + list + ".";
+    if (readBack.object.isAutoOnStoryVisibility) {
+        message += " The automatic story visibility (isAutoOnStoryVisibility) is on, so Archicad computes the visibility from the element's vertical extent.";
+    }
+    return message + " The other details given were applied.";
 }
 
 static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& parameters, const char* arrayFieldName, API_ElemTypeID elemTypeID, const char* undoableCommandName)
@@ -5066,10 +5132,14 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
             }
 
             err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_AddPars, true);
-            if (err == NoError) {
-                changeReporter.MarkChanged (element.header.guid);
+            if (err != NoError) {
+                executionResults (CreateFailedExecutionResult (err, "Failed to modify element."));
+                continue;
             }
-            executionResults (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, "Failed to modify element."));
+            changeReporter.MarkChanged (element.header.guid);
+
+            const GS::Optional<GS::UniString> unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item);
+            executionResults (unappliedVisibility.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, *unappliedVisibility) : CreateSuccessfulExecutionResult ());
         }
 
         return NoError;
