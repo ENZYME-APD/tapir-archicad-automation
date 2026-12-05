@@ -649,7 +649,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
 - `claude_bot_pr_steward.yml` — drives the issue bot's PRs to mergeable without a
   maintainer (their `GITHUB_TOKEN` pushes start no runs): an hourly sweep, also
   started by the issue bot and the review (sweeps start at least `BOT_PR_SWEEP_SPACING`,
-  default 20, minutes apart: a later start waits, so the shared API limit holds), dispatches the build checks and the
+  default 20, minutes apart: a later start waits, so the shared API limit holds; a sweep reads all
+  open pull requests in one GraphQL query per 100, their head's statuses and check suites included,
+  so one that is green, reviewed and has its test build links, which the commit status
+  `steward-test-build` marks, costs no further call), dispatches the build checks and the
   review on each new head, links the built add-on in a comment asking the
   issue's author to test it in Archicad, labels it `needs-test` when it has a check
   file (for the community test runner, see below), and starts a `fix` run on a failed build,
