@@ -75,7 +75,5 @@
     'Page': 'Página',
     'Section': 'Sección',
     'Command': 'Comando',
-    'Built-in script': 'Script incluido',
-    // the description of the link preview image (og:image:alt)
-    'Tapir: Automation for Archicad': 'Tapir: automatización para Archicad'
+    'Built-in script': 'Script incluido'
 });

@@ -75,7 +75,5 @@
     'Page': '页面',
     'Section': '章节',
     'Command': '命令',
-    'Built-in script': '内置脚本',
-    // the description of the link preview image (og:image:alt)
-    'Tapir: Automation for Archicad': 'Tapir：Archicad 自动化'
+    'Built-in script': '内置脚本'
 });
