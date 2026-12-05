@@ -62,7 +62,7 @@
     'Of element settings named by a command': '命令按名称读写的元素设置',
     'Scripts to install': '可安装的脚本',
     'Weekly': '每周',
-    'Yearly|Half-yearly|Quarterly|Monthly|Biweekly': '每年|每半年|每季度|每月|每两周',
+    'Yearly|Monthly|Biweekly': '每年|每月|每两周',
     'A new release every Monday': '每周一发布新版本',
 
     // How it works (the same drawing as on the Docs page)

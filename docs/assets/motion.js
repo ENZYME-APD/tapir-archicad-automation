@@ -142,34 +142,36 @@
     }
 
     // 5b. A figure in words counts down to itself from longer spans: data-count-from="Yearly|...|Biweekly"
-    //     (translated like any attribute) shows its first word while the figure fades in, then rolls
-    //     through the rest to the word itself, each long enough to read. The figure keeps the height
-    //     the word itself has, so nothing below it moves: each word stays on one line, and one wider
-    //     than its box is made smaller while it shows, never cut off.
+    //     (translated like any attribute) rolls through them to the word itself while the numbers next
+    //     to it count up, starting when its own figure starts to appear. Every word is drawn at one size,
+    //     the largest at which each of them fits the figure's width and the height the word itself had,
+    //     so neither the text size nor anything below the figure changes while it rolls.
     function rollWords (strong) {
         var last = strong.textContent, words = strong.dataset.countFrom.split ('|').filter (Boolean).concat ([last]);
-        var box = strong.parentElement, i = 0, cs = getComputedStyle (box);
-        // The room the word has, measured once: a long word would widen its grid column while it shows.
+        var box = strong.parentElement, cs = getComputedStyle (box), i = 0;
         var room = box.clientWidth - parseFloat (cs.paddingLeft) - parseFloat (cs.paddingRight);
-        strong.style.height = strong.getBoundingClientRect ().height + 'px';
-        strong.style.whiteSpace = 'nowrap';
-        function put (roll) {
-            strong.style.fontSize = '';
-            strong.textContent = words[i];
-            var wide = strong.getBoundingClientRect ().width;
-            if (wide > room) strong.style.fontSize = (parseFloat (getComputedStyle (strong).fontSize) * room / wide * .97) + 'px';
-            if (roll) { strong.classList.remove ('m-roll'); void strong.offsetWidth; strong.classList.add ('m-roll'); }
+        var natural = parseFloat (getComputedStyle (strong).fontSize);
+        var height = strong.getBoundingClientRect ().height;
+        strong.style.height = height + 'px';
+        strong.style.maxWidth = room + 'px';
+        // The largest size, at most the figure's own, at which a word fits the width and the height.
+        function fits (word, size) {
+            strong.textContent = word; strong.style.fontSize = size + 'px'; strong.style.height = 'auto';
+            var r = strong.getBoundingClientRect (), ok = strong.scrollWidth <= room + 0.5 && r.height <= height + 0.5;
+            strong.style.height = height + 'px';
+            return ok;
         }
+        var size = natural;
+        words.forEach (function (word) { while (size > 10 && !fits (word, size)) size = Math.floor (size * 0.96 * 10) / 10; });
+        strong.style.fontSize = size < natural ? size + 'px' : '';
+        strong.textContent = words[0];
         function next () {
             i++;
-            put (true);
-            if (i < words.length - 1) setTimeout (next, 420);
-            else strong.style.fontSize = strong.style.height = strong.style.whiteSpace = '';
+            strong.textContent = words[i];
+            strong.classList.remove ('m-roll'); void strong.offsetWidth; strong.classList.add ('m-roll');
+            if (i < words.length - 1) setTimeout (next, 300);
         }
-        put (false);
-        // Start once the figure has faded in (its stagger delay and the .7 s fade), then a moment more, so the first word is read too.
-        var wait = (parseFloat (getComputedStyle (box).transitionDelay) || 0) * 1000 + 900;
-        setTimeout (next, wait);
+        setTimeout (next, (parseFloat (cs.transitionDelay) || 0) * 1000 + 300);
     }
 
     // 7. Terminal: wrap each code line and reveal them one by one, with a caret at the end.
