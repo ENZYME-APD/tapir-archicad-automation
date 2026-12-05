@@ -141,21 +141,32 @@
         requestAnimationFrame (step);
     }
 
-    // 5b. A figure in words counts down to itself from longer spans, while the numbers count up:
-    //     data-count-from="Yearly|Monthly" (translated like any attribute) rolls Yearly, Monthly, then
-    //     the word itself. A word wider than its box is made smaller while it shows, never cut off.
+    // 5b. A figure in words counts down to itself from longer spans: data-count-from="Yearly|...|Biweekly"
+    //     (translated like any attribute) shows its first word while the figure fades in, then rolls
+    //     through the rest to the word itself, each long enough to read. A word wider than its box is
+    //     made smaller while it shows, never cut off.
     function rollWords (strong) {
         var last = strong.textContent, words = strong.dataset.countFrom.split ('|').filter (Boolean).concat ([last]);
-        var box = strong.parentElement, i = 0;
-        function next () {
+        var box = strong.parentElement, i = 0, cs = getComputedStyle (box);
+        // The room the word has, measured once: a long word would widen its grid column while it shows.
+        var room = box.clientWidth - parseFloat (cs.paddingLeft) - parseFloat (cs.paddingRight);
+        function put (roll) {
             strong.style.fontSize = '';
             strong.textContent = words[i];
-            if (strong.scrollWidth > box.clientWidth) strong.style.fontSize = (parseFloat (getComputedStyle (strong).fontSize) * box.clientWidth / strong.scrollWidth * .95) + 'px';
-            strong.classList.remove ('m-roll'); void strong.offsetWidth; strong.classList.add ('m-roll');
-            if (++i < words.length) setTimeout (next, 1200 / words.length);
+            var wide = strong.getBoundingClientRect ().width;
+            if (wide > room) strong.style.fontSize = (parseFloat (getComputedStyle (strong).fontSize) * room / wide * .97) + 'px';
+            if (roll) { strong.classList.remove ('m-roll'); void strong.offsetWidth; strong.classList.add ('m-roll'); }
+        }
+        function next () {
+            i++;
+            put (true);
+            if (i < words.length - 1) setTimeout (next, 420);
             else strong.style.fontSize = '';
         }
-        next ();
+        put (false);
+        // Start once the figure has faded in (its stagger delay and the .7 s fade), then a moment more, so the first word is read too.
+        var wait = (parseFloat (getComputedStyle (box).transitionDelay) || 0) * 1000 + 900;
+        setTimeout (next, wait);
     }
 
     // 7. Terminal: wrap each code line and reveal them one by one, with a caret at the end.
