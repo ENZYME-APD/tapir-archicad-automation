@@ -1,6 +1,6 @@
 name: Archicad DevKit Update
 
-# Adds a new Archicad version without a maintainer. Once a day it asks
+# Adds a new Archicad version without a maintainer. Once a week it asks
 # GRAPHISOFT/archicad-api-devkit for its releases; when Graphisoft has published
 # the DevKit of an Archicad version newer than the newest one in
 # archicad-addon/devkits.json, tools/devkits.py adds it there and to the README's
@@ -29,7 +29,7 @@ name: Archicad DevKit Update
 
 on:
   schedule:
-    - cron: '23 4 * * *'
+    - cron: '23 4 * * 3'   # 04:23 UTC every Wednesday; a new DevKit comes a few times a year
   workflow_dispatch:
 
 concurrency:
