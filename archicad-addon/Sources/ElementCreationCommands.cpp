@@ -5850,6 +5850,40 @@ static GS::Optional<GS::UniString> PlaceLabelWithoutLeaderLineAtBegC (const API_
     return GS::UniString ("Archicad did not place the label (without a leader line) at the given begCoordinate.");
 }
 
+// Whether the label's arrowhead is shown: arrowVisibility from Archicad 29; before it the arrowhead
+// sits at the leader line's beginning, begArrow (the DevKit's own label example, Element_Test,
+// Do_CreateLabel_FixedFrame, sets begArrow and leaves endArrow alone).
+static bool GetLabelArrowVisible (const API_LabelType& label)
+{
+#ifdef ServerMainVers_2900
+    return label.arrowData.arrowVisibility;
+#else
+    return label.arrowData.begArrow;
+#endif
+}
+
+// Archicad 29 (29.0.0 3200) answers a change of arrowData.arrowVisibility alone with NoError and keeps
+// the arrowhead as it was, though every arrowData field is masked (#3416). Reads the label back and
+// returns the error of a leaderLine.arrowVisible that did not take effect.
+static GS::Optional<GS::UniString> CheckLabelArrowVisibleKept (const API_Guid& labelGuid, const GS::ObjectState* leaderLineOS)
+{
+    bool wanted = false;
+    if (leaderLineOS == nullptr || !leaderLineOS->Get ("arrowVisible", wanted)) {
+        return GS::NoValue;
+    }
+    API_Element changed = {};
+    changed.header.guid = labelGuid;
+    if (ACAPI_Element_Get (&changed) != NoError) {
+        return GS::UniString ("The label could not be read back after the change.");
+    }
+    if (GetLabelArrowVisible (changed.label) == wanted) {
+        return GS::NoValue;
+    }
+    return GS::UniString (wanted ?
+        "Archicad did not show the arrowhead: leaderLine.arrowVisible true was not applied (the label's other changes were made)." :
+        "Archicad did not hide the arrowhead: leaderLine.arrowVisible false was not applied (the label's other changes were made).");
+}
+
 GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> itemsWithDetails;
@@ -6024,6 +6058,13 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
             }
             if (err == NoError) {
                 changeReporter.MarkChanged (element.header.guid);
+            }
+            if (err == NoError) {
+                const GS::Optional<GS::UniString> arrowErr = CheckLabelArrowVisibleKept (element.header.guid, leaderLineOS);
+                if (arrowErr.HasValue ()) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *arrowErr));
+                    continue;
+                }
             }
             if (err == NoError && begCOS != nullptr) {
                 const GS::Optional<GS::UniString> placeErr = PlaceLabelWithoutLeaderLineAtBegC (element.header.guid, Get2DCoordinateFromObjectState (*begCOS));
@@ -8626,13 +8667,7 @@ void AddLabelLeaderLineDetails (GS::ObjectState& os, const API_LabelType& label)
     os.Add ("leaderShape", LeaderShapeToString (label.leaderShape));
     os.Add ("squareRootAngle", label.squareRootAngle);
     os.Add ("arrowType", ArrowTypeToString (label.arrowData.arrowType));
-#ifdef ServerMainVers_2900
-    os.Add ("arrowVisible", label.arrowData.arrowVisibility);
-#else
-    // A label's arrow head sits at the leader line's beginning: the DevKit's own label example
-    // (Element_Test, Do_CreateLabel_FixedFrame) sets begArrow and leaves endArrow alone.
-    os.Add ("arrowVisible", label.arrowData.begArrow);
-#endif
+    os.Add ("arrowVisible", GetLabelArrowVisible (label));
     os.Add ("arrowPenIndex", label.arrowData.arrowPen);
     os.Add ("arrowSize", label.arrowData.arrowSize);
     os.Add ("hideWithBaseElem", label.hideWithBaseElem);
