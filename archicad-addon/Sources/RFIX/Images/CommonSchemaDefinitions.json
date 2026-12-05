@@ -8002,14 +8002,7 @@
                 "type": "number"
             },
             "witnessForm": {
-                "type": "string",
-                "enum": [
-                    "None",
-                    "Small",
-                    "Large",
-                    "Fix",
-                    "Unknown"
-                ]
+                "$ref": "#/DimensionWitnessFormOrUnknown"
             },
             "witnessVal": {
                 "type": "number"
@@ -8058,9 +8051,8 @@
                 "description": "The font and style of the dimension text."
             },
             "content": {
-                "type": "string",
-                "enum": ["MeasuredValue", "CustomText"],
-                "description": "Whether the witness point shows the measured value or its custom text (API note contentType), as ModifyAssociativeDimensions' witnessPointTexts takes it."
+                "$ref": "#/DimensionWitnessTextContent",
+                "description": "Uses the same content values as ModifyAssociativeDimensions.witnessPointTexts."
             },
             "customText": {
                 "type": "string",
@@ -16400,41 +16392,7 @@
                 "description": "Is the arrowhead shown? When the object is given without it, the arrowhead is shown."
             },
             "type": {
-                "type": "string",
-                "description": "The arrowhead type: circles, slash lines, open, closed (outline) and full (filled) arrows of 15, 30, 45, 60 or 90 degrees, the pepita circle, BandArrow (the double line) and the half arrows (harpoons; Ccw: barb up, Cw: barb down).",
-                "enum": [
-                    "EmptyCircle",
-                    "CrossCircle",
-                    "FullCircle",
-                    "SlashLine15",
-                    "OpenArrow15",
-                    "ClosedArrow15",
-                    "FullArrow15",
-                    "SlashLine30",
-                    "OpenArrow30",
-                    "ClosedArrow30",
-                    "FullArrow30",
-                    "SlashLine45",
-                    "OpenArrow45",
-                    "ClosedArrow45",
-                    "FullArrow45",
-                    "SlashLine60",
-                    "OpenArrow60",
-                    "ClosedArrow60",
-                    "FullArrow60",
-                    "SlashLine90",
-                    "PepitaCircle",
-                    "BandArrow",
-                    "HalfArrowCcw15",
-                    "HalfArrowCw15",
-                    "HalfArrowCcw30",
-                    "HalfArrowCw30",
-                    "HalfArrowCcw45",
-                    "HalfArrowCw45",
-                    "HalfArrowCcw60",
-                    "HalfArrowCw60",
-                    "SlashLine75"
-                ]
+                "$ref": "#/LineArrowheadType"
             },
             "size": {
                 "type": "number",
@@ -19037,8 +18995,7 @@
                 "description": "Hide the dimension together with its associated element. Read from Archicad 29; absent on earlier versions."
             },
             "textContent": {
-                "type": "string",
-                "enum": ["Measured", "Custom"],
+                "$ref": "#/LevelDimensionTextContent",
                 "description": "Content of the dimension text: 'Measured' (the level value) or 'Custom' (customText)."
             },
             "customText": {
@@ -19046,8 +19003,7 @@
                 "description": "The custom content of the dimension text, with its Autotext keys as keys (read with the autotext flag off), in the form CreateLevelDimensions and ModifyLevelDimensions take. Present when textContent is 'Custom'."
             },
             "secondTextContent": {
-                "type": "string",
-                "enum": ["Measured", "Custom"],
+                "$ref": "#/LevelDimensionTextContent",
                 "description": "Content of the second text, shown by the marker types with two texts: 'Measured' or 'Custom' (secondCustomText)."
             },
             "secondCustomText": {
@@ -19154,13 +19110,10 @@
                 "$ref": "#/AngleDimensionTextPosition"
             },
             "textDirection": {
-                "type": "string",
-                "enum": ["Parallel", "Horizontal", "Perpendicular", "Unknown"],
-                "description": "The direction of the dimension text (API textWay). Unknown is only returned, for a value the angle dimension commands do not take."
+                "$ref": "#/AngleDimensionTextDirectionOrUnknown"
             },
             "witnessForm": {
-                "type": "string",
-                "enum": ["None", "Small", "Large", "Fix", "Unknown"],
+                "$ref": "#/DimensionWitnessFormOrUnknown",
                 "description": "The witness line form (API witnessForm). Unknown is only returned, for a value the angle dimension commands do not take."
             },
             "witnessValue": {
@@ -19207,8 +19160,7 @@
         "description": "The settings of a linear dimension (the Dimension tool), with the names ModifyAssociativeDimensions takes, and the texts of its witness points. The witness points themselves are read with GetDimensionData.",
         "properties": {
             "appearance": {
-                "type": "string",
-                "enum": ["Linear", "Cumulative", "Baseline", "Elevation"],
+                "$ref": "#/DimensionAppearance",
                 "description": "The dimension type, as in the Dimension Settings."
             },
             "elevationOrigin": {
@@ -19260,9 +19212,8 @@
                 "description": "The font and style of the texts of the dimension's settings. Each witness point keeps its own (GetDimensionData)."
             },
             "defaultWitnessForm": {
-                "type": "string",
-                "description": "The witness line form of the dimension's settings; each witness point has its own witnessForm.",
-                "enum": ["None", "Small", "Large", "Fix", "Unknown"]
+                "$ref": "#/DimensionWitnessFormOrUnknown",
+                "description": "The dimension's default witness form; each witness point can have its own witnessForm."
             },
             "defaultWitnessVal": {
                 "type": "number",
@@ -19292,9 +19243,7 @@
                 "description": "The text box of the dimension's settings (API defNote), always with all of its fields. Each witness point keeps its own (GetDimensionData)."
             },
             "textFillOrder": {
-                "type": "string",
-                "enum": ["UnderDimensionLine", "AboveDimensionLine", "Unknown"],
-                "description": "The drawing order of the texts' fill and contour relative to the dimension line (API textFillOrder). Only returned from Archicad 27. Unknown is only returned, for a value this version of Tapir does not know."
+                "$ref": "#/DimensionTextFillOrderOrUnknown"
             },
             "clipDimensionLine": {
                 "type": "boolean",
@@ -19351,9 +19300,7 @@
                 "description": "The witness point whose text is changed, counted from 0 in the order GetDimensionData returns them."
             },
             "content": {
-                "type": "string",
-                "enum": ["MeasuredValue", "CustomText"],
-                "description": "Optional: show the measured value or the custom text (API note contentType)."
+                "$ref": "#/DimensionWitnessTextContent"
             },
             "customText": {
                 "type": "string",
@@ -19480,14 +19427,248 @@
         },
         "additionalProperties": false
     },
+    "DimensionAppearance": {
+        "type": "string",
+        "enum": [
+            "Linear",
+            "Cumulative",
+            "Baseline",
+            "Elevation"
+        ],
+        "description": "The dimension type, as in the Dimension Settings."
+    },
+    "DimensionWitnessForm": {
+        "type": "string",
+        "enum": [
+            "None",
+            "Small",
+            "Large",
+            "Fix"
+        ],
+        "description": "The witness line form of a dimension."
+    },
+    "DimensionWitnessFormOrUnknown": {
+        "type": "string",
+        "description": "The witness line form, including Unknown for an unrecognized value.",
+        "enum": [
+            "None",
+            "Small",
+            "Large",
+            "Fix",
+            "Unknown"
+        ]
+    },
+    "DimensionMarkerType": {
+        "type": "string",
+        "description": "The marker type, named after API_MarkerID.",
+        "enum": [
+            "CrossLine",
+            "EmptyCircle",
+            "SlashLine60",
+            "OpenArrow30",
+            "ClosedArrow30",
+            "FullArrow30",
+            "SlashLine45",
+            "CrossCircle",
+            "OpenArrow90",
+            "ClosedArrow90",
+            "FullArrow90",
+            "FullCircle",
+            "PepitaCircle",
+            "BandArrow",
+            "OpenArrow60",
+            "ClosedArrow60",
+            "FullArrow60",
+            "SlashLine75"
+        ]
+    },
+    "DimensionWitnessTextContent": {
+        "type": "string",
+        "enum": [
+            "MeasuredValue",
+            "CustomText"
+        ],
+        "description": "Whether dimension text shows the measured value or custom text (API note contentType)."
+    },
+    "DimensionElevationArrowAngle": {
+        "type": "integer",
+        "enum": [
+            30,
+            45,
+            60
+        ],
+        "description": "The angle of the half arrow in degrees (API ed_arrowAng 0, 1, 2)."
+    },
+    "LevelDimensionTextContent": {
+        "type": "string",
+        "enum": [
+            "Measured",
+            "Custom"
+        ],
+        "description": "Content of dimension text: Measured shows the level value; Custom shows customText."
+    },
+    "LineArrowheadType": {
+        "type": "string",
+        "description": "The arrowhead type: circles, slash lines, open, closed (outline) and full (filled) arrows of 15, 30, 45, 60 or 90 degrees, the pepita circle, BandArrow (the double line) and the half arrows (harpoons; Ccw: barb up, Cw: barb down).",
+        "enum": [
+            "EmptyCircle",
+            "CrossCircle",
+            "FullCircle",
+            "SlashLine15",
+            "OpenArrow15",
+            "ClosedArrow15",
+            "FullArrow15",
+            "SlashLine30",
+            "OpenArrow30",
+            "ClosedArrow30",
+            "FullArrow30",
+            "SlashLine45",
+            "OpenArrow45",
+            "ClosedArrow45",
+            "FullArrow45",
+            "SlashLine60",
+            "OpenArrow60",
+            "ClosedArrow60",
+            "FullArrow60",
+            "SlashLine90",
+            "PepitaCircle",
+            "BandArrow",
+            "HalfArrowCcw15",
+            "HalfArrowCw15",
+            "HalfArrowCcw30",
+            "HalfArrowCw30",
+            "HalfArrowCcw45",
+            "HalfArrowCw45",
+            "HalfArrowCcw60",
+            "HalfArrowCw60",
+            "SlashLine75"
+        ]
+    },
+    "RadialDimensionTextPosition": {
+        "type": "string",
+        "enum": [
+            "Above",
+            "In",
+            "Below"
+        ],
+        "description": "The position of radial dimension text relative to the dimension line (textPos)."
+    },
+    "RadialDimensionTextDirection": {
+        "type": "string",
+        "enum": [
+            "Horizontal",
+            "Vertical",
+            "Radial"
+        ],
+        "description": "The direction of radial dimension text (textWay)."
+    },
+    "RadialDimensionTextPositionOrUnknown": {
+        "type": "string",
+        "enum": [
+            "Above",
+            "In",
+            "Below",
+            "Unknown"
+        ],
+        "description": "Where the text is, relative to the dimension line."
+    },
+    "RadialDimensionTextDirectionOrUnknown": {
+        "type": "string",
+        "enum": [
+            "Horizontal",
+            "Vertical",
+            "Radial",
+            "Unknown"
+        ],
+        "description": "The direction of the text."
+    },
+    "RadialDimensionTextContent": {
+        "type": "string",
+        "enum": [
+            "Measured",
+            "Custom"
+        ],
+        "description": "Whether the text shows the measured radius or a custom text."
+    },
+    "DimensionTextPlacementMethod": {
+        "type": "string",
+        "enum": [
+            "Classic",
+            "Flexible",
+            "Centered",
+            "Off",
+            "Unknown"
+        ],
+        "description": "Classic (the API's API_Legacy, the placement of Archicad 18 and before), Flexible, Centered, or Off (every text in the middle of its segment, without collision detection). Unknown is only returned, for a value this version of Tapir does not know."
+    },
+    "DimensionNoteAnchorRow": {
+        "type": "string",
+        "enum": [
+            "First",
+            "Last"
+        ],
+        "description": "Whether a multiline text is anchored at its first or its last row (API rowAnchor 0 or 1)."
+    },
+    "DimensionLeaderShape": {
+        "type": "string",
+        "enum": [
+            "Segmented",
+            "Splinear"
+        ],
+        "description": "The shape of the leader line: straight segments or a spline (API leaderShape; the square root shape is for labels only)."
+    },
+    "DimensionElevationCircleFill": {
+        "type": "string",
+        "enum": [
+            "Empty",
+            "NorthwestBlack",
+            "NortheastBlack",
+            "Unknown"
+        ],
+        "description": "The fill of a circle style marker: empty, or the northwest or northeast quarter black (API ed_circleLevelDimensionFill). Unknown is only returned, for a value this version of Tapir does not know."
+    },
+    "AngleDimensionTextDirection": {
+        "type": "string",
+        "enum": [
+            "Parallel",
+            "Horizontal",
+            "Perpendicular"
+        ],
+        "description": "The direction of dimension text: parallel or perpendicular to the dimension arc, or horizontal (API textWay)."
+    },
+    "AngleDimensionTextDirectionOrUnknown": {
+        "type": "string",
+        "enum": [
+            "Parallel",
+            "Horizontal",
+            "Perpendicular",
+            "Unknown"
+        ],
+        "description": "The direction of the dimension text (API textWay). Unknown is only returned, for a value the angle dimension commands do not take."
+    },
+    "DimensionTextFillOrder": {
+        "type": "string",
+        "enum": [
+            "UnderDimensionLine",
+            "AboveDimensionLine"
+        ],
+        "description": "Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it."
+    },
+    "DimensionTextFillOrderOrUnknown": {
+        "type": "string",
+        "enum": [
+            "UnderDimensionLine",
+            "AboveDimensionLine",
+            "Unknown"
+        ],
+        "description": "The drawing order of the texts' fill and contour relative to the dimension line (API textFillOrder). Only returned from Archicad 27. Unknown is only returned, for a value this version of Tapir does not know."
+    },
     "DimensionMarker": {
         "type": "object",
         "description": "The marker at the witness points of a linear dimension, or at the ends of the arc of an angle dimension, or at the end of the line of a radial dimension (API_MarkerData). CreateAssociativeDimensions, CreateAngleDimensions, ModifyAngleDimensions, CreateRadialDimensions, ModifyRadialDimensions and the other dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all three.",
         "properties": {
             "type": {
-                "type": "string",
-                "description": "The marker type, named after API_MarkerID.",
-                "enum": ["CrossLine", "EmptyCircle", "SlashLine60", "OpenArrow30", "ClosedArrow30", "FullArrow30", "SlashLine45", "CrossCircle", "OpenArrow90", "ClosedArrow90", "FullArrow90", "FullCircle", "PepitaCircle", "BandArrow", "OpenArrow60", "ClosedArrow60", "FullArrow60", "SlashLine75"]
+                "$ref": "#/DimensionMarkerType"
             },
             "pen": {
                 "type": "integer",
@@ -19508,9 +19689,7 @@
         "description": "The text placement method of a linear dimension's texts, as in the Dimension Settings (API dimLayout, placeUnderEnabled, pushNeighborEnabled, advanced). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all four.",
         "properties": {
             "method": {
-                "type": "string",
-                "enum": ["Classic", "Flexible", "Centered", "Off", "Unknown"],
-                "description": "Classic (the API's API_Legacy, the placement of Archicad 18 and before), Flexible, Centered, or Off (every text in the middle of its segment, without collision detection). Unknown is only returned, for a value this version of Tapir does not know."
+                "$ref": "#/DimensionTextPlacementMethod"
             },
             "placeBelowLine": {
                 "type": "boolean",
@@ -19559,9 +19738,7 @@
                 "description": "The alignment of a multiline text (API just)."
             },
             "anchorRow": {
-                "type": "string",
-                "enum": ["First", "Last"],
-                "description": "Whether a multiline text is anchored at its first or its last row (API rowAnchor 0 or 1)."
+                "$ref": "#/DimensionNoteAnchorRow"
             },
             "anchorPoint": {
                 "$ref": "#/LabelLeaderLineAnchorPoint",
@@ -19582,9 +19759,7 @@
                 "description": "The line type of the leader line (API leaderLineType). On input it must be an existing line type."
             },
             "leaderShape": {
-                "type": "string",
-                "enum": ["Segmented", "Splinear"],
-                "description": "The shape of the leader line: straight segments or a spline (API leaderShape; the square root shape is for labels only)."
+                "$ref": "#/DimensionLeaderShape"
             },
             "arrowType": {
                 "$ref": "#/LabelArrowType",
@@ -19618,9 +19793,7 @@
                 "description": "The marker form as Archicad stores it (API ed_dimForm; the DevKit does not list the values, the commands take 0 to 19, as for the Level Dimension tool's dimForm): read it back with GetDetailsOfElements from an Elevation dimension that has the wanted marker."
             },
             "arrowAngle": {
-                "type": "integer",
-                "enum": [30, 45, 60],
-                "description": "The angle of the half arrow in degrees (API ed_arrowAng 0, 1, 2)."
+                "$ref": "#/DimensionElevationArrowAngle"
             },
             "arrowFilled": {
                 "type": "boolean",
@@ -19635,9 +19808,7 @@
                 "description": "Whether positive values get a \"+\" sign (API ed_needPlus)."
             },
             "circleFill": {
-                "type": "string",
-                "enum": ["Empty", "NorthwestBlack", "NortheastBlack", "Unknown"],
-                "description": "The fill of a circle style marker: empty, or the northwest or northeast quarter black (API ed_circleLevelDimensionFill). Unknown is only returned, for a value this version of Tapir does not know."
+                "$ref": "#/DimensionElevationCircleFill"
             }
         },
         "additionalProperties": false
@@ -19729,19 +19900,13 @@
                 "description": "The pen of the dimension text."
             },
             "textPosition": {
-                "type": "string",
-                "enum": ["Above", "In", "Below", "Unknown"],
-                "description": "Where the text is, relative to the dimension line."
+                "$ref": "#/RadialDimensionTextPositionOrUnknown"
             },
             "textDirection": {
-                "type": "string",
-                "enum": ["Horizontal", "Vertical", "Radial", "Unknown"],
-                "description": "The direction of the text."
+                "$ref": "#/RadialDimensionTextDirectionOrUnknown"
             },
             "textContent": {
-                "type": "string",
-                "enum": ["Measured", "Custom"],
-                "description": "Whether the text shows the measured radius or a custom text."
+                "$ref": "#/RadialDimensionTextContent"
             },
             "showOrigin": {
                 "type": "boolean",
@@ -24382,8 +24547,7 @@
                 "$ref": "#/Coordinate2D"
             },
             "appearance": {
-                "type": "string",
-                "enum": ["Linear", "Cumulative", "Baseline", "Elevation"],
+                "$ref": "#/DimensionAppearance",
                 "description": "The dimension type, as in the Dimension Settings."
             },
             "elevationOrigin": {
@@ -24414,9 +24578,8 @@
                 "description": "The text placement method of the dimension texts, always with all of its fields."
             },
             "defaultWitnessForm": {
-                "type": "string",
-                "description": "The witness line form of the dimension's settings (None, Small, Large or Fix); each witness point has its own witnessForm.",
-                "enum": ["None", "Small", "Large", "Fix", "Unknown"]
+                "$ref": "#/DimensionWitnessFormOrUnknown",
+                "description": "The dimension's default witness form; each witness point can have its own witnessForm."
             },
             "defaultWitnessVal": {
                 "type": "number",
