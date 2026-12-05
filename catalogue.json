@@ -391,6 +391,23 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.1.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "Lists a drawing whose status Archicad has not worked out yet (right after a project is opened, or after a model change) as Not checked instead of Unknown, and says to open the Drawing Manager to check it, then press Refresh.",
+          "commit": "a5090a28792c26cb090ba1c98fbd48c4a80d5135",
+          "url": "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/a5090a28792c26cb090ba1c98fbd48c4a80d5135/marketplace/drawing-status-report/DrawingStatusReport.py",
+          "sha256": "ad41ee817be0152261fa6303b9f530e57d766cbc0e50e7bf853c3e13a13ec367",
+          "date": "2026-12-03"
+        },
+        {
           "version": "1.1.0",
           "archicadVersions": [
             25,

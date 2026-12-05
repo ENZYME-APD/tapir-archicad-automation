@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-04T04:12:36Z",
+ "generatedAt": "2026-12-05T09:31:09Z",
  "months": [
   {
    "month": "2022-07",
@@ -311,7 +311,7 @@
    "commits": 9,
    "issuesOpened": 1,
    "pullRequestsMerged": 4,
-   "discordMembers": 368,
+   "discordMembers": 367,
    "discordMessages": 48
   },
   {
@@ -319,7 +319,7 @@
    "commits": 7,
    "issuesOpened": 7,
    "pullRequestsMerged": 2,
-   "discordMembers": 384,
+   "discordMembers": 383,
    "discordMessages": 200
   },
   {
@@ -327,7 +327,7 @@
    "commits": 54,
    "issuesOpened": 4,
    "pullRequestsMerged": 5,
-   "discordMembers": 394,
+   "discordMembers": 393,
    "discordMessages": 179
   },
   {
@@ -335,7 +335,7 @@
    "commits": 34,
    "issuesOpened": 4,
    "pullRequestsMerged": 6,
-   "discordMembers": 401,
+   "discordMembers": 400,
    "discordMessages": 250
   },
   {
@@ -343,7 +343,7 @@
    "commits": 10,
    "issuesOpened": 1,
    "pullRequestsMerged": 3,
-   "discordMembers": 407,
+   "discordMembers": 406,
    "discordMessages": 57
   },
   {
@@ -351,7 +351,7 @@
    "commits": 28,
    "issuesOpened": 5,
    "pullRequestsMerged": 10,
-   "discordMembers": 421,
+   "discordMembers": 420,
    "discordMessages": 209
   },
   {
@@ -359,7 +359,7 @@
    "commits": 8,
    "issuesOpened": 1,
    "pullRequestsMerged": 2,
-   "discordMembers": 423,
+   "discordMembers": 422,
    "discordMessages": 110
   },
   {
@@ -367,7 +367,7 @@
    "commits": 6,
    "issuesOpened": 3,
    "pullRequestsMerged": 0,
-   "discordMembers": 438,
+   "discordMembers": 437,
    "discordMessages": 102
   },
   {
@@ -375,7 +375,7 @@
    "commits": 48,
    "issuesOpened": 10,
    "pullRequestsMerged": 16,
-   "discordMembers": 456,
+   "discordMembers": 455,
    "discordMessages": 346
   },
   {
@@ -383,7 +383,7 @@
    "commits": 67,
    "issuesOpened": 15,
    "pullRequestsMerged": 22,
-   "discordMembers": 469,
+   "discordMembers": 468,
    "discordMessages": 217
   },
   {
@@ -391,7 +391,7 @@
    "commits": 93,
    "issuesOpened": 19,
    "pullRequestsMerged": 42,
-   "discordMembers": 484,
+   "discordMembers": 483,
    "discordMessages": 389
   },
   {
@@ -399,7 +399,7 @@
    "commits": 70,
    "issuesOpened": 45,
    "pullRequestsMerged": 50,
-   "discordMembers": 504,
+   "discordMembers": 503,
    "discordMessages": 417
   },
   {
@@ -407,7 +407,7 @@
    "commits": 65,
    "issuesOpened": 55,
    "pullRequestsMerged": 54,
-   "discordMembers": 530,
+   "discordMembers": 529,
    "discordMessages": 276
   },
   {
@@ -415,7 +415,7 @@
    "commits": 253,
    "issuesOpened": 406,
    "pullRequestsMerged": 380,
-   "discordMembers": 608,
+   "discordMembers": 607,
    "discordMessages": 834
   },
   {
@@ -423,19 +423,19 @@
    "commits": 341,
    "issuesOpened": 529,
    "pullRequestsMerged": 1071,
-   "discordMembers": 711,
+   "discordMembers": 710,
    "discordMessages": 1385
   }
  ],
  "totals": {
-  "commits": 1591,
-  "discordMessages": 12818,
-  "discordMembers": 724,
+  "commits": 1593,
+  "discordMessages": 12899,
+  "discordMembers": 729,
   "discordMembersChange": {
-   "diff": 84,
-   "days": 28
+   "diff": 89,
+   "days": 29
   },
-  "participants": 586
+  "participants": 595
  },
  "topContributors": [
   {
@@ -449,13 +449,13 @@
    "name": "archispatialist",
    "login": "archispatialist",
    "commits": 171,
-   "reports": 226,
+   "reports": 225,
    "tests": 0
   },
   {
    "name": "parikshit99",
    "login": "parikshit99",
-   "commits": 143,
+   "commits": 144,
    "reports": 202,
    "tests": 3
   },
@@ -469,8 +469,8 @@
   {
    "name": "MathiasJon",
    "login": "MathiasJon",
-   "commits": 130,
-   "reports": 28,
+   "commits": 131,
+   "reports": 29,
    "tests": 1
   },
   {
@@ -653,6 +653,13 @@
    "tests": 0
   },
   {
+   "name": "Barancsuk Ádám",
+   "login": "brncsk",
+   "commits": 7,
+   "reports": 1,
+   "tests": 0
+  },
+  {
    "name": "radry",
    "login": "radry",
    "commits": 7,
@@ -664,13 +671,6 @@
    "login": "leceta",
    "commits": 7,
    "reports": 0,
-   "tests": 0
-  },
-  {
-   "name": "Barancsuk Ádám",
-   "login": "brncsk",
-   "commits": 6,
-   "reports": 1,
    "tests": 0
   },
   {
@@ -702,15 +702,15 @@
    "tests": 0
   },
   {
-   "name": "guimoretao",
-   "login": "guimoretao",
-   "commits": 2,
-   "reports": 3,
-   "tests": 0
+   "name": "Ste-Fan-L",
+   "login": "Ste-Fan-L",
+   "commits": 0,
+   "reports": 0,
+   "tests": 6
   },
   {
-   "name": "SHINYA-OZ",
-   "login": "shinya-oz",
+   "name": "guimoretao",
+   "login": "guimoretao",
    "commits": 2,
    "reports": 3,
    "tests": 0
@@ -828,6 +828,10 @@
   {
    "date": "2026-12-04",
    "members": 724
+  },
+  {
+   "date": "2026-12-05",
+   "members": 729
   }
  ]
 }
