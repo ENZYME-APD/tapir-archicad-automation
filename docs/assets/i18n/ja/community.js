@@ -79,7 +79,6 @@
     'Discord messages': 'Discord メッセージ',
     'Discord members <span class="change"></span>': 'Discord メンバー <span class="change"></span>',
     'People taking part, last 12 months': '参加している人（過去 12 か月）',
-    'Release downloads <span class="change"></span>': 'リリースのダウンロード数 <span class="change"></span>',
     'Top contributors': '主な貢献者',
     'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed).':
         '数えているもの：コミット（共同作成者を含む）、本人が報告し、マージされた修正で閉じられた Issue、本人が Archicad でテストしたプルリクエスト（成功・失敗を問わず）。',

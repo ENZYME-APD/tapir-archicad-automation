@@ -104,6 +104,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          field_coverage_rules.json),
                          Archicad version list reader and updater (devkits.py),
                          Community page data (generate_community_data.py),
+                         release downloads and their daily history (generate_download_data.py),
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py) and
                          Scripts page catalogue (generate_catalogue.py),
@@ -756,11 +757,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `docs/community/community.js` (the Momentum figures and the growth chart). The
   Discord bot token is `DISCORD_STATS_TOKEN`, else `DISCORD_BOT_TOKEN`; members per
   month need the bot's Server Members Intent, and without a token only the public
-  invite's member count is read. The daily and manual runs also take a snapshot of the release
-  downloads (every published release's file downloads, summed: `totals.downloads`, with
-  `downloadsChange` over 30 days, the Momentum figure "Release downloads"), appended to
-  `downloadHistory`, which is never cut: GitHub keeps only a running total per file, so these
-  snapshots are the only record of when downloads happened. Every run also writes `catalogue.json` (the
+  invite's member count is read. Every run also writes `catalogue.json` (the
   marketplace scripts, read by `docs/scripts/scripts.js` and the site's live
   script count) to the same branch with `tools/generate_catalogue.py`, which needs
   the full history for each version's commit, URL and SHA-256; a push run writes
@@ -775,7 +772,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (the /where slash command of tools/discord-where/, answers to the location question in #welcome-and-rules, and "I'm from ..." anywhere),
   placed with OpenStreetMap's Nominatim and counted per town, never a name or a message,
   read by `docs/community/user-map.js` (the map); it needs the bot's Message Content
-  Intent, and `tools/user_map_overrides.json` corrects a message it misreads. Its runs never cancel each
+  Intent, and `tools/user_map_overrides.json` corrects a message it misreads. Daily and by hand it also
+  writes `downloads.json` with `tools/generate_download_data.py`: every published release's downloads
+  per file, and `history`, a snapshot a day of the totals per kind of file (the file name without
+  version and extension; the versioned installers apart, as only the release page links them),
+  carried over from the previous file and never cut, because GitHub keeps only a running total per
+  file and these snapshots are the only record of when downloads happened. Its runs never cancel each
   other. It never runs on pull request events and never checks out pull request
   code; `SITE_DATA=false` turns it off.
 

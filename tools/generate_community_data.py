@@ -10,9 +10,7 @@ docs/community/community.js; this script writes:
      "totals": {"commits": ..., "discordMessages": ..., "discordMembers": ...,
                 "discordMembersChange": {"diff": 23, "days": 30}, "participants": ...},
      "topContributors": [{"name": "...", "login": "...", "commits": ..., "reports": ..., "tests": ...}, ...],
-     "memberHistory": [{"date": "2026-11-06", "members": 637}, ...],
-     "downloadHistory": [{"date": "2026-12-05", "downloads": 105230, "windows": 75710, "mac": 29382,
-                          "installer": 21170}, ...]}
+     "memberHistory": [{"date": "2026-11-06", "members": 637}, ...]}
 
 Sources, each optional: a series that cannot be read is left out of every month, so the page
 hides it instead of drawing it wrong.
@@ -43,13 +41,6 @@ hides it instead of drawing it wrong.
     (default: the one the site links to) gives the server's member count.
   - discordMembersChange compares today's count with the one stored about 30 days earlier in
     memberHistory, carried over from the previous community.json (--previous).
-  - release downloads: the download counts of the files of every published release (the GitHub
-    REST API), summed, in totals.downloads. GitHub keeps only a running total per file, so each
-    run adds one snapshot of the day to downloadHistory (total, Windows and Mac files, installers),
-    carried over from the previous community.json and never cut, as it is the only record of when
-    the downloads happened; downloadsChange compares today's total with the one about 30 days
-    earlier, as discordMembersChange does. A download is not a user: the add-on's auto-update
-    downloads a release file on every update.
   - participants: distinct people who, in the last 365 days, committed, opened an issue or a
     pull request, or posted on Discord (each platform's name; bots left out).
 
@@ -445,7 +436,7 @@ def month_range (first, last):
             year, month = year + 1, 1
 
 
-def members_change (history, today, members, key='members'):
+def members_change (history, today, members):
     """The change against the stored count closest to 30 days before today, at least a day old."""
     today_date = datetime.date.fromisoformat (today)
     older = [h for h in history if (today_date - datetime.date.fromisoformat (h['date'])).days >= 1]
@@ -453,42 +444,7 @@ def members_change (history, today, members, key='members'):
         return None
     target = [h for h in older if (today_date - datetime.date.fromisoformat (h['date'])).days >= 30]
     base = target[-1] if target else older[0]
-    return {'diff': members - base[key], 'days': (today_date - datetime.date.fromisoformat (base['date'])).days}
-
-
-def read_downloads (repo):
-    """Today's download counts of the files of every published release, summed: GitHub keeps one
-    running total per file and no history, so the daily snapshots in downloadHistory are the only
-    record of when the downloads happened. Windows and Mac are told apart by the file name
-    (TapirAddOn_AC29_Win.apx, TapirInstaller_Mac.zip); installer counts both installers."""
-    counts = {'downloads': 0, 'windows': 0, 'mac': 0, 'installer': 0}
-    for release in github_pages (repo, 'releases?'):
-        if release.get ('draft'):
-            continue
-        for asset in release.get ('assets', []):
-            count = int (asset['download_count'])
-            name = asset['name']
-            counts['downloads'] += count
-            if '_Win' in name:
-                counts['windows'] += count
-            elif '_Mac' in name:
-                counts['mac'] += count
-            if name.startswith ('TapirInstaller_'):
-                counts['installer'] += count
-    return counts
-
-
-def previous_history (path, key):
-    """The entries of the list `key` of the previous community.json that have a date and a whole count."""
-    if not path or not os.path.exists (path):
-        return []
-    try:
-        with open (path, encoding='utf-8') as file:
-            entries = json.load (file).get (key, [])
-    except (ValueError, AttributeError):
-        return []
-    count = 'members' if key == 'memberHistory' else 'downloads'
-    return [h for h in entries if isinstance (h, dict) and isinstance (h.get (count), int) and isinstance (h.get ('date'), str)]
+    return {'diff': members - base['members'], 'days': (today_date - datetime.date.fromisoformat (base['date'])).days}
 
 
 def main ():
@@ -541,21 +497,14 @@ def main ():
             logins = {}
         top = top_contributors (credits, addresses, logins, reports, tests)
 
-    history = previous_history (args.previous, 'memberHistory')
-
-    # Release downloads: one snapshot a day, kept for good (they cannot be read again later).
-    download_history = previous_history (args.previous, 'downloadHistory')
-    try:
-        downloads = read_downloads (args.repo)
-    except (urllib.error.URLError, KeyError, ValueError, TypeError) as error:
-        print (f'Release downloads not read: {error}', file=sys.stderr)
-    else:
-        totals['downloads'] = downloads['downloads']
-        change = members_change (download_history, today, downloads['downloads'], 'downloads')
-        if change:
-            totals['downloadsChange'] = change
-        download_history = sorted ([h for h in download_history if h['date'] != today] + [dict (date=today, **downloads)],
-                                   key=lambda h: h['date'])
+    history = []
+    if args.previous and os.path.exists (args.previous):
+        try:
+            with open (args.previous, encoding='utf-8') as file:
+                history = [h for h in json.load (file).get ('memberHistory', [])
+                           if isinstance (h, dict) and isinstance (h.get ('members'), int) and isinstance (h.get ('date'), str)]
+        except (ValueError, AttributeError):
+            history = []
 
     token = discord_token ()
     members_now = None
@@ -633,7 +582,6 @@ def main ():
         'totals': totals,
         'topContributors': top,
         'memberHistory': history,
-        'downloadHistory': download_history,
     }
     os.makedirs (os.path.dirname (args.out) or '.', exist_ok=True)
     with open (args.out, 'w', encoding='utf-8') as file:
