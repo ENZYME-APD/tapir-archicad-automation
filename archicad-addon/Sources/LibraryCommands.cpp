@@ -1818,6 +1818,16 @@ static const USize GDLDateComponentCount = 6;
 static const Int32 GDLDateComponentMinimums[] = { 0, 0, 0, 0, 0, 0 };
 static const Int32 GDLDateComponentMaximums[] = { 0, 12, 31, 23, 59, 59 };
 
+// The number of days of a month (1 to 12) in the Gregorian calendar. Archicad stores any day up to
+// 31, so a 30 February was set and read back (#3515).
+static Int32 GetDaysInMonth (Int32 year, Int32 month)
+{
+    static const Int32 daysInMonth[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+    if (month == 2 && ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0)) {
+        return 29;
+    }
+    return daysInMonth[month - 1];
+}
 
 
 GetGDLDateCommand::GetGDLDateCommand () :
@@ -1914,6 +1924,15 @@ GS::ObjectState SetGDLDateCommand::Execute (const GS::ObjectState& parameters, G
             return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("The %s of the date must be between %d and %d, not %d.",
                 GDLDateComponentNames[i], (int) GDLDateComponentMinimums[i], (int) GDLDateComponentMaximums[i], (int) date[i]));
         }
+    }
+
+    // A 0 month (which Archicad can report) has no length to check the day against.
+    const Int32 year = date[0];
+    const Int32 month = date[1];
+    const Int32 day = date[2];
+    if (month >= 1 && day > GetDaysInMonth (year, month)) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("Month %d of %d has %d days, so the day of the date cannot be %d.",
+            (int) month, (int) year, (int) GetDaysInMonth (year, month), (int) day));
     }
 
     GSErrCode err = ACAPI_LibraryManagement_ChangeGDLDate (date);
