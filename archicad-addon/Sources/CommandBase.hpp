@@ -586,6 +586,10 @@ struct SolidElementLinksOfElement {
 // Reads every Solid Element Operation link of elemGuid. Defined in CommandBase.cpp.
 GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementLinksOfElement& links);
 
+// Drags the element by moveVector with ACAPI_Element_Edit (APIEdit_Drag), as MoveElements does;
+// withCopy drags a copy and leaves the original. Defined in CommandBase.cpp.
+GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy);
+
 // Pushes the named favorite into the tool defaults of expectedTypeId, so a subsequent
 // ACAPI_Element_GetDefaults returns the favorite's settings as the baseline for a new
 // element. Mirrors ApplyFavoritesToElementDefaultsCommand: the element state plus the

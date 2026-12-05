@@ -1,0 +1,148 @@
+{
+  "title": "ModifyLabels moves a label with or without a leader line by the offset given to its coordinates, with no extra end - begin offset, and moves the text alone with endCoordinate (#3234)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "[text label with a leader line, text label without one]",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          {
+            "labelClass": "Text",
+            "text": "Tapir check 3234 leader",
+            "floorInd": 0,
+            "leaderLine": { "hasLeaderLine": true },
+            "begCoordinate": { "x": 1402.0, "y": 1402.0 },
+            "midCoordinate": { "x": 1402.5, "y": 1402.5 },
+            "endCoordinate": { "x": 1403.0, "y": 1402.5 }
+          },
+          {
+            "labelClass": "Text",
+            "text": "Tapir check 3234 no leader",
+            "floorInd": 0,
+            "leaderLine": { "hasLeaderLine": false },
+            "begCoordinate": { "x": 1422.0, "y": 1402.0 },
+            "midCoordinate": { "x": 1422.5, "y": 1402.5 },
+            "endCoordinate": { "x": 1423.0, "y": 1402.5 }
+          }
+        ]
+      },
+      "save": { "withLeader": "elements[0].elementId.guid", "noLeader": "elements[1].elementId.guid" },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label with a leader line created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "label without a leader line created" }
+      ]
+    },
+    {
+      "id": "where Archicad placed them",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${withLeader}" } }, { "elementId": { "guid": "${noLeader}" } } ] },
+      "save": {
+        "w0MidX": "detailsOfElements[0].details.midCoordinate.x",
+        "w0MidY": "detailsOfElements[0].details.midCoordinate.y",
+        "w0EndX": "detailsOfElements[0].details.endCoordinate.x",
+        "w0EndY": "detailsOfElements[0].details.endCoordinate.y",
+        "n0MidX": "detailsOfElements[1].details.midCoordinate.x",
+        "n0MidY": "detailsOfElements[1].details.midCoordinate.y",
+        "n0EndX": "detailsOfElements[1].details.endCoordinate.x",
+        "n0EndY": "detailsOfElements[1].details.endCoordinate.y"
+      },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "detailsOfElements[0].details.hasLeaderLine", "eq": true, "name": "first has a leader line" },
+        { "path": "detailsOfElements[1].details.hasLeaderLine", "eq": false, "name": "second has none" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1402.0, "name": "leader label begin x as given" },
+        { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 1422.0, "name": "label without leader begin x as given" }
+      ]
+    },
+    {
+      "id": "[leader label: all three moved by (-0.209, -0.411); label without leader: begin moved by it]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          {
+            "elementId": { "guid": "${withLeader}" },
+            "begCoordinate": { "x": 1401.791, "y": 1401.589 },
+            "midCoordinate": { "x": 1402.291, "y": 1402.089 },
+            "endCoordinate": { "x": 1402.791, "y": 1402.089 }
+          },
+          {
+            "elementId": { "guid": "${noLeader}" },
+            "begCoordinate": { "x": 1421.791, "y": 1401.589 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "leader label moved" },
+        { "path": "executionResults[1].success", "eq": true, "name": "label without leader moved" }
+      ]
+    },
+    {
+      "id": "read the moved labels",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${withLeader}" } }, { "elementId": { "guid": "${noLeader}" } } ] },
+      "save": {
+        "w1MidX": "detailsOfElements[0].details.midCoordinate.x",
+        "w1MidY": "detailsOfElements[0].details.midCoordinate.y",
+        "w1EndX": "detailsOfElements[0].details.endCoordinate.x",
+        "w1EndY": "detailsOfElements[0].details.endCoordinate.y",
+        "n1MidX": "detailsOfElements[1].details.midCoordinate.x",
+        "n1MidY": "detailsOfElements[1].details.midCoordinate.y",
+        "n1EndX": "detailsOfElements[1].details.endCoordinate.x",
+        "n1EndY": "detailsOfElements[1].details.endCoordinate.y"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1401.791, "name": "leader label begin x moved by the offset" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1401.589, "name": "leader label begin y moved by the offset" },
+        { "expr": "${w1MidX} - ${w0MidX}", "approx": -0.209, "name": "leader label mid x moved by the offset only" },
+        { "expr": "${w1MidY} - ${w0MidY}", "approx": -0.411, "name": "leader label mid y moved by the offset only" },
+        { "expr": "${w1EndX} - ${w0EndX}", "approx": -0.209, "name": "leader label end x moved by the offset only" },
+        { "expr": "${w1EndY} - ${w0EndY}", "approx": -0.411, "name": "leader label end y moved by the offset only" },
+        { "path": "detailsOfElements[0].details.hasLeaderLine", "eq": true, "name": "leader line kept" },
+        { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 1421.791, "name": "label without leader begin x moved by the offset" },
+        { "path": "detailsOfElements[1].details.begCoordinate.y", "approx": 1401.589, "name": "label without leader begin y moved by the offset" },
+        { "expr": "${n1MidX} - ${n0MidX}", "approx": -0.209, "name": "label without leader mid x moved by the offset only" },
+        { "expr": "${n1MidY} - ${n0MidY}", "approx": -0.411, "name": "label without leader mid y moved by the offset only" },
+        { "expr": "${n1EndX} - ${n0EndX}", "approx": -0.209, "name": "label without leader end x moved by the offset only" },
+        { "expr": "${n1EndY} - ${n0EndY}", "approx": -0.411, "name": "label without leader end y moved by the offset only" },
+        { "path": "detailsOfElements[1].details.hasLeaderLine", "eq": false, "name": "still no leader line" }
+      ]
+    },
+    {
+      "id": "move the text of the leader label alone with endCoordinate",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${withLeader}" }, "endCoordinate": { "x": 1404.0, "y": 1403.0 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "text moved" }
+      ]
+    },
+    {
+      "id": "read the leader label again",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${withLeader}" } } ] },
+      "save": {
+        "w2MidX": "detailsOfElements[0].details.midCoordinate.x",
+        "w2MidY": "detailsOfElements[0].details.midCoordinate.y"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1404.0, "name": "end x where asked" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 1403.0, "name": "end y where asked" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1401.791, "name": "begin x kept" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1401.589, "name": "begin y kept" },
+        { "expr": "${w2MidX} - ${w1MidX}", "approx": 0.0, "name": "mid x kept" },
+        { "expr": "${w2MidY} - ${w1MidY}", "approx": 0.0, "name": "mid y kept" },
+        { "path": "detailsOfElements[0].details.text", "eq": "Tapir check 3234 leader", "name": "text kept" }
+      ]
+    }
+  ]
+}
