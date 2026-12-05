@@ -2925,7 +2925,7 @@ GS::ObjectState ModifyRadialDimensionsCommand::Execute (const GS::ObjectState& p
     ElementChangeReporter changeReporter;
     changeReporter.AddElementIdsOf (itemsWithDetails);
 
-    ACAPI_CallUndoableCommand ("ModifyRadialDimensions", [&] () -> GSErrCode {
+    CallUndoableCommand ("ModifyRadialDimensions",[&] () -> GSErrCode {
         for (const GS::ObjectState& item : itemsWithDetails) {
             const GS::ObjectState* elementId = item.Get ("elementId");
             if (elementId == nullptr) {
@@ -3748,8 +3748,15 @@ GS::ObjectState ExecuteCreateWithElements (const GS::String& commandName, Func&&
     API_NotifyElementType notification = {};
     notification.notifID = APINotifyElement_BeginEvents;
     AddElementNotificationClientCommand::ElementEventHandlerProc (&notification);
+    // Also when createFunc throws inside a batch's undo step (CallUndoableCommand passes the
+    // exception on there, to the batch, #1820).
+    const GS::OnExit endEvents ([] () {
+        API_NotifyElementType endNotification = {};
+        endNotification.notifID = APINotifyElement_EndEvents;
+        AddElementNotificationClientCommand::ElementEventHandlerProc (&endNotification);
+    });
 
-    const GSErrCode err = ACAPI_CallUndoableCommand (commandName, [&]() -> GSErrCode {
+    const GSErrCode err = CallUndoableCommand (commandName, [&]() -> GSErrCode {
         createFunc (results);
         return NoError;
     });
@@ -3757,10 +3764,6 @@ GS::ObjectState ExecuteCreateWithElements (const GS::String& commandName, Func&&
     if (err == NoError && !droppedMessage.IsEmpty ()) {
         ReplaceDroppedElementsWithErrors (results, droppedMessage);
     }
-
-    notification = {};
-    notification.notifID = APINotifyElement_EndEvents;
-    AddElementNotificationClientCommand::ElementEventHandlerProc (&notification);
 
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to complete the creation transaction.");
@@ -3774,7 +3777,9 @@ GS::ObjectState ExecuteCreateWithElements (const GS::String& commandName, Func&&
 // as changed, the others only when their modification stamp changed anyway.
 // verifyFunc runs after the undoable command has ended and may replace results: some values (a
 // railing's bottomOffset) are only updated in the database once the command is over, so reading
-// them back inside it gives the old value.
+// them back inside it gives the old value. Inside a batch's undo step (UndoableBatchScope, #1820)
+// the command's own step is the batch's, so verifyFunc still runs inside it: a command whose
+// verifyFunc needs the step to be over (ModifyRailings) must stay out of a batch.
 template<typename Func, typename VerifyFunc>
 GS::ObjectState ExecuteModifyWithResults (const GS::String& commandName, const GS::Array<GS::ObjectState>& items, Func&& modifyFunc, VerifyFunc&& verifyFunc)
 {
@@ -3783,10 +3788,17 @@ GS::ObjectState ExecuteModifyWithResults (const GS::String& commandName, const G
     ElementChangeReporter changeReporter;
     changeReporter.AddElementIdsOf (items);
 
-    ACAPI_CallUndoableCommand (commandName, [&]() -> GSErrCode {
+    bool bodyRan = false;
+    const GSErrCode undoErr = CallUndoableCommand (commandName, [&]() -> GSErrCode {
+        bodyRan = true;
         modifyFunc (results);
         return NoError;
     });
+    if (undoErr != NoError && !bodyRan) {
+        // Archicad refused the undoable command (APIERR_REFUSEDCMD), so no item was handled: an
+        // empty executionResults list would read as if nothing had been asked (#1820).
+        return CreateErrorResponse (undoErr, "Archicad did not start the undoable command, so nothing was modified.");
+    }
     verifyFunc (results);
 
     if (results.GetSize () == items.GetSize ()) {
@@ -14861,7 +14873,7 @@ GS::ObjectState ModifyStairsCommand::Execute (const GS::ObjectState& parameters,
     ElementChangeReporter changeReporter;
     changeReporter.AddElementIdsOf (stairsWithDetails);
 
-    ACAPI_CallUndoableCommand ("ModifyStairs", [&] () -> GSErrCode {
+    CallUndoableCommand ("ModifyStairs",[&] () -> GSErrCode {
         for (const GS::ObjectState& item : stairsWithDetails) {
             const GS::ObjectState* elementId = item.Get ("elementId");
             if (elementId == nullptr) {
@@ -28485,7 +28497,7 @@ GS::ObjectState ModifyMeshesCommand::Execute (const GS::ObjectState& parameters,
     ElementChangeReporter changeReporter;
     changeReporter.AddElementIdsOf (meshesData);
 
-    ACAPI_CallUndoableCommand ("ModifyMeshes", [&] () -> GSErrCode {
+    CallUndoableCommand ("ModifyMeshes",[&] () -> GSErrCode {
         for (const GS::ObjectState& meshEntry : meshesData) {
             const GS::ObjectState* elementId = meshEntry.Get ("elementId");
             if (elementId == nullptr) {

@@ -5619,7 +5619,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
     // The story levels, for keepPosition.
     const Stories stories = GetStories ();
 
-    ACAPI_CallUndoableCommand ("SetDetailsOfElementsCommand", [&]() {
+    CallUndoableCommand ("SetDetailsOfElementsCommand", [&]() {
         for (const GS::ObjectState& elementWithDetails : sortedElements) {
             const GS::ObjectState* elementId = elementWithDetails.Get ("elementId");
             if (elementId == nullptr) {
@@ -6541,7 +6541,7 @@ GS::ObjectState SetElementInfoStringsCommand::Execute (const GS::ObjectState& pa
         }
     }
 
-    ACAPI_CallUndoableCommand ("SetElementInfoStrings", [&]() -> GSErrCode {
+    CallUndoableCommand ("SetElementInfoStrings",[&]() -> GSErrCode {
         for (const GS::ObjectState& element : elements) {
             const GS::ObjectState* elementId = element.Get ("elementId");
             if (elementId == nullptr) {
@@ -9498,7 +9498,7 @@ static GS::ObjectState EditElementsOneByOne (const GS::ObjectState& parameters,
 
     ElementChangeReporter changeReporter;
 
-    ACAPI_CallUndoableCommand (undoStepName, [&]() -> GSErrCode {
+    CallUndoableCommand (undoStepName, [&]() -> GSErrCode {
         // ACAPI_Element_Edit reports NoError and leaves an element of the floor plan untouched
         // while another database is current, e.g. a Text of the floor plan while an elevation
         // window is active (#3232). So, as the creation commands do (#2956,
@@ -11073,7 +11073,7 @@ GS::ObjectState SplitElementsCommand::Execute (const GS::ObjectState& parameters
 
     ElementChangeReporter changeReporter;
 
-    const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Split Elements", [&] () -> GSErrCode {
+    const GSErrCode undoErr = CallUndoableCommand ("Split Elements",[&] () -> GSErrCode {
         for (const GS::ObjectState& item : elements) {
             const API_Guid elemGuid = GetGuidFromElementsArrayItem (item);
 
@@ -11291,7 +11291,7 @@ GS::ObjectState ScaleElementsCommand::Execute (const GS::ObjectState& parameters
 
     ElementChangeReporter changeReporter;
 
-    ACAPI_CallUndoableCommand ("Scale Elements", [&]() -> GSErrCode {
+    CallUndoableCommand ("Scale Elements",[&]() -> GSErrCode {
         GS::HashSet<API_Guid> seen;
         for (const GS::ObjectState& element : elements) {
             const GS::ObjectState* elementId = element.Get ("elementId");
@@ -12376,7 +12376,7 @@ static GS::ObjectState MoveArrangedElements (const GS::Array<ElementToArrange>& 
 
     ElementChangeReporter changeReporter;
 
-    ACAPI_CallUndoableCommand (undoStepName, [&]() -> GSErrCode {
+    CallUndoableCommand (undoStepName, [&]() -> GSErrCode {
         for (const ElementToArrange& item : items) {
             if (item.failedResult.HasValue ()) {
                 executionResults (*item.failedResult);
