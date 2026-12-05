@@ -515,6 +515,13 @@
                             <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>API_SavePars_Picture</code> (<code>APIdefs_Automate.h</code>, AC25&ndash;AC30), the settings of the picture save (<code>ACAPI_ProjectOperation_Save</code>; <code>APIDo_SaveID</code> in AC25&ndash;AC26), has only <code>colorDepth</code>, <code>dithered</code>, <code>view2D</code>, <code>crop</code> and <code>keepSelectionHighlight</code>: no resolution, DPI or line weight. The picture is drawn at the window&rsquo;s size on screen, as <em>File &gt; Save As</em> does.</td>
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2805">#2805</a></td>
                         </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Read the Drawing Manager status of a drawing placed on a master layout</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">The only status function, <code>ACAPI_Drawing_CheckDrawingStatus</code> (<code>ACAPI_Database.h</code>, AC27&ndash;AC30), returns <code>APIERR_BADINDEX</code> when &ldquo;the drawing comes from a master layout&rdquo;. In AC25&ndash;AC26 it is <code>APIDb_CheckDrawingStatusID</code> (<code>APIdefs_Database.h</code>), whose errors those headers do not list. <code>ACAPI_Drawing_GetDrawingLink</code> gives no status.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3359">#3359</a></td>
+                        </tr>
 
                         <tr class="area"><th colspan="5" scope="colgroup" data-i18n>Library parts and GDL</th></tr>
                         <tr>
