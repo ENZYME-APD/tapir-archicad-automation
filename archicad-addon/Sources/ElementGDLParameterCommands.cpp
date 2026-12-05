@@ -943,6 +943,24 @@ static bool IsSameParameterValue (const API_AddParType& param1, const API_AddPar
     return true;
 }
 
+// The names of `names`, separated by ", ", whose value in `after` (read back after a change) is
+// missing or not the one in `written`. Empty when every value was kept.
+static GS::UniString GetNotKeptParameterNames (const API_GetParamsType& written, const API_GetParamsType& after, const GS::Array<GS::String>& names)
+{
+    GS::UniString notKeptNames;
+    for (const GS::String& name : names) {
+        const API_AddParType* writtenParam = FindParameterByName (written, name.ToCStr ());
+        const API_AddParType* readParam = FindParameterByName (after, name.ToCStr ());
+        if (writtenParam == nullptr || readParam == nullptr || !IsSameParameterValue (*writtenParam, *readParam)) {
+            if (!notKeptNames.IsEmpty ()) {
+                notKeptNames.Append (", ");
+            }
+            notKeptNames.Append (GS::UniString (name.ToCStr ()));
+        }
+    }
+    return notKeptNames;
+}
+
 // Whether a given number is kept, compared the way GetGDLParametersOfElements reads the value:
 // integers as integers, booleans and light switches as on/off, the rest as real numbers.
 static bool IsGivenNumberKept (API_AddParID typeID, double kept, double given)
@@ -1908,17 +1926,7 @@ static GSErrCode CheckMarkerParametersKept (const API_Guid& elemGuid, API_AddPar
     API_GetParamsType paramsAfter = {};
     paramsAfter.params = marker.memo.params;
 
-    GS::UniString notKeptNames;
-    for (const GS::String& name : writtenNames) {
-        const API_AddParType* writtenParam = FindParameterByName (paramsWritten, name.ToCStr ());
-        const API_AddParType* readParam = FindParameterByName (paramsAfter, name.ToCStr ());
-        if (writtenParam == nullptr || readParam == nullptr || !IsSameParameterValue (*writtenParam, *readParam)) {
-            if (!notKeptNames.IsEmpty ()) {
-                notKeptNames.Append (", ");
-            }
-            notKeptNames.Append (GS::UniString (name.ToCStr ()));
-        }
-    }
+    const GS::UniString notKeptNames = GetNotKeptParameterNames (paramsWritten, paramsAfter, writtenNames);
     if (!notKeptNames.IsEmpty ()) {
         errMessage = GS::UniString::Printf ("Archicad accepted the change of the marker of element with guid %T but did not keep the value of %T: reading the marker back gives another value.", APIGuidToString (elemGuid).ToPrintf (), notKeptNames.ToPrintf ());
         return APIERR_GENERAL;
@@ -2215,17 +2223,7 @@ static GSErrCode SetGDLParametersOfRailingComponent (
     API_GetParamsType paramsAfter = {};
     paramsAfter.params = memoAfter.params;
 
-    GS::UniString notKeptNames;
-    for (const GS::String& name : writtenNames) {
-        const API_AddParType* writtenParam = FindParameterByName (paramsWritten, name.ToCStr ());
-        const API_AddParType* readParam = FindParameterByName (paramsAfter, name.ToCStr ());
-        if (writtenParam == nullptr || readParam == nullptr || !IsSameParameterValue (*writtenParam, *readParam)) {
-            if (!notKeptNames.IsEmpty ()) {
-                notKeptNames.Append (", ");
-            }
-            notKeptNames.Append (GS::UniString (name.ToCStr ()));
-        }
-    }
+    const GS::UniString notKeptNames = GetNotKeptParameterNames (paramsWritten, paramsAfter, writtenNames);
     if (!notKeptNames.IsEmpty ()) {
         errMessage = GS::UniString::Printf ("Archicad accepted the change of the railing component with guid %T but did not keep the value of %T: reading the parameters back gives another value. The Archicad API documents no way to change the GDL parameters of a railing component; the railing's settings may set them.", guidString.ToPrintf (), notKeptNames.ToPrintf ());
         return APIERR_GENERAL;
