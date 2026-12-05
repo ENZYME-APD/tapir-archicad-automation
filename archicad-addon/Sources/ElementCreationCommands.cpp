@@ -4427,7 +4427,8 @@ static GS::UniString BuildLibraryPartBasedSchema (const char* arrayFieldName,
                             "description" : "%s"
                         },
                         "coordinates": {
-                            "$ref": "#/Coordinate3D"
+                            "$ref": "#/Coordinate3D",
+                            "description": "The placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
                         },
                         "dimensions": {
                             "$ref": "#/Dimensions3D"
@@ -4841,6 +4842,60 @@ static GS::Optional<GS::ObjectState> ApplyObjectLampDetails (
     return {};
 }
 
+// The elevation of an object or lamp, z absolute as 'coordinates' and 'origin' give it. Archicad 29
+// (AUT 3200, library part Regal) kept 'level' at 0 through ACAPI_Element_Create and ACAPI_Element_Change
+// alike, while answering NoError, and a move with a z (MoveElements) did change it (#3415). So after the
+// create or change the element is read back, a wrong elevation is corrected by dragging the element
+// vertically by the difference, as MoveElements does, and read back again: an elevation Archicad still
+// did not keep fails the item instead of answering success. Elements outside the floor plan database
+// (a legend of symbols on a worksheet) have no story to stand on and are left as they are.
+static GSErrCode KeepObjectLampElevation (const API_Guid& elemGuid, const GS::ObjectState& parameters, GS::UniString& failureReason)
+{
+    GS::ObjectState coordinates;
+    if (!parameters.Get ("coordinates", coordinates) && !parameters.Get ("origin", coordinates)) {
+        return NoError;
+    }
+    const double requestedZ = Get3DCoordinateFromObjectState (coordinates).z;
+
+    if (!IsElementInFloorPlanDatabase (elemGuid)) {
+        return NoError;
+    }
+
+    const Stories stories = GetStories ();
+    const auto readElevation = [&] (double& z) -> GSErrCode {
+        API_Element element = {};
+        element.header.guid = elemGuid;
+        const GSErrCode err = ACAPI_Element_Get (&element);
+        if (err == NoError) {
+            z = GetZPos (element.header.floorInd, element.object.level, stories);
+        }
+        return err;
+    };
+    const double tolerance = 0.0001;
+
+    double actualZ = 0.0;
+    GSErrCode err = readElevation (actualZ);
+    if (err != NoError) {
+        failureReason = "the element could not be read back to check its elevation";
+        return err;
+    }
+    if (std::abs (actualZ - requestedZ) < tolerance) {
+        return NoError;
+    }
+
+    API_Vector3D moveVector = {};
+    moveVector.z = requestedZ - actualZ;
+    err = MoveElement (elemGuid, moveVector, false);
+    if (err == NoError) {
+        err = readElevation (actualZ);
+    }
+    if (err != NoError || std::abs (actualZ - requestedZ) >= tolerance) {
+        failureReason = GS::UniString::Printf ("Archicad did not keep the elevation: z is %.4f instead of the %.4f given", actualZ, requestedZ);
+        return err != NoError ? err : APIERR_GENERAL;
+    }
+    return NoError;
+}
+
 // parameters and layerIndex, which only creation takes. A parameter that cannot be set fails the
 // item: the response has no room for warnings, and a value quietly left out is worse than an error.
 static GS::Optional<GS::ObjectState> ApplyCreationOnlyFields (API_Element& element, API_ElementMemo& memo, const GS::ObjectState& parameters)
@@ -4924,6 +4979,11 @@ GS::Optional<GS::ObjectState> CreateObjectsCommand::SetTypeSpecificParameters (A
     return PrepareLibraryPartElement (element, memo, stories, parameters);
 }
 
+GSErrCode CreateObjectsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return KeepObjectLampElevation (newElementGuid, parameters, failureReason);
+}
+
 // CreateLamps — parallel to CreateObjects but for AC subtype Lamp.
 // Without this command, lamp libparts cannot be placed via Tapir —
 // CreateObjects rejects them with APIERR_NOTSUPPORTED. The schema and
@@ -4943,6 +5003,11 @@ GS::Optional<GS::UniString> CreateLampsCommand::GetInputParametersSchema () cons
 GS::Optional<GS::ObjectState> CreateLampsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const
 {
     return PrepareLibraryPartElement (element, memo, stories, parameters);
+}
+
+GSErrCode CreateLampsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return KeepObjectLampElevation (newElementGuid, parameters, failureReason);
 }
 
 // Shared Modify schema builder for ModifyObjects/ModifyLamps, mirroring
@@ -4966,7 +5031,8 @@ static GS::UniString BuildLibraryPartBasedModifySchema (const char* arrayFieldNa
                             "$ref": "#/ElementId"
                         },
                         "coordinates": {
-                            "$ref": "#/Coordinate3D"
+                            "$ref": "#/Coordinate3D",
+                            "description": "The new placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
                         },
                         "origin": {
                             "$ref": "#/Coordinate3D",
@@ -5051,10 +5117,15 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
             }
 
             err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_AddPars, true);
-            if (err == NoError) {
-                changeReporter.MarkChanged (element.header.guid);
+            if (err != NoError) {
+                executionResults (CreateFailedExecutionResult (err, "Failed to modify element."));
+                continue;
             }
-            executionResults (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, "Failed to modify element."));
+            changeReporter.MarkChanged (element.header.guid);
+
+            GS::UniString elevationFailure;
+            err = KeepObjectLampElevation (element.header.guid, item, elevationFailure);
+            executionResults (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, elevationFailure + ". The other given fields were changed."));
         }
 
         return NoError;
