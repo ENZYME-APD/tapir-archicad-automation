@@ -60,3 +60,23 @@ Each file pushes one object of English → translation:
 
 A text a dictionary lacks stays English, so a page can be translated piece by piece. Command names,
 JSON keys, code and Archicad's own terms stay as Archicad shows them in English.
+
+## The copies for search engines
+
+A search engine reads the English. So every page that names its dictionaries (`data-i18n-pages`, and
+not `data-i18n-partial`) also exists, translated, at `/<language>/<page>/`: `de/start/index.html`
+for `https://archicad-api.com/de/start/`. `tools/generate_language_pages.py` writes the copies from
+the English page and these dictionaries the way `site.js` translates in the browser, with their own
+canonical address, the other languages as `hreflang` alternates (also in `sitemap.xml`), their
+`<html lang>` and link preview in the language, and links to the copies of the other translated pages.
+`.github/workflows/language_pages.yml` writes them again on every push to `main` that changes a page,
+a dictionary or `site.js`; never edit them. The script prints, per language, how many marked texts
+it left in English; `--report` lists them, page by page.
+
+On a copy, `site.js` takes the language from the page (`data-lang-page`), keeps it for the next pages,
+translates what scripts add later as usual, and its language menu opens the same page in the chosen
+language (`data-lang-path`). The English pages behave as before.
+
+A key belongs to one dictionary only: the same English in `common.js` and in a page's file with two
+translations would make the page's text depend on which file loads first.
+

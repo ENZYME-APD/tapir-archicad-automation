@@ -74,11 +74,22 @@ new parts in Light, Dark and High contrast, and at Text size 130 %.
 - The head also has, in this order: `charset`, `viewport`, `<title data-i18n>`, the `description` meta
   (with `data-i18n-attrs="content"`), the `canonical` link, the `BreadcrumbList` JSON-LD matching the
   crumb, and the link-preview metas (`og:type`, `og:site_name`, `og:title` equal to the title,
-  `og:description` equal to the description, `og:url` equal to the canonical URL, `twitter:card`).
+  `og:description` equal to the description, `og:url` equal to the canonical URL, then the preview
+  image: `og:image` (`https://archicad-api.com/assets/share/<card>.png`), `og:image:width` 1200,
+  `og:image:height` 630, `og:image:alt` "Tapir: Automation for Archicad" with
+  `data-i18n-attrs="content"`, and `twitter:card` `summary_large_image`).
+- **Link previews:** a page shows the card of its own drawing when it has one in `CARDS` of
+  [`tools/render_share_images.js`](../tools/render_share_images.js) (the AI page, the Grasshopper
+  guide, each tutorial), else `default.png`, the home page's floor plan. A card is the drawing on the
+  page's light background with the Tapir mark and the address, never a sentence, so one image serves
+  every language. A new page with a drawing of its own may get a card: add it to `CARDS`, run
+  `node tools/render_share_images.js <card>` and commit the PNG; run it again when that drawing changes.
 - Indent HTML by 4 spaces, starting at `<main>`'s children (`<main>` itself and `<header>`/`<footer>`
   at column 0, their children indented once).
 - The pages' copies for AI assistants (`index.md`, `llms.txt`, `llms-full.txt`, `sitemap.xml`) are
   generated: after changing a page, run `python tools/generate_llm_files.py`, never edit them by hand.
+- So are the copies in each language, `docs/<language>/<page>/index.html` (section 12): never edit
+  them; `language_pages.yml` writes them again on every push to `main`.
 
 ## 3. Colour
 
@@ -342,6 +353,11 @@ class (a page that needs a variant adds a modifier class in `site.css`).
   stays English.
 - A style change never needs a translation change: keep presentation out of the marked HTML (classes
   on the marked element itself are not part of the key; tags inside it are).
+- Search engines read each translated page in its language from its copy under `/<language>/`
+  (`/de/start/`), which [`tools/generate_language_pages.py`](../tools/generate_language_pages.py)
+  writes from the page and the dictionaries, and `language_pages.yml` keeps current on `main`. A link
+  between two translated pages stays relative (`../scripts/`), so on a copy it leads to the copy;
+  `site.js` and the head are what the generator expects as long as the page skeleton stays as above.
 
 ## 13. Motion
 

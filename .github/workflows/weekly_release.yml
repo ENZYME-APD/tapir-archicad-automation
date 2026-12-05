@@ -20,8 +20,9 @@ name: Weekly Release
 #      skipped version (AddOnMain.cpp), and push it to main.
 #   3. Regenerate docs/archicad-addon from the Add-On sources
 #      (tools/generate_addon_docs.py, no Archicad needed), the Grasshopper
-#      component reference (tools/generate_gh_docs.py) and the copies of
-#      the site for AI assistants (tools/generate_llm_files.py), and push the
+#      component reference (tools/generate_gh_docs.py), the copies of the
+#      pages in each language (tools/generate_language_pages.py) and the
+#      copies of the site for AI assistants (tools/generate_llm_files.py), and push the
 #      result to main when it changed, so the release tags current docs.
 #   4. Tag HEAD with the release version.
 #   5. Start the two existing release pipelines (Add-On build + release,
@@ -412,6 +413,14 @@ jobs:
           if ! python3 tools/generate_gh_docs.py; then
             echo "::warning::tools/generate_gh_docs.py failed; the Grasshopper component reference was not updated."
             git checkout -- docs/grasshopper-components
+          fi
+          # The copies of the pages in each language (docs/<code>/), which
+          # language_pages.yml also writes on every push to main, before the
+          # sitemap that lists them. They never hold up a release either.
+          if ! python3 tools/generate_language_pages.py; then
+            echo "::warning::tools/generate_language_pages.py failed; the language pages were not updated."
+            git checkout -- docs/de docs/fr docs/es docs/it docs/zh docs/ja docs/hi || true
+            git clean -fdq -- docs/de docs/fr docs/es docs/it docs/zh docs/ja docs/hi
           fi
           # Then the copies of the site for AI assistants (llms.txt, llms-full.txt,
           # commands.json/.md, the pages as Markdown, sitemap.xml, robots.txt),

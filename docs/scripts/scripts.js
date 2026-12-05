@@ -670,7 +670,8 @@
     // ---- The page head: for search engines and link previews ----
 
     var SITE = 'https://archicad-api.com/';
-    var LIST_URL = SITE + 'scripts/';
+    // The list's own address: on a copy of the page in another language (/de/scripts/), that copy.
+    var LIST_URL = (byId ('canonical') && byId ('canonical').href) || SITE + 'scripts/';
 
     function setContent (id, value) {
         var element = byId (id);
@@ -729,7 +730,8 @@
             setJsonLd ('breadcrumb-data', breadcrumb ([['Tapir', SITE], ['Scripts', LIST_URL]]));
             return;
         }
-        var url = LIST_URL + '?s=' + encodeURIComponent (script.slug);
+        // A script's own text is English, so its page in any language has the English address.
+        var url = SITE + 'scripts/?s=' + encodeURIComponent (script.slug);
         setContent ('meta-description', script.summary);
         setContent ('og-description', script.summary);
         setContent ('og-title', document.title);

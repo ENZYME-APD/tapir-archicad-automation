@@ -63,8 +63,6 @@
         "版本",
     "Published":
         "发布日期",
-    "Downloads":
-        "下载次数",
     "Days as the newest":
         "作为最新版本的天数",
     "A day while the newest":
@@ -99,8 +97,6 @@
         "所有版本的 Add-On 文件，Windows 和 Mac。",
     "Next step":
         "下一步",
-    "Get started":
-        "快速开始",
     "Install it and run your first script":
         "安装并运行你的第一个脚本",
     "The guide goes from the installer to a script that changes your project.":

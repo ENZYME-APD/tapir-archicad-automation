@@ -19,6 +19,18 @@ docs/**/index.md linguist-generated
 docs/sitemap.xml linguist-generated
 docs/robots.txt linguist-generated
 
+# tools/generate_language_pages.py: the copies of the pages in each language
+docs/de/** linguist-generated
+docs/fr/** linguist-generated
+docs/es/** linguist-generated
+docs/it/** linguist-generated
+docs/zh/** linguist-generated
+docs/ja/** linguist-generated
+docs/hi/** linguist-generated
+
+# tools/render_share_images.js: the link preview images, drawn from the pages (run by hand)
+docs/assets/share/*.png linguist-generated
+
 # tools/generate_element_field_table.py
 archicad-addon/Sources/ElementFieldTable.cpp linguist-generated
 
