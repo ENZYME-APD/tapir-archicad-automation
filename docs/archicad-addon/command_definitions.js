@@ -39219,7 +39219,7 @@ var gCommands = [{
             },{
                 "name": "GetRecordingStatus",
                 "version": "2.1.1",
-                "description": "Whether the recorder of the Tapir palette records, and how many commands it holds. A program that sends official commands asks this to know whether to report them with RecordArchicadCommand.",
+                "description": "Whether the recorder of the Tapir palette records, how many commands it holds and how much memory they take. A program that sends official commands asks this to know whether to report them with RecordArchicadCommand.",
                 "inputScheme": null,
                 "outputScheme": {
         "$ref": "#/RecordingStatus"
@@ -39250,7 +39250,7 @@ var gCommands = [{
             },{
                 "name": "GetRecordedCommands",
                 "version": "2.1.1",
-                "description": "Returns the commands of the recording of the Tapir palette, the current one or the last one, in the order Archicad was sent them, each with its parameters and its answer. The recorder's own commands are never recorded.",
+                "description": "Returns the commands of the recording of the Tapir palette, the current one or the last one, in the order Archicad was sent them, each with its parameters and its answer. The recorder's own commands are never recorded. A recording keeps at most 10000 commands or 64 MB, and no answer larger than 4 MB: such a command is kept without its answer (resultOmitted).",
                 "inputScheme": null,
                 "outputScheme": {
         "type": "object",
@@ -39261,7 +39261,7 @@ var gCommands = [{
             },
             "truncated": {
                 "type": "boolean",
-                "description": "True when the recording reached its limit of 10000 commands and left out the later ones."
+                "description": "True when the recording reached a limit, 10000 commands or 64 MB, and left out the later commands."
             },
             "commands": {
                 "type": "array",

@@ -20,6 +20,7 @@ namespace TapirGrasshopperPlugin.Tests
         {
             ArchicadConnection.ReportToRecorder = true;
             ArchicadConnection.RecorderCheckInterval = TimeSpan.Zero;
+            ArchicadConnection.RecorderMaxAnswerCharacters = 2 * 1024 * 1024;
         }
 
         [Fact]
@@ -44,6 +45,27 @@ namespace TapirGrasshopperPlugin.Tests
                 Assert.Equal("API.Fails", (string)archicad.Recorded[1]["command"]);
                 Assert.False((bool)archicad.Recorded[1]["succeeded"]);
                 Assert.Equal(4001, (int)archicad.Recorded[1]["error"]["code"]);
+            }
+        }
+
+        [Fact]
+        public void AnAnswerTapirWouldNotKeepIsNotSentBack()
+        {
+            using (var archicad = new FakeArchicad { Recording = true })
+            {
+                ArchicadConnection.RecorderMaxAnswerCharacters =
+                    "{\"echo\":\"API.Small\"}".Length;
+                var connection = new ArchicadConnection(archicad.Port);
+
+                connection.SendCommand("Small", new JObject());
+                var response = connection.SendCommand("Larger", new JObject());
+
+                Assert.Equal("API.Larger", (string)response.Result["echo"]);
+                Assert.Equal(2, archicad.Recorded.Count);
+                Assert.Equal("API.Small", (string)archicad.Recorded[0]["result"]["echo"]);
+                Assert.Null(archicad.Recorded[1]["result"]);
+                Assert.True((bool)archicad.Recorded[1]["resultOmitted"]);
+                Assert.True((bool)archicad.Recorded[1]["succeeded"]);
             }
         }
 

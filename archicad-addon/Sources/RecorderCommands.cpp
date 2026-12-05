@@ -10,6 +10,7 @@ static GS::ObjectState CreateRecordingStatus ()
     GS::ObjectState status;
     status.Add ("isRecording", Recorder::IsRecording ());
     status.Add ("commandCount", Recorder::CommandCount ());
+    status.Add ("recordedBytes", Recorder::RecordedBytes ());
     status.Add ("truncated", Recorder::IsTruncated ());
     return status;
 }
@@ -117,20 +118,24 @@ GS::ObjectState RecordArchicadCommandCommand::Execute (const GS::ObjectState& pa
     parameters.Get ("commands", commands);
 
     for (const GS::ObjectState& item : commands) {
-        Recorder::Command command;
-        if (!item.Get ("command", command.command) || command.command.IsEmpty ()) {
+        GS::UniString name;
+        if (!item.Get ("command", name) || name.IsEmpty ()) {
             continue;
         }
-        item.Get ("parameters", command.parameters);
-        item.Get ("succeeded", command.succeeded);
-        item.Get ("result", command.result);
-        item.Get ("error", command.error);
-        if (!command.succeeded && !(command.error.Contains ("code") && command.error.Contains ("message"))) {
-            command.error = GS::ObjectState ();
-            command.error.Add ("code", (Int32) APIERR_GENERAL);
-            command.error.Add ("message", GS::UniString ("The command failed; its caller gave no error."));
+        GS::ObjectState commandParameters;
+        item.Get ("parameters", commandParameters);
+        bool succeeded = true;
+        item.Get ("succeeded", succeeded);
+        bool resultOmitted = false;
+        item.Get ("resultOmitted", resultOmitted);
+        GS::ObjectState answer;
+        item.Get (succeeded ? "result" : "error", answer);
+        if (!succeeded && !(answer.Contains ("code") && answer.Contains ("message"))) {
+            answer = GS::ObjectState ();
+            answer.Add ("code", (Int32) APIERR_GENERAL);
+            answer.Add ("message", GS::UniString ("The command failed; its caller gave no error."));
         }
-        Recorder::AddArchicadCommand (command);
+        Recorder::AddArchicadCommand (name, commandParameters, succeeded, answer, resultOmitted);
     }
 
     return CreateRecordingStatus ();
@@ -157,7 +162,7 @@ GS::Optional<GS::UniString> GetRecordedCommandsCommand::GetRawResponseSchema () 
             },
             "truncated": {
                 "type": "boolean",
-                "description": "True when the recording reached its limit of 10000 commands and left out the later ones."
+                "description": "True when the recording reached a limit, 10000 commands or 64 MB, and left out the later commands."
             },
             "commands": {
                 "type": "array",
@@ -185,12 +190,14 @@ GS::ObjectState GetRecordedCommandsCommand::Execute (const GS::ObjectState& /*pa
     for (const Recorder::Command& command : Recorder::Commands ()) {
         GS::ObjectState item;
         item.Add ("command", command.command);
-        item.Add ("parameters", command.parameters);
+        item.Add ("parameters", Recorder::ToObjectState (command.parameters));
         item.Add ("succeeded", command.succeeded);
-        if (command.succeeded) {
-            item.Add ("result", command.result);
+        if (!command.succeeded) {
+            item.Add ("error", Recorder::ToObjectState (command.answer));
+        } else if (command.resultOmitted) {
+            item.Add ("resultOmitted", true);
         } else {
-            item.Add ("error", command.error);
+            item.Add ("result", Recorder::ToObjectState (command.answer));
         }
         commands (item);
     }

@@ -120,6 +120,17 @@ class AclibRecorderTest (unittest.TestCase):
             ])
         self.run_with (test, recording = True)
 
+    def test_an_answer_tapir_would_not_keep_is_not_sent_back (self):
+        def test (aclib, fake):
+            aclib._recorderMaxAnswerCharacters = len ('{"echo":"API.Small"}')
+            aclib.RunCommand ('API.Small', {})
+            aclib.RunCommand ('API.Larger', {})
+            self.assertEqual (fake.recorded, [
+                {'command': 'API.Small', 'parameters': {}, 'succeeded': True, 'result': {'echo': 'API.Small'}},
+                {'command': 'API.Larger', 'parameters': {}, 'succeeded': True, 'resultOmitted': True},
+            ])
+        self.run_with (test, recording = True)
+
     def test_tapir_commands_are_not_reported (self):
         def test (aclib, fake):
             self.assertEqual (aclib.RunTapirCommand ('CreateWalls', {}), {'done': 'CreateWalls'})

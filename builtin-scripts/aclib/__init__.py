@@ -20,6 +20,9 @@ port = 19723 if 'port' not in args else args.port
 reportToRecorder = True
 recorderCheckSeconds = 2.0
 _recorderState = {'available': True, 'recording': False, 'checkedAt': None}
+# Tapir does not keep an answer larger than 4 MB, which it holds as UTF-16 text: 2 Mi characters of compact JSON.
+# Such an answer is not sent back to it; the report says resultOmitted instead.
+_recorderMaxAnswerCharacters = 2 * 1024 * 1024
 
 
 def _RecorderCommand (command, parameters, toPort):
@@ -65,7 +68,11 @@ def _ReportToRecorder (command, parameters, response_json, toPort):
         recorded = {'command': command, 'parameters': parameters, 'succeeded': bool (response_json.get ('succeeded'))}
         if recorded['succeeded']:
             result = response_json.get ('result')
-            recorded['result'] = result if isinstance (result, dict) else {}
+            result = result if isinstance (result, dict) else {}
+            if len (json.dumps (result, separators = (',', ':'), ensure_ascii = False)) > _recorderMaxAnswerCharacters:
+                recorded['resultOmitted'] = True
+            else:
+                recorded['result'] = result
         elif isinstance (response_json.get ('error'), dict):
             recorded['error'] = response_json['error']
         status = _RecorderCommand ('RecordArchicadCommand', {'commands': [recorded]}, toPort)

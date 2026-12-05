@@ -39362,8 +39362,12 @@
             },
             "result": {
                 "type": "object",
-                "description": "What the command answered. Only when it succeeded.",
+                "description": "What the command answered. Only when it succeeded and the answer was kept.",
                 "additionalProperties": true
+            },
+            "resultOmitted": {
+                "type": "boolean",
+                "description": "True when the command succeeded but its answer was not kept, because it was larger than 4 MB; the command has no result then. A program that reports such a command with RecordArchicadCommand may send this instead of the result. GetRecordedCommands leaves it out otherwise."
             },
             "error": {
                 "$ref": "#/Error",
@@ -39389,15 +39393,21 @@
                 "description": "How many commands the current recording, or the last one when none runs, holds.",
                 "minimum": 0
             },
+            "recordedBytes": {
+                "type": "integer",
+                "description": "How much memory the commands of the recording take, in bytes. A recording stops growing at 64 MB.",
+                "minimum": 0
+            },
             "truncated": {
                 "type": "boolean",
-                "description": "True when the recording reached its limit of 10000 commands and left out the later ones."
+                "description": "True when the recording reached a limit, 10000 commands or 64 MB, and left out the later commands."
             }
         },
         "additionalProperties": false,
         "required": [
             "isRecording",
             "commandCount",
+            "recordedBytes",
             "truncated"
         ]
     }

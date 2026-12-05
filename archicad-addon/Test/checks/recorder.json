@@ -12,6 +12,7 @@
       "expect": [
         { "path": "isRecording", "eq": true },
         { "path": "commandCount", "eq": 0, "name": "a new recording is empty" },
+        { "path": "recordedBytes", "eq": 0 },
         { "path": "truncated", "eq": false }
       ]
     },
@@ -32,7 +33,8 @@
       "params": {},
       "expect": [
         { "path": "isRecording", "eq": true },
-        { "path": "commandCount", "eq": 1, "name": "CreateWalls only" }
+        { "path": "commandCount", "eq": 1, "name": "CreateWalls only" },
+        { "path": "recordedBytes", "gt": 0, "name": "its text takes memory" }
       ]
     },
     {
@@ -44,11 +46,12 @@
           { "command": "API.SetSelectedElements", "parameters": { "elements": [ { "elementId": { "guid": "${w1}" } } ] }, "succeeded": true, "result": {} },
           { "command": "GetProductInfo", "parameters": {}, "succeeded": true, "result": { "version": 29 } },
           { "command": "API.ExecuteAddOnCommand", "parameters": {}, "succeeded": true, "result": {} },
-          { "command": "API.DeleteElements", "parameters": {}, "succeeded": false }
+          { "command": "API.DeleteElements", "parameters": {}, "succeeded": false },
+          { "command": "API.GetAllElements", "parameters": {}, "succeeded": true, "resultOmitted": true }
         ]
       },
       "expect": [
-        { "path": "commandCount", "eq": 4, "name": "three recorded; ExecuteAddOnCommand is not" }
+        { "path": "commandCount", "eq": 5, "name": "four recorded; ExecuteAddOnCommand is not" }
       ]
     },
     {
@@ -59,8 +62,9 @@
       "expect": [
         { "path": "isRecording", "eq": true },
         { "path": "truncated", "eq": false },
-        { "path": "commands", "len": 4 },
+        { "path": "commands", "len": 5 },
         { "path": "commands[0].command", "eq": "CreateWalls" },
+        { "path": "commands[0].resultOmitted", "exists": false, "name": "a kept answer is not marked omitted" },
         { "path": "commands[0].succeeded", "eq": true },
         { "path": "commands[0].parameters.wallsData[0].height", "approx": 2.75, "name": "the parameters as they were sent" },
         { "path": "commands[0].result.elements[0].elementId.guid", "eq": "${w1}", "name": "the answer as Archicad gave it" },
@@ -71,7 +75,11 @@
         { "path": "commands[3].command", "eq": "API.DeleteElements" },
         { "path": "commands[3].succeeded", "eq": false },
         { "path": "commands[3].error.message", "exists": true, "name": "a failure without error gets one" },
-        { "path": "commands[3].result", "exists": false, "name": "a failed command has no result" }
+        { "path": "commands[3].result", "exists": false, "name": "a failed command has no result" },
+        { "path": "commands[4].command", "eq": "API.GetAllElements" },
+        { "path": "commands[4].succeeded", "eq": true },
+        { "path": "commands[4].resultOmitted", "eq": true, "name": "an answer the reporter left out stays left out" },
+        { "path": "commands[4].result", "exists": false }
       ]
     },
     {
@@ -81,7 +89,7 @@
       "params": {},
       "expect": [
         { "path": "isRecording", "eq": false },
-        { "path": "commandCount", "eq": 4, "name": "what it recorded is kept" }
+        { "path": "commandCount", "eq": 5, "name": "what it recorded is kept" }
       ]
     },
     {
@@ -99,7 +107,7 @@
       },
       "expect": [
         { "path": "isRecording", "eq": false },
-        { "path": "commandCount", "eq": 4, "name": "nothing is recorded once it stopped" }
+        { "path": "commandCount", "eq": 5, "name": "nothing is recorded once it stopped" }
       ]
     },
     {
@@ -109,8 +117,8 @@
       "params": {},
       "expect": [
         { "path": "isRecording", "eq": false },
-        { "path": "commands", "len": 4 },
-        { "path": "commands[3].command", "eq": "API.DeleteElements" }
+        { "path": "commands", "len": 5 },
+        { "path": "commands[4].command", "eq": "API.GetAllElements" }
       ]
     },
     {
@@ -119,7 +127,8 @@
       "creates": false,
       "params": {},
       "expect": [
-        { "path": "commandCount", "eq": 0 }
+        { "path": "commandCount", "eq": 0 },
+        { "path": "recordedBytes", "eq": 0, "name": "and its memory" }
       ]
     }
   ],

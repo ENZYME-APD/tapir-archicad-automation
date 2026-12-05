@@ -132,7 +132,7 @@ class SaveRecording:
             lines.append(f"{failed} commands failed when they were recorded; they are in the script as comments.")
         lines += notes
         if self.truncated:
-            lines.append("The recording reached its limit of 10000 commands: the later ones are not in it.")
+            lines.append("The recording reached its limit of 10000 commands or 64 MB: the later commands are not in it.")
         if self.still_recording:
             lines.append("Tapir is still recording: this saves the commands recorded so far.")
         if official == 0:
@@ -155,7 +155,8 @@ class SaveRecording:
         title = self.name.get().strip() or f"Recording {self.recorded_at:%Y-%m-%d %H-%M}"
         notes = []
         if self.truncated:
-            notes.append("The recording reached its limit of 10000 commands; the commands after them are missing.")
+            notes.append("The recording reached its limit of 10000 commands or 64 MB; the commands after them are "
+                         "missing.")
         script = write_script(self.commands, title, recorded=f"{self.recorded_at:%Y-%m-%d %H:%M}",
                               leave_out_unused_reads=self.leave_out_reads.get(), notes=notes)
 

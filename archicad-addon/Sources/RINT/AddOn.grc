@@ -170,7 +170,7 @@
 /* [  3] */ "Tapir is recording the commands Archicad is sent. Press the Record button of the Tapir palette again to stop and save them as a script. Official commands (API.*) are recorded only when the program that sends them reports them: Tapir's scripts (aclib) and Grasshopper plugin do."
 /* [  4] */ "Tapir recorded no command: nothing to save."
 /* [  5] */ "The recording could not be saved: the built-in script SaveRecordingAsScript.py is not in the script list of the Tapir palette. Add the built-in scripts to the repositories of Documents/Tapir/config.json, or read the recording with the GetRecordedCommands command."
-/* [  6] */ "The recording reached its limit of %d commands: the later ones were left out."
+/* [  6] */ "The recording reached its limit of %d commands or %d MB: the later commands were left out."
 /* [  7] */ "The Save Recording as Script window is still open. Press Save Script in it to save this recording: it reads the recording again before it saves."
 }
 

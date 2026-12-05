@@ -60,6 +60,41 @@ class WriteScriptTest (unittest.TestCase):
         script = recording.write_script (commands, 'Delete')
         self.assertIn (SLAB_GUID, script)
 
+    def test_a_recorded_guid_is_marked_and_noted (self):
+        commands = [tapir ('DeleteElements', {'elements': [{'elementId': {'guid': SLAB_GUID}}]}, {})]
+        steps, notes = recording.select_steps (commands)
+        self.assertTrue (any ('by the GUIDs they had when Tapir recorded' in note for note in notes), notes)
+        script = recording.write_script (commands, 'Delete')
+        self.assertIn ('# Its GUIDs are the ones recorded', script)
+
+    def test_a_guid_taken_from_an_answer_is_not_noted (self):
+        commands = [
+            tapir ('CreateWalls', {'wallsData': [{}]}, {'elements': [{'elementId': {'guid': WALL_GUID}}]}),
+            tapir ('DeleteElements', {'elements': [{'elementId': {'guid': WALL_GUID}}]}, {}),
+        ]
+        script = recording.write_script (commands, 'Walls')
+        self.assertNotIn ('GUIDs are the ones recorded', script)
+        self.assertNotIn ('by the GUIDs they had', script)
+
+    def test_a_recorded_guid_of_a_failed_command_is_not_noted (self):
+        commands = [tapir ('DeleteElements', {'elements': [{'elementId': {'guid': SLAB_GUID}}]},
+                           {'code': 1, 'message': 'Gone'}, succeeded = False)]
+        self.assertEqual (recording.select_steps (commands) [1], [])
+
+    def test_an_omitted_answer_links_nothing_and_is_noted (self):
+        omitted = {'command': 'API.GetSelectedElements', 'parameters': {}, 'succeeded': True, 'resultOmitted': True}
+        commands = [omitted, tapir ('DeleteElements', {'elements': [{'elementId': {'guid': SLAB_GUID}}]}, {})]
+        script = recording.write_script (commands, 'Big', leave_out_unused_reads = False)
+        ast.parse (script)
+        self.assertIn ('answered more than 4 MB', script)
+        self.assertIn ('# Its answer was larger than 4 MB', script)
+        self.assertNotIn ('r1 = ', script)
+        self.assertIn (SLAB_GUID, script)
+
+    def test_the_docstring_says_the_state_is_the_one_at_run_time (self):
+        script = recording.write_script ([tapir ('CreateWalls', {}, {})], 'Walls')
+        self.assertIn ('as they are when the script runs', script)
+
     def test_unused_reads_are_left_out_only_when_asked (self):
         commands = [
             tapir ('GetAllElements', {}, {'elements': [{'elementId': {'guid': SLAB_GUID}}]}),

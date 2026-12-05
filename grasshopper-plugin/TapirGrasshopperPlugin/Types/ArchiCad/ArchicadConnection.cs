@@ -154,6 +154,11 @@ namespace TapirGrasshopperPlugin.Types.ArchiCad
         internal static TimeSpan RecorderCheckInterval =
             TimeSpan.FromSeconds(2);
 
+        // Tapir does not keep an answer larger than 4 MB, which it holds as
+        // UTF-16 text: 2 Mi characters of compact JSON. Such an answer is not
+        // sent back to it; the report says resultOmitted instead.
+        internal static int RecorderMaxAnswerCharacters = 2 * 1024 * 1024;
+
         private static readonly TimeSpan RecorderRequestTimeout =
             TimeSpan.FromSeconds(10);
 
@@ -297,8 +302,16 @@ namespace TapirGrasshopperPlugin.Types.ArchiCad
                 };
                 if (response.Succeeded)
                 {
-                    recorded["result"] = response.Result?.DeepClone() ??
-                                         new JObject();
+                    var result = response.Result ?? new JObject();
+                    if (result.ToString(Formatting.None).Length >
+                        RecorderMaxAnswerCharacters)
+                    {
+                        recorded["resultOmitted"] = true;
+                    }
+                    else
+                    {
+                        recorded["result"] = result.DeepClone();
+                    }
                 }
                 else if (response.Error != null)
                 {

@@ -3887,7 +3887,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetRecordingStatusCommand> (
             recorderCommands, "2.1.1",
-            "Whether the recorder of the Tapir palette records, and how many commands it holds. A program that sends official commands asks this to know whether to report them with RecordArchicadCommand."
+            "Whether the recorder of the Tapir palette records, how many commands it holds and how much memory they take. A program that sends official commands asks this to know whether to report them with RecordArchicadCommand."
         );
         err |= RegisterCommand<RecordArchicadCommandCommand> (
             recorderCommands, "2.1.1",
@@ -3895,7 +3895,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetRecordedCommandsCommand> (
             recorderCommands, "2.1.1",
-            "Returns the commands of the recording of the Tapir palette, the current one or the last one, in the order Archicad was sent them, each with its parameters and its answer. The recorder's own commands are never recorded."
+            "Returns the commands of the recording of the Tapir palette, the current one or the last one, in the order Archicad was sent them, each with its parameters and its answer. The recorder's own commands are never recorded. A recording keeps at most 10000 commands or 64 MB, and no answer larger than 4 MB: such a command is kept without its answer (resultOmitted)."
         );
         AddCommandGroup (recorderCommands);
     }

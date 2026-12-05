@@ -4811,7 +4811,8 @@ void TapirPalette::ToggleRecording ()
 
     Recorder::Stop ();
     if (Recorder::IsTruncated ()) {
-        WriteReport (DG_WARNING, RecorderText (ID_PALETTE_RECORDER_STRINGS_TRUNCATED), (int) Recorder::MaxCommands);
+        WriteReport (DG_WARNING, RecorderText (ID_PALETTE_RECORDER_STRINGS_TRUNCATED), (int) Recorder::MaxCommands,
+                     (int) (Recorder::MaxRecordingBytes / (1024 * 1024)));
     }
     if (Recorder::CommandCount () == 0) {
         ACAPI_WriteReport ("%T", false, RecorderText (ID_PALETTE_RECORDER_STRINGS_NOTHING).ToPrintf ());

@@ -17,6 +17,12 @@ The values are the ones that were sent, except:
   answer: a point by its coordinates, a polygon or list passed on unchanged as
   a whole, and a name it answered.
 
+A GUID no earlier command answered stays as it was recorded: the script then
+works on those same elements, or properties, attributes and so on, of that
+project, and a comment above the command says so. An answer larger than 4 MB
+is not recorded (resultOmitted), so the values a later command took from it
+stay as they were recorded too.
+
 It writes the same kind of script as the Grasshopper plugin's Export Python
 Script component (#3555). Standard library only, like the other helpers here.
 """
@@ -136,6 +142,9 @@ class _Links:
         self._by_point: dict[str, _Reference] = {}
         self._by_text: dict[str, _Reference] = {}
         self.referenced_steps: set[int] = set()
+        # The steps whose parameters hold a GUID no earlier answer has, written as it was recorded.
+        self.current_step = 0
+        self.hard_coded_steps: set[int] = set()
 
     def add_answer(self, answer, step: int, user_answer: bool) -> None:
         self._add(answer, step, "", None, user_answer)
@@ -241,6 +250,8 @@ def _write(value, links: _Links, indent: int, is_parameters: bool = False) -> st
         return _container("{", items, "}", indent)
     if isinstance(value, list):
         return _container("[", [_write(item, links, indent + 4) for item in value], "]", indent)
+    if _is_guid(value):
+        links.hard_coded_steps.add(links.current_step)
     return _literal(value)
 
 
@@ -278,6 +289,8 @@ class _Step:
         self.parameters = command.get("parameters")
         self.succeeded = bool(command.get("succeeded", True))
         self.result = command.get("result") if self.succeeded else None
+        # The answer was larger than 4 MB, so the recorder did not keep it.
+        self.result_omitted = self.succeeded and bool(command.get("resultOmitted"))
 
 
 def _write_calls(steps: list[_Step]):
@@ -285,6 +298,7 @@ def _write_calls(steps: list[_Step]):
     links = _Links()
     calls = []
     for number, step in enumerate(steps, start=1):
+        links.current_step = number
         parameters = None
         if step.parameters is not None:
             parameters = _write(step.parameters, links, 0, is_parameters=True)
@@ -316,6 +330,20 @@ def select_steps(commands: list[dict], leave_out_unused_reads: bool = True):
         if left_out:
             notes.append(f"{left_out} commands that only read and whose answer no later command uses are left out.")
         steps = kept
+
+    omitted = sum(1 for s in steps if s.result_omitted)
+    if omitted:
+        notes.append(f"{omitted} commands answered more than 4 MB, which Tapir does not record. The script sends "
+                     "them, but the commands after them get the values they were sent when Tapir recorded, not "
+                     "values taken from those answers.")
+    _, links = _write_calls(steps)
+    hard_coded = sum(1 for number, s in enumerate(steps, start=1) if s.succeeded and number in links.hard_coded_steps)
+    if hard_coded:
+        notes.append(f"{hard_coded} commands work on elements, or properties, attributes and so on, by the GUIDs "
+                     "they had when Tapir recorded, because no earlier command in the recording made or found them. "
+                     "The script works on those same ones of this project only, and they fail where these no "
+                     "longer exist. To work on others, start the script with a command that finds them, such as "
+                     "GetSelectedElements, and take the GUIDs from its answer.")
     return steps, notes
 
 
@@ -354,6 +382,10 @@ def write_script(commands: list[dict], title: str, recorded: str | None = None,
         "asks the user to click or pick is what the user clicks when the script runs.\n"
         "Official commands (API.*) are in it only when the program that sent them\n"
         "reported them to Tapir: Tapir's scripts (aclib) and Grasshopper plugin do.\n"
+        "\n"
+        "The selection, the current story, view and layout, and anything else the\n"
+        "commands read from Archicad are as they are when the script runs, not as\n"
+        "they were when Tapir recorded.\n"
         '"""\n'
     ]
     if notes:
@@ -390,6 +422,10 @@ def write_script(commands: list[dict], title: str, recorded: str | None = None,
         if number in links.referenced_steps:
             call = f"r{number} = {call}"
         if step.succeeded:
+            if number in links.hard_coded_steps:
+                out.append("# Its GUIDs are the ones recorded: no earlier command made or found them.\n")
+            if step.result_omitted:
+                out.append("# Its answer was larger than 4 MB and not recorded: later commands do not use it.\n")
             out.append(call + "\n")
         else:
             out.append(f"# It failed when it was recorded ({_error_message(step.command)}), so it is left out:\n")
