@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05 02:39 UTC",
+ "generatedAt": "2026-12-05 05:04 UTC",
  "counts": {
   "done": 789,
   "open": 41,
@@ -193,7 +193,12 @@
     "snapFilter"
    ],
    "missingParameters": [],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3555,
+     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+    }
+   ],
    "issues": []
   },
   {
@@ -2580,7 +2585,12 @@
    "parameterCount": 0,
    "coveredParameters": [],
    "missingParameters": [],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3555,
+     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+    }
+   ],
    "issues": []
   },
   {
@@ -3069,7 +3079,12 @@
     "additionalFields",
     "readFromOtherDatabases"
    ],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3555,
+     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+    }
+   ],
    "issues": []
   },
   {
@@ -3212,7 +3227,12 @@
    "missingParameters": [
     "elementsWithDetails.details.keepPosition"
    ],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3555,
+     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+    }
+   ],
    "issues": [
     {
      "number": 3496,
@@ -5236,7 +5256,12 @@
     "columnsData.begCut",
     "columnsData.endCut"
    ],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3555,
+     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+    }
+   ],
    "issues": []
   },
   {
@@ -5318,7 +5343,12 @@
    "missingParameters": [
     "wallsData.endThickness"
    ],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3555,
+     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+    }
+   ],
    "issues": []
   },
   {
@@ -5539,7 +5569,12 @@
     "slabsData.sectionContourPen",
     "slabsData.visibility"
    ],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3555,
+     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+    }
+   ],
    "issues": []
   },
   {
@@ -6740,7 +6775,12 @@
     "polylinesData.linkedArrowAttributes",
     "polylinesData.startArrow"
    ],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3555,
+     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+    }
+   ],
    "issues": [
     {
      "number": 3496,
@@ -7114,7 +7154,12 @@
     "objectsData.visibility"
    ],
    "missingParameters": [],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3555,
+     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+    }
+   ],
    "issues": [
     {
      "number": 3496,
@@ -7636,7 +7681,12 @@
    "missingParameters": [
     "wallsWithDetails.endThickness"
    ],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3555,
+     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+    }
+   ],
    "issues": []
   },
   {
@@ -21075,8 +21125,18 @@
     "zoomLevel"
    ],
    "missingParameters": [],
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 3555,
+     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+    }
+   ],
+   "issues": [
+    {
+     "number": 3556,
+     "title": "Grasshopper: let an exported Python script follow the definition's logic (run it with Rhino, or translate simple components)"
+    }
+   ]
   },
   {
    "id": "GetScriptUIResult",
@@ -21098,7 +21158,12 @@
     "uiId"
    ],
    "missingParameters": [],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3555,
+     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+    }
+   ],
    "issues": []
   },
   {
@@ -21143,7 +21208,12 @@
     "subtypeUnID"
    ],
    "missingParameters": [],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3555,
+     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+    }
+   ],
    "issues": []
   },
   {
