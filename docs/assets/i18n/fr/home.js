@@ -62,7 +62,7 @@
     'Of element settings named by a command': 'Des réglages d\'éléments nommés par une commande',
     'Scripts to install': 'Scripts à installer',
     'Weekly': 'Hebdo',
-    'Yearly|Semiannually|Quarterly|Monthly|Biweekly': 'Annuel|Semestriel|Trimestriel|Mensuel|Bimensuel',
+    'Yearly|Half-yearly|Quarterly|Monthly|Biweekly': 'Annuel|Semestriel|Trimestriel|Mensuel|Bimensuel',
     'A new release every Monday': 'Une nouvelle version chaque lundi',
 
     // How it works (the same drawing as on the Docs page)
