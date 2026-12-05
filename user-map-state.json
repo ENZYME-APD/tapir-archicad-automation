@@ -1,0 +1,484 @@
+{
+ "version": 1,
+ "map": {
+  "guild": "994704152116596846",
+  "key": "e6689e4330b30d09",
+  "rules": "8c3583d67f83ae3f",
+  "welcome": "994704152703815761",
+  "question": "1569663847579521109",
+  "newest": {
+   "994704152703815761": "1578140921281904744",
+   "994704152703815762": "1577996982839021649",
+   "994704152703815764": "1578557942867955793",
+   "994704152703815765": "1578426580395360390",
+   "994704152703815766": "1578497787845279807",
+   "994711763549438002": "1571815213173448745",
+   "994711855895412827": "1356873361690595328",
+   "1034268130802929785": "1578743075323383831",
+   "1035110189935894530": "1578483596262514822",
+   "1135400011212009643": "1578435614649483326",
+   "1267686889549205576": "1578649874004443147",
+   "1271489495505567864": "1569786602530676780",
+   "1299282719678795837": "1577332345126658059",
+   "1370223161525927946": "1578508898913222767",
+   "1533901707468083302": "1578414674213601452",
+   "1562227521905360896": "1577633216511352852",
+   "1569464428548722778": "1578385916853231687",
+   "1570279340007096440": "1570335101093421077",
+   "996755218853277707": "996755693124190260",
+   "1000322136994488320": "1000333238193098823",
+   "1000323399492579368": "1000331100402495491",
+   "1478574696168558777": "1479039493003808909",
+   "1304472540067926047": "1304473073147187281",
+   "1301508711189188629": "1301974213913088100",
+   "1529489728921927890": "1529559083340796115",
+   "1569616329114263622": "1569616746313289729"
+  },
+  "people": {
+   "0023fcbf9632a6a4": {
+    "answers": [
+     [
+      "Brisbane, Australia"
+     ]
+    ]
+   },
+   "a7c16b4bff91b991": {
+    "statements": [
+     [
+      "Melbourne"
+     ]
+    ]
+   },
+   "b049f9781f2e93d6": {},
+   "37ee2fb8ae2da546": {
+    "answers": [
+     [
+      "Luxembourg"
+     ]
+    ]
+   },
+   "07fcfec189310152": {
+    "statements": [
+     [
+      "Seville"
+     ]
+    ]
+   },
+   "a173920500fe18f0": {
+    "statements": [
+     [
+      "Stuttgart"
+     ]
+    ]
+   },
+   "546d5789016f23da": {
+    "answers": [
+     [
+      "hi"
+     ]
+    ]
+   },
+   "299c0564d246e905": {},
+   "6c200a3f62057ce5": {
+    "statements": [
+     [
+      "Ohio, USA"
+     ]
+    ]
+   },
+   "dfdb452ec1c44ae9": {
+    "statements": [
+     [
+      "Romania"
+     ]
+    ]
+   },
+   "23db1f796ad3dc52": {},
+   "3d2430d5657fa8e3": {
+    "statements": [
+     [
+      "Singapore"
+     ]
+    ]
+   },
+   "2d6a0914041d443f": {
+    "statements": [
+     [
+      "Los Angeles"
+     ]
+    ]
+   },
+   "ad5b9fcda3fbced9": {
+    "answers": [
+     [
+      "Barcelona, Spain"
+     ]
+    ]
+   },
+   "920aff1755465ad9": {
+    "statements": [
+     [
+      "Warsaw, Poland"
+     ]
+    ]
+   },
+   "ccd5b89e19492b2d": {
+    "statements": [
+     [
+      "the Netherlands"
+     ]
+    ]
+   },
+   "26a8cb51c167387d": {},
+   "f7333cbe5ed742d4": {
+    "statements": [
+     [
+      "South Korea"
+     ]
+    ]
+   },
+   "7a81a6175f9d3e9a": {
+    "statements": [
+     [
+      "Mexico"
+     ]
+    ]
+   },
+   "f4d9585631a5b364": {
+    "answers": [
+     [
+      "Sun Valley, Idaho"
+     ]
+    ]
+   },
+   "0103af9c894b8a6c": {
+    "answers": [
+     [
+      "Berlin"
+     ]
+    ]
+   },
+   "73ed1b5e92aa01d4": {
+    "statements": [
+     [
+      "Turkey"
+     ]
+    ]
+   },
+   "0a6ec00e089a5bb0": {
+    "statements": [
+     [
+      "New Zealand"
+     ]
+    ]
+   },
+   "6951ac3ac70b5537": {
+    "statements": [
+     [
+      "Kyrgyzstan"
+     ]
+    ]
+   },
+   "134a0fe60820de7d": {
+    "statements": [
+     [
+      "Philly, US"
+     ]
+    ]
+   },
+   "362d81a5078d2a57": {
+    "statements": [
+     [
+      "Italy"
+     ]
+    ]
+   },
+   "0ca979c0fcc2adfe": {
+    "statements": [
+     [
+      "Helsinki, Finland"
+     ]
+    ]
+   },
+   "3648397a4a80f364": {
+    "statements": [
+     [
+      "Fürth, Germany"
+     ]
+    ]
+   },
+   "5c1dcd3aef8e84bd": {
+    "answers": [
+     [
+      "Pontevedra"
+     ]
+    ]
+   },
+   "b3eae38d305890e2": {
+    "answers": [
+     [
+      "Slovenia, Maribor"
+     ]
+    ]
+   },
+   "1a67ec65cc2018a1": {
+    "answers": [
+     [],
+     [
+      "Germany, Braunschweig"
+     ]
+    ]
+   },
+   "878296dc0075d1c0": {
+    "answers": [
+     [
+      "Salut"
+     ]
+    ]
+   },
+   "70e2c44c23d589e7": {
+    "answers": [
+     [
+      "Espoo, Finland"
+     ]
+    ]
+   },
+   "158c9f38504a545a": {
+    "answers": [
+     [
+      "Santiago, chile"
+     ]
+    ]
+   },
+   "c8ddba02342e55b6": {
+    "answers": [
+     [
+      "Kyiv, Ukraine"
+     ]
+    ]
+   },
+   "800168defac166be": {
+    "answers": [
+     [
+      "Okinawa,Japan"
+     ]
+    ]
+   },
+   "173953ba0a563aa6": {
+    "answers": [
+     [
+      "Rethymno,Greece"
+     ]
+    ]
+   },
+   "3cfdc66bb4006e80": {
+    "answers": [
+     [
+      "Poznań, Poland"
+     ]
+    ]
+   },
+   "79c57d5aff8a726e": {
+    "answers": [
+     [
+      "Prishtina, Kosovo"
+     ]
+    ]
+   },
+   "d330157f9a0fd21d": {
+    "answers": [
+     [
+      "Berlin, Germany"
+     ]
+    ]
+   },
+   "efc404ad4de5b5a9": {
+    "answers": [
+     [
+      "Delhi, india"
+     ]
+    ]
+   },
+   "bce8bd6aa383e1a3": {
+    "answers": [
+     [
+      "Austria, Wels"
+     ]
+    ]
+   },
+   "a675df05b4efaa96": {
+    "answers": [
+     [
+      "Podgorica, Montenegro"
+     ]
+    ]
+   },
+   "0f6b54ee91563154": {
+    "answers": [
+     [
+      "Austria, Klagenfurt"
+     ]
+    ]
+   },
+   "a3b62f446c243397": {
+    "answers": [
+     [
+      "Tierra del Fuego, Argentina"
+     ]
+    ]
+   },
+   "360aaa98865386ce": {
+    "answers": [
+     [
+      "Sydney, Australia"
+     ]
+    ]
+   },
+   "9360ead5172c7267": {
+    "answers": [
+     [
+      "Jakarta, Indonesia"
+     ]
+    ]
+   },
+   "9e30fd6ce56d53ad": {
+    "answers": [
+     [
+      "Budapest, Hungary"
+     ]
+    ]
+   },
+   "051d5cb8dc38d2a5": {
+    "answers": [
+     []
+    ]
+   },
+   "5e0b926ade7331dd": {
+    "answers": [
+     []
+    ]
+   },
+   "d7d36b4b1aa43f6d": {
+    "answers": [
+     [
+      "Hamilton, New Zealand"
+     ]
+    ]
+   },
+   "3971201d906ce29a": {
+    "answers": [
+     [],
+     [
+      "Budapest, Hungary"
+     ]
+    ]
+   },
+   "71469f98e6c2d547": {
+    "answers": [
+     []
+    ]
+   },
+   "61e53577efda2da2": {
+    "answers": [
+     [
+      "Hungary"
+     ]
+    ]
+   },
+   "7791a1d2e5163ad1": {
+    "answers": [
+     []
+    ]
+   },
+   "8cdd6aa5cbe921a9": {
+    "answers": [
+     []
+    ]
+   },
+   "ea79eccfa30bddd7": {
+    "answers": [
+     [
+      "Innsbruck"
+     ]
+    ]
+   },
+   "75c6dfb6416fdba5": {
+    "answers": [
+     [
+      "Innsbruck"
+     ]
+    ]
+   },
+   "56541e87e20561f1": {
+    "answers": [
+     [
+      "Switzerland"
+     ]
+    ]
+   },
+   "079cef3ead0c8b6f": {
+    "answers": [
+     [
+      "italy"
+     ]
+    ]
+   },
+   "4137c3bb7f11dd28": {
+    "answers": [
+     [
+      "Heraklion, Crete"
+     ]
+    ]
+   },
+   "28de02c7c09f7091": {
+    "answers": [
+     [
+      "Serbia"
+     ]
+    ]
+   },
+   "edaac1747891260e": {
+    "answers": [
+     [
+      "Brasil"
+     ]
+    ]
+   },
+   "5cc4dd2d29f205cb": {
+    "answers": [
+     []
+    ]
+   },
+   "c2057875e1779f0a": {
+    "answers": [
+     [
+      "Japan"
+     ]
+    ]
+   },
+   "0ddf6035ab2a97b5": {
+    "answers": [
+     [
+      "Spain"
+     ]
+    ]
+   },
+   "7407050ef538e802": {
+    "answers": [
+     [
+      "Switzerland"
+     ]
+    ]
+   },
+   "b96336ba12faa0b0": {
+    "answers": [
+     [
+      "Brasil"
+     ]
+    ]
+   }
+  },
+  "readAt": "2026-12-05T12:02:37Z",
+  "fullAt": "2026-12-05T12:02:37Z"
+ }
+}
