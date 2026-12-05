@@ -36,13 +36,16 @@ namespace TapirGrasshopperPlugin.Types.ArchiCad
 
         public string Name { get; }
 
-        // Exactly what was sent (copies, so later changes to the objects the
+        // Exactly what was sent (a copy, so later changes to the object the
         // component built do not change the record). Null when the command
         // was sent without parameters.
         public JObject Parameters { get; }
 
         public bool Succeeded { get; }
 
+        // Archicad's answer, not copied: it is parsed anew for every call
+        // and the components only read it, so the record holds no second
+        // copy of a large answer.
         public JObject Response { get; }
 
         public string ErrorMessage { get; }
@@ -91,7 +94,7 @@ namespace TapirGrasshopperPlugin.Types.ArchiCad
                 name,
                 (JObject)parameters?.DeepClone(),
                 response != null && response.Succeeded,
-                (JObject)response?.Result?.DeepClone(),
+                response?.Result,
                 response == null || response.Succeeded
                     ? null
                     : response.GetErrorMessage());
