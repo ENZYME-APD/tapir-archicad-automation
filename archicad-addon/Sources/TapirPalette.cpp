@@ -4824,7 +4824,9 @@ void TapirPalette::ToggleRecording ()
         return;
     }
     if (IsScriptRunning (saver->fileLocation)) {
-        return;   // still saving: it reads the recording when its window opens, so it gets this one
+        // Its window, opened for an earlier recording, is still open; it reads the recording again before it saves.
+        ACAPI_WriteReport ("%T", false, RecorderText (ID_PALETTE_RECORDER_STRINGS_SAVER_OPEN).ToPrintf ());
+        return;
     }
 
     customScriptsBeforeSaving.Clear ();

@@ -76,6 +76,9 @@ class SaveRecording:
         self.truncated = False
         self.still_recording = False
         self.saved_path: Path | None = None
+        # The commands saved last, so the same recording is not saved twice.
+        self.saved_commands: list[dict] | None = None
+        self.show_file_button = None
         self._build_body()
         self.window.add_button("Close", self.close)
         self.save_button = self.window.add_button("Save Script", self.save, primary=True)
@@ -100,13 +103,17 @@ class SaveRecording:
         self.summary.grid(row=3, column=0, sticky="nsew", pady=(8, 0))
         body.bind("<Configure>", lambda e: self.summary.configure(wraplength=max(200, e.width - 28)))
 
-    def load(self) -> None:
+    def load(self) -> bool:
+        """ Reads the recording; True when it is not the one the window showed. """
         with self.window.busy("Reading the recording..."):
             answer = run_tapir("GetRecordedCommands")
-        self.commands = answer.get("commands") or []
+        commands = answer.get("commands") or []
+        changed = commands != self.commands
+        self.commands = commands
         self.truncated = bool(answer.get("truncated"))
         self.still_recording = bool(answer.get("isRecording"))
         self.show_summary()
+        return changed
 
     def show_summary(self) -> None:
         if not self.commands:
@@ -136,6 +143,15 @@ class SaveRecording:
         self.window.set_status(f"Saves to {recordings_folder()}")
 
     def save(self) -> None:
+        # The recording is read again: while this window was open, Tapir may have made a new one.
+        if self.load():
+            self.window.set_status("Tapir made a new recording while this window was open. This is it now: "
+                                   "check it, then press Save Script.", "warning")
+            return
+        if self.commands == self.saved_commands:
+            self.window.set_status(f"This recording is already saved as {self.saved_path.name}.", "warning")
+            return
+
         title = self.name.get().strip() or f"Recording {self.recorded_at:%Y-%m-%d %H-%M}"
         notes = []
         if self.truncated:
@@ -150,10 +166,11 @@ class SaveRecording:
         with open(path, "w", encoding="utf-8", newline="\n") as file:
             file.write(script)
         self.saved_path = path
+        self.saved_commands = self.commands
         print(f"Saved the recording as {path}")
         self.window.set_status(f"Saved as {path.name}. The palette lists it under \"{SUBFOLDER}\".", "ok")
-        self.save_button.state(["disabled"])
-        self.window.add_button("Show File", lambda: show_in_file_manager(path))
+        if self.show_file_button is None:
+            self.show_file_button = self.window.add_button("Show File", lambda: show_in_file_manager(self.saved_path))
 
     def close(self) -> None:
         self.window.root.destroy()
