@@ -538,7 +538,7 @@ GS::Optional<GS::UniString> GetAllAutoTextKeysCommand::GetRawResponseSchema () c
                         },
                         "value": {
                             "type": "string",
-                            "description": "The autotext's current value, as Archicad resolves it without an element context."
+                            "description": "The autotext's current value, as Archicad resolves it without a context."
                         }
                     },
                     "additionalProperties": false,
