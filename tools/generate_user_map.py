@@ -284,14 +284,16 @@ def add_messages (people, messages, token, welcome, question, overrides):
 
 
 def settle (people, cache):
-    """The place of each person (latest /where first, then answers to the question, then
-    statements elsewhere, each latest first), and how many answers could not be placed.
+    """(the place of each person (latest /where first, then answers to the question, then
+    statements elsewhere, each latest first), how many answers could not be placed, whether a
+    lookup failed).
 
     Keeps of what each person said only what can still decide, and no more of their words than
     the place: the phrase that placed them, older messages and lower groups dropped; newer
     messages that could not be placed as [] (an answer, still counted as not placed) or dropped (a
-    statement); only a message whose lookup failed this time keeps its phrases, to try again."""
-    chosen, unplaced = {}, 0
+    statement). A message whose lookup failed keeps its phrases, but then the state is not
+    written (see main), so they never reach site-data."""
+    chosen, unplaced, failed = {}, 0, False
     for key, person in people.items ():
         if 'where' in person:
             place = None if person['where'] == 'remove' else geocode (person['where'], cache)
@@ -316,6 +318,7 @@ def settle (people, cache):
                 if group == 'answers':
                     unplaced += 1
                 pending = [phrase for phrase in phrases if unicodedata.normalize ('NFKC', phrase).lower () not in cache]
+                failed = failed or bool (pending)
                 if pending or group == 'answers':
                     kept.append (phrases if pending else [])
             if kept:
@@ -326,7 +329,7 @@ def settle (people, cache):
                 if group == 'answers':
                     person.pop ('statements', None)
                 break
-    return chosen, unplaced
+    return chosen, unplaced, failed
 
 
 # ---- assembling ----
@@ -446,12 +449,16 @@ def main ():
                'user-map.json not written.', file=sys.stderr)
         return
 
-    chosen, unplaced = settle (people, cache)
+    chosen, unplaced, failed = settle (people, cache)
     data = assemble (chosen)
     data = dict ({'version': 1, 'generatedAt': stamp.strftime ('%Y-%m-%dT%H:%M:%SZ')}, **data,
                  geocodeVersion=GEOCODE_VERSION, geocode=dict (sorted (cache.items ())))
     write_json (args.out, data)
-    if args.state_out:
+    if failed:
+        # The state would keep the words of the messages not placed yet: leave the previous one,
+        # so the next run reads them again and tries once more.
+        print ('A place lookup failed: the state is not written, the next run reads those messages again.', file=sys.stderr)
+    elif args.state_out:
         write_json (args.state_out, {'version': STATE_VERSION, 'map': part})
     where = sum (1 for p in people.values () if 'where' in p)
     answered = sum (1 for p in people.values () if p.get ('answers'))

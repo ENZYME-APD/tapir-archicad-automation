@@ -110,8 +110,9 @@ def run (server, state=None, overrides=None, now='2026-12-05T03:17:00Z', lookup=
                     overrides or {}) if path == user_map.OVERRIDES else json.loads (pathlib.Path (path).read_text ())
                     if path and pathlib.Path (path).exists () else default):
             user_map.main ()
-        return (json.loads ((folder / 'map.json').read_text ()), json.loads ((folder / 'state.json').read_text ()),
-                list (server.requests))
+        written = folder / 'state.json'
+        return (json.loads ((folder / 'map.json').read_text ()),
+                json.loads (written.read_text ()) if written.exists () else None, list (server.requests))
 
 
 def places (data):
@@ -189,12 +190,15 @@ class MapTest (unittest.TestCase):
             if 'espoo' in query.lower ():
                 raise user_map.urllib.error.URLError ('down')
             return nominatim (query, feature)
+        _, state, _ = run (server)
+        server.post (GENERAL, 'u10', 'Greetings from Espoo, Finland')
         with mock.patch ('sys.stderr'):
-            data, state, _ = run (server, lookup=down)
-        self.assertNotIn (('Espoo', 1), places (data))
-        data, _, requests = run (server, state, now='2026-12-06T03:17:00Z')
-        self.assertIn (('Espoo', 1), places (data))
-        self.assertFalse ([r for r in requests if '/messages' in r])  # from the state, not read again
+            data, unwritten, _ = run (server, state, now='2026-12-06T03:17:00Z', lookup=down)
+        self.assertNotIn (('Espoo', 2), places (data))
+        self.assertIsNone (unwritten)  # it would keep the words of u10's message
+        data, _, requests = run (server, state, now='2026-12-07T03:17:00Z')
+        self.assertIn (('Espoo', 2), places (data))
+        self.assertEqual (len ([r for r in requests if '/messages' in r]), 1)  # read again from the previous state
 
 
 if __name__ == '__main__':
