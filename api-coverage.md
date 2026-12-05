@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 67 | 66 | 1 |  |  |  | 8 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 100 % | 1447 | 1447 |  |  |  |  | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-05 05:04 UTC.
+Archicad 25–30 DevKits; updated 2026-12-05 06:18 UTC.
 
 | | Status |
 |---|---|
@@ -534,7 +534,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_SetPreferences` – Saves custom preferences data into the preferences file.
 - ➖ `ACAPI_UnregisterModelessWindow` – Ends the registration of an add-on's modeless palette with the API. *(user interface: it builds or shows the add-on's own dialogs, menus, palettes or toolbox items, which do nothing to the project by themselves; the few that would help a script are listed as applicable (#2237))*
 - ➖ `ACAPI_UnregisterTeamworkReserveInterface` – Unregisters a previously registered interface. *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
-- ✅ `ACAPI_WriteReport` – Writes a report string into the Report Window or into a custom alert window. — [#3402](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3402 "Keep listed scripts' repository settings valid, and ignore bad filter patterns")
+- ✅ `ACAPI_WriteReport` – Writes a report string into the Report Window or into a custom alert window.
 - ✅ `ACAPI_Automate` <sub>AC25–26</sub>
 - ✅ `ACAPI_Database` <sub>AC25–26</sub> — [#3359](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3359 "Drawing Status Report: list the drawings placed on master layouts")
 - ✅ `ACAPI_Environment` <sub>AC25–26</sub>
