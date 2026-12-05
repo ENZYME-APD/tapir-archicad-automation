@@ -5297,7 +5297,7 @@ GS::Optional<GS::UniString> ModifyTextsCommand::GetInputParametersSchema () cons
         "properties": {
             "textsWithDetails": {
                 "type": "array",
-                "description": "Array of Text elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. A change of the text, the runs, or a run-level style field (pen, font, faces, height, effects) rebuilds the content (one paragraph per line, as SetDetailsOfElements does), and on a multi-run text applies that style to every run; a text that wraps keeps its wrap width through the rebuild unless the same item gives a width. The other style fields and a width leave the content as it is.",
+                "description": "Array of Text elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. A change of the text, the runs, a run-level style field (pen, font, faces, height, effects), or the justification or spacing, which Archicad reads from the paragraphs, rebuilds the content (one paragraph per line, as SetDetailsOfElements does), and on a multi-run text applies that style to every run and paragraph; a text that wraps keeps its wrap width through the rebuild unless the same item gives a width. The other style fields and a width leave the content as it is. A style field Archicad does not apply (it reads back unchanged, e.g. a text frame field) fails the item, naming the field; a spacing outside -10.0 to -1.0 and a textFrameShape other than Rectangle are refused.",
                 "items": {
                     "type": "object",
                     "properties": {
@@ -5445,7 +5445,13 @@ GS::ObjectState ModifyTextsCommand::Execute (const GS::ObjectState& parameters, 
                     continue;
                 }
             }
-            const bool styleChanged = (styleOS != nullptr) && TextLabelDetails::StyleNeedsContentRebuild (*styleOS);
+            // The style as written, compared with the read-back after the change (#3407).
+            const API_TextType wantedText = element.text;
+            // Justification and spacing are read from the paragraphs of a multistyle text, so they
+            // are written into them by the rebuild too; alone through their masks they were kept as
+            // they were, with success (#3407).
+            const bool styleChanged = (styleOS != nullptr) &&
+                (TextLabelDetails::StyleNeedsContentRebuild (*styleOS) || TextLabelDetails::StyleNeedsParagraphRebuild (*styleOS));
 
             API_ElementMemo memo = {};
             const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
@@ -5524,6 +5530,19 @@ GS::ObjectState ModifyTextsCommand::Execute (const GS::ObjectState& parameters, 
             }
             if (err == NoError) {
                 changeReporter.MarkChanged (element.header.guid);
+            }
+            if (err == NoError && styleOS != nullptr) {
+                // No success when Archicad kept a given element-level style field as it was: the
+                // text frame fields of a Text were never applied, yet answered success (#3407).
+                API_Element readBack = {};
+                readBack.header.guid = element.header.guid;
+                if (ACAPI_Element_Get (&readBack) == NoError) {
+                    const GS::UniString notApplied = TextLabelDetails::TextStyleFieldsNotApplied (*styleOS, wantedText, readBack.text);
+                    if (!notApplied.IsEmpty ()) {
+                        executionResults (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not apply these style fields of the Text, they read back unchanged or different: " + notApplied + ". The other given fields were applied."));
+                        continue;
+                    }
+                }
             }
             executionResults (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, "Failed to modify the Text."));
         }
@@ -8198,7 +8217,17 @@ GS::Optional<GS::ObjectState> ApplyTextStyleSettableDetails (const GS::ObjectSta
         TEXT_MASK_SET (just)
     }
     if (details.Get ("height", text.size)) { TEXT_MASK_SET (size) }
-    if (details.Get ("spacing", text.spacing)) { TEXT_MASK_SET (spacing) }
+    double spacing = 0.0;
+    if (details.Get ("spacing", spacing)) {
+        // APIdefs_Elements.h: "it should be between -10.0 and -1.0"; Archicad kept -1 for -0.95 and
+        // answered success (#3407). The current value is accepted as it is, so a read-back can be
+        // sent back whatever it holds.
+        if ((spacing < -10.0 || spacing > -1.0) && spacing != text.spacing) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("'spacing' must be between -10.0 and -1.0 (the line spacing factor); %g was given.", spacing));
+        }
+        text.spacing = spacing;
+        TEXT_MASK_SET (spacing)
+    }
     if (details.Get ("angle", text.angle)) { TEXT_MASK_SET (angle) }
 
     bool strikeout = (text.effectsBits & APIEffect_StrikeOut) != 0;
@@ -8235,7 +8264,13 @@ GS::Optional<GS::ObjectState> ApplyTextStyleSettableDetails (const GS::ObjectSta
     // textFrame struct would flag its first member only (see arrowData below); every touched
     // sub-field is masked on its own.
     if (details.Get ("textFrameShape", strVal)) {
-        text.textFrame.shapeType = StringToTextFrameShape (strVal);
+        const API_TextFrameShapeTypeID shape = StringToTextFrameShape (strVal);
+        // APIdefs_Elements.h, API_TextType::textFrame: "The text frame shapes are available only for
+        // label elements. Standalone Text elements may have rectangle shaped frame only."
+        if (!isLabelUnion && shape != API_TextFrameShapeType_Rectangle && shape != text.textFrame.shapeType) {
+            return CreateErrorResponse (APIERR_BADPARS, "'textFrameShape' " + strVal + " is not available for a Text element: Archicad gives standalone Texts a Rectangle frame only (the other shapes are for Labels).");
+        }
+        text.textFrame.shapeType = shape;
         TEXT_MASK_SET (textFrame.shapeType)
     }
     if (details.Get ("textFrameSizeFixed", text.textFrame.isSizeFixed)) { TEXT_MASK_SET (textFrame.isSizeFixed) }
@@ -8588,6 +8623,39 @@ bool StyleNeedsContentRebuild (const GS::ObjectState& style)
     return false;
 }
 
+bool StyleNeedsParagraphRebuild (const GS::ObjectState& style)
+{
+    return style.Contains (GS::String ("justification")) || style.Contains (GS::String ("spacing"));
+}
+
+GS::UniString TextStyleFieldsNotApplied (const GS::ObjectState& style, const API_TextType& wanted, const API_TextType& got)
+{
+    // Archicad keeps the values it stores in single precision or rounds, so lengths and factors are
+    // compared with a tolerance.
+    const double tolerance = 1e-4;
+    GS::UniString notApplied;
+    const auto check = [&] (const char* key, bool differs) {
+        if (style.Contains (GS::String (key)) && differs) {
+            if (!notApplied.IsEmpty ()) {
+                notApplied += " ";
+            }
+            notApplied += GS::UniString (key);
+        }
+    };
+    check ("justification", got.just != wanted.just);
+    // An out-of-range spacing is only accepted as the current value, and the rebuild writes -1.0
+    // into the paragraphs then (BuildTextParagraphs), so that is what reads back.
+    const double wantedSpacing = (wanted.spacing <= -1.0 && wanted.spacing >= -10.0) ? wanted.spacing : -1.0;
+    check ("spacing", std::abs (got.spacing - wantedSpacing) > tolerance);
+#ifdef ServerMainVers_2800
+    check ("textFrameShape", got.textFrame.shapeType != wanted.textFrame.shapeType);
+    check ("textFrameSizeFixed", got.textFrame.isSizeFixed != wanted.textFrame.isSizeFixed);
+    check ("textFrameFixedWidth", std::abs (got.textFrame.fixedWidth - wanted.textFrame.fixedWidth) > tolerance);
+    check ("textFrameFixedHeight", std::abs (got.textFrame.fixedHeight - wanted.textFrame.fixedHeight) > tolerance);
+#endif
+    return notApplied;
+}
+
 GS::Optional<GS::ObjectState> ReadContentForStyleOnlyModify (const API_Guid& elemGuid, const GS::ObjectState& style, GS::ObjectState& contentParams)
 {
     GS::ObjectState readBack;
@@ -8614,7 +8682,7 @@ GS::Optional<GS::ObjectState> ReadContentForStyleOnlyModify (const API_Guid& ele
     for (const GS::ObjectState& run : runs) {
         bool protectedRun = false;
         if (run.Get ("effectProtected", protectedRun) && protectedRun) {
-            return CreateErrorResponse (APIERR_REFUSEDCMD, "The content has an autotext run; a change of pen, font, faces, height or effects would rebuild it from its read-back. Give the content explicitly (text or runs), or change only the element-level style fields.");
+            return CreateErrorResponse (APIERR_REFUSEDCMD, "The content has an autotext run; a change of pen, font, faces, height or effects (on a Text also of justification or spacing) would rebuild it from its read-back. Give the content explicitly (text or runs), or change only the element-level style fields.");
         }
     }
 
