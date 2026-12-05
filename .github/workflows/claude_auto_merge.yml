@@ -199,13 +199,19 @@ jobs:
           }
 
           # Every open pull request with everything the gates read that comes
-          # without a call of its own: draft, labels, author, branches, and the
-          # latest result of every check and commit status on its head (the
-          # status check rollup). One GraphQL query per 100 pull requests, a
-          # few points of GraphQL's own limit however many are open, so every
-          # run looks at all of them again and none is left behind. Only those
-          # that pass these gates cost further calls (the review's age and
-          # threads, the author's access, the diff, the merge).
+          # without a call of its own: draft, labels, author, branches, and
+          # every check run and commit status on its head. One GraphQL query
+          # per 100 pull requests, about a dozen points of GraphQL's own limit
+          # however many are open, so every run looks at all of them again and
+          # none is left behind. Only those that pass these gates cost further
+          # calls (the review's age and threads, the author's access, the diff,
+          # the merge).
+          # The check runs are read from the head's check suites, not from the
+          # status check rollup: the rollup leaves out the suites of
+          # workflow_dispatch runs, which is how claude_bot_pr_steward.yml
+          # builds the bot's pull requests, so every bot pull request looked
+          # unbuilt. A head with more suites or runs than the query reads is
+          # read over REST instead.
           query='
             query($owner: String!, $name: String!, $endCursor: String) {
               rateLimit { cost remaining }
@@ -217,14 +223,11 @@ jobs:
                     number isDraft mergeable baseRefName headRefName headRefOid isCrossRepository body
                     author { login __typename }
                     labels(first: 50) { nodes { name } }
-                    commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 100) {
-                      totalCount
-                      nodes {
-                        __typename
-                        ... on CheckRun { name status conclusion startedAt
-                                          checkSuite { workflowRun { workflow { name } } } }
-                        ... on StatusContext { context state createdAt }
-                      } } } } } }
+                    commits(last: 1) { nodes { commit { oid
+                      status { contexts { context state createdAt } }
+                      checkSuites(last: 10) { totalCount nodes {
+                        workflowRun { workflow { name } }
+                        checkRuns(last: 50) { totalCount nodes { name status conclusion startedAt } } } } } } }
                   }
                 }
               }
@@ -270,18 +273,30 @@ jobs:
               echo "::endgroup::"; continue
             fi
 
-            # The checks and statuses of the head commit: the latest of each,
-            # as GitHub shows them on the pull request. More than 100 are not
-            # read, so such a pull request is left to a person (fail closed).
+            # The check runs and statuses of the head commit, in one list:
+            # {__typename: CheckRun, name, status, conclusion, startedAt,
+            # checkSuite.workflowRun.workflow.name} and {__typename:
+            # StatusContext, context, state, createdAt}.
             if [ "$(jq -r '.commits.nodes[0].commit.oid // ""' <<<"$pj")" != "$headOid" ]; then
               echo "skip: could not read the checks of the head commit $headOid"
               echo "::endgroup::"; continue
             fi
-            if [ "$(jq -r '.commits.nodes[0].commit.statusCheckRollup.contexts.totalCount // 0' <<<"$pj")" -gt 100 ]; then
-              echo "skip: more than 100 checks on $headOid - merge it by hand"
-              echo "::endgroup::"; continue
+            statuses=$(jq -c '[.commits.nodes[0].commit.status.contexts[]? | {__typename: "StatusContext", context, state, createdAt}]' <<<"$pj")
+            if jq -e '.commits.nodes[0].commit.checkSuites | .totalCount > 10 or any(.nodes[]; .checkRuns.totalCount > 50)' <<<"$pj" >/dev/null; then
+              # More than the query reads: the head's check runs over REST.
+              if ! runs=$(gh api --paginate "repos/$REPO/commits/$headOid/check-runs?per_page=100&filter=all" \
+                   --jq '.check_runs[] | {__typename: "CheckRun", name, status: (.status | ascii_upcase),
+                          conclusion: ((.conclusion // "") | ascii_upcase | if . == "" then null else . end),
+                          startedAt: .started_at, checkSuite: {workflowRun: {workflow: {name: ""}}}}' | jq -c -s '.'); then
+                echo "skip: could not read the check runs of $headOid"
+                echo "::endgroup::"; continue
+              fi
+            else
+              runs=$(jq -c '[.commits.nodes[0].commit.checkSuites.nodes[] | (.workflowRun.workflow.name // "") as $wf
+                             | .checkRuns.nodes[] | {__typename: "CheckRun", name, status, conclusion, startedAt,
+                                                     checkSuite: {workflowRun: {workflow: {name: $wf}}}}]' <<<"$pj")
             fi
-            contexts=$(jq -c '[.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[]?]' <<<"$pj")
+            contexts=$(jq -c -n --argjson a "$runs" --argjson b "$statuses" '$a + $b')
 
             # Gate 1: the author must have write access - or it is the issue
             # bot's own pull request and clears the bot gates (see the header).
