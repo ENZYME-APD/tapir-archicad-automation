@@ -143,13 +143,16 @@
 
     // 5b. A figure in words counts down to itself from longer spans: data-count-from="Yearly|...|Biweekly"
     //     (translated like any attribute) shows its first word while the figure fades in, then rolls
-    //     through the rest to the word itself, each long enough to read. A word wider than its box is
-    //     made smaller while it shows, never cut off.
+    //     through the rest to the word itself, each long enough to read. The figure keeps the height
+    //     the word itself has, so nothing below it moves: each word stays on one line, and one wider
+    //     than its box is made smaller while it shows, never cut off.
     function rollWords (strong) {
         var last = strong.textContent, words = strong.dataset.countFrom.split ('|').filter (Boolean).concat ([last]);
         var box = strong.parentElement, i = 0, cs = getComputedStyle (box);
         // The room the word has, measured once: a long word would widen its grid column while it shows.
         var room = box.clientWidth - parseFloat (cs.paddingLeft) - parseFloat (cs.paddingRight);
+        strong.style.height = strong.getBoundingClientRect ().height + 'px';
+        strong.style.whiteSpace = 'nowrap';
         function put (roll) {
             strong.style.fontSize = '';
             strong.textContent = words[i];
@@ -161,7 +164,7 @@
             i++;
             put (true);
             if (i < words.length - 1) setTimeout (next, 420);
-            else strong.style.fontSize = '';
+            else strong.style.fontSize = strong.style.height = strong.style.whiteSpace = '';
         }
         put (false);
         // Start once the figure has faded in (its stagger delay and the .7 s fade), then a moment more, so the first word is read too.
