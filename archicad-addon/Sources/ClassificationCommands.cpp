@@ -572,7 +572,7 @@ GS::ObjectState SetClassificationsOfAttributesCommand::Execute (const GS::Object
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
-    ACAPI_CallUndoableCommand ("SetClassificationsOfAttributesCommand", [&] () -> GSErrCode {
+    CallUndoableCommand ("SetClassificationsOfAttributesCommand", [&] () -> GSErrCode {
         for (const GS::ObjectState& attributeClassification : attributeClassifications) {
             const GS::ObjectState* attributeId = attributeClassification.Get ("attributeId");
             if (attributeId == nullptr) {
@@ -1226,7 +1226,7 @@ GS::ObjectState CreateClassificationSystemsCommand::Execute (const GS::ObjectSta
         classificationSystemIds (CreateErrorResponse (err, message));
     };
 
-    ACAPI_CallUndoableCommand ("CreateClassificationSystemsCommand", [&] () -> GSErrCode {
+    CallUndoableCommand ("CreateClassificationSystemsCommand", [&] () -> GSErrCode {
         for (const GS::ObjectState& classificationSystemWithItems : classificationSystemsWithItems) {
             GS::ObjectState classificationSystem;
             if (!classificationSystemWithItems.Get ("classificationSystem", classificationSystem)) {
@@ -1338,7 +1338,7 @@ GS::ObjectState CreateClassificationItemsCommand::Execute (const GS::ObjectState
         classificationItemIds (CreateErrorResponse (err, message));
     };
 
-    ACAPI_CallUndoableCommand ("CreateClassificationItemsCommand", [&] () -> GSErrCode {
+    CallUndoableCommand ("CreateClassificationItemsCommand", [&] () -> GSErrCode {
         for (const GS::ObjectState& newClassificationItem : newClassificationItems) {
             GS::ObjectState classificationItemDetails;
             if (!newClassificationItem.Get ("classificationItemDetails", classificationItemDetails)) {
@@ -1573,7 +1573,7 @@ GS::ObjectState UpdateClassificationSystemsCommand::Execute (const GS::ObjectSta
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
-    ACAPI_CallUndoableCommand ("UpdateClassificationSystems", [&]() -> GSErrCode {
+    CallUndoableCommand ("UpdateClassificationSystems", [&]() -> GSErrCode {
         for (const GS::ObjectState& item : systems) {
             const GS::ObjectState* systemId = item.Get ("classificationSystemId");
             if (systemId == nullptr) {
@@ -1661,7 +1661,7 @@ GS::ObjectState UpdateClassificationItemsCommand::Execute (const GS::ObjectState
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
-    ACAPI_CallUndoableCommand ("UpdateClassificationItems", [&]() -> GSErrCode {
+    CallUndoableCommand ("UpdateClassificationItems", [&]() -> GSErrCode {
         for (const GS::ObjectState& item : items) {
             const GS::ObjectState* itemId = item.Get ("classificationItemId");
             if (itemId == nullptr) {
