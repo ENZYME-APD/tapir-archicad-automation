@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05 06:48 UTC",
+ "generatedAt": "2026-12-05 09:28 UTC",
  "counts": {
   "done": 789,
   "open": 41,
@@ -29,7 +29,12 @@
    "parameterCount": 0,
    "coveredParameters": [],
    "missingParameters": [],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3560,
+     "title": "Record the commands Archicad is sent from the Tapir palette"
+    }
+   ],
    "issues": []
   },
   {
@@ -2586,6 +2591,10 @@
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [
+    {
+     "number": 3560,
+     "title": "Record the commands Archicad is sent from the Tapir palette"
+    },
     {
      "number": 3555,
      "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
@@ -5344,6 +5353,10 @@
     "wallsData.endThickness"
    ],
    "pullRequests": [
+    {
+     "number": 3560,
+     "title": "Record the commands Archicad is sent from the Tapir palette"
+    },
     {
      "number": 3555,
      "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"

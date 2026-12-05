@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 67 | 66 | 1 |  |  |  | 8 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 100 % | 1447 | 1447 |  |  |  |  | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-05 06:48 UTC.
+Archicad 25–30 DevKits; updated 2026-12-05 09:28 UTC.
 
 | | Status |
 |---|---|
@@ -522,7 +522,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI_GetExtensionInstance` – Returns the HINSTANCE of the add-on's DLL. *(add-on infrastructure: it serves the add-on's own code (its file location, resources, token, undo scope, staying loaded), not the project, so it has no result a script could ask for; Tapir calls the ones it needs inside its own commands)*
 - ➖ `ACAPI_GetMainWindow` – Returns the application's main window where the add-on works. *(user interface: the native handle of Archicad's main window, which means something only inside the Archicad process)*
 - ✅ `ACAPI_GetOwnLocation` – Returns the location of the add-on in the file system. — [#2185](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2185 "[2/2] Add-On: Update when Archicad closes choice, pending marker and README (#2182)")
-- ✅ `ACAPI_GetOwnResModule` – Returns the add-on's resource module identifier for loading resources.
+- ✅ `ACAPI_GetOwnResModule` – Returns the add-on's resource module identifier for loading resources. — [#3560](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3560 "Record the commands Archicad is sent from the Tapir palette")
 - ✅ `ACAPI_GetPreferences` – Returns the stored preferences of the add-on.
 - ✅ `ACAPI_GetReleaseNumber`
 - ✅ `ACAPI_GetToken` <sub>AC26–30</sub> – Returns the token associated with the AddOn.
@@ -534,7 +534,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_SetPreferences` – Saves custom preferences data into the preferences file.
 - ➖ `ACAPI_UnregisterModelessWindow` – Ends the registration of an add-on's modeless palette with the API. *(user interface: it builds or shows the add-on's own dialogs, menus, palettes or toolbox items, which do nothing to the project by themselves; the few that would help a script are listed as applicable (#2237))*
 - ➖ `ACAPI_UnregisterTeamworkReserveInterface` – Unregisters a previously registered interface. *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
-- ✅ `ACAPI_WriteReport` – Writes a report string into the Report Window or into a custom alert window.
+- ✅ `ACAPI_WriteReport` – Writes a report string into the Report Window or into a custom alert window. — [#3560](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3560 "Record the commands Archicad is sent from the Tapir palette")
 - ✅ `ACAPI_Automate` <sub>AC25–26</sub>
 - ✅ `ACAPI_Database` <sub>AC25–26</sub> — [#3359](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3359 "Drawing Status Report: list the drawings placed on master layouts")
 - ✅ `ACAPI_Environment` <sub>AC25–26</sub>

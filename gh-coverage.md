@@ -34,7 +34,7 @@ Parameters of the 794 used commands: 🟢 720 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 2 |  |  |  |
 
-Updated 2026-12-05 06:48 UTC.
+Updated 2026-12-05 09:28 UTC.
 
 | | Status |
 |---|---|
@@ -53,7 +53,7 @@ A parameter counts as covered when the component's code names it (a static check
 
 ## Application Commands
 
-- ✅ `GetAddOnVersion` 🟢 0/0 parameters – `GetAddOnVersionComponent`
+- ✅ `GetAddOnVersion` 🟢 0/0 parameters – `GetAddOnVersionComponent` — [#3560](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3560 "Record the commands Archicad is sent from the Tapir palette")
 - ✅ `GetCommands` 🟢 0/0 parameters – `GetCommandsComponent`
 - ✅ `GetArchicadLocation` 🟢 0/0 parameters – `GetArchicadLocationComponent`
 - ✅ `GetArchicadReleaseInfo` 🟢 0/0 parameters – `GetArchicadReleaseInfoComponent`
@@ -176,7 +176,7 @@ A parameter counts as covered when the component's code names it (a static check
 
 ## Element Commands
 
-- ✅ `GetSelectedElements` 🟢 0/0 parameters – `ChangeSelectionComponent`, `GetSelectedElementsComponent` — [#3555](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3555 "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs")
+- ✅ `GetSelectedElements` 🟢 0/0 parameters – `ChangeSelectionComponent`, `GetSelectedElementsComponent` — [#3560](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3560 "Record the commands Archicad is sent from the Tapir palette"), [#3555](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3555 "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs")
 - ✅ `GetElementsByType` 🟢 3/3 parameters – `GetElementsByTypeComponent` — [#2193](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2193 "Long-running commands: progress reporting and cancel")
 - ✅ `GetAllElements` 🟢 2/2 parameters – `ElementMetadata`, `GetAllElementsComponent`
 - ✅ `CaptureElementState` 🟢 1/1 parameters – `CaptureElementStateComponent`
@@ -281,7 +281,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `SetMarkerLibraryPartOfElements` 🟢 3/3 parameters – `SetMarkerLibraryPartOfElementsComponent`
 - ✅ `RunParameterScriptOfElements` 🟢 1/1 parameters – `RunParameterScriptOfElementsComponent`
 - ✅ `CreateColumns` 🟡 27/29 parameters – `ColumnsComponent`, `CreateColumnsComponent` — [#3555](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3555 "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs")<br><sub>no input: `columnsData.begCut`, `columnsData.endCut`</sub>
-- ✅ `CreateWalls` 🟡 51/52 parameters – `CreateWallsComponent`, `WallsApiComponent`, `WallsComponent` — [#3555](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3555 "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs")<br><sub>no input: `wallsData.endThickness`</sub>
+- ✅ `CreateWalls` 🟡 51/52 parameters – `CreateWallsComponent`, `WallsApiComponent`, `WallsComponent` — [#3560](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3560 "Record the commands Archicad is sent from the Tapir palette"), [#3555](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3555 "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs")<br><sub>no input: `wallsData.endThickness`</sub>
 - ✅ `CreateBeams` 🟡 25/29 parameters – `BeamsComponent`, `CreateBeamsComponent`<br><sub>no input: `beamsData.begCut`, `beamsData.endCut`, `beamsData.segmentCount`, `beamsData.segments`</sub>
 - ✅ `CreateStairs` 🟡 17/65 parameters – `CreateStairsComponent`<br><sub>no input: `stairsData.baseLineEdges`, `stairsData.baseLineVertices`, `stairsData.baselineOffset`, `stairsData.baselinePosition`, `stairsData.centerWalkingLine`, `stairsData.customWalkingLine`, `stairsData.extraBottomTread`, `stairsData.extraTopTread`, `stairsData.floorPlanLayout`, `stairsData.headroom`, `stairsData.id`, `stairsData.inputDirection`, `stairsData.layerIndex`, `stairsData.leftBoundary`, `stairsData.monolithStructureSymbols`, `stairsData.numberingType`, `stairsData.reflectedCeilingPlanLayout`, `stairsData.relativeTopStory`, `stairsData.rightBoundary`, `stairsData.risers`, `stairsData.risers.crossSection`, `stairsData.rules`, `stairsData.stairDisplayType`, `stairsData.structureSymbols`, `stairsData.structureVisibility`, `stairsData.structureVisibilityOnStories`, `stairsData.structures`, `stairsData.structures.bottomType`, `stairsData.structures.horizontalThickness`, `stairsData.structures.monolith`, `stairsData.structures.side`, `stairsData.structures.sideStair`, `stairsData.topOffset`, `stairsData.totalHeightLocked`, `stairsData.treadDepthLocked`, `stairsData.treads`, `stairsData.treads.nosingSlant`, `stairsData.treads.nosingType`, `stairsData.treads.nosingValue`, `stairsData.treads.role`, `stairsData.treads.visible`, `stairsData.uniformDrainings`, `stairsData.uniformFinish`, `stairsData.uniformMonolithAttributes`, `stairsData.walkingLine`, `stairsData.walkingLineOffset`, `stairsData.walkingLinePosition`, `stairsData.walkingLineSymbolPosition`</sub>
 - ✅ `SolveStairBaseline` 🟢 1/1 parameters – `SolveStairBaselineComponent`

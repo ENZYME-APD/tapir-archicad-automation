@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05 06:48 UTC",
+ "generatedAt": "2026-12-05 09:28 UTC",
  "versions": [
   25,
   26,
@@ -9886,7 +9886,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3560,
+     "title": "Record the commands Archicad is sent from the Tapir palette"
+    }
+   ],
    "issues": []
   },
   {
@@ -20449,7 +20454,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3560,
+     "title": "Record the commands Archicad is sent from the Tapir palette"
+    }
+   ],
    "issues": []
   },
   {
