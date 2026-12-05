@@ -2077,7 +2077,8 @@ static GS::Optional<GS::UniString> GetLocationOfHotlink (const API_Guid& hotlink
     API_HotlinkNode hotlinkNode = {};
     hotlinkNode.guid = hotlinkGuid;
 
-    ACAPI_Hotlink_GetHotlinkNode (&hotlinkNode);
+    bool enableUnplaced = true;     // also a node created and not placed yet (#3502)
+    ACAPI_Hotlink_GetHotlinkNode (&hotlinkNode, &enableUnplaced);
     if (hotlinkNode.sourceLocation == nullptr) {
         return GS::NoValue;
     }
@@ -2089,9 +2090,11 @@ static GS::Optional<GS::UniString> GetLocationOfHotlink (const API_Guid& hotlink
 // one of its own modules) makes the node tree cyclic once its cache is updated: the node then
 // shows up again among its own descendants. Such a node is listed, but its children are not
 // walked again, otherwise the recursion never ends and Archicad crashes on a stack overflow.
+// `listed` collects every node written, so GetHotlinks can add the nodes the tree leaves out.
 static GS::ObjectState DumpHotlinkWithChildren (const API_Guid& hotlinkGuid,
     GS::HashTable<API_Guid, GS::Array<API_Guid>>& hotlinkTree,
-    GS::HashSet<API_Guid>& path)
+    GS::HashSet<API_Guid>& path,
+    GS::HashSet<API_Guid>& listed)
 {
     GS::ObjectState hotlinkNodeOS;
 
@@ -2105,7 +2108,8 @@ static GS::ObjectState DumpHotlinkWithChildren (const API_Guid& hotlinkGuid,
     hotlinkNodeOS.Add ("hotlinkNodeId", CreateGuidObjectState (hotlinkGuid));
     API_HotlinkNode hotlinkNode = {};
     hotlinkNode.guid = hotlinkGuid;
-    if (ACAPI_Hotlink_GetHotlinkNode (&hotlinkNode) == NoError) {
+    bool enableUnplaced = true;
+    if (ACAPI_Hotlink_GetHotlinkNode (&hotlinkNode, &enableUnplaced) == NoError) {
         hotlinkNodeOS.Add ("name", GS::UniString (hotlinkNode.name));
         hotlinkNodeOS.Add ("type", hotlinkNode.type == APIHotlink_XRef ? "XRef" : "Module");
     }
@@ -2122,6 +2126,7 @@ static GS::ObjectState DumpHotlinkWithChildren (const API_Guid& hotlinkGuid,
         }
     }
 
+    listed.Add (hotlinkGuid);
     if (path.Contains (hotlinkGuid)) {
         return hotlinkNodeOS;
     }
@@ -2131,7 +2136,7 @@ static GS::ObjectState DumpHotlinkWithChildren (const API_Guid& hotlinkGuid,
         path.Add (hotlinkGuid);
         const auto& listAdder = hotlinkNodeOS.AddList<GS::ObjectState> ("children");
         for (const API_Guid& childNodeGuid : children) {
-            listAdder (DumpHotlinkWithChildren (childNodeGuid, hotlinkTree, path));
+            listAdder (DumpHotlinkWithChildren (childNodeGuid, hotlinkTree, path, listed));
         }
         path.Delete (hotlinkGuid);
     }
@@ -2145,13 +2150,33 @@ GS::ObjectState GetHotlinksCommand::Execute (const GS::ObjectState& /*parameters
     const auto& listAdder = response.AddList<GS::ObjectState> ("hotlinks");
 
     for (API_HotlinkTypeID type : {APIHotlink_Module, APIHotlink_XRef}) {
+        GS::HashTable<API_Guid, GS::Array<API_Guid>> hotlinkTree;
+        GS::HashSet<API_Guid> listed;
         API_Guid hotlinkRootNodeGuid = APINULLGuid;
         if (ACAPI_Hotlink_GetHotlinkRootNodeGuid (&type, &hotlinkRootNodeGuid) == NoError) {
-            GS::HashTable<API_Guid, GS::Array<API_Guid>> hotlinkTree;
             if (ACAPI_Hotlink_GetHotlinkNodeTree (&hotlinkRootNodeGuid, &hotlinkTree) == NoError) {
                 GS::HashSet<API_Guid> path;
                 for (const API_Guid& childNodeGuid : hotlinkTree.Retrieve (hotlinkRootNodeGuid)) {
-                    listAdder (DumpHotlinkWithChildren (childNodeGuid, hotlinkTree, path));
+                    listAdder (DumpHotlinkWithChildren (childNodeGuid, hotlinkTree, path, listed));
+                }
+            }
+        }
+
+        // A node created (CreateHotlinkNodes) and not placed yet is not in the tree, but it is in
+        // the project: CreateHotlinkNodes returns it as existing and MergeFile refuses its file.
+        // Such nodes are listed after the tree, with no instances (#3502). AC25 has no way to ask
+        // for them, so there the list is what the tree gives.
+        bool enableUnplaced = true;
+        GS::Array<API_Guid> allNodes;
+        if (ACAPI_Hotlink_GetHotlinkNodes (&type, &allNodes, &enableUnplaced) == NoError) {
+            for (const API_Guid& nodeGuid : allNodes) {
+                if (!listed.Contains (nodeGuid)) {
+                    GS::HashSet<API_Guid> path;
+                    GS::ObjectState unplacedNodeOS = DumpHotlinkWithChildren (nodeGuid, hotlinkTree, path, listed);
+                    if (!unplacedNodeOS.Contains ("instances")) {
+                        unplacedNodeOS.AddList<GS::ObjectState> ("instances");     // none placed, whatever the read says
+                    }
+                    listAdder (unplacedNodeOS);
                 }
             }
         }
@@ -8804,12 +8829,29 @@ static GS::ObjectState RemoveHotlinkNodes (const GS::ObjectState& parameters, Ho
             }
             const GS::UniString name (node.name);
 
+            // A node with no placed instance (made by CreateHotlinkNodes and never placed) is kept
+            // by Archicad: the call returns NoError and the node stays (#3502, AC29).
+            GS::Array<API_Guid> instancesBefore;
+            const bool hasNoInstances = ACAPI_Hotlink_GetHotlinkInstances (&node.guid, &instancesBefore) != NoError || instancesBefore.IsEmpty ();
+
             const GSErrCode err = isDelete
                 ? ACAPI_Hotlink_DeleteHotlinkNode (&node.guid)
                 : ACAPI_Hotlink_BreakHotlinkNode (&node.guid);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, (isDelete ? "Failed to delete the hotlink node " : "Failed to break the hotlink node ") + name));
                 continue;
+            }
+
+            // So such a node is read back, and one still there is an error, not a success.
+            if (hasNoInstances) {
+                API_HotlinkNode readBack = {};
+                readBack.guid = node.guid;
+                if (ACAPI_Hotlink_GetHotlinkNode (&readBack, &enableUnplaced) == NoError) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
+                        "Archicad kept the hotlink node " + name + ": it has no placed instance, and Archicad does not " +
+                        (isDelete ? "delete" : "break") + " such a node. MergeFile of its file still works, it uses this node."));
+                    continue;
+                }
             }
             executionResults (CreateSuccessfulExecutionResult ());
         }
@@ -8836,7 +8878,7 @@ GS::Optional<GS::UniString> BreakHotlinkNodesCommand::GetInputParametersSchema (
         "properties": {
             "hotlinkNodes": {
                 "type": "array",
-                "description": "The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+                "description": "The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does; a node with no placed instance that Archicad keeps is an error item. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
                 "items": {
                     "$ref": "#/HotlinkNodeReference"
                 }
@@ -8887,7 +8929,7 @@ GS::Optional<GS::UniString> DeleteHotlinkNodesCommand::GetInputParametersSchema 
         "properties": {
             "hotlinkNodes": {
                 "type": "array",
-                "description": "The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node is removed together with its placed instances and their elements, as the Hotlink Manager's Delete does; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+                "description": "The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node is removed together with its placed instances and their elements, as the Hotlink Manager's Delete does; a node with no placed instance that Archicad keeps is an error item; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
                 "items": {
                     "$ref": "#/HotlinkNodeReference"
                 }
@@ -8938,7 +8980,7 @@ GS::Optional<GS::UniString> MergeFileCommand::GetInputParametersSchema () const
         "properties": {
             "sourceLocation": {
                 "type": "string",
-                "description": "Absolute path of the file to merge: an Archicad project (.pln, .pla) or module (.mod). It cannot be a file the project already hotlinks: breaking that hotlink would turn its placed instances into ordinary elements too."
+                "description": "Absolute path of the file to merge: an Archicad project (.pln, .pla) or module (.mod). It cannot be a file the project already hotlinks with placed instances: breaking that hotlink would turn them into ordinary elements too. A node of the file with no placed instance (from CreateHotlinkNodes) is used for the merge and is gone afterwards; one that takes a single story, or whose reference story is not story 0 of the file, is refused."
             },
             "origin": {
                 "$ref": "#/HotlinkOrigin",
@@ -9010,10 +9052,35 @@ GS::ObjectState MergeFileCommand::Execute (const GS::ObjectState& parameters, GS
     }
     // Breaking a hotlink node breaks every instance placed from it, so a file the project already
     // hotlinks would lose its hotlinks as well.
+    // A node of the file with no placed instance (CreateHotlinkNodes without CreateHotlinkInstances)
+    // breaks nothing, and Archicad neither deletes nor breaks it while it is unplaced (#3502), so the
+    // merge places its instance from that node and the break removes it.
     const GS::Optional<API_Guid> existingNode = FindHotlinkNodeBySource (sourceLocation);
+    API_Guid unplacedNodeGuid = APINULLGuid;
     if (existingNode.HasValue ()) {
-        return CreateErrorResponse (APIERR_BADPARS, "The file is already hotlinked in the project (hotlinkNodeId " + APIGuidToString (existingNode.Get ()) +
-            "): merging it would break that hotlink too. Nothing was changed.");
+        GS::Array<API_Guid> existingInstances;
+        API_HotlinkNode existing = {};
+        existing.guid = existingNode.Get ();
+        bool enableUnplaced = true;
+        // As in RemoveHotlinkNodes, a node whose instances cannot be read has none placed.
+        const GSErrCode instancesErr = ACAPI_Hotlink_GetHotlinkInstances (&existing.guid, &existingInstances);
+        const bool isUnplaced = (instancesErr != NoError || existingInstances.IsEmpty ()) &&
+            ACAPI_Hotlink_GetHotlinkNode (&existing, &enableUnplaced) == NoError;
+        if (!isUnplaced) {
+            return CreateErrorResponse (APIERR_BADPARS, "The file is already hotlinked in the project (hotlinkNodeId " + APIGuidToString (existingNode.Get ()) +
+                "): merging it would break that hotlink too. Nothing was changed.");
+        }
+        if (existing.storyRangeType != APIHotlink_AllStories) {
+            return CreateErrorResponse (APIERR_BADPARS, "The project has a hotlink node of the file with no placed instance (hotlinkNodeId " + APIGuidToString (existingNode.Get ()) +
+                ") that takes a single story of it, so a merge through it would leave out the other stories. Nothing was changed.");
+        }
+        // The merge puts story 0 of the file on floorIndex; a node with another reference story
+        // (CreateHotlinkNodes' refFloorIndex) could shift the file's stories.
+        if (existing.refFloorInd != 0) {
+            return CreateErrorResponse (APIERR_BADPARS, "The project has a hotlink node of the file with no placed instance (hotlinkNodeId " + APIGuidToString (existingNode.Get ()) +
+                ") whose reference story is not story 0 of the file, so a merge through it could put the file's stories on other stories. Nothing was changed.");
+        }
+        unplacedNodeGuid = existingNode.Get ();
     }
 
     API_Coord3D origin = {};
@@ -9060,28 +9127,33 @@ GS::ObjectState MergeFileCommand::Execute (const GS::ObjectState& parameters, GS
             return stepErr;
         };
 
-        // 1. The node, every story of the file, its story 0 as the reference story.
-        API_HotlinkNode hotlinkNode = {};
-        hotlinkNode.type = APIHotlink_Module;
-        hotlinkNode.storyRangeType = APIHotlink_AllStories;
-        hotlinkNode.refFloorInd = 0;
-        const GS::UniString nodeName = lastLocalName.ToString ();
-        GS::ucsncpy (hotlinkNode.name, nodeName.ToUStr (), API_UniLongNameLen - 1);
-        hotlinkNode.name[API_UniLongNameLen - 1] = 0;
-        // API_HotlinkNode's destructor frees sourceLocation (see CreateHotlinkNodes); on failure it is
-        // freed here and nulled.
-        IO::Location* ownedLocation = new IO::Location (sourceLocation);
-        hotlinkNode.sourceLocation = ownedLocation;
+        // 1. The node, every story of the file, its story 0 as the reference story; or the file's
+        // node that has no placed instance (see above).
+        API_Guid nodeGuid = unplacedNodeGuid;
+        GSErrCode apiErr = NoError;
+        if (nodeGuid == APINULLGuid) {
+            API_HotlinkNode hotlinkNode = {};
+            hotlinkNode.type = APIHotlink_Module;
+            hotlinkNode.storyRangeType = APIHotlink_AllStories;
+            hotlinkNode.refFloorInd = 0;
+            const GS::UniString nodeName = lastLocalName.ToString ();
+            GS::ucsncpy (hotlinkNode.name, nodeName.ToUStr (), API_UniLongNameLen - 1);
+            hotlinkNode.name[API_UniLongNameLen - 1] = 0;
+            // API_HotlinkNode's destructor frees sourceLocation (see CreateHotlinkNodes); on failure it is
+            // freed here and nulled.
+            IO::Location* ownedLocation = new IO::Location (sourceLocation);
+            hotlinkNode.sourceLocation = ownedLocation;
 #ifdef ServerMainVers_2800
-        ACAPI_Hotlink_GetHotlinkStoryInfo (&hotlinkNode);
+            ACAPI_Hotlink_GetHotlinkStoryInfo (&hotlinkNode);
 #endif
-        GSErrCode apiErr = ACAPI_Hotlink_CreateHotlinkNode (&hotlinkNode);
-        if (apiErr != NoError) {
-            delete ownedLocation;
-            hotlinkNode.sourceLocation = nullptr;
-            return fail (apiErr, "Failed to read the file as a hotlink module: it must be an Archicad project or module file that can be read, and not the open project.");
+            apiErr = ACAPI_Hotlink_CreateHotlinkNode (&hotlinkNode);
+            if (apiErr != NoError) {
+                delete ownedLocation;
+                hotlinkNode.sourceLocation = nullptr;
+                return fail (apiErr, "Failed to read the file as a hotlink module: it must be an Archicad project or module file that can be read, and not the open project.");
+            }
+            nodeGuid = hotlinkNode.guid;
         }
-        const API_Guid nodeGuid = hotlinkNode.guid;
 
         // 2. One instance of it. The instance is gone after the break, so it goes on the ARCHICAD
         // Layer, which cannot be deleted, rather than on a default layer that may be hidden or gone.

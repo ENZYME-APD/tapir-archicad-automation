@@ -4732,7 +4732,7 @@
     },
     "Hotlinks": {
         "type": "array",
-        "description": "A list of hotlink nodes.",
+        "description": "A list of hotlink nodes. At the top level, the nodes created and not placed yet (CreateHotlinkNodes, Archicad 26 and later) follow the tree, with an empty instances list.",
         "items": {
             "$ref": "#/Hotlink"
         }
