@@ -1,7 +1,13 @@
 {
-  "title": "Get3DBoundingBoxes, Get2DBoundingBoxes and GetModelExtent measure a wall and a slab, and follow them when they move",
-  "minTapir": "1.8.1",
+  "title": "Get3DBoundingBoxes, Get2DBoundingBoxes and GetModelExtent measure a wall and a slab, and follow them when they move; GetModelExtent works from the floor plan as from the 3D window (#3470)",
+  "minTapir": "2.1.1",
   "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
     {
       "id": "free-standing basic wall, 6 m x 0.2 m x 3 m",
       "command": "CreateWalls",
@@ -142,6 +148,24 @@
       "expect": [
         { "path": "yMax", "gt": 710.099, "name": "reaches the moved wall" }
       ]
+    },
+    {
+      "id": "3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "3DModel" }
+    },
+    {
+      "id": "model extent from the 3D window",
+      "command": "GetModelExtent",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "xMin", "lt": 700.001, "name": "reaches the wall's begin point" },
+        { "path": "xMax", "gt": 713.999, "name": "reaches the slab's far edge" },
+        { "path": "yMax", "gt": 710.099, "name": "reaches the moved wall" }
+      ]
     }
-  ]
+  ],
+  "teardown": [ { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } } ]
 }

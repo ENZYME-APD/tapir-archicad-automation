@@ -15281,9 +15281,28 @@ GS::ObjectState GetModelExtentCommand::Execute (const GS::ObjectState& /*paramet
 {
     // The region Fit in Window would show in the current database, vertical range included.
     API_Box3D extent3D = {};
-    const GSErrCode err = ACAPI_Element_GetExtent3D (&extent3D);
+    GSErrCode err = ACAPI_Element_GetExtent3D (&extent3D);
+
+    // From the floor plan ACAPI_Element_GetExtent3D fails, while it works when the 3D window is
+    // the current window (#3470). So when it fails elsewhere, the CURRENT DATABASE - not the
+    // visible window - is switched to the 3D model for one more try and put back on every exit
+    // path. Where the first call works nothing is touched.
+    API_DatabaseInfo previousDatabase = {};
+    bool databaseSwitched = false;
+    const GS::OnExit restoreDatabase ([&] () {
+        if (databaseSwitched) {
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        }
+    });
+    if (err != NoError &&
+        SwitchCurrentDatabase (APIWind_3DModelID, previousDatabase, databaseSwitched) == NoError &&
+        databaseSwitched)
+    {
+        extent3D = {};
+        err = ACAPI_Element_GetExtent3D (&extent3D);
+    }
     if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to get the model extent");
+        return CreateErrorResponse (err, "Failed to get the model extent. Archicad only gives it with the 3D window as the current window: open the 3D window (Window > 3D Window, or ChangeWindow with windowType 3DModel) and run the command again.");
     }
 
     return GS::ObjectState ("xMin", extent3D.xMin,
