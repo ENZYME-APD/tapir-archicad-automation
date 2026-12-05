@@ -7,6 +7,7 @@
 #include "GSGuid.hpp"
 
 #include <string>
+#include <functional>
 
 using ACAPI::Library::GSMObject;
 using ACAPI::Library::LibPart;
@@ -233,5 +234,115 @@ void LibraryPartFileChanges::Finish (GS::ObjectState& executionResult)
     executionResults.Push (executionResult);
     Finish (executionResults);
     executionResult = executionResults[0];
+}
+
+const LibraryPartScriptSection libraryPartScriptSections[LibraryPartScriptSectionCount] = {
+    { "master",
+        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetMasterScript (script); },
+        [] (GSMObject::Modifier& modifier) { return modifier.DeleteMasterScript (); } },
+    { "parameter",
+        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetParameterScript (script); },
+        [] (GSMObject::Modifier& modifier) { return modifier.DeleteParameterScript (); } },
+    { "2d",
+        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.Set2DScript (script); },
+        [] (GSMObject::Modifier& modifier) { return modifier.Delete2DScript (); } },
+    { "3d",
+        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.Set3DScript (script); },
+        [] (GSMObject::Modifier& modifier) { return modifier.Delete3DScript (); } },
+    { "properties",
+        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetPropertiesScript (script); },
+        [] (GSMObject::Modifier& modifier) { return modifier.DeletePropertiesScript (); } },
+    { "interface",
+        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetInterfaceScript (script); },
+        [] (GSMObject::Modifier& modifier) { return modifier.DeleteInterfaceScript (); } },
+    { "forwardMigration",
+        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetForwardMigrationScript (script); },
+        [] (GSMObject::Modifier& modifier) { return modifier.DeleteForwardMigrationScript (); } },
+    { "backwardMigration",
+        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetBackwardMigrationScript (script); },
+        [] (GSMObject::Modifier& modifier) { return modifier.DeleteBackwardMigrationScript (); } }
+};
+
+GS::UniString GetResultErrorText (const ACAPI::Error& error)
+{
+    GS::UniString text (error.text.c_str ());
+    return text.IsEmpty () ? GS::UniString () : " (" + text + ")";
+}
+
+const LibraryPartScriptSection* FindLibraryPartScriptSection (const GS::UniString& key)
+{
+    for (const LibraryPartScriptSection& section : libraryPartScriptSections) {
+        if (key == GS::UniString (section.key)) {
+            return &section;
+        }
+    }
+    return nullptr;
+}
+
+static bool HasGsmExtension (const GS::UniString& name)
+{
+    GS::UniString lowerName = name;
+    lowerName.SetToLowerCase ();
+    return lowerName.EndsWith (".gsm");
+}
+
+ACAPI::Result<LibPart> GetLibPartByFileName (ACAPI::Result<LibraryManager>& libraryManager, GS::UniString& name)
+{
+    auto libPart = libraryManager->GetLibPartByName (name);
+    if (libPart.IsErr () && !HasGsmExtension (name)) {
+        const GS::UniString fileName = name + ".gsm";
+        auto libPartWithExtension = libraryManager->GetLibPartByName (fileName);
+        if (!libPartWithExtension.IsErr ()) {
+            name = fileName;
+            return libPartWithExtension;
+        }
+    }
+    return libPart;
+}
+
+const char* const NotEditableLibraryPartHint = " Archicad only lets a library part loaded from a writable file be modified: a part of the embedded library, or of a local library folder whose file is writable. A part of a library package (.lcf), a BIMcloud, built-in or read-only library or a file that is not writable is not editable: copy it with CopyLibraryParts under a new name into the embedded library or a local library folder (targetFolder) and modify the copy. When a part of the same name is in more than one library, the one Archicad finds by that name is the one modified.";
+
+GS::ObjectState ModifyLibraryPart (
+    ACAPI::Result<LibraryManager>& libraryManager,
+    const GS::UniString& givenName,
+    const std::function<GSErrCode (GSMObject::Modifier&)>& modify,
+    const GS::UniString& failedWhat,
+    const GS::UniString& failedText,
+    LibraryPartFileChanges& fileChanges,
+    UIndex resultIndex)
+{
+    GS::UniString name = givenName;
+    auto libPart = GetLibPartByFileName (libraryManager, name);
+    if (libPart.IsErr ()) {
+        return CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName returned by GetAvailableLibraryParts.");
+    }
+
+    LibraryPartFileChanges::FileIndex fileIndex;
+    auto gsmObject = fileChanges.GetGSMObjectToModify (libraryManager.Unwrap (), libPart.Unwrap (), fileIndex);
+    if (gsmObject.IsErr ()) {
+        return CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'" + GetResultErrorText (gsmObject.UnwrapErr ()) + ".");
+    }
+
+    if (!gsmObject->IsEditable ()) {
+        return CreateFailedExecutionResult (APIERR_GENERAL, "The library part '" + name + "' is not editable, nothing was changed." + NotEditableLibraryPartHint);
+    }
+
+    ACAPI::Result<void> modifyResult = gsmObject->Modify (modify);
+    if (!modifyResult.IsErr ()) {
+        fileChanges.Changed (fileIndex, resultIndex);
+        return CreateSuccessfulExecutionResult ();
+    }
+
+    GS::UniString errorMessage = "Failed to modify the library part '" + name + "'";
+    GS::UniString errorText = modifyResult.UnwrapErr ().text.c_str ();
+    if (!failedWhat.IsEmpty ()) {
+        errorMessage += ": " + failedWhat + " failed";
+        errorText = failedText;
+    }
+    if (!errorText.IsEmpty ()) {
+        errorMessage += " (" + errorText + ")";
+    }
+    errorMessage += ".";
+    return CreateFailedExecutionResult (modifyResult.UnwrapErr ().kind, errorMessage);
 }
 #endif
