@@ -960,6 +960,59 @@ class WaitingModeTests (UpdateModeTestBase):
         self.AssertAddOnIsOld ()
 
 
+    def testUnknownStartTimeIsNotAStartTime (self):
+        # The Add-On writes -1 when it cannot read a start time: that must not
+        # read as a process that started in 1970, which ends the wait at once.
+        markerPath = self.CreateAddOnMarker ([(tapir_installer.MARKER_ARCHICAD_START_KEY, -1),
+            (tapir_installer.MARKER_ALSO_WAIT_FOR_KEY, '123 -1')])
+        entries = tapir_installer.ReadPendingMarkerEntries (markerPath)
+        self.assertIsNone (tapir_installer.GetMarkerInteger (entries, tapir_installer.MARKER_ARCHICAD_START_KEY))
+        self.assertEqual (tapir_installer.ParseProcessEntry ('123 -1'), (123, None))
+        self.assertEqual (tapir_installer.ParseProcessEntry ('123 0'), (123, None))
+
+    def testWaitsWhileAnArchicadOfTheVersionRuns (self):
+        # An Archicad that never registered in the marker still runs: the
+        # add-on is not replaced under it.
+        process = self.StartProcess (0)
+        process.wait ()
+        runningAnswers = iter ([True, True, False])
+        statusTexts = []
+        with unittest.mock.patch.object (tapir_installer, 'IsArchicadVersionRunning', side_effect = lambda version : next (runningAnswers)), \
+                unittest.mock.patch.object (tapir_installer, 'ARCHICAD_RUNNING_POLL_SECONDS', 0.1):
+            tapir_installer.UpdateAddOn (self.CreateWaitingTarget (process.pid, self.CreateAddOnMarker ()), self.releaseInfo, False, statusTexts.append)
+        self.assertIn ('Waiting for another Archicad that uses this Tapir...', statusTexts)
+        self.AssertAddOnIsNew ()
+
+    def testRunningArchicadOfTheVersionCanBeCancelled (self):
+        process = self.StartProcess (0)
+        process.wait ()
+        with unittest.mock.patch.object (tapir_installer, 'IsArchicadVersionRunning', return_value = True), \
+                unittest.mock.patch.object (tapir_installer, 'ARCHICAD_RUNNING_POLL_SECONDS', 0.1):
+            with self.assertRaises (tapir_installer.UpdateCancelledError):
+                tapir_installer.UpdateAddOn (self.CreateWaitingTarget (process.pid, self.CreateAddOnMarker ()), self.releaseInfo, False,
+                    cancelEvent = self.CreateCancelEvent (0.5))
+        self.AssertAddOnIsOld ()
+
+    def testArchicadVersionRunningByProgramPath (self):
+        windowsPaths = [r'C:\Program Files\GRAPHISOFT\Archicad 29\Archicad.exe', r'C:\Windows\explorer.exe']
+        with unittest.mock.patch.object (tapir_installer, 'IsUsingWindows', return_value = True), \
+                unittest.mock.patch.object (tapir_installer, 'IsUsingMacOS', return_value = False), \
+                unittest.mock.patch.object (tapir_installer, 'GetRunningProcessPathsWin', return_value = windowsPaths):
+            self.assertTrue (tapir_installer.IsArchicadVersionRunning (29))
+            self.assertFalse (tapir_installer.IsArchicadVersionRunning (28))
+        macPaths = ['/Applications/GRAPHISOFT/Archicad 28/Archicad 28.app/Contents/MacOS/ARCHICAD', '/sbin/launchd']
+        with unittest.mock.patch.object (tapir_installer, 'IsUsingWindows', return_value = False), \
+                unittest.mock.patch.object (tapir_installer, 'IsUsingMacOS', return_value = True), \
+                unittest.mock.patch.object (tapir_installer, 'GetRunningProcessPathsMac', return_value = macPaths):
+            self.assertTrue (tapir_installer.IsArchicadVersionRunning ('28'))
+            self.assertFalse (tapir_installer.IsArchicadVersionRunning (29))
+        # A version that cannot be told from the path counts as running.
+        with unittest.mock.patch.object (tapir_installer, 'IsUsingWindows', return_value = True), \
+                unittest.mock.patch.object (tapir_installer, 'IsUsingMacOS', return_value = False), \
+                unittest.mock.patch.object (tapir_installer, 'GetRunningProcessPathsWin', return_value = [r'D:\AC\Archicad.exe']):
+            self.assertTrue (tapir_installer.IsArchicadVersionRunning (29))
+
+
 class FinishAtNextLoginTests (UpdateModeTestBase):
     # The waiting update, finished at the next login when the computer was
     # shut down with Archicad open.
@@ -1002,6 +1055,26 @@ class FinishAtNextLoginTests (UpdateModeTestBase):
         self.assertTrue (os.path.isfile (requestPath))
         tapir_installer.UnregisterFinishAtNextLogin (updateTarget)
         self.assertFalse (os.path.exists (requestPath))
+
+    def testFinishUpdateSkipsWhileArchicadRuns (self):
+        # The system may reopen Archicad at login: the add-on is not replaced
+        # under it, and nothing is shown.
+        requestPath = tapir_installer.WriteFinishUpdateRequest (self.CreateWaitingTarget ())
+        with unittest.mock.patch.object (tapir_installer, 'IsArchicadVersionRunning', return_value = True):
+            exitCode, stdout, stderr = self.RunMain (['--console', '--finishUpdate', requestPath])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertEqual (stdout.strip (), '')
+        self.AssertAddOnIsOld ()
+        self.assertFalse (os.path.exists (requestPath))
+
+    def testFinishUpdateSkipsAnUninstalledAddOn (self):
+        updateTarget = self.CreateWaitingTarget ()
+        updateTarget.addOnFilePath = os.path.join (self.tempFolderPath, 'Gone', os.path.basename (self.targetPath))
+        requestPath = tapir_installer.WriteFinishUpdateRequest (updateTarget)
+        exitCode, stdout, stderr = self.RunMain (['--console', '--finishUpdate', requestPath])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertEqual (stdout.strip () + stderr.strip (), '')
+        self.AssertAddOnIsOld ()
 
     def testFinishUpdateReplacesTheAddOnOnce (self):
         updateTarget = self.CreateWaitingTarget ()
