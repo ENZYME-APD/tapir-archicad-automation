@@ -75,5 +75,7 @@
     'Page': 'ページ',
     'Section': 'セクション',
     'Command': 'コマンド',
-    'Built-in script': '組み込みスクリプト'
+    'Built-in script': '組み込みスクリプト',
+    // the description of the link preview image (og:image:alt)
+    'Tapir: Automation for Archicad': 'Tapir：Archicad のための自動化'
 });
