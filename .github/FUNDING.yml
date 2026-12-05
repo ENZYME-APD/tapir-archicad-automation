@@ -1,0 +1,4 @@
+# The repository's Sponsor button. It points to the website's Support page (docs/support/), which
+# holds the donation links; add a service here too (github, buy_me_a_coffee, open_collective, ko_fi)
+# once Tapir has an account there.
+custom: ["https://archicad-api.com/support/"]

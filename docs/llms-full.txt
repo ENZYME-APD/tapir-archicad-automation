@@ -1950,6 +1950,83 @@ The guide goes from the installer to a script that changes your project.
 
 ---
 
+Source: https://archicad-api.com/support/
+
+[Tapir](https://archicad-api.com/) / [Community](https://archicad-api.com/community/) / Support
+
+## Buy us a *coffee.*
+
+Tapir is free and open source, and it stays that way. A coffee now and then pays for the hours that keep it working with every new Archicad.
+
+### Ways to give
+
+Once
+
+#### A coffee
+
+A script saved you an afternoon? Say thanks with a coffee, of any size, once.
+
+[Write to us to give](mailto:tapir@weareenzyme.com?subject=A%20coffee%20for%20Tapir)
+
+Every month
+
+#### A coffee a month
+
+Small amounts that come every month are what lets the maintainers plan the update for each new Archicad version.
+
+[Write to us to give](mailto:tapir@weareenzyme.com?subject=Supporting%20Tapir%20every%20month)
+
+Practices and firms
+
+#### Sponsor a command
+
+Offices and engineering firms that use Tapir in their own R&D sponsor the commands their projects need, and those commands then serve everyone.
+
+[Write to us](mailto:tapir@weareenzyme.com?subject=Sponsoring%20Tapir)
+
+Need an invoice, or want to talk first? Write to **tapir@weareenzyme.com**
+
+### Where your coffee *goes.*
+
+Tapir costs nothing to download, but not nothing to make. Your support pays for this.
+
+**Time** **Every new Archicad**Each year's Archicad brings a new API to build, test and fix the add-on against, before you upgrade.
+
+**Fixes** **Fixes for what you report**The bots that answer issues and open fixes run on a paid AI subscription; maintainers review what they make.
+
+**Free** **Free for everyone**The website, the docs, the tutorials and the installer stay free, for one architect and for a whole office alike.
+
+### Help without *money.*
+
+Time helps as much as a coffee does.
+
+Test
+
+#### [Test on your computer](https://archicad-api.com/test/)
+
+Lend your Archicad while you are away from it: the test runner tries new fixes in it and posts what it finds.
+
+Set up the runner
+
+Share
+
+#### [Share a script](https://archicad-api.com/scripts/share/)
+
+Made a script your office uses? Share it, and any office can install it from the palette.
+
+How to share
+
+Spread the word
+
+#### [Star it on GitHub](https://github.com/ENZYME-APD/tapir-archicad-automation)
+
+A star, a post or a word to a colleague helps other architects find Tapir.
+
+Open the repository
+
+
+---
+
 Source: https://archicad-api.com/about/
 
 [Tapir](https://archicad-api.com/) / [Community](https://archicad-api.com/community/) / About
@@ -2039,6 +2116,8 @@ Everyone
 
 Small contributions from many users make a big difference: regular small pledges can fund maintainers who update Tapir for each new Archicad version.
 
+[Buy us a coffee](https://archicad-api.com/support/)
+
 Practices and firms
 
 #### Corporate sponsoring
@@ -2097,6 +2176,7 @@ It is also what Tapir would like the Archicad API to offer, and the list Tapir s
 | Attach an associative dimension to a corner of a zone | Not possible | Give the corner’s coordinate as a static witness point in [CreateAssociativeDimensions](https://archicad-api.com/archicad-addon/#CreateAssociativeDimensions), which does not follow the zone, or dimension the walls around the zone. vertexIndex there works on a Slab, Roof, Mesh, Fill or Polyline, not on a Zone. | `API_Base::node_id`, which a witness point on a polygon vertex needs, is the “Polygon vertex id (from the `API_ElementMemo` of the elements which have a polygon)” (`APIdefs_Elements.h`, AC25–AC30), but the `API_ZoneID` row of `ACAPI_Element_GetMemo` (`ACAPinc.h`, AC27–AC30) returns the zone’s `coords`, `pends` and `parcs` without `vertexIDs`. On Archicad 30 a witness point given the zone, the corner’s `inIndex` and `node_id` 0 was not attached to the zone. | [#633](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/633) |
 | Set the origin of the cover fill of a roof or shell | Not possible | Set the orientation type with floorFill in [ModifyRoofs](https://archicad-api.com/archicad-addon/#ModifyRoofs) or [ModifyShells](https://archicad-api.com/archicad-addon/#ModifyShells), which report an origin Archicad did not keep, and set the origin in Archicad. A roof’s cover fill can instead follow its pivot line with floorFill.useFillLocBaseLine. | The cover fill origin of a roof or shell is only `API_ShellBaseType::hatchOrientation.origo` (`API_HatchOrientation`, `APIdefs_Elements.h`, AC25–AC30), and no other function sets it; the `API_RoofID` row of `ACAPI_Element_Change` (`ACAPinc.h`) says the setting parameters can be modified. Archicad 30 keeps the old origin after `ACAPI_Element_Change` with `hatchOrientation` in the mask, also with the type Rotated and `APIHatchOrinFlag_GlobalOrigo` cleared, while it keeps the type and the cover fill pen of the same change; the field round trip audit measured the same for a shell. | [#3233](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3233) |
 | Remove the clipping contour of a shell | Workaround | Give a contour that encloses the whole shell with contour in [ModifyShells](https://archicad-api.com/archicad-addon/#ModifyShells), or remove the contour in Archicad. The holes can be replaced or removed with holes. | The contour is only `API_ShellType::hasContour` with the first record of `API_ElementMemo::shellContours` (`APIdefs_Elements.h`, AC25–AC30), and no other function removes it; the `API_ShellID` row of `ACAPI_Element_Change` (`ACAPinc.h`) calls `shellContours` optional. Archicad 30 (with a null `shellContours`) and Archicad 26 (with a non-null one) kept the contour after `ACAPI_Element_Change` with `hasContour` false and `hasContour`, `numHoles` in the mask. | [#2431](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2431) |
+| Read the voltage drop of an electrical circuit in volts or percent | Workaround | Work it out yourself from the circuit's `demandLoad`, `voltage` and `estimatedCableLength` in [GetElectricalCircuits](https://archicad-api.com/archicad-addon/#GetElectricalCircuits) and the `crossSectionalArea` of its wiring type in [GetElectricalProjectSettings](https://archicad-api.com/archicad-addon/#GetElectricalProjectSettings); for one phase about 2 × length × current (`demandLoad` / `voltage`) × 0.0175 / area volts for copper. The `voltageDrop` Archicad gives is not one. | The only source is `ACAPI::MEP::ElectricalCircuit::GetVoltageDrop ()` (`MEPElectricalCircuit.hpp`, AC30 only), documented as “Returns the voltage drop” with no unit. In Archicad 30 build 3001 it returns the wiring type's cross-sectional area (mm²) times `GetEstimatedCableLength ()` (m): it does not change with the load and grows with a thicker cable. No other function gives a voltage drop, a resistance or a conductor material. | [#3451](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3451) |
 | Design options | | | | |
 | Read which design option, or the Main Model, is the default that new elements go to | Workaround | Create a temporary element, read its design option with [GetDesignOptionForElements](https://archicad-api.com/archicad-addon/#GetDesignOptionForElements), then move it to the Main Model with [MoveElementsToDesignOptions](https://archicad-api.com/archicad-addon/#MoveElementsToDesignOptions) (a null GUID as `designOptionId`) and delete it with [DeleteElements](https://archicad-api.com/archicad-addon/#DeleteElements); an element in an option that is not shown cannot be deleted. Set the default with [SetDefaultDesignOption](https://archicad-api.com/archicad-addon/#SetDefaultDesignOption). | `DesignOptionManager` has `SetDesignOptionAsDefault` (`DesignOptionsAPI/ACAPI/DesignOptionManager.hpp`, AC29–AC30) but no function that returns the default, and `DesignOption` (`DesignOption.hpp`) has no default flag. AC27 (`DesignVariantAPI`) and AC28 have neither; AC25–AC26 have no design options. | [#2693](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2693) |
 | Read or change which design options the current window shows, as the eye icons of the Design Options palette do | Partly possible | Work with saved views: read and set the combination a View Map view shows with [GetDesignOptionCombinationOfViews](https://archicad-api.com/archicad-addon/#GetDesignOptionCombinationOfViews) and [SetDesignOptionCombinationOfViews](https://archicad-api.com/archicad-addon/#SetDesignOptionCombinationOfViews), and the options of a combination with [SetActiveDesignOptionsInCombinations](https://archicad-api.com/archicad-addon/#SetActiveDesignOptionsInCombinations). | `DesignOptionManager::GetDesignOptionCombinationSettingsOf` takes a `View`, which only `FindViewByGuid` (`ArchicadAPI/ACAPI/View.hpp`) returns, for a View Map item; `DesignOptionCombinationViewSettings` can only `SetMainModelOnly` and `SetStandardCombination`. No function reads or sets the options of the current window (AC27–AC30). | [#2693](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2693) |

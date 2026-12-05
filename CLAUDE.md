@@ -84,6 +84,8 @@ docs/                    Generated docs (archicad-addon command reference),
                          community/ and about/ pages (growth chart, momentum, origin story),
                          downloads/ page (the installers, and the release downloads per day,
                          file and Archicad version, read from downloads.json),
+                         support/ page (buy us a coffee: the donation links, set in its
+                         HTML, and other ways to help),
                          test/ page, the testers' guide to the community test runner (GUIDE.md
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,

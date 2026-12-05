@@ -1,0 +1,84 @@
+/* Italiano: the Support page (support/index.html). See ../README.md.
+   The texts the About and Community pages share with it are translated the same. */
+(window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    "Support Tapir | Tapir":
+        "Sostieni Tapir | Tapir",
+    "Tapir is free and open source. Buy its makers a coffee, once or every month, or sponsor the commands your office needs.":
+        "Tapir è gratuito e open source. Offri un caffè a chi lo fa, una volta o ogni mese, oppure sponsorizza i comandi di cui il tuo studio ha bisogno.",
+    "<a href=\"../\">Tapir</a> / <a href=\"../community/\">Community</a> / Support":
+        "<a href=\"../\">Tapir</a> / <a href=\"../community/\">Community</a> / Sostieni",
+    "Buy us a <em>coffee.</em>":
+        "Offrici un <em>caffè.</em>",
+    "Tapir is free and open source, and it stays that way. A coffee now and then pays for the hours that keep it working with every new Archicad.":
+        "Tapir è gratuito e open source, e resterà così. Un caffè ogni tanto paga le ore che lo fanno funzionare con ogni nuovo Archicad.",
+    "Ways to give":
+        "Come donare",
+    "Once":
+        "Una volta",
+    "A coffee":
+        "Un caffè",
+    "A script saved you an afternoon? Say thanks with a coffee, of any size, once.":
+        "Uno script ti ha fatto risparmiare un pomeriggio? Ringrazia con un caffè, grande quanto vuoi, una volta.",
+    "Buy us a coffee":
+        "Offrici un caffè",
+    "Write to us to give":
+        "Scrivici per donare",
+    "Every month":
+        "Ogni mese",
+    "A coffee a month":
+        "Un caffè al mese",
+    "Small amounts that come every month are what lets the maintainers plan the update for each new Archicad version.":
+        "Piccole somme che arrivano ogni mese permettono ai maintainer di pianificare l'aggiornamento per ogni nuova versione di Archicad.",
+    "Give every month":
+        "Dona ogni mese",
+    "Sponsor a command":
+        "Sponsorizza un comando",
+    "Write to us":
+        "Scrivici",
+    "Need an invoice, or want to talk first? Write to <strong class=\"nowrap\">tapir@weareenzyme.com</strong>":
+        "Ti serve una fattura o vuoi parlarne prima? Scrivi a <strong class=\"nowrap\">tapir@weareenzyme.com</strong>",
+    "Where it goes":
+        "Dove va",
+    "Where your coffee <em>goes.</em>":
+        "Dove va il tuo <em>caffè.</em>",
+    "Tapir costs nothing to download, but not nothing to make. Your support pays for this.":
+        "Tapir non costa nulla da scaricare, ma non è gratis da fare. Il tuo sostegno paga questo.",
+    "<b>Time</b><strong>Every new Archicad</strong><span>Each year's Archicad brings a new API to build, test and fix the add-on against, before you upgrade.</span>":
+        "<b>Tempo</b><strong>Ogni nuovo Archicad</strong><span>Ogni anno Archicad porta una nuova API su cui compilare, testare e correggere l'add-on, prima che tu aggiorni.</span>",
+    "<b>Fixes</b><strong>Fixes for what you report</strong><span>The bots that answer issues and open fixes run on a paid AI subscription; maintainers review what they make.</span>":
+        "<b>Correzioni</b><strong>Correzioni per ciò che segnali</strong><span>I bot che rispondono alle issue e aprono correzioni funzionano con un abbonamento IA a pagamento; i maintainer rivedono ciò che fanno.</span>",
+    "<b>Free</b><strong>Free for everyone</strong><span>The website, the docs, the tutorials and the installer stay free, for one architect and for a whole office alike.</span>":
+        "<b>Gratis</b><strong>Gratis per tutti</strong><span>Il sito, la documentazione, i tutorial e l'installer restano gratuiti, per un singolo architetto come per un intero studio.</span>",
+    "Other ways to help":
+        "Altri modi per aiutare",
+    "Help without <em>money.</em>":
+        "Aiutare senza <em>soldi.</em>",
+    "Time helps as much as a coffee does.":
+        "Il tempo aiuta quanto un caffè.",
+    "Spread the word":
+        "Passa parola",
+    "Star it on GitHub":
+        "Metti una stella su GitHub",
+    "A star, a post or a word to a colleague helps other architects find Tapir.":
+        "Una stella, un post o una parola a un collega aiuta altri architetti a trovare Tapir.",
+    "Open the repository":
+        "Apri il repository",
+    "Practices and firms":
+        "Studi e aziende",
+    "Offices and engineering firms that use Tapir in their own R&amp;D sponsor the commands their projects need, and those commands then serve everyone.":
+        "Gli studi e le società di ingegneria che usano Tapir nella propria R&amp;S sponsorizzano i comandi di cui hanno bisogno i loro progetti, e quei comandi poi servono a tutti.",
+    "Test":
+        "Prova",
+    "Test on your computer":
+        "Prova sul tuo computer",
+    "Lend your Archicad while you are away from it: the test runner tries new fixes in it and posts what it finds.":
+        "Presta il tuo Archicad quando non lo usi: il test runner vi prova le nuove correzioni e pubblica cosa trova.",
+    "Set up the runner":
+        "Configura il runner",
+    "Share a script":
+        "Condividi uno script",
+    "Made a script your office uses? Share it, and any office can install it from the palette.":
+        "Hai fatto uno script che usa il tuo studio? Condividilo, e qualsiasi studio potrà installarlo dalla palette.",
+    "How to share":
+        "Come condividere"
+});
