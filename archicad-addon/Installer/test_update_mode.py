@@ -20,6 +20,7 @@ import io
 import itertools
 import json
 import os
+import plistlib
 import pathlib
 import re
 import shlex
@@ -872,6 +873,146 @@ class WaitingModeTests (UpdateModeTestBase):
             tapir_installer.UpdateAddOn (self.CreateWaitingTarget (process.pid, markerPath), self.releaseInfo, True)
         self.assertTrue (os.path.exists (markerPath))
         self.AssertAddOnIsOld ()
+
+    def CreateAddOnMarker (self, entries = None):
+        # A marker as the Add-On writes it: five lines, then 'key=value' lines.
+        lines = ['2.9.9', 'installer', self.targetPath, '0', '2.0.0'] + ['{0}={1}'.format (key, value) for key, value in (entries or [])]
+        markerPath = os.path.join (self.tempFolderPath, 'TapirPendingUpdate_0123456789abcdef.txt')
+        with open (markerPath, 'w', encoding = 'utf-8') as markerFile:
+            markerFile.write ('\n'.join (lines) + '\n')
+        return markerPath
+
+    def testRegistersItsProcessInTheMarker (self):
+        # The Add-On tells a pending update from one whose installer was
+        # killed by this process id.
+        process = self.StartProcess (60)
+        markerPath = self.CreateAddOnMarker ()
+        cancelEvent = threading.Event ()
+        markerEntries = []
+        def waitingCallback (isWaiting):
+            if isWaiting:
+                markerEntries.extend (tapir_installer.ReadPendingMarkerEntries (markerPath))
+                cancelEvent.set ()
+        with self.assertRaises (tapir_installer.UpdateCancelledError):
+            tapir_installer.UpdateAddOn (self.CreateWaitingTarget (process.pid, markerPath), self.releaseInfo, False,
+                cancelEvent = cancelEvent, waitingCallback = waitingCallback)
+        self.assertIn ((tapir_installer.MARKER_INSTALLER_PID_KEY, str (os.getpid ())), markerEntries)
+        self.assertFalse (os.path.exists (markerPath))
+
+    def testDoesNotRecreateADeletedMarker (self):
+        markerPath = os.path.join (self.tempFolderPath, 'TapirPendingUpdate_gone.txt')
+        self.assertFalse (tapir_installer.AppendToPendingMarker (markerPath, [('installerPid', 1)]))
+        self.assertFalse (os.path.exists (markerPath))
+
+    def testWaitsForEveryArchicadInTheMarker (self):
+        # A second Archicad on the same add-on file added itself: the add-on
+        # is replaced only once that one has exited too.
+        firstProcess = self.StartProcess (0.5)
+        secondProcessSeconds = 3
+        secondProcess = self.StartProcess (secondProcessSeconds)
+        secondStart = tapir_installer.GetProcessStartTime (secondProcess.pid)
+        markerPath = self.CreateAddOnMarker ([(tapir_installer.MARKER_ALSO_WAIT_FOR_KEY, '{0} {1}'.format (secondProcess.pid, secondStart))])
+        statusTexts = []
+        startTime = time.monotonic ()
+        tapir_installer.UpdateAddOn (self.CreateWaitingTarget (firstProcess.pid, markerPath), self.releaseInfo, False, statusTexts.append)
+        self.assertGreater (time.monotonic () - startTime, secondProcessSeconds - 1)
+        self.assertIsNotNone (secondProcess.poll ())
+        self.assertIn ('Waiting for another Archicad that uses this Tapir...', statusTexts)
+        self.AssertAddOnIsNew ()
+
+    @unittest.skipUnless (sys.platform.startswith ('linux'), 'reads the start time from /proc')
+    def testReusedProcessIdIsNotWaitedFor (self):
+        # The marker names the Archicad with its start time: a process with
+        # that id that started at another time is not that Archicad.
+        process = self.StartProcess (60)
+        start = tapir_installer.GetProcessStartTime (process.pid)
+        markerPath = self.CreateAddOnMarker ([(tapir_installer.MARKER_ARCHICAD_START_KEY, start - 100)])
+        cancelEvent = self.CreateCancelEvent (10.0)
+        tapir_installer.UpdateAddOn (self.CreateWaitingTarget (process.pid, markerPath), self.releaseInfo, False, cancelEvent = cancelEvent)
+        self.assertIsNone (process.poll ())
+        self.AssertAddOnIsNew ()
+
+    @unittest.skipUnless (sys.platform.startswith ('linux'), 'reads the start time from /proc')
+    def testProcessStartTime (self):
+        process = self.StartProcess (60)
+        start = tapir_installer.GetProcessStartTime (process.pid)
+        self.assertIsNotNone (start)
+        self.assertLessEqual (abs (start - time.time ()), 5)
+        self.assertTrue (tapir_installer.IsSameProcessStart (process.pid, start))
+        self.assertFalse (tapir_installer.IsSameProcessStart (process.pid, start - 100))
+        process.kill ()
+        process.wait ()
+        self.assertIsNone (tapir_installer.GetProcessStartTime (process.pid))
+
+    def testDeclinedAdministratorStopsAtOnce (self):
+        process = self.StartProcess (60)
+        markerPath = self.CreateAddOnMarker ()
+        updateTarget = self.CreateWaitingTarget (process.pid, markerPath)
+        updateTarget.administratorDeclined = True
+        with self.assertRaises (tapir_installer.InstallerError) as context:
+            tapir_installer.UpdateAddOn (updateTarget, self.releaseInfo, False)
+        self.assertIn ('administrator rights', str (context.exception))
+        self.assertIsNone (process.poll ())
+        self.assertFalse (os.path.exists (markerPath))
+        self.AssertAddOnIsOld ()
+
+
+class FinishAtNextLoginTests (UpdateModeTestBase):
+    # The waiting update, finished at the next login when the computer was
+    # shut down with Archicad open.
+    def CreateWaitingTarget (self):
+        markerPath = os.path.join (self.tempFolderPath, 'TapirPendingUpdate_0123456789abcdef.txt')
+        WriteFiles (self.tempFolderPath, { 'TapirPendingUpdate_0123456789abcdef.txt' : '' })
+        return tapir_installer.AddOnUpdateTarget (ARCHICAD_VERSION, self.targetPath, None, 1, True, True, markerPath)
+
+    def testRequestIsNamedAfterTheMarkerAndReadOnce (self):
+        updateTarget = self.CreateWaitingTarget ()
+        self.assertEqual (tapir_installer.GetFinishUpdateName (updateTarget), 'TapirFinishUpdate_0123456789abcdef')
+        requestPath = tapir_installer.WriteFinishUpdateRequest (updateTarget)
+        self.assertEqual (os.path.dirname (requestPath), self.tempFolderPath)
+        request = tapir_installer.ReadFinishUpdateRequest (requestPath)
+        self.assertEqual (request, { 'addOnFile' : self.targetPath, 'version' : ARCHICAD_VERSION })
+        self.assertFalse (os.path.exists (requestPath))
+        self.assertIsNone (tapir_installer.ReadFinishUpdateRequest (requestPath))
+        self.assertEqual (tapir_installer.GetFinishUpdateArguments (request, 'GER'),
+            ['--addOnFile', self.targetPath, '--versions', str (ARCHICAD_VERSION), '--language', 'GER'])
+
+    def testNoRequestWithoutMarker (self):
+        updateTarget = tapir_installer.AddOnUpdateTarget (ARCHICAD_VERSION, self.targetPath, None, 1, True, True, None)
+        self.assertIsNone (tapir_installer.WriteFinishUpdateRequest (updateTarget))
+        self.assertFalse (tapir_installer.RegisterFinishAtNextLoginMac (updateTarget, self.tempFolderPath))
+
+    def testLaunchAgentRunsOnceAndRemovesItself (self):
+        updateTarget = self.CreateWaitingTarget ()
+        launchAgentsFolderPath = os.path.join (self.tempFolderPath, 'LaunchAgents')
+        self.assertTrue (tapir_installer.RegisterFinishAtNextLoginMac (updateTarget, launchAgentsFolderPath))
+        plistPath = tapir_installer.GetFinishUpdateLaunchAgentPath (updateTarget, launchAgentsFolderPath)
+        with open (plistPath, 'rb') as plistFile:
+            launchAgent = plistlib.load (plistFile)
+        self.assertEqual (launchAgent['Label'], 'com.enzyme-apd.tapir.TapirFinishUpdate_0123456789abcdef')
+        self.assertTrue (launchAgent['RunAtLoad'])
+        arguments = launchAgent['ProgramArguments']
+        self.assertEqual (arguments[:2], ['/bin/sh', '-c'])
+        self.assertTrue (arguments[2].startswith ('rm -f '))
+        self.assertIn ('--finishUpdate', arguments)
+        requestPath = arguments[arguments.index ('--finishUpdate') + 1]
+        self.assertTrue (os.path.isfile (requestPath))
+        tapir_installer.UnregisterFinishAtNextLogin (updateTarget)
+        self.assertFalse (os.path.exists (requestPath))
+
+    def testFinishUpdateReplacesTheAddOnOnce (self):
+        updateTarget = self.CreateWaitingTarget ()
+        requestPath = tapir_installer.WriteFinishUpdateRequest (updateTarget)
+        exitCode, stdout, stderr = self.RunMain (['--console', '--finishUpdate', requestPath])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertIn ('Tapir was updated to {0}.'.format (RELEASE_TAG), stdout)
+        self.assertEqual (self.startedArchicadLocations, [])
+        self.AssertAddOnIsNew ()
+        self.assertFalse (os.path.exists (requestPath))
+        # The request is used up: a second run does nothing.
+        exitCode, stdout, stderr = self.RunMain (['--console', '--finishUpdate', requestPath])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertEqual (stdout.strip (), '')
 
 
 @unittest.skipIf (IS_MAC, 'tests the Windows add-on file logic')

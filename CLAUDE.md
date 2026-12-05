@@ -184,6 +184,14 @@ sandbox/                 Experiments / scratch
   it instead waits until that Archicad process has exited, replaces the add-on once
   (holding the update lock only for that) and does not start Archicad again; it
   deletes the Add-On's pending marker however the update ended, except on a dry run.
+  The marker (`TapirPendingUpdate_<hash of the add-on path>.txt` in the temp folder) has
+  five fixed lines and then `key=value` lines: the Add-On's `archicadStart`, the
+  installer's `installerPid`/`installerStart`, and `alsoWaitFor=<pid> <start>` of every
+  other Archicad on the same add-on file, which the installer waits for too; process ids
+  are compared with their start times, as ids are reused. A waiting installer registers
+  `--finishUpdate <request>` to run at the next login (Windows: a `RunOnce` value of the
+  user while it waits; macOS: a LaunchAgent when it is quit by a logout), so a shutdown
+  with Archicad open does not lose the update.
   Already released Add-Ons instead download
   [Tools/update_addon_and_restart_archicad.py](archicad-addon/Tools/update_addon_and_restart_archicad.py)
   from `main` and run it with uv (`--port`, `--downloadUrl`, `--addOnLocation`), so
