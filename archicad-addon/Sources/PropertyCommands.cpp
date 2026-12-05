@@ -2231,7 +2231,7 @@ GS::ObjectState SetPropertyValuesOfAttributesCommand::Execute (const GS::ObjectS
         results.Push (CreateFailedExecutionResult (APIERR_BADPROPERTY, "The property is not available for the attribute"));
     }
 
-    ACAPI_CallUndoableCommand ("SetPropertyValuesOfAttributesCommand", [&]() -> GSErrCode {
+    CallUndoableCommand ("SetPropertyValuesOfAttributesCommand", [&]() -> GSErrCode {
         for (const auto& kv : propertiesForAttributes) {
 #ifdef ServerMainVers_2800
             const API_Guid& attGuid = kv.key;
@@ -2408,7 +2408,7 @@ GS::ObjectState SetBuiltInPropertyValuesOfAttributesCommand::Execute (const GS::
 
     PropertyConversionUtils conversionUtils;
 
-    ACAPI_CallUndoableCommand ("SetBuiltInPropertyValuesOfAttributesCommand", [&]() -> GSErrCode {
+    CallUndoableCommand ("SetBuiltInPropertyValuesOfAttributesCommand", [&]() -> GSErrCode {
         for (const AttributeToSet& attributeToSet : attributesToSet) {
             const auto setAllResults = [&] (const GSErrCode err, const GS::UniString& message) {
                 for (const PropertyValueToSet& valueToSet : attributeToSet.values) {
@@ -2583,7 +2583,7 @@ GS::ObjectState SetPropertyValueOfAttributesCommand::Execute (const GS::ObjectSt
         return CreateFailedExecutionResult (err, "the value cannot be converted to the type of the property");
     }
 
-    err = ACAPI_CallUndoableCommand ("SetPropertyValueOfAttributesCommand", [&]() -> GSErrCode {
+    err = CallUndoableCommand ("SetPropertyValueOfAttributesCommand", [&]() -> GSErrCode {
 #ifdef ServerMainVers_2700
         return ACAPI_Attribute_ModifyPropertyValue (property, attrHeads);
 #else
@@ -2951,7 +2951,7 @@ GS::ObjectState AddPropertyToAttributesCommand::Execute (const GS::ObjectState& 
         return failedResult;
     }
 
-    GSErrCode err = ACAPI_CallUndoableCommand ("AddPropertyToAttributesCommand", [&]() -> GSErrCode {
+    GSErrCode err = CallUndoableCommand ("AddPropertyToAttributesCommand", [&]() -> GSErrCode {
 #ifdef ServerMainVers_2700
         return ACAPI_Attribute_AddProperty (definition, attrHeads);
 #else
@@ -3047,7 +3047,7 @@ GS::ObjectState RemovePropertyFromAttributesCommand::Execute (const GS::ObjectSt
         return result;
     }
 
-    GSErrCode err = ACAPI_CallUndoableCommand ("RemovePropertyFromAttributesCommand", [&]() -> GSErrCode {
+    GSErrCode err = CallUndoableCommand ("RemovePropertyFromAttributesCommand", [&]() -> GSErrCode {
 #ifdef ServerMainVers_2700
         return ACAPI_Attribute_DeleteProperty (definition.guid, attrHeads);
 #else
@@ -3123,7 +3123,7 @@ GS::ObjectState CreatePropertyGroupsCommand::Execute (const GS::ObjectState& par
     GS::ObjectState response;
     const auto& propertyGroupIds = response.AddList<GS::ObjectState> ("propertyGroupIds");
 
-    ACAPI_CallUndoableCommand ("CreatePropertyGroups", [&]() -> GSErrCode {
+    CallUndoableCommand ("CreatePropertyGroups", [&]() -> GSErrCode {
         for (const GS::ObjectState& g : propertyGroups) {
             const GS::ObjectState* propertyGroup = g.Get ("propertyGroup");
             if (propertyGroup == nullptr) {
@@ -3458,7 +3458,7 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
     GS::ObjectState response;
     const auto& propertyIds = response.AddList<GS::ObjectState> ("propertyIds");
 
-    ACAPI_CallUndoableCommand ("CreatePropertyDefinitions", [&]() -> GSErrCode {
+    CallUndoableCommand ("CreatePropertyDefinitions", [&]() -> GSErrCode {
         for (const GS::ObjectState& p : propertyDefinitions) {
             const GS::ObjectState* propertyDefinition = p.Get ("propertyDefinition");
             if (propertyDefinition == nullptr) {
@@ -3888,7 +3888,7 @@ GS::ObjectState UpdatePropertyDefinitionsCommand::Execute (const GS::ObjectState
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
-    ACAPI_CallUndoableCommand ("UpdatePropertyDefinitions", [&]() -> GSErrCode {
+    CallUndoableCommand ("UpdatePropertyDefinitions", [&]() -> GSErrCode {
         for (const GS::ObjectState& item : propertyDefinitions) {
             const GS::ObjectState* propertyId = item.Get ("propertyId");
             if (propertyId == nullptr) {
@@ -4028,7 +4028,7 @@ GS::ObjectState UpdatePropertyGroupsCommand::Execute (const GS::ObjectState& par
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
-    ACAPI_CallUndoableCommand ("UpdatePropertyGroups", [&]() -> GSErrCode {
+    CallUndoableCommand ("UpdatePropertyGroups", [&]() -> GSErrCode {
         for (const GS::ObjectState& item : propertyGroups) {
             const GS::ObjectState* groupId = item.Get ("propertyGroupId");
             if (groupId == nullptr) {
@@ -4386,7 +4386,7 @@ GS::ObjectState ModifyPropertyValueOfElementsCommand::Execute (const GS::ObjectS
     // notification clients when it succeeds.
     ElementChangeReporter changeReporter (elemGuids);
 
-    err = ACAPI_CallUndoableCommand ("ModifyPropertyValueOfElementsCommand", [&]() -> GSErrCode {
+    err = CallUndoableCommand ("ModifyPropertyValueOfElementsCommand", [&]() -> GSErrCode {
 #ifdef ServerMainVers_2700
         return ACAPI_Property_ModifyPropertyValue (property, elemGuids);
 #else
@@ -5024,7 +5024,7 @@ GS::ObjectState MakePropertyAvailableForElementsCommand::Execute (const GS::Obje
         return failedResult;
     }
 
-    GSErrCode err = ACAPI_CallUndoableCommand ("MakePropertyAvailableForElements", [&]() -> GSErrCode {
+    GSErrCode err = CallUndoableCommand ("MakePropertyAvailableForElements", [&]() -> GSErrCode {
 #ifdef ServerMainVers_2700
         return ACAPI_Property_AddProperty (definition, elemGuids);
 #else
@@ -5089,7 +5089,7 @@ GS::ObjectState MakePropertyUnavailableForElementsCommand::Execute (const GS::Ob
         return failedResult;
     }
 
-    GSErrCode err = ACAPI_CallUndoableCommand ("MakePropertyUnavailableForElements", [&]() -> GSErrCode {
+    GSErrCode err = CallUndoableCommand ("MakePropertyUnavailableForElements", [&]() -> GSErrCode {
 #ifdef ServerMainVers_2700
         return ACAPI_Property_DeleteProperty (definition.guid, elemGuids);
 #else

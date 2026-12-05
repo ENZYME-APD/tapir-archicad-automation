@@ -51,7 +51,8 @@ jobs:
     # succeeds (or to a dispatch); its fix is the issue bot's first job.
     if: >-
       ${{ vars.GRASSHOPPER_COVERAGE_ISSUES != 'false' &&
-          (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
+          (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success'
+            && !startsWith(github.event.workflow_run.display_title, 'Release rehearsal'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

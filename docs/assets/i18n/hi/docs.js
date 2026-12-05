@@ -93,8 +93,8 @@
     '<a href="../limits/">API limits</a>: what people ask for that the Archicad API does not offer, with what to do instead.':
         '<a href="../limits/">API सीमाएँ</a>: लोग जो माँगते हैं पर Archicad API नहीं देता, और उसकी जगह क्या करें।',
     'Does Tapir use this function of the Archicad API?': 'क्या Tapir Archicad API का यह function इस्तेमाल करता है?',
-    '<a href="../api-coverage/">API coverage</a>: every function of the API and whether Tapir uses it, is working on it or skipped it, updated every hour.':
-        '<a href="../api-coverage/">API कवरेज</a>: API का हर function और क्या Tapir उसे इस्तेमाल करता है, उस पर काम चल रहा है या छोड़ दिया गया, हर घंटे अपडेट।',
+    '<a href="../api-coverage/">API coverage</a>: every function of the API and whether Tapir uses it, is working on it or skipped it, updated several times a day.':
+        '<a href="../api-coverage/">API कवरेज</a>: API का हर function और क्या Tapir उसे इस्तेमाल करता है, उस पर काम चल रहा है या छोड़ दिया गया, दिन में कई बार अपडेट।',
     'Can a command change this setting of an element?': 'क्या कोई कमांड element की यह setting बदल सकता है?',
     '<a href="../field-coverage/">Field coverage</a>: the settings of each element type, and which a command has a key for.':
         '<a href="../field-coverage/">Field कवरेज</a>: हर element type की settings, और किनके लिए किसी कमांड में key है।',

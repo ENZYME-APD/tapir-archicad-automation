@@ -25,6 +25,7 @@
 #include "ShareDialog.hpp"
 
 #include "ApplicationCommands.hpp"
+#include "BatchCommands.hpp"
 #include "ScriptUICommands.hpp"
 #include "DialogCommands.hpp"
 #include "ProjectCommands.hpp"
@@ -254,6 +255,9 @@ GSErrCode Initialize (void)
 
     // The Add-On is preloaded, so this runs before Archicad opens the first project.
     ApplyDialogAutoCloseFromEnvironment ();
+    // A second Archicad on the same Add-On file joins an update that waits for Archicad to close (#2182), so the
+    // installer waits for this one too. Only reads a file in the temporary folder.
+    TapirPalette::JoinPendingAddOnUpdate ();
 
     { // Application Commands
         CommandGroup applicationCommands ("Application Commands");
@@ -424,6 +428,10 @@ GSErrCode Initialize (void)
         err |= RegisterCommand<GetDialogAutoCloseCommand> (
             applicationCommands, "1.8.0",
             "Tells whether the dialog auto close is on, the same state SetDialogAutoClose writes, so a script can restore it afterwards. The state belongs to the running Archicad process: it is off when Archicad starts (unless the TAPIR_DIALOG_AUTOCLOSE environment variable is true), it stays as last set until Archicad quits, and it is shared by every add-on and script in that Archicad."
+        );
+        err |= RegisterCommand<ExecuteCommandsCommand> (
+            applicationCommands, "2.1.1",
+            "Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back. When one of them fails (an error, an item that was not created, or an execution result with success false), the batch stops and Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool defaults a command changed (for a favoriteName) are put back too. Every command's parameters are checked against its own input schema before anything runs. Only the element create, modify, move and delete commands, the layer commands and the property and classification commands listed in its schema can run in a batch for now, without a databaseId. Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values, classifications and navigator items; the classification, property and category defaults a favorite sets are not put back, as when the command runs on its own. Element change notifications may also report elements a rolled-back batch created."
         );
 
         AddCommandGroup (applicationCommands);

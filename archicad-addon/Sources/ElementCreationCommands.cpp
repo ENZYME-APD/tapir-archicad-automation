@@ -144,8 +144,20 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
     API_NotifyElementType notification = {};
     notification.notifID = APINotifyElement_BeginEvents;
     AddElementNotificationClientCommand::ElementEventHandlerProc (&notification);
+    // Also when the body throws inside a batch's undo step (CallUndoableCommand passes the
+    // exception on there, to the batch).
+    const GS::OnExit endEvents ([] () {
+        API_NotifyElementType endNotification = {};
+        endNotification.notifID = APINotifyElement_EndEvents;
+        AddElementNotificationClientCommand::ElementEventHandlerProc (&endNotification);
+    });
 
-    ACAPI_CallUndoableCommand ("Create " + elemTypeName, [&] () -> GSErrCode {
+    // Whether Archicad ran the body: a refused undoable command (APIERR_REFUSEDCMD, e.g. one opened
+    // inside another of this add-on) does not, and the command answered an empty "elements" list
+    // as if nothing had been asked (#1820).
+    bool bodyRan = false;
+    const GSErrCode undoErr = CallUndoableCommand ("Create " + elemTypeName, [&] () -> GSErrCode {
+        bodyRan = true;
         if (databaseIdOs != nullptr) {
             databaseErr = ChangeCurrentDatabaseTo (GetGuidFromObjectState (*databaseIdOs));
             if (databaseErr != NoError) {
@@ -343,10 +355,13 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
         return NoError;
     });
 
-    notification = {};
-    notification.notifID = APINotifyElement_EndEvents;
-    AddElementNotificationClientCommand::ElementEventHandlerProc (&notification);
-
+    if (undoErr != NoError) {
+        // The body itself always returns NoError, so this is Archicad's: it refused the undoable
+        // command, or the body threw and Archicad rolled back what it had created.
+        return CreateErrorResponse (undoErr, bodyRan
+            ? GS::UniString ("Creating the " + elemTypeName + " elements failed, and Archicad undid what was created, so nothing was created.")
+            : GS::UniString ("Archicad did not start the undoable command, so nothing was created."));
+    }
     if (databaseErr != NoError) {
         return CreateErrorResponse (databaseErr, "Failed to switch to the database given by databaseId, so nothing was created. A worksheet or detail whose window was never opened can be opened once with ChangeWindow by its databaseId.");
     }
@@ -2139,7 +2154,7 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
     zoneOverlapCache = ZoneOverlapCache {};
     const GS::OnExit cacheGuard ([] () { zoneOverlapCache = ZoneOverlapCache {}; });
 
-    ACAPI_CallUndoableCommand ("ModifyZones", [&] () -> GSErrCode {
+    CallUndoableCommand ("ModifyZones",[&] () -> GSErrCode {
         for (const GS::ObjectState& item : zonesWithDetails) {
             const GS::ObjectState* elementId = item.Get ("elementId");
             if (elementId == nullptr) {
@@ -2562,7 +2577,7 @@ static GS::Optional<GS::ObjectState> CallUndoableModifyInDatabase (const GS::Obj
     }
     GSErrCode databaseErr = NoError;
 
-    ACAPI_CallUndoableCommand (undoName, [&] () -> GSErrCode {
+    CallUndoableCommand (undoName, [&] () -> GSErrCode {
         if (databaseIdOs != nullptr) {
             databaseErr = ChangeCurrentDatabaseTo (GetGuidFromObjectState (*databaseIdOs));
             if (databaseErr != NoError) {
@@ -5010,7 +5025,7 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
     ElementChangeReporter changeReporter;
     changeReporter.AddElementIdsOf (itemsWithDetails);
 
-    ACAPI_CallUndoableCommand (undoableCommandName, [&] () -> GSErrCode {
+    CallUndoableCommand (undoableCommandName,[&] () -> GSErrCode {
         for (const GS::ObjectState& item : itemsWithDetails) {
             const GS::ObjectState* elementId = item.Get ("elementId");
             if (elementId == nullptr) {
@@ -5218,7 +5233,7 @@ GS::ObjectState ModifyTextsCommand::Execute (const GS::ObjectState& parameters, 
     ElementChangeReporter changeReporter;
     changeReporter.AddElementIdsOf (itemsWithDetails);
 
-    ACAPI_CallUndoableCommand ("ModifyTexts", [&] () -> GSErrCode {
+    CallUndoableCommand ("ModifyTexts",[&] () -> GSErrCode {
         // Same autotext flag handling as CreateTexts (CreateElementsCommandBase::Execute): with the
         // flag on, a content starting with a Project Info autotext key followed by a line break
         // failed to change or lost its later lines, while CreateTexts wrote it correctly (#1096).
@@ -5776,7 +5791,7 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
     ElementChangeReporter changeReporter;
     changeReporter.AddElementIdsOf (itemsWithDetails);
 
-    ACAPI_CallUndoableCommand ("ModifyLabels", [&] () -> GSErrCode {
+    CallUndoableCommand ("ModifyLabels",[&] () -> GSErrCode {
         // Same autotext flag handling as CreateLabels, see ModifyTexts.
         bool savedAutoTextFlag;
         ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag);
@@ -6009,7 +6024,7 @@ GS::ObjectState ChangeTextContentCommand::Execute (const GS::ObjectState& parame
     ElementChangeReporter changeReporter;
     changeReporter.AddElementIdsOf (contentChanges);
 
-    ACAPI_CallUndoableCommand ("ChangeTextContent", [&] () -> GSErrCode {
+    CallUndoableCommand ("ChangeTextContent",[&] () -> GSErrCode {
         for (const GS::ObjectState& change : contentChanges) {
             const GS::ObjectState* elementId = change.Get ("elementId");
             if (elementId == nullptr) {
@@ -10741,7 +10756,7 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
     ElementChangeReporter changeReporter;
     changeReporter.AddElementIdsOf (itemsWithDetails);
 
-    ACAPI_CallUndoableCommand ("ModifyAngleDimensions", [&] () -> GSErrCode {
+    CallUndoableCommand ("ModifyAngleDimensions",[&] () -> GSErrCode {
         for (const GS::ObjectState& item : itemsWithDetails) {
             const GS::ObjectState* elementId = item.Get ("elementId");
             if (elementId == nullptr) {
@@ -10954,7 +10969,7 @@ GS::ObjectState ModifyLevelDimensionsCommand::Execute (const GS::ObjectState& pa
     ElementChangeReporter changeReporter;
     changeReporter.AddElementIdsOf (itemsWithDetails);
 
-    ACAPI_CallUndoableCommand ("ModifyLevelDimensions", [&] () -> GSErrCode {
+    CallUndoableCommand ("ModifyLevelDimensions",[&] () -> GSErrCode {
         bool savedAutoTextFlag = false;
         ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag);
         bool setAutoTextFlag = false;

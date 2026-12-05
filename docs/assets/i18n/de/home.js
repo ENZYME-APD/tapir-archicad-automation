@@ -62,7 +62,7 @@
     'Of element settings named by a command': 'der Einstellungen von Elementen mit eigenem Parameter',
     'Scripts to install': 'Skripte zum Installieren',
     'Weekly': 'Jede Woche',
-    'Yearly|Monthly': 'Jedes Jahr|Jeden Monat',
+    'Yearly|Monthly|Biweekly': 'Jedes Jahr|Jeden Monat|Alle zwei Wochen',
     'A new release every Monday': 'Jeden Montag eine neue Version',
 
     // How it works (the same drawing as on the Docs page)
