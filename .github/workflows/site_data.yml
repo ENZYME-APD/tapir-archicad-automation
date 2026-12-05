@@ -36,7 +36,10 @@
 # tools/generate_download_data.py writes downloads.json, the download counts of every release
 # file and their daily history (GitHub keeps only a running total per file, so the history the
 # previous downloads.json carries is the only record of when downloads happened), for the
-# website's Downloads page. Daily and by hand; when it cannot be read the previous file stays.
+# website's Downloads page. Daily and by hand. When the releases, site-data or the previous
+# downloads.json cannot be read, nothing is written and the previous file stays, so the history
+# is never replaced by one that starts today; only without a downloads.json on site-data (or
+# without the branch) does a new history start.
 #
 # tools/generate_user_map.py writes user-map.json, the Community page's map of where people
 # use Tapir: the towns people name on Discord (answers to the question in #welcome-and-rules,
@@ -147,11 +150,19 @@ jobs:
         if: github.event_name != 'push'
         run: |
           set -eu
+          keep='::warning::The release downloads were not counted, so their history on site-data stays as it is; the rest of the site data still is.'
           if git fetch -q origin site-data; then
-            git show FETCH_HEAD:downloads.json > previous-downloads.json || true
+            if git cat-file -e FETCH_HEAD:downloads.json 2>/dev/null &&
+                ! git show FETCH_HEAD:downloads.json > previous-downloads.json; then
+              echo "$keep"; exit 0
+            fi
+          else
+            # 2: there is no site-data branch yet (the first run); anything else: it was not read.
+            found=0; git ls-remote --exit-code -q origin refs/heads/site-data > /dev/null || found=$?
+            if [ "$found" -ne 2 ]; then echo "$keep"; exit 0; fi
           fi
           python3 tools/generate_download_data.py --repo "$GITHUB_REPOSITORY" --previous previous-downloads.json --out out/downloads.json ||
-            echo '::warning::The release downloads were not counted; the rest of the site data still is.'
+            echo "$keep"
         env:
           GITHUB_TOKEN: ${{ github.token }}
 

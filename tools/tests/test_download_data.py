@@ -8,6 +8,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 TOOLS = pathlib.Path (__file__).resolve ().parent.parent
 sys.path.insert (0, str (TOOLS))
@@ -70,7 +71,22 @@ class SnapshotTest (unittest.TestCase):
             history = downloads.add_day (history, {'date': '2026-12-05', 'total': 9, 'files': {'a': 9}})
             self.assertEqual ([(d['date'], d['total']) for d in history], [('2026-12-03', 5), ('2026-12-05', 9)])
         self.assertEqual (downloads.previous_history (None), [])
-        self.assertEqual (downloads.previous_history ('/no/such/file.json'), [])
+        self.assertEqual (downloads.previous_history ('/no/such/file.json'), [])  # the first run
+
+    def test_an_unreadable_previous_file_writes_nothing (self):
+        with tempfile.TemporaryDirectory () as folder:
+            out = pathlib.Path (folder, 'out', 'downloads.json')
+            for text in ('', '{"history": [', '[]', '{"releases": []}', '{"history": "x"}'):
+                previous = pathlib.Path (folder, 'previous.json')
+                previous.write_text (text)
+                with self.assertRaises (ValueError):
+                    downloads.previous_history (str (previous))
+                argv = ['generate_download_data.py', '--repo', 'o/r', '--previous', str (previous), '--out', str (out)]
+                with mock.patch.object (sys, 'argv', argv), mock.patch.object (downloads, 'github_pages') as pages, \
+                        mock.patch ('sys.stderr'):
+                    self.assertEqual (downloads.main (), 1)
+                pages.assert_not_called ()
+                self.assertFalse (out.exists ())
 
 
 if __name__ == '__main__':
