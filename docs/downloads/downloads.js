@@ -1,6 +1,6 @@
 /* The Downloads page (/downloads/): the figures, the chart of downloads a day, the releases table,
    and the downloads per kind of file and per Archicad version. It reads downloads.json from the
-   site-data branch on raw.githubusercontent.com (never GitHub's API), written daily by
+   site-data branch on raw.githubusercontent.com, written daily by
    tools/generate_download_data.py (.github/workflows/site_data.yml):
        {"version": 1, "generatedAt": "2026-12-05T03:17:00Z",
         "releases": [{"tag": "2.1.0", "published": "2026-12-03T07:35:00Z",
@@ -19,6 +19,17 @@
    to a step: the pointer or a finger, the Left/Right arrow keys, Home and End; Esc, or a tap or click
    elsewhere, hides it, and it rests on the latest step when the page opens.
 
+   Live: while the page is open and in view, the figures, the table and the downloads per file and
+   per version follow GitHub's own count, read from its releases API (LIVE_URL) every LIVE_EVERY ms,
+   and a figure counts up to each new number; the chart stays on the daily steps. A browser that is not
+   signed in may make 60 calls an hour to GitHub's API, from its address, so a read is made at most
+   40 times an hour, and with cache: 'no-cache' the browser asks with the answer's ETag, so a read that
+   finds nothing new gets a 304, which GitHub does not count. When few calls are left, or a read is
+   refused, the page waits until GitHub's limit resets; until the first read, and when none can be
+   made, the page shows the daily numbers. The newest 100 releases are read live, the older ones keep
+   their daily numbers. The "{diff} since {since}" of that line is the live total less the daily file's (counted at its
+   generatedAt), in the line under the figures, shown once a read worked.
+
    When the file cannot be read, or a part of it does not look right, that part stays hidden: a
    number that can't be read is left out, not shown wrong. Every text shown is in the page's HTML
    (the data-* templates of #stats-section and #files-section among them), and assets/site.js
@@ -29,6 +40,13 @@
 
     var DATA_URL = 'https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/site-data/downloads.json';
     var RELEASE_URL = 'https://github.com/ENZYME-APD/tapir-archicad-automation/releases/tag/';
+    var LIVE_URL = 'https://api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases?per_page=100';
+    var LIVE_EVERY = 90000;
+    var LIVE_PAGE = 100;
+    var LIVE_RESERVE = 10;  // the calls left to the reader's other uses of GitHub's API
+    // A version in a file name (TapirInstaller_Win_2.1.0.exe), written "<version>" in the kind of file,
+    // as tools/generate_download_data.py writes it.
+    var VERSION_IN_NAME = /_[0-9]+(\.[0-9]+)+(?=\.[A-Za-z0-9]+$)/;
     var DAY = 86400000;
     var SVG_NS = 'http://www.w3.org/2000/svg';
     var DATE_PATTERN = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
@@ -53,6 +71,12 @@
     var span = '365';      // the time span: days, or "all"
     var selected = -1;     // the index in shown of the step read out
     var scale = null;      // the chart's x and y of the last drawing
+    var daily = null;      // what downloads.json says: { releases, history, end, total }
+    var counted = {};      // the number each counting figure shows now
+    var counting = {};     // its count-up running, to stop when a newer number comes
+    var liveTimer = 0;     // the next live read
+    var notBefore = 0;     // when the next live read is due
+    var failures = 0;      // live reads that failed in a row
 
     function format (text, values) {
         return String (text || '').replace (/\{(\w+)\}/g, function (match, key) {
@@ -191,6 +215,38 @@
         cell.hidden = false;
     }
 
+    function moving () {
+        return document.documentElement.classList.contains ('motion');
+    }
+
+    // A number that counts: element shows value (written by write), counting to it from the number it
+    // showed when motion is on, so a download that comes in while the page is open is seen arriving.
+    function countTo (name, element, value, write) {
+        var from = counted[name];
+        counted[name] = value;
+        if (counting[name]) {
+            cancelAnimationFrame (counting[name]);
+            counting[name] = 0;
+        }
+        if (from === undefined || from === value || !moving ()) {
+            element.textContent = write (value);
+            return;
+        }
+        var began = 0, length = Math.min (400 + Math.abs (value - from) * 120, 2000);
+        function frame (time) {
+            began = began || time;
+            var part = Math.min ((time - began) / length, 1);
+            part = 1 - Math.pow (1 - part, 3);
+            element.textContent = write (Math.round (from + (value - from) * part));
+            counting[name] = part < 1 ? requestAnimationFrame (frame) : 0;
+        }
+        counting[name] = requestAnimationFrame (frame);
+    }
+
+    function signed (value) {
+        return (value < 0 ? '−' : '+') + number (Math.abs (value));
+    }
+
     function renderFigures (releases, history, end) {
         var total = { win: 0, mac: 0, all: 0 };
         releases.forEach (function (release) {
@@ -198,7 +254,11 @@
             total.mac += release.sums.mac;
             total.all += release.sums.all;
         });
-        showFigure ('total', number (total.all));
+        var cell = document.querySelector ('#download-figures [data-figure="total"]');
+        if (cell) {
+            countTo ('total', cell.querySelector ('strong'), total.all, number);
+            cell.hidden = false;
+        }
         // The change against the snapshot about 30 days before the latest one, when there are two.
         var latest = history[history.length - 1];
         var earlier = latest && history.filter (function (day) { return day.date >= latest.date - 30 * DAY; })[0];
@@ -508,6 +568,23 @@
         });
     }
 
+    function total (releases) {
+        return releases.reduce (function (sum, release) { return sum + release.sums.all; }, 0);
+    }
+
+    // The numbers of a set of releases: the figures, the table and the downloads per file and version.
+    function renderNumbers (releases, end) {
+        releases.forEach (function (release, i) {
+            var next = i + 1 < releases.length ? releases[i + 1].published : end;
+            release.days = (next - release.published) / DAY;
+            release.perDay = release.sums.all / Math.max (release.days, 1);
+        });
+        renderFigures (releases, daily.history, end);
+        renderTable (releases, end);
+        renderKinds (releases);
+        renderVersions (releases);
+    }
+
     function render (data) {
         var releases = readReleases (data);
         var end = Date.parse (data && data.generatedAt);
@@ -515,9 +592,9 @@
             return;
         }
         var history = readHistory (data);
+        daily = { releases: releases, history: history, end: end, total: total (releases) };
         steps = readSteps (releases, history, end);
-        renderFigures (releases, history, end);
-        renderTable (releases, end);
+        renderNumbers (releases, end);
         stats.hidden = false;
         if (steps.length) {
             document.getElementById ('chart-card').hidden = false;
@@ -527,9 +604,139 @@
                 phone.addEventListener ('change', drawChart);
             }
         }
-        renderKinds (releases);
-        renderVersions (releases);
         files.hidden = false;
+        watch ();
+    }
+
+    // The kind of a file, as tools/generate_download_data.py's file_kind names it.
+    function fileKind (name) {
+        return name.replace (VERSION_IN_NAME, '_<version>').replace (/\.[^.]*$/, '');
+    }
+
+    // GitHub's answer as the daily file's releases, or null when a part of it does not look right.
+    function readLive (answer) {
+        if (!Array.isArray (answer)) {
+            return null;
+        }
+        var rows = [];
+        var good = answer.every (function (release) {
+            if (!release || release.draft) {
+                return !!release;
+            }
+            var published = parseTime (release.published_at || '');
+            if (typeof release.tag_name !== 'string' || isNaN (published) || !Array.isArray (release.assets)) {
+                return false;
+            }
+            var counts = {};
+            var assets = release.assets.every (function (asset) {
+                if (!asset || typeof asset.name !== 'string' || !isCount (asset.download_count)) {
+                    return false;
+                }
+                var kind = fileKind (asset.name);
+                counts[kind] = (counts[kind] || 0) + asset.download_count;
+                return true;
+            });
+            var sum = assets && sums (counts);
+            rows.push ({ tag: release.tag_name, published: published, files: counts, sums: sum });
+            return !!sum;
+        });
+        return good ? { rows: rows, complete: answer.length < LIVE_PAGE } : null;
+    }
+
+    // The daily releases with GitHub's numbers for those it read. A release it did not read stays
+    // as the daily file has it when it is older than all that were read (the 100 read are the newest),
+    // and is left out otherwise (deleted since), as is any when every release was read.
+    function merge (live) {
+        var byTag = {};
+        live.rows.forEach (function (row) { byTag[row.tag] = row; });
+        var oldest = Math.min.apply (null, live.rows.map (function (row) { return row.published; }).concat ([Infinity]));
+        var kept = daily.releases.filter (function (release) {
+            return !byTag[release.tag] && !live.complete && release.published < oldest;
+        });
+        return kept.concat (live.rows).sort (function (a, b) { return a.published - b.published; });
+    }
+
+    function timeText (time) {
+        var options = { hour: 'numeric', minute: '2-digit' };
+        if (new Date (time).toDateString () !== new Date ().toDateString ()) {
+            options.day = 'numeric';
+            options.month = 'short';
+        }
+        try {
+            return new Date (time).toLocaleString (LOCALE, options);
+        } catch (e) {
+            return new Date (time).toISOString ().slice (11, 16) + ' UTC';
+        }
+    }
+
+    function showLive (releases) {
+        var now = Date.now ();
+        renderNumbers (releases, now);
+        // The line: its text around {diff}, which counts like the total.
+        var line = document.getElementById ('download-live');
+        var text = line && line.querySelector ('.live-text');
+        if (!text) {
+            return;
+        }
+        var parts = format (template (stats, 'read-live'), { time: timeText (now), since: timeText (daily.end) }).split ('{diff}');
+        var diff = text.querySelector ('strong') || document.createElement ('strong');
+        text.textContent = parts[0];
+        text.appendChild (diff);
+        text.appendChild (document.createTextNode (parts.slice (1).join ('')));
+        countTo ('since', diff, total (releases) - daily.total, signed);
+        line.hidden = false;
+    }
+
+    // Reads GitHub's count, then plans the next read: LIVE_EVERY later, after GitHub's limit resets
+    // when few calls are left or the read was refused, and later after each failure in a row.
+    function readLiveNow () {
+        liveTimer = 0;
+        if (document.hidden) {
+            return;
+        }
+        var wait = LIVE_EVERY;
+        fetch (LIVE_URL, { cache: 'no-cache', headers: { Accept: 'application/vnd.github+json' } }).then (function (response) {
+            var left = parseInt (response.headers.get ('X-RateLimit-Remaining'), 10);
+            var reset = parseInt (response.headers.get ('X-RateLimit-Reset'), 10) * 1000;
+            if ((!response.ok || left < LIVE_RESERVE) && reset > Date.now ()) {
+                wait = Math.max (wait, reset - Date.now () + 5000);
+            }
+            if (!response.ok) {
+                throw new Error (String (response.status));
+            }
+            return response.json ();
+        }).then (function (answer) {
+            var live = readLive (answer);
+            if (!live || !live.rows.length) {
+                throw new Error ('not read');
+            }
+            failures = 0;
+            showLive (merge (live));
+        }).catch (function () {
+            failures++;
+            wait = Math.max (wait, LIVE_EVERY * Math.pow (2, Math.min (failures, 4)));
+        }).then (function () {
+            plan (wait);
+        });
+    }
+
+    function plan (wait) {
+        clearTimeout (liveTimer);
+        notBefore = Date.now () + wait;
+        liveTimer = setTimeout (readLiveNow, wait);
+    }
+
+    // Live reads only while the page is in view: a hidden tab reads nothing, and once it is shown again
+    // it reads when the next read is due, at once when that time has passed.
+    function watch () {
+        readLiveNow ();
+        document.addEventListener ('visibilitychange', function () {
+            clearTimeout (liveTimer);
+            liveTimer = 0;
+            if (!document.hidden) {
+                plan (Math.max (notBefore - Date.now (), 0));
+            }
+        });
     }
 
     function start () {

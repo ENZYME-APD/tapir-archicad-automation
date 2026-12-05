@@ -18,6 +18,14 @@
 .dl-card h3 { margin: 0 0 4px }
 .dl-card .dl-note { margin: 0 0 16px; font-size: .8125rem; color: var(--muted) }
 .figures .change { display: block; margin-top: 4px; color: var(--link) }
+/* The line under the figures once they follow GitHub's count, its dot breathing when motion is on. */
+.dl-live { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font: 500 .8125rem/1.4 var(--mono); color: var(--muted) }
+.dl-live[hidden] { display: none }
+.dl-live strong { color: var(--fg); font-weight: 700; font-variant-numeric: tabular-nums }
+.dl-live .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--link); flex: none }
+.motion .dl-live strong { color: var(--fg); font-weight: 700; font-variant-numeric: tabular-nums }
+.dl-live .live-dot { animation: dl-breathe 2.4s ease-in-out infinite }
+@keyframes dl-breathe { 50% { opacity: .3 } }
 
 /* The chart's head: the legend, and the time span chips on the right. */
 .dl-chart-figure { margin: 0 0 16px }

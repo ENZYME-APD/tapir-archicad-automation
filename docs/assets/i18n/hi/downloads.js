@@ -126,5 +126,7 @@
     "Downloads chart. Left and Right arrow keys read the numbers one step at a time, Home and End jump to the first and last, Esc hides them.":
         "डाउनलोड्स chart. बाएँ और दाएँ arrow keys एक-एक कदम करके संख्याएँ पढ़ती हैं, Home और End पहले और आखिरी पर जाती हैं, Esc उन्हें छिपाती है।",
     "Archicad {version}":
-        "Archicad {version}"
+        "Archicad {version}",
+    "Live from GitHub, read at {time}: {diff} since {since}":
+        "GitHub से लाइव, {time} पर पढ़ा गया: {since} से {diff}"
 });

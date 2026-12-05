@@ -122,7 +122,8 @@
              data-tip-release="Release {tag}, {from} to {to}"
              data-tip-days="{from} to {to}"
              data-total-label="Total"
-             data-i18n-attrs="data-change data-newest data-releases data-chart-label data-tip-release data-tip-days data-total-label">
+             data-read-live="Live from GitHub, read at {time}: {diff} since {since}"
+             data-i18n-attrs="data-change data-newest data-releases data-chart-label data-tip-release data-tip-days data-total-label data-read-live">
             <div class="dim" aria-hidden="true"><i></i><span data-i18n>Downloads in numbers</span><i></i></div>
             <section aria-labelledby="numbers">
                 <div class="sec-head">
@@ -135,6 +136,8 @@
                     <div data-figure="windows" hidden><strong></strong><span data-i18n>On Windows, the rest on a Mac</span></div>
                     <div data-figure="releases" hidden><strong></strong><span class="figure-label"></span></div>
                 </div>
+                <!-- Shown once downloads.js has read GitHub's count; the figures then follow it while the page is open. -->
+                <p class="dl-live" id="download-live" hidden><i class="live-dot" aria-hidden="true"></i><span class="live-text"></span></p>
                 <div class="dl-card gap-top-sm" id="chart-card" hidden>
                     <figure class="dl-chart-figure">
                         <div class="dl-chart-head">

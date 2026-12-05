@@ -126,5 +126,7 @@
     "Downloads chart. Left and Right arrow keys read the numbers one step at a time, Home and End jump to the first and last, Esc hides them.":
         "Gráfico de descargas. Las flechas izquierda y derecha leen las cifras paso a paso, Inicio y Fin saltan al primero y al último, Esc las oculta.",
     "Archicad {version}":
-        "Archicad {version}"
+        "Archicad {version}",
+    "Live from GitHub, read at {time}: {diff} since {since}":
+        "En directo desde GitHub, leído a las {time}: {diff} desde {since}"
 });

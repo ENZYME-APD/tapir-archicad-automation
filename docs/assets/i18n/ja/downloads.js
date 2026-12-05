@@ -126,5 +126,7 @@
     "Downloads chart. Left and Right arrow keys read the numbers one step at a time, Home and End jump to the first and last, Esc hides them.":
         "ダウンロードのグラフ。左右の矢印キーで数値を 1 ステップずつ読み上げ、Home と End で最初と最後に移動、Esc で非表示にします。",
     "Archicad {version}":
-        "Archicad {version}"
+        "Archicad {version}",
+    "Live from GitHub, read at {time}: {diff} since {since}":
+        "GitHub からリアルタイムで取得、{time} に読み込み：{since} 以降 {diff}"
 });
