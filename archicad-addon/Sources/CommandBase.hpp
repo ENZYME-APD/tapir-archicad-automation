@@ -132,6 +132,12 @@ GS::UniString DescribeDefinitionChangeError (GSErrCode err);
 // of a sentence ("its layer is hidden"); empty when the refusal has another cause. elemHead is the
 // element as it is in the project; targetLayer is the layer a change moves it to, if any.
 GS::UniString DescribeElementEditRefusal (GSErrCode err, const API_Elem_Head& elemHead, const GS::Optional<API_AttributeIndex>& targetLayer = GS::NoValue);
+// Why an element on an unlocked, visible layer is not editable, as the end of a sentence: the element
+// itself is locked (Edit > Locking, UnlockElements), or in a Teamwork project possibly not reserved.
+GS::UniString DescribeNotEditableElement ();
+// message ("Failed to modify wall.") with the reason DescribeElementEditRefusal gives, if any:
+// "Failed to modify wall, because it is locked (...).".
+GS::UniString AddElementEditRefusal (const GS::UniString& message, GSErrCode err, const API_Elem_Head& elemHead);
 
 // One of "Free", "Editable", "Locked", "NotAvailable", "NotExist".
 const char* LockableStatusToString (API_LockableStatus status);
