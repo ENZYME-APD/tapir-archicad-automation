@@ -28,9 +28,7 @@ The list of new IDs updates as you type.
 
 The script warns when new IDs repeat. Tick *Number repeated IDs* to add `.{k}` to them, counting `01`, `02` and on, so `{id}.{zone}` gives `D1.1.04.01` and `D1.1.04.02`.
 
-1.
-
-**Door and Window Numbering by Zone.** The patterns at the top; the table shows each new ID before anything is renamed.
+  1. **Door and Window Numbering by Zone.** The patterns at the top; the table shows each new ID before anything is renamed.
 
 ## Rename
 

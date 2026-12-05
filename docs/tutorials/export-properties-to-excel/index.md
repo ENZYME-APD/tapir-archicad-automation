@@ -21,9 +21,7 @@ Property Value Exporter is a marketplace script: install it once from the Script
   - Under *Properties*, find properties with *Search* and move them to the *Exported* list with *Add →* or a double-click. *Up* and *Down* set the order of the columns; *← Remove* takes one out again.
   - Tick *Precise numbers* to export numbers in SI units (m, m², m³, degrees) instead of the values as Archicad displays them. Leave it off for a file you want to read back in.
 
-1.
-
-**Property Value Exporter.** The element types and the properties to export, then *Export...*.
+  1. **Property Value Exporter.** The element types and the properties to export, then *Export...*.
 
 ## Export
 

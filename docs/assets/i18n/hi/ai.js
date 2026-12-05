@@ -37,7 +37,6 @@
         '<strong>uv:</strong> वह tool जो MCP सर्वर download करके चलाता है। अगर आपने Tapir palette से कोई script चलाई है, तो यह पहले से install है। नहीं तो अपने system के लिए नीचे की line चलाएँ, Windows पर PowerShell में या macOS पर Terminal में, फिर वह window बंद कर दें।',
     '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
         '<strong>MCP के साथ काम करने वाला AI app:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code और दूसरे।',
-    'only if you do not have uv': 'सिर्फ़ तब जब uv आपके पास नहीं है',
     'Add Tapir to Claude': 'Tapir को Claude में जोड़ें',
     '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
         '<strong>Claude Desktop:</strong> <em>Settings &gt; Developer</em> खोलें और <em>Edit Config</em> पर click करें। यह file <span class="mono">claude_desktop_config.json</span> दिखाता है; उसे किसी text editor में खोलें।',
@@ -45,7 +44,6 @@
         'इसे file में paste करके save करें। अगर file में पहले से दूसरे सर्वर हैं, तो उन्हें रहने दें: <span class="mono">mcpServers</span> के अंदर सिर्फ़ <span class="mono">ArchicadTapir</span> वाली entry जोड़ें, और उससे पहले वाली entry के बाद एक comma लगाएँ।',
     '<strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.':
         '<strong>Claude Code:</strong> file edit करने के बजाय terminal में यह एक line चलाएँ।',
-    'terminal': 'terminal',
     '<strong>Other apps</strong>, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.':
         '<strong>दूसरे apps</strong>, जैसे Antigravity, Codex, LM Studio, Ollama, Cursor या VS Code: नीचे <a href="#other-apps">दूसरे AI apps</a> देखें।',
     '<strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download <span class="mono">tapir-archicad.mcpb</span> from the server\'s <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.':
@@ -85,7 +83,6 @@
         'OpenAI का agent <strong>Codex</strong> आपके computer पर Tapir सर्वर चलाता है: उसका app, <span class="mono">codex</span> command और उसका editor extension, तीनों एक ही settings file <span class="mono">~/.codex/config.toml</span> पढ़ते हैं। पहले box का command एक बार terminal में चलाएँ, या दूसरा box उस file में paste करें।',
     '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="#scripts">write a script</a> instead.':
         '<strong>ChatGPT के chats</strong> सिर्फ़ internet पर मौजूद MCP सर्वरों तक पहुँचते हैं, आपके computer वाले तक नहीं। वहाँ ChatGPT से <a href="#scripts">script लिखवाएँ</a>।',
-    'or this in the file': 'या file में यह',
     'Google: Antigravity': 'Google: Antigravity',
     'In <strong>Antigravity</strong>\'s Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.':
         '<strong>Antigravity</strong> के Agent panel में ऊपर <em>…</em> पर click करें, फिर <em>MCP Servers</em>, <em>Manage MCP Servers</em> और <em>View raw config</em> पर। इससे file <span class="mono">mcp_config.json</span> खुलती है: box का text (step 2 वाला ही) paste करके save करें। अगर file में पहले से दूसरे सर्वर हैं, तो step 2 की तरह उन्हें रहने दें।',
@@ -99,12 +96,9 @@
         '<strong>Ollama</strong> model चलाता है, पर ख़ुद MCP सर्वरों से नहीं जुड़ता। उसका <span class="mono">ollama launch</span> command इसके बजाय Claude Code या Codex को local model पर शुरू करता है, और वे Tapir से जुड़ते हैं: Tapir को Claude Code में एक बार जोड़ें, फिर उसे Ollama के ज़रिए शुरू करें। Codex के लिए Tapir ऊपर की तरह जोड़ें और <span class="mono">ollama launch codex</span> चलाएँ।',
     'Set the context length to at least 64000 tokens in Ollama\'s settings; with less, the agent loses track of the task.':
         'Ollama की settings में context length कम से कम 64000 tokens रखें; इससे कम में agent काम का सिरा खो देता है।',
-    'once': 'एक बार',
-    'each time': 'हर बार',
     'Local models: Open WebUI': 'Local models: Open WebUI',
     '<strong>Open WebUI</strong>, a chat page often used with Ollama, connects to MCP servers over HTTP only, from version 0.6.31. Start the Tapir server with the command in the box and keep that terminal open. Then, in Open WebUI\'s admin settings, add a server of the type <em>MCP (Streamable HTTP)</em> with the address <span class="mono">http://127.0.0.1:8000/mcp</span>. When Open WebUI runs in Docker, use <span class="mono">http://host.docker.internal:8000/mcp</span>.':
         '<strong>Open WebUI</strong>, एक chat page जो अक्सर Ollama के साथ इस्तेमाल होता है, version 0.6.31 से MCP सर्वरों से सिर्फ़ HTTP पर जुड़ता है। box के command से Tapir सर्वर शुरू करें और वह terminal खुला रखें। फिर Open WebUI की admin settings में <em>MCP (Streamable HTTP)</em> type का एक सर्वर <span class="mono">http://127.0.0.1:8000/mcp</span> address के साथ जोड़ें। अगर Open WebUI Docker में चलता है, तो <span class="mono">http://host.docker.internal:8000/mcp</span> इस्तेमाल करें।',
-    'keep it open': 'खुला रखें',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Which local model</strong> Choose a model that supports tools: ollama.com marks them <em>tools</em>. Small models often call Tapir\'s tools wrongly or not at all; models of about 20B parameters and more, such as gpt-oss:20b or qwen3, are far more reliable, and need a computer with enough memory for them.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> कौन-सा local model</strong> ऐसा model चुनें जो tools support करता हो: ollama.com उन पर <em>tools</em> लिखता है। छोटे models अक्सर Tapir के tools ग़लत call करते हैं या बिल्कुल नहीं; लगभग 20B parameters और उससे बड़े models, जैसे gpt-oss:20b या qwen3, कहीं ज़्यादा भरोसेमंद हैं, और उनके लिए पर्याप्त memory वाला computer चाहिए।',
     'More apps': 'और apps',
@@ -145,7 +139,6 @@
         'Tapir Add-On load करके Archicad में एक प्रोजेक्ट खोलें, और अपने AI tool को यह प्रॉम्प्ट दें। यह सिर्फ़ पढ़ता है, इसलिए किसी भी प्रोजेक्ट पर आज़माना सुरक्षित है।',
     'When the answer looks right, ask for a change in the same plain words, and say exactly which elements it may change: "Set the property X to Y on the selected walls only."':
         'जब जवाब सही लगे, तो उन्हीं सीधे शब्दों में बदलाव माँगें, और साफ़ बताएँ कि वह कौन-से elements बदल सकता है: "सिर्फ़ चुनी गई walls पर property X को Y पर सेट करो।"',
-    'prompt': 'प्रॉम्प्ट',
     'read only': 'सिर्फ़ पढ़ना',
     'Use Tapir to look at the Archicad project I have open. Do not change anything; only read. 1. List the stories with their names and levels. 2. Count the walls, slabs, columns, doors and windows on each story. 3. Show the result as one table, one row per story. Tell me which Tapir commands you used.':
         'मेरे खुले हुए Archicad प्रोजेक्ट को देखने के लिए Tapir का इस्तेमाल करो।\nकुछ भी मत बदलो; सिर्फ़ पढ़ो।\n1. Stories को उनके नाम और levels के साथ सूचीबद्ध करो।\n2. हर story पर walls, slabs, columns, doors और windows गिनो।\n3. नतीजा एक table में दिखाओ, हर story के लिए एक row।\nमुझे बताओ कि तुमने कौन-से Tapir कमांड इस्तेमाल किए।',
@@ -211,8 +204,8 @@
         'Tapir: Ground floor के दरवाज़े पढ़ें',
     'Allowed':
         'अनुमति दी',
-    '4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
-        '9 में से 4 दरवाज़ों की fire rating नहीं है: D02, D03, D05 और D06। मैंने उन्हें Archicad में select कर दिया है। क्या मैं उनकी fire rating 30 मिनट कर दूँ?',
+    '4 of the 6 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
+        '6 में से 4 दरवाज़ों की fire rating नहीं है: D02, D03, D05 और D06। मैंने उन्हें Archicad में select कर दिया है। क्या मैं उनकी fire rating 30 मिनट कर दूँ?',
     'Yes, all four.':
         'हाँ, चारों की।',
     'Tapir: change the fire rating of 4 doors':
@@ -231,4 +224,25 @@
         'Claude Code वाली line दिखाएँ',
     'Show the working example to give the AI':
         'AI को देने वाला चालू उदाहरण दिखाएँ',
+    // Where each box goes
+    'Paste into': 'इसमें पेस्ट करें:',
+    'Or paste into': 'या इसमें पेस्ट करें:',
+    'Run once in a terminal': 'टर्मिनल में एक बार चलाएँ',
+    'Run in a terminal, each time': 'हर बार टर्मिनल में चलाएँ',
+    'Run in a terminal and keep it open': 'टर्मिनल में चलाएँ और खुला रखें',
+    // The chat's plan: the room names of the home page's plan
+    'Studio': 'स्टूडियो',
+    'Office': 'ऑफ़िस',
+    'Meeting': 'मीटिंग',
+    'WC': 'WC',
+    'Store': 'स्टोर',
+    'Kitchen': 'रसोई',
+    'Corridor': 'गलियारा',
+    // What to do with each code box
+    'Run in PowerShell': 'PowerShell में चलाएँ',
+    'Run in Terminal': 'Terminal में चलाएँ',
+    'Type in a new chat': 'नई चैट में लिखें',
+    'Type in the chat': 'चैट में लिखें',
+    'Add to your message in the chat': 'चैट में अपने संदेश में जोड़ें',
+    'Attach to your message, as tapir_example.py': 'tapir_example.py के रूप में अपने संदेश के साथ जोड़ें'
 });

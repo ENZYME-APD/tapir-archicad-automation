@@ -73,7 +73,7 @@ archicad-addon/          C++ Archicad Add-On
 grasshopper-plugin/      C# Grasshopper plugin (.NET, produces .gha), packaged via Yak
   TapirGrasshopperPlugin/  Components/, Types/, Helps/, Resources/,
                          ToolSettings/ (API field -> Archicad GUI label tables per tool)
-builtin-scripts/         Bundled automation scripts
+builtin-scripts/         Bundled automation scripts, packed into the add-on at build time
 marketplace/             Shared scripts, one <slug>/ folder each (format in its README.md)
 branding/                Logos, diagrams, WEBSITE_STYLE.md (the website's style rules)
 docs/                    Generated docs (archicad-addon command reference),
@@ -82,6 +82,8 @@ docs/                    Generated docs (archicad-addon command reference),
                          field-coverage/ page of the element field coverage,
                          limits/ page of what the Archicad API cannot do (hand-written),
                          community/ and about/ pages (growth chart, momentum, origin story),
+                         downloads/ page (the installers, and the release downloads per day,
+                         file and Archicad version, read from downloads.json),
                          test/ page, the testers' guide to the community test runner (GUIDE.md
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
@@ -94,6 +96,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          and the add-on's C++ lines per command (code_size.py), for #3214,
                          ordered schema merge queue (queue_schema_refinements.py),
                          command scaffolder (new_command.py),
+                         Grasshopper component scaffolder (new_gh_component.py, its icon
+                         renderer pinned in requirements-icons.txt),
                          one-example-per-command checker (check_examples.py),
                          Grasshopper GUI label table checker (check_tool_settings.py),
                          API coverage generator (generate_api_coverage.py,
@@ -104,6 +108,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          field_coverage_rules.json),
                          Archicad version list reader and updater (devkits.py),
                          Community page data (generate_community_data.py),
+                         release downloads and their daily history (generate_download_data.py),
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py) and
                          Scripts page catalogue (generate_catalogue.py),
@@ -157,6 +162,15 @@ sandbox/                 Experiments / scratch
     before and after the change, and `python tools/expand_schemas.py --compare before.json after.json`:
     the expanded schemas must be the same (the generator writes the `$ref`s as they are; only
     `expand_schemas.py` and the docs page in the browser expand them).
+- **Built-in scripts:** `builtin-scripts/` is packed into the add-on while its resources compile
+  (`Tools/PackBuiltInScripts.py`, the 'FILE' resource `ID_BUILTIN_SCRIPTS_FILE`), and the palette
+  writes the files out to the Tapir temporary folder instead of downloading them from GitHub
+  (`UnpackBuiltInScripts`), so a change there reaches users with the next release.
+- **Online checks:** what Tapir does online by itself (the update lookup and the download of the
+  repositories a user added and of the marketplace catalogue, at start) follows the `onlineChecks`
+  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also three Tapir menu items),
+  in `OnlineChecks.cpp` with its rules in `OnlineCheckRules.cpp`. What a user asks for (Check for
+  Updates, Reload scripts, the Script Manager) always goes online. A new automatic request follows it too.
 - **UI:** the Add-On adds a menu + palette ([TapirPalette](archicad-addon/Sources/TapirPalette.cpp)),
   an About dialog, and an auto-update/version check ([VersionChecker](archicad-addon/Sources/VersionChecker.cpp)).
 - **Auto-update:** the update is done by the Tapir Installer (see Installation). The
@@ -302,11 +316,18 @@ python test_examples.py
   labelled `needs-test`: a person sets it on a PR, and the bot PR steward sets it by itself on a
   bot PR with a check once its builds are green, so testers' runners install those bot builds
   without a person looking first (see `claude_bot_pr_steward.yml` under CI).
+- A change no check can test (a dialog, the palette, a menu, a message Archicad shows) gets a
+  "## Try it in Archicad" section in its pull request body, steps a tester can follow in an empty
+  project, and the `needs-try` label. Testers open it with the runner's *Try selected by hand*
+  (`try <number>`): its build in an Archicad they see, and what they found posted as a `tapir-try:`
+  comment, which sets no commit status and starts the review only when it says `PROBLEM`.
 - Tests that need no Archicad at all, all standard-library `unittest`:
   `python -m unittest discover tools/community-test-runner/tests` (the runner) and
   `python -m unittest discover tools/tests` (the tooling itself: the version rewrite rules the
   release runs, the schema expander a schema refactor is compared with, the matching rules
-  of the field coverage, and the C++ reader of move_functions.py, which parses every source file). The add-on build
+  of the field coverage, the C++ reader of move_functions.py, which parses every source file, and the compact
+  schemas Archicad gets, `Sources/SchemaCompaction.cpp`, and the file filters of `config.json`,
+  `Sources/FilterPattern.cpp`, each compiled with the machine's C++ compiler). The add-on build
   check runs the last one on every pull request.
 
 ## Grasshopper plugin
@@ -321,6 +342,17 @@ python test_examples.py
 - Packaged for the Rhino Package Manager (Yak) as **tapir**; see
   [grasshopper-plugin/YakPackage/](grasshopper-plugin/YakPackage/) and
   `create_package_win.bat`.
+- **A command's component:** `python tools/new_gh_component.py add <Command>` writes it from the
+  command's schemas: the class in its group's folder, declaring its inputs and outputs for
+  `Components/SchemaCommand.cs`, which does the work (one list input per field of a batch array, one
+  output per field of a response array, ErrorMessages from `executionResults`), a placeholder icon
+  and the icon's entries in `Properties/Resources.resx` and `Resources.Designer.cs`. Then improve
+  what the plain mapping does poorly (curves, trees, value lists), draw the icon in
+  `IconSource/<Command>.svg` in the style of the others there (24x24, strokes `#28292C` of 1 px on
+  half pixels, white fills, the verb's sign) and render it with `icon <Command>` (needs `resvg_py`).
+  `missing` lists the commands without a component; `check`, which the Grasshopper build check runs,
+  fails on a placeholder icon or a missing icon resource. `grasshopper_coverage_issues.yml` (see CI)
+  hands the commands without one to the issue bot.
 
 ### Naming from the Archicad GUI
 
@@ -442,12 +474,13 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `tools/check_marketplace.py` with `tools/generate_catalogue.py --self-test`, and
   `tools/check_site_lists.py` (the website's hand-written pages against the code). The installer
   check also runs `Installer/test_update_mode.py` and syntax-checks the legacy
-  auto-update script.
+  auto-update script; the Grasshopper check runs `tools/new_gh_component.py check` (no
+  placeholder icon, every icon with its PNG and resource entries).
   A pull request (or the steward's dispatch on a branch) whose changed files are
   all in the skip list of [.github/actions/build-gate](.github/actions/build-gate/action.yml)
   — `docs/**`, `archicad-addon/Test/**`, `archicad-addon/Examples/**`,
-  `archicad-addon/Workflows/**`, `builtin-scripts/**`, `marketplace/**`,
-  `branding/**`, `**/*.md` — skips the add-on, installer and Grasshopper builds: a cheap
+  `archicad-addon/Workflows/**`, `marketplace/**`, `branding/**`, `**/*.md`, but never
+  `builtin-scripts/**`, which the add-on carries — skips the add-on, installer and Grasshopper builds: a cheap
   `changes` job gates `build_win`, `build_mac`, `build_installer` and the Grasshopper check's
   `build` by `if:`, so
   their checks still appear as skipped, which the steward, auto-merge and required
@@ -729,6 +762,19 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (`measured`: through the type's own command and through `SetElementFields`), and the page and summary show
   the share of the measured fields that took effect, never of all fields; commit a new run of the audit there
   to update it.
+- `grasshopper_coverage_issues.yml` — weekly, when the weekly release's run succeeds (`workflow_run`;
+  a dispatch also starts it): when no issue labelled `grasshopper-coverage` is open, opens one for
+  the commands the Grasshopper coverage (`gh-coverage.json` on the `api-coverage` branch) lists as
+  open, at most six times `GRASSHOPPER_COVERAGE_BATCH` (default 8), and starts the issue bot on it,
+  which writes their components with `tools/new_gh_component.py`, draws the icons and opens one pull
+  request, or splits the issue into parts of about that many commands, so they have the week to get
+  into the next release (a bot pull request waits 72 hours, so a run just before the release could
+  not make it). One issue at a time, so an issue the bot could not finish holds the next ones until
+  a person looks; a split issue stays open after its last part, so the next run closes it once each
+  of its commands has a component on `main`. No checkout, no model of its own;
+  `GRASSHOPPER_COVERAGE_ISSUES=false` turns it off. The issue bot's `fix` job and the steward's
+  `fix` job run the scaffolder from the workflow's own commit, like `move_functions.py`, with
+  `resvg_py` installed by hash from `tools/requirements-icons.txt` before the model starts.
 - `site_data.yml` — daily, by hand and on pushes to `main` that change
   `marketplace/`, `tools/check_marketplace.py` or `tools/generate_catalogue.py`:
   `tools/generate_community_data.py` counts,
@@ -756,7 +802,13 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (the /where slash command of tools/discord-where/, answers to the location question in #welcome-and-rules, and "I'm from ..." anywhere),
   placed with OpenStreetMap's Nominatim and counted per town, never a name or a message,
   read by `docs/community/user-map.js` (the map); it needs the bot's Message Content
-  Intent, and `tools/user_map_overrides.json` corrects a message it misreads. Its runs never cancel each
+  Intent, and `tools/user_map_overrides.json` corrects a message it misreads. Daily and by hand it also
+  writes `downloads.json` with `tools/generate_download_data.py`: every published release's time of
+  publication and downloads per file, and `history`, a snapshot a day of the totals per kind of file (the file name without
+  version and extension; the versioned installers apart, as only the release page links them),
+  carried over from the previous file and never cut, because GitHub keeps only a running total per
+  file and these snapshots are the only record of when downloads happened; read by
+  `docs/downloads/downloads.js` (the Downloads page). Its runs never cancel each
   other. It never runs on pull request events and never checks out pull request
   code; `SITE_DATA=false` turns it off.
 
@@ -790,7 +842,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `linguist-generated`, so GitHub collapses it in pull request diffs and leaves it out of the
   language statistics. Add a new generator's output there.
 - A change to a website page or stylesheet under `docs/` follows
-  [branding/WEBSITE_STYLE.md](branding/WEBSITE_STYLE.md): the looks and modes every page must keep
+  [branding/WEBSITE_STYLE.md](branding/WEBSITE_STYLE.md): the look and modes every page must keep
   working, the colour, type and spacing scales, the page structure, the components, numbering,
   wording and its checklist. A change that removes an item of its "Known inconsistencies" list
   strikes it from that list.

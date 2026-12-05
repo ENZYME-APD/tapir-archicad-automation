@@ -6,8 +6,8 @@
         'Tapir をインストールし、Archicad の Tapir パレットからスクリプトを実行し、スクリプトを追加し、最初の Python スクリプトを書き、Grasshopper プラグインをインストールします。',
     '<a href="../">Tapir</a> / Get started': '<a href="../">Tapir</a> / はじめる',
     'Get <em>started.</em>': 'さあ、<em>はじめよう。</em>',
-    'From download to your first script in about ten minutes. Steps 1 to 4 need no programming.':
-        'ダウンロードから最初のスクリプトまで約 10 分。ステップ 1〜4 にプログラミングは不要です。',
+    'From download to your first script in about ten minutes. Steps 1 to 4 need no programming; step 3 has you paste a few lines into a settings file.':
+        'ダウンロードから最初のスクリプトまで約 10 分。ステップ 1〜4 にプログラミングは不要です。ステップ 3 では、設定ファイルに数行を貼り付けます。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorials</strong> Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it. Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> チュートリアル</strong> 動画で見たい方は、<a href="../tutorials/">Tapir の動画チュートリアル</a>（英語）で Tapir のインストールと使い方を順に紹介しています。順を追って解説するチュートリアル記事（英語）：<a href="../tutorials/export-properties-to-excel/">プロパティを Excel へ</a>、<a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>、<a href="../tutorials/batch-rename-views/">ビューの名前変更</a>、<a href="../tutorials/number-doors-and-windows-by-zone/">ドアと窓の番号付け</a>、<a href="../tutorials/first-python-script/">はじめての Python スクリプト</a>。',
     'Steps': '手順',
@@ -43,6 +43,8 @@
         'Claude、Antigravity、Codex、または LM Studio や Ollama のローカルモデルは、チャットしながら Tapir を通じてプロジェクトを読み取り、変更できます。普段の言葉で頼むと、アシスタントが Tapir のコマンドを送ります。接続には Tapir の MCP サーバーを使い、これはステップ 2 のツール uv で動きます。uv が入るよう、先にスクリプトを一度実行してください。',
     'For <strong>Claude Desktop</strong>: open <em>Settings &gt; Developer</em>, click <em>Edit Config</em>, paste this into <span class="mono">claude_desktop_config.json</span> and save. Then quit Claude completely (closing its window is not enough) and open it again.':
         '<strong>Claude Desktop</strong> の場合:<em>Settings &gt; Developer</em> を開いて <em>Edit Config</em> をクリックし、これを <span class="mono">claude_desktop_config.json</span> に貼り付けて保存します。その後 Claude を完全に終了し(ウィンドウを閉じるだけでは不十分です)、開き直します。',
+    'If the file already lists other servers, keep them: add only the <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.':
+        'ほかのサーバーがすでに書かれている場合は残したまま、<span class="mono">mcpServers</span> の中に <span class="mono">ArchicadTapir</span> の項目だけを追加し、その前の項目の後ろにカンマを付けます。',
     'With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.':
         'Archicad でプロジェクトを開いた状態で、「開いている Archicad プロジェクトはどれですか?」と聞いてください。AI アシスタントはモデルを変更することもできるので、変更はまずプロジェクトのコピーで試してください。',
     '<a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
@@ -63,10 +65,14 @@
 
     // 5. Python
     'Write a script of your own': '自分のスクリプトを書く',
-    'Archicad answers JSON commands on <code>http://127.0.0.1:19723</code> while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir\'s commands are called through Archicad\'s <code>API.ExecuteAddOnCommand</code> command, in the <code>TapirCommand</code> namespace. Python\'s standard library is enough; there are no packages to install.':
-        'プロジェクトを開いている間、Archicad は <code>http://127.0.0.1:19723</code> で JSON コマンドに応答します（複数の Archicad を開いている場合、2 つ目以降は 19724、19725 と順に使います）。Tapir のコマンドは Archicad の <code>API.ExecuteAddOnCommand</code> コマンドを通じて、<code>TapirCommand</code> 名前空間で呼び出します。Python の標準ライブラリだけで十分で、インストールするパッケージはありません。',
-    'Graphisoft\'s <a href="https://pypi.org/project/archicad/"><code>archicad</code> package</a> sends the same commands and finds the port by itself, if you prefer it. Put your script in a <a href="#marketplace">local folder</a> to run it from the Tapir palette.':
-        'お好みで、Graphisoft の <a href="https://pypi.org/project/archicad/"><code>archicad</code> パッケージ</a>も使えます。同じコマンドを送り、ポートも自動で見つけます。スクリプトを<a href="#marketplace">ローカルフォルダー</a>に置けば、Tapir パレットから実行できます。',
+    'Save this as <code>CountWalls.py</code> in the folder <code>Documents/Tapir/custom-scripts</code> (make the folder if it is not there yet). In Archicad, choose <em>Tapir Palette</em> from the <em>Tapir</em> menu, then <em>Reload scripts...</em> at the bottom of its script list, pick <em>CountWalls</em> and click <em>Run Script</em>. What it prints appears in Archicad\'s Session Report window.':
+        'これを <code>CountWalls.py</code> としてフォルダー <code>Documents/Tapir/custom-scripts</code> に保存してください（フォルダーがまだなければ作成します）。Archicad で <em>Tapir</em> メニューから <em>Tapir Palette</em> を選び、スクリプト一覧の下にある <em>Reload scripts...</em> をクリックしてから、<em>CountWalls</em> を選んで <em>Run Script</em> をクリックします。スクリプトの出力は Archicad の Session Report ウィンドウに表示されます。',
+    'The script uses <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. The palette runs the script with uv, which installs Python and the package for you on the first run. The <a href="../tutorials/first-python-script/">first Python script tutorial</a> explains every line and what to do when it does not work.':
+        'このスクリプトは Tapir の公式 Python クライアント <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a> を使います。Tapir と公式のすべてのコマンドにメソッドがあり、パラメーターは送信前にチェックされ、型付きの結果が返ります。パレットはスクリプトを uv で実行し、初回の実行時に uv が Python とパッケージをインストールします。<a href="../tutorials/first-python-script/">最初の Python スクリプトのチュートリアル</a>では、各行の意味と、うまく動かないときの対処を説明しています。',
+    '<strong>Without any package</strong>, for another language or to see what goes over the wire: Archicad answers JSON commands on <code>http://127.0.0.1:19723</code> while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir\'s commands are called through Archicad\'s <code>API.ExecuteAddOnCommand</code> command, in the <code>TapirCommand</code> namespace. Python\'s standard library is enough:':
+        '<strong>パッケージを使わない方法</strong>：ほかの言語から使う場合や、実際に送られる内容を知りたい場合です。プロジェクトを開いている間、Archicad は <code>http://127.0.0.1:19723</code> で JSON コマンドに応答します（複数の Archicad を開いている場合、2 つ目以降は 19724、19725 と順に使います）。Tapir のコマンドは Archicad の <code>API.ExecuteAddOnCommand</code> コマンドを通じて、<code>TapirCommand</code> 名前空間で呼び出します。Python の標準ライブラリだけで十分です。',
+    'Graphisoft\'s <a href="https://pypi.org/project/archicad/"><code>archicad</code> package</a> sends the same commands and finds the port by itself, if you prefer it. Save your script in the <a href="#marketplace">custom-scripts folder</a> to run it from the Tapir palette.':
+        'お好みで、Graphisoft の <a href="https://pypi.org/project/archicad/"><code>archicad</code> パッケージ</a>も使えます。同じコマンドを送り、ポートも自動で見つけます。スクリプトを <a href="#marketplace">custom-scripts フォルダー</a>に保存すれば、Tapir パレットから実行できます。',
     '<a href="../archicad-addon/">All commands, with schemas and examples</a>':
         '<a href="../archicad-addon/">すべてのコマンド（スキーマと例付き）</a>',
 
@@ -92,10 +98,6 @@
         '建築家、開発者、メンテナーが答えてくれます。GitHub で issue を作成することもできます。',
     'Join Discord': 'Discord に参加',
 
-    // The official Python client for Tapir (multiconn_archicad)
-    'For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with its <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started page</a>: a short script that counts the walls of the open project. The <a href="../tutorials/first-python-script/">first Python script tutorial</a> runs it from the Tapir palette.':
-        '大きめのスクリプトには、Tapir の公式 Python クライアント <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a> を使ってください。Tapir と公式のすべてのコマンドにメソッドがあり、パラメーターは送信前にチェックされ、型付きの結果が返ります。まずは<a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">入門ページ</a>から始めてください。開いているプロジェクトの壁を数える短いスクリプトです。<a href="../tutorials/first-python-script/">最初の Python スクリプトのチュートリアル</a>では、これを Tapir パレットから実行します。',
-
     // Drawn Archicad screens, the Script Manager and the folded setup text
     'Tapir adds a <em>Tapir</em> menu to Archicad, with the <em>Tapir Palette</em>: a small bar with a list of scripts and a button that runs the one you pick. The built-in scripts are there from the start. Try <em>ProjectHealthCheck.py</em>: it lists elements without an ID, zones with the same number, unclassified elements and more, and changes the model only when you ask it to create Issues.':
         'Tapir は Archicad に <em>Tapir</em> メニューを追加します。その中の <em>Tapir Palette</em> は、スクリプトの一覧と、選んだスクリプトを実行するボタンが並んだ小さなバーです。組み込みスクリプトは最初から入っています。<em>ProjectHealthCheck.py</em> を試してみてください。ID のない要素、同じ番号のゾーン、分類されていない要素などを一覧にします。モデルを変更するのは、Issues の作成を指示したときだけです。',
@@ -113,6 +115,8 @@
         '貼り付けるテキストを表示',
     'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
         '<a href="../scripts/">スクリプト</a>ページには、コミュニティが共有したスクリプトが集まっています。どれも掲載前にレビューされています。Archicad からインストールできます。<em>Tapir &gt; Script Manager...</em> を選び、<em>Available</em> タブを開いてスクリプトを選び、<em>Install</em> をクリックします。するとパレットの一覧の <em>Marketplace</em> の下に表示されます。',
+    'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
+        'お使いの Tapir にまだ <em>Script Manager...</em> がない場合、これは Tapir 2.0.1 で追加されたものです。<em>Tapir</em> メニューの <em>Check for Updates...</em> を選んでください。',
     '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
         '<strong>インストールする。</strong><em>Tapir &gt; Script Manager...</em> の <em>Available</em> タブに、スクリプトページのスクリプトが並びます。1 つ選んで <em>Install</em> をクリックします。',
     '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
@@ -129,5 +133,10 @@
         '<strong>インストーラーを開きます。</strong>コンピューター上のすべての Archicad と、それぞれの Tapir が一覧表示されます。<em>Install for me</em> を選んだまま、使う Archicad のバージョンにチェックを入れて <em>Install</em> をクリックします。',
     '<strong>Windows:</strong> <em>Install for me</em> needs no administrator rights. <em>Install for all users of this computer</em> puts the add-on into the Archicad folder under Program Files, which asks for them.':
         '<strong>Windows:</strong><em>Install for me</em> は管理者権限が不要です。<em>Install for all users of this computer</em> は Program Files 内の Archicad フォルダーにアドオンを入れるため、管理者権限を求めます。',
-    'What the installer looks like': 'インストーラーの画面'
+    'What the installer looks like': 'インストーラーの画面',
+    // What to do with each code box
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'CountWalls.py として Documents/Tapir/custom-scripts に保存',
+    'Paste into claude_desktop_config.json': 'claude_desktop_config.json に貼り付け',
+    'Add to Documents/Tapir/config.json': 'Documents/Tapir/config.json に追加',
+    'Save as version.py and run it with Python': 'version.py として保存し、Python で実行'
 });

@@ -109,5 +109,8 @@
     'Join Discord': 'Discord に参加する',
     'Open an issue': 'Issue を作成する',
     'Tapir\'s documentation: guides and tutorials, every JSON command, the Grasshopper components, the Python client, what Tapir covers of the Archicad API, and how a call to Tapir works.':
-        'Tapir のドキュメント：ガイドとチュートリアル、すべての JSON コマンド、Grasshopper コンポーネント、Python クライアント、Tapir がカバーする Archicad API、そして Tapir の呼び出し方。'
+        'Tapir のドキュメント：ガイドとチュートリアル、すべての JSON コマンド、Grasshopper コンポーネント、Python クライアント、Tapir がカバーする Archicad API、そして Tapir の呼び出し方。',
+    // What to do with each code box
+    'What a script sends': 'スクリプトが送るもの',
+    'What Archicad answers': 'Archicad の応答'
 });

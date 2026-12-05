@@ -245,5 +245,9 @@
     'Read the Drawing Manager status of a drawing placed on a master layout':
         'Den Status einer auf einem Master-Layout platzierten Zeichnung im Drawing Manager auslesen',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
-        'Prüfen Sie ihn im Drawing Manager von Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest weiterhin Quelle und Pfad der Zeichnung und lässt ihren <code>status</code> weg.'
+        'Prüfen Sie ihn im Drawing Manager von Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest weiterhin Quelle und Pfad der Zeichnung und lässt ihren <code>status</code> weg.',
+    'Read the voltage drop of an electrical circuit in volts or percent':
+        'Den Spannungsfall eines Stromkreises in Volt oder Prozent lesen',
+    'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
+        'Berechnen Sie ihn selbst aus <code>demandLoad</code>, <code>voltage</code> und <code>estimatedCableLength</code> des Stromkreises aus <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> und der <code>crossSectionalArea</code> seines Leitungstyps aus <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; einphasig etwa 2 × Länge × Strom (<code>demandLoad</code> / <code>voltage</code>) × 0,0175 / Querschnitt Volt für Kupfer. Das <code>voltageDrop</code>, das Archicad liefert, ist keiner.'
 });

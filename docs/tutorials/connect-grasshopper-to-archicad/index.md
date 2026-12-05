@@ -16,6 +16,8 @@ The Grasshopper components send their commands to the Add-On. Install it with th
 
 In Rhino 7 or 8, open *Tools > Package Manager* (or type `PackageManager`), search for tapir and click *Install*. Restart Rhino.
 
+  1. **Rhino's Package Manager.** On the *Online* tab, search for tapir, pick it and click *Install*; then restart Rhino.
+
 ## Open Archicad, then Grasshopper
 
 With a project open in Archicad, start Grasshopper. The *Tapir* tab appears in its toolbar. With more than one Archicad open, give the port of the one you want to the **ConnectArchicad** component (*Tapir > General*); the first Archicad uses 19723.
@@ -35,7 +37,7 @@ For every wall of the project instead of the selection, use **ElementsByType** (
   - Press **Execute**. The wall in Archicad is now 3.5 m high; Archicad reads the numbers as metres.
   - Only the keys you give are written; the other settings stay as they are. One JSON for several walls is written to all of them. The `Errors` output has a message for each wall that could not be changed.
 
-Panel → GeometryAndPositioning_JSONJSON
+Type into a Panel connected to GeometryAndPositioning_JSONGrasshopper
 
 ```
 {"Wall Height": 3.5}

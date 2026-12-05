@@ -4,7 +4,7 @@ With includeCriterion each rule also carries its criterion as structured conditi
 which CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back as they are. Conditions
 that are not decoded yet come as {'criterionXML': ...} leaves.
 
-Requires Archicad 27 or later.
+On Archicad 25 and 26 the rules have no rule group, and includeCriterion has no effect.
 """
 import aclib
 

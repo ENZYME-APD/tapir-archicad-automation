@@ -6,8 +6,9 @@ name: Tapir Installer Build Check
 #
 # Pull requests that only change files in the skip list of
 # .github/actions/build-gate - docs/**, archicad-addon/Test/**,
-# archicad-addon/Examples/**, archicad-addon/Workflows/**, builtin-scripts/**,
-# marketplace/**, branding/**, **/*.md - build nothing: the `changes` job
+# archicad-addon/Examples/**, archicad-addon/Workflows/**, marketplace/**,
+# branding/**, **/*.md but not builtin-scripts/** (packed into the add-on)
+# - build nothing: the `changes` job
 # finds that out and build_installer is skipped by its `if:`, so its check
 # still appears, as skipped, which the bot PR steward, auto-merge and
 # GitHub's required checks all count as passing. A pull request that

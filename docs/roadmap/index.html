@@ -35,11 +35,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap">
 <link rel="stylesheet" href="../assets/site.css">
-<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', x = t === 'contrast', s = d.style === 'legacy' && !x, a = !x && (d.accent === 'blue' || d.accent === 'purple' || d.accent === 'orange') ? d.accent : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = x ? ['#FFFFFF', '#FFFFFF'] : s ? ['#2D3A30', '#2D3A30'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = s && !f ? ['font-legacy', 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,500;1,9..144,700&display=swap'] : f === 'readable' ? ['font-readable', 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap'] : null; if (s) h.setAttribute ('data-style', 'legacy'); if (t) h.setAttribute ('data-theme', t); if (a) h.setAttribute ('data-accent', a); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
+<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
 <script>try { var l = /[?&]lang=([A-Za-z]{2})(?:[&#]|$)/.exec (location.search); l = l ? l[1].toLowerCase () : localStorage.getItem ('tapir-lang') || (navigator.language || '').slice (0, 2).toLowerCase (); if (l && l !== 'en') { document.documentElement.setAttribute ('data-i18n-loading', ''); setTimeout (function () { document.documentElement.removeAttribute ('data-i18n-loading'); }, 2000); } } catch (e) {}</script>
 <script src="../assets/site.js" defer></script>
 <link rel="stylesheet" href="../assets/motion.css"><script src="../assets/motion.js" defer></script>
-<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : h.getAttribute ('data-style') === 'legacy' ? '900 56px Fraunces' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-legacy') || document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
+<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
 <!-- /site-assets -->
 </head>
 <body>
@@ -89,6 +89,20 @@
                             "number the doors along a line", "read the area of every zone". A Discord message that reads like a
                             feature request becomes a GitHub issue by itself, labelled <code>enhancement</code>.
                         </p>
+                        <ol class="ui-board" aria-label="From a message to an issue" data-i18n-attrs="aria-label">
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                    <div class="ui-win"><div class="ui-win-title">Discord</div><ol class="ui-chat-log"><li class="me" data-i18n>Can Tapir number the doors along a polyline I draw through the plan, in the order it passes them?</li></ol></div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>On Discord.</strong> Say it in your own words: what you want to do in Archicad.</p>
+                            </li>
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                    <div class="ui-win"><div class="ui-win-title">GitHub</div><div class="ui-win-body"><span class="lead">Number the doors along a polyline</span><div class="ui-opts"><span class="ui-badge">enhancement</span><span class="ui-badge">discord</span></div><span class="muted ui-clamp">Asked on Discord: number the doors in the order a polyline drawn through the plan passes them.</span></div></div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>On GitHub.</strong> The bot files it as an issue by itself, with a link back to your message.</p>
+                            </li>
+                        </ol>
                     </div>
                 </li>
                 <li>
@@ -99,6 +113,14 @@
                             The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether
                             Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.
                         </p>
+                        <ol class="ui-board" aria-label="The issue form" data-i18n-attrs="aria-label">
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                    <div class="ui-win ui-script"><div class="ui-win-title">Archicad API request</div><div class="ui-win-body"><div class="ui-stack"><span class="ui-legend">API functions</span><span class="ui-input">ACAPI_Category_GetElementCategories<br>ACAPI_Category_GetCategoryValue</span></div><div class="ui-stack"><span class="ui-legend">What should Tapir let you do?</span><span class="ui-input">Read the category of each element for a schedule.</span></div><div class="ui-stack"><span class="ui-legend">Archicad versions you need it in</span><span class="ui-input">all</span></div><div class="ui-buttons"><span class="primary">Create</span></div></div></div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>The <em>Archicad API request</em> form.</strong> Name the functions as the API coverage page lists them, and say what you would do with them.</p>
+                            </li>
+                        </ol>
                     </div>
                 </li>
                 <li>
@@ -107,9 +129,17 @@
                         <h3 data-i18n>The issue bot picks it up</h3>
                         <p data-i18n>
                             A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked
-                            to try it. A large one is split into parts. When the design is open, the bot describes the choices and a
+                            to try it, as testers' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a
                             maintainer decides.
                         </p>
+                        <ol class="ui-board" aria-label="What a request goes through" data-i18n-attrs="aria-label">
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                    <div class="ui-win ui-script"><div class="ui-win-title">Pull request</div><div class="ui-win-body"><span class="lead">Number the doors along a polyline</span><div class="ui-opts"><span class="ui-badge">enhancement</span><span class="ui-badge">needs-test</span></div><div class="ui-card"><span class="ui-tick">&#10003;</span><span>Builds: Windows and macOS, Archicad 25&#8211;30</span><span class="muted">passed</span></div><div class="ui-card"><span class="ui-tick">&#10003;</span><span>Review</span><span class="muted">nothing blocking</span></div><div class="ui-card"><span class="ui-tick">&#10003;</span><span>Community test runner, AC29 and AC30</span><span class="muted">PASS 12/12</span></div><div class="ui-card"><span class="ui-tick off"></span><span>You: tried it in Archicad</span><span class="muted">waiting</span></div></div></div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>The pull request.</strong> Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.</p>
+                            </li>
+                        </ol>
                     </div>
                 </li>
                 <li>
@@ -117,6 +147,14 @@
                     <div class="body">
                         <h3 data-i18n>It ships on a Monday</h3>
                         <p data-i18n>Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.</p>
+                        <ol class="ui-board" aria-label="The update in Archicad" data-i18n-attrs="aria-label">
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                    <div class="ui-win ui-alert"><div class="ui-win-title">Tapir Update</div><div class="ui-win-body"><span class="lead">You are using Tapir version 2.1.0. A new version 2.2.0 is available.</span><span>Would you like to update to the latest version for the best experience?</span><div class="ui-buttons"><span>Continue with this version</span><span class="primary">Update and Restart Archicad</span></div></div></div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.</p>
+                            </li>
+                        </ol>
                     </div>
                 </li>
             </ol>
@@ -161,27 +199,27 @@
             </div>
             <ul class="uses-grid three">
                 <li>
-                    <h3 data-i18n>Stairs, roofs and curtain walls</h3>
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 28h6v-6h6v-6h6v-6h6v18H4z" class="accent" stroke="none" opacity=".35"/><path d="M4 28h6v-6h6v-6h6v-6h6"/><path d="M4 28h24"/></svg><h3 data-i18n>Stairs, roofs and curtain walls</h3>
                     <p data-i18n>Read and change them: <a href="../archicad-addon/#ModifyStairs"><code>ModifyStairs</code></a>, <a href="../archicad-addon/#ModifyRoofs"><code>ModifyRoofs</code></a> and <a href="../archicad-addon/#ModifyCurtainWalls"><code>ModifyCurtainWalls</code></a>.</p>
                 </li>
                 <li>
-                    <h3 data-i18n>Building materials and composites</h3>
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="1.5"/><path d="M12 5v22M20 5v22"/><rect x="12" y="5" width="8" height="22" class="accent" stroke="none"/></svg><h3 data-i18n>Building materials and composites</h3>
                     <p data-i18n>Create them from a script: <a href="../archicad-addon/#CreateBuildingMaterials"><code>CreateBuildingMaterials</code></a> and <a href="../archicad-addon/#CreateComposites"><code>CreateComposites</code></a>.</p>
                 </li>
                 <li>
-                    <h3 data-i18n>Dialogs from Python</h3>
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="24" height="22" rx="2"/><path d="M4 10h24M8 15h7M8 20h7"/><rect x="18" y="13.5" width="6" height="3" rx="1"/><rect x="18" y="21" width="6" height="3" rx="1" class="accent" stroke="none"/></svg><h3 data-i18n>Dialogs from Python</h3>
                     <p data-i18n>A script shows its own window in Archicad: <a href="../archicad-addon/#ShowScriptUI"><code>ShowScriptUI</code></a> and <a href="../archicad-addon/#GetScriptUIResult"><code>GetScriptUIResult</code></a>.</p>
                 </li>
                 <li>
-                    <h3 data-i18n>2D detailing</h3>
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="9" width="22" height="14"/><path d="M5 17l6-8M5 23l14-14M11 23l14-14M17 23l10-13" class="accent-line"/><path d="M5 28h22"/></svg><h3 data-i18n>2D detailing</h3>
                     <p data-i18n>Lines, fills and text: <a href="../archicad-addon/#CreateLineElements"><code>CreateLineElements</code></a>, <a href="../archicad-addon/#CreateHatches"><code>CreateHatches</code></a> and <a href="../archicad-addon/#CreateTexts"><code>CreateTexts</code></a>.</p>
                 </li>
                 <li>
-                    <h3 data-i18n>Your own properties</h3>
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h11l11 11-11 11L5 16z"/><circle cx="11" cy="11" r="2" class="accent" stroke="none"/></svg><h3 data-i18n>Your own properties</h3>
                     <p data-i18n>Add property definitions from a script: <a href="../archicad-addon/#CreatePropertyDefinitions"><code>CreatePropertyDefinitions</code></a>.</p>
                 </li>
                 <li>
-                    <h3 data-i18n>Built-in scripts</h3>
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="24" height="24" rx="2"/><path d="M4 9h24M8 14h16M8 19h16M8 24h10"/><rect x="7" y="17" width="18" height="4" class="accent" stroke="none" opacity=".5"/></svg><h3 data-i18n>Built-in scripts</h3>
                     <p data-i18n>Ready to run from the palette, from numbering to a project health check. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts">See them on GitHub</a>.</p>
                 </li>
             </ul>
@@ -265,6 +303,7 @@
                     <li><a href="../community/#bots">How fixes happen</a></li>
                     <li><a href="../roadmap/">Roadmap</a></li>
                     <li><a href="../test/">Help test</a></li>
+                    <li><a href="../downloads/">Downloads</a></li>
                     <li><a href="../about/">About Tapir</a></li>
                 </ul>
             </div>

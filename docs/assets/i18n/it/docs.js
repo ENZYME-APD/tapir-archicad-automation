@@ -109,5 +109,8 @@
     'Join Discord': 'Unisciti a Discord',
     'Open an issue': 'Apri una issue',
     'Tapir\'s documentation: guides and tutorials, every JSON command, the Grasshopper components, the Python client, what Tapir covers of the Archicad API, and how a call to Tapir works.':
-        'La documentazione di Tapir: guide e tutorial, ogni comando JSON, i componenti Grasshopper, il client Python, ciò che Tapir copre dell\'API di Archicad e come funziona una chiamata a Tapir.'
+        'La documentazione di Tapir: guide e tutorial, ogni comando JSON, i componenti Grasshopper, il client Python, ciò che Tapir copre dell\'API di Archicad e come funziona una chiamata a Tapir.',
+    // What to do with each code box
+    'What a script sends': 'Cosa invia uno script',
+    'What Archicad answers': 'Cosa risponde Archicad'
 });

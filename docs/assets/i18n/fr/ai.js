@@ -37,7 +37,6 @@
         '<strong>uv :</strong> l\'outil qui télécharge et lance le serveur MCP. Si vous avez déjà lancé un script depuis la palette Tapir, il est déjà installé. Sinon, lancez la ligne ci-dessous pour votre système, dans PowerShell sous Windows ou dans le Terminal sous macOS, puis fermez cette fenêtre.',
     '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
         '<strong>Une application d\'IA compatible MCP :</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code et d\'autres.',
-    'only if you do not have uv': 'seulement si vous n\'avez pas uv',
     'Add Tapir to Claude': 'Ajouter Tapir à Claude',
     '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
         '<strong>Claude Desktop :</strong> ouvrez <em>Settings &gt; Developer</em> et cliquez sur <em>Edit Config</em>. Cela affiche le fichier <span class="mono">claude_desktop_config.json</span> ; ouvrez-le dans un éditeur de texte.',
@@ -45,7 +44,6 @@
         'Collez ceci dans le fichier et enregistrez-le. Si le fichier contient déjà d\'autres serveurs, gardez-les : ajoutez seulement l\'entrée <span class="mono">ArchicadTapir</span> dans <span class="mono">mcpServers</span>, avec une virgule après l\'entrée qui la précède.',
     '<strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.':
         '<strong>Claude Code :</strong> au lieu de modifier un fichier, lancez cette seule ligne dans un terminal.',
-    'terminal': 'terminal',
     '<strong>Other apps</strong>, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.':
         '<strong>Autres applications</strong>, comme Antigravity, Codex, LM Studio, Ollama, Cursor ou VS Code : voir <a href="#other-apps">Autres applications d\'IA</a> plus bas.',
     '<strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download <span class="mono">tapir-archicad.mcpb</span> from the server\'s <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.':
@@ -86,7 +84,6 @@
         '<strong>Codex</strong>, l\'agent d\'OpenAI, lance le serveur Tapir sur votre ordinateur : son application, la commande <span class="mono">codex</span> et son extension d\'éditeur lisent toutes le même fichier de réglages, <span class="mono">~/.codex/config.toml</span>. Lancez une fois la commande du premier cadre dans un terminal, ou collez le second cadre dans ce fichier.',
     '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="#scripts">write a script</a> instead.':
         '<strong>Les conversations dans ChatGPT</strong> n\'atteignent que des serveurs MCP sur Internet, pas celui de votre ordinateur. Là, faites plutôt <a href="#scripts">écrire un script</a> à ChatGPT.',
-    'or this in the file': 'ou ceci dans le fichier',
     'Google: Antigravity': 'Google : Antigravity',
     'In <strong>Antigravity</strong>\'s Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.':
         'Dans le panneau Agent d\'<strong>Antigravity</strong>, cliquez sur <em>…</em> en haut, puis sur <em>MCP Servers</em>, <em>Manage MCP Servers</em> et <em>View raw config</em>. Cela ouvre le fichier <span class="mono">mcp_config.json</span> : collez le texte du cadre (le même qu\'à l\'étape 2) et enregistrez. Si le fichier contient déjà d\'autres serveurs, gardez-les, comme à l\'étape 2.',
@@ -100,12 +97,9 @@
         '<strong>Ollama</strong> fait tourner le modèle mais ne se connecte pas lui-même aux serveurs MCP. Sa commande <span class="mono">ollama launch</span> lance plutôt Claude Code ou Codex sur un modèle local, et eux se connectent à Tapir : ajoutez Tapir une fois à Claude Code, puis lancez-le via Ollama. Pour Codex, ajoutez Tapir comme ci-dessus et lancez <span class="mono">ollama launch codex</span>.',
     'Set the context length to at least 64000 tokens in Ollama\'s settings; with less, the agent loses track of the task.':
         'Réglez la longueur de contexte sur au moins 64000 tokens dans les réglages d\'Ollama ; en dessous, l\'agent perd le fil de la tâche.',
-    'once': 'une fois',
-    'each time': 'à chaque fois',
     'Local models: Open WebUI': 'Modèles locaux : Open WebUI',
     '<strong>Open WebUI</strong>, a chat page often used with Ollama, connects to MCP servers over HTTP only, from version 0.6.31. Start the Tapir server with the command in the box and keep that terminal open. Then, in Open WebUI\'s admin settings, add a server of the type <em>MCP (Streamable HTTP)</em> with the address <span class="mono">http://127.0.0.1:8000/mcp</span>. When Open WebUI runs in Docker, use <span class="mono">http://host.docker.internal:8000/mcp</span>.':
         '<strong>Open WebUI</strong>, une page de discussion souvent utilisée avec Ollama, ne se connecte aux serveurs MCP qu\'en HTTP, depuis la version 0.6.31. Lancez le serveur Tapir avec la commande du cadre et laissez ce terminal ouvert. Puis, dans les réglages d\'administration d\'Open WebUI, ajoutez un serveur de type <em>MCP (Streamable HTTP)</em> avec l\'adresse <span class="mono">http://127.0.0.1:8000/mcp</span>. Si Open WebUI tourne dans Docker, utilisez <span class="mono">http://host.docker.internal:8000/mcp</span>.',
-    'keep it open': 'à laisser ouvert',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Which local model</strong> Choose a model that supports tools: ollama.com marks them <em>tools</em>. Small models often call Tapir\'s tools wrongly or not at all; models of about 20B parameters and more, such as gpt-oss:20b or qwen3, are far more reliable, and need a computer with enough memory for them.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Quel modèle local</strong> Choisissez un modèle qui prend en charge les outils : ollama.com les marque <em>tools</em>. Les petits modèles appellent souvent mal les outils de Tapir, ou pas du tout ; les modèles d\'environ 20B paramètres et plus, comme gpt-oss:20b ou qwen3, sont bien plus fiables, et demandent un ordinateur avec assez de mémoire.',
     'More apps': 'Autres applications',
@@ -146,7 +140,6 @@
         'Ouvrez un projet dans Archicad, avec l\'Add-On Tapir chargé, et donnez ce prompt à votre outil d\'IA. Il ne fait que lire : vous pouvez l\'essayer sans risque sur n\'importe quel projet.',
     'When the answer looks right, ask for a change in the same plain words, and say exactly which elements it may change: "Set the property X to Y on the selected walls only."':
         'Quand la réponse semble juste, demandez une modification avec les mêmes mots simples, en précisant quels éléments elle peut modifier : « Mets la propriété X à Y uniquement sur les murs sélectionnés. »',
-    'prompt': 'prompt',
     'read only': 'lecture seule',
     'Use Tapir to look at the Archicad project I have open. Do not change anything; only read. 1. List the stories with their names and levels. 2. Count the walls, slabs, columns, doors and windows on each story. 3. Show the result as one table, one row per story. Tell me which Tapir commands you used.':
         'Utilise Tapir pour examiner le projet Archicad que j\'ai ouvert.\nNe modifie rien ; lis seulement.\n1. Liste les étages avec leurs noms et leurs niveaux.\n2. Compte les murs, dalles, poteaux, portes et fenêtres de chaque étage.\n3. Présente le résultat dans un seul tableau, une ligne par étage.\nDis-moi quelles commandes Tapir tu as utilisées.',
@@ -210,8 +203,8 @@
         'Tapir : lire les portes du rez-de-chaussée',
     'Allowed':
         'Autorisé',
-    '4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
-        '4 des 9 portes n\'ont pas de degré coupe-feu : D02, D03, D05 et D06. Je les ai sélectionnées dans Archicad. Dois-je leur donner un degré coupe-feu de 30 minutes ?',
+    '4 of the 6 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
+        '4 des 6 portes n\'ont pas de degré coupe-feu : D02, D03, D05 et D06. Je les ai sélectionnées dans Archicad. Dois-je leur donner un degré coupe-feu de 30 minutes ?',
     'Yes, all four.':
         'Oui, aux quatre.',
     'Tapir: change the fire rating of 4 doors':
@@ -230,4 +223,25 @@
         'Afficher la ligne pour Claude Code',
     'Show the working example to give the AI':
         'Afficher l\'exemple fonctionnel à donner à l\'IA',
+    // Where each box goes
+    'Paste into': 'Coller dans',
+    'Or paste into': 'Ou coller dans',
+    'Run once in a terminal': 'Exécuter une fois dans un terminal',
+    'Run in a terminal, each time': 'Exécuter dans un terminal, à chaque fois',
+    'Run in a terminal and keep it open': 'Exécuter dans un terminal et le laisser ouvert',
+    // The chat's plan: the room names of the home page's plan
+    'Studio': 'Atelier',
+    'Office': 'Bureau',
+    'Meeting': 'Réunion',
+    'WC': 'WC',
+    'Store': 'Stock',
+    'Kitchen': 'Cuisine',
+    'Corridor': 'Couloir',
+    // What to do with each code box
+    'Run in PowerShell': 'Exécuter dans PowerShell',
+    'Run in Terminal': 'Exécuter dans le Terminal',
+    'Type in a new chat': 'Saisir dans une nouvelle conversation',
+    'Type in the chat': 'Saisir dans la conversation',
+    'Add to your message in the chat': 'Ajouter à votre message dans la conversation',
+    'Attach to your message, as tapir_example.py': 'Joindre à votre message, sous le nom tapir_example.py'
 });

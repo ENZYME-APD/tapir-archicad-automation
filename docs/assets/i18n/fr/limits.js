@@ -244,5 +244,9 @@
     'Read the Drawing Manager status of a drawing placed on a master layout':
         'Lire le statut dans le Drawing Manager d’un dessin placé sur une mise en page modèle',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
-        'Vérifiez-le dans le Drawing Manager d’Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> lit toujours la source et le chemin du dessin, et omet son <code>status</code>.'
+        'Vérifiez-le dans le Drawing Manager d’Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> lit toujours la source et le chemin du dessin, et omet son <code>status</code>.',
+    'Read the voltage drop of an electrical circuit in volts or percent':
+        'Lire la chute de tension d’un circuit électrique en volts ou en pourcentage',
+    'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
+        'Calculez-la vous-même à partir de <code>demandLoad</code>, <code>voltage</code> et <code>estimatedCableLength</code> du circuit dans <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> et de la <code>crossSectionalArea</code> de son type de câblage dans <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> ; en monophasé, environ 2 × longueur × courant (<code>demandLoad</code> / <code>voltage</code>) × 0,0175 / section volts pour le cuivre. Le <code>voltageDrop</code> que donne Archicad n’en est pas une.'
 });

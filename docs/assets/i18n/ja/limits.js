@@ -241,5 +241,9 @@
     'Read the Drawing Manager status of a drawing placed on a master layout':
         'マスタレイアウトに配置された図面の Drawing Manager のステータスを読む',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
-        'Archicad の Drawing Manager で確認してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> は図面のソースとパスは読みますが、<code>status</code> は返しません。'
+        'Archicad の Drawing Manager で確認してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> は図面のソースとパスは読みますが、<code>status</code> は返しません。',
+    'Read the voltage drop of an electrical circuit in volts or percent':
+        '電気回路の電圧降下をボルトまたはパーセントで読む',
+    'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
+        '<a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> の回路の <code>demandLoad</code>、<code>voltage</code>、<code>estimatedCableLength</code> と、<a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> の配線タイプの <code>crossSectionalArea</code> から自分で計算します。単相・銅線ならおよそ 2 × 長さ × 電流 (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / 断面積 ボルトです。Archicad が返す <code>voltageDrop</code> は電圧降下ではありません。'
 });

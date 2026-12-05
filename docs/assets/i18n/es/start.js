@@ -6,8 +6,8 @@
         'Instalar Tapir, ejecutar un script desde la paleta de Tapir en Archicad, añadir más scripts, escribir un primer script en Python e instalar el plugin de Grasshopper.',
     '<a href="../">Tapir</a> / Get started': '<a href="../">Tapir</a> / Empezar',
     'Get <em>started.</em>': 'Para <em>empezar.</em>',
-    'From download to your first script in about ten minutes. Steps 1 to 4 need no programming.':
-        'De la descarga a tu primer script en unos diez minutos. Los pasos 1 a 4 no requieren programar.',
+    'From download to your first script in about ten minutes. Steps 1 to 4 need no programming; step 3 has you paste a few lines into a settings file.':
+        'De la descarga a tu primer script en unos diez minutos. Los pasos 1 a 4 no requieren programar; en el paso 3 pegas unas líneas en un archivo de configuración.',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutorials</strong> Prefer watching? The <a href="../tutorials/">Tapir video tutorials</a> walk through installing Tapir and using it. Written tutorials, step by step: <a href="../tutorials/export-properties-to-excel/">properties to Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renaming views</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numbering doors and windows</a> and <a href="../tutorials/first-python-script/">your first Python script</a>.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tutoriales</strong> ¿Prefieres verlo? Los <a href="../tutorials/">vídeos tutoriales de Tapir</a> (en inglés) muestran cómo instalar Tapir y usarlo. Tutoriales escritos (en inglés), paso a paso: <a href="../tutorials/export-properties-to-excel/">propiedades a Excel</a>, <a href="../tutorials/connect-grasshopper-to-archicad/">Grasshopper</a>, <a href="../tutorials/batch-rename-views/">renombrar vistas</a>, <a href="../tutorials/number-doors-and-windows-by-zone/">numerar puertas y ventanas</a> y <a href="../tutorials/first-python-script/">tu primer script de Python</a>.',
     'Steps': 'Pasos',
@@ -43,6 +43,8 @@
         'Claude, Antigravity, Codex o un modelo local en LM Studio u Ollama pueden leer y cambiar tu proyecto a través de Tapir mientras chateas: preguntas con palabras sencillas y el asistente envía los comandos de Tapir. Se conecta mediante el servidor MCP de Tapir, que funciona con uv, la herramienta del paso 2: ejecuta antes un script una vez para que uv quede instalado.',
     'For <strong>Claude Desktop</strong>: open <em>Settings &gt; Developer</em>, click <em>Edit Config</em>, paste this into <span class="mono">claude_desktop_config.json</span> and save. Then quit Claude completely (closing its window is not enough) and open it again.':
         'Para <strong>Claude Desktop</strong>: abre <em>Settings &gt; Developer</em>, haz clic en <em>Edit Config</em>, pega esto en <span class="mono">claude_desktop_config.json</span> y guarda. Después cierra Claude por completo (cerrar su ventana no basta) y vuelve a abrirlo.',
+    'If the file already lists other servers, keep them: add only the <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.':
+        'Si el archivo ya tiene otros servidores, consérvalos: añade solo la entrada <span class="mono">ArchicadTapir</span> dentro de <span class="mono">mcpServers</span>, con una coma después de la entrada anterior.',
     'With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.':
         'Con un proyecto abierto en Archicad, pregúntale: «¿Qué proyectos de Archicad tengo abiertos?» Un asistente de IA también puede cambiar el modelo, así que prueba los cambios primero en una copia de tu proyecto.',
     '<a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
@@ -63,10 +65,14 @@
 
     // 5. Python
     'Write a script of your own': 'Escribe tu propio script',
-    'Archicad answers JSON commands on <code>http://127.0.0.1:19723</code> while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir\'s commands are called through Archicad\'s <code>API.ExecuteAddOnCommand</code> command, in the <code>TapirCommand</code> namespace. Python\'s standard library is enough; there are no packages to install.':
-        'Archicad responde a comandos JSON en <code>http://127.0.0.1:19723</code> mientras hay un proyecto abierto (con varios Archicad abiertos, los siguientes usan 19724, 19725, etc.). Los comandos de Tapir se llaman mediante el comando <code>API.ExecuteAddOnCommand</code> de Archicad, en el espacio de nombres <code>TapirCommand</code>. Basta con la biblioteca estándar de Python; no hay paquetes que instalar.',
-    'Graphisoft\'s <a href="https://pypi.org/project/archicad/"><code>archicad</code> package</a> sends the same commands and finds the port by itself, if you prefer it. Put your script in a <a href="#marketplace">local folder</a> to run it from the Tapir palette.':
-        'El <a href="https://pypi.org/project/archicad/">paquete <code>archicad</code></a> de Graphisoft envía los mismos comandos y encuentra el puerto solo, si lo prefieres. Pon tu script en una <a href="#marketplace">carpeta local</a> para ejecutarlo desde la paleta de Tapir.',
+    'Save this as <code>CountWalls.py</code> in the folder <code>Documents/Tapir/custom-scripts</code> (make the folder if it is not there yet). In Archicad, choose <em>Tapir Palette</em> from the <em>Tapir</em> menu, then <em>Reload scripts...</em> at the bottom of its script list, pick <em>CountWalls</em> and click <em>Run Script</em>. What it prints appears in Archicad\'s Session Report window.':
+        'Guarda esto como <code>CountWalls.py</code> en la carpeta <code>Documents/Tapir/custom-scripts</code> (crea la carpeta si aún no existe). En Archicad, elige <em>Tapir Palette</em> en el menú <em>Tapir</em>, luego <em>Reload scripts...</em> al final de su lista de scripts, selecciona <em>CountWalls</em> y haz clic en <em>Run Script</em>. Lo que imprime aparece en la ventana Session Report de Archicad.',
+    'The script uses <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. The palette runs the script with uv, which installs Python and the package for you on the first run. The <a href="../tutorials/first-python-script/">first Python script tutorial</a> explains every line and what to do when it does not work.':
+        'El script usa <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, el cliente oficial de Python de Tapir: un método para cada comando de Tapir y oficial, parámetros comprobados antes de enviarlos y respuestas tipadas. La paleta ejecuta el script con uv, que instala Python y el paquete por ti en la primera ejecución. El <a href="../tutorials/first-python-script/">tutorial del primer script de Python</a> explica cada línea y qué hacer cuando no funciona.',
+    '<strong>Without any package</strong>, for another language or to see what goes over the wire: Archicad answers JSON commands on <code>http://127.0.0.1:19723</code> while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir\'s commands are called through Archicad\'s <code>API.ExecuteAddOnCommand</code> command, in the <code>TapirCommand</code> namespace. Python\'s standard library is enough:':
+        '<strong>Sin ningún paquete</strong>, para otro lenguaje o para ver lo que se envía: Archicad responde a comandos JSON en <code>http://127.0.0.1:19723</code> mientras hay un proyecto abierto (con varios Archicad abiertos, los siguientes usan 19724, 19725, etc.). Los comandos de Tapir se llaman mediante el comando <code>API.ExecuteAddOnCommand</code> de Archicad, en el espacio de nombres <code>TapirCommand</code>. Basta con la biblioteca estándar de Python:',
+    'Graphisoft\'s <a href="https://pypi.org/project/archicad/"><code>archicad</code> package</a> sends the same commands and finds the port by itself, if you prefer it. Save your script in the <a href="#marketplace">custom-scripts folder</a> to run it from the Tapir palette.':
+        'El <a href="https://pypi.org/project/archicad/">paquete <code>archicad</code></a> de Graphisoft envía los mismos comandos y encuentra el puerto solo, si lo prefieres. Guarda tu script en la <a href="#marketplace">carpeta custom-scripts</a> para ejecutarlo desde la paleta de Tapir.',
     '<a href="../archicad-addon/">All commands, with schemas and examples</a>':
         '<a href="../archicad-addon/">Todos los comandos, con esquemas y ejemplos</a>',
 
@@ -92,10 +98,6 @@
         'Allí responden arquitectos, desarrolladores y los mantenedores. O abre un issue en GitHub.',
     'Join Discord': 'Únete a Discord',
 
-    // The official Python client for Tapir (multiconn_archicad)
-    'For bigger scripts, use <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, Tapir\'s official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. Start with its <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">getting started page</a>: a short script that counts the walls of the open project. The <a href="../tutorials/first-python-script/">first Python script tutorial</a> runs it from the Tapir palette.':
-        'Para scripts más grandes, usa <a href="https://szamosimate.github.io/multiconn_archicad/"><code>multiconn_archicad</code></a>, el cliente oficial de Python de Tapir: un método para cada comando de Tapir y oficial, parámetros comprobados antes de enviarlos y respuestas tipadas. Empieza por su <a href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/">página de primeros pasos</a>: un script corto que cuenta los muros del proyecto abierto. El <a href="../tutorials/first-python-script/">tutorial del primer script de Python</a> lo ejecuta desde la paleta de Tapir.',
-
     // Drawn Archicad screens, the Script Manager and the folded setup text
     'Tapir adds a <em>Tapir</em> menu to Archicad, with the <em>Tapir Palette</em>: a small bar with a list of scripts and a button that runs the one you pick. The built-in scripts are there from the start. Try <em>ProjectHealthCheck.py</em>: it lists elements without an ID, zones with the same number, unclassified elements and more, and changes the model only when you ask it to create Issues.':
         'Tapir añade a Archicad un menú <em>Tapir</em>, con la <em>Tapir Palette</em>: una barra pequeña con una lista de scripts y un botón que ejecuta el que elijas. Los scripts integrados están ahí desde el principio. Prueba <em>ProjectHealthCheck.py</em>: lista los elementos sin ID, las zonas con el mismo número, los elementos sin clasificar y más, y solo cambia el modelo si le pides que cree Issues.',
@@ -113,6 +115,8 @@
         'Mostrar el texto que hay que pegar',
     'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
         'La página <a href="../scripts/">Scripts</a> reúne scripts compartidos por la comunidad, cada uno revisado antes de publicarse. Instálalos desde Archicad: elige <em>Tapir &gt; Script Manager...</em>, abre la pestaña <em>Available</em>, elige un script y haz clic en <em>Install</em>. Después aparece en la lista de la paleta, bajo <em>Marketplace</em>.',
+    'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
+        '¿Tu Tapir aún no tiene <em>Script Manager...</em>? Llegó con Tapir 2.0.1: elige <em>Check for Updates...</em> en el menú <em>Tapir</em>.',
     '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
         '<strong>Instálalo.</strong> En <em>Tapir &gt; Script Manager...</em>, la pestaña <em>Available</em> lista los scripts de la página Scripts. Elige uno y haz clic en <em>Install</em>.',
     '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
@@ -129,5 +133,10 @@
         '<strong>Abre el instalador.</strong> Lista cada Archicad del ordenador y qué Tapir tiene cada uno. Deja elegido <em>Install for me</em>, marca las versiones de Archicad que quieras y haz clic en <em>Install</em>.',
     '<strong>Windows:</strong> <em>Install for me</em> needs no administrator rights. <em>Install for all users of this computer</em> puts the add-on into the Archicad folder under Program Files, which asks for them.':
         '<strong>Windows:</strong> <em>Install for me</em> no necesita derechos de administrador. <em>Install for all users of this computer</em> pone el add-on en la carpeta de Archicad en Program Files, y por eso los pide.',
-    'What the installer looks like': 'Cómo se ve el instalador'
+    'What the installer looks like': 'Cómo se ve el instalador',
+    // What to do with each code box
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'Guardar como CountWalls.py en Documents/Tapir/custom-scripts',
+    'Paste into claude_desktop_config.json': 'Pegar en claude_desktop_config.json',
+    'Add to Documents/Tapir/config.json': 'Añadir a Documents/Tapir/config.json',
+    'Save as version.py and run it with Python': 'Guardar como version.py y ejecutarlo con Python'
 });

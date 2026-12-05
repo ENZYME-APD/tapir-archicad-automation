@@ -243,5 +243,9 @@
     'Read the Drawing Manager status of a drawing placed on a master layout':
         'master layout पर रखी drawing का Drawing Manager status पढ़ना',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
-        'इसे Archicad के Drawing Manager में देखें। <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> drawing का source और path फिर भी पढ़ता है, और उसका <code>status</code> छोड़ देता है।'
+        'इसे Archicad के Drawing Manager में देखें। <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> drawing का source और path फिर भी पढ़ता है, और उसका <code>status</code> छोड़ देता है।',
+    'Read the voltage drop of an electrical circuit in volts or percent':
+        'किसी electrical circuit का voltage drop volts या percent में पढ़ना',
+    'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
+        'इसे खुद निकालें: <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> से circuit का <code>demandLoad</code>, <code>voltage</code> और <code>estimatedCableLength</code>, और <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> से उसके wiring type का <code>crossSectionalArea</code> लें; single phase में copper के लिए लगभग 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts। Archicad जो <code>voltageDrop</code> देता है, वह voltage drop नहीं है।'
 });

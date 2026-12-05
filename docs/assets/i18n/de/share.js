@@ -106,5 +106,12 @@
     'Post your script': 'Posten Sie Ihr Skript',
     'Share it in <code>#share-a-script</code> on Discord, and we take it from there.':
         'Teilen Sie es in <code>#share-a-script</code> auf Discord, und wir kümmern uns um den Rest.',
-    'Browse scripts': 'Skripte durchsehen'
+    'Browse scripts': 'Skripte durchsehen',
+    // Drawings
+    'An example of what changes':
+        'Ein Beispiel für die Änderungen',
+    '<strong>Your copy.</strong> Your story, your ID patterns and your own property, typed into the script.':
+        '<strong>Ihre Fassung.</strong> Ihr Geschoss, Ihre ID-Muster und Ihre eigene Eigenschaft, fest ins Skript geschrieben.',
+    '<strong>The shared copy.</strong> The same choices, as fields of its window, so every office picks its own.':
+        '<strong>Die geteilte Fassung.</strong> Dieselben Entscheidungen als Felder des Fensters, sodass jedes Büro seine eigenen wählt.'
 });

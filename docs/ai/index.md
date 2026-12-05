@@ -14,7 +14,7 @@ AI assistant
 
 1. Which doors on the ground floor have no fire rating?
 2. Tapir: read the doors of the Ground Floor Allowed
-3. 4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?
+3. 4 of the 6 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?
 4. Yes, all four.
 5. Tapir: change the fire rating of 4 doors Allowed
 6. Done: D02, D03, D05 and D06 now have a fire rating of 30 minutes.
@@ -53,13 +53,13 @@ The steps use Claude; for Antigravity, Codex, local models and other apps, only 
 
 No uv yet? The line that installs it
 
-Windows · PowerShellonly if you do not have uv
+Run in PowerShellWindows
 
 ```
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-macOS · Terminalonly if you do not have uv
+Run in TerminalmacOS
 
 ```
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -71,7 +71,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 Paste this into the file and save it. If the file already lists other servers, keep them: add only the ArchicadTapir entry inside mcpServers, with a comma after the entry before it.
 
-claude_desktop_config.jsonClaude Desktop
+Paste into claude_desktop_config.jsonClaude Desktop
 
 ```
 {
@@ -90,7 +90,7 @@ claude_desktop_config.jsonClaude Desktop
 
 Show the line for Claude Code
 
-terminalClaude Code
+Run once in a terminalClaude Code
 
 ```
 claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
@@ -106,7 +106,7 @@ Quit the app completely and open it again: closing its window is not enough. On 
 
 With a project open in Archicad, start a new chat and ask the question below. The AI asks before it uses a Tapir tool; allow it. It answers with the open Archicad and its project name. Then try the [prompt to start with](https://archicad-api.com/ai/#prompt).
 
-prompta first test
+Type in a new chata first test
 
 ```
 What Archicad projects do I have open?
@@ -133,13 +133,13 @@ Steps 1, 3 and 4 above stay the same for every app; only where you add Tapir in 
 
 **Chats in ChatGPT** reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT [write a script](https://archicad-api.com/ai/#scripts) instead.
 
-terminalCodex
+Run once in a terminalCodex
 
 ```
 codex mcp add archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
 ```
 
-~/.codex/config.tomlor this in the file
+Or paste into ~/.codex/config.tomlCodex
 
 ```
 [mcp_servers.archicad-tapir]
@@ -151,7 +151,7 @@ args = ["--from", "tapir-archicad-mcp", "archicad-server"]
 
 In **Antigravity**'s Agent panel, click *…* at the top, then *MCP Servers*, *Manage MCP Servers* and *View raw config*. It opens the file mcp_config.json: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.
 
-mcp_config.jsonAntigravity
+Paste into mcp_config.jsonAntigravity
 
 ```
 {
@@ -170,7 +170,7 @@ With a local model, the AI runs on your own computer, so what it reads from your
 
 Open the *Program* tab in the right sidebar, click *Install > Edit mcp.json*, paste the text in the box (the same as in step 2) and save. LM Studio shows each Tapir call and waits for you to allow it.
 
-mcp.jsonLM Studio
+Paste into mcp.jsonLM Studio
 
 ```
 {
@@ -189,13 +189,13 @@ mcp.jsonLM Studio
 
 Set the context length to at least 64000 tokens in Ollama's settings; with less, the agent loses track of the task.
 
-terminalonce
+Run once in a terminalClaude Code
 
 ```
 claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
 ```
 
-terminaleach time
+Run in a terminal, each timeOllama
 
 ```
 ollama launch claude
@@ -205,7 +205,7 @@ ollama launch claude
 
 **Open WebUI**, a chat page often used with Ollama, connects to MCP servers over HTTP only, from version 0.6.31. Start the Tapir server with the command in the box and keep that terminal open. Then, in Open WebUI's admin settings, add a server of the type *MCP (Streamable HTTP)* with the address http://127.0.0.1:8000/mcp. When Open WebUI runs in Docker, use http://host.docker.internal:8000/mcp.
 
-terminalkeep it open
+Run in a terminal and keep it openOpen WebUI
 
 ```
 uvx --from tapir-archicad-mcp archicad-server --transport streamable-http
@@ -248,7 +248,7 @@ Open a project in Archicad, with the Tapir Add-On loaded, and give your AI tool 
 
 When the answer looks right, ask for a change in the same plain words, and say exactly which elements it may change: "Set the property X to Y on the selected walls only."
 
-promptread only
+Type in the chatread only
 
 ```
 Use Tapir to look at the Archicad project I have open.
@@ -273,7 +273,7 @@ Add these lines to your prompt, or to the instructions of your MCP server, so th
 
 Before a change, ask for a preview. The commands that delete or replace, such as [DeleteElements](https://archicad-api.com/archicad-addon/#DeleteElements), [DeleteAttributes](https://archicad-api.com/archicad-addon/#DeleteAttributes) and [DeleteAndReplaceAttributes](https://archicad-api.com/archicad-addon/#DeleteAndReplaceAttributes), take "dryRun": true: nothing changes, and the response lists what would. The command reference says which commands have it.
 
-promptadd to any request
+Add to your message in the chatadd to any request
 
 ```
 Before you use a name taken from my words (a story,
@@ -299,7 +299,7 @@ Without an MCP server, describe the task, give the AI the command list, and run 
 
 **Read it, then run it**Read the script before you run it, from the Tapir palette or a terminal. Try one that changes the model on a copy of your project first.
 
-promptfor Claude or any AI tool
+Type in the chatfor Claude or any AI tool
 
 ```
 Write a Python script that uses only the standard
@@ -315,7 +315,7 @@ Only read the model; change nothing.
 
 Show the working example to give the AI
 
-tapir_example.pyport 19723
+Attach to your message, as tapir_example.pyport 19723
 
 ```
 import json

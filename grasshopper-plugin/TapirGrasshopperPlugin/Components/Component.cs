@@ -199,6 +199,40 @@ namespace TapirGrasshopperPlugin.Components
         protected virtual void AddInputs() { }
         protected virtual void AddOutputs() { }
 
+        // For SchemaCommand, which adds the inputs and outputs of the
+        // components built from their command's schemas. An optional input
+        // has no default value, so a command parameter left empty is left out.
+        public int AddInputParameter(
+            IGH_Param param,
+            string name,
+            string description,
+            GH_ParamAccess access,
+            bool optional)
+        {
+            var index = inManager.AddParameter(
+                param,
+                name,
+                name,
+                description,
+                access);
+            inManager[index].Optional = optional;
+            return index;
+        }
+
+        public int AddOutputParameter(
+            IGH_Param param,
+            string name,
+            string description,
+            GH_ParamAccess access)
+        {
+            return outManager.AddParameter(
+                param,
+                name,
+                name,
+                description,
+                access);
+        }
+
         public Component(
             string name,
             string description,

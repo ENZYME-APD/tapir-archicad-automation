@@ -118,6 +118,12 @@
 #define ID_ADDON_MENU_FOR_MY_SHARES          32134
 #define ID_ADDON_MENU_MY_SHARES                   1
 
+// When Tapir goes online by itself (OnlineChecks.hpp): the onlineChecks setting of config.json, one item each
+#define ID_ADDON_MENU_FOR_ONLINE_CHECKS      32136
+#define ID_ADDON_MENU_ONLINE_EVERY_START          1
+#define ID_ADDON_MENU_ONLINE_DAILY                2
+#define ID_ADDON_MENU_ONLINE_ON_REQUEST           3
+
 #define ID_PALETTE_STRINGS              32010
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_TITLE  1
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_BUTTON 2
@@ -295,6 +301,7 @@
 #define ID_REPORT_STRINGS_LIST_FAILED_WITH_STATUS 22
 #define ID_REPORT_STRINGS_USING_EARLIER_DOWNLOAD 23
 #define ID_REPORT_STRINGS_DOWNLOAD_FAILED_WITH_STATUS 24
+#define ID_REPORT_STRINGS_INVALID_FILTER_PATTERN 25
 
 // The Script Manager (#2408): its window, its texts and its menu item. #2408 reserves 32120-32122 and the icons
 // 32540-32549 for it.
@@ -439,3 +446,4 @@
 
 #define ID_COMMON_SCHEMA_DEFINITIONS_FILE 32001
 #define ID_ACLIB_INIT_PY_FILE             32000
+#define ID_BUILTIN_SCRIPTS_FILE           32002   // builtin-scripts/, packed (Tools/PackBuiltInScripts.py)

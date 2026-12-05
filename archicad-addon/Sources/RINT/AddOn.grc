@@ -29,6 +29,13 @@
 /* [  1] */        "Check for Updates...^E3^ES^EE^EI^ED^EL^EW^ET^EM^32510"
 }
 
+'STR#' ID_ADDON_MENU_FOR_ONLINE_CHECKS "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Check Online at Every Start^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+/* [  2] */        "Check Online Once a Day^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+/* [  3] */        "Check Online Only When I Ask^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
 'STR#' ID_ADDON_MENU_FOR_SHORTCUTS "Add-On Menu" {
 /* [   ] */        "Tapir"
 /* [  1] */        "Manage Script Shortcuts...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
@@ -363,6 +370,7 @@
 /* [ 22] */ "Tapir: Failed to list %T/%T on GitHub: HTTP status %d"
 /* [ 23] */ "Tapir: Using the scripts of %T/%T downloaded before."
 /* [ 24] */ "Tapir: Failed to download %T: HTTP status %d"
+/* [ 25] */ "Tapir: The %T of %T is not a regular expression, so it is ignored: %T (%T). For all .py files write .*[.]py, not *.py"
 }
 
 'GDLG' ID_ABOUT_DIALOG Modal     40   40  280  237  "Tapir" {

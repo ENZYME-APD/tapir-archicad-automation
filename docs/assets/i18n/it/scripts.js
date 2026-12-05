@@ -144,5 +144,7 @@
         'In Archicad, scegli <em>Tapir &gt; Script Manager...</em>: la sua scheda <em>Available</em> elenca gli script di questa pagina, e <em>Install</em> ne mette uno nella palette di Tapir. Il sito serve per sfogliare; gli script girano in Archicad.',
     'Show the code': 'Mostra il codice',
     'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Available</em> tab and click <em>Install</em>.':
-        'In Archicad, scegli <em>Tapir &gt; Script Manager...</em>, trova <strong class="detail-name-ref"></strong> nella scheda <em>Available</em> e fai clic su <em>Install</em>.'
+        'In Archicad, scegli <em>Tapir &gt; Script Manager...</em>, trova <strong class="detail-name-ref"></strong> nella scheda <em>Available</em> e fai clic su <em>Install</em>.',
+    // What to do with each code box
+    'install it with the Script Manager': 'installalo con lo Script Manager'
 });

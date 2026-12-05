@@ -57,8 +57,13 @@ HIDDEN_HINT = (" It is on the runner's own desktop, where you can't see it: clic
 # The window runs under pythonw, which has no console: without this, every console program it starts
 # (powershell, netstat) opens a terminal window of its own, every few seconds while Archicad starts.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+# How to get the tester's own Tapir back, in words for the window and the command line alike.
+RESTORE_HINT = "click 'Put my add-on back' in the runner's window (on the command line: python tapir_test_runner.py restore)"
+# Starts the note on unsaved work from a crash (autosave_note); the window watches for it and warns.
+AUTOSAVE_NOTE = "kept unsaved work from a crash"
 
 RESULT_MARKER = "tapir-test:"
+TRY_MARKER = "tapir-try:"  # what a person found trying a change by hand (try_comment)
 VERSION_FILE = Path(__file__).with_name("VERSION")  # written into the website's zip by tools/package_test_runner.py
 _version: list[str] = []
 
@@ -82,13 +87,15 @@ def runner_version() -> str:
     return _version[0]
 
 
-def posted_by() -> str:
+def posted_by(tried: bool = False) -> str:
     """The last line of a posted result: names the runner's version, so a result shows which runner made it."""
-    return f"<sub>Posted by the Tapir community test runner {runner_version()} (checks are JSON data from this pull request).</sub>"
+    what = "a person tried the change by hand" if tried else "checks are JSON data from this pull request"
+    return f"<sub>Posted by the Tapir community test runner {runner_version()} ({what}).</sub>"
 DEFAULT_TIMEOUT = 60.0
+BARE_POLLS = 12  # polls of 5 s in a row in which Archicad answers without Tapir before a start gives up
 PORTS = range(19723, 19744)  # Archicad's JSON server takes the first free one, in start order
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULTS = {"repo": "ENZYME-APD/tapir-archicad-automation", "label": "needs-test",
+DEFAULTS = {"repo": "ENZYME-APD/tapir-archicad-automation", "label": "needs-test", "tryLabel": "needs-try",
             "checkFolder": "archicad-addon/Test/checks/", "tokenEnv": "TAPIR_RUNNER_TOKEN",
             "pollMinutes": 15, "allowForks": False, "trustedForks": [], "archicads": []}
 
@@ -522,6 +529,26 @@ def find_port(version: str | None = None, ports=PORTS, exe: str | None = None) -
     return None
 
 
+def without_tapir(version: str, ports, exe: str | None = None) -> tuple[int, str] | None:
+    """A port where this Archicad answers but Tapir does not, with what Archicad said to the Tapir
+    command: the build did not load (it is left out of the add-on list, or Archicad refused it).
+    None when Archicad does not answer at all yet, or answers with Tapir."""
+    if exe is not None:
+        ports = [p for p in ports if p in ports_of(exe)]
+    for port in ports:
+        tapir = Tapir(port)
+        try:
+            if archicad_version(lambda c, p, t: tapir(c, p, 2)) != str(version):
+                continue
+            answer = tapir("GetAddOnVersion", {}, 3)
+        except TapirError:
+            continue
+        if "version" not in answer:
+            error = answer.get("__envelopeError__") or answer.get("error") or {}
+            return port, str(error.get("message") or error or "no version in the answer")
+    return None
+
+
 # --- configuration ---------------------------------------------------------------------------
 
 def default_config_path() -> Path:
@@ -571,6 +598,37 @@ def archicad_pids(exe: str) -> set[int]:
     """The processes of this Archicad itself; not its crash reporter (GSReport) or other helpers in its folder."""
     target = str(Path(exe)).lower()
     return {pid for pid, path in processes().items() if path.lower() == target}
+
+
+def autosave_folders(ac: dict) -> list[Path]:
+    """This Archicad version's AutoSave folders that hold files: unsaved work from a crash, or from an
+    Archicad closed by force. Archicad empties its own on a normal quit, also after "Don't Save". Started
+    with a template, as the runner starts it, such an Archicad first asks whether to open the recovered
+    project, and declining deletes it for good. The folders are AutoSave-<version>, -1, -2 ... (one per
+    open Archicad) in the user's Graphisoft folder unless Options > Work Environment > Data Safety moved
+    them: then "autoSaveFolder" in the Archicad's configuration names where."""
+    version = re.escape(str(ac["version"]))
+    named = re.compile(rf"autosave-{version}(-\d+)?", re.IGNORECASE)
+    places = ac.get("autoSaveFolder") or [str(Path.home() / "Graphisoft")]
+    found: list[Path] = []
+    for place in [places] if isinstance(places, str) else places:
+        place = Path(place).expanduser()
+        try:
+            candidates = [place] if named.fullmatch(place.name) else sorted(place.iterdir()) if place.is_dir() else []
+            found += [c for c in candidates if c.is_dir() and named.fullmatch(c.name)
+                      and any(f.is_file() for f in c.rglob("*"))]
+        except OSError:
+            continue
+    return found
+
+
+def autosave_note(ac: dict, folders: list[Path]) -> str:
+    """Why this Archicad is not started, and what the tester does about it."""
+    v = ac["version"]
+    return (f"Archicad {v} {AUTOSAVE_NOTE} ({', '.join(map(str, folders))}), so the runner does not start it: "
+            f"Archicad would first ask whether to open the recovered project, and declining deletes it for good. "
+            f"Start Archicad {v} yourself, open the recovered project and save it (or close it without saving if "
+            f"you don't need it). Archicad {v} is tested again once that folder is empty.")
 
 
 def archicad_running(exe: str) -> bool:
@@ -660,10 +718,15 @@ class Installation:
         self.keep = host.kept_original(self.addon, str(ac["version"])) if self.addon else None
         self.addon_list = addon_list if addon_list or self.addon else host.addon_list(ac)
         self.before: set[int] = set()  # Archicads running before the test started its own
+        self.no_autosave = False  # install found no AutoSave folder: any there after the test is the test's own
 
     def install(self, build: Path) -> None:
         if archicad_running(self.ac["archicadExe"]):
             raise RuntimeError(f"Archicad {self.ac['version']} is running; not touching the add-on")
+        waiting = autosave_folders(self.ac)
+        if waiting:
+            raise RuntimeError(autosave_note(self.ac, waiting))
+        self.no_autosave = True
         if self.addon is None:
             self.addon_list.install(host.stage_build(build, str(self.ac["version"])))
             return
@@ -705,6 +768,27 @@ class Installation:
             test = ", ".join(sorted({v or "?" for v in map(addon_version, loaded)})) or "?"
         return {"ac": str(self.ac["version"]), "own": self.own_version(), "test": test}
 
+    def put_away_autosave(self) -> list[Path]:
+        """Moves the AutoSave folders the test's own Archicad left (closed by force, or crashed) to the
+        runner's folder, so the next start is not asked to recover the test's empty project. Only after a
+        test whose install found none, and only while no Archicad of this version runs: then no other
+        Archicad can have written them. Moved, not deleted; the last five are kept."""
+        if not getattr(self, "no_autosave", False) or archicad_running(self.ac["archicadExe"]):
+            return []
+        keep = host.state_dir() / "autosave-of-tests"
+        moved = []
+        for folder in autosave_folders(self.ac):
+            dest = keep / f"{time.strftime('%Y%m%d-%H%M%S')}-{folder.name}"
+            try:
+                keep.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(folder), str(dest))
+            except OSError:
+                continue
+            moved.append(dest)
+        for old in sorted(keep.iterdir())[:-5] if moved else []:
+            shutil.rmtree(old, ignore_errors=True)
+        return moved
+
     def restore(self) -> None:
         if not self.pending():
             return
@@ -739,6 +823,13 @@ class Installation:
             if port and Tapir(port).alive():
                 found["port"] = port
                 return True
+            # Archicad answers but Tapir does not: the build is not loaded, and will not be, as add-ons
+            # load before Archicad answers. A minute of it (12 polls) is enough, not the whole startTimeout.
+            bare = without_tapir(str(self.ac["version"]), [self.ac["port"]] if self.ac.get("port") else PORTS, exe)
+            found["bare"] = found.get("bare", 0) + 1 if bare else 0
+            found["said"] = bare
+            if found["bare"] >= BARE_POLLS:
+                return True
             pids = archicad_pids(exe)
             if MACOS:
                 host.activate(pids)
@@ -749,20 +840,49 @@ class Installation:
             found["dialog"] = found.get("dialog", 0) + 1 if shown else 0
             found["title"] = shown[0] if shown else ""
             return found["dialog"] >= 3
-        if not wait_for(ready, self.ac.get("startTimeout", 300), 5, control):
-            raise RuntimeError(f"Archicad {self.ac['version']} did not answer with Tapir loaded within "
-                               f"{self.ac.get('startTimeout', 300)} s; it may be waiting at a dialog (project recovery, "
-                               "licence, update). Answer it, quit Archicad, then click 'Put my add-on back' (or run 'restore')." + self.where())
+        if not wait_for(ready, self.ac.get("startTimeout", 300), 5, control) and found.get("said"):
+            found["bare"] = BARE_POLLS  # timed out while it answered without Tapir: say that, not "a dialog"
+        if found.get("bare", 0) >= BARE_POLLS:
+            port, said = found["said"]
+            raise RuntimeError(self.give_up(
+                f"answers on port {port}, but Tapir does not (Archicad said: {said}): the test build did not "
+                f"load. In that Archicad, Options > Add-On Manager shows whether TapirAddOn is listed and loaded; "
+                f"with your Tapir in Archicad's Add-Ons folder, see #1150 (set \"addonFile\", run as administrator)",
+                dialog=False))
+        if "port" not in found and not found.get("dialog", 0) >= 3:
+            raise RuntimeError(self.give_up(f"did not answer at all within {self.ac.get('startTimeout', 300)} s"))
         if "port" not in found:
-            raise RuntimeError(f"Archicad {self.ac['version']} shows a dialog ('{found['title']}') instead of answering "
-                               "with Tapir loaded. Answer it, quit Archicad, then click 'Put my add-on back' (or run 'restore'). If it "
-                               "says some add-ons could not be loaded, see #1150 (set \"addonFile\")." + self.where())
+            raise RuntimeError(self.give_up("showed a dialog instead of answering with Tapir loaded"))
         tapir = Tapir(found["port"])
         running = archicad_version(tapir)
         if running != str(self.ac["version"]):
             raise RuntimeError(f"port {found['port']} answers as Archicad {running}, not {self.ac['version']}; "
                                "ports follow the start order - start only one Archicad while the runner works")
         return tapir
+
+    def give_up(self, why: str, dialog: bool = True) -> str:
+        """Archicad did not start as a test needs: what its dialog says (read before), then the Archicad this
+        test started is closed by force, so its empty project is lost and nothing else; the add-on is put back
+        after it (run_installed). A tester could not answer a dialog on the runner's hidden desktop anyway, and
+        a start is never left stuck. Returns the message, which names the template that was opened."""
+        said = self.shown()
+        for pid in self.started():
+            kill_process(pid)
+        closed = wait_for(lambda: not self.started(), 30, 1)
+        template = self.ac.get("blankTemplate") or "(none)"
+        text = (f"Archicad {self.ac['version']} {why}{said}. It was started with the template {template}. ")
+        if dialog or said:
+            text += "If it says some add-ons could not be loaded, see #1150 (set \"addonFile\"). "  # in any language
+            text += ("If it offers to open a project recovered after a crash, open it and save it, as declining "
+                     "deletes it for good; then set \"autoSaveFolder\" to the AutoSave folder named in Options > "
+                     "Work Environment > Data Safety, so the runner sees such work before it starts Archicad. ")
+        if not closed:
+            return text + f"The runner could not close it: close it yourself, then {RESTORE_HINT}."
+        text += "The runner closed it and puts your own Tapir back."
+        if dialog or said:
+            text += (f" To see the dialog yourself, start Archicad {self.ac['version']} by double-clicking that template; "
+                     "if it is the wrong file, change \"blankTemplate\" in the runner's configuration (Settings shows the one it uses).")
+        return text
 
     def shown(self) -> str:
         """What the dialogs of the Archicad this test started say, for the report; "" when it shows none."""
@@ -790,8 +910,8 @@ class Installation:
         for pid in self.started():
             kill_process(pid)
         if not wait_for(lambda: not self.started(), 30, 1, control):
-            raise RuntimeError(f"Archicad {self.ac['version']} did not quit{shown}; close it by hand, then click "
-                               "'Put my add-on back' (or run 'restore')." + self.where())
+            raise RuntimeError(f"Archicad {self.ac['version']} did not quit{shown}; close it by hand, then "
+                               f"{RESTORE_HINT}." + self.where())
         return f"Archicad {self.ac['version']} did not quit{shown}; the runner closed it by force"
 
 
@@ -912,6 +1032,7 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
         if not archicad_running(exe):  # otherwise the test build stays until Archicad is closed and 'restore' runs
             control.report(phase="restoring")
             install.restore()
+            install.put_away_autosave()
             control.report(tapir={"ac": str(ac["version"]), "own": own, "test": None})
 
 
@@ -1099,7 +1220,9 @@ class GitHub:
         return self._request(f"pulls/{number}")
 
     def reports(self, number: int) -> list[dict]:
-        return [c for c in self._request(f"issues/{number}/comments?per_page=100") if c["body"].startswith(RESULT_MARKER)]
+        """The results posted on the pull request: checks run (tapir-test:) and tries by hand (tapir-try:)."""
+        return [c for c in self._request(f"issues/{number}/comments?per_page=100")
+                if c["body"].startswith((RESULT_MARKER, TRY_MARKER))]
 
     def already_reported(self, number: int, sha: str, ac_version: str, login: str) -> bool:
         needle = f"{RESULT_MARKER} AC{ac_version} "
@@ -1301,6 +1424,176 @@ def trial(ac: dict, build: Path, checks: list[Path], as_brief: bool = False) -> 
     return brief(rows, label, version, "local") if as_brief else report(rows, label, version, "local")
 
 
+# --- trying a change by hand -------------------------------------------------------------------
+# Some changes no JSON check can test: a dialog, the palette, a menu (the Share dialog of #3373). A pull
+# request labelled 'needs-try' ("tryLabel") says in its body how to try it, under a heading such as
+# "## Try it in Archicad". 'try' (or 'Try selected by hand' in the window) loads its build into an
+# Archicad the tester sees, also when tests run hidden, with an empty project; shows those steps; waits
+# until the tester quits that Archicad; puts their own Tapir back; and posts what they found as a
+# `tapir-try:` line with their words. That line sets no commit status (archicad_test_status.yml reads
+# only `tapir-test:`), and starts a review only when it says PROBLEM. Nothing runs by itself: a try
+# always starts with the tester's click.
+
+TRY_HEADING = re.compile(r"^(#{1,6})\s+(.*\btry\b.*|.*\btest(ing)?\b.*\b(in archicad|by hand)\b.*|how to test\b.*)$", re.I)
+TRY_NOTE_LIMIT = 4000
+TRY_POLL = 5.0  # seconds between two looks at whether the tester has quit Archicad
+
+
+def try_steps(body: str | None) -> str:
+    """The part of a pull request's body that says how to try it by hand: the first heading with "try" in
+    it (or "how to test", "test in Archicad", "test by hand") up to the next heading of the same or a
+    higher level; "" when the body has none."""
+    lines = (body or "").replace("\r\n", "\n").split("\n")
+    for start, line in enumerate(lines):
+        head = TRY_HEADING.match(line.strip())
+        if not head:
+            continue
+        level, taken = len(head.group(1)), []
+        for line_after in lines[start + 1:]:
+            other = re.match(r"^(#{1,6})\s", line_after.strip())
+            if other and len(other.group(1)) <= level:
+                break
+            taken.append(line_after)
+        text = re.sub(r"<!--.*?-->", "", "\n".join(taken), flags=re.S).strip()
+        if text:
+            return text
+    return ""
+
+
+def try_comment(works: bool, label: str, tapir_version: str, sha: str, note: str, login: str = "") -> str:
+    """What a person found trying a pull request's build by hand. The first line is read like a check's
+    result (already_reported, the Last column): tapir-try: AC29 INT WORKS build 1a2b3c4 tapir 1.7.1"""
+    first = f"{TRY_MARKER} AC{label} {'WORKS' if works else 'PROBLEM'} build {sha[:7]} tapir {tapir_version}"
+    who = f"@{login} tried" if login else "Tried"
+    lines = [first, "", f"{who} this pull request's build by hand in Archicad {label}, on {host.PLATFORM}: "
+             + ("it works as described." if works else "**something does not work as described.**")]
+    note = note.strip()[:TRY_NOTE_LIMIT]
+    if note:
+        lines += [""] + ["> " + line if line.strip() else ">" for line in note.splitlines()]
+    return "\n".join(lines + ["", posted_by(tried=True)])
+
+
+def try_version(cfg: dict, built: list[str], wanted: str | None = None) -> dict:
+    """The Archicad to try in: the one asked for, else the newest configured one the build check built for."""
+    if wanted:
+        return pick_archicads(cfg, [wanted])[0]
+    usable = [ac for ac in cfg["archicads"] if str(ac["version"]) in built]
+    if not usable:
+        mine = ", ".join("AC" + str(a["version"]) for a in cfg["archicads"]) or "none configured"
+        raise RuntimeError(f"no build for your Archicad ({mine}); built: {'AC' + ', AC'.join(built) if built else 'nothing yet'}")
+    return max(usable, key=lambda ac: version_tuple(str(ac["version"])))
+
+
+def try_installed(ac: dict, build: Path, control: Control = NO_CONTROL,
+                  on_ready: Callable[[str, str], None] | None = None) -> dict:
+    """Load the build, start an Archicad the tester sees with an empty project, wait until the tester has
+    quit it, put their Tapir back. Returns {"label", "version", "crashed"}. on_ready(label, version) is
+    called once Archicad answers. Stop now closes that Archicad as it does a test's."""
+    ac = dict(ac, hidden=False)  # the tester has to see and use it
+    install = Installation(ac)
+    exe = ac["archicadExe"]
+    reporters = crash_reporters(exe)
+    control.check()
+    own = install.own_version()
+    control.report(phase="installing")
+    install.install(build)
+    control.report(tapir={"ac": str(ac["version"]), "own": own, "test": addon_version(build) or "?"})
+    tapir: Tapir | None = None
+    try:
+        control.report(phase="starting")
+        tapir = install.start(control)
+        label = archicad_label(tapir)
+        try:
+            version = tapir("GetAddOnVersion", {}, DEFAULT_TIMEOUT).get("version", "?")
+        except TapirError:
+            version = addon_version(build) or "?"
+        if on_ready:
+            on_ready(label, version)
+        while install.started():  # as long as the tester likes; a report a minute tells the window it still moves
+            control.report(phase="trying")
+            wait_for(lambda: not install.started(), 60, TRY_POLL, control)
+        return {"label": label, "version": version, "crashed": crash_reporter_running(exe, reporters)}
+    except Stopped:
+        control.report(phase="closing")
+        how = install.close_now(tapir)
+        raise Stopped(f"stopped by you; {how}") from None
+    finally:
+        if not archicad_running(exe):
+            control.report(phase="restoring")
+            install.restore()
+            install.put_away_autosave()
+            control.report(tapir={"ac": str(ac["version"]), "own": own, "test": None})
+
+
+def try_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, control: Control = NO_CONTROL,
+             on_ready: Callable[[str, str], None] | None = None) -> dict:
+    """Try one pull request's build by hand (try_installed). Returns an outcome: "tried", with "version" and
+    "crashed", or "skipped" with the reason. Posts nothing: what the tester found is posted by post_try."""
+    number, sha = pull["number"], pull["head"]["sha"]
+    owner = fork_owner(cfg, pull)
+    if owner and not cfg.get("allowForks", False) and owner not in cfg.get("trustedForks", []):
+        return outcome(pull, ac, "skipped", f"branch is in {owner}'s fork (add it to trustedForks to try it)")
+    if archicad_running(ac["archicadExe"]):
+        return outcome(pull, ac, "skipped", f"Archicad {ac['version']} is open: quit it first, the build is loaded "
+                                            "only into an Archicad the runner starts")
+    waiting = autosave_folders(ac)
+    if waiting:
+        return outcome(pull, ac, "skipped", autosave_note(ac, waiting))
+    with tempfile.TemporaryDirectory() as tmp:
+        control.report(phase="downloading", number=number, ac=ac["version"])
+        build = gh.build_artifact(sha, ac["version"], Path(tmp))
+        if build is None:
+            return outcome(pull, ac, "skipped", f"no finished AC{ac['version']} build for {sha[:7]} "
+                                                "('Ask for a build', or 'test' explains why)")
+        found = try_installed(ac, build, control, on_ready)
+    result = outcome(pull, ac, "tried", f"tried in AC{found['label']}", label=found["label"])
+    result.update(version=found["version"], crashed=found["crashed"])
+    return result
+
+
+def post_try(gh: GitHub, result: dict, works: bool, note: str, login: str = "") -> str:
+    """Posts what the tester found on the pull request; returns the comment."""
+    body = try_comment(works, result["label"], result.get("version", "?"), result["sha"], note, login)
+    gh.comment(result["number"], body)
+    return body
+
+
+def try_command(cfg: dict, number: int, wanted: str | None, post: bool,
+                ask: Callable[[str], str] = input, say: Callable[[str], None] = print) -> int:
+    """'try <number>': the console's way through try_pull and post_try."""
+    token = get_token(cfg)
+    if not token:
+        raise RuntimeError("no GitHub token: run 'setup' first")
+    gh = GitHub(cfg["repo"], token)
+    restore_all(cfg, say)
+    pull = gh.pull(number)
+    ac = try_version(cfg, gh.built_versions(pull["head"]["sha"]), wanted)
+    url = f"https://github.com/{cfg['repo']}/pull/{number}"
+    steps = try_steps(pull.get("body"))
+    say(f"#{number} {pull.get('title', '')}\n{url}\n")
+    say("How to try it, from the pull request:\n\n" + steps + "\n" if steps else
+        "The pull request does not say how to try it (no 'Try it' heading): read what it changes on GitHub.\n")
+    say(f"Starting Archicad {ac['version']} with an empty project and this pull request's build. "
+        "Try the change, then quit Archicad (don't save): your own Tapir comes back.")
+    result = try_pull(gh, cfg, pull, ac, on_ready=lambda label, version: say(
+        f"Archicad {label} is ready with Tapir {version}. Quit it when you are done."))
+    if result["state"] != "tried":
+        say(format_outcome(result, True))
+        return 2
+    say("Your own Tapir is back." + (" Archicad crashed (a crash report is open): say so below." if result["crashed"] else ""))
+    answer = ask("Did it work as the pull request says? [y]es / [n]o / Enter to post nothing: ").strip().lower()
+    if answer[:1] not in ("y", "n"):
+        say("Nothing posted.")
+        return 0
+    note = ask("What did you do and see? One line, or Enter for nothing: ")
+    if not post:
+        say(try_comment(answer.startswith("y"), result["label"], result["version"], result["sha"], note, gh.login()))
+        return 0
+    post_try(gh, result, answer.startswith("y"), note, gh.login())
+    say(f"Posted on {url}")
+    return 0
+
+
 def select_pulls(gh: GitHub, cfg: dict, numbers: list[int] | None, every_open: bool) -> list[dict]:
     if numbers:
         return [gh.pull(n) for n in numbers]
@@ -1330,6 +1623,10 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
         if archicad_running(ac["archicadExe"]):
             log(f"AC{ac['version']} is open - skipped (the runner only works while it is closed; "
                 "'check' runs against an open one)")
+            continue
+        waiting = autosave_folders(ac)
+        if waiting:
+            log(f"AC{ac['version']} skipped: {autosave_note(ac, waiting)}")
             continue
         for pull in pulls:
             if stop() or control.abort.is_set():
@@ -1363,9 +1660,11 @@ def pull_rows(cfg: dict, every_open: bool = True,
     def basic(pull: dict) -> dict:
         owner = fork_owner(cfg, pull)
         trusted = not owner or cfg.get("allowForks") or owner in cfg.get("trustedForks", [])
+        labels = [lb["name"] for lb in pull.get("labels", [])]
         return {"number": pull["number"], "title": pull["title"], "sha": pull["head"]["sha"][:7],
                 "branch": "own" if not owner else owner + (" (trusted)" if trusted else " fork"),
-                "testable": bool(trusted), "labels": ",".join(lb["name"] for lb in pull.get("labels", [])) or "-",
+                "testable": bool(trusted), "labels": ",".join(labels) or "-",
+                "try": cfg.get("tryLabel", DEFAULTS["tryLabel"]) in labels,
                 "checks": None, "builds": None, "build": None, "last": None}
 
     def detail(pull: dict) -> dict:
@@ -1376,8 +1675,7 @@ def pull_rows(cfg: dict, every_open: bool = True,
             build = {"state": "unknown", "versions": []}
         row.update(checks=len(gh.check_paths(pull["number"], cfg.get("checkFolder", DEFAULTS["checkFolder"]))),
                    builds=build["versions"], build=build["state"],
-                   last=[c["body"].splitlines()[0].removeprefix(RESULT_MARKER).strip()
-                         for c in gh.reports(pull["number"])][-2:])
+                   last=[last_result(c["body"]) for c in gh.reports(pull["number"])][-2:])
         return row
 
     rows = {p["number"]: basic(p) for p in pulls}
@@ -1392,6 +1690,14 @@ def pull_rows(cfg: dict, every_open: bool = True,
             if on_row:
                 on_row(row, done, len(pulls))
     return [rows[p["number"]] for p in pulls]
+
+
+def last_result(body: str) -> str:
+    """A posted result's first line for the Last column: "AC28 GER PASS 12/12 ...", or "tried AC29 INT WORKS ..."."""
+    first = body.splitlines()[0] if body else ""
+    if first.startswith(TRY_MARKER):
+        return "tried " + first.removeprefix(TRY_MARKER).strip()
+    return first.removeprefix(RESULT_MARKER).strip()
 
 
 BUILD_WORDS = {"building": "building ...", "waiting": "waits for approval", "failed": "build failed", "none": "none yet",
@@ -1496,6 +1802,11 @@ def main(argv: list[str] | None = None) -> int:
         o = with_config(sub.add_parser(name))
         o.add_argument("--no-post", action="store_true", help="print the report instead of commenting")
         o.add_argument("--brief", action="store_true")
+    tt = with_config(sub.add_parser("try", help="try a pull request by hand: its build in an Archicad you see, "
+                                                "your Tapir back when you quit it, then post what you found"))
+    tt.add_argument("number", type=int)
+    tt.add_argument("--ac", help="Archicad version (default: the newest of yours the pull request has a build for)")
+    tt.add_argument("--no-post", action="store_true", help="print what would be posted instead of commenting")
     tr = with_config(sub.add_parser("trial", help="install a local build, run checks, quit Archicad and restore - no GitHub"))
     tr.add_argument("--ac", required=True, help="Archicad version from the config, e.g. 26")
     tr.add_argument("--build", required=True, help="the .apx (Windows) or .bundle (macOS) to test")
@@ -1535,7 +1846,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.mode == "gui":
         import runner_gui
         return runner_gui.run(cfg)
-    if args.mode in ("prs", "test", "once", "poll"):
+    if args.mode in ("prs", "test", "try", "once", "poll"):
         notice = runner_update_notice(cfg)
         if notice:
             print(notice, file=sys.stderr)
@@ -1545,6 +1856,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.mode == "restore":
         restore_all(cfg)
         return 0
+    if args.mode == "try":
+        return try_command(cfg, args.number, args.ac, not args.no_post)
     if args.mode == "trial":
         ac = pick_archicads(cfg, [args.ac])[0]
         body = trial(ac, Path(args.build), expand(args.files or local_checks()), args.brief)

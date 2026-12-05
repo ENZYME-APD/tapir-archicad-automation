@@ -97,5 +97,12 @@
 
     // The drawing of what Refresh, Execute and Create do
     'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
-        'Refresh legge il muro di Archicad nel componente Walls, Execute riscrive le impostazioni nello stesso muro e Create crea un muro nuovo'
+        'Refresh legge il muro di Archicad nel componente Walls, Execute riscrive le impostazioni nello stesso muro e Create crea un muro nuovo',
+    // Drawings
+    'Rhino\'s Package Manager':
+        'Il Package Manager di Rhino',
+    '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
+        '<strong>Il Package Manager di Rhino.</strong> Nella scheda <em>Online</em> cerca <span class="mono">tapir</span>, selezionalo e fai clic su <em>Install</em>; poi riavvia Rhino.',
+    // What to do with each code box
+    'Type into a Panel connected to GeometryAndPositioning_JSON': 'Scrivi in un Panel collegato a GeometryAndPositioning_JSON'
 });

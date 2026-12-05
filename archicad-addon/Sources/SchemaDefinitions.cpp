@@ -1,4 +1,5 @@
 #include "SchemaDefinitions.hpp"
+#include "SchemaCompaction.hpp"
 #include "APIEnvir.h"
 #include "ACAPinc.h"
 #include "RS.hpp"
@@ -357,4 +358,14 @@ GS::UniString ToArchicadSchemaReferences (const GS::UniString& schema)
         pos = valuePos + 3 + definitionsPrefix.size ();
     }
     return changed ? GS::UniString (text.c_str (), CC_UTF8) : schema;
+}
+
+GS::UniString ToArchicadSchema (const GS::UniString& schema)
+{
+    const std::string text (schema.ToCStr (0, MaxUSize, CC_UTF8).Get ());
+    std::string compact;
+    if (CompactSchemaForArchicad (text, compact)) {
+        return GS::UniString (compact.c_str (), CC_UTF8);
+    }
+    return ToArchicadSchemaReferences (schema);
 }

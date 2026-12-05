@@ -27,8 +27,6 @@
         '<b>公開</b><strong>結果は GitHub に</strong><span>合格・不合格を問わず、各結果をあなたの名前で GitHub に投稿するので、開発者が確認できます。</span>',
     'What you need':
         '必要なもの',
-    'Windows 10 or 11.':
-        'Windows 10 または 11。',
     'Archicad 26 or newer, any versions you have installed.':
         'Archicad 26 以降。インストール済みのどのバージョンでも構いません。',
     'A free <a href="https://github.com/signup">GitHub account</a>.':
@@ -95,6 +93,8 @@
         '<strong>Stop now</strong> は実行中のテストをすぐに終了します。ランナーが起動した Archicad を閉じ、お使いの Tapir を元に戻し、何も投稿しません。横の行には、テストが何をしているかとどこまで進んだかが表示されます。',
     '<strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.':
         '<strong>Put my add-on back</strong> は、中断されたテストの後に、あなたの Tapir を元に戻します。',
+    '<strong>Try selected by hand</strong> is for changes an automatic test can\'t check, such as a new dialog or menu: their Checks column says <em>try</em>. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click <em>It works</em> or <em>Something is wrong</em> and say what you saw.':
+        '<strong>Try selected by hand</strong> は、新しいダイアログやメニューなど、自動テストでは確認できない変更のためのものです。その Checks 列には <em>try</em> と表示されます。Archicad が変更を読み込んだ状態で見える場所に起動し、ランナーが試す内容を表示します。試したら Archicad を終了し（ご自身の Tapir はすぐに戻ります）、<em>It works</em> または <em>Something is wrong</em> をクリックして、見た内容を書いてください。',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':
         '<strong>Post results on GitHub：</strong>チェックを外すと、何も投稿せずにランナーを試せます。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Close Archicad</strong> Tests only run while Archicad is closed. While it is open, the log says <em>AC30 is open - skipped</em>, on purpose.':
@@ -111,6 +111,8 @@
         '<code>skipped: no check files</code>：その変更にはまだチェックがありません。',
     '<code>skipped: already reported</code>: you already tested this exact version.':
         '<code>skipped: already reported</code>：まったく同じバージョンをすでにテストしています。',
+    '<code>tried AC30 WORKS</code> or <code>tried AC30 PROBLEM</code>: what someone found when they tried the change by hand.':
+        '<code>tried AC30 WORKS</code> または <code>tried AC30 PROBLEM</code>：誰かが変更を手で試して確認した結果です。',
 
     // If something goes wrong
     'If something goes wrong':
@@ -127,8 +129,8 @@
         "<strong>タスク マネージャーで Archicad を終了した。</strong>問題ありません。その後 <em>Put my add-on back</em> をクリックすれば、次回はご自分の Tapir が読み込まれます。",
     "<strong>The benchmark says the project is not untitled.</strong> It only runs in a new, empty project: open Archicad, choose <em>File &gt; New</em>, and don't save it. The project's name in your language (<em>Untitled</em>, <em>Ohne Titel</em>, …) doesn't matter.":
         "<strong>ベンチマークが「プロジェクトが無題ではない」と言う。</strong>ベンチマークは新しい空のプロジェクトでのみ動きます。Archicad を開き、<em>File &gt; New</em> を選び、保存しないでください。言語ごとのプロジェクト名 (<em>Untitled</em>, <em>Ohne Titel</em>, …) は関係ありません。",
-    '<strong>Archicad asks a question when the runner starts it</strong>, for example <em>Project Recovery</em> after a crash, or a licence message. Answer it yourself, close Archicad, then click <em>Put my add-on back</em>.':
-        '<strong>ランナーが Archicad を起動したときに、Archicad が質問を出す</strong>。たとえばクラッシュ後の <em>Project Recovery</em> や、ライセンスのメッセージです。自分で答えて Archicad を閉じ、<em>Put my add-on back</em> をクリックします。',
+    '<strong>Archicad asks a question when the runner starts it</strong>, for example a licence message, or that it can\'t read the template. The runner closes that Archicad, puts your own Tapir back and writes the question and the template\'s file into the log. To answer it, double-click that template file, answer, and quit Archicad. <strong>After a crash</strong> Archicad keeps your unsaved work and offers to open it at its next start; declining deletes it for good. So the runner does not start an Archicad with such work waiting, and says so in a warning: start that Archicad yourself, open the recovered project and save it.':
+        '<strong>ランナーが Archicad を起動したときに質問が表示された</strong>：たとえばライセンスのメッセージ、テンプレートを読み込めないという表示などです。ランナーはその Archicad を閉じ、ご自身の Tapir を元に戻し、質問とテンプレートのファイルをログに書き込みます。答えるには、そのテンプレートファイルをダブルクリックし、答えてから Archicad を終了してください。<strong>クラッシュ後</strong>、Archicad は保存されていない作業を保持し、次回の起動時に開くよう提案します。断るとその作業は完全に削除されます。そのためランナーは、そのような作業が残っている Archicad を起動せず、警告で知らせます。その Archicad をご自身で起動し、復元されたプロジェクトを開いて保存してください。',
     '<strong>The log says "did not quit" or "stopped".</strong> Close Archicad yourself without saving the untitled project, then click <em>Put my add-on back</em>.':
         '<strong>ログに「did not quit」または「stopped」と表示される。</strong>名前のないプロジェクトを保存せずに自分で Archicad を閉じ、<em>Put my add-on back</em> をクリックします。',
     '<strong>The log says "has no Add-On Manager settings yet".</strong> Open that Archicad, choose <em>Options &gt; Add-On Manager</em>, close it and quit Archicad. The next test finds its add-on list.':
@@ -184,5 +186,15 @@
         '<strong>専用のデスクトップ(Windows):</strong>Enter を押します。Archicad は専用のデスクトップでテストするので、フォーカスを奪ったり作業を隠したりしません。',
     '<strong>The setup questions.</strong> <b>⏎</b> is Enter, which takes the suggestion in square brackets; type <code>y</code> only where you want something else.':
         '<strong>セットアップの質問。</strong><b>⏎</b> は Enter キーで、角かっこ内の候補を受け入れます。別の答えにしたいときだけ <code>y</code> と入力します。',
-    'What the setup window looks like': 'セットアップ画面の様子'
+    'What the setup window looks like': 'セットアップ画面の様子',
+
+    // The runner works on macOS too
+    'Windows 10 or 11, or macOS.': 'Windows 10 または 11、あるいは macOS。',
+    // Drawings
+    'Where to look first':
+        'まず確認するところ',
+    '<strong>The log says what is wrong.</strong> Its last lines name the problem and the button that fixes it, most often <em>Put my add-on back</em>.':
+        '<strong>ログが原因を教えてくれます。</strong>最後の数行に問題と、それを直すボタン（多くは <em>Put my add-on back</em>）が書かれています。',
+    '<strong>On the runner\'s own desktop.</strong> <em>Show Archicad</em> takes you there to answer Archicad\'s question; this window takes you back.':
+        '<strong>ランナー専用のデスクトップで。</strong><em>Show Archicad</em> でそこへ移り Archicad の質問に答えます。このウィンドウで元に戻ります。'
 });

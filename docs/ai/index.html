@@ -34,11 +34,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap">
 <link rel="stylesheet" href="../assets/site.css">
-<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', x = t === 'contrast', s = d.style === 'legacy' && !x, a = !x && (d.accent === 'blue' || d.accent === 'purple' || d.accent === 'orange') ? d.accent : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = x ? ['#FFFFFF', '#FFFFFF'] : s ? ['#2D3A30', '#2D3A30'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = s && !f ? ['font-legacy', 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,500;1,9..144,700&display=swap'] : f === 'readable' ? ['font-readable', 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap'] : null; if (s) h.setAttribute ('data-style', 'legacy'); if (t) h.setAttribute ('data-theme', t); if (a) h.setAttribute ('data-accent', a); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
+<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
 <script>try { var l = /[?&]lang=([A-Za-z]{2})(?:[&#]|$)/.exec (location.search); l = l ? l[1].toLowerCase () : localStorage.getItem ('tapir-lang') || (navigator.language || '').slice (0, 2).toLowerCase (); if (l && l !== 'en') { document.documentElement.setAttribute ('data-i18n-loading', ''); setTimeout (function () { document.documentElement.removeAttribute ('data-i18n-loading'); }, 2000); } } catch (e) {}</script>
 <script src="../assets/site.js" defer></script>
 <link rel="stylesheet" href="../assets/motion.css"><script src="../assets/motion.js" defer></script>
-<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : h.getAttribute ('data-style') === 'legacy' ? '900 56px Fraunces' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-legacy') || document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
+<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
 <!-- /site-assets -->
 </head>
 <body>
@@ -85,17 +85,125 @@
                     <ol class="ui-chat-log">
                         <li class="me" data-i18n>Which doors on the ground floor have no fire rating?</li>
                         <li class="tool"><span data-i18n>Tapir: read the doors of the Ground Floor</span> <span class="ok" data-i18n>Allowed</span></li>
-                        <li class="ai" data-i18n>4 of the 9 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?</li>
+                        <li class="ai" data-i18n>4 of the 6 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?</li>
                         <li class="me" data-i18n>Yes, all four.</li>
                         <li class="tool"><span data-i18n>Tapir: change the fire rating of 4 doors</span> <span class="ok" data-i18n>Allowed</span></li>
                         <li class="ai" data-i18n>Done: D02, D03, D05 and D06 now have a fire rating of 30 minutes.</li>
                     </ol>
                 </div>
                 <div class="ui-chat-plan">
-                    <svg width="360" height="240" viewBox="0 0 360 240" role="img" aria-labelledby="chat-plan-title">
+                    <svg width="560" height="350" viewBox="0 0 560 350" role="img" aria-labelledby="chat-plan-title">
                         <title id="chat-plan-title" data-i18n>The ground floor plan with the four doors the assistant found marked: D02, D03, D05 and D06</title>
-                        <g><rect class="wall" x="10" y="10" width="340" height="6"/><rect class="wall" x="10" y="224" width="340" height="6"/><rect class="wall" x="10" y="10" width="6" height="220"/><rect class="wall" x="344" y="10" width="6" height="220"/><rect class="wall" x="10" y="108" width="340" height="3"/><rect class="wall" x="10" y="140" width="340" height="3"/><rect class="wall" x="128" y="10" width="3" height="100"/><rect class="wall" x="238" y="10" width="3" height="100"/><rect class="wall" x="170" y="142" width="3" height="84"/></g>
-                        <g font-size="9"><rect class="gap" fill="Canvas" x="60" y="224" width="22" height="6"/><path class="door" fill="none" stroke="currentColor" d="M60 224 v-22 A22 22 0 0 0 82 224"/><text x="86" y="210">D01</text><circle class="found" fill="none" stroke="currentColor" stroke-width="2" cx="71.0" cy="97.0" r="17"/><rect class="gap" fill="Canvas" x="60" y="108" width="22" height="3"/><path class="door" fill="none" stroke="currentColor" d="M60 108 v-22 A22 22 0 0 0 82 108"/><text x="92" y="94" class="found-label">D02</text><circle class="found" fill="none" stroke="currentColor" stroke-width="2" cx="186.0" cy="97.0" r="17"/><rect class="gap" fill="Canvas" x="175" y="108" width="22" height="3"/><path class="door" fill="none" stroke="currentColor" d="M175 108 v-22 A22 22 0 0 0 197 108"/><text x="207" y="94" class="found-label">D03</text><rect class="gap" fill="Canvas" x="290" y="108" width="22" height="3"/><path class="door" fill="none" stroke="currentColor" d="M290 108 v-22 A22 22 0 0 0 312 108"/><text x="316" y="94">D04</text><circle class="found" fill="none" stroke="currentColor" stroke-width="2" cx="111.0" cy="154.0" r="17"/><rect class="gap" fill="Canvas" x="100" y="140" width="22" height="3"/><path class="door" fill="none" stroke="currentColor" d="M100 143 v22 A22 22 0 0 1 122 143"/><text x="132" y="166" class="found-label">D05</text><circle class="found" fill="none" stroke="currentColor" stroke-width="2" cx="261.0" cy="154.0" r="17"/><rect class="gap" fill="Canvas" x="250" y="140" width="22" height="3"/><path class="door" fill="none" stroke="currentColor" d="M250 143 v22 A22 22 0 0 1 272 143"/><text x="282" y="166" class="found-label">D06</text><rect class="gap" fill="Canvas" x="344" y="175" width="6" height="22"/><path class="door" fill="none" stroke="currentColor" d="M344 175 h-22 A22 22 0 0 1 344 197"/><text x="300" y="206">D07</text><rect class="gap" fill="Canvas" x="128" y="50" width="3" height="22"/><path class="door" fill="none" stroke="currentColor" d="M131 50 h22 A22 22 0 0 0 131 72"/><text x="156" y="81">D08</text><rect class="gap" fill="Canvas" x="238" y="50" width="3" height="22"/><path class="door" fill="none" stroke="currentColor" d="M241 50 h22 A22 22 0 0 0 241 72"/><text x="266" y="81">D09</text></g>
+                        <!-- The home page's plan (docs/index.html), in the page's own colours. -->
+                        <defs>
+                            <!-- Archicad-like cut fills: a cross hatch for the core of the composite outer walls, a single hatch for the partitions. -->
+                            <pattern id="chat-fill-core" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" class="paper"/><path d="M0 0 V5 M0 0 H5" stroke="currentColor" stroke-width=".45"/></pattern>
+                            <pattern id="chat-fill-brick" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3.2" height="3.2" class="paper"/><path d="M0 0 V3.2" stroke="currentColor" stroke-width=".5"/></pattern>
+                        </defs>
+                        <g class="plan-zones">
+                            <rect class="paper" x="35" y="50" width="165" height="125"/>
+                            <rect class="paper" x="205" y="50" width="125" height="125"/>
+                            <rect class="paper" x="335" y="50" width="190" height="125"/>
+                            <rect class="paper" x="35" y="215" width="80" height="110"/>
+                            <rect class="paper" x="120" y="215" width="110" height="110"/>
+                            <rect class="paper" x="235" y="215" width="290" height="110"/>
+                            <rect x="35" y="180" width="490" height="30" class="paper"/>
+                        </g>
+                        <g class="plan-objects" fill="none" stroke="currentColor" stroke-width=".7">
+                            <rect x="44" y="60" width="54" height="24"/><rect x="62" y="86" width="16" height="11" rx="3"/>
+                            <rect x="44" y="112" width="54" height="24"/><rect x="62" y="138" width="16" height="11" rx="3"/>
+                            <rect x="212" y="60" width="50" height="26"/><rect x="229" y="88" width="16" height="11" rx="3"/>
+                            <rect x="395" y="78" width="96" height="42" rx="4"/>
+                            <rect x="402" y="66" width="14" height="10" rx="3"/><rect x="436" y="66" width="14" height="10" rx="3"/><rect x="470" y="66" width="14" height="10" rx="3"/>
+                            <rect x="402" y="122" width="14" height="10" rx="3"/><rect x="436" y="122" width="14" height="10" rx="3"/><rect x="470" y="122" width="14" height="10" rx="3"/>
+                            <rect x="37" y="250" width="9" height="20"/><ellipse cx="56" cy="260" rx="10" ry="7.5"/>
+                            <rect x="62" y="309" width="26" height="14"/><ellipse cx="75" cy="316" rx="8" ry="4.5"/>
+                            <rect x="122" y="246" width="10" height="77"/><rect x="134" y="313" width="70" height="10"/>
+                            <rect x="238" y="303" width="130" height="20"/><rect x="250" y="306" width="22" height="14" rx="2"/><circle cx="261" cy="313" r="1.6"/>
+                            <circle cx="300" cy="313" r="4"/><circle cx="312" cy="313" r="4"/><circle cx="300" cy="313" r="1.5"/><circle cx="312" cy="313" r="1.5"/>
+                            <circle cx="380" cy="268" r="15"/><rect x="373" y="241" width="14" height="10" rx="3"/><rect x="373" y="285" width="14" height="10" rx="3"/><rect x="353" y="261" width="10" height="14" rx="3"/><rect x="397" y="261" width="10" height="14" rx="3"/>
+                        </g>
+                        <!-- Walls: the contours first, doubled and then covered by the fills, so junctions clean up as in Archicad. -->
+                        <g class="plan-walls">
+                            <g fill="none" stroke="currentColor" stroke-width="2.6"><path d="M25 40H535V335H25Z M35 50V325H525V50Z"/><rect x="35" y="175" width="490" height="5"/><rect x="35" y="210" width="490" height="5"/><rect x="200" y="50" width="5" height="125"/><rect x="330" y="50" width="5" height="125"/><rect x="115" y="215" width="5" height="110"/><rect x="230" y="215" width="5" height="110"/></g>
+                            <path d="M25 40H535V335H25Z M35 50V325H525V50Z" class="paper" fill-rule="evenodd"/>
+                            <path d="M26.8 41.8H533.2V333.2H26.8Z M33.2 48.2V326.8H526.8V48.2Z" fill="url(#chat-fill-core)" fill-rule="evenodd"/>
+                            <path d="M26.8 41.8H533.2V333.2H26.8Z M33.2 48.2V326.8H526.8V48.2Z" fill="none" stroke="currentColor" stroke-width=".55"/>
+                            <g fill="url(#chat-fill-brick)"><rect x="35" y="175" width="490" height="5"/><rect x="35" y="210" width="490" height="5"/><rect x="200" y="50" width="5" height="125"/><rect x="330" y="50" width="5" height="125"/><rect x="115" y="215" width="5" height="110"/><rect x="230" y="215" width="5" height="110"/></g>
+                            <g class="plan-windows">
+                                <rect x="60" y="38.6" width="70" height="12.8" class="paper"/>
+                                <g stroke="currentColor" fill="none"><path d="M60 40V50M130 40V50" stroke-width="1.3"/><path d="M60 42.5H130M60 44.4H130M60 45.6H130M60 47.5H130" stroke-width=".5"/><path d="M57 38H133" stroke-width=".7"/></g>
+                                <rect x="235" y="38.6" width="60" height="12.8" class="paper"/>
+                                <g stroke="currentColor" fill="none"><path d="M235 40V50M295 40V50" stroke-width="1.3"/><path d="M235 42.5H295M235 44.4H295M235 45.6H295M235 47.5H295" stroke-width=".5"/><path d="M232 38H298" stroke-width=".7"/></g>
+                                <rect x="390" y="38.6" width="80" height="12.8" class="paper"/>
+                                <g stroke="currentColor" fill="none"><path d="M390 40V50M470 40V50" stroke-width="1.3"/><path d="M390 42.5H470M390 44.4H470M390 45.6H470M390 47.5H470" stroke-width=".5"/><path d="M387 38H473" stroke-width=".7"/></g>
+                                <rect x="55" y="323.6" width="40" height="12.8" class="paper"/>
+                                <g stroke="currentColor" fill="none"><path d="M55 325V335M95 325V335" stroke-width="1.3"/><path d="M55 327.5H95M55 329.4H95M55 330.6H95M55 332.5H95" stroke-width=".5"/><path d="M52 337H98" stroke-width=".7"/></g>
+                                <rect x="150" y="323.6" width="50" height="12.8" class="paper"/>
+                                <g stroke="currentColor" fill="none"><path d="M150 325V335M200 325V335" stroke-width="1.3"/><path d="M150 327.5H200M150 329.4H200M150 330.6H200M150 332.5H200" stroke-width=".5"/><path d="M147 337H203" stroke-width=".7"/></g>
+                                <rect x="310" y="323.6" width="140" height="12.8" class="paper"/>
+                                <g stroke="currentColor" fill="none"><path d="M310 325V335M450 325V335" stroke-width="1.3"/><path d="M310 327.5H450M310 329.4H450M310 330.6H450M310 332.5H450" stroke-width=".5"/><path d="M307 337H453" stroke-width=".7"/></g>
+                                <rect x="523.6" y="85" width="12.8" height="55" class="paper"/>
+                                <g stroke="currentColor" fill="none"><path d="M525 85H535M525 140H535" stroke-width="1.3"/><path d="M527.5 85V140M529.4 85V140M530.6 85V140M532.5 85V140" stroke-width=".5"/><path d="M537 82V143" stroke-width=".7"/></g>
+                                <rect x="523.6" y="250" width="12.8" height="50" class="paper"/>
+                                <g stroke="currentColor" fill="none"><path d="M525 250H535M525 300H535" stroke-width="1.3"/><path d="M527.5 250V300M529.4 250V300M530.6 250V300M532.5 250V300" stroke-width=".5"/><path d="M537 247V303" stroke-width=".7"/></g>
+                                <rect x="23.6" y="85" width="12.8" height="50" class="paper"/>
+                                <g stroke="currentColor" fill="none"><path d="M25 85H35M25 135H35" stroke-width="1.3"/><path d="M27.5 85V135M29.4 85V135M30.6 85V135M32.5 85V135" stroke-width=".5"/><path d="M23 82V138" stroke-width=".7"/></g>
+                            </g>
+                            <g class="plan-doors" stroke="currentColor">
+                                <rect x="150" y="173.6" width="24" height="7.8" class="paper" stroke="none"/>
+                                <path d="M150 175V180M174 175V180" stroke-width="1.3" fill="none"/>
+                                <rect x="150" y="151" width="1.8" height="24" class="paper" stroke-width=".8"/>
+                                <path d="M174 175A24 24 0 0 0 150 151" fill="none" stroke-width=".5"/>
+                                <rect x="290" y="173.6" width="24" height="7.8" class="paper" stroke="none"/>
+                                <path d="M290 175V180M314 175V180" stroke-width="1.3" fill="none"/>
+                                <rect x="312.2" y="151" width="1.8" height="24" class="paper" stroke-width=".8"/>
+                                <path d="M290 175A24 24 0 0 1 314 151" fill="none" stroke-width=".5"/>
+                                <rect x="350" y="173.6" width="24" height="7.8" class="paper" stroke="none"/>
+                                <path d="M350 175V180M374 175V180" stroke-width="1.3" fill="none"/>
+                                <rect x="350" y="151" width="1.8" height="24" class="paper" stroke-width=".8"/>
+                                <path d="M374 175A24 24 0 0 0 350 151" fill="none" stroke-width=".5"/>
+                                <rect x="70" y="208.6" width="24" height="7.8" class="paper" stroke="none"/>
+                                <path d="M70 210V215M94 210V215" stroke-width="1.3" fill="none"/>
+                                <rect x="70" y="215" width="1.8" height="24" class="paper" stroke-width=".8"/>
+                                <path d="M94 215A24 24 0 0 1 70 239" fill="none" stroke-width=".5"/>
+                                <rect x="185" y="208.6" width="24" height="7.8" class="paper" stroke="none"/>
+                                <path d="M185 210V215M209 210V215" stroke-width="1.3" fill="none"/>
+                                <rect x="207.2" y="215" width="1.8" height="24" class="paper" stroke-width=".8"/>
+                                <path d="M185 215A24 24 0 0 0 209 239" fill="none" stroke-width=".5"/>
+                                <rect x="255" y="208.6" width="24" height="7.8" class="paper" stroke="none"/>
+                                <path d="M255 210V215M279 210V215" stroke-width="1.3" fill="none"/>
+                                <rect x="255" y="215" width="1.8" height="24" class="paper" stroke-width=".8"/>
+                                <path d="M279 215A24 24 0 0 1 255 239" fill="none" stroke-width=".5"/>
+                            </g>
+                        </g>
+                        <g class="plan-dims" font-size="9" fill="currentColor">
+                            <g stroke="currentColor" fill="none"><path d="M21 22H539" stroke-width=".6"/><path d="M25 16V37" stroke-width=".45"/><path d="M22 25L28 19" stroke-width="1.1"/><path d="M202.5 16V37" stroke-width=".45"/><path d="M199.5 25L205.5 19" stroke-width="1.1"/><path d="M332.5 16V37" stroke-width=".45"/><path d="M329.5 25L335.5 19" stroke-width="1.1"/><path d="M535 16V37" stroke-width=".45"/><path d="M532 25L538 19" stroke-width="1.1"/><path d="M548 36V339" stroke-width=".6"/><path d="M538 40H554" stroke-width=".45"/><path d="M545 43L551 37" stroke-width="1.1"/><path d="M538 177.5H554" stroke-width=".45"/><path d="M545 180.5L551 174.5" stroke-width="1.1"/><path d="M538 212.5H554" stroke-width=".45"/><path d="M545 215.5L551 209.5" stroke-width="1.1"/><path d="M538 335H554" stroke-width=".45"/><path d="M545 338L551 332" stroke-width="1.1"/></g>
+                            <text x="113.75" y="19" text-anchor="middle">7.10</text><text x="267.5" y="19" text-anchor="middle">5.20</text><text x="433.75" y="19" text-anchor="middle">8.10</text><text x="545" y="108.75" text-anchor="middle" transform="rotate(-90 545 108.75)">5.50</text><text x="545" y="195" text-anchor="middle" transform="rotate(-90 545 195)">1.40</text><text x="545" y="273.75" text-anchor="middle" transform="rotate(-90 545 273.75)">4.90</text>
+                        </g>
+                        <g class="plan-rooms" fill="currentColor" text-anchor="middle">
+                            <g class="stamp"><text x="150" y="104" font-size="11" font-weight="700" data-i18n>Studio</text><text x="150" y="115" font-size="9">01</text><text x="150" y="126" font-size="9.5">33.00 m²</text></g>
+                            <g class="stamp"><text x="268" y="118" font-size="11" font-weight="700" data-i18n>Office</text><text x="268" y="129" font-size="9">02</text><text x="268" y="140" font-size="9.5">25.00 m²</text></g>
+                            <g class="stamp"><text x="470" y="146" font-size="11" font-weight="700" data-i18n>Meeting</text><text x="470" y="157" font-size="9">02</text><text x="470" y="168" font-size="9.5">38.00 m²</text></g>
+                            <g class="stamp"><text x="92" y="277" font-size="11" font-weight="700" data-i18n>WC</text><text x="92" y="288" font-size="9">05</text><text x="92" y="299" font-size="9.5">14.08 m²</text></g>
+                            <g class="stamp"><text x="176" y="272" font-size="11" font-weight="700" data-i18n>Store</text><text x="176" y="283" font-size="9">06</text><text x="176" y="294" font-size="9.5">19.36 m²</text></g>
+                            <g class="stamp"><text x="300" y="252" font-size="11" font-weight="700" data-i18n>Kitchen</text><text x="300" y="263" font-size="9">07</text><text x="300" y="274" font-size="9.5">51.04 m²</text></g>
+                            <g class="stamp"><text x="470" y="193" font-size="10" font-weight="700" data-i18n>Corridor</text><text x="470" y="204" font-size="8.5">04 · 23.52 m²</text></g>
+                        </g>
+                        <g class="found-doors">
+                            <circle class="found" cx="162" cy="163" r="17"/>
+                            <circle class="found" cx="197" cy="227" r="17"/>
+                            <circle class="found" cx="302" cy="163" r="17"/>
+                            <circle class="found" cx="362" cy="163" r="17"/>
+                        </g>
+                        <g class="door-tags" font-size="10.5" font-weight="600" text-anchor="middle">
+                            <g class="tag"><rect x="72" y="242" width="34" height="16" rx="3"/><text x="89" y="254">D01</text></g>
+                            <g class="tag found-tag"><rect x="112" y="156" width="34" height="16" rx="3"/><text x="129" y="168">D02</text></g>
+                            <g class="tag found-tag"><rect x="146" y="220" width="34" height="16" rx="3"/><text x="163" y="232">D03</text></g>
+                            <g class="tag"><rect x="283" y="220" width="34" height="16" rx="3"/><text x="300" y="232">D04</text></g>
+                            <g class="tag found-tag"><rect x="252" y="156" width="34" height="16" rx="3"/><text x="269" y="168">D05</text></g>
+                            <g class="tag found-tag"><rect x="378" y="156" width="34" height="16" rx="3"/><text x="395" y="168">D06</text></g>
+                        </g>
                     </svg>
                 </div>
                 <figcaption data-i18n>A drawn example. Your assistant's words will differ, but it works the same way: it reads first, and you allow each step.</figcaption>
@@ -110,12 +218,14 @@
             </div>
             <div class="two">
                 <article class="way">
+                    <svg class="ui-draw" width="360" height="96" viewBox="0 0 360 96" aria-hidden="true" focusable="false"><rect class="paper" x="4" y="34" width="72" height="36" rx="3"/><path class="ink" d="M24 40h32v18h-18l-8 6v-6h-6z"/><circle class="hi" cx="34" cy="49" r="1.8"/><circle class="hi" cx="40" cy="49" r="1.8"/><circle class="hi" cx="46" cy="49" r="1.8"/><path class="ink" d="M76 52H96M91 48l5 4-5 4"/><path class="ink" d="M81 48l-5 4 5 4"/><rect class="paper" x="96" y="34" width="72" height="36" rx="3"/><text class="label sans" x="132" y="56" text-anchor="middle">MCP server</text><path class="ink" d="M168 52H188M183 48l5 4-5 4"/><path class="ink" d="M173 48l-5 4 5 4"/><text x="178" y="28" text-anchor="middle">19723</text><rect class="tint" x="188" y="34" width="72" height="36" rx="3"/><rect class="hi-line" x="188" y="34" width="72" height="36" rx="3"/><text class="label sans" x="224" y="56" text-anchor="middle">Tapir</text><path class="ink" d="M260 52H280M275 48l5 4-5 4"/><rect class="paper" x="280" y="34" width="72" height="36" rx="3"/><text class="label sans" x="316" y="56" text-anchor="middle">Archicad</text></svg>
                     <span class="who" data-i18n>While you chat</span>
                     <h3><a href="#mcp-servers" data-i18n>An MCP server</a></h3>
                     <p data-i18n>The AI tool calls Tapir's commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude, Antigravity, Codex, and local models in LM Studio or Ollama.</p>
                     <a href="#mcp-servers" data-i18n>Set it up</a>
                 </article>
                 <article class="way">
+                    <svg class="ui-draw" width="360" height="96" viewBox="0 0 360 96" aria-hidden="true" focusable="false"><rect class="paper" x="4" y="34" width="72" height="36" rx="3"/><path class="ink" d="M24 40h32v18h-18l-8 6v-6h-6z"/><circle class="hi" cx="34" cy="49" r="1.8"/><circle class="hi" cx="40" cy="49" r="1.8"/><circle class="hi" cx="46" cy="49" r="1.8"/><path class="ink" d="M76 52H108M103 48l5 4-5 4"/><path class="paper" d="M114 30h30l10 10v36h-40z"/><path class="thin" d="M144 30v10h10M120 50h26M120 57h26M120 64h18"/><text x="134" y="88" text-anchor="middle">.py</text><path class="hi-line" d="M110 18q24-14 48 0q-24 14-48 0z"/><circle class="hi" cx="134" cy="18" r="3.5"/><path class="ink" d="M160 52H188M183 48l5 4-5 4"/><text x="174" y="28" text-anchor="middle">19723</text><rect class="tint" x="188" y="34" width="72" height="36" rx="3"/><rect class="hi-line" x="188" y="34" width="72" height="36" rx="3"/><text class="label sans" x="224" y="56" text-anchor="middle">Tapir</text><path class="ink" d="M260 52H280M275 48l5 4-5 4"/><rect class="paper" x="280" y="34" width="72" height="36" rx="3"/><text class="label sans" x="316" y="56" text-anchor="middle">Archicad</text></svg>
                     <span class="who" data-i18n>Any AI tool</span>
                     <h3><a href="#scripts" data-i18n>A script the AI writes</a></h3>
                     <p data-i18n>Any AI tool can write a short Python script that sends Tapir commands. You read it, then run it from the Tapir palette or a terminal.</p>
@@ -143,11 +253,11 @@
                         <details class="reveal">
                             <summary><span data-i18n>No uv yet? The line that installs it</span></summary>
                             <div class="term">
-                                <div class="bar"><span>Windows · PowerShell</span><span data-i18n>only if you do not have uv</span></div>
+                                <div class="bar"><span data-i18n>Run in PowerShell</span><span>Windows</span></div>
 <pre><code>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</code></pre>
                             </div>
                             <div class="term gap-top-sm">
-                                <div class="bar"><span>macOS · Terminal</span><span data-i18n>only if you do not have uv</span></div>
+                                <div class="bar"><span data-i18n>Run in Terminal</span><span>macOS</span></div>
 <pre><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code></pre>
                             </div>
                         </details>
@@ -167,7 +277,7 @@
                             <span class="mono">ArchicadTapir</span> entry inside <span class="mono">mcpServers</span>, with a comma after the entry before it.
                         </p>
                         <div class="term">
-                            <div class="bar"><span>claude_desktop_config.json</span><span>Claude Desktop</span></div>
+                            <div class="bar"><span><span data-i18n>Paste into</span> claude_desktop_config.json</span><span>Claude Desktop</span></div>
 <pre><code>{
   <span class="s">"mcpServers"</span>: {
     <span class="s">"ArchicadTapir"</span>: {
@@ -188,7 +298,7 @@
                         <details class="reveal">
                             <summary><span data-i18n>Show the line for Claude Code</span></summary>
                             <div class="term">
-                                <div class="bar"><span data-i18n>terminal</span><span>Claude Code</span></div>
+                                <div class="bar"><span data-i18n>Run once in a terminal</span><span>Claude Code</span></div>
 <pre><code>claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server</code></pre>
                             </div>
                         </details>
@@ -218,7 +328,7 @@
                             tool; allow it. It answers with the open Archicad and its project name. Then try the <a href="#prompt">prompt to start with</a>.
                         </p>
                         <div class="term">
-                            <div class="bar"><span data-i18n>prompt</span><span data-i18n>a first test</span></div>
+                            <div class="bar"><span data-i18n>Type in a new chat</span><span data-i18n>a first test</span></div>
 <pre><code data-i18n>What Archicad projects do I have open?</code></pre>
                         </div>
                     </div>
@@ -277,11 +387,11 @@
                 </div>
                 <div>
                     <div class="term">
-                        <div class="bar"><span data-i18n>terminal</span><span>Codex</span></div>
+                        <div class="bar"><span data-i18n>Run once in a terminal</span><span>Codex</span></div>
 <pre><code>codex mcp add archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server</code></pre>
                     </div>
                     <div class="term gap-top-sm">
-                        <div class="bar"><span>~/.codex/config.toml</span><span data-i18n>or this in the file</span></div>
+                        <div class="bar"><span><span data-i18n>Or paste into</span> ~/.codex/config.toml</span><span>Codex</span></div>
 <pre><code>[mcp_servers.archicad-tapir]
 command = <span class="s">"uvx"</span>
 args = [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</span>, <span class="s">"archicad-server"</span>]</code></pre>
@@ -299,7 +409,7 @@ args = [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</s
                     </p>
                 </div>
                 <div class="term">
-                    <div class="bar"><span>mcp_config.json</span><span>Antigravity</span></div>
+                    <div class="bar"><span><span data-i18n>Paste into</span> mcp_config.json</span><span>Antigravity</span></div>
 <pre><code>{
   <span class="s">"mcpServers"</span>: {
     <span class="s">"ArchicadTapir"</span>: {
@@ -325,7 +435,7 @@ args = [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</s
                     </p>
                 </div>
                 <div class="term">
-                    <div class="bar"><span>mcp.json</span><span>LM Studio</span></div>
+                    <div class="bar"><span><span data-i18n>Paste into</span> mcp.json</span><span>LM Studio</span></div>
 <pre><code>{
   <span class="s">"mcpServers"</span>: {
     <span class="s">"ArchicadTapir"</span>: {
@@ -351,11 +461,11 @@ args = [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</s
                 </div>
                 <div>
                     <div class="term">
-                        <div class="bar"><span data-i18n>terminal</span><span data-i18n>once</span></div>
+                        <div class="bar"><span data-i18n>Run once in a terminal</span><span>Claude Code</span></div>
 <pre><code>claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server</code></pre>
                     </div>
                     <div class="term gap-top-sm">
-                        <div class="bar"><span data-i18n>terminal</span><span data-i18n>each time</span></div>
+                        <div class="bar"><span data-i18n>Run in a terminal, each time</span><span>Ollama</span></div>
 <pre><code>ollama launch claude</code></pre>
                     </div>
                 </div>
@@ -372,7 +482,7 @@ args = [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</s
                     </p>
                 </div>
                 <div class="term">
-                    <div class="bar"><span data-i18n>terminal</span><span data-i18n>keep it open</span></div>
+                    <div class="bar"><span data-i18n>Run in a terminal and keep it open</span><span>Open WebUI</span></div>
 <pre><code>uvx --from tapir-archicad-mcp archicad-server --transport streamable-http</code></pre>
                 </div>
             </div>
@@ -452,7 +562,7 @@ args = [<span class="s">"--from"</span>, <span class="s">"tapir-archicad-mcp"</s
                 </p>
             </div>
             <div class="term">
-                <div class="bar"><span data-i18n>prompt</span><span data-i18n>read only</span></div>
+                <div class="bar"><span data-i18n>Type in the chat</span><span data-i18n>read only</span></div>
 <pre><code data-i18n>Use Tapir to look at the Archicad project I have open.
 Do not change anything; only read.
 1. List the stories with their names and levels.
@@ -495,7 +605,7 @@ Tell me which Tapir commands you used.</code></pre>
                     </p>
                 </div>
                 <div class="term">
-                    <div class="bar"><span data-i18n>prompt</span><span data-i18n>add to any request</span></div>
+                    <div class="bar"><span data-i18n>Add to your message in the chat</span><span data-i18n>add to any request</span></div>
 <pre><code data-i18n>Before you use a name taken from my words (a story,
 property, classification, layer, building material,
 composite, surface, zone category or element type),
@@ -523,7 +633,7 @@ it would change.</code></pre>
                 <div data-i18n><b aria-hidden="true">3</b><strong>Read it, then run it</strong><span>Read the script before you run it, from the Tapir palette or a terminal. Try one that changes the model on a copy of your project first.</span></div>
             </div>
             <div class="term gap-top">
-                <div class="bar"><span data-i18n>prompt</span><span data-i18n>for Claude or any AI tool</span></div>
+                <div class="bar"><span data-i18n>Type in the chat</span><span data-i18n>for Claude or any AI tool</span></div>
 <pre><code data-i18n>Write a Python script that uses only the standard
 library and sends Tapir commands to Archicad on
 http://127.0.0.1:19723, like the example I attach.
@@ -537,7 +647,7 @@ Only read the model; change nothing.</code></pre>
             <details class="reveal gap-top-sm">
                 <summary><span data-i18n>Show the working example to give the AI</span></summary>
                 <div class="term">
-                    <div class="bar"><span>tapir_example.py</span><span>port 19723</span></div>
+                    <div class="bar"><span data-i18n>Attach to your message, as tapir_example.py</span><span>port 19723</span></div>
 <pre><code><span class="k">import</span> json
 <span class="k">import</span> urllib.request
 
@@ -629,6 +739,7 @@ Only read the model; change nothing.</code></pre>
                     <li><a href="../community/#bots">How fixes happen</a></li>
                     <li><a href="../roadmap/">Roadmap</a></li>
                     <li><a href="../test/">Help test</a></li>
+                    <li><a href="../downloads/">Downloads</a></li>
                     <li><a href="../about/">About Tapir</a></li>
                 </ul>
             </div>

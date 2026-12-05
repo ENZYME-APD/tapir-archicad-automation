@@ -144,5 +144,7 @@
         '在 Archicad 中选择 <em>Tapir &gt; Script Manager...</em>:它的 <em>Available</em> 选项卡列出本页的脚本,<em>Install</em> 会把其中一个放进 Tapir 面板。网站用来浏览;脚本在 Archicad 中运行。',
     'Show the code': '显示代码',
     'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Available</em> tab and click <em>Install</em>.':
-        '在 Archicad 中选择 <em>Tapir &gt; Script Manager...</em>,在 <em>Available</em> 选项卡中找到 <strong class="detail-name-ref"></strong>,然后点击 <em>Install</em>。'
+        '在 Archicad 中选择 <em>Tapir &gt; Script Manager...</em>,在 <em>Available</em> 选项卡中找到 <strong class="detail-name-ref"></strong>,然后点击 <em>Install</em>。',
+    // What to do with each code box
+    'install it with the Script Manager': '用 Script Manager 安装'
 });

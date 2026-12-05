@@ -60,8 +60,10 @@
     'JSON commands': 'JSON コマンド',
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Archicad バージョン (<span data-live-value="archicad-range"></span>)',
     'Of the Archicad API': 'Archicad API のカバー率',
+    'Of element settings named by a command': 'コマンドが名前で読み書きできる要素設定',
     'Scripts to install': 'インストールできるスクリプト',
     'Weekly': '毎週',
+    'Yearly|Monthly|Biweekly': '毎年|毎月|隔週',
     'A new release every Monday': '毎週月曜に新しいリリース',
 
     // How it works (the same drawing as on the Docs page)
@@ -168,11 +170,11 @@
 
     // Your first script
     'Your first script': '最初のスクリプト',
-    'One file, <em>no packages.</em>': 'ファイル 1 つ、<em>パッケージ不要。</em>',
-    'With a project open, Archicad answers JSON commands on <code>http://127.0.0.1:19723</code>. Tapir\'s commands go through Archicad\'s <code>API.ExecuteAddOnCommand</code>. Save this as <code>walls.py</code> and run it with any Python 3.':
-        'プロジェクトを開いていれば、Archicad は <code>http://127.0.0.1:19723</code> で JSON コマンドに応答します。Tapir のコマンドは Archicad の <code>API.ExecuteAddOnCommand</code> を通ります。これを <code>walls.py</code> として保存し、任意の Python 3 で実行してください。',
-    'With several Archicads open, the next ones answer on 19724, 19725 and so on.':
-        '複数の Archicad を開いている場合、2 つ目以降は 19724、19725 … で応答します。',
+    'One file, <em>run from the palette.</em>': 'ファイル 1 つ、<em>パレットから実行。</em>',
+    'Save this as <code>CountWalls.py</code> in <code>Documents/Tapir/custom-scripts</code>, pick it in the Tapir palette and click <em>Run Script</em>. It uses <code>multiconn_archicad</code>, Tapir\'s official Python client, which the palette installs for you on the first run.':
+        'これを <code>Documents/Tapir/custom-scripts</code> に <code>CountWalls.py</code> として保存し、Tapir パレットで選んで <em>Run Script</em> をクリックします。Tapir の公式 Python クライアント <code>multiconn_archicad</code> を使い、初回の実行時にパレットがインストールします。',
+    'No package, or another language? Every command is plain JSON on <code>http://127.0.0.1:19723</code>: <a href="start/#without-packages">Get started</a> shows how.':
+        'パッケージなしで、またはほかの言語で使いたい場合は？どのコマンドも <code>http://127.0.0.1:19723</code> に送るただの JSON です。方法は<a href="start/#without-packages">はじめる</a>で説明しています。',
     'Your first Python script, step by step': '最初の Python スクリプトをステップごとに',
 
     // More
@@ -198,5 +200,7 @@
 
     // Before and after of the six jobs
     'Before': '変更前',
-    'After': '変更後'
+    'After': '変更後',
+    // What to do with each code box
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'CountWalls.py として Documents/Tapir/custom-scripts に保存'
 });

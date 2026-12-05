@@ -59,8 +59,10 @@
     'JSON commands': 'JSON-Befehle',
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Archicad-Versionen, <span data-live-value="archicad-range"></span>',
     'Of the Archicad API': 'der Archicad-API',
+    'Of element settings named by a command': 'der Einstellungen von Elementen mit eigenem Parameter',
     'Scripts to install': 'Skripte zum Installieren',
-    'Weekly': 'Wöchentlich',
+    'Weekly': 'Jede Woche',
+    'Yearly|Monthly|Biweekly': 'Jedes Jahr|Jeden Monat|Alle zwei Wochen',
     'A new release every Monday': 'Jeden Montag eine neue Version',
 
     // How it works (the same drawing as on the Docs page)
@@ -167,11 +169,11 @@
 
     // Your first script
     'Your first script': 'Ihr erstes Skript',
-    'One file, <em>no packages.</em>': 'Eine Datei, <em>keine Pakete.</em>',
-    'With a project open, Archicad answers JSON commands on <code>http://127.0.0.1:19723</code>. Tapir\'s commands go through Archicad\'s <code>API.ExecuteAddOnCommand</code>. Save this as <code>walls.py</code> and run it with any Python 3.':
-        'Bei geöffnetem Projekt beantwortet Archicad JSON-Befehle unter <code>http://127.0.0.1:19723</code>. Die Befehle von Tapir laufen über <code>API.ExecuteAddOnCommand</code> von Archicad. Speichern Sie dies als <code>walls.py</code> und führen Sie es mit einem beliebigen Python 3 aus.',
-    'With several Archicads open, the next ones answer on 19724, 19725 and so on.':
-        'Sind mehrere Archicads geöffnet, antworten die weiteren auf 19724, 19725 und so fort.',
+    'One file, <em>run from the palette.</em>': 'Eine Datei, <em>aus der Palette gestartet.</em>',
+    'Save this as <code>CountWalls.py</code> in <code>Documents/Tapir/custom-scripts</code>, pick it in the Tapir palette and click <em>Run Script</em>. It uses <code>multiconn_archicad</code>, Tapir\'s official Python client, which the palette installs for you on the first run.':
+        'Speichern Sie dies als <code>CountWalls.py</code> in <code>Documents/Tapir/custom-scripts</code>, wählen Sie es in der Tapir-Palette und klicken Sie auf <em>Run Script</em>. Es verwendet <code>multiconn_archicad</code>, den offiziellen Python-Client von Tapir, den die Palette beim ersten Start für Sie installiert.',
+    'No package, or another language? Every command is plain JSON on <code>http://127.0.0.1:19723</code>: <a href="start/#without-packages">Get started</a> shows how.':
+        'Kein Paket oder eine andere Sprache? Jeder Befehl ist einfaches JSON unter <code>http://127.0.0.1:19723</code>: <a href="start/#without-packages">Loslegen</a> zeigt, wie.',
     'Your first Python script, step by step': 'Ihr erstes Python-Skript, Schritt für Schritt',
 
     // More
@@ -197,5 +199,7 @@
 
     // Before and after of the six jobs
     'Before': 'Vorher',
-    'After': 'Nachher'
+    'After': 'Nachher',
+    // What to do with each code box
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'Als CountWalls.py in Documents/Tapir/custom-scripts speichern'
 });
