@@ -82,6 +82,8 @@ docs/                    Generated docs (archicad-addon command reference),
                          field-coverage/ page of the element field coverage,
                          limits/ page of what the Archicad API cannot do (hand-written),
                          community/ and about/ pages (growth chart, momentum, origin story),
+                         downloads/ page (the installers, and the release downloads per day,
+                         file and Archicad version, read from downloads.json),
                          test/ page, the testers' guide to the community test runner (GUIDE.md
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
@@ -773,11 +775,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   placed with OpenStreetMap's Nominatim and counted per town, never a name or a message,
   read by `docs/community/user-map.js` (the map); it needs the bot's Message Content
   Intent, and `tools/user_map_overrides.json` corrects a message it misreads. Daily and by hand it also
-  writes `downloads.json` with `tools/generate_download_data.py`: every published release's downloads
-  per file, and `history`, a snapshot a day of the totals per kind of file (the file name without
+  writes `downloads.json` with `tools/generate_download_data.py`: every published release's time of
+  publication and downloads per file, and `history`, a snapshot a day of the totals per kind of file (the file name without
   version and extension; the versioned installers apart, as only the release page links them),
   carried over from the previous file and never cut, because GitHub keeps only a running total per
-  file and these snapshots are the only record of when downloads happened. Its runs never cancel each
+  file and these snapshots are the only record of when downloads happened; read by
+  `docs/downloads/downloads.js` (the Downloads page). Its runs never cancel each
   other. It never runs on pull request events and never checks out pull request
   code; `SITE_DATA=false` turns it off.
 

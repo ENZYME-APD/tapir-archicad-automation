@@ -41,12 +41,20 @@ class SnapshotTest (unittest.TestCase):
             release ('2.0.2', '2026-11-30', {'TapirAddOn_AC29_Win.apx': 20, 'TapirInstaller_Win.exe': 6}),
         ])
         self.assertEqual ([row['tag'] for row in rows], ['2.0.2', '2.1.0'])
+        self.assertEqual (rows[1]['published'], '2026-12-03T07:35:00Z')
         self.assertEqual (rows[1]['files'], {'TapirAddOn_AC29_Win': 10, 'TapirInstaller_Win': 4,
                                              'TapirInstaller_Win_<version>': 1})
         day = downloads.snapshot (rows, '2026-12-05')
         self.assertEqual (day['total'], 41)
         self.assertEqual (day['files'], {'TapirAddOn_AC29_Win': 30, 'TapirInstaller_Win': 10,
                                          'TapirInstaller_Win_<version>': 1})
+
+    def test_same_day_releases_keep_their_order (self):
+        rows = downloads.release_rows ([
+            {'tag_name': '1.5.7', 'published_at': '2026-07-31T15:02:11Z', 'assets': []},
+            {'tag_name': '1.5.6', 'published_at': '2026-07-31T09:40:00Z', 'assets': []},
+        ])
+        self.assertEqual ([row['tag'] for row in rows], ['1.5.6', '1.5.7'])
 
     def test_history_is_carried_over_and_replaced_by_day (self):
         with tempfile.TemporaryDirectory () as folder:

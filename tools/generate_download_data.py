@@ -9,13 +9,14 @@ user: the add-on's auto-update downloads the installer and the add-on file on ev
 
     {"version": 1,
      "generatedAt": "2026-12-05T03:17:00Z",
-     "releases": [{"tag": "2.1.0", "published": "2026-12-03",
+     "releases": [{"tag": "2.1.0", "published": "2026-12-03T07:35:00Z",
                    "files": {"TapirAddOn_AC29_Win": 812, "TapirInstaller_Win": 774,
                              "TapirInstaller_Win_<version>": 20, ...}}, ...],
      "history": [{"date": "2026-12-05", "total": 105230,
                   "files": {"TapirAddOn_AC29_Win": 20811, "TapirInstaller_Win": 16380, ...}}, ...]}
 
-releases: every published release (no drafts), oldest first, with each file's downloads.
+releases: every published release (no drafts), oldest first, with when it was published (to the
+second, as releases published on the same day follow one another in it) and each file's downloads.
 history: per day, the downloads of all releases summed, in total and per kind of file.
 A file's kind is its name without the extension and with the release's version written
 "<version>": the versioned installers (TapirInstaller_Win_<version>, #1646) are linked only from
@@ -56,7 +57,7 @@ def release_rows (releases):
         files = collections.Counter ()
         for asset in release.get ('assets', []):
             files[file_kind (asset['name'])] += int (asset['download_count'])
-        rows.append ({'tag': release['tag_name'], 'published': (release.get ('published_at') or release['created_at'])[:10],
+        rows.append ({'tag': release['tag_name'], 'published': release.get ('published_at') or release['created_at'],
                       'files': dict (sorted (files.items ()))})
     return sorted (rows, key=lambda row: row['published'])
 
