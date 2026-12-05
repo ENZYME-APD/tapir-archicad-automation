@@ -486,3 +486,46 @@ jobs:
       uses: ./.github/actions/main-build-suspects
       with:
         workflow: archicad_addon_build_check.yml
+
+  # Each save of main's compiler cache is a new copy under a new key (the run id), and the builds
+  # only ever restore the newest copy of each name. The older ones filled the repository's 10 GB of
+  # cache with copies no build reads, and GitHub evicts the least recently used cache first: the
+  # Intel caches, which only the nightly run reads, went before those dead copies. So once main's
+  # builds are done, every copy but the newest of each name is deleted. A job of its own, with no
+  # checkout, so the build jobs, which run a pull request's code, never hold a token that can delete
+  # caches.
+  prune_caches:
+    needs: [build_win, build_mac]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+    - name: Delete the older copies of each compiler cache
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+        if ! caches=$(gh api "repos/$REPO/actions/caches?ref=refs/heads/main&key=ccache-&per_page=100" --jq '.actions_caches'); then
+          echo "::warning::could not list the caches; nothing deleted"
+          exit 0
+        fi
+        # ccache-<win|mac|macintel>-AC<version>-<run id>: keep the highest run id of each name.
+        old=$(jq -r 'map(select(.key | test("^ccache-[a-z]+-AC[0-9]+-[0-9]+$"))
+                         | .name = (.key | sub("-[0-9]+$"; ""))
+                         | .run = (.key | capture("-(?<r>[0-9]+)$").r | tonumber))
+                     | group_by(.name) | map(sort_by(.run) | .[:-1][]) | .[]
+                     | "\(.id) \(.size_in_bytes) \(.key)"' <<<"$caches")
+        kept=$(jq '[.[] | select(.key | test("^ccache-[a-z]+-AC[0-9]+-[0-9]+$"))] | map(.key | sub("-[0-9]+$"; "")) | unique | length' <<<"$caches")
+        freed=0; deleted=0
+        while read -r id size key; do
+          [ -n "$id" ] || continue
+          if gh api -X DELETE "repos/$REPO/actions/caches/$id" >/dev/null; then
+            echo "deleted $key ($((size / 1048576)) MB)"
+            freed=$((freed + size)); deleted=$((deleted + 1))
+          else
+            echo "::warning::could not delete $key"
+          fi
+        done <<<"$old"
+        echo "Kept the newest copy of $kept caches; deleted $deleted older copies, $((freed / 1048576)) MB." | tee -a "$GITHUB_STEP_SUMMARY"
