@@ -963,17 +963,6 @@ jobs:
           fi
           echo "Started development of version **$NEXT_VERSION**." >> "$GITHUB_STEP_SUMMARY"
 
-  # A release that stops on a build that really failed - a job with the
-  # conclusion `failure` in a pipeline this run dispatched, not a runner that
-  # was never acquired - opens one issue for that version and hands it to the
-  # issue bot (claude_issue_triage.yml), the way the Discord issue bot does.
-  # Its fix pull request is merged without the usual waiting time once its
-  # builds and review pass (claude_auto_merge.yml, "Release fixes"), and that
-  # merge starts this workflow again, which re-tags the unpublished version
-  # on the fixed main (the stale-tag step in "Decide whether to release").
-  # At most RELEASE_FIX_MAX_ATTEMPTS (default 2) issues per version reach the
-  # bot; after that the issue is labelled needs-maintainer instead. Plain
-  # shell, no model. RELEASE_FIX=false turns it off.
   # See "A rehearsal" in the header. Never pushes, tags or publishes: it only
   # reads the repository and starts the two pipelines on its own branch.
   rehearsal:
@@ -1127,6 +1116,17 @@ jobs:
             exit 1
           fi
 
+  # A release that stops on a build that really failed - a job with the
+  # conclusion `failure` in a pipeline this run dispatched, not a runner that
+  # was never acquired - opens one issue for that version and hands it to the
+  # issue bot (claude_issue_triage.yml), the way the Discord issue bot does.
+  # Its fix pull request is merged without the usual waiting time once its
+  # builds and review pass (claude_auto_merge.yml, "Release fixes"), and that
+  # merge starts this workflow again, which re-tags the unpublished version
+  # on the fixed main (the stale-tag step in "Decide whether to release").
+  # At most RELEASE_FIX_MAX_ATTEMPTS (default 2) issues per version reach the
+  # bot; after that the issue is labelled needs-maintainer instead. Plain
+  # shell, no model. RELEASE_FIX=false turns it off.
   request_fix:
     needs: release
     if: >-
