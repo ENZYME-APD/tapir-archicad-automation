@@ -6,6 +6,7 @@
 
 #include "File.hpp"
 #include "JSON/SchemaDocument.hpp"
+#include "GSProcessControl.hpp"
 
 #include <algorithm>
 #include <thread>
