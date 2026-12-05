@@ -92,7 +92,7 @@ def posted_by(tried: bool = False) -> str:
     what = "a person tried the change by hand" if tried else "checks are JSON data from this pull request"
     return f"<sub>Posted by the Tapir community test runner {runner_version()} ({what}).</sub>"
 DEFAULT_TIMEOUT = 60.0
-BARE_POLLS = 12  # polls of 5 s in a row in which Archicad answers without Tapir before a start gives up
+BARE_SECONDS = 60.0  # how long Archicad may answer without Tapir, without a break, before a start gives up
 PORTS = range(19723, 19744)  # Archicad's JSON server takes the first free one, in start order
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULTS = {"repo": "ENZYME-APD/tapir-archicad-automation", "label": "needs-test", "tryLabel": "needs-try",
@@ -447,14 +447,33 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
     return rows, version
 
 
+def start_row(seconds: float, missed: float | None = None) -> dict:
+    """How long this Archicad took to start with the build: from starting Archicad to Tapir answering. A
+    measurement, not an expectation: shown above the table, never scored. The same tester's results for other
+    builds on the same Archicad compare with it; a build copied there anew may be scanned by antivirus first.
+    missed: when the last look before it found no Tapir yet, so the report gives the real resolution."""
+    when = f"it had not answered at {missed:.1f} s" if missed is not None else "at the first look"
+    return {"check": "Archicad", "step": "-", "what": "start", "ok": None, "info": True,
+            "detail": f"Tapir answered {seconds:.1f} s after Archicad was started (with the template; {when})"}
+
+
+def info_lines(rows: list[dict]) -> list[str]:
+    """The measurements of a result (start_row), one line each, for under its first line."""
+    return [f"Archicad {r['what']}: {r['detail']}" for r in rows if r.get("info")]
+
+
 def report(rows: list[dict], ac_version: str, tapir_version: str, sha: str) -> str:
     """ac_version: the version, or version and language ("28 GER") from archicad_label."""
     scored = [r for r in rows if r["ok"] is not None]
     passed = sum(1 for r in scored if r["ok"])
     verdict = "PASS" if scored and passed == len(scored) else "FAIL"
-    lines = [f"{RESULT_MARKER} AC{ac_version} {verdict} {passed}/{len(scored)} build {sha[:7]} tapir {tapir_version}", "",
-             "| check | step | expectation | result | detail |", "|---|---|---|---|---|"]
+    infos = info_lines(rows)
+    lines = ([f"{RESULT_MARKER} AC{ac_version} {verdict} {passed}/{len(scored)} build {sha[:7]} tapir {tapir_version}", ""]
+             + (infos + [""] if infos else [])
+             + ["| check | step | expectation | result | detail |", "|---|---|---|---|---|"])
     for r in rows:
+        if r.get("info"):
+            continue
         mark = "skipped" if r["ok"] is None else ("pass" if r["ok"] else "**FAIL**")
         detail = str(r["detail"]).replace("|", "\\|")
         lines.append(f"| {r['check']} | {r['step']} | `{r['what']}` | {mark} | {detail} |")
@@ -475,6 +494,8 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
     first = full.splitlines()[0]
     counts: dict[str, list[int]] = {}
     for r in rows:
+        if r.get("info"):
+            continue
         c = counts.setdefault(r["check"], [0, 0, 0])
         c[0 if r["ok"] else 2 if r["ok"] is None else 1] += 1
     summary = ["| check | passed | failed | skipped |", "|---|---|---|---|"]
@@ -484,7 +505,8 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
     note = (f"The full report has {len(rows)} rows, more than GitHub allows in one comment, so the passing rows "
             "are left out. The runner's `trial` with this pull request's build shows them all.")
     foot = ["", posted_by()]
-    head = [first, "", note, ""] + summary
+    infos = info_lines(rows)
+    head = [first, ""] + (infos + [""] if infos else []) + [note, ""] + summary
     table = ["", "**Failures**", "", "| check | step | expectation | detail |", "|---|---|---|---|"] if failures else []
     used = len("\n".join(head + table + foot)) + 200
     shown = 0
@@ -505,7 +527,7 @@ def brief(rows: list[dict], ac_version: str, tapir_version: str, sha: str, max_f
     """The report's first line plus only the failures, shortened: for scripts, logs and Claude."""
     first = report(rows, ac_version, tapir_version, sha).splitlines()[0].removeprefix(RESULT_MARKER).strip()
     failures = [r for r in rows if r["ok"] is False]
-    lines = [first] + [f"  x {r['check']} / {r['step']} / {r['what']}: {str(r['detail'])[:140]}" for r in failures[:max_failures]]
+    lines = [first] + [f"  {line}" for line in info_lines(rows)] + [f"  x {r['check']} / {r['step']} / {r['what']}: {str(r['detail'])[:140]}" for r in failures[:max_failures]]
     if len(failures) > max_failures:
         lines.append(f"  ... {len(failures) - max_failures} more failures")
     return "\n".join(lines)
@@ -517,7 +539,8 @@ def find_port(version: str | None = None, ports=PORTS, exe: str | None = None) -
     Archicad's own process listens on are asked: another Archicad is never sent anything, not even
     while it is busy quitting."""
     if exe is not None:
-        ports = [p for p in ports if p in ports_of(exe)]
+        own = ports_of(exe)  # once: each call runs netstat and lists the processes
+        ports = [p for p in ports if p in own]
     for port in ports:
         tapir = Tapir(port)
         try:
@@ -534,7 +557,8 @@ def without_tapir(version: str, ports, exe: str | None = None) -> tuple[int, str
     command: the build did not load (it is left out of the add-on list, or Archicad refused it).
     None when Archicad does not answer at all yet, or answers with Tapir."""
     if exe is not None:
-        ports = [p for p in ports if p in ports_of(exe)]
+        own = ports_of(exe)  # once: each call runs netstat and lists the processes
+        ports = [p for p in ports if p in own]
     for port in ports:
         tapir = Tapir(port)
         try:
@@ -650,9 +674,11 @@ def crash_reporter_running(exe: str, before: set[int] = frozenset()) -> bool:
     return bool(crash_reporters(exe) - before)
 
 
-def ports_of(exe: str) -> set[int]:
-    """The TCP ports this Archicad's own process listens on (from netstat; lsof on macOS)."""
-    pids = archicad_pids(exe)
+def ports_of(exe: str, pids: set[int] | None = None) -> set[int]:
+    """The TCP ports this Archicad's own process listens on (from netstat; lsof on macOS). pids: its
+    processes when the caller has them already, so the process list is not read again."""
+    if pids is None:
+        pids = archicad_pids(exe)
     if MACOS:
         return host.listening_ports(pids)
     # Console programs write in the OEM code page ("netstat" localizes its column names, e.g. "État"),
@@ -674,6 +700,16 @@ def listening_ports(netstat: str, pids: set[int]) -> set[int]:
             if port.isdigit():
                 ports.add(int(port))
     return ports
+
+
+# Archicad is polled every second while it starts. A poll reads its listening ports once (netstat; lsof on
+# macOS) and its processes only every PROCESS_POLL seconds (PowerShell on Windows): child processes compete for
+# the CPU with the start being timed. The report gives the time of the last poll that found no Tapir too, the
+# real resolution. A modal dialog seen for DIALOG_SECONDS without a break is waiting for a human. Both limits
+# are measured on the clock, not counted in polls, which can take longer than START_POLL.
+START_POLL = 1.0
+PROCESS_POLL = 5.0
+DIALOG_SECONDS = 10.0
 
 
 def wait_for(predicate: Callable[[], bool], timeout: float, step: float = 2.0,
@@ -711,6 +747,9 @@ class Installation:
     add-on list: the build is added, every other Tapir is left out, and the list is written back
     exactly as it was afterwards, so no file of the tester's own installation is touched and no
     administrator rights are needed. With 'addonFile' it swaps that file, as the first version did."""
+
+    start_seconds: float | None = None  # from starting Archicad to Tapir answering, set by start()
+    start_missed: float | None = None  # the last poll before it that found no Tapir, set by start()
 
     def __init__(self, ac: dict, addon_list: runner_windows.AddOnList | runner_macos.AddOnList | None = None):
         self.ac = ac
@@ -810,6 +849,8 @@ class Installation:
     def start(self, control: Control = NO_CONTROL) -> Tapir:
         exe = self.ac["archicadExe"]
         self.before = archicad_pids(exe)
+        self.start_seconds = self.start_missed = None
+        started = time.monotonic()
         if MACOS:
             host.launch(exe, self.ac["blankTemplate"])
         elif self.hidden():
@@ -817,43 +858,60 @@ class Installation:
         else:
             subprocess.Popen([exe, self.ac["blankTemplate"]])
         found: dict = {}
+        version = str(self.ac["version"])
+        candidates = [self.ac["port"]] if self.ac.get("port") else PORTS
 
         def ready() -> bool:
-            port = find_port(str(self.ac["version"]), [self.ac["port"]] if self.ac.get("port") else PORTS, exe)
+            now = time.monotonic()
+            if not found.get("pids") or now - found["pidsAt"] >= PROCESS_POLL:
+                found["pids"], found["pidsAt"] = archicad_pids(exe), now
+            pids = found["pids"]
+            # Only the ports this Archicad's own process listens on: another Archicad is never sent anything.
+            own = ports_of(exe, pids) if pids else set()
+            ports = [p for p in candidates if p in own]
+            port = find_port(version, ports)
             if port and Tapir(port).alive():
                 found["port"] = port
+                found["seconds"] = time.monotonic() - started
                 return True
+            found["missed"] = now - started
             # Archicad answers but Tapir does not: the build is not loaded, and will not be, as add-ons
-            # load before Archicad answers. A minute of it (12 polls) is enough, not the whole startTimeout.
-            bare = without_tapir(str(self.ac["version"]), [self.ac["port"]] if self.ac.get("port") else PORTS, exe)
-            found["bare"] = found.get("bare", 0) + 1 if bare else 0
+            # load before Archicad answers. A minute of it (BARE_SECONDS) is enough, not the whole startTimeout.
+            bare = without_tapir(version, ports)
             found["said"] = bare
-            if found["bare"] >= BARE_POLLS:
+            if not bare:
+                found.pop("bareSince", None)
+            elif now - found.setdefault("bareSince", now) >= BARE_SECONDS:
+                found["gaveUp"] = "bare"
                 return True
-            pids = archicad_pids(exe)
             if MACOS:
                 host.activate(pids)
-            # A modal dialog seen in three polls in a row (10 s and more, not a window that comes and goes
-            # during the start) is waiting for a human. A normal start shows none: its splash and palettes
-            # are other window classes.
+            # A modal dialog seen for DIALOG_SECONDS without a break (not a window that comes and goes during
+            # the start) is waiting for a human. A normal start shows none: its splash and palettes are other
+            # window classes.
             shown = host.dialogs(pids)
-            found["dialog"] = found.get("dialog", 0) + 1 if shown else 0
             found["title"] = shown[0] if shown else ""
-            return found["dialog"] >= 3
-        if not wait_for(ready, self.ac.get("startTimeout", 300), 5, control) and found.get("said"):
-            found["bare"] = BARE_POLLS  # timed out while it answered without Tapir: say that, not "a dialog"
-        if found.get("bare", 0) >= BARE_POLLS:
+            if not shown:
+                found.pop("dialogSince", None)
+            elif now - found.setdefault("dialogSince", now) >= DIALOG_SECONDS:
+                found["gaveUp"] = "dialog"
+                return True
+            return False
+        if not wait_for(ready, self.ac.get("startTimeout", 300), START_POLL, control) and found.get("said"):
+            found["gaveUp"] = "bare"  # timed out while it answered without Tapir: say that, not "a dialog"
+        if "port" not in found and found.get("gaveUp") == "bare":
             port, said = found["said"]
             raise RuntimeError(self.give_up(
                 f"answers on port {port}, but Tapir does not (Archicad said: {said}): the test build did not "
                 f"load. In that Archicad, Options > Add-On Manager shows whether TapirAddOn is listed and loaded; "
                 f"with your Tapir in Archicad's Add-Ons folder, see #1150 (set \"addonFile\", run as administrator)",
                 dialog=False))
-        if "port" not in found and not found.get("dialog", 0) >= 3:
+        if "port" not in found and found.get("gaveUp") != "dialog":
             raise RuntimeError(self.give_up(f"did not answer at all within {self.ac.get('startTimeout', 300)} s"))
         if "port" not in found:
             raise RuntimeError(self.give_up("showed a dialog instead of answering with Tapir loaded"))
         tapir = Tapir(found["port"])
+        self.start_seconds, self.start_missed = found["seconds"], found.get("missed")
         running = archicad_version(tapir)
         if running != str(self.ac["version"]):
             raise RuntimeError(f"port {found['port']} answers as Archicad {running}, not {self.ac['version']}; "
@@ -1006,6 +1064,8 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
             # An Archicad that stops answering mid-run is most often showing a dialog.
             rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False,
                          "detail": str(exc) + (install.shown() or "; Archicad may be showing a dialog")})
+        if install.start_seconds is not None:
+            rows.insert(0, start_row(install.start_seconds, install.start_missed))
         if not archicad_running(exe):
             rows.append({"check": "Archicad", "step": "-", "what": "crash", "ok": False,
                          "detail": "Archicad closed during the checks" + (" (crash report open)" if crash_reporter_running(exe, reporters) else "")})
@@ -1399,7 +1459,7 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
             return outcome(pull, ac, "skipped", f"no finished AC{ac['version']} build for {sha[:7]} yet")
         rows, version, label = run_installed(ac, build, checks, control)
     if not any(r["ok"] is not None for r in rows):  # nothing scored: no verdict to post (it read "FAIL 0/0")
-        reason = "; ".join(sorted({str(r["detail"]) for r in rows}) or ["no rows"])[:200]
+        reason = "; ".join(sorted({str(r["detail"]) for r in rows if not r.get("info")}) or ["no rows"])[:200]
         remember_untested(sha, ac["version"], reason)
         return outcome(pull, ac, "skipped", "nothing was tested: " + reason)
     body = report(rows, label, version, sha)

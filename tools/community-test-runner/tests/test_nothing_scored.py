@@ -69,7 +69,8 @@ class TestPullTest(unittest.TestCase):
         gh.comment.assert_not_called()
 
     def test_nothing_scored_is_not_posted(self):
-        rows = [{"check": "c", "step": "-", "what": "minTapir", "ok": None, "detail": "skipped: needs Tapir 9.0.0, running 2.0.3"}]
+        # The start time is measured on every run, but it is no result of its own.
+        rows = [r.start_row(30.0), {"check": "c", "step": "-", "what": "minTapir", "ok": None, "detail": "skipped: needs Tapir 9.0.0, running 2.0.3"}]
         with tempfile.TemporaryDirectory() as tmp:
             gh = self.gh(checks(tmp, None))
             with mock.patch.object(r, "fork_owner", return_value=None), \
@@ -77,6 +78,7 @@ class TestPullTest(unittest.TestCase):
                 result = r.test_pull(gh, {}, PULL, AC26, "me", True)
         self.assertEqual(result["state"], "skipped")
         self.assertIn("needs Tapir 9.0.0", result["text"])
+        self.assertNotIn("answered", result["text"])
         gh.comment.assert_not_called()
 
     def test_a_commit_with_nothing_to_test_is_tried_once(self):

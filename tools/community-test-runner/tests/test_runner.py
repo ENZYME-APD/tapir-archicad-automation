@@ -217,6 +217,20 @@ class EngineTest(unittest.TestCase):
         self.assertTrue(r.report(rows, r.archicad_label(FakeArchicad()), "1.7.0", "abcdef123")
                         .startswith("tapir-test: AC28 GER PASS 1/1 "))
 
+    def test_the_start_time_is_shown_under_the_first_line_and_never_scored(self):
+        rows = [r.start_row(41.25, 39.8), {"check": "c", "step": "s", "what": "w", "ok": True, "detail": "d"}]
+        lines = r.report(rows, "28", "1.7.0", "abcdef123").splitlines()
+        self.assertEqual(lines[0], "tapir-test: AC28 PASS 1/1 build abcdef1 tapir 1.7.0")
+        self.assertEqual(lines[2], "Archicad start: Tapir answered 41.2 s after Archicad was started "
+                                   "(with the template; it had not answered at 39.8 s)")
+        self.assertIn("(with the template; at the first look)", r.start_row(41.25)["detail"])
+        self.assertEqual([line for line in lines if line.startswith("| Archicad")], [])
+        self.assertIn("  Archicad start: Tapir answered 41.2 s", r.brief(rows, "28", "1.7.0", "abcdef123"))
+        long = r.comment_body(rows, "28", "1.7.0", "abcdef123", limit=10)
+        self.assertEqual(long.splitlines()[2], lines[2])
+        self.assertNotIn("| Archicad |", long)
+        self.assertFalse(r.report([r.start_row(41.25)], "28", "1.7.0", "abcdef123").splitlines()[0].count("PASS"))
+
 
 class ChecksTest(unittest.TestCase):
     def run_all(self, fake):
