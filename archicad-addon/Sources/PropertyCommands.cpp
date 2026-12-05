@@ -251,8 +251,40 @@ static GS::UniString NormalizeRealNumberText (const GS::UniString& text)
     return result;
 }
 
+// "true" and "false" in any case, the words GetPropertyValuesOfElements gives for a boolean
+// ("True", "False"), whatever the language of Archicad.
+static bool GetBooleanFromText (const GS::UniString& text, bool& value)
+{
+    GS::UniString trimmed (text);
+    trimmed.Trim ();
+    if (trimmed.Compare ("true", CaseInsensitive) == GS::UniString::Equal) {
+        value = true;
+        return true;
+    }
+    if (trimmed.Compare ("false", CaseInsensitive) == GS::UniString::Equal) {
+        value = false;
+        return true;
+    }
+    return false;
+}
+
 static GSErrCode SetPropertyValueFromText (const GS::UniString& text, const API_PropertyConversionUtilsInterface& conversionUtils, API_Property* property)
 {
+    // ACAPI_Property_SetPropertyValueFromString only takes "1", "0" and the words of Archicad's
+    // language ("Wahr" in German) for a boolean, so "true" and "false" are set here (#3530).
+    bool boolValue = false;
+    if (property != nullptr &&
+        property->definition.collectionType == API_PropertySingleCollectionType &&
+        property->definition.valueType == API_PropertyBooleanValueType &&
+        GetBooleanFromText (text, boolValue)) {
+        property->isDefault = false;
+        property->status = API_Property_HasValue;
+        property->value.variantStatus = API_VariantStatusNormal;
+        property->value.singleVariant.variant.type = API_PropertyBooleanValueType;
+        property->value.singleVariant.variant.boolValue = boolValue;
+        return NoError;
+    }
+
     if (property != nullptr &&
         property->definition.collectionType == API_PropertySingleCollectionType &&
         property->definition.valueType == API_PropertyRealValueType) {
