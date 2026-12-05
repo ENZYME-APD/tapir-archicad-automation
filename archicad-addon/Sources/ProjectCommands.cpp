@@ -8138,7 +8138,7 @@ GS::Optional<GS::UniString> CreateHotlinkNodesCommand::GetInputParametersSchema 
                         },
                         "name": {
                             "type": "string",
-                            "description": "Optional display name of the node. Defaults to the file name. Ignored when a node for the same file already exists."
+                            "description": "Optional display name of the node, as GetHotlinks returns it. Defaults to the file name. When Archicad gives the new node another name, the node is deleted again and an error is returned. Ignored when a node for the same file already exists."
                         },
                         "storyRangeType": {
                             "type": "string",
@@ -8227,11 +8227,10 @@ GS::ObjectState CreateHotlinkNodesCommand::Execute (const GS::ObjectState& param
             nodeData.Get ("refFloorIndex", refFloorIndex);
             hotlinkNode.refFloorInd = static_cast<short> (refFloorIndex);
             GS::UniString name;
-            if (!nodeData.Get ("name", name) || name.IsEmpty ()) {
+            const bool nameGiven = nodeData.Get ("name", name) && !name.IsEmpty ();
+            if (!nameGiven) {
                 name = lastLocalName.ToString ();
             }
-            GS::ucsncpy (hotlinkNode.name, name.ToUStr (), API_UniLongNameLen - 1);
-            hotlinkNode.name[API_UniLongNameLen - 1] = 0;
             // API_HotlinkNode's destructor frees sourceLocation itself ("make sure
             // those point to memory on heap" - APIdefs_Database.h, AC25 to AC29),
             // which is also why the node reads elsewhere in this file do not leak.
@@ -8246,6 +8245,11 @@ GS::ObjectState CreateHotlinkNodesCommand::Execute (const GS::ObjectState& param
             // without it.
             ACAPI_Hotlink_GetHotlinkStoryInfo (&hotlinkNode);
     #endif
+            // The name is set after the story info is read, which fills the node
+            // from the source file and may replace a name set before it (#3501).
+            GS::ucsncpy (hotlinkNode.name, name.ToUStr (), API_UniLongNameLen - 1);
+            hotlinkNode.name[API_UniLongNameLen - 1] = 0;
+            const GS::UniString requestedName (hotlinkNode.name);
 
             const GSErrCode err = ACAPI_Hotlink_CreateHotlinkNode (&hotlinkNode);
             if (err != NoError) {
@@ -8253,6 +8257,26 @@ GS::ObjectState CreateHotlinkNodesCommand::Execute (const GS::ObjectState& param
                 hotlinkNode.sourceLocation = nullptr;
                 results (CreateErrorResponse (err, "Failed to create the hotlink node from " + sourcePath));
                 continue;
+            }
+
+            // A given name is read back: when Archicad named the node otherwise,
+            // the node is deleted again and an error is returned rather than a
+            // node under another name than the one asked for. A node that cannot
+            // be read back (AC25 cannot read an unplaced node) is kept.
+            if (nameGiven) {
+                bool enableUnplaced = true;
+                API_HotlinkNode createdNode = {};
+                createdNode.guid = hotlinkNode.guid;
+                if (ACAPI_Hotlink_GetHotlinkNode (&createdNode, &enableUnplaced) == NoError) {
+                    const GS::UniString createdName (createdNode.name);
+                    if (createdName != requestedName) {
+                        ACAPI_Hotlink_DeleteHotlinkNode (&hotlinkNode.guid);
+                        results (CreateErrorResponse (APIERR_GENERAL,
+                            "Archicad did not apply the name \"" + requestedName + "\" to the hotlink node of " + sourcePath +
+                            " (it named it \"" + createdName + "\"), so the node was not created. Leave out name to create it under the file name."));
+                        continue;
+                    }
+                }
             }
 
             GS::ObjectState item;
