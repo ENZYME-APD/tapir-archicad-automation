@@ -33,6 +33,23 @@ namespace TapirGrasshopperPlugin.Helps
         public IReadOnlyDictionary<string, string> InputPaths { get; }
     }
 
+    // Something the exported script does not do as the definition does, or
+    // that its user should know: a warning is also written into the script.
+    public sealed class ExportNote
+    {
+        public ExportNote(
+            bool isWarning,
+            string text)
+        {
+            IsWarning = isWarning;
+            Text = text;
+        }
+
+        public bool IsWarning { get; }
+
+        public string Text { get; }
+    }
+
     public sealed class ScriptChoice
     {
         public ScriptChoice(
@@ -114,7 +131,8 @@ namespace TapirGrasshopperPlugin.Helps
             IEnumerable<ScriptStep> steps,
             string title,
             string source,
-            IList<ScriptInput> inputs = null)
+            IList<ScriptInput> inputs = null,
+            IList<ExportNote> notes = null)
         {
             var ordered = steps
                 .Where(x => x?.Command != null)
@@ -157,7 +175,7 @@ namespace TapirGrasshopperPlugin.Helps
             var asked = inputs.Where(x => usedInputs.Contains(x.Name)).ToList();
 
             var sb = new StringBuilder();
-            WriteHeader(sb, ordered, title, source, asked);
+            WriteHeader(sb, ordered, title, source, asked, notes);
 
             if (ordered.Count == 0)
             {
@@ -249,7 +267,8 @@ namespace TapirGrasshopperPlugin.Helps
             List<ScriptStep> steps,
             string title,
             string source,
-            List<ScriptInput> inputs)
+            List<ScriptInput> inputs,
+            IList<ExportNote> notes)
         {
             var readOnly = steps.All(x => x.Command.Name.StartsWith(
                 "Get",
@@ -286,7 +305,9 @@ namespace TapirGrasshopperPlugin.Helps
                 "asks the user to click or pick is what the user clicks when the script runs.\n" +
                 "What Grasshopper's own components computed (geometry, math, filters) is\n" +
                 "written as the values they had.\n" +
-                "\"\"\"\n" +
+                "\"\"\"\n");
+            WriteWarnings(sb, notes);
+            sb.Append(
                 "\n" +
                 (inputs.Count > 0 ? "import json\nimport os\nimport time\n\n" : "") +
                 "from multiconn_archicad import CoreCommands\n");
@@ -327,6 +348,61 @@ namespace TapirGrasshopperPlugin.Helps
             }
 
             sb.Append("\n");
+        }
+
+        // The warnings, as comments under the docstring, for whoever reads or
+        // runs the script.
+        private static void WriteWarnings(
+            StringBuilder sb,
+            IList<ExportNote> notes)
+        {
+            var warnings = (notes ?? new List<ExportNote>())
+                .Where(x => x.IsWarning)
+                .ToList();
+            if (warnings.Count == 0)
+            {
+                return;
+            }
+
+            sb.Append(
+                "\n" +
+                "# What this script does not do as the Grasshopper definition does:\n");
+            foreach (var warning in warnings)
+            {
+                var prefix = "# - ";
+                foreach (var line in Wrap(OneLine(warning.Text), LineWidth - 4))
+                {
+                    sb.Append(prefix + line + "\n");
+                    prefix = "#   ";
+                }
+            }
+        }
+
+        private static IEnumerable<string> Wrap(
+            string text,
+            int width)
+        {
+            var line = new StringBuilder();
+            foreach (var word in text.Split(' '))
+            {
+                if (line.Length > 0 && line.Length + 1 + word.Length > width)
+                {
+                    yield return line.ToString();
+                    line.Clear();
+                }
+
+                if (line.Length > 0)
+                {
+                    line.Append(' ');
+                }
+
+                line.Append(word);
+            }
+
+            if (line.Length > 0)
+            {
+                yield return line.ToString();
+            }
         }
 
         private static string DocstringText(

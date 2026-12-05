@@ -181,6 +181,35 @@ namespace TapirGrasshopperPlugin.Tests
             Assert.Contains("{\"x\": 4.25, \"y\": -1.5}", script);
         }
 
+        [Fact]
+        public void WarningsAreWrittenIntoTheScript()
+        {
+            var log = new CommandLog();
+            var command = Send(log, "CreateSlabs", "{\"slabsData\": []}");
+            var notes = new List<ExportNote>
+            {
+                new ExportNote(true,
+                    "'Slabs (CreateSlabs)' › Polygon is computed by Kangaroo2 (Solver), which the script " +
+                    "does not run. The script has the values they computed in this run. Export again after " +
+                    "they change."),
+                new ExportNote(false, "'Height' is not asked for.")
+            };
+
+            var script = PythonScriptWriter.Write(
+                new[] { new ScriptStep("Slabs", command) }, "Slabs", null, null, notes);
+
+            Assert.Contains("# What this script does not do as the Grasshopper definition does:\n" +
+                            "# - 'Slabs (CreateSlabs)' › Polygon is computed by Kangaroo2 (Solver), which", script);
+            Assert.Contains("#   ", script);
+            // Notes that are not warnings stay in the Report.
+            Assert.DoesNotContain("'Height' is not asked for.", script);
+            Assert.All(script.Split('\n'), line => Assert.True(line.Length <= 100, line));
+            // Under the docstring, before the code.
+            Assert.True(
+                script.IndexOf("# What this script", StringComparison.Ordinal) <
+                script.IndexOf("from multiconn_archicad", StringComparison.Ordinal));
+        }
+
         // Writes a sample script with a window and a click, for a check with
         // Python, when asked: TAPIR_INPUT_SAMPLE_SCRIPT=<file> dotnet test
         [Fact]
