@@ -63,7 +63,7 @@
     'Of element settings named by a command': 'コマンドが名前で読み書きできる要素設定',
     'Scripts to install': 'インストールできるスクリプト',
     'Weekly': '毎週',
-    'Yearly|Half-yearly|Quarterly|Monthly|Biweekly': '毎年|半年ごと|四半期ごと|毎月|隔週',
+    'Yearly|Monthly|Biweekly': '毎年|毎月|隔週',
     'A new release every Monday': '毎週月曜に新しいリリース',
 
     // How it works (the same drawing as on the Docs page)
