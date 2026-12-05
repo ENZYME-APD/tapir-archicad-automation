@@ -30275,7 +30275,7 @@
             },
             "size": {
                 "type": "integer",
-                "description": "The size of the section content in bytes. Missing when Archicad could not read the section, for example a protected one without its password."
+                "description": "The size of the section content in bytes; for a text section whose raw data Archicad does not give, the length of its text in UTF-8. Missing when Archicad could not read the section, for example a protected one without its password."
             },
             "isText": {
                 "type": "boolean",
