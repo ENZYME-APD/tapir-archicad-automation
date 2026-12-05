@@ -1,0 +1,230 @@
+{
+  "title": "CreateAssociativeDimensionsOnSection: SlabTopFace, SlabBottomFace and SlabOuterFaces keep only the outer faces of a slab, and an Elevation dimension keeps each level once (mergeCoincidentPoints) (#3261)",
+  "minTapir": "2.0.3",
+  "requiresEmpty": [ "CutPlane", "Slab", "Dimension" ],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "slab, 0.3 m thick",
+      "command": "CreateSlabs",
+      "params": {
+        "slabsData": [
+          { "level": 0, "floorIndex": 0, "thickness": 0.3, "structureType": "Basic",
+            "polygonCoordinates": [ { "x": 960, "y": 960 }, { "x": 964, "y": 960 }, { "x": 964, "y": 964 }, { "x": 960, "y": 964 } ] }
+        ]
+      },
+      "save": { "slab": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "a second slab, 0.3 m thick, 1 m above the first",
+      "command": "CreateSlabs",
+      "params": {
+        "slabsData": [
+          { "level": 1.0, "floorIndex": 0, "thickness": 0.3, "structureType": "Basic",
+            "polygonCoordinates": [ { "x": 960, "y": 960 }, { "x": 964, "y": 960 }, { "x": 964, "y": 964 }, { "x": 960, "y": 964 } ] }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "section cutting the slab",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 962.0, "y": 957.0 }, "endCoordinate": { "x": 962.0, "y": 967.0 }, "depth": 1.0, "name": "TapirCheck slab faces", "floorIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "its viewpoint",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Section" ] },
+      "save": { "sectionDb": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "the Section window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${sectionDb}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the slab's section element",
+      "command": "GetSectionElements",
+      "creates": false,
+      "params": {},
+      "save": { "sectElem": "sectionElements[0].sectionElementId.guid", "sectElem2": "sectionElements[1].sectionElementId.guid" },
+      "expect": [
+        { "path": "sectionElements[0].sectionElementId.guid", "exists": true, "name": "the section shows the slab" },
+        { "path": "sectionElements[0].ownerElementType", "eq": "Slab" },
+        { "path": "sectionElements[1].ownerElementType", "eq": "Slab", "name": "the section shows the second slab" }
+      ]
+    },
+    {
+      "id": "SlabTopFace, Elevation",
+      "command": "CreateAssociativeDimensionsOnSection",
+      "params": {
+        "dimensionsData": [
+          { "sectionElementId": { "guid": "${sectElem}" }, "preset": "SlabTopFace", "appearance": "Elevation",
+            "referencePoint": { "x": 0.0, "y": 0.0 }, "direction": { "x": 0.0, "y": 1.0 } }
+        ]
+      },
+      "save": { "top": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "top face dimension created" }
+      ]
+    },
+    {
+      "id": "SlabBottomFace, Elevation",
+      "command": "CreateAssociativeDimensionsOnSection",
+      "params": {
+        "dimensionsData": [
+          { "sectionElementId": { "guid": "${sectElem}" }, "preset": "SlabBottomFace", "appearance": "Elevation",
+            "referencePoint": { "x": 0.0, "y": 0.0 }, "direction": { "x": 0.0, "y": 1.0 } }
+        ]
+      },
+      "save": { "bottom": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "bottom face dimension created" }
+      ]
+    },
+    {
+      "id": "SlabOuterFaces, Elevation",
+      "command": "CreateAssociativeDimensionsOnSection",
+      "params": {
+        "dimensionsData": [
+          { "sectionElementId": { "guid": "${sectElem}" }, "preset": "SlabOuterFaces", "appearance": "Elevation",
+            "referencePoint": { "x": 0.0, "y": 0.0 }, "direction": { "x": 0.0, "y": 1.0 } }
+        ]
+      },
+      "save": { "outer": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "outer faces dimension created" }
+      ]
+    },
+    {
+      "id": "SlabCompositeFaces, Elevation, merged by default",
+      "command": "CreateAssociativeDimensionsOnSection",
+      "params": {
+        "dimensionsData": [
+          { "sectionElementId": { "guid": "${sectElem}" }, "preset": "SlabCompositeFaces", "appearance": "Elevation",
+            "referencePoint": { "x": 0.0, "y": 0.0 }, "direction": { "x": 0.0, "y": 1.0 } }
+        ]
+      },
+      "save": { "merged": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "SlabCompositeFaces, Elevation, mergeCoincidentPoints false",
+      "command": "CreateAssociativeDimensionsOnSection",
+      "params": {
+        "dimensionsData": [
+          { "sectionElementId": { "guid": "${sectElem}" }, "preset": "SlabCompositeFaces", "appearance": "Elevation", "mergeCoincidentPoints": false,
+            "referencePoint": { "x": 0.0, "y": 0.0 }, "direction": { "x": 0.0, "y": 1.0 } }
+        ]
+      },
+      "save": { "unmerged": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "SlabOuterFaces on both slabs, Elevation, mergeCoincidentPoints true",
+      "command": "CreateAssociativeDimensionsOnSection",
+      "params": {
+        "dimensionsData": [
+          { "sectionElementIds": [ { "guid": "${sectElem}" }, { "guid": "${sectElem2}" } ], "preset": "SlabOuterFaces", "appearance": "Elevation", "mergeCoincidentPoints": true,
+            "referencePoint": { "x": 0.0, "y": 0.0 }, "direction": { "x": 0.0, "y": 1.0 } }
+        ]
+      },
+      "save": { "twoSlabs": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "two-slab outer faces dimension created" }
+      ]
+    },
+    {
+      "id": "two slabs keep four levels",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${twoSlabs}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 4, "name": "top and bottom of each slab, four distinct levels not merged into one" }
+      ]
+    },
+    {
+      "id": "the witness points kept",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${top}" } },
+          { "elementId": { "guid": "${bottom}" } },
+          { "elementId": { "guid": "${outer}" } },
+          { "elementId": { "guid": "${merged}" } },
+          { "elementId": { "guid": "${unmerged}" } }
+        ]
+      },
+      "save": {
+        "topY": "dimensionsData[0].witnessPoints[0].coordinate.y",
+        "bottomY": "dimensionsData[1].witnessPoints[0].coordinate.y"
+      },
+      "expect": [
+        { "path": "dimensionsData[0].appearance", "eq": "Elevation" },
+        { "path": "dimensionsData[0].witnessPoints", "len": 1, "name": "SlabTopFace: one level mark" },
+        { "path": "dimensionsData[1].witnessPoints", "len": 1, "name": "SlabBottomFace: one level mark" },
+        { "path": "dimensionsData[2].witnessPoints", "len": 2, "name": "SlabOuterFaces: top and bottom, one mark each" },
+        { "path": "dimensionsData[3].appearance", "eq": "Elevation", "name": "merged: made again as an Elevation dimension" },
+        { "path": "dimensionsData[3].witnessPoints[1]", "exists": true, "name": "merged: the top and bottom levels both kept, not merged into one" },
+        { "path": "dimensionsData[3].witnessPoints[4]", "exists": false, "name": "merged: points at the same level kept once" },
+        { "path": "dimensionsData[4].witnessPoints", "len": 5, "name": "mergeCoincidentPoints false keeps all five preset points" }
+      ]
+    },
+    {
+      "id": "the top face is the slab's thickness above the bottom face",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${top}" } } ] },
+      "expect": [
+        { "expr": "${topY} - ${bottomY}", "approx": 0.3, "tol": 0.002, "name": "top - bottom = 0.3 m" }
+      ]
+    },
+    {
+      "id": "SlabTopFace on one slab as a Linear dimension: one point is too few",
+      "command": "CreateAssociativeDimensionsOnSection",
+      "creates": false,
+      "params": {
+        "dimensionsData": [
+          { "sectionElementId": { "guid": "${sectElem}" }, "preset": "SlabTopFace", "appearance": "Linear",
+            "referencePoint": { "x": 0.0, "y": 0.0 }, "direction": { "x": 0.0, "y": 1.0 } }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "contains": "at least two", "name": "refused, not a one-point linear dimension" }
+      ]
+    }
+  ]
+}
