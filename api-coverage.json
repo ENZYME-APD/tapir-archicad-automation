@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05 15:49 UTC",
+ "generatedAt": "2026-12-05 16:28 UTC",
  "versions": [
   25,
   26,
@@ -6813,7 +6813,12 @@
      "title": "ModifyRoofs: keep the side surface when the edge surfaces are written"
     }
    ],
-   "issues": []
+   "issues": [
+    {
+     "number": 3567,
+     "title": "Archicad 30: SetInteriorElevationsDetails can edit the wrong segment or change a neighboring viewpoint ID"
+    }
+   ]
   },
   {
    "id": "ACAPI_Element_ChangeContent",
@@ -6932,7 +6937,12 @@
      "title": "SetInteriorElevationsDetails: pass the segments when only the element's settings change"
     }
    ],
-   "issues": []
+   "issues": [
+    {
+     "number": 3567,
+     "title": "Archicad 30: SetInteriorElevationsDetails can edit the wrong segment or change a neighboring viewpoint ID"
+    }
+   ]
   },
   {
    "id": "ACAPI_Element_ChangeMemo",
