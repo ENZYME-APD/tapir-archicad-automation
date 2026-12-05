@@ -116,6 +116,9 @@ REPLACE_RETRY_TIMEOUT_SECONDS = 60
 # a file still locked a few seconds later is held by another Archicad (or
 # for a moment by an antivirus scanner), so it gives up soon.
 WAITING_REPLACE_RETRY_TIMEOUT_SECONDS = 5
+# How often the waiting mode looks again for a running Archicad of the
+# add-on's version, once the processes it was told about have exited.
+ARCHICAD_RUNNING_POLL_SECONDS = 5
 # How long the lock of another update is waited for: the legacy update script
 # holds it while it starts the installer, and releases it right after.
 UPDATE_LOCK_WAIT_SECONDS = 3
@@ -3090,6 +3093,9 @@ def ParseProcessEntry (value):
         startTime = int (parts[1]) if len (parts) > 1 else None
     except (IndexError, ValueError):
         return None
+    # A start time the Add-On could not read is not one (it may write -1).
+    if startTime is not None and startTime <= 0:
+        startTime = None
     return (pid, startTime) if pid > 0 else None
 
 
@@ -3097,9 +3103,11 @@ def GetMarkerInteger (entries, key):
     for entryKey, value in entries:
         if entryKey == key:
             try:
-                return int (value)
+                number = int (value)
             except ValueError:
                 return None
+            # A value the Add-On could not read is not one (it may write -1).
+            return number if number > 0 else None
     return None
 
 
@@ -3195,6 +3203,52 @@ def WaitForArchicadExit (updateTarget, cancelEvent = None, reportStatus = None):
             waitedProcesses.add (pid)
 
 
+def GetProgramName (processPath):
+    # The lowercase file name of a program path, with either separator.
+    return re.split (r'[\\/]', processPath)[-1].lower ()
+
+
+def IsArchicadVersionRunning (version):
+    # Whether an Archicad of this version runs (by its program, on Windows and
+    # macOS): one whose version cannot be told from its path counts too. The
+    # process ids in the marker cover the Archicads that registered; this also
+    # finds one that never did, e.g. started before the update was arranged
+    # with its palette closed, or reopened at login by the system. On Windows
+    # the processes of other users or of an elevated Archicad may be missed;
+    # there the add-on file stays locked while it runs.
+    try:
+        if IsUsingWindows ():
+            processPaths = [path for path in GetRunningProcessPathsWin () if GetProgramName (path) == 'archicad.exe']
+        elif IsUsingMacOS ():
+            processPaths = [path for path in GetRunningProcessPathsMac ()
+                if '.app/contents/macos/' in path.lower () and GetProgramName (path) == 'archicad']
+        else:
+            return False
+    except Exception:
+        return False
+    for processPath in processPaths:
+        processVersion = GetArchicadVersionFromName (processPath)
+        if processVersion is None or str (processVersion) == str (version):
+            return True
+    return False
+
+
+def WaitWhileArchicadVersionRuns (updateTarget, cancelEvent = None, reportStatus = None):
+    # The last guard before the add-on is replaced: an Archicad of its
+    # version that still runs is waited for, so the add-on is never replaced
+    # under it.
+    isReported = False
+    while IsArchicadVersionRunning (updateTarget.version):
+        if not isReported and reportStatus is not None:
+            reportStatus (GetText ('statusWaitingForOtherArchicad'))
+            isReported = True
+        deadline = time.monotonic () + ARCHICAD_RUNNING_POLL_SECONDS
+        while time.monotonic () < deadline:
+            if cancelEvent is not None and cancelEvent.is_set ():
+                raise UpdateCancelledError (GetText ('waitingCancelled'))
+            time.sleep (ARCHICAD_POLL_INTERVAL_SECONDS)
+
+
 def RemovePendingMarker (updateTarget):
     if updateTarget.pendingMarkerPath is not None:
         RemovePathQuietly (updateTarget.pendingMarkerPath)
@@ -3213,6 +3267,7 @@ def RemovePendingMarker (updateTarget):
 # runs update mode without an Archicad to quit.
 FINISH_UPDATE_RUN_ONCE_KEY = r'Software\Microsoft\Windows\CurrentVersion\RunOnce'
 FINISH_UPDATE_LAUNCH_AGENT_PREFIX = 'com.enzyme-apd.tapir.'
+FINISH_UPDATE_RUN_ONCE_MAX_LENGTH = 260
 
 
 def GetFinishUpdateName (updateTarget):
@@ -3278,8 +3333,13 @@ def RegisterFinishAtNextLoginWin (updateTarget):
         requestPath = WriteFinishUpdateRequest (updateTarget)
         if requestPath is None:
             return False
+        commandLine = GetFinishUpdateCommandLine (requestPath)
+        if len (commandLine) >= FINISH_UPDATE_RUN_ONCE_MAX_LENGTH:
+            # Windows does not run a longer RunOnce command.
+            RemovePathQuietly (requestPath)
+            return False
         with winreg.CreateKey (winreg.HKEY_CURRENT_USER, FINISH_UPDATE_RUN_ONCE_KEY) as key:
-            winreg.SetValueEx (key, GetFinishUpdateName (updateTarget), 0, winreg.REG_SZ, GetFinishUpdateCommandLine (requestPath))
+            winreg.SetValueEx (key, GetFinishUpdateName (updateTarget), 0, winreg.REG_SZ, commandLine)
         return True
     except Exception:
         return False
@@ -3464,6 +3524,7 @@ def UpdateAddOnWhenArchicadExits (updateTarget, releaseInfo, downloadedFilePath,
         onWaitingForArchicad (True)
         try:
             WaitForArchicadExit (updateTarget, cancelEvent, reportStatus)
+            WaitWhileArchicadVersionRuns (updateTarget, cancelEvent, reportStatus)
         finally:
             onWaitingForArchicad (False)
         return ReplaceAddOnAfterArchicadExited (updateTarget, releaseInfo, downloadedFilePath, workFolderPath, reportStatus)
@@ -4593,7 +4654,12 @@ def Main ():
     # to quit. The request is gone once it was used, so it runs only once.
     if args.finishUpdatePath is not None:
         request = ReadFinishUpdateRequest (args.finishUpdatePath)
-        if request is None:
+        # Nothing to do (and nothing shown at login) when the add-on is gone
+        # (uninstalled), or when an Archicad of its version runs already (the
+        # system reopened it at login): the add-on is never replaced under a
+        # running Archicad, and the Add-On offers the update again.
+        if (request is None or not os.path.exists (request['addOnFile'])
+                or IsArchicadVersionRunning (request['version'])):
             return 0
         finishArguments = GetFinishUpdateArguments (request, args.language)
         isConsole = args.console
