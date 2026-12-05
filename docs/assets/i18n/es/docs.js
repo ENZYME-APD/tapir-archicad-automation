@@ -93,8 +93,8 @@
     '<a href="../limits/">API limits</a>: what people ask for that the Archicad API does not offer, with what to do instead.':
         '<a href="../limits/">Límites de la API</a>: lo que se pide y la API de Archicad no ofrece, con qué hacer en su lugar.',
     'Does Tapir use this function of the Archicad API?': '¿Usa Tapir esta función de la API de Archicad?',
-    '<a href="../api-coverage/">API coverage</a>: every function of the API and whether Tapir uses it, is working on it or skipped it, updated every hour.':
-        '<a href="../api-coverage/">Cobertura de la API</a>: cada función de la API y si Tapir la usa, trabaja en ella o la omitió, actualizada cada hora.',
+    '<a href="../api-coverage/">API coverage</a>: every function of the API and whether Tapir uses it, is working on it or skipped it, updated several times a day.':
+        '<a href="../api-coverage/">Cobertura de la API</a>: cada función de la API y si Tapir la usa, trabaja en ella o la omitió, actualizada varias veces al día.',
     'Can a command change this setting of an element?': '¿Puede un comando cambiar este ajuste de un elemento?',
     '<a href="../field-coverage/">Field coverage</a>: the settings of each element type, and which a command has a key for.':
         '<a href="../field-coverage/">Cobertura de campos</a>: los ajustes de cada tipo de elemento y cuáles tienen una clave en un comando.',

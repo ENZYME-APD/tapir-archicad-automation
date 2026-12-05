@@ -633,7 +633,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   The steward and the review load that action from a checkout of the workflow's own
   commit, never from a pull request's branch; they read the pull request's
   `devkits.json` (data only), so a PR adding a version has its headers.
-- `archicad_devkit_update.yml` — daily: when Graphisoft has published the DevKit of
+- `archicad_devkit_update.yml` — weekly (Wednesdays): when Graphisoft has published the DevKit of
   an Archicad version newer than the newest in `devkits.json` (its first public
   build, x.3000 or later, with Windows and macOS zips), `tools/devkits.py update` adds
   it there and to the README's download table, and this opens a bot PR on a
@@ -709,6 +709,14 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (default 72), with no open thread by a person and no changes requested;
   `BOT_AUTO_MERGE=false` turns that off. A `do-not-merge` or `needs-maintainer`
   label holds any PR, a person's as well as the bot's.
+  A finished build checks only the pull requests whose head it built, and a passing review
+  dispatches it with that pull request's `pr_number`; only the six-hourly run (and a dispatch
+  without `pr_number`) sweeps every open pull request, and so does a sweep such a run starts
+  when none started in the last `AUTO_MERGE_SWEEP_MINUTES` (default 120): the sweeps catch a
+  pull request whose own run was missed or failed. Every workflow shares one `GITHUB_TOKEN`
+  API limit, which a sweep after every build used up (5 Dec 2026); a sweep skips drafts and
+  held pull requests and stops when fewer than `AUTO_MERGE_API_RESERVE` (default 300) calls
+  are left.
   This is a deliberate maintainer decision to minimize human maintenance.
   A bot PR that fixes a `release-failure` issue (the Actions bot's open issue with
   that label, whose body starts with `<!-- release-failure: <version> run=<id> -->`
@@ -735,9 +743,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   scheduled at :13 and :43, off the full and half hour that GitHub drops most.
   `/triage` in Discord starts it on demand through the Worker in
   [tools/discord-issue-bot/triage-command/](tools/discord-issue-bot/triage-command/README.md).
-- `api_coverage.yml` — keeps the Archicad API coverage checklist live: on a push
-  to `main`, a release, issue events, hourly (which picks up pull request changes)
-  and by hand, it runs
+- `api_coverage.yml` — keeps the Archicad API coverage checklist current: every
+  six hours (which picks up the changes of `main`, pull requests and issues), on a
+  release and by hand, it runs
   `tools/generate_api_coverage.py` over the DevKits in `devkits.json` (C functions with
   their older names and AC25/26 command ids, and the C++ `ACAPI::`/`IFCAPI::` API)
   and marks each item used on `main`, merged but not released, in an open PR,

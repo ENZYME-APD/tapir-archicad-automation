@@ -148,7 +148,7 @@ The Add-On of every such pull request is built for every Archicad version, and a
 
 ### Archicad API coverage
 
-How much of the Archicad API the Tapir Add-On already uses. The image is updated automatically, within minutes of every change; the [full checklist](https://archicad-api.com/api-coverage/) lists every function. To ask for one, file an "Archicad API request" issue that names it.
+How much of the Archicad API the Tapir Add-On already uses. The image is updated automatically several times a day; the [full checklist](https://archicad-api.com/api-coverage/) lists every function. To ask for one, file an "Archicad API request" issue that names it.
 
 <a href="https://archicad-api.com/api-coverage/">
   <picture>
