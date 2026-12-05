@@ -29,7 +29,6 @@
 #include "RS.hpp"
 
 #include <cerrno>
-#include <cstdio>
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
@@ -4462,8 +4461,12 @@ static IO::Location GetPendingUpdateMarkerLocation (const GS::UniString& addOnPa
         hash ^= static_cast<unsigned char> (*ch);
         hash *= 1099511628211ULL;
     }
+    // Formatted by hand: an older DevKit (Archicad 25, 26) defines snprintf as a macro on Windows.
     char hashText[17] = {};
-    std::snprintf (hashText, sizeof (hashText), "%016llx", static_cast<unsigned long long> (hash));
+    for (int digit = 15; digit >= 0; --digit) {
+        hashText[digit] = "0123456789abcdef"[hash & 0xF];
+        hash >>= 4;
+    }
 
     IO::Location markerLocation;
     IO::fileSystem.GetSpecialLocation (IO::FileSystem::TemporaryFolder, &markerLocation);
