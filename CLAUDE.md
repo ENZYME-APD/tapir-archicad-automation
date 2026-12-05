@@ -180,6 +180,18 @@ sandbox/                 Experiments / scratch
   Add-On downloads the installer of the latest release and starts it in update mode
   (`--addOnFile <own add-on> --versions <AC version> --archicadPort <port> --archicadPid <pid>`);
   the installer quits Archicad, replaces the add-on and starts Archicad again.
+  With `--waitForArchicadExit` (needs `--archicadPid`) and `--pendingMarker <file>`
+  it instead waits until that Archicad process has exited, replaces the add-on once
+  (holding the update lock only for that) and does not start Archicad again; it
+  deletes the Add-On's pending marker however the update ended, except on a dry run.
+  The marker (`TapirPendingUpdate_<hash of the add-on path>.txt` in the temp folder) has
+  five fixed lines and then `key=value` lines: the Add-On's `archicadStart`, the
+  installer's `installerPid`/`installerStart`, and `alsoWaitFor=<pid> <start>` of every
+  other Archicad on the same add-on file, which the installer waits for too; process ids
+  are compared with their start times, as ids are reused. A waiting installer registers
+  `--finishUpdate <request>` to run at the next login (Windows: a `RunOnce` value of the
+  user while it waits; macOS: a LaunchAgent when it is quit by a logout), so a shutdown
+  with Archicad open does not lose the update.
   Already released Add-Ons instead download
   [Tools/update_addon_and_restart_archicad.py](archicad-addon/Tools/update_addon_and_restart_archicad.py)
   from `main` and run it with uv (`--port`, `--downloadUrl`, `--addOnLocation`), so
@@ -509,7 +521,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   with Ninja and ccache, not Xcode: the cache `main` saved serves every source file a pull request
   did not change (one fixed file date for the sources and the DevKit keeps the precompiled header
   the same between runs), only pushes to `main` save it (when more than 5 files were compiled
-  again), and the release still builds with Xcode from scratch. `build_mac` builds on Apple silicon
+  again), its `prune_caches` job (no checkout, `actions: write`) then deletes every older copy of
+  each cache, so the 10 GB of cache hold one copy per name and the Intel caches are not evicted
+  first, and the release still builds with Xcode from scratch. `build_mac` builds on Apple silicon
   (`macos-latest`; AC25 always on Intel), except while GitHub is short of Apple-silicon runners:
   when a Mac job of the repository has waited more than 5 minutes for one, the `devkits` job sends
   the run's Mac jobs to Intel (`macos-15-intel`, the same universal add-on), with a cache of their
@@ -570,7 +584,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `main` re-tagged under the same version, only when that version has no published
   release and no Grasshopper pipeline run on the tag (which may have pushed it to
   yak); otherwise the run stops and asks a person, as before. A dry run only reports
-  that deletion.
+  that deletion. A rehearsal (dispatch with `rehearsal`, on `main` or any branch) times a release
+  without making one: its own job regenerates the docs and writes the notes in its checkout, runs
+  both pipelines on the branch (off a tag they only build: no draft, signing or yak push) and puts
+  each stage's time and each job's runner wait and run time in the summary; it has its own
+  concurrency group, and `grasshopper_coverage_issues.yml` ignores it (`Release rehearsal` run name).
   The release notes are the installer links, a short summary written by
   `tools/release_notes.py` (the new commands per group, the new Grasshopper components
   and marketplace scripts, who made the pull requests, the new contributors and the
@@ -617,7 +635,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   The steward and the review load that action from a checkout of the workflow's own
   commit, never from a pull request's branch; they read the pull request's
   `devkits.json` (data only), so a PR adding a version has its headers.
-- `archicad_devkit_update.yml` — daily: when Graphisoft has published the DevKit of
+- `archicad_devkit_update.yml` — weekly (Wednesdays): when Graphisoft has published the DevKit of
   an Archicad version newer than the newest in `devkits.json` (its first public
   build, x.3000 or later, with Windows and macOS zips), `tools/devkits.py update` adds
   it there and to the README's download table, and this opens a bot PR on a
@@ -693,6 +711,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (default 72), with no open thread by a person and no changes requested;
   `BOT_AUTO_MERGE=false` turns that off. A `do-not-merge` or `needs-maintainer`
   label holds any PR, a person's as well as the bot's.
+  Every run reads all open pull requests in one GraphQL query per 100 (draft, labels, author,
+  and the latest result of every check and status on the head), a few points of GraphQL's limit
+  however many are open, and spends further calls only on those that pass these gates; so every
+  run looks at every open pull request, and one whose own run was missed is merged by the next.
+  Reading each pull request with calls of its own after every build used up the `GITHUB_TOKEN`
+  API limit all workflows share (5 Dec 2026). A dispatch with `dry_run` only says what it would merge.
   This is a deliberate maintainer decision to minimize human maintenance.
   A bot PR that fixes a `release-failure` issue (the Actions bot's open issue with
   that label, whose body starts with `<!-- release-failure: <version> run=<id> -->`
@@ -719,9 +743,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   scheduled at :13 and :43, off the full and half hour that GitHub drops most.
   `/triage` in Discord starts it on demand through the Worker in
   [tools/discord-issue-bot/triage-command/](tools/discord-issue-bot/triage-command/README.md).
-- `api_coverage.yml` — keeps the Archicad API coverage checklist live: on a push
-  to `main`, a release, issue events, hourly (which picks up pull request changes)
-  and by hand, it runs
+- `api_coverage.yml` — keeps the Archicad API coverage checklist current: every
+  six hours (which picks up the changes of `main`, pull requests and issues), on a
+  release and by hand, it runs
   `tools/generate_api_coverage.py` over the DevKits in `devkits.json` (C functions with
   their older names and AC25/26 command ids, and the C++ `ACAPI::`/`IFCAPI::` API)
   and marks each item used on `main`, merged but not released, in an open PR,

@@ -245,6 +245,11 @@
 #define ID_AUTOUPDATE_UNTITLED_TEXT2            51
 #define ID_AUTOUPDATE_SAVE_FAILED               52
 #define ID_AUTOUPDATE_SEND_FAILED               53
+#define ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_BUTTON 54
+#define ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_TEXT   55
+#define ID_AUTOUPDATE_PENDING_TEXT              56
+#define ID_AUTOUPDATE_USING_VERSION_TEXT        57
+#define ID_AUTOUPDATE_ARRANGE_FAILED            58
 
 // The 'uv' messages of UvManager
 #define ID_UV_STRINGS                   32012

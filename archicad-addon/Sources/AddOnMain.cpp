@@ -255,6 +255,9 @@ GSErrCode Initialize (void)
 
     // The Add-On is preloaded, so this runs before Archicad opens the first project.
     ApplyDialogAutoCloseFromEnvironment ();
+    // A second Archicad on the same Add-On file joins an update that waits for Archicad to close (#2182), so the
+    // installer waits for this one too. Only reads a file in the temporary folder.
+    TapirPalette::JoinPendingAddOnUpdate ();
 
     { // Application Commands
         CommandGroup applicationCommands ("Application Commands");

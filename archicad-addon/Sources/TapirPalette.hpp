@@ -36,10 +36,18 @@ public:
     // What the Script Manager asks of the palette: the script list and the run and stop functions.
     LocalScriptActions GetLocalScriptActions ();
 
+    // Returns true when the update quits Archicad ("Update and Restart Archicad"), so the caller must not run a
+    // script; an update installed when Archicad closes, or none, returns false.
     bool UpdateAddOn ();
+    // True, with the version to install, while an update of this Add-On file waits for Archicad to close.
+    static bool GetPendingAddOnUpdate (GS::UniString& version);
+    // Adds this Archicad to an update of the same Add-On file that another Archicad arranged, so that the installer
+    // waits for it too. Called when the Add-On starts.
+    static void JoinPendingAddOnUpdate ();
     void SetRunButtonIcon ();   // also called once the VersionChecker's lookup completes
-    // The "Check for Updates..." menu item: updates when a newer version exists,
-    // otherwise tells why there is nothing to update to. Also offered when a script needs a newer Tapir.
+    // The "Check for Updates..." menu item and the palette's update button: tells about an update that waits for
+    // Archicad to close, else updates when a newer version exists, otherwise tells why there is nothing to update to.
+    // Also offered when a script needs a newer Tapir.
     void CheckForUpdates ();
     // Shows "Update Tapir to <version>..." on the update menu item when a newer version exists, and keeps the item
     // enabled. Needs no palette, so it is static.
