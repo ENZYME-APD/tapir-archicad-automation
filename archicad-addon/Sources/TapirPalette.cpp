@@ -966,16 +966,54 @@ void TapirPalette::ToggleFavourite ()
     if (selectedScript == nullptr) {
         return;
     }
-    const GS::UniString scriptPath = GetScriptPath (*selectedScript);
-    paletteState.SetFavourite (scriptPath, !paletteState.IsFavourite (scriptPath));
+    const bool isFavourite = !IsFavouriteScript (*selectedScript);
+    paletteState.SetFavourite (GetFavouriteKey (*selectedScript), isFavourite);
+    if (!isFavourite) {
+        paletteState.SetFavourite (GetScriptPath (*selectedScript), false);
+    }
     RebuildScriptPopUp (selectedScript);   // it moves into or out of the favourites section, and stays selected
     SelectedScriptChanged ();              // palette.json gets the favourites as well
+}
+
+GS::UniString TapirPalette::GetFavouriteKey (const PopUpItemData& popUpItemData) const
+{
+    for (const GS::Ref<PopUpItemData>& marketplaceScript : marketplaceScripts) {
+        if (&*marketplaceScript == &popUpItemData) {
+            // Documents/Tapir/marketplace/<slug>/<version>/<entry>
+            IO::Location folder = popUpItemData.fileLocation;
+            folder.DeleteLastLocalName ();
+            folder.DeleteLastLocalName ();
+            IO::Name slug;
+            if (folder.GetLastLocalName (&slug) == NoError) {
+                return PaletteState::FavouriteKeyOfSlug (slug.ToString ());
+            }
+        }
+    }
+    return GetScriptPath (popUpItemData);
+}
+
+bool TapirPalette::IsFavouriteScript (const PopUpItemData& popUpItemData) const
+{
+    return paletteState.IsFavourite (GetFavouriteKey (popUpItemData)) || paletteState.IsFavourite (GetScriptPath (popUpItemData));
+}
+
+bool TapirPalette::IsFavourite (const GS::UniString& favouriteKey) const
+{
+    return paletteState.IsFavourite (favouriteKey);
+}
+
+void TapirPalette::SetFavourite (const GS::UniString& favouriteKey, bool isFavourite)
+{
+    paletteState.SetFavourite (favouriteKey, isFavourite);
+    paletteState.Save ();
+    RebuildScriptPopUp (GetSelectedScript ());
+    SetFavouriteButtonIcon ();
 }
 
 void TapirPalette::SetFavouriteButtonIcon ()
 {
     const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
-    const bool isFavourite = selectedScript != nullptr && paletteState.IsFavourite (GetScriptPath (*selectedScript));
+    const bool isFavourite = selectedScript != nullptr && IsFavouriteScript (*selectedScript);
     favouriteButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), isFavourite ? ID_STARFILLED_BUTTON_ICON : ID_STAR_BUTTON_ICON));
     if (selectedScript != nullptr) {
         favouriteButton.Enable ();
@@ -1032,7 +1070,7 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
     const auto getSectionScripts = [&] (const ScriptList& scripts, bool favouritesSection) {
         ScriptList sectionScripts;
         for (const GS::Ref<PopUpItemData>& popUpItemData : scripts) {
-            const bool isFavourite = forDropdown && paletteState.IsFavourite (GetScriptPath (*popUpItemData));
+            const bool isFavourite = forDropdown && IsFavouriteScript (*popUpItemData);
             if (isFavourite == favouritesSection) {
                 sectionScripts.Push (popUpItemData);
             }
@@ -1489,7 +1527,7 @@ void TapirPalette::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniStr
 {
     if (toolTipText != nullptr && ev.GetSource () == &favouriteButton) {
         const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
-        const bool isFavourite = selectedScript != nullptr && paletteState.IsFavourite (GetScriptPath (*selectedScript));
+        const bool isFavourite = selectedScript != nullptr && IsFavouriteScript (*selectedScript);
         *toolTipText = FavouriteText (isFavourite ? ID_PALETTE_FAVOURITE_STRINGS_REMOVE : ID_PALETTE_FAVOURITE_STRINGS_ADD);
         return;
     }
