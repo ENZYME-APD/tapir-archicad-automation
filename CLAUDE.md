@@ -88,7 +88,9 @@ docs/                    Generated docs (archicad-addon command reference),
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
                          commands.md, <page>/index.md, sitemap.xml, robots.txt; generated,
-                         never hand-edited), assets/share/ (the link preview images, drawn from the
+                         never hand-edited), <language>/ (de/, fr/, es/, it/, zh/, ja/, hi/: each
+                         translated page translated, for search engines; generated, never
+                         hand-edited), assets/share/ (the link preview images, drawn from the
                          pages); .nojekyll, so Pages serves the files as they are
 tools/                   Version bump scripts (update_version.py), package_info.json,
                          Add-On docs generator (generate_addon_docs.py),
@@ -116,6 +118,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          website's hand-written lists checker (check_site_lists.py),
                          Grasshopper component reference (generate_gh_docs.py),
                          site copies for AI assistants (generate_llm_files.py),
+                         the pages' copies in each language (generate_language_pages.py),
                          the link preview images (render_share_images.js, Node and Playwright,
                          run by hand),
                          release notes summary (release_notes.py)
@@ -552,13 +555,23 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (see Versioning for which version it ships); first regenerates
   `docs/archicad-addon` with `tools/generate_addon_docs.py`, then the Grasshopper
   component reference `docs/grasshopper-components` with `tools/generate_gh_docs.py`
-  (a failure there only warns), then the site's copies
+  (a failure there only warns), then the pages' copies in each language with
+  `tools/generate_language_pages.py` (a failure there only warns), then the site's copies
   for AI assistants with `tools/generate_llm_files.py` (`llms.txt`, `llms-full.txt`,
   `commands.json`/`.md`, an index with one file per command group under `docs/commands/`
   that holds every command's schemas, Grasshopper components and example, each page as
   `index.md`, `sitemap.xml`, `robots.txt`; a failure there only
   warns), and pushes them to `main` when they changed (never hand-edit those docs).
-  Run the three scripts yourself to update them earlier; `--check` reports stale files.
+  Run the scripts yourself to update them earlier; `--check` reports stale files.
+- `language_pages.yml` — on a push to `main` that changes a page, a dictionary of
+  `docs/assets/i18n/`, `site.js` or the script, writes the copies of the translated pages in each
+  language again with `tools/generate_language_pages.py` (`docs/<language>/<page>/index.html`:
+  the page translated the way `site.js` does it in the browser, with its own canonical address,
+  `hreflang` alternates, `<html lang>` and link preview; `sitemap.xml` lists them as alternates) and
+  pushes them to `main` with `GITHUB_TOKEN`, which starts no workflow, while GitHub Pages publishes
+  it. Search engines read the copies; the English pages still translate themselves in the browser,
+  and on a copy `site.js` takes the page's language and its language menu opens the other copy. No
+  model, never pull request code; `LANGUAGE_PAGES=false` turns it off.
   A release that stops on a failed build job (not a runner that never started)
   opens one `release-failure` issue for its version, with the failed jobs and
   their error lines, and starts the issue bot on it (`request_fix` job;

@@ -146,7 +146,18 @@
         return null;
     }
 
+    // A copy of a page in one language (tools/generate_language_pages.py, under /<code>/) is in
+    // that language whatever was picked before, and makes it the choice for the next pages.
+    function pageLanguage () {
+        return findLanguage (root.getAttribute ('data-lang-page'));
+    }
+
     function currentLanguage () {
+        var fromPage = pageLanguage ();
+        if (fromPage) {
+            storeLanguage (fromPage.code);
+            return fromPage;
+        }
         var fromAddress = addressLanguage ();
         if (fromAddress) {
             // A link with ?lang= is a choice, kept for the next pages.
@@ -158,6 +169,13 @@
 
     function switchLanguage (code) {
         storeLanguage (code);
+        // On a copy, the menu opens the same page in the other language: the English page or its copy.
+        var path = root.getAttribute ('data-lang-path');
+        if (pageLanguage () && path !== null && siteRoot) {
+            var search = window.location.search.replace (/([?&])lang=[^&#]*&?/, '$1').replace (/[?&]$/, '');
+            window.location.href = siteRoot + (code === 'en' ? '' : code + '/') + path + search + window.location.hash;
+            return;
+        }
         if (/[?&]lang=/.test (window.location.search) && window.URLSearchParams) {
             var params = new URLSearchParams (window.location.search);
             params.set ('lang', code);

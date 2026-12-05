@@ -110,7 +110,6 @@
     'Six jobs it <em>already does.</em>': 'छह काम जो यह <em>पहले से करता है।</em>',
     'Five built-in scripts of the Tapir palette and one workflow script, each a short Python file you can read and change.':
         'Tapir palette की पाँच built-in scripts और एक workflow script, हर एक छोटी-सी Python फ़ाइल जिसे आप पढ़ और बदल सकते हैं।',
-    'Built-in script': 'बिल्ट-इन script',
     'Workflow': 'वर्कफ़्लो',
     'Changes the model': 'मॉडल बदलती है',
     'In the palette:': 'Palette में:',

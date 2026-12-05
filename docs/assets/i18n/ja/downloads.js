@@ -63,8 +63,6 @@
         "リリース",
     "Published":
         "公開日",
-    "Downloads":
-        "ダウンロード数",
     "Days as the newest":
         "最新だった日数",
     "A day while the newest":
@@ -99,8 +97,6 @@
         "すべてのリリースの Add-On ファイル、Windows と Mac。",
     "Next step":
         "次のステップ",
-    "Get started":
-        "はじめに",
     "Install it and run your first script":
         "インストールして最初のスクリプトを実行",
     "The guide goes from the installer to a script that changes your project.":

@@ -88,6 +88,8 @@ new parts in Light, Dark and High contrast, and at Text size 130 %.
   at column 0, their children indented once).
 - The pages' copies for AI assistants (`index.md`, `llms.txt`, `llms-full.txt`, `sitemap.xml`) are
   generated: after changing a page, run `python tools/generate_llm_files.py`, never edit them by hand.
+- So are the copies in each language, `docs/<language>/<page>/index.html` (section 12): never edit
+  them; `language_pages.yml` writes them again on every push to `main`.
 
 ## 3. Colour
 
@@ -351,6 +353,11 @@ class (a page that needs a variant adds a modifier class in `site.css`).
   stays English.
 - A style change never needs a translation change: keep presentation out of the marked HTML (classes
   on the marked element itself are not part of the key; tags inside it are).
+- Search engines read each translated page in its language from its copy under `/<language>/`
+  (`/de/start/`), which [`tools/generate_language_pages.py`](../tools/generate_language_pages.py)
+  writes from the page and the dictionaries, and `language_pages.yml` keeps current on `main`. A link
+  between two translated pages stays relative (`../scripts/`), so on a copy it leads to the copy;
+  `site.js` and the head are what the generator expects as long as the page skeleton stays as above.
 
 ## 13. Motion
 

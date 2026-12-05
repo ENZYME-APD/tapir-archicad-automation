@@ -15,7 +15,8 @@ Everything is generated from what the site and the repository already hold, with
                          (<group> is the group's Examples folder in kebab case: element, custom-data,
                          mep; groups that share an Examples folder share the files)
   docs/<page>/index.md   the text of each page (its <main>), in Markdown
-  docs/sitemap.xml, docs/robots.txt
+  docs/sitemap.xml, docs/robots.txt (the sitemap lists the copies of the pages in other languages,
+                         from tools/generate_language_pages.py, as each page's alternates)
 
 Sources: the pages under docs/, docs/archicad-addon/command_definitions.js and
 common_schema_definitions.js (written by tools/generate_addon_docs.py, so run that first), the
@@ -41,6 +42,7 @@ DOCS = REPO_ROOT / 'docs'
 sys.path.insert (0, str (REPO_ROOT / 'tools'))
 
 import generate_gh_coverage  # noqa: E402  (read_plugin, used_commands, components_of)
+import generate_language_pages  # noqa: E402  (the copies of the pages in each language, for the sitemap)
 from check_examples import ExampleFolder  # noqa: E402  (the Examples/<GroupFolder> of a command group)
 
 GITHUB = 'https://github.com/ENZYME-APD/tapir-archicad-automation'
@@ -74,8 +76,12 @@ def all_pages ():
     is not a LIVE_PAGES page and not under assets/), as 'Docs', so a new page is in llms.txt and
     the sitemap without an edit here."""
     known = {p for p, _ in PAGES} | {p for p, _ in LIVE_PAGES}
+    # The copies in other languages (docs/<code>/, tools/generate_language_pages.py) are in the
+    # sitemap as the alternates of their English page, not pages of their own here.
+    codes = {code for code, _ in generate_language_pages.read_site_js ()[0][1:]}
     found = sorted (path.parent.relative_to (DOCS).as_posix () + '/' for path in DOCS.rglob ('index.html')
-                    if path.parent != DOCS and 'assets' not in path.relative_to (DOCS).parts)
+                    if path.parent != DOCS and 'assets' not in path.relative_to (DOCS).parts
+                    and path.relative_to (DOCS).parts[0] not in codes)
     return PAGES + [(p, 'Docs') for p in found if p not in known]
 
 
@@ -687,9 +693,22 @@ def build ():
     # sitemap.xml and robots.txt
     urls = ([p for p, _ in all_pages () if (DOCS / p / 'index.html').exists ()] + [p for p, _ in LIVE_PAGES]
             + [f'scripts/?s={slug}' for slug in marketplace_slugs ()])
+    # A page with copies in other languages is listed with each copy, every entry naming all of
+    # them as alternates (hreflang), so a search engine shows each reader the page in their language.
+    copies = dict (generate_language_pages.language_pages ())
+    entries = []
+    for u in urls:
+        if u not in copies:
+            entries.append (f'  <url><loc>{site}{u}</loc></url>\n')
+            continue
+        links = ''.join (f'<xhtml:link rel="alternate" hreflang="{tag}" href="{site}{generate_language_pages.page_address (code, u)}"/>'
+                         for code, tag in copies[u])
+        links += f'<xhtml:link rel="alternate" hreflang="x-default" href="{site}{u}"/>'
+        for code, _ in copies[u]:
+            entries.append (f'  <url><loc>{site}{generate_language_pages.page_address (code, u)}</loc>{links}</url>\n')
     files['sitemap.xml'] = ('<?xml version="1.0" encoding="UTF-8"?>\n'
-                            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                            + ''.join (f'  <url><loc>{site}{u}</loc></url>\n' for u in urls)
+                            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
+                            + ''.join (entries)
                             + '</urlset>\n')
     files['robots.txt'] = ('# Everyone, AI crawlers included, is welcome to read and learn from this site.\n'
                            'User-agent: *\nAllow: /\n\n'
