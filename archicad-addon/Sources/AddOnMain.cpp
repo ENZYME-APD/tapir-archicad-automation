@@ -2608,7 +2608,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetLastValidEmbeddedLibraryPartNameCommand> (
             libraryCommands, "2.0.0",
-            "Gets the name and file path of the last valid library part of the embedded library."
+            "Gets the file path of the last valid library part of the embedded library with the given name, or an error when the embedded library has none of that name."
         );
         err |= RegisterCommand<SearchLibraryPartsCommand> (
             libraryCommands, "2.0.0",
