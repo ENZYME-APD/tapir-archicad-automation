@@ -53,6 +53,14 @@
     "StarFilled"
 }
 
+'GICN' ID_RECORD_BUTTON_ICON "Record" {
+    "Record"
+}
+
+'GICN' ID_RECORDING_BUTTON_ICON "Recording" {
+    "Recording"
+}
+
 
 'FILE' ID_COMMON_SCHEMA_DEFINITIONS_FILE "" {
     "CommonSchemaDefinitions.json"

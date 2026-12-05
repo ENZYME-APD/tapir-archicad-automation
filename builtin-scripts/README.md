@@ -108,6 +108,25 @@ environment for it and runs it. `aclib` reads `--port` (and `--host`) from the c
 script talks to the Archicad whose palette started it, even when several are running. The palette
 reports what the script prints and its exit code.
 
+## Recording a script
+
+The round *Record* button at the right end of the palette records the commands Archicad is sent
+while it is on: by a script, Grasshopper, an AI assistant or any other program. Press it again to
+stop, and the palette runs [SaveRecordingAsScript.py](SaveRecordingAsScript.py), which asks for a
+name and saves a script that sends the same commands again in
+`Documents/Tapir/custom-scripts/Recordings`; the palette then lists it under *Recordings*. The
+script uses [multiconn_archicad](https://github.com/SzamosiMate/multiconn_archicad), which uv
+installs the first time it runs. GUIDs an earlier command answered are taken from its answer, so
+the script works on the elements it makes and finds itself; commands that only read and whose
+answer no later command uses are left out unless you ask for them.
+
+Every Tapir command is recorded. Archicad tells Tapir nothing of the official commands (`API.*`), so
+those are recorded only when the program that sends them reports them with the
+`RecordArchicadCommand` command. `aclib` does that by itself while Tapir records
+(`aclib.reportToRecorder = False` turns it off), and so does the Tapir Grasshopper plugin. The
+recorder has commands of its own too (`StartRecording`, `StopRecording`, `GetRecordingStatus`,
+`GetRecordedCommands`), for a program that records without the palette.
+
 ## Writing a script
 
 Start from [template/TEMPLATE.py](template/TEMPLATE.py): copy it into this folder (or your own,

@@ -111,6 +111,8 @@
         '<strong>查看它的发现。</strong>脚本会打开自己的窗口：点击 <em>Run checks</em>，再点击一条结果，就能看到它在模型中高亮显示。',
     '<em>Tapir &gt; Manage Script Shortcuts...</em> puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
         '<em>Tapir &gt; Manage Script Shortcuts...</em> 可以把最多六个脚本放进 Tapir 菜单，名为 <em>Run Script Shortcut 1</em> 到 <em>6</em>。',
+    'The round button at the right end of the palette, <em>Record</em>, records the commands Archicad is sent while it is on, by your scripts, Grasshopper or an AI assistant. Press it again to stop: Tapir saves them as a Python script that sends the same commands again, listed in the palette under <em>Recordings</em>. Official Archicad commands are in it when Tapir\'s scripts or its Grasshopper plugin sent them.':
+        '面板右端的圆形按钮 <em>Record</em>，在开启期间录制 Archicad 收到的命令：来自您的脚本、Grasshopper 或 AI 助手。再按一次即停止：Tapir 将这些命令保存为一个 Python 脚本，它会再次发送相同的命令，并在面板中列于 <em>Recordings</em> 之下。由 Tapir 的脚本或其 Grasshopper 插件发送的 Archicad 官方命令也会包含在内。',
     'Show the text to paste':
         '显示要粘贴的文本',
     'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':

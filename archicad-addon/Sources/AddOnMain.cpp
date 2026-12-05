@@ -26,6 +26,7 @@
 
 #include "ApplicationCommands.hpp"
 #include "ScriptUICommands.hpp"
+#include "RecorderCommands.hpp"
 #include "DialogCommands.hpp"
 #include "ProjectCommands.hpp"
 #include "NameResolutionCommands.hpp"
@@ -3872,6 +3873,31 @@ GSErrCode Initialize (void)
             "Opens a small dialog with Archicad's attribute folder picker for the given attribute type, waits for the user and returns the chosen folder as its path from the root folder, or cancelled. Available from Archicad 26."
         );
         AddCommandGroup (scriptUICommands);
+    }
+
+    { // Recorder Commands
+        CommandGroup recorderCommands ("Recorder Commands");
+        err |= RegisterCommand<StartRecordingCommand> (
+            recorderCommands, "2.1.1",
+            "Starts the recorder of the Tapir palette, as its Record button does: from now on every Tapir command Archicad is sent, by any program, is recorded with its parameters and its answer, and so is every official command a program reports with RecordArchicadCommand. What the last recording held is forgotten. The palette's Stop button stops it and saves it as a Python script with the built-in script SaveRecordingAsScript.py."
+        );
+        err |= RegisterCommand<StopRecordingCommand> (
+            recorderCommands, "2.1.1",
+            "Stops the recorder of the Tapir palette. What it recorded is kept until the next recording starts, for GetRecordedCommands."
+        );
+        err |= RegisterCommand<GetRecordingStatusCommand> (
+            recorderCommands, "2.1.1",
+            "Whether the recorder of the Tapir palette records, and how many commands it holds. A program that sends official commands asks this to know whether to report them with RecordArchicadCommand."
+        );
+        err |= RegisterCommand<RecordArchicadCommandCommand> (
+            recorderCommands, "2.1.1",
+            "Adds official Archicad commands (API.*) the caller sent, with their parameters and answers, to the recording of the Tapir palette. Archicad does not tell an add-on about the official commands other programs send it, so these are recorded only when their sender reports them; Tapir's aclib and Grasshopper plugin do. Records nothing when the recorder does not record, and returns its state either way."
+        );
+        err |= RegisterCommand<GetRecordedCommandsCommand> (
+            recorderCommands, "2.1.1",
+            "Returns the commands of the recording of the Tapir palette, the current one or the last one, in the order Archicad was sent them, each with its parameters and its answer. The recorder's own commands are never recorded."
+        );
+        AddCommandGroup (recorderCommands);
     }
 
     { // Developer Commands

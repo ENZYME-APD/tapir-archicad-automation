@@ -39341,5 +39341,64 @@
             "New"
         ],
         "description": "The renovation status compared by a graphic override criterion."
+    },
+    "RecordedCommand": {
+        "type": "object",
+        "description": "One command Archicad was sent while the recorder of the Tapir palette recorded: what was sent and what Archicad answered.",
+        "properties": {
+            "command": {
+                "type": "string",
+                "description": "The command: the name of a Tapir command (CreateWalls), or of an official Archicad command with API. before it (API.GetElementsByType).",
+                "minLength": 1
+            },
+            "parameters": {
+                "type": "object",
+                "description": "The parameters sent with the command; {} when it was sent without any. GetRecordedCommands always returns it.",
+                "additionalProperties": true
+            },
+            "succeeded": {
+                "type": "boolean",
+                "description": "False when the command failed as a whole: Archicad or the command answered with an error instead of a result. A command that answered with a result holding failed items (executionResults with success false) succeeded."
+            },
+            "result": {
+                "type": "object",
+                "description": "What the command answered. Only when it succeeded.",
+                "additionalProperties": true
+            },
+            "error": {
+                "$ref": "#/Error",
+                "description": "Why the command failed. Only when it did not succeed."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "command",
+            "succeeded"
+        ]
+    },
+    "RecordingStatus": {
+        "type": "object",
+        "description": "The state of the recorder of the Tapir palette.",
+        "properties": {
+            "isRecording": {
+                "type": "boolean",
+                "description": "True while the recorder records the commands Archicad is sent."
+            },
+            "commandCount": {
+                "type": "integer",
+                "description": "How many commands the current recording, or the last one when none runs, holds.",
+                "minimum": 0
+            },
+            "truncated": {
+                "type": "boolean",
+                "description": "True when the recording reached its limit of 10000 commands and left out the later ones."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "isRecording",
+            "commandCount",
+            "truncated"
+        ]
     }
 }

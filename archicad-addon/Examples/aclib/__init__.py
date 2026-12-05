@@ -4,6 +4,7 @@ import os
 import socket
 import sys
 import urllib.error
+import time
 import urllib.request
 import argparse
 
@@ -133,6 +134,71 @@ def _ErrorOf (response):
     return error if error is not None else {'message': 'No result in the answer.'}
 
 
+# The palette's recorder (its Record button) records every Tapir command itself, but Archicad tells it nothing of
+# the official commands (API.*) a script sends. So while Tapir records, RunCommand reports each one it sent, with its
+# answer, with the Tapir command RecordArchicadCommand, and a script saved from the recording sends them too.
+# Whether Tapir records is asked at most every recorderCheckSeconds while it does not; RecordArchicadCommand's own
+# answer says it while it does. Reporting never changes what RunCommand returns or raises: a failed report is
+# ignored, and a Tapir without the recorder is asked only once. Set reportToRecorder = False to report nothing.
+reportToRecorder = True
+recorderCheckSeconds = 2.0
+_recorderState = {'available': True, 'recording': False, 'checkedAt': None}
+
+
+def _RecorderCommand (command, parameters, toPort):
+    """The answer of a recorder command; None when Archicad did not answer it or it failed. Never raises."""
+    try:
+        request = urllib.request.Request ('{}:{}'.format (host, toPort))
+        request.add_header ('Content-Type', 'application/json')
+        requestData = json.dumps ({'command': 'API.ExecuteAddOnCommand', 'parameters': {
+            'addOnCommandId': {'commandNamespace': 'TapirCommand', 'commandName': command},
+            'addOnCommandParameters': parameters}}).encode ('utf8')
+        with urllib.request.urlopen (request, requestData, timeout = 10) as response:
+            answer = json.loads (response.read ())
+        addOnResponse = answer['result']['addOnCommandResponse'] if answer.get ('succeeded') else None
+    except Exception:
+        return None
+    if not isinstance (addOnResponse, dict) or 'error' in addOnResponse:
+        return None
+    return addOnResponse
+
+
+def _TapirRecords (toPort):
+    if not reportToRecorder or not _recorderState['available']:
+        return False
+    # While Tapir records, each report's answer says whether it still does.
+    checkedAt = _recorderState['checkedAt']
+    if not _recorderState['recording'] and (checkedAt is None or time.monotonic () - checkedAt >= recorderCheckSeconds):
+        status = _RecorderCommand ('GetRecordingStatus', {}, toPort)
+        if status is None and _RecorderCommand ('GetAddOnVersion', {}, toPort) is not None:
+            # Tapir answers, but has no recorder (older than 2.1.1): there is nothing to report to.
+            _recorderState['available'] = False
+        _recorderState['recording'] = bool (status and status.get ('isRecording'))
+        _recorderState['checkedAt'] = time.monotonic ()
+    return _recorderState['recording']
+
+
+def _ReportToRecorder (command, parameters, response_json, toPort):
+    """Reports an official command and Archicad's answer to the palette's recorder while it records."""
+    try:
+        if command == 'API.ExecuteAddOnCommand' or not isinstance (parameters, dict) or not isinstance (response_json, dict):
+            return
+        if not _TapirRecords (toPort):
+            return
+        recorded = {'command': command, 'parameters': parameters, 'succeeded': bool (response_json.get ('succeeded'))}
+        if recorded['succeeded']:
+            result = response_json.get ('result')
+            recorded['result'] = result if isinstance (result, dict) else {}
+        elif isinstance (response_json.get ('error'), dict):
+            recorded['error'] = response_json['error']
+        status = _RecorderCommand ('RecordArchicadCommand', {'commands': [recorded]}, toPort)
+        # No answer: ask again at the next check whether Tapir still records.
+        _recorderState['recording'] = bool (status and status.get ('isRecording'))
+        _recorderState['checkedAt'] = time.monotonic ()
+    except Exception:
+        pass
+
+
 def RunCommand (command, parameters = None, debug = False, raiseOnError = None, timeout = None):
     if parameters is None:
         parameters = {}
@@ -145,6 +211,7 @@ def RunCommand (command, parameters = None, debug = False, raiseOnError = None, 
         print ('Parameters:\n' + JsonDumpDictionary (parameters))
 
     response_json = _Send (command, parameters, port, _TimeoutOf (timeout))
+    _ReportToRecorder (command, parameters, response_json, port)
     return _ResultOf (command, response_json, debug, raiseErrors)
 
 

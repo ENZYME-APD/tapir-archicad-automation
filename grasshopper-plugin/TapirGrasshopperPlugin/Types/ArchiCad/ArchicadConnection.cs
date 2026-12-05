@@ -1,6 +1,7 @@
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -100,32 +101,226 @@ namespace TapirGrasshopperPlugin.Types.ArchiCad
                         parameters = commandParameters
                     });
 
-                // The port can change between calls (ConnectionSettings.Port),
-                // so the address is built per request, not set as BaseAddress
-                // of the shared client.
-                var requestUri = new Uri(
-                    string.Format(
-                        "http://127.0.0.1:{0}/",
-                        mPort));
-
+                CommandResponse result;
                 using (HttpContent requestContent = new StringContent(
                            commandObject.ToString(),
                            Encoding.UTF8,
                            "application/json"))
                 using (var response = await Client.PostAsync(
-                           requestUri,
+                           RequestUri(),
                            requestContent))
                 {
                     var responseString =
                         await response.Content.ReadAsStringAsync();
 
-                    return JsonConvert.DeserializeObject<CommandResponse>(
+                    result = JsonConvert.DeserializeObject<CommandResponse>(
                         responseString);
                 }
+
+                await ReportToRecorderAsync(
+                    commandName,
+                    commandParameters,
+                    result);
+                return result;
             }
             catch (Exception e)
             {
                 return CreateErrorResponse(e);
+            }
+        }
+
+        // The port can change between calls (ConnectionSettings.Port), so the
+        // address is built per request, not set as BaseAddress of the shared
+        // client.
+        private Uri RequestUri()
+        {
+            return new Uri(
+                string.Format(
+                    "http://127.0.0.1:{0}/",
+                    mPort));
+        }
+
+        // The Tapir palette's recorder (its Record button) records every Tapir
+        // command itself, but Archicad tells it nothing of the official
+        // commands (API.*) the plugin sends. So while Tapir records, each one
+        // is reported to it with RecordArchicadCommand, with Archicad's answer,
+        // and a script saved from the recording sends it too. Whether Tapir
+        // records is asked at most every RecorderCheckInterval while it does
+        // not; a report's own answer says it while it does. A Tapir without the
+        // recorder is asked once per port. Reporting never changes the answer
+        // of the command: a failed report is ignored.
+        public static bool ReportToRecorder { get; set; } = true;
+
+        internal static TimeSpan RecorderCheckInterval =
+            TimeSpan.FromSeconds(2);
+
+        private static readonly TimeSpan RecorderRequestTimeout =
+            TimeSpan.FromSeconds(10);
+
+        private class RecorderState
+        {
+            public bool Available = true;
+            public bool Recording;
+            public DateTime? CheckedAt;
+        }
+
+        private static readonly Dictionary<int, RecorderState> RecorderStates =
+            new Dictionary<int, RecorderState>();
+
+        private RecorderState GetRecorderState()
+        {
+            lock (RecorderStates)
+            {
+                if (!RecorderStates.TryGetValue(
+                        mPort,
+                        out var state))
+                {
+                    state = new RecorderState();
+                    RecorderStates[mPort] = state;
+                }
+
+                return state;
+            }
+        }
+
+        // The answer of one of the recorder's Tapir commands, or null when
+        // Archicad did not answer it or it failed.
+        private async Task<JObject> SendRecorderCommandAsync(
+            string commandName,
+            JObject parameters)
+        {
+            try
+            {
+                var commandObject = new JObject
+                {
+                    ["command"] = "API.ExecuteAddOnCommand",
+                    ["parameters"] = new JObject
+                    {
+                        ["addOnCommandId"] = new JObject
+                        {
+                            ["commandNamespace"] = "TapirCommand",
+                            ["commandName"] = commandName
+                        },
+                        ["addOnCommandParameters"] = parameters
+                    }
+                };
+
+                using (var cancellation =
+                       new CancellationTokenSource(RecorderRequestTimeout))
+                using (HttpContent requestContent = new StringContent(
+                           commandObject.ToString(Formatting.None),
+                           Encoding.UTF8,
+                           "application/json"))
+                using (var response = await Client.PostAsync(
+                           RequestUri(),
+                           requestContent,
+                           cancellation.Token))
+                {
+                    var answer = JObject.Parse(
+                        await response.Content.ReadAsStringAsync());
+                    if (answer.Value<bool?>("succeeded") != true)
+                    {
+                        return null;
+                    }
+
+                    var addOnResponse =
+                        answer["result"]?["addOnCommandResponse"] as JObject;
+                    if (addOnResponse == null ||
+                        addOnResponse["error"] != null)
+                    {
+                        return null;
+                    }
+
+                    return addOnResponse;
+                }
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        private async Task<bool> TapirRecordsAsync()
+        {
+            var state = GetRecorderState();
+            if (!ReportToRecorder || !state.Available)
+            {
+                return false;
+            }
+
+            if (!state.Recording &&
+                (state.CheckedAt == null ||
+                 DateTime.UtcNow - state.CheckedAt.Value >=
+                 RecorderCheckInterval))
+            {
+                var status = await SendRecorderCommandAsync(
+                    "GetRecordingStatus",
+                    new JObject());
+                if (status == null &&
+                    await SendRecorderCommandAsync(
+                        "GetAddOnVersion",
+                        new JObject()) != null)
+                {
+                    // Tapir answers, but has no recorder (older than 2.1.1).
+                    state.Available = false;
+                }
+
+                state.Recording = status?.Value<bool?>("isRecording") == true;
+                state.CheckedAt = DateTime.UtcNow;
+            }
+
+            return state.Recording;
+        }
+
+        private async Task ReportToRecorderAsync(
+            string commandName,
+            JObject commandParameters,
+            CommandResponse response)
+        {
+            try
+            {
+                // ExecuteAddOnCommand runs a Tapir command, which Tapir records
+                // itself.
+                if (commandName == "ExecuteAddOnCommand" ||
+                    response == null ||
+                    !await TapirRecordsAsync())
+                {
+                    return;
+                }
+
+                var recorded = new JObject
+                {
+                    ["command"] = "API." + commandName,
+                    ["parameters"] = commandParameters?.DeepClone() ??
+                                     new JObject(),
+                    ["succeeded"] = response.Succeeded
+                };
+                if (response.Succeeded)
+                {
+                    recorded["result"] = response.Result?.DeepClone() ??
+                                         new JObject();
+                }
+                else if (response.Error != null)
+                {
+                    recorded["error"] = new JObject
+                    {
+                        ["code"] = response.Error.Code,
+                        ["message"] = response.Error.Message ?? ""
+                    };
+                }
+
+                var status = await SendRecorderCommandAsync(
+                    "RecordArchicadCommand",
+                    new JObject { ["commands"] = new JArray(recorded) });
+
+                // No answer: whether Tapir still records is asked again at the
+                // next check.
+                var state = GetRecorderState();
+                state.Recording = status?.Value<bool?>("isRecording") == true;
+                state.CheckedAt = DateTime.UtcNow;
+            }
+            catch (Exception)
+            {
             }
         }
 

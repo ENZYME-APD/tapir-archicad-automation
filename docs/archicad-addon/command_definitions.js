@@ -9295,7 +9295,18 @@ var gCommands = [{
                             "type": "boolean",
                             "description": "Optional. True mirrors the wall to its reference line (the side GetDetailsOfElements reports as flipped). When omitted, the favorite's or the Wall tool default's side is kept, which for a Profile wall mirrors its whole cross section."
                         },
-                        "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal is not settable here; it is read-only via GetDetailsOfElements. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
+                        "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. A wall with windows or doors cannot become polygonal. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again). ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted; send Straight or Trapezoid to change its outline to one of those. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
+                        "polygonOutline": {
+                            "type": "array",
+                            "description": "The outline of a Polygonal wall (geometryType), at least 3 points, as GetDetailsOfElements returns it: a closing point that repeats the first one is dropped. Replaces the outline of a polygonal wall in ModifyWalls; its begCoordinate and endCoordinate (the item's, or else the wall's own) must be the two ends of one of its straight edges, in its order.",
+                            "items": { "$ref": "#/Coordinate2D" },
+                            "minItems": 3
+                        },
+                        "polygonArcs": {
+                            "type": "array",
+                            "description": "The curved edges of polygonOutline, 0-based as GetDetailsOfElements returns them: an arc goes from point begIndex to point begIndex + 1, and on the closing edge of n points from n - 1 to n. Only with polygonOutline; the edge that carries the reference line must be straight.",
+                            "items": { "$ref": "#/PolyArc" }
+                        },
                         "begThickness": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Thickness at begCoordinate, the same value as thickness (applied after it, so it wins when both are given). Together with endThickness it shapes a Trapezoid wall (geometryType). Like thickness, it only takes effect on a Basic wall." },
                         "endThickness": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Thickness at endCoordinate. Only takes effect on a Trapezoid wall (geometryType); a Straight wall has one thickness. Like thickness, it only takes effect on a Basic wall." },
                         "profileType": { "$ref": "#/WallModificationProfileType", "description": "Cross section shape of the wall. slantAlpha needs Slanted or Trapez, slantBeta needs Trapez. When omitted, CreateWalls keeps the favorite's or the Wall tool default's and ModifyWalls the wall's own." },
@@ -15148,8 +15159,8 @@ var gCommands = [{
                     "type": "object",
                     "properties": {
                         "elementId": { "$ref": "#/ElementId" },
-                        "begCoordinate": { "$ref": "#/Coordinate2D" },
-                        "endCoordinate": { "$ref": "#/Coordinate2D" },
+                        "begCoordinate": { "$ref": "#/Coordinate2D", "description": "The start of the wall's reference line. On a Polygonal wall it is the start of its reference edge, and a new value is only taken together with polygonOutline (the item fails otherwise)." },
+                        "endCoordinate": { "$ref": "#/Coordinate2D", "description": "The end of the wall's reference line. On a Polygonal wall it is the end of its reference edge, and a new value is only taken together with polygonOutline (the item fails otherwise)." },
                         "arcAngle": { "type": "number", "description": "Arc angle in radians; non-zero makes the wall curved (begCoordinate/endCoordinate are the chord endpoints)." },
                         "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - whichever is applied last wins, and Archicad recomputes the actual height from the story elevations once relativeTopStory is non-zero." },
                         "thickness": {
@@ -15169,7 +15180,18 @@ var gCommands = [{
                             "$ref": "#/WallReferenceLineLocation"
                         },
                         "flipped": { "type": "boolean", "description": "True mirrors the wall to its reference line (the side GetDetailsOfElements reports as flipped)." },
-                        "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal is not settable here; it is read-only via GetDetailsOfElements. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
+                        "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. A wall with windows or doors cannot become polygonal. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again). ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted; send Straight or Trapezoid to change its outline to one of those. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
+                        "polygonOutline": {
+                            "type": "array",
+                            "description": "The outline of a Polygonal wall (geometryType), at least 3 points, as GetDetailsOfElements returns it: a closing point that repeats the first one is dropped. Replaces the outline of a polygonal wall in ModifyWalls; its begCoordinate and endCoordinate (the item's, or else the wall's own) must be the two ends of one of its straight edges, in its order.",
+                            "items": { "$ref": "#/Coordinate2D" },
+                            "minItems": 3
+                        },
+                        "polygonArcs": {
+                            "type": "array",
+                            "description": "The curved edges of polygonOutline, 0-based as GetDetailsOfElements returns them: an arc goes from point begIndex to point begIndex + 1, and on the closing edge of n points from n - 1 to n. Only with polygonOutline; the edge that carries the reference line must be straight.",
+                            "items": { "$ref": "#/PolyArc" }
+                        },
                         "begThickness": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Thickness at begCoordinate, the same value as thickness (applied after it, so it wins when both are given). Together with endThickness it shapes a Trapezoid wall (geometryType). Like thickness, it only takes effect on a Basic wall." },
                         "endThickness": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Thickness at endCoordinate. Only takes effect on a Trapezoid wall (geometryType); a Straight wall has one thickness. Like thickness, it only takes effect on a Basic wall." },
                         "profileType": { "$ref": "#/WallModificationProfileType", "description": "Cross section shape of the wall. slantAlpha needs Slanted or Trapez, slantBeta needs Trapez. When omitted, CreateWalls keeps the favorite's or the Wall tool default's and ModifyWalls the wall's own." },
@@ -24441,7 +24463,7 @@ var gCommands = [{
             },{
                 "name": "GetGraphicOverrideRules",
                 "version": "1.7.2",
-                "description": "Gets all graphic override rules of the project, with their rule group, criterion and style. With includeCriterion the criterion also comes as structured conditions, which CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back. Available from Archicad 27.",
+                "description": "Gets all graphic override rules of the project, with their rule group, criterion and style. With includeCriterion the criterion also comes as structured conditions, which CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back. On Archicad 25 and 26 the rules have no rule group (those versions have none) and includeCriterion has no effect.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -24661,7 +24683,7 @@ var gCommands = [{
             },{
                 "name": "GetGraphicOverrideCombinations",
                 "version": "1.7.2",
-                "description": "Gets all graphic override combinations of the project with the rules they contain. Available from Archicad 27.",
+                "description": "Gets all graphic override combinations of the project with the rules they contain.",
                 "inputScheme": null,
                 "outputScheme": {
         "type": "object",
@@ -39177,6 +39199,87 @@ var gCommands = [{
     }
             }]
         },{
+            "name": "Recorder Commands",
+            "commands": [{
+                "name": "StartRecording",
+                "version": "2.1.1",
+                "description": "Starts the recorder of the Tapir palette, as its Record button does: from now on every Tapir command Archicad is sent, by any program, is recorded with its parameters and its answer, and so is every official command a program reports with RecordArchicadCommand. What the last recording held is forgotten. The palette's Stop button stops it and saves it as a Python script with the built-in script SaveRecordingAsScript.py.",
+                "inputScheme": null,
+                "outputScheme": {
+        "$ref": "#/RecordingStatus"
+    }
+            },{
+                "name": "StopRecording",
+                "version": "2.1.1",
+                "description": "Stops the recorder of the Tapir palette. What it recorded is kept until the next recording starts, for GetRecordedCommands.",
+                "inputScheme": null,
+                "outputScheme": {
+        "$ref": "#/RecordingStatus"
+    }
+            },{
+                "name": "GetRecordingStatus",
+                "version": "2.1.1",
+                "description": "Whether the recorder of the Tapir palette records, and how many commands it holds. A program that sends official commands asks this to know whether to report them with RecordArchicadCommand.",
+                "inputScheme": null,
+                "outputScheme": {
+        "$ref": "#/RecordingStatus"
+    }
+            },{
+                "name": "RecordArchicadCommand",
+                "version": "2.1.1",
+                "description": "Adds official Archicad commands (API.*) the caller sent, with their parameters and answers, to the recording of the Tapir palette. Archicad does not tell an add-on about the official commands other programs send it, so these are recorded only when their sender reports them; Tapir's aclib and Grasshopper plugin do. Records nothing when the recorder does not record, and returns its state either way.",
+                "inputScheme": {
+        "type": "object",
+        "properties": {
+            "commands": {
+                "type": "array",
+                "description": "The official commands the caller sent to Archicad, in the order it sent them, each with its parameters and Archicad's answer. API. before a name may be left out. API.ExecuteAddOnCommand is never recorded from here: the Tapir command it runs was recorded when it ran.",
+                "items": {
+                    "$ref": "#/RecordedCommand"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "commands"
+        ]
+    },
+                "outputScheme": {
+        "$ref": "#/RecordingStatus"
+    }
+            },{
+                "name": "GetRecordedCommands",
+                "version": "2.1.1",
+                "description": "Returns the commands of the recording of the Tapir palette, the current one or the last one, in the order Archicad was sent them, each with its parameters and its answer. The recorder's own commands are never recorded.",
+                "inputScheme": null,
+                "outputScheme": {
+        "type": "object",
+        "properties": {
+            "isRecording": {
+                "type": "boolean",
+                "description": "True while the recorder still records: the list then holds the commands recorded so far."
+            },
+            "truncated": {
+                "type": "boolean",
+                "description": "True when the recording reached its limit of 10000 commands and left out the later ones."
+            },
+            "commands": {
+                "type": "array",
+                "description": "The commands of the current recording, or of the last one when none runs, in the order Archicad was sent them.",
+                "items": {
+                    "$ref": "#/RecordedCommand"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "isRecording",
+            "truncated",
+            "commands"
+        ]
+    }
+            }]
+        },{
             "name": "Developer Commands",
             "commands": [{
                 "name": "GenerateDocumentation",
@@ -39198,6 +39301,430 @@ var gCommands = [{
     },
                 "outputScheme": {
         "$ref": "#/ExecutionResult"
+    }
+            },{
+                "name": "GetAddOnStartupStatistics",
+                "version": "2.1.1",
+                "description": "Returns how long Archicad took to load the add-on: its Initialize and, within it, the registration of the commands, during which Archicad reads the schemas of each. With measureSchemaLoading it also measures, in this Archicad, how long Archicad's JSON module takes to read the input schemas of every command written as builds before the compact schemas gave them to Archicad and as the compact text it gets now. It also returns what the palette's last download of its script repositories sent and got, and with measureScriptDownload downloads them twice into a scratch folder, to compare how long Archicad waited for the download before #3390 (every file, on the main thread) with how long it waits since #3395 (only what changed, on a thread of its own) and now that the add-on carries the built-in scripts (no request). It also returns how the built-in scripts were written out from the add-on when they were last listed, and the onlineChecks setting with what this start did online. Used by Tapir developers and the community test runner's checks.",
+                "inputScheme": {
+        "type": "object",
+        "properties": {
+            "measureSchemaLoading": {
+                "type": "boolean",
+                "description": "Also measures how long Archicad takes to read the input schemas of every command, written as builds before the compact schemas gave them to Archicad and as the compact text it gets now. Takes a few seconds. Default: false."
+            },
+            "runs": {
+                "type": "integer",
+                "description": "How many times each measurement of measureSchemaLoading is repeated; the fastest run is returned. Default: 3.",
+                "minimum": 1,
+                "maximum": 10
+            },
+            "measureScriptDownload": {
+                "type": "boolean",
+                "description": "Also downloads the palette's script repositories twice, into a scratch folder that is deleted afterwards, and returns as scriptDownloadComparison what each sent and got and how long Archicad waited for it: as builds before #3390 downloaded them, on Archicad's main thread at every start and Reload, every file; and as builds since #3395 do at the next start, on a thread of their own, only what changed; then writes the built-in scripts out from the add-on as it does now, with no request. Needs GitHub and takes as long as the downloads; Archicad waits for the command. Default: false."
+            }
+        },
+        "additionalProperties": false
+    },
+                "outputScheme": {
+        "type": "object",
+        "properties": {
+            "builtInScripts": {
+                "type": "object",
+                "description": "The built-in scripts (the configured repository ENZYME-APD/tapir-archicad-automation, builtin-scripts), which the add-on carries and writes out to the Tapir temporary folder when they are listed, instead of downloading them from GitHub. Absent while they have not been listed, or when they are not in Documents/Tapir/config.json.",
+                "properties": {
+                    "checks": {
+                        "type": "integer",
+                        "description": "How often they were listed since Archicad started (at every start, on Reload scripts and after a download)."
+                    },
+                    "packFound": {
+                        "type": "boolean",
+                        "description": "The add-on carries the scripts and they could be read."
+                    },
+                    "unpacked": {
+                        "type": "boolean",
+                        "description": "The last check wrote the files out: the first start, a Tapir update, or a temporary folder the system emptied. False: they were current, and only the add-on's id of them was compared with the one on disk."
+                    },
+                    "failed": {
+                        "type": "boolean",
+                        "description": "The last check could not write a file, or found no scripts in the add-on; the next listing tries again."
+                    },
+                    "files": {
+                        "type": "integer",
+                        "description": "The files the add-on carries; 0 when the last check wrote nothing."
+                    },
+                    "filesWritten": {
+                        "type": "integer",
+                        "description": "The files the last check wrote."
+                    },
+                    "milliseconds": {
+                        "type": "number",
+                        "description": "How long the last check took on Archicad's main thread. It sends no request."
+                    }
+                },
+                "additionalProperties": false,
+                "required": ["checks", "packFound", "unpacked", "failed", "files", "filesWritten", "milliseconds"]
+            },
+            "onlineChecks": {
+                "type": "object",
+                "description": "When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also in the Tapir menu), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json).",
+                "properties": {
+                    "setting": {
+                        "type": "string",
+                        "enum": ["everyStart", "daily", "onRequest"],
+                        "description": "everyStart: at every start. daily (the default, also for an unknown or missing value): at the first start of a day, when the last check is 20 hours old. onRequest: only when asked (Check for Updates, Reload scripts, the Script Manager)."
+                    },
+                    "updateCheckWentOnline": {
+                        "type": "boolean",
+                        "description": "This start looked up the latest release on GitHub."
+                    },
+                    "updateCheckShowsEarlierResult": {
+                        "type": "boolean",
+                        "description": "This start did not look it up and shows what the last lookup found."
+                    },
+                    "scriptDownloadWentOnline": {
+                        "type": "boolean",
+                        "description": "This start downloaded the script repositories a user added and the marketplace catalogue (when there is anything to download). The built-in scripts are never downloaded."
+                    },
+                    "lastUpdateCheck": {
+                        "type": "number",
+                        "description": "When the update check last succeeded in this Archicad version, in seconds since 1970; 0: never."
+                    },
+                    "lastScriptDownload": {
+                        "type": "number",
+                        "description": "When the script download last succeeded, in seconds since 1970; 0: never."
+                    }
+                },
+                "additionalProperties": false,
+                "required": ["setting", "updateCheckWentOnline", "updateCheckShowsEarlierResult", "scriptDownloadWentOnline", "lastUpdateCheck", "lastScriptDownload"]
+            },
+            "scriptDownload": {
+                "type": "object",
+                "description": "The palette's download of its script repositories from GitHub, which runs in the background at every start, when the palette is opened after one that failed, and on Reload scripts. The built-in scripts are not downloaded (builtInScripts): with no other repository and no marketplace script installed, nothing is.",
+                "properties": {
+                    "finished": {
+                        "type": "integer",
+                        "description": "How many downloads have finished since Archicad started."
+                    },
+                    "running": {
+                        "type": "boolean",
+                        "description": "A download runs now."
+                    },
+                    "last": {
+                        "type": "object",
+                        "description": "The last download that finished; absent while none has.",
+                        "properties": {
+                    "repositories": {
+                        "type": "integer",
+                        "description": "The configured script repositories it went through."
+                    },
+                    "requests": {
+                        "type": "integer",
+                        "description": "Every request it sent to GitHub: listRequests and fileRequests."
+                    },
+                    "listRequests": {
+                        "type": "integer",
+                        "description": "Requests to GitHub's API, one listing of a folder each. Unauthenticated, GitHub allows 60 an hour."
+                    },
+                    "notModified": {
+                        "type": "integer",
+                        "description": "Of the listRequests, those GitHub answered 304 Not Modified: nothing changed below the folder since the last download."
+                    },
+                    "fileRequests": {
+                        "type": "integer",
+                        "description": "Downloads of a file."
+                    },
+                    "filesDownloaded": {
+                        "type": "integer",
+                        "description": "Of the fileRequests, those answered with the file."
+                    },
+                    "bytes": {
+                        "type": "integer",
+                        "description": "The size of every answer's body."
+                    },
+                    "milliseconds": {
+                        "type": "number",
+                        "description": "How long the requests took, from the first to the end of the last."
+                    },
+                    "allListed": {
+                        "type": "boolean",
+                        "description": "Every repository could be listed. When one could not (no network, a timeout, GitHub's limit of requests), its scripts stay as they were downloaded before."
+                    },
+                            "hadEarlierDownload": {
+                                "type": "boolean",
+                                "description": "It started from what an earlier download left on disk, so it asked GitHub only for what changed since. False on the first start on this computer, after the temporary folder was emptied, or when the repositories were configured differently."
+                            },
+                            "filesWritten": {
+                                "type": "integer",
+                                "description": "The files it wrote to disk."
+                            },
+                            "archicadWaitedMilliseconds": {
+                                "type": "number",
+                                "description": "What Archicad waited for: the time the download took on Archicad's main thread, before its own thread started (reading what the last download left on disk) and while it wrote the files and marked the marketplace scripts with an update. The requests run on that thread, which Archicad does not wait for."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": ["repositories", "requests", "listRequests", "notModified", "fileRequests", "filesDownloaded", "bytes", "milliseconds", "allListed", "hadEarlierDownload", "filesWritten", "archicadWaitedMilliseconds"]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "finished",
+                    "running"
+                ]
+            },
+            "scriptDownloadComparison": {
+                "type": "object",
+                "description": "Only with measureScriptDownload. The configured script repositories downloaded twice now, on Archicad's main thread, into a scratch folder that is deleted afterwards, then the built-in scripts written out from the add-on as they are now.",
+                "properties": {
+                    "before3390": {
+                        "type": "object",
+                        "description": "As builds before #3390 downloaded them, at every start (in the add-on's Initialize) and on Reload scripts: on Archicad's main thread, every folder listed, then the repository's folder deleted and every file downloaded and written. Archicad waited for all of it.",
+                        "properties": {
+                    "repositories": {
+                        "type": "integer",
+                        "description": "The configured script repositories it went through."
+                    },
+                    "requests": {
+                        "type": "integer",
+                        "description": "Every request it sent to GitHub: listRequests and fileRequests."
+                    },
+                    "listRequests": {
+                        "type": "integer",
+                        "description": "Requests to GitHub's API, one listing of a folder each. Unauthenticated, GitHub allows 60 an hour."
+                    },
+                    "notModified": {
+                        "type": "integer",
+                        "description": "Of the listRequests, those GitHub answered 304 Not Modified: nothing changed below the folder since the last download."
+                    },
+                    "fileRequests": {
+                        "type": "integer",
+                        "description": "Downloads of a file."
+                    },
+                    "filesDownloaded": {
+                        "type": "integer",
+                        "description": "Of the fileRequests, those answered with the file."
+                    },
+                    "bytes": {
+                        "type": "integer",
+                        "description": "The size of every answer's body."
+                    },
+                    "milliseconds": {
+                        "type": "number",
+                        "description": "How long the requests took, from the first to the end of the last."
+                    },
+                    "allListed": {
+                        "type": "boolean",
+                        "description": "Every repository could be listed. When one could not (no network, a timeout, GitHub's limit of requests), its scripts stay as they were downloaded before."
+                    },
+                            "writeMilliseconds": {
+                                "type": "number",
+                                "description": "How long deleting the folder and writing the files took."
+                            },
+                            "archicadWaitedMilliseconds": {
+                                "type": "number",
+                                "description": "What Archicad waited for: the requests and the writing, milliseconds + writeMilliseconds."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": ["repositories", "requests", "listRequests", "notModified", "fileRequests", "filesDownloaded", "bytes", "milliseconds", "allListed", "writeMilliseconds", "archicadWaitedMilliseconds"]
+                    },
+                    "after3395": {
+                        "type": "object",
+                        "description": "As builds since #3395 download them at the next start, or on Reload scripts, when nothing changed on GitHub since before3390: on the main thread, what the last download left is read and the files on disk checked; on a thread of its own, one listing asks whether anything changed (304 Not Modified when nothing did), and only changed folders are listed and changed files downloaded; then, on the main thread, the changed files and the record of the download are written. Archicad waits only for the two parts on the main thread.",
+                        "properties": {
+                    "repositories": {
+                        "type": "integer",
+                        "description": "The configured script repositories it went through."
+                    },
+                    "requests": {
+                        "type": "integer",
+                        "description": "Every request it sent to GitHub: listRequests and fileRequests."
+                    },
+                    "listRequests": {
+                        "type": "integer",
+                        "description": "Requests to GitHub's API, one listing of a folder each. Unauthenticated, GitHub allows 60 an hour."
+                    },
+                    "notModified": {
+                        "type": "integer",
+                        "description": "Of the listRequests, those GitHub answered 304 Not Modified: nothing changed below the folder since the last download."
+                    },
+                    "fileRequests": {
+                        "type": "integer",
+                        "description": "Downloads of a file."
+                    },
+                    "filesDownloaded": {
+                        "type": "integer",
+                        "description": "Of the fileRequests, those answered with the file."
+                    },
+                    "bytes": {
+                        "type": "integer",
+                        "description": "The size of every answer's body."
+                    },
+                    "milliseconds": {
+                        "type": "number",
+                        "description": "How long the requests took, from the first to the end of the last."
+                    },
+                    "allListed": {
+                        "type": "boolean",
+                        "description": "Every repository could be listed. When one could not (no network, a timeout, GitHub's limit of requests), its scripts stay as they were downloaded before."
+                    },
+                            "writeMilliseconds": {
+                                "type": "number",
+                                "description": "How long writing the changed files and the record of the download took, on the main thread."
+                            },
+                            "archicadWaitedMilliseconds": {
+                                "type": "number",
+                                "description": "What Archicad waited for: reading what the last download left and writeMilliseconds. The requests (milliseconds) run on their own thread and are not part of it."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": ["repositories", "requests", "listRequests", "notModified", "fileRequests", "filesDownloaded", "bytes", "milliseconds", "allListed", "writeMilliseconds", "archicadWaitedMilliseconds"]
+                    },
+                    "builtInScripts": {
+                        "type": "object",
+                        "description": "Now: the built-in scripts are not downloaded. The add-on carries them and writes them out, on Archicad's main thread and with no request to GitHub, into an empty folder (the first start, and after each Tapir update), then again with nothing changed (every later start and Reload scripts), when only their id is compared with the one on disk.",
+                        "properties": {
+                            "packFound": {
+                                "type": "boolean",
+                                "description": "The add-on carries the scripts and they could be read."
+                            },
+                            "files": {
+                                "type": "integer",
+                                "description": "The files written out the first time."
+                            },
+                            "bytes": {
+                                "type": "integer",
+                                "description": "Their size."
+                            },
+                            "requests": {
+                                "type": "integer",
+                                "description": "Requests to GitHub: always 0."
+                            },
+                            "firstMilliseconds": {
+                                "type": "number",
+                                "description": "What Archicad waited for the first time: reading the scripts from the add-on and writing every file."
+                            },
+                            "laterMilliseconds": {
+                                "type": "number",
+                                "description": "What Archicad waits for at every later start and Reload scripts: comparing the id."
+                            },
+                            "laterWroteNothing": {
+                                "type": "boolean",
+                                "description": "The later check found the files current and wrote none."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": ["packFound", "files", "bytes", "requests", "firstMilliseconds", "laterMilliseconds", "laterWroteNothing"]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "before3390",
+                    "after3395",
+                    "builtInScripts"
+                ]
+            },
+            "commandCount": {
+                "type": "integer",
+                "description": "The number of commands Tapir registered."
+            },
+            "initializeMilliseconds": {
+                "type": "number",
+                "description": "How long the add-on's Initialize took while Archicad started: the registration of the commands, the menus and the palette."
+            },
+            "commandRegistrationMilliseconds": {
+                "type": "number",
+                "description": "The part of initializeMilliseconds spent registering the commands, during which Archicad reads the schemas of each."
+            },
+            "schemaLoading": {
+                "type": "object",
+                "description": "Only with measureSchemaLoading. The input schemas of every command with the common definitions each uses, written for Archicad in two ways, and the time Archicad's JSON module takes to read them as schemas (JSON::SchemaDocument), measured now in this Archicad.",
+                "properties": {
+                    "runs": {
+                        "type": "integer",
+                        "description": "How many times each measurement was repeated; the times are the fastest run."
+                    },
+                    "schemas": {
+                        "type": "integer",
+                        "description": "The number of commands with an input schema."
+                    },
+                    "full": {
+                        "type": "object",
+                        "description": "The schemas as builds before the compact schemas gave them to Archicad: the text as declared, with the references rewritten.",
+                        "properties": {
+                            "bytes": {
+                                "type": "integer",
+                                "description": "The size of the schemas and their definitions, in UTF-8 bytes."
+                            },
+                            "preparationMilliseconds": {
+                                "type": "number",
+                                "description": "How long the add-on takes to write them for Archicad."
+                            },
+                            "loadMilliseconds": {
+                                "type": "number",
+                                "description": "How long Archicad's JSON module takes to read them as schemas."
+                            },
+                            "failed": {
+                                "type": "integer",
+                                "description": "The number of schemas it could not read."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "bytes",
+                            "preparationMilliseconds",
+                            "loadMilliseconds",
+                            "failed"
+                        ]
+                    },
+                    "compact": {
+                        "type": "object",
+                        "description": "The compact schemas Archicad gets now, without whitespace and annotations.",
+                        "properties": {
+                            "bytes": {
+                                "type": "integer",
+                                "description": "The size of the schemas and their definitions, in UTF-8 bytes."
+                            },
+                            "preparationMilliseconds": {
+                                "type": "number",
+                                "description": "How long the add-on takes to write them for Archicad."
+                            },
+                            "loadMilliseconds": {
+                                "type": "number",
+                                "description": "How long Archicad's JSON module takes to read them as schemas."
+                            },
+                            "failed": {
+                                "type": "integer",
+                                "description": "The number of schemas it could not read."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "bytes",
+                            "preparationMilliseconds",
+                            "loadMilliseconds",
+                            "failed"
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "runs",
+                    "schemas",
+                    "full",
+                    "compact"
+                ]
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "commandCount",
+            "initializeMilliseconds",
+            "commandRegistrationMilliseconds",
+            "onlineChecks",
+            "scriptDownload"
+        ]
     }
             }]
         }];

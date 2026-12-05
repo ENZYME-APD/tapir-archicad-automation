@@ -111,6 +111,8 @@
         '<strong>देखें कि क्या मिला।</strong> Script अपनी खिड़की खोलती है: <em>Run checks</em> दबाएँ, फिर किसी नतीजे पर क्लिक करें ताकि वह model में हाइलाइट हो।',
     '<em>Tapir &gt; Manage Script Shortcuts...</em> puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
         '<em>Tapir &gt; Manage Script Shortcuts...</em> से छह तक scripts Tapir menu में <em>Run Script Shortcut 1</em> से <em>6</em> के रूप में आ जाती हैं।',
+    'The round button at the right end of the palette, <em>Record</em>, records the commands Archicad is sent while it is on, by your scripts, Grasshopper or an AI assistant. Press it again to stop: Tapir saves them as a Python script that sends the same commands again, listed in the palette under <em>Recordings</em>. Official Archicad commands are in it when Tapir\'s scripts or its Grasshopper plugin sent them.':
+        'Palette के दाएँ छोर पर गोल button, <em>Record</em>, चालू रहने तक Archicad को भेजे गए commands record करता है: आपकी scripts, Grasshopper या किसी AI assistant से। रोकने के लिए उसे फिर से दबाएँ: Tapir उन्हें एक Python script के रूप में save करता है जो वही commands फिर से भेजती है, और palette में <em>Recordings</em> के नीचे दिखती है। Archicad के official commands उसमें तब होते हैं जब उन्हें Tapir की scripts या उसके Grasshopper plugin ने भेजा हो।',
     'Show the text to paste':
         'चिपकाने वाला text दिखाएँ',
     'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
