@@ -80,5 +80,69 @@
     "Made a script your office uses? Share it, and any office can install it from the palette.":
         "写了一个你的事务所在用的脚本？分享出来，任何事务所都能从面板中安装它。",
     "How to share":
-        "如何分享"
+        "如何分享",
+    "Money received and spent per month, {first} to {last}. The table below lists every month.":
+        "每月收到和支出的金额，{first} 至 {last}。下面的表格列出了每个月。",
+    "and {count} more who gave without their name":
+        "以及另外 {count} 位未署名的捐助者",
+    "Left over":
+        "结余",
+    "Money in and out":
+        "收入与支出",
+    "Where the money <em>went.</em>":
+        "钱都<em>用在了哪里。</em>",
+    "Every donation and every expense, with its receipt, is public on Open Collective. These are its figures, read every day.":
+        "每一笔捐款和每一笔支出及其凭证都在 Open Collective 上公开。这里是它的数据，每天读取。",
+    "<strong class=\"callout-label\">Sample figures.</strong> Tapir does not take donations yet: these made-up numbers show what this part of the page will look like.":
+        "<strong class=\"callout-label\">示例数据。</strong>Tapir 目前还不接受捐款：这些虚构的数字展示了页面这一部分将来的样子。",
+    "Received in the last 12 months":
+        "过去 12 个月收到",
+    "Spent in the last 12 months":
+        "过去 12 个月支出",
+    "In the account now":
+        "当前账户余额",
+    "Supporters so far":
+        "迄今的支持者",
+    "<i class=\"swatch in\"></i>Received":
+        "<i class=\"swatch in\"></i>收到",
+    "<i class=\"swatch out\"></i>Spent":
+        "<i class=\"swatch out\"></i>支出",
+    "Money chart. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "资金图表。左右方向键逐月读出，Home 和 End 跳到第一个和最后一个月，Esc 隐藏。",
+    "Per month, the last 12 months. Fees are what the fiscal host and the payment services keep of each donation.":
+        "按月，过去 12 个月。手续费是财务托管方和支付服务从每笔捐款中收取的部分。",
+    "Show the months as a table":
+        "以表格显示各月",
+    "Month":
+        "月份",
+    "Received":
+        "收到",
+    "Spent":
+        "支出",
+    "What it was spent on":
+        "钱花在了什么上",
+    "Everything spent so far, by kind of expense.":
+        "迄今的全部支出，按支出类别。",
+    "Latest expenses":
+        "最近的支出",
+    "Each with its invoice or receipt on Open Collective.":
+        "每一笔都在 Open Collective 上附有发票或收据。",
+    "Thank you":
+        "谢谢",
+    "The supporters who gave their name, most given first.":
+        "留下姓名的支持者，按捐助金额从多到少排列。",
+    "See every transaction and receipt on Open Collective":
+        "在 Open Collective 上查看每笔交易和收据",
+    "AI subscription":
+        "AI 订阅",
+    "Maintainer time":
+        "维护者时间",
+    "Website and domain":
+        "网站和域名",
+    "Testing hardware":
+        "测试硬件",
+    "Fees":
+        "手续费",
+    "Other":
+        "其他"
 });

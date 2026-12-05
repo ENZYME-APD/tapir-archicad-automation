@@ -80,5 +80,69 @@
     "Made a script your office uses? Share it, and any office can install it from the palette.":
         "¿Ha hecho un script que usa su estudio? Compártalo, y cualquier estudio podrá instalarlo desde la paleta.",
     "How to share":
-        "Cómo compartir"
+        "Cómo compartir",
+    "Money received and spent per month, {first} to {last}. The table below lists every month.":
+        "Dinero recibido y gastado por mes, de {first} a {last}. La tabla de abajo lista cada mes.",
+    "and {count} more who gave without their name":
+        "y {count} más que donaron sin su nombre",
+    "Left over":
+        "Sobrante",
+    "Money in and out":
+        "Entradas y salidas",
+    "Where the money <em>went.</em>":
+        "A dónde fue <em>el dinero.</em>",
+    "Every donation and every expense, with its receipt, is public on Open Collective. These are its figures, read every day.":
+        "Cada donación y cada gasto, con su comprobante, es público en Open Collective. Estas son sus cifras, leídas cada día.",
+    "<strong class=\"callout-label\">Sample figures.</strong> Tapir does not take donations yet: these made-up numbers show what this part of the page will look like.":
+        "<strong class=\"callout-label\">Cifras de ejemplo.</strong> Tapir aún no acepta donaciones: estos números inventados muestran cómo se verá esta parte de la página.",
+    "Received in the last 12 months":
+        "Recibido en los últimos 12 meses",
+    "Spent in the last 12 months":
+        "Gastado en los últimos 12 meses",
+    "In the account now":
+        "En la cuenta ahora",
+    "Supporters so far":
+        "Patrocinadores hasta ahora",
+    "<i class=\"swatch in\"></i>Received":
+        "<i class=\"swatch in\"></i>Recibido",
+    "<i class=\"swatch out\"></i>Spent":
+        "<i class=\"swatch out\"></i>Gastado",
+    "Money chart. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "Gráfico del dinero. Las flechas izquierda y derecha leen los meses uno a uno, Inicio y Fin saltan al primero y al último, Esc los oculta.",
+    "Per month, the last 12 months. Fees are what the fiscal host and the payment services keep of each donation.":
+        "Por mes, los últimos 12 meses. Las comisiones son lo que el anfitrión fiscal y los servicios de pago retienen de cada donación.",
+    "Show the months as a table":
+        "Mostrar los meses como tabla",
+    "Month":
+        "Mes",
+    "Received":
+        "Recibido",
+    "Spent":
+        "Gastado",
+    "What it was spent on":
+        "En qué se gastó",
+    "Everything spent so far, by kind of expense.":
+        "Todo lo gastado hasta ahora, por tipo de gasto.",
+    "Latest expenses":
+        "Últimos gastos",
+    "Each with its invoice or receipt on Open Collective.":
+        "Cada uno con su factura o recibo en Open Collective.",
+    "Thank you":
+        "Gracias",
+    "The supporters who gave their name, most given first.":
+        "Los patrocinadores que dieron su nombre, los mayores primero.",
+    "See every transaction and receipt on Open Collective":
+        "Ver cada transacción y recibo en Open Collective",
+    "AI subscription":
+        "Suscripción de IA",
+    "Maintainer time":
+        "Tiempo de los mantenedores",
+    "Website and domain":
+        "Sitio web y dominio",
+    "Testing hardware":
+        "Equipos de prueba",
+    "Fees":
+        "Comisiones",
+    "Other":
+        "Otros"
 });

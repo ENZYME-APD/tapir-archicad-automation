@@ -80,5 +80,69 @@
     "Made a script your office uses? Share it, and any office can install it from the palette.":
         "आपने कोई script बनाई है जिसे आपका ऑफ़िस इस्तेमाल करता है? उसे शेयर करें, और कोई भी ऑफ़िस उसे palette से इंस्टॉल कर सकेगा।",
     "How to share":
-        "शेयर कैसे करें"
+        "शेयर कैसे करें",
+    "Money received and spent per month, {first} to {last}. The table below lists every month.":
+        "हर महीने मिला और खर्च हुआ पैसा, {first} से {last} तक। नीचे की table में हर महीना है।",
+    "and {count} more who gave without their name":
+        "और {count} लोग जिन्होंने बिना नाम के दिया",
+    "Left over":
+        "बचा हुआ",
+    "Money in and out":
+        "आया और गया पैसा",
+    "Where the money <em>went.</em>":
+        "पैसा कहाँ <em>गया।</em>",
+    "Every donation and every expense, with its receipt, is public on Open Collective. These are its figures, read every day.":
+        "हर donation और हर खर्च, उसकी रसीद के साथ, Open Collective पर public है। ये उसी के आँकड़े हैं, हर दिन पढ़े जाते हैं।",
+    "<strong class=\"callout-label\">Sample figures.</strong> Tapir does not take donations yet: these made-up numbers show what this part of the page will look like.":
+        "<strong class=\"callout-label\">नमूना आँकड़े।</strong> Tapir अभी donations नहीं लेता: ये काल्पनिक संख्याएँ दिखाती हैं कि पेज का यह हिस्सा कैसा दिखेगा।",
+    "Received in the last 12 months":
+        "पिछले 12 महीनों में मिला",
+    "Spent in the last 12 months":
+        "पिछले 12 महीनों में खर्च",
+    "In the account now":
+        "अभी खाते में",
+    "Supporters so far":
+        "अब तक के supporters",
+    "<i class=\"swatch in\"></i>Received":
+        "<i class=\"swatch in\"></i>मिला",
+    "<i class=\"swatch out\"></i>Spent":
+        "<i class=\"swatch out\"></i>खर्च",
+    "Money chart. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "पैसे का chart। बाएँ और दाएँ arrow keys महीनों को एक-एक करके पढ़ती हैं, Home और End पहले और आख़िरी पर ले जाती हैं, Esc उन्हें छिपाती है।",
+    "Per month, the last 12 months. Fees are what the fiscal host and the payment services keep of each donation.":
+        "हर महीने, पिछले 12 महीने। Fees वह है जो fiscal host और payment services हर donation में से रखती हैं।",
+    "Show the months as a table":
+        "महीनों को table में दिखाएँ",
+    "Month":
+        "महीना",
+    "Received":
+        "मिला",
+    "Spent":
+        "खर्च",
+    "What it was spent on":
+        "पैसा किस पर खर्च हुआ",
+    "Everything spent so far, by kind of expense.":
+        "अब तक का सारा खर्च, खर्च के प्रकार के अनुसार।",
+    "Latest expenses":
+        "हाल के खर्च",
+    "Each with its invoice or receipt on Open Collective.":
+        "हर एक की invoice या रसीद Open Collective पर है।",
+    "Thank you":
+        "धन्यवाद",
+    "The supporters who gave their name, most given first.":
+        "जिन supporters ने अपना नाम दिया, सबसे ज़्यादा देने वाले पहले।",
+    "See every transaction and receipt on Open Collective":
+        "हर transaction और रसीद Open Collective पर देखें",
+    "AI subscription":
+        "AI subscription",
+    "Maintainer time":
+        "Maintainers का समय",
+    "Website and domain":
+        "Website और domain",
+    "Testing hardware":
+        "Testing hardware",
+    "Fees":
+        "Fees",
+    "Other":
+        "अन्य"
 });

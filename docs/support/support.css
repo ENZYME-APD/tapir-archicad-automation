@@ -1,0 +1,91 @@
+/* The Support page (/support/), on top of ../assets/site.css: the money in and out, drawn by
+   support.js from funds.json. */
+
+/* Received and spent: the accent's green and a violet, told apart in hue and by the legend, the
+   tooltip and the table. Checked with the dataviz skill's validator (lightness band, chroma, colour
+   blindness, normal-vision separation, contrast): Light #2E8B62 / #6A4CE2 on #FFFFFF (4.2:1 and
+   5.6:1, deutan ΔE 23.6); Dark #3AA876 / #8B74EC on #11161D (6.1:1 and 5.0:1, deutan ΔE 20.5); High
+   contrast black and a mid grey (3.4:1, a fill, never text). Text stays --fg and --muted. */
+:root { --fd-in: #2E8B62; --fd-out: #6A4CE2; --fd-track: #F3F4F6 }
+:root[data-theme="dark"] { --fd-in: #3AA876; --fd-out: #8B74EC; --fd-track: #1A212B }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"], [data-theme="contrast"]) { --fd-in: #3AA876; --fd-out: #8B74EC; --fd-track: #1A212B }
+}
+:root[data-theme="contrast"] { --fd-in: #000000; --fd-out: #8C8C8C; --fd-track: #E6E6E6 }
+
+.page-body > div > section { padding-block: 32px 32px }
+
+.fd-card { border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); padding: 24px }
+.fd-card h3 { margin: 0 0 4px }
+.fd-card .fd-note { margin: 0 0 16px; font-size: .8125rem; color: var(--muted) }
+#funds-figures strong { font-variant-numeric: tabular-nums }
+
+/* The chart. */
+.fd-chart-figure { margin: 0 0 16px }
+.fd-legend { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: .875rem; font-weight: 600; color: var(--muted) }
+.fd-legend li { display: inline-flex; align-items: center; gap: 8px }
+.swatch { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 2px }
+.swatch.in { background: var(--fd-in) }
+.swatch.out { background: var(--fd-out) }
+/* Its labels stay in px: they are part of the drawing, which scales with its width, and every number
+   is also in the table below it. */
+.fd-chart { position: relative; touch-action: pan-y }
+.fd-chart svg { display: block; width: 100%; height: auto }
+.fd-chart:focus { outline: none }
+.fd-chart:focus-visible { outline: 2px solid var(--link); outline-offset: 4px }
+.fd-chart .bar-in { fill: var(--fd-in) }
+.fd-chart .bar-out { fill: var(--fd-out) }
+.fd-chart .band { fill: var(--subtle) }
+.fd-chart .axis { stroke: var(--border-strong); stroke-width: 1 }
+.fd-chart .grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4 }
+.fd-chart text { fill: var(--muted); font: 400 11px var(--body); font-variant-numeric: tabular-nums }
+.fd-tip {
+    position: absolute; top: 8px; z-index: 1; display: grid; gap: 4px; max-width: calc(50% - 16px);
+    padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface);
+    color: var(--fg); font-size: .8125rem; font-variant-numeric: tabular-nums; line-height: 1.3; pointer-events: none;
+    box-shadow: var(--shadow-menu)
+}
+.fd-tip[hidden] { display: none }
+.fd-tip .tip-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px }
+.fd-tip .tip-name { display: inline-flex; align-items: center; gap: 8px; color: var(--muted) }
+.fd-tip .tip-value { font-weight: 600; white-space: nowrap }
+.fd-tip .tip-total { padding-top: 4px; border-top: 1px solid var(--line) }
+.fd-tip .tip-total .tip-name { color: var(--fg) }
+.fd-chart-figure figcaption { margin-top: 8px; font-size: .8125rem; color: var(--muted); max-width: 46em }
+
+/* The months as a table. */
+.fd-details > summary { cursor: pointer; color: var(--link); font-weight: 600; min-height: 44px; display: flex; align-items: center }
+.fd-table-wrap { overflow-x: auto; margin-top: 8px }
+.fd-table { border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums }
+.fd-table th, .fd-table td { padding: 8px 16px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap }
+.fd-table th:first-child, .fd-table td:first-child { text-align: left; padding-left: 0 }
+.fd-table th { font-weight: 600 }
+.fd-table td { color: var(--muted) }
+.fd-table td:last-child { color: var(--fg); font-weight: 600 }
+
+/* What it was spent on: a row per category, its share of all spending as a bar. */
+.fd-categories { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px }
+.fd-categories li { display: grid; gap: 8px }
+.fd-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
+.fd-name { font-weight: 600 }
+.fd-amount { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap }
+.fd-bar { height: 8px; border-radius: 4px; background: var(--fd-track); overflow: hidden }
+.fd-bar i { display: block; height: 100%; border-radius: 4px; background: var(--fd-out) }
+
+/* The latest expenses. */
+.fd-expenses { list-style: none; margin: 0; padding: 0 }
+.fd-expenses li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line) }
+.fd-expenses li:first-child { padding-top: 0 }
+.fd-expenses li:last-child { border-bottom: 0; padding-bottom: 0 }
+.fd-expenses .fd-what { font-weight: 600 }
+.fd-expenses .fd-meta { grid-column: 1 / -1; font-size: .8125rem; color: var(--muted) }
+
+/* The supporters who gave their name. */
+.fd-names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px }
+.fd-names li { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: .875rem; font-weight: 600 }
+.fd-names li.fd-others { border-style: dashed; color: var(--muted); font-weight: 400 }
+
+@media (max-width: 640px) {
+    .fd-card { padding: 16px }
+    .fd-tip { padding: 8px; font-size: .75rem }
+}

@@ -41,6 +41,7 @@
 <link rel="stylesheet" href="../assets/motion.css"><script src="../assets/motion.js" defer></script>
 <script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
 <!-- /site-assets -->
+<link rel="stylesheet" href="support.css">
 <script src="support.js" defer></script>
 </head>
 <body>
@@ -132,6 +133,68 @@
                 <div data-i18n><b>Free</b><strong>Free for everyone</strong><span>The website, the docs, the tutorials and the installer stay free, for one architect and for a whole office alike.</span></div>
             </div>
         </section>
+
+        <!-- The money in and out: read from funds.json (tools/generate_funds_data.py, from the Open
+             Collective ledger) by support.js; hidden until it was read. ?sample in the address shows
+             the made-up figures of funds-sample.json instead, with the note above them. -->
+        <div id="funds-section" hidden
+             data-chart-label="Money received and spent per month, {first} to {last}. The table below lists every month."
+             data-others="and {count} more who gave without their name"
+             data-net-label="Left over"
+             data-i18n-attrs="data-chart-label data-others data-net-label">
+            <div class="dim" aria-hidden="true"><i></i><span data-i18n>Money in and out</span><i></i></div>
+            <section aria-labelledby="funds">
+                <div class="sec-head">
+                    <h2 id="funds" data-i18n>Where the money <em>went.</em></h2>
+                    <p data-i18n>Every donation and every expense, with its receipt, is public on Open Collective. These are its figures, read every day.</p>
+                </div>
+                <p class="callout" id="funds-sample" hidden data-i18n><strong class="callout-label">Sample figures.</strong> Tapir does not take donations yet: these made-up numbers show what this part of the page will look like.</p>
+                <div class="figures gap-top-sm" id="funds-figures">
+                    <div data-figure="in"><strong></strong><span data-i18n>Received in the last 12 months</span></div>
+                    <div data-figure="out"><strong></strong><span data-i18n>Spent in the last 12 months</span></div>
+                    <div data-figure="balance"><strong></strong><span data-i18n>In the account now</span></div>
+                    <div data-figure="supporters"><strong></strong><span data-i18n>Supporters so far</span></div>
+                </div>
+                <div class="fd-card gap-top-sm">
+                    <figure class="fd-chart-figure">
+                        <ul class="fd-legend">
+                            <li data-i18n><i class="swatch in"></i>Received</li>
+                            <li data-i18n><i class="swatch out"></i>Spent</li>
+                        </ul>
+                        <div class="fd-chart" id="funds-chart" tabindex="0" role="group" aria-label="Money chart. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them." data-i18n-attrs="aria-label"></div>
+                        <p class="visually-hidden" id="funds-readout" aria-live="polite"></p>
+                        <figcaption data-i18n>Per month, the last 12 months. Fees are what the fiscal host and the payment services keep of each donation.</figcaption>
+                    </figure>
+                    <details class="fd-details">
+                        <summary data-i18n>Show the months as a table</summary>
+                        <div class="fd-table-wrap">
+                            <table class="fd-table" id="funds-table">
+                                <thead><tr><th scope="col" data-i18n>Month</th><th scope="col" data-i18n>Received</th><th scope="col" data-i18n>Spent</th><th scope="col" data-i18n>Left over</th></tr></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </details>
+                </div>
+                <div class="two gap-top-sm">
+                    <div class="fd-card">
+                        <h3 data-i18n>What it was spent on</h3>
+                        <p class="fd-note" data-i18n>Everything spent so far, by kind of expense.</p>
+                        <ul class="fd-categories" id="funds-categories"></ul>
+                    </div>
+                    <div class="fd-card">
+                        <h3 data-i18n>Latest expenses</h3>
+                        <p class="fd-note" data-i18n>Each with its invoice or receipt on Open Collective.</p>
+                        <ul class="fd-expenses" id="funds-expenses"></ul>
+                    </div>
+                </div>
+                <div class="fd-card gap-top-sm" id="funds-thanks" hidden>
+                    <h3 data-i18n>Thank you</h3>
+                    <p class="fd-note" data-i18n>The supporters who gave their name, most given first.</p>
+                    <ul class="fd-names" id="funds-names"></ul>
+                </div>
+                <p class="lead-out" id="funds-source" hidden><a href="#funds" data-i18n>See every transaction and receipt on Open Collective</a></p>
+            </section>
+        </div>
 
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Other ways to help</span><i></i></div>
         <section aria-labelledby="other">
