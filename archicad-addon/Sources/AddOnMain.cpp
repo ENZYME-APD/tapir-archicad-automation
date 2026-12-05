@@ -671,7 +671,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<SetPlaceSettingsCommand> (
             projectCommands, "1.8.0",
-            "Changes the place settings of the project: location (longitude, latitude, altitude, north), date, time, summer time and time zone. Only the given fields change. Returns the settings read back, with the sun position Archicad calculated for them. Available from Archicad 27."
+            "Changes the place settings of the project: location (longitude and latitude in degrees, altitude in meters, north in radians), date, time, summer time and time zone. Only the given fields change. Returns the settings read back, with the sun position Archicad calculated for them. Available from Archicad 27."
         );
         err |= RegisterCommand<FindDimensionStandardCommand> (
             projectCommands, "1.8.0",
@@ -691,7 +691,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CalculateSunPositionCommand> (
             projectCommands, "1.8.0",
-            "Calculates the sun position (azimuth and altitude in degrees) for a date and time, at the project location unless another one is given, without changing the project."
+            "Calculates the sun position (azimuth and altitude in degrees; the azimuth counted counterclockwise, not clockwise like a compass bearing, and turned by the location's north) for a date and time, at the project location unless another one is given, without changing the project."
         );
         err |= RegisterCommand<GetCoordinateOriginsCommand> (
             projectCommands, "2.0.0",
