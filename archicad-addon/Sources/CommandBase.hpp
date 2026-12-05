@@ -241,6 +241,14 @@ API_OverriddenAttribute GetOverriddenMaterialFromObjectState (const GS::ObjectSt
 #ifdef ServerMainVers_2700
 GS::ObjectState CreateOverriddenPenObjectState (const API_OverriddenPen& pen);
 API_OverriddenPen GetOverriddenPenFromObjectState (const GS::ObjectState& os);
+// The guid of a Model View Options combination read by index with ACAPI_Navigator_ModelViewOptions_Get
+// (name is the uniStringNamePtr it filled). Archicad 29 leaves head.guid empty there (#3482), so it is then
+// asked from ACAPI_Navigator_ModelViewOptions_Search by the same index and name; a guid that search gives
+// for another index is not taken. APINULLGuid when Archicad gives none.
+API_Guid GetModelViewOptionGuid (const API_ModelViewOptions_Head& head, const GS::UniString& name);
+// Adds modelViewOptionId to os only when the combination has a guid, so no command returns an empty id
+// that it would then refuse as input.
+void AddModelViewOptionId (GS::ObjectState& os, const API_Guid& guid);
 #endif
 GS::UniString CoverFillTransformationTypeToString (API_CoverFillTransformationTypeID type);
 API_CoverFillTransformationTypeID CoverFillTransformationTypeFromString (const GS::UniString& str, API_CoverFillTransformationTypeID defaultValue = API_CoverFillTransformationType_Global);

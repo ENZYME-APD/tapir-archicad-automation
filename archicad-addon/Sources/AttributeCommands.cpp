@@ -13408,7 +13408,8 @@ Int32 CollectModelViewOptionReferences (GS::Array<ModelViewOptionReferences>& re
         const API_ModelViewOptions& options = modelViewOption.modelViewOpt;
         const API_StairModelViewOptions& stair = options.stairModelViewOptions;
         const API_RailingModelViewOptions& railing = options.railingModelViewOptions;
-        ModelViewOptionReferences own = { modelViewOption.head.guid, name, GS::UniString (), {} };
+        const API_Guid modelViewOptionGuid = GetModelViewOptionGuid (modelViewOption.head, name);
+        ModelViewOptionReferences own = { modelViewOptionGuid, name, GS::UniString (), {} };
         own.references.Push ({ API_MaterialID, GetAttributeIndex (stair.stairSchemeSurfaceIndex), "stair.stairSchemeSurfaceIndex", false });
         own.references.Push ({ API_LinetypeID, GetAttributeIndex (stair.stairSchemeCutLineIndex), "stair.stairSchemeCutLineIndex", false });
         own.references.Push ({ API_LinetypeID, GetAttributeIndex (stair.stairSchemeUncutLineIndex), "stair.stairSchemeUncutLineIndex", false });
@@ -13421,7 +13422,7 @@ Int32 CollectModelViewOptionReferences (GS::Array<ModelViewOptionReferences>& re
         const API_GDLModelViewOptions* gdlOptions = options.gdlOptions;
         const GSSize gdlOptionCount = gdlOptions != nullptr ? BMGetPtrSize (reinterpret_cast<GSConstPtr> (gdlOptions)) / sizeof (API_GDLModelViewOptions) : 0;
         for (GSSize g = 0; g < gdlOptionCount; ++g) {
-            ModelViewOptionReferences gdlReferences = { modelViewOption.head.guid, name, GS::UniString (gdlOptions[g].name), {} };
+            ModelViewOptionReferences gdlReferences = { modelViewOptionGuid, name, GS::UniString (gdlOptions[g].name), {} };
             for (const API_AttrTypeID type : { API_LinetypeID, API_FilltypeID, API_MaterialID, API_BuildingMaterialID }) {
                 std::set<Int32> used;
                 GS::Array<AttributeReference> found;
@@ -13906,7 +13907,7 @@ GS::ObjectState GetMissingAttributesCommand::Execute (const GS::ObjectState& par
                 }
                 GS::ObjectState entry;
                 entry.Add ("source", GS::UniString ("modelViewOption"));
-                entry.Add ("modelViewOptionId", CreateGuidObjectState (modelViewOption.guid));
+                AddModelViewOptionId (entry, modelViewOption.guid);
                 entry.Add ("modelViewOptionName", modelViewOption.name);
                 if (!modelViewOption.gdlOptionsName.IsEmpty ()) {
                     entry.Add ("gdlOptionsName", modelViewOption.gdlOptionsName);
