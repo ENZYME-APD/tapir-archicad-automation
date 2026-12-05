@@ -1,0 +1,36 @@
+{
+  "title": "ScreenToModel and ModelToScreen are inverse of each other: a pixel mapped to the model and back lands on the same pixel",
+  "minTapir": "1.8.0",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "floor plan of the first story",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    },
+    {
+      "id": "[200;150], [400;300] pixels to the model",
+      "command": "ScreenToModel",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "screenPoints": [ { "h": 200, "v": 150 }, { "h": 400, "v": 300 } ] },
+      "save": { "xa": "coordinates[0].x", "ya": "coordinates[0].y", "xb": "coordinates[1].x", "yb": "coordinates[1].y" },
+      "expect": [ { "path": "coordinates", "len": 2, "name": "one coordinate per pixel position" } ]
+    },
+    {
+      "id": "and back to the screen",
+      "command": "ModelToScreen",
+      "creates": false,
+      "params": { "coordinates": [ { "x": "${xa}", "y": "${ya}", "z": 0 }, { "x": "${xb}", "y": "${yb}", "z": 0 } ] },
+      "expect": [
+        { "path": "screenPoints[0].h", "approx": 200, "tol": 1, "name": "first pixel: h" },
+        { "path": "screenPoints[0].v", "approx": 150, "tol": 1, "name": "first pixel: v" },
+        { "path": "screenPoints[1].h", "approx": 400, "tol": 1, "name": "second pixel: h" },
+        { "path": "screenPoints[1].v", "approx": 300, "tol": 1, "name": "second pixel: v" }
+      ]
+    }
+  ]
+}

@@ -4290,6 +4290,14 @@ namespace TapirGrasshopperPlugin.Properties
             }
         }
 
+        internal static System.Drawing.Bitmap CreateElevations
+        {
+            get {
+                object obj = ResourceManager.GetObject ("CreateElevations", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
         internal static System.Drawing.Bitmap GetPointFromUser
         {
             get {
@@ -6391,6 +6399,54 @@ namespace TapirGrasshopperPlugin.Properties
         {
             get {
                 object obj = ResourceManager.GetObject ("PickAttributeFolder", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap RecreateDoors
+        {
+            get {
+                object obj = ResourceManager.GetObject ("RecreateDoors", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap DeleteStory
+        {
+            get {
+                object obj = ResourceManager.GetObject ("DeleteStory", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetElementFields
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetElementFields", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetDefaultDesignOption
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetDefaultDesignOption", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyLayers
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyLayers", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap SetDrawOrder
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetDrawOrder", resourceCulture);
                 return ((System.Drawing.Bitmap) (obj));
             }
         }

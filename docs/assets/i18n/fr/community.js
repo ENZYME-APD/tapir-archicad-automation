@@ -1,7 +1,7 @@
 /* Français: the Community page (community/index.html, with the texts community/community.js reads
    from it). See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Community – Archicad automation with Tapir': 'Communauté – l\'automatisation d\'Archicad avec Tapir',
+    'Archicad automation community | Tapir': 'Communauté de l\'automatisation d\'Archicad | Tapir',
     'Ask on Discord, report a bug, test a fix in your Archicad: how Tapir\'s community and its bots turn a report into a release, and how the project grew.':
         'Posez vos questions sur Discord, signalez un bug, testez un correctif dans votre Archicad : comment la communauté de Tapir et ses bots transforment un signalement en nouvelle version, et comment le projet a grandi.',
     '<a href="../">Tapir</a> / Community': '<a href="../">Tapir</a> / Communauté',
@@ -28,16 +28,14 @@
     'How the bots <em>work.</em>': 'Comment travaillent <em>les bots.</em>',
     'Most fixes are written by bots and checked by people. The maintainers set the rules and can stop any change; you decide whether a fix works in your Archicad.':
         'La plupart des correctifs sont écrits par des bots et vérifiés par des personnes. Les mainteneurs fixent les règles et peuvent arrêter toute modification ; c\'est vous qui décidez si un correctif fonctionne dans votre Archicad.',
-    '<b>01</b><strong>Post it</strong><span>Describe the bug or idea on Discord or GitHub. A GitHub account is not needed on Discord.</span>':
-        '<b>01</b><strong>Publiez-le</strong><span>Décrivez le bug ou l\'idée sur Discord ou GitHub. Sur Discord, aucun compte GitHub n\'est nécessaire.</span>',
-    '<b>02</b><strong>An issue</strong><span>Every half hour, Discord posts that read like a bug report or a feature request become GitHub issues, and the bot replies with the link.</span>':
-        '<b>02</b><strong>Une issue</strong><span>Toutes les demi-heures, les messages Discord qui ressemblent à un signalement de bug ou à une demande de fonctionnalité deviennent des issues GitHub, et le bot répond avec le lien.</span>',
-    '<b>03</b><strong>A draft fix</strong><span>The issue bot answers, asks for what it is missing, or writes the fix and opens a pull request. It is built for every Archicad version and reviewed.</span>':
-        '<b>03</b><strong>Un projet de correctif</strong><span>Le bot des issues répond, demande ce qui lui manque, ou écrit le correctif et ouvre une pull request. Celle-ci est compilée pour chaque version d\'Archicad et relue.</span>',
-    '<b>04</b><strong>You test</strong><span>A comment on the pull request links the built add-on and asks the person who reported it to try it.</span>':
-        '<b>04</b><strong>Vous testez</strong><span>Un commentaire sur la pull request donne le lien vers l\'add-on compilé et demande à la personne qui a signalé le problème de l\'essayer.</span>',
-    '<b>05</b><strong>Released</strong><span>Green and reviewed, it is merged three days later unless a maintainer stops it, and ships in Monday\'s <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases">release</a>.</span>':
-        '<b>05</b><strong>Publié</strong><span>Au vert et relue, elle est fusionnée trois jours plus tard, sauf si un mainteneur l\'arrête, et sort dans la <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases">version</a> du lundi.</span>',
+    '<b aria-hidden="true">1</b><strong>Post it</strong><span>Describe the bug or idea on Discord or GitHub. A GitHub account is not needed on Discord.</span>':
+        '<b aria-hidden="true">1</b><strong>Publiez-le</strong><span>Décrivez le bug ou l\'idée sur Discord ou GitHub. Sur Discord, aucun compte GitHub n\'est nécessaire.</span>',
+    '<b aria-hidden="true">2</b><strong>An issue</strong><span>Every half hour, Discord posts that read like a bug report or a feature request become GitHub issues, and the bot replies with the link.</span>':
+        '<b aria-hidden="true">2</b><strong>Une issue</strong><span>Toutes les demi-heures, les messages Discord qui ressemblent à un signalement de bug ou à une demande de fonctionnalité deviennent des issues GitHub, et le bot répond avec le lien.</span>',
+    '<b aria-hidden="true">3</b><strong>A draft fix</strong><span>The issue bot answers, asks for what it is missing, or writes the fix and opens a pull request. It is built for every Archicad version and reviewed.</span>':
+        '<b aria-hidden="true">3</b><strong>Un projet de correctif</strong><span>Le bot des issues répond, demande ce qui lui manque, ou écrit le correctif et ouvre une pull request. Celle-ci est compilée pour chaque version d\'Archicad et relue.</span>',
+    '<b aria-hidden="true">5</b><strong>Released</strong><span>Green and reviewed, it is merged three days later unless a maintainer stops it, and ships in Monday\'s <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases">release</a>.</span>':
+        '<b aria-hidden="true">5</b><strong>Publié</strong><span>Au vert et relue, elle est fusionnée trois jours plus tard, sauf si un mainteneur l\'arrête, et sort dans la <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases">version</a> du lundi.</span>',
 
     // Report and test
     'Report and test': 'Signaler et tester',
@@ -73,8 +71,6 @@
         'Refaites ce qui ne fonctionnait pas, dans une copie de votre projet.',
     'Say on the pull request whether it works and fixes your case. Afterwards, put your installed Tapir back the same way.':
         'Dites sur la pull request si cela fonctionne et corrige votre cas. Ensuite, remettez votre Tapir installé de la même façon.',
-    'Testing often? The <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/GUIDE.md">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and needs Python and a GitHub account.':
-        'Vous testez souvent ? Le <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/GUIDE.md">community test runner</a> teste les pull requests ouvertes sur votre propre Archicad pendant qu\'il est fermé, laisse votre Tapir en place et publie le résultat. Il fonctionne sous Windows et nécessite Python et un compte GitHub.',
 
     // Momentum (community.js fills in the numbers)
     '{sign}{diff} in {days} days': '{sign}{diff} en {days} jours',
@@ -97,10 +93,15 @@
     'Commits, issues and pull requests, and Discord messages per month, stacked, with the number of Discord members as a line, {first} to {last}. The table below lists every number.':
         'Commits, issues et pull requests, et messages Discord par mois, empilés, avec le nombre de membres Discord en ligne, de {first} à {last}. Le tableau ci-dessous donne tous les chiffres.',
     'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec': 'janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.',
+    '{month} {year}': '{month} {year}',
     'Growth': 'Croissance',
+    'Total': 'Total',
+    'Growth chart. Left and Right arrow keys read the numbers month by month, Home and End jump to the first and last month, Esc hides them.':
+        'Graphique de croissance. Les flèches gauche et droite lisent les chiffres mois par mois, Début et Fin vont au premier et au dernier mois, Échap les masque.',
     'Growth since <em>2022.</em>': 'La croissance depuis <em>2022.</em>',
     'Everything that happens around Tapir each month, from the first commit at Enzyme to today. Only numbers are collected, never the text of a message.':
         'Tout ce qui se passe autour de Tapir chaque mois, du premier commit chez Enzyme à aujourd\'hui. Seuls des chiffres sont collectés, jamais le texte d\'un message.',
+    '<i class="swatch layer-commits"></i>Commits': '<i class="swatch layer-commits"></i>Commits',
     '<i class="swatch layer-github"></i>Issues and pull requests': '<i class="swatch layer-github"></i>Issues et pull requests',
     '<i class="swatch layer-discordMessages"></i>Discord messages': '<i class="swatch layer-discordMessages"></i>Messages Discord',
     '<i class="swatch swatch-line"></i>Discord members, right scale': '<i class="swatch swatch-line"></i>Membres Discord, échelle de droite',
@@ -130,5 +131,42 @@
         'Nous construisons une communauté motivée et diverse autour de l\'automatisation d\'Archicad.',
     'Say hello on Discord, and tell us what you automate in Archicad.':
         'Venez dire bonjour sur Discord, et racontez-nous ce que vous automatisez dans Archicad.',
-    'Join the Discord': 'Rejoindre le Discord'
+    'Join the Discord': 'Rejoindre le Discord',
+
+    // On the map (user-map.js)
+    "On the map": "Sur la carte",
+    "Where Tapir is <em>used.</em>": "Où Tapir est <em>utilisé.</em>",
+    "The towns people named on Discord, counted per town: never a name or a message. Type <code>/where</code> and your town in any Discord channel to put it on the map.": "Les villes que les gens ont indiquées sur Discord, comptées par ville : jamais un nom ni un message. Tapez <code>/where</code> et votre ville dans n'importe quel salon Discord pour la mettre sur la carte.",
+    "People on the map": "Personnes sur la carte",
+    "Countries": "Pays",
+    "Towns": "Villes",
+    "Continents": "Continents",
+    "A dot per town, larger where more people are. Land: Natural Earth.": "Un point par ville, plus grand là où il y a plus de monde. Terres : Natural Earth.",
+    "Add your town on Discord": "Ajoutez votre ville sur Discord",
+    "Show the countries": "Afficher les pays",
+    "Hide the countries": "Masquer les pays",
+    "{place}, {country}: {count} person": "{place}, {country} : {count} personne",
+    "{place}, {country}: {count} people": "{place}, {country} : {count} personnes",
+    "{count} person": "{count} personne",
+    "{count} people": "{count} personnes",
+    "World map of where people use Tapir: {people} people in {countries} countries. The list below names every country.": "Carte du monde des utilisateurs de Tapir : {people} personnes dans {countries} pays. La liste ci-dessous nomme chaque pays.",
+
+    // The community test runner, easier to find
+    '<b aria-hidden="true">4</b><strong>You test</strong><span>A comment on the pull request links the built add-on and asks the person who reported it to try it. Testers\' <a href="../test/">community test runners</a> try it in Archicad too, and post the result.</span>':
+        '<b aria-hidden="true">4</b><strong>Vous testez</strong><span>Un commentaire sur la pull request donne le lien vers l\'add-on compilé et demande à la personne qui a signalé le problème de l\'essayer. Les <a href="../test/">community test runners</a> des testeurs l\'essaient aussi dans Archicad et publient le résultat.</span>',
+    'Testing often? The <a href="../test/">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and macOS and needs Python and a GitHub account.':
+        'Vous testez souvent ? Le <a href="../test/">community test runner</a> teste les pull requests ouvertes sur votre propre Archicad pendant qu\'il est fermé, laisse votre Tapir en place et publie le résultat. Il fonctionne sous Windows et macOS et nécessite Python et un compte GitHub.',
+    'Test on your computer': 'Tester sur votre ordinateur',
+    'Lend your Archicad while you are away from it: the test runner tries new fixes in it and posts what it finds.':
+        'Prêtez votre Archicad quand vous ne l\'utilisez pas : le test runner y essaie les nouvelles corrections et publie ce qu\'il trouve.',
+    'Set up the runner': 'Installer le runner',
+    // Drawings
+    'The About Tapir dialog':
+        'La boîte de dialogue About Tapir',
+    '<strong>Tapir &gt; About Tapir...</strong> shows the version to put in the report.':
+        '<strong>Tapir &gt; About Tapir...</strong> affiche la version à indiquer dans le signalement.',
+    'The comment with the downloads':
+        'Le commentaire avec les téléchargements',
+    '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
+        '<strong>Le commentaire avec les téléchargements.</strong> Choisissez celui de votre version d\'Archicad et de votre système, ici Archicad 29 sous Windows.'
 });

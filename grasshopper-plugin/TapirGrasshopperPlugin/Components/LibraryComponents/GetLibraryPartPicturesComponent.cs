@@ -23,7 +23,8 @@ namespace TapirGrasshopperPlugin.Components.LibraryComponents
         {
             InText(
                 "Name",
-                "Name of the loaded library part file with its extension, as the fileName of GetAvailableLibraryParts.");
+                "Name of the loaded library part: its fileName (with extension) or its documentName, " +
+                "as returned by GetAvailableLibraryParts.");
         }
 
         protected override void AddOutputs()
@@ -70,6 +71,17 @@ namespace TapirGrasshopperPlugin.Components.LibraryComponents
             da.SetData(1, response["darkPreviewPicture"]?.ToString());
             da.SetDataList(2, Texts(response, "gdlPictures"));
             da.SetDataList(3, Texts(response, "darkGdlPictures"));
+
+            foreach (var errorKey in new[] { "gdlPicturesError", "darkGdlPicturesError" })
+            {
+                var error = response[errorKey]?.ToString();
+                if (!string.IsNullOrEmpty(error))
+                {
+                    AddRuntimeMessage(
+                        GH_RuntimeMessageLevel.Warning,
+                        error);
+                }
+            }
         }
 
         private static List<string> Texts(

@@ -2,7 +2,7 @@
    Command names, the label enhancement and the names of the issue form and of the old list stay English,
    and so do the technical words Indian architects use in English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Tapir roadmap – Archicad automation': 'Tapir रोडमैप – Archicad automation',
+    'Archicad automation roadmap | Tapir': 'Archicad automation रोडमैप | Tapir',
     'How to ask for a feature in Tapir, the Archicad add-on, what people are asking for now, what shipped from the old list and which ideas are still open.':
         'Archicad add-on Tapir में कोई feature कैसे माँगें, लोग अभी क्या माँग रहे हैं, पुरानी सूची में से क्या release हुआ और कौन-से विचार अभी भी खुले हैं।',
     '<a href="../">Tapir</a> / <a href="../community/">Community</a> / Roadmap':
@@ -21,8 +21,6 @@
     'The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.':
         '<a href="../api-coverage/">API कवरेज</a> पेज Archicad API का हर function दिखाता है, और यह भी कि Tapir में उसके लिए command है या नहीं। जो नहीं है, उसे माँगने के लिए <em>Archicad API request</em> issue form इस्तेमाल करें।',
     'The issue bot picks it up': 'Issue bot उसे उठा लेता है',
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        'एक साफ़ और चाहा गया request fix की तरह बनाया जाता है: bot उसे लिखता है और pull request खोलता है, और आपसे उसे आज़माने को कहा जाता है। बड़े request को हिस्सों में बाँटा जाता है। जब design तय नहीं होता, तो bot विकल्प बताता है और एक maintainer फ़ैसला करता है।',
     'It ships on a Monday': 'वह सोमवार को release होता है',
     'Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.':
         'Merge हुए बदलाव हर सोमवार release होते हैं। Release notes उनकी सूची देते हैं, और add-on ख़ुद को अपडेट करने का विकल्प देता है।',
@@ -93,5 +91,30 @@
     'Open an issue, or describe it on Discord and the bot files it for you.':
         'एक issue खोलें, या Discord पर उसका वर्णन करें और bot आपके लिए issue बना देता है।',
     'Request a feature on GitHub': 'GitHub पर feature माँगें',
-    'Ask on Discord': 'Discord पर पूछें'
+    'Ask on Discord': 'Discord पर पूछें',
+
+    // The community test runner tries feature pull requests too
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
+        'एक साफ़ और चाहा गया request fix की तरह बनाया जाता है: bot उसे लिखता है और pull request खोलता है, और आपसे उसे आज़माने को कहा जाता है, जैसा testers के <a href="../test/">community test runners</a> भी करते हैं। बड़े request को हिस्सों में बाँटा जाता है। जब design तय नहीं होता, तो bot विकल्प बताता है और एक maintainer फ़ैसला करता है।',
+    // Drawings
+    'From a message to an issue':
+        'संदेश से issue तक',
+    'Can Tapir number the doors along a polyline I draw through the plan, in the order it passes them?':
+        'क्या Tapir प्लान में मेरी खींची polyline के साथ-साथ दरवाज़ों को उसी क्रम में नंबर दे सकता है जिसमें वह उनसे गुज़रती है?',
+    '<strong>On Discord.</strong> Say it in your own words: what you want to do in Archicad.':
+        '<strong>Discord पर।</strong> अपने शब्दों में बताइए: आप Archicad में क्या करना चाहते हैं।',
+    '<strong>On GitHub.</strong> The bot files it as an issue by itself, with a link back to your message.':
+        '<strong>GitHub पर।</strong> बॉट अपने-आप इसे issue बना देता है, आपके संदेश के लिंक के साथ।',
+    'The issue form':
+        'issue फ़ॉर्म',
+    '<strong>The <em>Archicad API request</em> form.</strong> Name the functions as the API coverage page lists them, and say what you would do with them.':
+        '<strong><em>Archicad API request</em> फ़ॉर्म।</strong> functions के नाम वैसे लिखिए जैसे API coverage पेज पर हैं, और बताइए कि आप उनसे क्या करेंगे।',
+    'What a request goes through':
+        'एक अनुरोध किन चरणों से गुज़रता है',
+    '<strong>The pull request.</strong> Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.':
+        '<strong>pull request।</strong> हर Archicad संस्करण के लिए build, review और असली Archicad में test होकर, आपके आज़माने की राह देखता है।',
+    'The update in Archicad':
+        'Archicad में अपडेट',
+    '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
+        '<strong>सोमवार को, Archicad में।</strong> Tapir खुद नया संस्करण पेश करता है, और आपकी सहमति पर अपडेट होकर Archicad को फिर से शुरू करता है।'
 });

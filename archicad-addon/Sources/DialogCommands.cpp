@@ -353,9 +353,8 @@ GS::Optional<GS::UniString> PickLibraryPartCommand::GetInputParametersSchema () 
         "type": "object",
         "properties": {
             "elementType": {
-                "type": "string",
-                "enum": ["Object", "Lamp", "Window", "Door"],
-                "description": "Whose settings dialog to open: the Object, Lamp, Window or Door tool's. Without a subtypeUnID the dialog lists the library parts of that tool. Object by default."
+                "$ref": "#/LibraryPartPickerElementType",
+                "description": "Without a subtypeUnID the dialog lists the library parts of that tool. Object by default."
             },
             "subtypeUnID": {
                 "type": "string",
@@ -666,7 +665,7 @@ GS::ObjectState PickZoneStampOrLabelFileCommand::Execute (const GS::ObjectState&
 }
 
 PickLibraryPartSaveLocationCommand::PickLibraryPartSaveLocationCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -685,9 +684,8 @@ GS::Optional<GS::UniString> PickLibraryPartSaveLocationCommand::GetInputParamete
                 "description": "The location (library folder and file name) the dialog starts from. Default: <libraryPartType>.gsm in the embedded library of the project."
             },
             "libraryPartType": {
-                "type": "string",
-                "enum": ["Object", "Door", "Window"],
-                "description": "Which Save Library Part dialog to open. Default: Object."
+                "$ref": "#/LibraryPartSaveLocationType",
+                "description": "Default: Object."
             },
             "browseForFolder": {
                 "type": "boolean",
@@ -893,7 +891,7 @@ GS::ObjectState ShowIFCExportSettingsCommand::Execute (const GS::ObjectState& pa
     if (parameters.Get ("navigatorItemId", navigatorItemId)) {
         viewGuid = GetGuidFromObjectState (navigatorItemId);
         API_NavigatorItem navItem = {};
-        if (viewGuid == APINULLGuid || ACAPI_Navigator_GetNavigatorItem (&viewGuid, &navItem) != NoError) {
+        if (viewGuid == APINULLGuid || GetNavigatorItemOfGuid (viewGuid, navItem) != NoError) {
             return CreateErrorResponse (APIERR_BADPARS, "navigatorItemId is not a navigator item of the project.");
         }
     }
@@ -931,7 +929,7 @@ GS::ObjectState ShowIFCExportSettingsCommand::Execute (const GS::ObjectState& pa
     GS::ObjectState response ("cancelled", false);
     response.Add ("navigatorItemId", CreateGuidObjectState (viewGuid));
     API_NavigatorItem chosenView = {};
-    if (ACAPI_Navigator_GetNavigatorItem (&viewGuid, &chosenView) == NoError) {
+    if (GetNavigatorItemOfGuid (viewGuid, chosenView) == NoError) {
         response.Add ("viewName", GS::UniString (chosenView.uName));
     }
     response.Add ("translatorName", translator.name);
@@ -958,9 +956,8 @@ GS::Optional<GS::UniString> PickAttributeCommand::GetInputParametersSchema () co
         "type": "object",
         "properties": {
             "attributeType": {
-                "type": "string",
-                "description": "The type of the attribute to pick. Fill and Line need Archicad 27 or newer. Composite lists the composites only.",
-                "enum": ["Layer", "BuildingMaterial", "Composite", "Profile", "Surface", "Fill", "Line"]
+                "$ref": "#/PickableAttributeType",
+                "description": "The type of the attribute to pick. Fill and Line need Archicad 27 or newer. Composite lists the composites only."
             },
             "attributeId": {
                 "$ref": "#/AttributeId",
@@ -1064,9 +1061,7 @@ GS::Optional<GS::UniString> PickAttributeFolderCommand::GetInputParametersSchema
         "type": "object",
         "properties": {
             "attributeType": {
-                "type": "string",
-                "description": "The type of the attributes whose folders the picker lists. Fill and Line need Archicad 27 or newer.",
-                "enum": ["Layer", "BuildingMaterial", "Composite", "Profile", "Surface", "Fill", "Line"]
+                "$ref": "#/PickableAttributeType"
             },
             "title": {
                 "type": "string",

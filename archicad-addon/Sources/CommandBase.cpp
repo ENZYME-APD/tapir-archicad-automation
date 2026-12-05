@@ -56,6 +56,9 @@ GS::Optional<GS::UniString> CommandBase::GetSchemaDefinitions () const
             schemas.Push (responseSchema.Get ());
         }
         mSchemaDefinitions = GetCommonSchemaDefinitionsFor (schemas);
+        if (mSchemaDefinitions.HasValue ()) {
+            mSchemaDefinitions = ToArchicadSchema (mSchemaDefinitions.Get ());
+        }
     });
     return mSchemaDefinitions;
 }
@@ -75,6 +78,71 @@ GS::Optional<GS::UniString> CommandBase::GetRawResponseSchema () const
 GS::Optional<GS::UniString> CommandBase::GetResponseSchema () const
 {
     return {};
+}
+
+ArchicadSchemaCommand::ArchicadSchemaCommand (GS::Owner<CommandBase> command) :
+    mCommand (std::move (command))
+{
+}
+
+GS::String ArchicadSchemaCommand::GetName () const
+{
+    return mCommand->GetName ();
+}
+
+GS::String ArchicadSchemaCommand::GetNamespace () const
+{
+    return mCommand->GetNamespace ();
+}
+
+GS::Optional<GS::UniString> ArchicadSchemaCommand::GetSchemaDefinitions () const
+{
+    return mCommand->GetSchemaDefinitions ();
+}
+
+GS::Optional<GS::UniString> ArchicadSchemaCommand::GetInputParametersSchema () const
+{
+    // The schema never changes; call_once because Archicad may ask from more than one thread. Archicad parses it
+    // while Tapir registers its commands, so it gets the compact text (ToArchicadSchema).
+    std::call_once (mInputParametersSchemaOnce, [this] () {
+        mInputParametersSchema = mCommand->GetInputParametersSchema ();
+        if (mInputParametersSchema.HasValue ()) {
+            mInputParametersSchema = ToArchicadSchema (mInputParametersSchema.Get ());
+        }
+    });
+    return mInputParametersSchema;
+}
+
+GS::Optional<GS::UniString> ArchicadSchemaCommand::GetResponseSchema () const
+{
+    return mCommand->GetResponseSchema ();
+}
+
+API_AddOnCommandExecutionPolicy ArchicadSchemaCommand::GetExecutionPolicy () const
+{
+    return mCommand->GetExecutionPolicy ();
+}
+
+#ifdef ServerMainVers_2600
+bool ArchicadSchemaCommand::IsProcessWindowVisible () const
+{
+    return mCommand->IsProcessWindowVisible ();
+}
+#endif
+
+GS::ObjectState ArchicadSchemaCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
+{
+    return mCommand->Execute (parameters, processControl);
+}
+
+void ArchicadSchemaCommand::OnResponseValidationFailed (const GS::ObjectState& response) const
+{
+    mCommand->OnResponseValidationFailed (response);
+}
+
+GSErrCode InstallArchicadSchemaCommand (GS::Owner<CommandBase> command)
+{
+    return ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler (GS::NewOwned<ArchicadSchemaCommand> (std::move (command)));
 }
 
 GS::ObjectState CreateErrorResponse (GSErrCode errorCode, const GS::UniString& errorMessage)
@@ -103,6 +171,81 @@ GS::ObjectState CreateSuccessfulExecutionResult ()
 {
     return GS::ObjectState (
         "success", true);
+}
+
+static bool NavigatorTreeContains (API_NavigatorItem item, API_NavigatorMapID mapId, const API_Guid& guid)
+{
+    if (item.guid == guid) {
+        return true;
+    }
+    item.mapId = mapId;
+    GS::Array<API_NavigatorItem> children;
+    if (ACAPI_Navigator_GetNavigatorChildrenItems (&item, &children) != NoError) {
+        return false;
+    }
+    for (const API_NavigatorItem& child : children) {
+        if (NavigatorTreeContains (child, mapId, guid)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool IsNavigatorItemGuid (const API_Guid& guid)
+{
+    for (const API_NavigatorMapID mapId : { API_ProjectMap, API_PublicViewMap, API_MyViewMap, API_LayoutMap, API_PublisherSets }) {
+        // A project has one set of each map, except the publisher sets.
+        Int32 setCount = 1;
+        if (mapId == API_PublisherSets && ACAPI_Navigator_GetNavigatorSetNum (&setCount) != NoError) {
+            continue;
+        }
+        for (Int32 ii = 0; ii < setCount; ++ii) {
+            API_NavigatorSet navigatorSet = {};
+            navigatorSet.mapId = mapId;
+            if (ACAPI_Navigator_GetNavigatorSet (&navigatorSet, &ii) != NoError) {
+                continue;
+            }
+            if (navigatorSet.rootGuid == guid) {
+                return true;
+            }
+            // The root guid comes from Archicad itself, so it is a navigator item.
+            API_NavigatorItem rootItem = {};
+            if (ACAPI_Navigator_GetNavigatorItem (&navigatorSet.rootGuid, &rootItem) != NoError) {
+                continue;
+            }
+            if (NavigatorTreeContains (rootItem, mapId, guid)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+GSErrCode GetNavigatorItemOfGuid (const API_Guid& guid, API_NavigatorItem& item)
+{
+    if (guid == APINULLGuid || !IsNavigatorItemGuid (guid)) {
+        return APIERR_BADID;
+    }
+    API_Guid itemGuid = guid;
+    return ACAPI_Navigator_GetNavigatorItem (&itemGuid, &item);
+}
+
+void FreeNavigatorView (API_NavigatorView& navigatorView)
+{
+    if (navigatorView.modelViewOpt != nullptr) {
+        ACAPI_FreeGDLModelViewOptionsPtr (&navigatorView.modelViewOpt->gdlOptions);
+        BMKillPtr ((GSPtr*) &navigatorView.modelViewOpt);
+    }
+#ifdef ServerMainVers_2700
+    delete navigatorView.layerStats;
+    navigatorView.layerStats = nullptr;
+    delete navigatorView.pens;
+    navigatorView.pens = nullptr;
+#else
+    BMKillHandle ((GSHandle*) &navigatorView.layerStats);
+    BMKillPtr ((GSPtr*) &navigatorView.pens);
+#endif
+    BMKillPtr ((GSPtr*) &navigatorView.dimPrefs);
 }
 
 bool IsDryRun (const GS::ObjectState& parameters)
@@ -290,11 +433,6 @@ bool   IsSame2DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2)
     return IsSame2DCoordinate (Get2DCoordinateFromObjectState (o1), Get2DCoordinateFromObjectState (o2));
 }
 
-bool   IsSame3DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2)
-{
-    return IsSame3DCoordinate (Get3DCoordinateFromObjectState (o1), Get3DCoordinateFromObjectState (o2));
-}
-
 API_Coord Get2DCoordinateFromObjectState (const GS::ObjectState& objectState)
 {
     API_Coord coordinate = {};
@@ -375,7 +513,10 @@ std::vector<PolygonData> GetPolygonsFromMemoCoords (const API_ElementMemo& memo,
                 break;
             }
         }
-        polygons[iPoly].arcs.push_back (arc);
+        // An arc that lies in no single contour would be written past the last polygon.
+        if (iPoly < nPolys) {
+            polygons[iPoly].arcs.push_back (arc);
+        }
     }
 
     return polygons;
@@ -683,6 +824,39 @@ API_HatchOrientation GetHatchOrientationFromObjectState (const GS::ObjectState& 
     return orientation;
 }
 
+void ApplyHatchFillOrientation (const GS::ObjectState& os, API_HatchOrientation& orientation)
+{
+    orientation = GetHatchOrientationFromObjectState (os, orientation);
+    if (os.Get ("origin") != nullptr) {
+        // Archicad ignores the origin while the fill is snapped to the project origin (the
+        // GlobalOrigo flag, set on every Global fill), so a given origin unsnaps it and turns
+        // a Global fill into a Rotated one unless a type was sent as well.
+        GS::UniString typeStr;
+        if (!os.Get ("type", typeStr) && orientation.type == API_HatchGlobal) {
+            orientation.type = API_HatchRotated;
+        }
+        orientation.flags &= ~APIHatchOrinFlag_GlobalOrigo;
+    }
+}
+
+GS::UniString HatchFillCategoryToString (short determination)
+{
+    switch (determination) {
+        case APIHatch_CutFills:      return "Cut";
+        case APIHatch_CoverFills:    return "Cover";
+        case APIHatch_DraftingFills:
+        default:                     return "Drafting";
+    }
+}
+
+bool HatchFillCategoryFromString (const GS::UniString& str, short& determination)
+{
+    if (str == "Drafting") { determination = APIHatch_DraftingFills; return true; }
+    if (str == "Cut")      { determination = APIHatch_CutFills;      return true; }
+    if (str == "Cover")    { determination = APIHatch_CoverFills;    return true; }
+    return false;
+}
+
 GS::UniString DrawingNameTypeToString (API_NameTypeValues nameType)
 {
     switch (nameType) {
@@ -749,6 +923,9 @@ void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
     } else if (segment.modelElemStructureType == API_ProfileStructure) {
         os.Add ("profileId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_ProfileID, segment.profileAttr)));
     }
+    // The veneer ModifyColumns writes to all segments, read from the first one like the cross
+    // section above, so the read value can be sent back with the same key.
+    os.Add ("veneer", CreateColumnVeneerObjectState (memo.columnSegments[0]));
 }
 
 void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
@@ -772,6 +949,45 @@ void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
     } else if (segment.modelElemStructureType == API_ProfileStructure) {
         os.Add ("profileId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_ProfileID, segment.profileAttr)));
     }
+}
+
+// One cut of a Beam (#3238), in the shape of the BeamEndCut definition: customAngle only for a
+// Custom cut, the only type that uses it.
+GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCutData& cut)
+{
+    GS::ObjectState os;
+    switch (cut.cutType) {
+        case APIAssemblySegmentCut_Horizontal:
+            os.Add ("cutType", GS::UniString ("Horizontal"));
+            break;
+        case APIAssemblySegmentCut_Vertical:
+            os.Add ("cutType", GS::UniString ("Vertical"));
+            break;
+        case APIAssemblySegmentCut_Custom:
+        default:
+            os.Add ("cutType", GS::UniString ("Custom"));
+            os.Add ("customAngle", cut.customAngle);
+            break;
+    }
+    return os;
+}
+
+// The cuts at the start and at the end of a Beam (#3238), or at the bottom and at the top of a
+// Column (#3299): the first and the last of its nSegments + 1 cuts; the ones between are the
+// joints of its segments.
+void AddEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
+{
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (elemGuid, &memo, APIMemoMask_AssemblySegmentCut) != NoError || memo.assemblySegmentCuts == nullptr) {
+        return;
+    }
+    const GSSize nCuts = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.assemblySegmentCuts)) / sizeof (API_AssemblySegmentCutData);
+    if (nCuts < 2) {
+        return;
+    }
+    os.Add ("begCut", CreateAssemblySegmentCutObjectState (memo.assemblySegmentCuts[0]));
+    os.Add ("endCut", CreateAssemblySegmentCutObjectState (memo.assemblySegmentCuts[nCuts - 1]));
 }
 
 void AddPolygonFromMemoCoords (const API_Guid& elemGuid, GS::ObjectState& os, const GS::String& coordsFieldName, const GS::Optional<GS::String>& arcsFieldName)
@@ -894,6 +1110,15 @@ GS::Optional<GS::UniString> ValidateHoles (const GS::Array<GS::ObjectState>& hol
     return {};
 }
 
+GS::Array<GS::ObjectState> GetOpenHatchOutline (const GS::Array<GS::ObjectState>& coordinates)
+{
+    GS::Array<GS::ObjectState> outline = coordinates;
+    if (outline.GetSize () > 1 && IsSame2DCoordinate (outline.GetFirst (), outline.GetLast ())) {
+        outline.Pop ();
+    }
+    return outline;
+}
+
 // Hatch is a CLOSED polygon (unlike PolyLine): coords[0] dummy is (0,0) not
 // (-1,0), and every contour (the main outline, plus each hole) needs its own
 // explicit closing vertex duplicating that contour's first point, whose vertexID
@@ -901,19 +1126,27 @@ GS::Optional<GS::UniString> ValidateHoles (const GS::Array<GS::ObjectState>& hol
 // (not continued sequentially across contours) - confirmed live: global numbering
 // across contours reproducibly failed with APIERR_BADPOLY for a hatch with holes,
 // per-contour numbering works. The holes are expected to be checked by ValidateHoles.
+// The outline may repeat its first point at the end, the closed form GetDetailsOfElements
+// returns; that point is dropped (GetOpenHatchOutline), as GetHoleGeometry drops it from
+// the holes. Arc indices stay valid: an arc ending on the dropped point ends on the
+// closing duplicate written below, at the same index.
 // Returns false (with poly untouched) when the memo handles could not be allocated.
-bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& coordinates, const GS::Array<GS::ObjectState>& arcs, const GS::Array<GS::ObjectState>& holes, API_Polygon& poly, API_ElementMemo& memo)
+bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& outlineCoordinates, const GS::Array<GS::ObjectState>& arcs, const GS::Array<GS::ObjectState>& holes, API_Polygon& poly, API_ElementMemo& memo)
 {
+    const GS::Array<GS::ObjectState> coordinates = GetOpenHatchOutline (outlineCoordinates);
+
     // Each contour: N unique coords -> N+1 stored coords (with closing duplicate).
     Int32 totalCoords = (Int32) coordinates.GetSize () + 1;
-    Int32 totalArcs = (Int32) arcs.GetSize ();
+    // Counted as GetPolyArcs reads them, which skips an arc without begIndex, endIndex or arcAngle,
+    // so nArcs matches the arcs written below.
+    Int32 totalArcs = (Int32) GetPolyArcs (arcs, 0).GetSize ();
     GS::Array<GS::Array<GS::ObjectState>> holeCoordsList;
     GS::Array<GS::Array<GS::ObjectState>> holeArcsList;
     for (const GS::ObjectState& hole : holes) {
         GS::Array<GS::ObjectState> holeCoords, holeArcs;
         if (GetHoleGeometry (hole, holeCoords, holeArcs) && holeCoords.GetSize () >= 3) {
             totalCoords += (Int32) holeCoords.GetSize () + 1;
-            totalArcs += (Int32) holeArcs.GetSize ();
+            totalArcs += (Int32) GetPolyArcs (holeArcs, 0).GetSize ();
             holeCoordsList.Push (holeCoords);
             holeArcsList.Push (holeArcs);
         }
@@ -924,7 +1157,7 @@ bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& coordinates, const
     memo.pends     = reinterpret_cast<Int32**>       (BMAllocateHandle ((nSubPolys + 1) * sizeof (Int32), ALLOCATE_CLEAR, 0));
     memo.parcs     = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (totalArcs * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
     memo.vertexIDs = reinterpret_cast<UInt32**>      (BMAllocateHandle ((totalCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
-    if (memo.coords == nullptr || memo.pends == nullptr || memo.vertexIDs == nullptr) {
+    if (memo.coords == nullptr || memo.pends == nullptr || memo.vertexIDs == nullptr || (totalArcs > 0 && memo.parcs == nullptr)) {
         return false;
     }
 
@@ -1150,6 +1383,274 @@ GS::Pair<short, double> ResolveFloorIndexAndOffset (const GS::ObjectState& param
     return GetFloorIndexAndOffset (zPos, stories);
 }
 
+GS::UniString PolylineDrawSegmentModeToString (short drawSegmentMode)
+{
+    return drawSegmentMode == 1 ? "Continuous" : "SegmentBySegment";
+}
+
+bool PolylineDrawSegmentModeFromString (const GS::UniString& str, short& out)
+{
+    if (str == "SegmentBySegment") {
+        out = 0;
+        return true;
+    }
+    if (str == "Continuous") {
+        out = 1;
+        return true;
+    }
+    return false;
+}
+
+// The names of API_ArrowID, in the order of the enum (the same in every DevKit from AC25).
+struct ArrowTypeName {
+    API_ArrowID arrowType;
+    const char* name;
+};
+
+static const ArrowTypeName ArrowTypeNames[] = {
+    { APIArr_EmptyCirc,      "EmptyCircle" },
+    { APIArr_CrossCircIs,    "CrossCircle" },
+    { APIArr_FullCirc,       "FullCircle" },
+    { APIArr_SlashLine15,    "SlashLine15" },
+    { APIArr_OpenArrow15,    "OpenArrow15" },
+    { APIArr_ClosArrow15,    "ClosedArrow15" },
+    { APIArr_FullArrow15,    "FullArrow15" },
+    { APIArr_SlashLine30,    "SlashLine30" },
+    { APIArr_OpenArrow30,    "OpenArrow30" },
+    { APIArr_ClosArrow30,    "ClosedArrow30" },
+    { APIArr_FullArrow30,    "FullArrow30" },
+    { APIArr_SlashLine45,    "SlashLine45" },
+    { APIArr_OpenArrow45,    "OpenArrow45" },
+    { APIArr_ClosArrow45,    "ClosedArrow45" },
+    { APIArr_FullArrow45,    "FullArrow45" },
+    { APIArr_SlashLine60,    "SlashLine60" },
+    { APIArr_OpenArrow60,    "OpenArrow60" },
+    { APIArr_ClosArrow60,    "ClosedArrow60" },
+    { APIArr_FullArrow60,    "FullArrow60" },
+    { APIArr_SlashLine90,    "SlashLine90" },
+    { APIArr_PepitaCirc,     "PepitaCircle" },
+    { APIArr_BandArrow,      "BandArrow" },
+    { APIArr_HalfArrowCcw15, "HalfArrowCcw15" },
+    { APIArr_HalfArrowCw15,  "HalfArrowCw15" },
+    { APIArr_HalfArrowCcw30, "HalfArrowCcw30" },
+    { APIArr_HalfArrowCw30,  "HalfArrowCw30" },
+    { APIArr_HalfArrowCcw45, "HalfArrowCcw45" },
+    { APIArr_HalfArrowCw45,  "HalfArrowCw45" },
+    { APIArr_HalfArrowCcw60, "HalfArrowCcw60" },
+    { APIArr_HalfArrowCw60,  "HalfArrowCw60" },
+    { APIArr_SlashLine75,    "SlashLine75" }
+};
+
+static GS::UniString ArrowTypeToString (API_ArrowID arrowType)
+{
+    for (const ArrowTypeName& entry : ArrowTypeNames) {
+        if (entry.arrowType == arrowType) {
+            return entry.name;
+        }
+    }
+    return GS::UniString::Printf ("%d", (int) arrowType);
+}
+
+static bool ArrowTypeFromString (const GS::UniString& str, API_ArrowID& out)
+{
+    for (const ArrowTypeName& entry : ArrowTypeNames) {
+        if (str == entry.name) {
+            out = entry.arrowType;
+            return true;
+        }
+    }
+    return false;
+}
+
+static GS::ObjectState CreateLineArrowObjectState (bool visible, API_ArrowID arrowType, double arrowSize, short arrowPen)
+{
+    return GS::ObjectState (
+        "visible", visible,
+        "type", ArrowTypeToString (arrowType),
+        "size", arrowSize,
+        "pen", arrowPen);
+}
+
+void AddLineArrowsDetails (GS::ObjectState& os, const LineArrows& arrows)
+{
+#ifdef ServerMainVers_2900
+    os.Add ("startArrow", CreateLineArrowObjectState (arrows.start.arrowVisibility, arrows.start.arrowType, arrows.start.arrowSize, arrows.start.arrowPen));
+    os.Add ("endArrow", CreateLineArrowObjectState (arrows.end.arrowVisibility, arrows.end.arrowType, arrows.end.arrowSize, arrows.end.arrowPen));
+    os.Add ("linkedArrowAttributes", arrows.linked);
+#else
+    os.Add ("startArrow", CreateLineArrowObjectState (arrows.data.begArrow, arrows.data.arrowType, arrows.data.arrowSize, arrows.data.arrowPen));
+    os.Add ("endArrow", CreateLineArrowObjectState (arrows.data.endArrow, arrows.data.arrowType, arrows.data.arrowSize, arrows.data.arrowPen));
+#endif
+}
+
+namespace {
+
+// One end's requested values; a given arrow object shows its arrowhead unless visible is false.
+struct RequestedLineArrow {
+    bool                     given = false;
+    bool                     visible = true;
+    GS::Optional<API_ArrowID> type;
+    GS::Optional<double>     size;
+    GS::Optional<short>      pen;
+};
+
+}
+
+static GS::Optional<GS::UniString> ReadRequestedLineArrow (const GS::ObjectState& parameters, const char* key, RequestedLineArrow& out)
+{
+    const GS::ObjectState* arrow = parameters.Get (key);
+    if (arrow == nullptr) {
+        return {};
+    }
+    out.given = true;
+    arrow->Get ("visible", out.visible);
+    GS::UniString typeStr;
+    if (arrow->Get ("type", typeStr)) {
+        API_ArrowID arrowType = APIArr_EmptyCirc;
+        if (!ArrowTypeFromString (typeStr, arrowType)) {
+            return GS::UniString::Printf ("%s.type '%T' is not an arrowhead type.", key, typeStr.ToPrintf ());
+        }
+        out.type = arrowType;
+    }
+    double size = 0.0;
+    if (arrow->Get ("size", size)) {
+        if (size <= 0.0) {
+            return GS::UniString::Printf ("%s.size must be greater than 0.", key);
+        }
+        out.size = size;
+    }
+    Int32 pen = 0;
+    if (arrow->Get ("pen", pen)) {
+        if (pen < 1 || pen > 255) {
+            return GS::UniString::Printf ("%s.pen must be between 1 and 255.", key);
+        }
+        out.pen = (short) pen;
+    }
+    return {};
+}
+
+GS::Optional<GS::UniString> ApplyLineArrows (const GS::ObjectState& parameters, const LineArrows& arrows, bool& changed)
+{
+    RequestedLineArrow start;
+    RequestedLineArrow end;
+    GS::Optional<GS::UniString> error = ReadRequestedLineArrow (parameters, "startArrow", start);
+    if (!error.HasValue ()) {
+        error = ReadRequestedLineArrow (parameters, "endArrow", end);
+    }
+    if (error.HasValue ()) {
+        return error;
+    }
+    bool linkedRequested = false;
+    const bool linkedGiven = parameters.Get ("linkedArrowAttributes", linkedRequested);
+    if (!start.given && !end.given && !linkedGiven) {
+        return {};
+    }
+
+#ifdef ServerMainVers_2900
+    // Linked ends share their size and pen: a size or pen given for one end only applies to both.
+    if (linkedGiven && linkedRequested) {
+        if (start.size.HasValue () && end.size.HasValue () && start.size.Get () != end.size.Get ()) {
+            return GS::UniString ("Linked arrowheads share one size: with linkedArrowAttributes true, startArrow.size and endArrow.size must be the same.");
+        }
+        if (start.pen.HasValue () && end.pen.HasValue () && start.pen.Get () != end.pen.Get ()) {
+            return GS::UniString ("Linked arrowheads share one pen: with linkedArrowAttributes true, startArrow.pen and endArrow.pen must be the same.");
+        }
+    }
+
+    const auto apply = [] (const RequestedLineArrow& requested, API_ArrowData& data) {
+        if (!requested.given) {
+            return;
+        }
+        data.arrowVisibility = requested.visible;
+        if (requested.type.HasValue ()) {
+            data.arrowType = requested.type.Get ();
+        }
+        if (requested.size.HasValue ()) {
+            data.arrowSize = requested.size.Get ();
+        }
+        if (requested.pen.HasValue ()) {
+            data.arrowPen = requested.pen.Get ();
+        }
+    };
+    apply (start, arrows.start);
+    apply (end, arrows.end);
+    if (linkedGiven && linkedRequested) {
+        // The end that was given a size or pen sets it for both; otherwise the start's is used.
+        if (end.size.HasValue () && !start.size.HasValue ()) {
+            arrows.start.arrowSize = arrows.end.arrowSize;
+        } else {
+            arrows.end.arrowSize = arrows.start.arrowSize;
+        }
+        if (end.pen.HasValue () && !start.pen.HasValue ()) {
+            arrows.start.arrowPen = arrows.end.arrowPen;
+        } else {
+            arrows.end.arrowPen = arrows.start.arrowPen;
+        }
+        arrows.linked = true;
+    } else if (linkedGiven) {
+        arrows.linked = false;
+    } else if (arrows.start.arrowSize != arrows.end.arrowSize || arrows.start.arrowPen != arrows.end.arrowPen) {
+        // Linked ends share their size and pen in Archicad, so ends given different ones are unlinked.
+        arrows.linked = false;
+    }
+#else
+    // Both ends always share one size and pen before Archicad 29, so they cannot be unlinked.
+    if (linkedGiven && !linkedRequested) {
+        return GS::UniString ("Before Archicad 29 both ends of a line always share one arrowhead size and pen: linkedArrowAttributes cannot be false.");
+    }
+    // Both ends share one type, size and pen before Archicad 29.
+    if (start.type.HasValue () && end.type.HasValue () && start.type.Get () != end.type.Get ()) {
+        return GS::UniString ("Before Archicad 29 both ends of a line share one arrowhead type: startArrow.type and endArrow.type must be the same.");
+    }
+    if (start.size.HasValue () && end.size.HasValue () && start.size.Get () != end.size.Get ()) {
+        return GS::UniString ("Before Archicad 29 both ends of a line share one arrowhead size: startArrow.size and endArrow.size must be the same.");
+    }
+    if (start.pen.HasValue () && end.pen.HasValue () && start.pen.Get () != end.pen.Get ()) {
+        return GS::UniString ("Before Archicad 29 both ends of a line share one arrowhead pen: startArrow.pen and endArrow.pen must be the same.");
+    }
+    if (start.given) {
+        arrows.data.begArrow = start.visible;
+    }
+    if (end.given) {
+        arrows.data.endArrow = end.visible;
+    }
+    for (const RequestedLineArrow* requested : { &start, &end }) {
+        if (requested->type.HasValue ()) {
+            arrows.data.arrowType = requested->type.Get ();
+        }
+        if (requested->size.HasValue ()) {
+            arrows.data.arrowSize = requested->size.Get ();
+        }
+        if (requested->pen.HasValue ()) {
+            arrows.data.arrowPen = requested->pen.Get ();
+        }
+    }
+#endif
+    changed = true;
+    return {};
+}
+
+void SetLineArrowsMask (const LineArrows& maskArrows)
+{
+    // ACAPI_ELEMENT_MASK_SET marks a member by its first byte, so each member is marked by itself.
+    const auto mark = [] (auto& member) { *reinterpret_cast<char*> (&member) = -1; };
+#ifdef ServerMainVers_2900
+    for (API_ArrowData* data : { &maskArrows.start, &maskArrows.end }) {
+        mark (data->arrowType);
+        mark (data->arrowVisibility);
+        mark (data->arrowPen);
+        mark (data->arrowSize);
+    }
+    mark (maskArrows.linked);
+#else
+    mark (maskArrows.data.arrowType);
+    mark (maskArrows.data.begArrow);
+    mark (maskArrows.data.endArrow);
+    mark (maskArrows.data.arrowPen);
+    mark (maskArrows.data.arrowSize);
+#endif
+}
+
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID)
 {
     switch (typeID) {
@@ -1304,6 +1805,30 @@ API_ElemTypeID GetElementTypeFromNonLocalizedName (const GS::UniString& typeStr)
     if (typeStr == "ColumnSegment") return API_ColumnSegmentID;
     if (typeStr == "Opening") return API_OpeningID;
     return API_ZombieElemID;
+}
+
+GS::Optional<GS::UniString> ElementTypeFloorLayerFilter::Read (const GS::ObjectState& os)
+{
+    GS::Array<GS::UniString> typeNames;
+    if (os.Get ("types", typeNames)) {
+        for (const GS::UniString& typeName : typeNames) {
+            const API_ElemTypeID typeId = GetElementTypeFromNonLocalizedName (typeName);
+            if (typeId == API_ZombieElemID) {
+                return GS::UniString ("Unknown element type in types: ") + typeName;
+            }
+            types.Push (typeId);
+        }
+    }
+    os.Get ("floorIndices", floorIndices);
+    os.Get ("layerIndices", layerIndices);
+    return {};
+}
+
+bool ElementTypeFloorLayerFilter::Matches (const API_Elem_Head& header) const
+{
+    return (types.IsEmpty () || types.Contains (GetElemTypeId (header))) &&
+        (floorIndices.IsEmpty () || floorIndices.Contains (header.floorInd)) &&
+        (layerIndices.IsEmpty () || layerIndices.Contains (GetAttributeIndex (header.layer)));
 }
 
 API_Guid GetParentElemOfSectElem (const API_Guid& elemGuid)
@@ -1465,6 +1990,8 @@ GS::Optional<GS::UniString> GetFontNameFromIndex (short fontIndex)
     return name;
 }
 
+static bool IsFontAddedBySearch (short fontIndex);
+
 GS::Optional<short> GetFontIndexFromName (const GS::UniString& fontName)
 {
     GS::Array<short> fontIndices;
@@ -1484,7 +2011,7 @@ GS::Optional<short> GetFontIndexFromName (const GS::UniString& fontName)
     GS::Optional<short> caseInsensitiveMatch;
     for (const short fontIndex : fontIndices) {
         const GS::Optional<GS::UniString> name = GetFontNameFromIndex (fontIndex);
-        if (!name.HasValue ()) {
+        if (!name.HasValue () || IsFontAddedBySearch (fontIndex)) {
             continue;
         }
         if (*name == fontName) {
@@ -1502,7 +2029,46 @@ GS::Optional<short> GetFontIndexFromName (const GS::UniString& fontName)
     // Last, Archicad's own font search, as GetFontsByName uses: it also resolves a family name
     // ("Century Gothic") to the font Archicad lists with its script ("Century Gothic Western", or
     // "Century Gothic Occidental" in Spanish), so scripts need not know the language's suffix
-    // (issue #1824). Fonts are their own API from Archicad 27 and attributes (API_FontID) before.
+    // (issue #1824).
+    return SearchLoadedFont (fontName);
+}
+
+static Int32 GetLoadedFontCount ()
+{
+#ifdef ServerMainVers_2700
+    return ACAPI_Font_GetFontNum ();
+#else
+    API_AttributeIndex count = 0;
+    if (ACAPI_Attribute_GetNum (API_FontID, &count) != NoError) {
+        return 0;
+    }
+    return static_cast<Int32> (count);
+#endif
+}
+
+// The fonts Archicad's search added to the font list for a name no font has, with the name they
+// got: a later search for that name finds them as if they were loaded (#2839, Archicad 30).
+static std::map<short, GS::UniString>& FontsAddedBySearch ()
+{
+    static std::map<short, GS::UniString> fonts;
+    return fonts;
+}
+
+static bool IsFontAddedBySearch (short fontIndex)
+{
+    const std::map<short, GS::UniString>& fonts = FontsAddedBySearch ();
+    const auto found = fonts.find (fontIndex);
+    if (found == fonts.end ()) {
+        return false;
+    }
+    const GS::Optional<GS::UniString> name = GetFontNameFromIndex (fontIndex);
+    return name.HasValue () && *name == found->second;
+}
+
+GS::Optional<short> SearchLoadedFont (const GS::UniString& fontName)
+{
+    // Fonts are their own API from Archicad 27 and attributes (API_FontID) before.
+    const Int32 loadedFontCount = GetLoadedFontCount ();
     GS::UniString nameToSearch = fontName;
 #ifdef ServerMainVers_2700
     API_FontType font = {};
@@ -1521,8 +2087,18 @@ GS::Optional<short> GetFontIndexFromName (const GS::UniString& fontName)
     const short foundIndex = static_cast<short> (GetAttributeIndex (attrHead.index));
 #endif
 
-    // Only an index that names a loaded font is returned.
-    if (!GetFontNameFromIndex (foundIndex).HasValue ()) {
+    // Only an index of a font that was loaded before the search is returned: on Archicad 26 and 28
+    // (German) a name no font has was answered with NoError and a new index (1907, 1908), as if
+    // the search had added the font to the list (#2470).
+    // Archicad 30 keeps the added font in the list, so it is remembered and refused again later.
+    if (foundIndex > loadedFontCount) {
+        const GS::Optional<GS::UniString> addedName = GetFontNameFromIndex (foundIndex);
+        if (addedName.HasValue ()) {
+            FontsAddedBySearch ()[foundIndex] = *addedName;
+        }
+        return GS::NoValue;
+    }
+    if (foundIndex < 1 || !GetFontNameFromIndex (foundIndex).HasValue () || IsFontAddedBySearch (foundIndex)) {
         return GS::NoValue;
     }
     return foundIndex;
@@ -1593,11 +2169,7 @@ GSErrCode ExecuteActionForEachDatabase (
         }
     }
 
-    err = ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
-    if (err != NoError) {
-        return err;
-    }
-    return NoError;
+    return ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
 }
 
 GS::ObjectState ExecuteForEachIdInList (
@@ -1615,7 +2187,9 @@ GS::ObjectState ExecuteForEachIdInList (
     AddDryRunField (response, dryRun);
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
+    bool itemsVisited = false;
     const auto forEachItem = [&] () -> GSErrCode {
+        itemsVisited = true;
         for (const GS::ObjectState& item : items) {
             const GS::ObjectState* id = item.Get (idFieldName);
             if (id == nullptr) {
@@ -1634,7 +2208,12 @@ GS::ObjectState ExecuteForEachIdInList (
     if (dryRun) {
         forEachItem ();
     } else {
-        ACAPI_CallUndoableCommand (undoName, forEachItem);
+        const GSErrCode err = ACAPI_CallUndoableCommand (undoName, forEachItem);
+        if (err != NoError && !itemsVisited) {
+            // Archicad did not start the undoable command, so no item was handled: an empty
+            // executionResults list would read as if nothing had been asked.
+            return CreateErrorResponse (err, "Archicad did not start the undoable command, so nothing was changed.");
+        }
     }
 
     return response;
@@ -1661,6 +2240,8 @@ GS::Optional<API_Guid> FindProjectMapItemOfWorksheetOrDetail (const API_Database
         filterItem.itemType = API_WorksheetDrawingNavItem;
     } else if (database.typeID == APIWind_DetailID) {
         filterItem.itemType = API_DetailDrawingNavItem;
+    } else if (database.typeID == APIWind_DocumentFrom3DID) {
+        filterItem.itemType = API_DocumentFrom3DNavItem;
     } else {
         return {};
     }
@@ -1700,17 +2281,37 @@ bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId)
     if (err != APIERR_BADDATABASE) {
         return false;
     }
-#if defined (ServerMainVers_2700)
-    API_DatabaseInfo database = DatabaseIdResolver::Instance ().GetDatabaseWithId (databaseId);
-    if (ACAPI_Window_GetDatabaseInfo (&database) != NoError) {
+    const API_DatabaseInfo resolvedDatabase = DatabaseIdResolver::Instance ().GetDatabaseWithId (databaseId);
+    API_DatabaseInfo database = resolvedDatabase;
+    bool resolved = ACAPI_Window_GetDatabaseInfo (&database) == NoError;
+    if (!resolved && resolvedDatabase.typeID == API_ZombieWindowID) {
+        // #3159: the database of a section, elevation or interior elevation whose window was never
+        // opened is not found from its id alone (APIERR_BADDATABASE), only with its type given,
+        // as ChangeWindow does with the windowType.
+        for (const API_WindowTypeID typeID : { APIWind_SectionID, APIWind_ElevationID, APIWind_InteriorElevationID }) {
+            database = resolvedDatabase;
+            database.typeID = typeID;
+            if (ACAPI_Window_GetDatabaseInfo (&database) == NoError) {
+                resolved = true;
+                break;
+            }
+        }
+    }
+    if (!resolved) {
         return false;
     }
+#if defined (ServerMainVers_2700)
     const GS::Optional<API_Guid> projectMapItem = FindProjectMapItemOfWorksheetOrDetail (database);
     if (projectMapItem.HasValue ()) {
         const GS::UniString guidStr = APIGuidToString (projectMapItem.Get ());
         return ACAPI_View_GoToView (guidStr.ToCStr ().Get ()) == NoError;
     }
 #endif
+    // #3159: any other database whose window was never opened (a section or an elevation just
+    // made by CreateSections or by hand) gets one when its window is opened, as ChangeWindow does.
+    if (database.typeID == APIWind_SectionID || database.typeID == APIWind_ElevationID || database.typeID == APIWind_InteriorElevationID) {
+        return ACAPI_Window_ChangeWindow (&database) == NoError;
+    }
     return false;
 }
 
@@ -1816,16 +2417,122 @@ void DecomposeHotlinkTransformation (const API_Tranmat& transformation, API_Coor
     mirrored = det < 0.0;
 }
 
-GSErrCode ChangeElementId (const API_Guid& elementGuid, const GS::UniString& id)
+GSErrCode GetElementId (const API_Guid& elementGuid, GS::UniString& id)
 {
-    // Only the info string part of the memo is filled and masked, so nothing else of the
-    // element is touched. ACAPI_DisposeElemMemoHdls deletes elemInfoString, the same way
-    // it frees the one ACAPI_Element_GetMemo allocates in GetDetailsOfElements.
+    if (ACAPI_Element_GetElementInfoString (&elementGuid, &id) == NoError) {
+        return NoError;
+    }
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    memo.elemInfoString = new GS::UniString (id);
+    const GSErrCode err = ACAPI_Element_GetMemo (elementGuid, &memo, APIMemoMask_ElemInfoString);
+    if (err != NoError) {
+        return err;
+    }
+    id = memo.elemInfoString != nullptr ? *memo.elemInfoString : GS::EmptyUniString;
+    return NoError;
+}
 
-    // ACAPI_Element_ChangeMemo takes the guid by non-const reference.
-    API_Guid guid = elementGuid;
-    return ACAPI_Element_ChangeMemo (guid, APIMemoMask_ElemInfoString, &memo);
+static GSErrCode WriteElementId (const API_Guid& elementGuid, const GS::UniString& id)
+{
+    // Not the elemInfoString memo part: writing it answers NoError on polylines and
+    // splines and leaves their ID empty (#2470). Before Archicad 27 MigrationHelper.hpp
+    // calls APIDb_ChangeElementInfoStringID.
+    GSErrCode err = ACAPI_Element_ChangeElementInfoString (&elementGuid, &id);
+    // That call's refusal, kept when the memo part below is tried instead.
+    GSErrCode infoStringRefusal = NoError;
+    if (err == APIERR_BADID || err == APIERR_BADELEMENTTYPE) {
+        // Some element types are not handled by that call although they have an ID: it answers
+        // APIERR_BADID for an Opening (#2629). Their ID is written through the elemInfoString
+        // memo part instead; the read back below catches a write Archicad did not keep.
+        API_ElementMemo memo = {};
+        const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+        memo.elemInfoString = new GS::UniString (id);
+        API_Guid guid = elementGuid;
+        const GSErrCode memoErr = ACAPI_Element_ChangeMemo (guid, APIMemoMask_ElemInfoString, &memo);
+        if (memoErr != NoError) {
+            return err;
+        }
+        infoStringRefusal = err;
+        err = NoError;
+    }
+    if (err != NoError) {
+        return err;
+    }
+
+    // Read back: an ID Archicad answered NoError for but did not keep is a failure, so a
+    // caller never reports an ID the element does not have. When the memo part was only the
+    // second try, the first call's refusal says why: lines, arcs, circles, polylines, splines
+    // and hotspots have no Element ID in Archicad 29 (APIERR_BADELEMENTTYPE, #2762), and the memo
+    // write answers NoError on them and keeps nothing.
+    GS::UniString written;
+    if (GetElementId (elementGuid, written) != NoError || written != id) {
+        return infoStringRefusal != NoError ? infoStringRefusal : APIERR_REFUSEDPAR;
+    }
+    return NoError;
+}
+
+GSErrCode ChangeElementId (const API_Guid& elementGuid, const GS::UniString& id)
+{
+    const GSErrCode err = WriteElementId (elementGuid, id);
+#ifdef ServerMainVers_2900
+    // Lines, arcs, circles, polylines, splines and hotspots have no Element ID in Archicad 29, and
+    // the Create* commands document that an id on them is refused with APIERR_BADELEMENTTYPE
+    // (#2762). On Archicad 29.0.0 5101 the write answered APIERR_REFUSEDPAR instead (the read back's
+    // code: the memo write answered NoError and kept nothing), so any failed write on these types
+    // answers the documented code, whichever step refused it.
+    if (err != NoError && err != APIERR_BADELEMENTTYPE) {
+        API_Elem_Head head = {};
+        if (LoadElementHeaderByGuid (elementGuid, head)) {
+            switch (GetElemTypeId (head)) {
+                case API_LineID:
+                case API_ArcID:
+                case API_CircleID:
+                case API_PolyLineID:
+                case API_SplineID:
+                case API_HotspotID:
+                    return APIERR_BADELEMENTTYPE;
+                default:
+                    break;
+            }
+        }
+    }
+#endif
+    return err;
+}
+
+GS::UniString DeleteUnfinishedElement (const API_Guid& elementGuid)
+{
+    if (ACAPI_Element_Delete ({ elementGuid }) == NoError) {
+        return "so it was not created";
+    }
+    return GS::UniString ("and Archicad refused to delete it again, so it was left in the project with elementId ") + APIGuidToString (elementGuid);
+}
+
+GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementLinksOfElement& links)
+{
+    GS::Array<API_Guid> operators;
+    if (ACAPI_Element_SolidLink_GetOperators (elemGuid, &operators) == NoError) {
+        for (const API_Guid& operatorGuid : operators) {
+            SolidElementLink link;
+            link.other = operatorGuid;
+            if (ACAPI_Element_SolidLink_GetOperation (elemGuid, operatorGuid, &link.operation) != NoError ||
+                ACAPI_Element_SolidLink_GetFlags (elemGuid, operatorGuid, &link.flags) != NoError) {
+                return APIERR_GENERAL;
+            }
+            links.operators.Push (link);
+        }
+    }
+    GS::Array<API_Guid> targets;
+    if (ACAPI_Element_SolidLink_GetTargets (elemGuid, &targets) == NoError) {
+        for (const API_Guid& targetGuid : targets) {
+            SolidElementLink link;
+            link.other = targetGuid;
+            if (ACAPI_Element_SolidLink_GetOperation (targetGuid, elemGuid, &link.operation) != NoError ||
+                ACAPI_Element_SolidLink_GetFlags (targetGuid, elemGuid, &link.flags) != NoError) {
+                return APIERR_GENERAL;
+            }
+            links.targets.Push (link);
+        }
+    }
+    return NoError;
 }

@@ -8,7 +8,10 @@
 #include "Config.hpp"
 #include "UvManager.hpp"
 #include "ScriptInfo.hpp"
+#include "PaletteState.hpp"
 #include "ResourceIds.hpp"
+#include "LocalScripts.hpp"
+#include "RepositoryDownloadState.hpp"
 
 #include <atomic>
 #include <memory>
@@ -30,16 +33,23 @@ public:
 
     void Show ();
     void Hide ();
+    // What the Script Manager asks of the palette: the script list and the run and stop functions.
+    LocalScriptActions GetLocalScriptActions ();
 
     bool UpdateAddOn ();
     void SetRunButtonIcon ();   // also called once the VersionChecker's lookup completes
-    // The "Check for Updates..." menu item and the palette's update button: updates when a newer version exists,
+    // The "Check for Updates..." menu item: updates when a newer version exists,
     // otherwise tells why there is nothing to update to. Also offered when a script needs a newer Tapir.
     void CheckForUpdates ();
-    void SetUpdateButtonText ();   // also called once the VersionChecker's lookup completes
     // Shows "Update Tapir to <version>..." on the update menu item when a newer version exists, and keeps the item
     // enabled. Needs no palette, so it is static.
     static void ApplyUpdateMenuItemState ();
+    // At Archicad's start (Initialize): looks up the latest release on its own thread when the onlineChecks setting
+    // says so (OnlineChecks), else shows what the last lookup found. Needs no palette.
+    static void StartUpdateCheckAtStart ();
+    // Looks up the latest release on its own thread; once it is done, the palette and the menu show the result, it
+    // is saved for the next starts, and with showResult CheckForUpdates runs again to tell it.
+    static void StartUpdateLookup (bool showResult);
 
     static constexpr short ScriptShortcutSlotCount = 6;
     void RunShortcutSlot (short slotIndex);   // 0-based, 0..ScriptShortcutSlotCount-1
@@ -49,42 +59,112 @@ public:
     void SetShortcutSlot (short slotIndex, const IO::Location& location);   // empty location clears it
     GS::UniString GetShortcutLabel (short slotIndex) const;   // 0-based; empty = using the default "Run Script Shortcut N" text
     void SetShortcutLabel (short slotIndex, const GS::UniString& label);   // empty resets to the default text
+    short FindShortcutSlot (const IO::Location& location) const;   // 0-based; -1 = the script is in no slot
+    // The keys assigned to the slot's menu item in Work Environment, e.g. "Ctrl+Alt+H"; empty = none, or
+    // before Archicad 29, whose API cannot read them.
+    GS::UniString GetShortcutKeys (short slotIndex) const;
+    static bool CanReadShortcutKeys ();   // false before Archicad 29
     void OpenShortcutsDialog ();
 
+    // Lists the enabled scripts of Documents/Tapir/marketplace/installed.json again in the Marketplace section of the
+    // script list, keeping the selected script. The Script Manager calls it after a catalogue fetch, Install, Update,
+    // Remove and a change to Enabled (#2408).
+    void ReloadMarketplaceScripts ();
+
     static GSErrCode RegisterPaletteControlCallBack ();
+
+    // For GetAddOnStartupStatistics (#3393). The last repository download the palette made (at start-up, when the
+    // palette was opened after a failed one, or by "Reload scripts..."): false when none has finished yet. finished:
+    // how many have finished since Archicad started; running: one runs now. hadEarlierDownload: it started from what an
+    // earlier one left on disk, so it asked only for what changed; filesWritten: the files it wrote;
+    // archicadWaitedMilliseconds: the time it took on the main thread, before its thread started and while it wrote the
+    // files, which Archicad waited for (the download itself runs on its own thread).
+    struct LastRepositoryDownload
+    {
+        UInt32                   finished = 0;
+        bool                     running = false;
+        bool                     hadEarlierDownload = false;
+        UInt32                   filesWritten = 0;
+        double                   archicadWaitedMilliseconds = 0;
+        RepositoryDownloadCounts counts;
+    };
+    static bool GetLastRepositoryDownload (LastRepositoryDownload& last);
+    // One way of downloading the repositories, measured by MeasureRepositoryDownload: what it sent and got, how long
+    // it wrote the files, and how long Archicad waited for it on the main thread.
+    struct RepositoryDownloadMeasurement
+    {
+        RepositoryDownloadCounts counts;
+        double                   writeMilliseconds = 0;
+        double                   archicadWaitedMilliseconds = 0;
+    };
+    // Downloads the configured repositories twice on the calling (main) thread, into a scratch folder that is deleted
+    // afterwards; the real downloads are not touched. before3390: as the palette did before #3390, on the main thread
+    // while Archicad started, every folder listed and every file downloaded and written: Archicad waited for all of
+    // it. after3395: as it does now, at the next start after that one with nothing changed on GitHub: the state read
+    // and the files written on the main thread, the download (only what changed) on its own thread, which Archicad
+    // does not wait for.
+    // The built-in scripts, written out from the add-on (UnpackBuiltInScripts) instead of downloaded from GitHub:
+    // the last time the palette listed them. checks: how often they were listed since Archicad started.
+    struct LastBuiltInScriptsUnpack
+    {
+        UInt32 checks = 0;
+        bool   packFound = false;     // the add-on carries the pack and it could be read
+        bool   unpacked = false;      // the files were written out at the last check (else they were current)
+        bool   failed = false;        // a file could not be written: the next listing tries again
+        UInt32 files = 0;             // the files of the pack
+        UInt32 filesWritten = 0;
+        double milliseconds = 0;      // the whole check on Archicad's main thread
+    };
+    static bool GetLastBuiltInScriptsUnpack (LastBuiltInScriptsUnpack& last);
+    // Writing the built-in scripts out from the add-on, measured in a scratch folder: the first time (every file
+    // written) and the next (only the pack's id compared with what is on disk). It sends no request.
+    struct BuiltInScriptsMeasurement
+    {
+        bool   packFound = false;
+        UInt32 files = 0;
+        UInt64 bytes = 0;
+        double firstMilliseconds = 0;
+        double laterMilliseconds = 0;
+        bool   laterWroteNothing = false;
+    };
+    static void MeasureRepositoryDownload (RepositoryDownloadMeasurement& before3390, RepositoryDownloadMeasurement& after3395, BuiltInScriptsMeasurement& builtIn);
 
     // Called from FreeData: kills every script that is still running, with the processes it started, and waits for
     // their output reader threads, so that no thread outlives the add-on (Archicad crashed on quit while a palette
     // script was running).
     static void StopRunningScriptOnQuit ();
+    // Called from FreeData after StopRunningScriptOnQuit: destroys the palette while Archicad's user interface still
+    // exists, not in the destructor of the static instance when the add-on is unloaded (as ScriptUIPalette::Release).
+    static void Release ();
 
 private:
     struct PopUpItemData : public GS::Object
     {
         IO::Location fileLocation;
         const GS::UniString repoRelLoc;
-        const Config::Repository* repo = nullptr;
+        // The repository the script was listed from, a copy: Config::Instance () rebuilds its list when config.json
+        // changes, so a pointer into it pointed at another repository, or at freed memory, afterwards. Null for a script
+        // that is not from a repository. Run reads the token again (CurrentRepositoryToken).
+        std::shared_ptr<const Config::Repository> repo;
         GS::UniString sourceName;        // shown after the file name for scripts from a configured local folder; empty for repository and user-added scripts
         GS::UniString baseDisplayText;   // label as computed by PrepareScript, before any shortcut-slot suffix
         GS::UniString uvProjectPath;     // the folder of the uv project (uvProject in the config) the script runs in; empty: run it with --script
+        GS::UniString customFolderName;  // the subfolder of the custom-scripts folder the script is in, shown as its heading; empty: directly in it
         ScriptInfo info;                 // the script's docstring summary and `# /// tapir` header, read by PrepareScript
 
         explicit PopUpItemData (
             const IO::Location& _fileLocation,
             const GS::UniString& _repoRelLoc = GS::EmptyUniString,
-            const Config::Repository* _repo = nullptr)
+            const std::shared_ptr<const Config::Repository>& _repo = nullptr)
             : fileLocation(_fileLocation), repoRelLoc(_repoRelLoc), repo(_repo) {}
     };
 
     DG::IconButton tapirButton;
     DG::PopUp      scriptSelectionPopUp;
     DG::IconButton runScriptButton;
-    DG::IconButton openScriptButton;
-    DG::IconButton addScriptButton;
-    DG::IconButton delScriptButton;
-    DG::IconButton manageShortcutsButton;
-    DG::LeftText   installedVersionText;
-    DG::Button     checkForUpdatesButton;
+    DG::IconButton favouriteButton;   // the star: adds the selected script to the favourites or removes it
+    DG::IconButton scriptManagerButton;   // opens the Script Manager (#2408)
+    DG::IconButton editButton;            // opens the selected script in an editor; only for the user's own scripts
 
     // A script started by the palette, until it ended or was stopped. Any number of scripts run at the same time,
     // but a script at most once: Run, and its shortcut slot, stop it while it runs (issue #1819).
@@ -105,18 +185,47 @@ private:
 
     std::vector<std::unique_ptr<RunningScript>> runningScripts;   // touched on the main thread only
     GS::UInt32 startedScriptCount = 0;   // numbers the TAPIR_SCRIPT_ID of each started script
-    // The script list. scriptSelectionPopUp only shows it (RebuildScriptPopUp), in this order: the scripts the user
-    // added, a separator when hasAddedScript, the scripts of the custom-scripts folder, a separator when
-    // hasCustomScript, the scripts of the local folders and repositories, a separator and "Reload scripts...".
+    // The script list. scriptSelectionPopUp only shows it (RebuildScriptPopUp), in this order: the favourites and a
+    // separator when there is one, the scripts the user added, a separator when hasAddedScript, the scripts of the
+    // custom-scripts folder (with a heading before each subfolder's), a separator when hasCustomScript, the scripts of the local folders and repositories, then,
+    // when marketplaceScripts is not empty, a separator, the disabled "Marketplace" heading and the marketplace scripts,
+    // and last a separator and "Reload scripts...".
     using ScriptList = GS::Array<GS::Ref<PopUpItemData>>;
     ScriptList addedScripts;    // added with the Add button, saved in the preferences; the newest first
-    ScriptList customScripts;   // Documents/Tapir/custom-scripts
+    // Documents/Tapir/custom-scripts: its files first, then the .py files of each subfolder, by folder and file name,
+    // each subfolder's under a heading with its name (#2963)
+    ScriptList customScripts;
     ScriptList listedScripts;   // localFolders and repositories of the config
+    ScriptList marketplaceScripts;   // the enabled scripts installed with the Script Manager, by name (#2408)
     bool hasCustomScript = false;   // the custom-scripts section and its separator are shown
     bool hasAddedScript = false;    // the added section and its separator are shown
+    // A configured repository could not be listed by the last repository download (StartRepositoryDownload). The
+    // palette is created while Archicad starts, maybe before the network is up, so the download is tried once more
+    // when the palette is first opened (#2731).
+    bool repositoryListingFailed = false;
+    bool repositoryListingRetried = false;
+
+    // One item of scriptSelectionPopUp. Every reader of the dropdown goes through visibleItems: item i of the
+    // dropdown is visibleItems[i - 1], so nothing counts sections and separators to find a script.
+    struct VisibleItem
+    {
+        // Heading: a disabled heading, the "Marketplace" one (#2408) or the name of a subfolder of the
+        // custom-scripts folder (#2963)
+        enum class Kind { Script, Separator, Reload, Heading };
+        Kind kind = Kind::Separator;
+        GS::Ref<PopUpItemData> script;   // set for Kind::Script only
+        GS::UniString headingText;       // Kind::Heading only; empty: the "Marketplace" heading
+
+        VisibleItem () = default;
+        VisibleItem (Kind _kind, const GS::Ref<PopUpItemData>& _script = GS::Ref<PopUpItemData> ())
+            : kind (_kind), script (_script) {}
+    };
+    using VisibleItemList = GS::Array<VisibleItem>;
+    VisibleItemList visibleItems;   // what scriptSelectionPopUp shows now
     UvManager uvManager;
     IO::Location scriptShortcutSlots[ScriptShortcutSlotCount];    // empty = unassigned
     GS::UniString scriptShortcutLabels[ScriptShortcutSlotCount];  // empty = using the default menu text
+    PaletteState paletteState;   // Documents/Tapir/palette.json: the favourites, the recent scripts and the selection
 
     void SetMenuItemCheckedState (bool);
     void ExecuteScript (const PopUpItemData& popUpItemData);   // every path that starts a script calls this
@@ -133,23 +242,62 @@ private:
     // Called on the main thread once the output reader of the script finished.
     void RemoveEndedScript (const GS::UniString& scriptId);
     bool PrepareScript (PopUpItemData& popUpData);   // sets its label and reads its info; false: the file cannot be listed
-    void AddScriptsFromRepositories ();
+    void AddScriptsFromRepositories ();   // from the files on disk; never waits for the network
+    // Downloads the configured repositories on a background thread; once it is done, their files are written and
+    // the scripts are listed again (RepositoryDownloadCompleted). Asked for while one runs, one more follows it.
+    // automatic: Tapir starts it by itself (at start, when the palette is opened after one that failed), which the
+    // onlineChecks setting may leave out (OnlineChecks); "Reload scripts..." always downloads.
+    void StartRepositoryDownload (bool automatic);
+    void RepositoryDownloadCompleted (bool allListed);   // on the main thread; allListed: every repository was listed
+    static void StopRepositoryDownloadOnQuit ();          // from StopRunningScriptOnQuit
     void AddScriptsFromLocalFolders ();
     void AddScriptsFromCustomScriptsFolder ();
+    void AddScriptsFromMarketplace ();   // fills marketplaceScripts from installed.json
     void LoadScriptsToPopUp ();
-    void RebuildScriptPopUp (short itemToSelect);   // fills scriptSelectionPopUp from the script list
+    // The dropdown's items for the script list. forDropdown: the favourites first. Otherwise the layout every Tapir
+    // version builds, without favourites, which the item index in the preferences counts in.
+    VisibleItemList BuildVisibleItems (bool forDropdown) const;
+    // Fills scriptSelectionPopUp and visibleItems from the script list and selects scriptToSelect (SelectScript).
+    void RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSelect);
+    // Selects the item of the script with the same file, else the first script, else the first item that is no
+    // separator.
+    void SelectScript (const GS::Ref<PopUpItemData>& script);
+    // Marks each running script in scriptSelectionPopUp; called when a script starts or ends and on each rebuild.
+    void RefreshRunningMarks ();
+    const VisibleItem* GetVisibleItem (short item) const;   // nullptr outside the dropdown
     GS::Ref<PopUpItemData> GetScriptOfPopUpItem (short item) const;   // nullptr for a separator and "Reload scripts..."
     GS::Ref<PopUpItemData> GetSelectedScript () const;
+    void SelectedScriptChanged ();   // saves the selection and updates the buttons that depend on it
+    void ToggleFavourite ();         // the star
+    void SetFavouriteButtonIcon ();  // StarFilled when the selected script is a favourite, else Star
+    void SetEditButtonState ();      // enabled for a script of the user's own, not one from a repository
     ScriptList GetAllScripts () const;   // in the order of the dropdown
+    // The Script Manager's accessor of the script list: every script of the dropdown, in its order, with what the
+    // Scripts tab shows of it.
+    GS::Array<LocalScript> GetLocalScripts () const;
+    // The Script Manager's Run: starts the script of the list with this file, as the bar's Run button does, unless it runs.
+    void RunListedScript (const IO::Location& fileLocation);
+    // The Script Manager's Stop: stops the script with the processes it started, as the bar's Run button does while it runs.
+    void StopScript (const IO::Location& fileLocation);
     GS::UniString GetScriptLabel (const PopUpItemData& popUpData) const;   // the label with the "[Shortcut N]" suffix
     bool IsPopUpContainsFile (const IO::Location& fileLocation) const;
-    void SaveScriptsToPreferences ();
+    void SaveScriptsToPreferences ();   // also writes the selection to palette.json
     bool IsValidLocation (const IO::Location& location);
     short AddScriptsFromPreferences ();
+    // The script to select once the list is loaded: the script saved in palette.json while it is still listed,
+    // otherwise the script at savedItem, the item index saved in the preferences; nullptr when neither is.
+    GS::Ref<PopUpItemData> GetSavedSelection (short savedItem) const;
+    // The item index of the script in the dropdown as every Tapir version builds it (BuildVisibleItems), which the
+    // preferences keep so that an older Tapir reads them unchanged; the first item when the script is not there.
+    short GetPreferencesItemIndex (const GS::Ref<PopUpItemData>& script) const;
+    static GS::UniString GetScriptPath (const PopUpItemData& popUpData);   // how palette.json names the script
     bool AddNewScript ();
-    void DeleteScriptFromPopUp ();
+    // Adds the files to the scripts the user added, as the Add button does; files already listed are skipped.
+    bool AddScriptFiles (const GS::Array<IO::Location>& files);
+    // The Script Manager's Remove: removes the script from the scripts the user added.
+    void RemoveAddedScript (const IO::Location& fileLocation);
+    static GS::UniString GetScriptWebUrl (const PopUpItemData& popUpItemData);   // its page on GitHub; empty for a local file
     bool IsSelectedScriptFromGitHub () const;
-    void SetDeleteScriptButtonStatus ();
     void RefreshScriptListShortcutLabels ();   // appends "  [Shortcut N]" to scripts assigned to a slot
     void ApplyShortcutMenuItemText (short slotIndex);   // pushes scriptShortcutLabels[slotIndex] to the real Archicad menu item
     void ApplyAllShortcutMenuItemTexts ();
@@ -161,7 +309,7 @@ private:
     virtual void PanelOpened (const DG::PanelOpenEvent& ev) override;
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
     virtual void PopUpChanged (const DG::PopUpChangeEvent& ev) override;
-    // Overrides the ItemObserver function of both the button and the pop-up observer bases.
+    // These override the ItemObserver functions of the button and pop-up observer bases.
     virtual void ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniString* toolTipText) override;
 
     static GS::UniString GetScriptDescription (const ScriptInfo& info);   // the summary, the badge and the requirements, one per line

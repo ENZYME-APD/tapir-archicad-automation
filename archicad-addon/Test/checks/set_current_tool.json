@@ -1,0 +1,57 @@
+{
+  "title": "SetCurrentTool activates the Wall tool and then the Arrow, and refuses a variation without an element type",
+  "minTapir": "2.0.0",
+  "steps": [
+    {
+      "id": "[a variation without an element type]",
+      "command": "SetCurrentTool",
+      "creates": false,
+      "params": { "variation": "DOOR" },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        { "path": "error.message", "contains": "variation needs an elementType", "name": "and says why" }
+      ]
+    },
+    {
+      "id": "the Wall tool",
+      "command": "SetCurrentTool",
+      "creates": false,
+      "params": { "elementType": "Wall" },
+      "expect": [ { "path": "success", "eq": true, "name": "accepted" } ]
+    },
+    {
+      "id": "the Toolbox lists the tools (gives Archicad's events a turn)",
+      "command": "GetToolboxItems",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "toolboxItems[0].elementType", "exists": true, "name": "the Toolbox has tools" } ]
+    },
+    {
+      "id": "the Toolbox again (a second turn for the events)",
+      "command": "GetToolboxItems",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "currentTool.elementType",
+          "eq": "Wall",
+          "name": "the Wall tool is the active tool (Archicad switches the tool once it processes its events)"
+        }
+      ]
+    },
+    {
+      "id": "the active tool as GetCurrentTool gives it",
+      "command": "GetCurrentTool",
+      "creates": false,
+      "expect": [ { "path": "elementType", "eq": "Wall", "name": "the Wall tool" } ]
+    },
+    {
+      "id": "an empty input activates the Arrow",
+      "command": "SetCurrentTool",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "success", "eq": true, "name": "accepted" } ]
+    }
+  ],
+  "teardown": [ { "command": "SetCurrentTool", "params": {} } ]
+}

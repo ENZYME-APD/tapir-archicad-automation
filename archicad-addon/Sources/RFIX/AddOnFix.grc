@@ -21,18 +21,6 @@
     "Kill"
 }
 
-'GICN' ID_OPENSCRIPT_BUTTON_ICON "Code" {
-    "Code"
-}
-
-'GICN' ID_ADDSCRIPT_BUTTON_ICON "Add" {
-    "Add"
-}
-
-'GICN' ID_DELSCRIPT_BUTTON_ICON "Del" {
-    "Del"
-}
-
 'GICN' ID_UPDATE_ICON "Update" {
     "Update"
 }
@@ -41,10 +29,36 @@
     "RunWithUpdate"
 }
 
-'GICN' ID_SHORTCUTS_BUTTON_ICON "Shortcuts" {
-    "Shortcuts"
+'GICN' ID_SCRIPT_RUNNING_ICON "ScriptRunning" {
+    "ScriptRunning"
 }
+
+'GICN' ID_SCRIPT_NOT_RUNNING_ICON "ScriptNotRunning" {
+    "ScriptNotRunning"
+}
+
+'GICN' ID_SCRIPTMANAGER_BUTTON_ICON "ScriptManager" {
+    "ScriptManager"
+}
+
+'GICN' ID_EDIT_BUTTON_ICON "Edit" {
+    "Edit"
+}
+
+'GICN' ID_STAR_BUTTON_ICON "Star" {
+    "Star"
+}
+
+'GICN' ID_STARFILLED_BUTTON_ICON "StarFilled" {
+    "StarFilled"
+}
+
 
 'FILE' ID_COMMON_SCHEMA_DEFINITIONS_FILE "" {
     "CommonSchemaDefinitions.json"
+}
+
+/* The built-in scripts of builtin-scripts/, packed by Tools/PackBuiltInScripts.py while the resources are compiled */
+'FILE' ID_BUILTIN_SCRIPTS_FILE "" {
+    "BuiltInScripts.pack"
 }

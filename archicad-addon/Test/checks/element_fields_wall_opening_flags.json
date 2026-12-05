@@ -1,0 +1,91 @@
+{
+  "title": "The hasWindow and hasDoor flags of a wall, which Archicad sets from the wall's openings (output only in API_WallType), are read-only (#3163): GetElementFieldDefinitions lists them as read-only with the reason, SetElementFields and SetFieldsOfElementDefaults refuse them instead of reporting success, and the other fields of the wall stay writable",
+  "minTapir": "2.0.2",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "the wall's field definitions mark hasWindow and hasDoor read-only",
+      "command": "GetElementFieldDefinitions",
+      "creates": false,
+      "params": { "elementType": "Wall" },
+      "expect": [
+        { "path": "structName", "eq": "API_WallType", "name": "the wall struct" },
+        { "path": "fields[55].path", "eq": "hasWindow", "name": "hasWindow is listed" },
+        { "path": "fields[55].readOnly", "eq": true, "name": "hasWindow is read-only" },
+        { "path": "fields[55].readOnlyReason", "contains": "opening", "name": "because Archicad sets it from the openings" },
+        { "path": "fields[56].path", "eq": "hasDoor", "name": "hasDoor is listed" },
+        { "path": "fields[56].readOnly", "eq": true, "name": "hasDoor is read-only" }
+      ]
+    },
+    {
+      "id": "create a wall without openings",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 3100.0, "y": 3100.0 }, "endCoordinate": { "x": 3106.0, "y": 3100.0 }, "floorIndex": 0, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.2 }
+        ]
+      },
+      "save": { "w": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+      ]
+    },
+    {
+      "id": "the wall has no window and no door",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w}" } } ], "fields": [ "hasWindow", "hasDoor" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.hasWindow", "eq": false, "name": "hasWindow is false" },
+        { "path": "elementFields[0].fields.hasDoor", "eq": false, "name": "hasDoor is false" }
+      ]
+    },
+    {
+      "id": "SetElementFields: hasWindow and hasDoor are refused with the reason",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          { "elementId": { "guid": "${w}" }, "fields": { "hasWindow": true } },
+          { "elementId": { "guid": "${w}" }, "fields": { "hasDoor": true } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "hasWindow is refused, not reported as written" },
+        { "path": "executionResults[0].error.message", "contains": "read-only", "name": "as read-only" },
+        { "path": "executionResults[0].error.message", "contains": "opening", "name": "saying Archicad sets it from the openings" },
+        { "path": "executionResults[1].success", "eq": false, "name": "hasDoor is refused too" }
+      ]
+    },
+    {
+      "id": "SetElementFields: the wall's other fields stay writable",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": { "elementsWithFields": [ { "elementId": { "guid": "${w}" }, "fields": { "contPen": 5 } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the pen is written and kept" }
+      ]
+    },
+    {
+      "id": "the wall after the changes",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w}" } } ], "fields": [ "hasWindow", "hasDoor", "contPen" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.hasWindow", "eq": false, "name": "hasWindow is still false" },
+        { "path": "elementFields[0].fields.hasDoor", "eq": false, "name": "hasDoor is still false" },
+        { "path": "elementFields[0].fields.contPen", "eq": 5, "name": "pen 5" }
+      ]
+    },
+    {
+      "id": "SetFieldsOfElementDefaults dry run: hasWindow of the Wall defaults is refused",
+      "command": "SetFieldsOfElementDefaults",
+      "creates": false,
+      "params": { "fieldsOfElementDefaults": [ { "elementType": "Wall", "fields": { "hasWindow": true } } ], "dryRun": true },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the tool defaults refuse it as well" },
+        { "path": "executionResults[0].error.message", "contains": "read-only", "name": "as read-only" }
+      ]
+    }
+  ]
+}

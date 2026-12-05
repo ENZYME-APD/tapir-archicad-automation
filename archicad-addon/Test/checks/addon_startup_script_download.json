@@ -1,0 +1,82 @@
+{
+  "title": "The palette's built-in scripts and script download: how long Archicad waited for the download before #3390 (main thread, every file at every start and Reload), since #3395 (own thread, only what changed), and now that the add-on carries the built-in scripts (no request at all), and what listing them cost at this Archicad's start",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "the script repositories downloaded as before #3390 (main thread, every file), then as after #3395 (own thread, only what changed), then the built-in scripts written out from the add-on as now (no request)",
+      "command": "GetAddOnStartupStatistics",
+      "creates": false,
+      "stopOnFail": true,
+      "timeout": 600,
+      "params": { "measureScriptDownload": true },
+      "save": {
+        "repositories": "scriptDownloadComparison.before3390.repositories",
+        "beforeWait": "scriptDownloadComparison.before3390.archicadWaitedMilliseconds",
+        "afterWait": "scriptDownloadComparison.after3395.archicadWaitedMilliseconds",
+        "beforeRequests": "scriptDownloadComparison.before3390.requests",
+        "afterRequests": "scriptDownloadComparison.after3395.requests",
+        "beforeApi": "scriptDownloadComparison.before3390.listRequests",
+        "afterApi": "scriptDownloadComparison.after3395.listRequests",
+        "beforeBytes": "scriptDownloadComparison.before3390.bytes",
+        "afterBytes": "scriptDownloadComparison.after3395.bytes",
+        "beforeMs": "scriptDownloadComparison.before3390.milliseconds",
+        "afterMs": "scriptDownloadComparison.after3395.milliseconds",
+        "nowFirstWait": "scriptDownloadComparison.builtInScripts.firstMilliseconds",
+        "nowWait": "scriptDownloadComparison.builtInScripts.laterMilliseconds"
+      },
+      "expect": [
+        { "path": "scriptDownloadComparison.before3390.allListed", "eq": true, "name": "before #3390: GitHub listed every repository (else no network or GitHub's hourly limit)" },
+        { "path": "scriptDownloadComparison.after3395.allListed", "eq": true, "name": "after #3395: GitHub listed every repository" },
+        { "path": "scriptDownloadComparison.before3390.repositories", "gt": 0, "name": "script repositories configured" },
+        { "path": "scriptDownloadComparison.before3390.requests", "gt": 0, "name": "before #3390: requests" },
+        { "path": "scriptDownloadComparison.before3390.listRequests", "gt": 0, "name": "before #3390: of them to GitHub's API" },
+        { "path": "scriptDownloadComparison.before3390.filesDownloaded", "gt": 0, "name": "before #3390: files downloaded" },
+        { "path": "scriptDownloadComparison.before3390.bytes", "gt": 0, "name": "before #3390: bytes" },
+        { "path": "scriptDownloadComparison.before3390.milliseconds", "gt": 0, "name": "before #3390: requests, ms" },
+        { "path": "scriptDownloadComparison.before3390.writeMilliseconds", "gt": 0, "name": "before #3390: writing the files, ms" },
+        { "path": "scriptDownloadComparison.before3390.archicadWaitedMilliseconds", "gt": 0, "name": "before #3390: Archicad waited at every start and Reload, ms" },
+        { "path": "scriptDownloadComparison.after3395.requests", "gt": 0, "name": "after #3395: requests" },
+        { "expr": "${afterRequests} - ${repositories}", "eq": 0, "name": "after #3395: one request per repository when nothing changed" },
+        { "path": "scriptDownloadComparison.after3395.notModified", "gt": 0, "name": "after #3395: GitHub answered 304 Not Modified" },
+        { "path": "scriptDownloadComparison.after3395.fileRequests", "eq": 0, "name": "after #3395: files downloaded when nothing changed" },
+        { "path": "scriptDownloadComparison.after3395.bytes", "gt": -1, "name": "after #3395: bytes" },
+        { "path": "scriptDownloadComparison.after3395.milliseconds", "gt": 0, "name": "after #3395: request on its own thread (Archicad does not wait), ms" },
+        { "path": "scriptDownloadComparison.after3395.writeMilliseconds", "gt": -1, "name": "after #3395: writing on the main thread, ms" },
+        { "path": "scriptDownloadComparison.after3395.archicadWaitedMilliseconds", "lt": 1000, "name": "after #3395: Archicad waits at every start and Reload (no network), ms" },
+        { "expr": "${afterWait} - ${beforeMs}", "lt": 0, "name": "after #3395 Archicad waits less than the requests alone took before #3390" },
+        { "expr": "${beforeWait} - ${afterWait}", "gt": 0, "name": "Archicad's wait saved at every start and Reload, ms" },
+        { "expr": "100 * (${beforeWait} - ${afterWait}) / ${beforeWait}", "gt": 50, "name": "Archicad's wait saved, %" },
+        { "expr": "${beforeRequests} - ${afterRequests}", "gt": 0, "name": "requests saved at every start and Reload" },
+        { "expr": "${beforeApi} - ${afterApi}", "gt": -1, "name": "GitHub API requests saved (60 an hour are allowed)" },
+        { "expr": "${afterBytes} / ${beforeBytes}", "lt": 0.1, "name": "bytes after #3395 / before #3390" },
+        { "expr": "${beforeMs} - ${afterMs}", "gt": 0, "name": "request time saved (now off the main thread), ms" },
+        { "path": "scriptDownloadComparison.builtInScripts.packFound", "eq": true, "name": "now: the add-on carries the built-in scripts" },
+        { "path": "scriptDownloadComparison.builtInScripts.files", "gt": 10, "name": "now: built-in script files written out the first time (16 in 2.1.1)" },
+        { "path": "scriptDownloadComparison.builtInScripts.bytes", "gt": 100000, "name": "now: their bytes" },
+        { "path": "scriptDownloadComparison.builtInScripts.requests", "eq": 0, "name": "now: requests to GitHub for the built-in scripts" },
+        { "path": "scriptDownloadComparison.builtInScripts.firstMilliseconds", "lt": 2000, "name": "now: Archicad waits at the first start and after an update (writing every file), ms" },
+        { "path": "scriptDownloadComparison.builtInScripts.laterWroteNothing", "eq": true, "name": "now: a later start writes nothing" },
+        { "path": "scriptDownloadComparison.builtInScripts.laterMilliseconds", "lt": 100, "name": "now: Archicad waits at every later start and Reload, ms" },
+        { "expr": "${beforeWait} - ${nowWait}", "gt": 0, "name": "Archicad's wait saved at every start and Reload, before #3390 -> now, ms" },
+        { "expr": "${afterWait} - ${nowWait}", "gt": -1, "name": "Archicad's wait saved at every start and Reload, #3395 -> now, ms" },
+        { "expr": "${beforeWait} - ${nowFirstWait}", "gt": 0, "name": "even the first start waits less than every start did before #3390, ms" }
+      ]
+    },
+    {
+      "id": "the built-in scripts at this Archicad's start",
+      "command": "GetAddOnStartupStatistics",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "builtInScripts.checks", "gt": 0, "name": "times the built-in scripts were listed since Archicad started" },
+        { "path": "builtInScripts.packFound", "eq": true, "name": "the add-on carries them" },
+        { "path": "builtInScripts.failed", "eq": false, "name": "every file is on disk" },
+        { "path": "builtInScripts.unpacked", "exists": true, "name": "the last listing wrote them out (true: the first start with this Tapir build)" },
+        { "path": "builtInScripts.filesWritten", "gt": -1, "name": "files the last listing wrote" },
+        { "path": "builtInScripts.milliseconds", "lt": 1000, "name": "Archicad waited for the last listing's check, ms" },
+        { "path": "scriptDownload.running", "exists": true, "name": "the download of other repositories and the marketplace catalogue (none by default)" }
+      ]
+    }
+  ]
+}

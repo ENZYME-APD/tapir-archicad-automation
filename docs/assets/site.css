@@ -1,28 +1,36 @@
-/* The shared look of Tapir's site: an architect's drawing set. Cream drafting paper with a 24 px
-   grid, charcoal ink, moss page heads and ochre accents; Fraunces for headings, Inter for text,
-   JetBrains Mono for code, labels and command names. Sections are separated by dimension lines
-   (.dim), cards are drawn with an ink line and lift onto an ochre shadow, the scripts read like an
-   Archicad schedule (.schedule) and the footer is a drawing title block (.tblock).
+/* The shared look of Tapir's site, the Standard look: white surfaces, Inter for text, JetBrains Mono
+   for code and command names, thin light lines, soft shadows, green as the one accent colour.
+
+   This file still begins with base rules from the site's first look, an architect's drawing set (cream
+   paper, ink lines, moss page heads, ochre accents); the Standard part at the end overrides them. Its
+   rules start with :root:root, the weight they had over the base rules when they were written for
+   Standard only (the Legacy look and the Display menu's Accent colours were removed in December 2026).
+   A new rule is written once, as Standard looks, and needs :root:root only to win over a base rule.
 
    Every page links it as <root>/assets/site.css, together with <root>/assets/site.js, and repeats the
    same header and footer (between the site-header and site-footer comments), and the head's
-   site-assets block: the favicon, two theme-color metas that colour a phone's browser bars like the
-   header (the dark one first, as a browser takes the first that matches; both are --moss, which the
-   header keeps in dark mode):
-       <meta name="theme-color" content="#2D3A30" media="(prefers-color-scheme: dark)">
-       <meta name="theme-color" content="#2D3A30">
-   the fonts, this file, site.js and two inline scripts: the stored theme, and data-i18n-loading
-   while a translation loads (see site.js). On phones site.js turns the header's nav, language menu
-   and toggle into a menu (.has-menu, below).
+   site-assets block: the favicons (favicon.ico and apple-touch-icon.png at the root, for browsers
+   that cannot show the SVG one, and assets/favicon.svg), two theme-color metas that colour a phone's
+   browser bars like the header (the dark one first, as a browser takes the first that matches;
+   Standard's surface colours, which the head's display script changes for a stored look or mode,
+   and site.js when it changes):
+       <meta name="theme-color" content="#11161D" media="(prefers-color-scheme: dark)">
+       <meta name="theme-color" content="#FFFFFF">
+   the fonts (Inter and JetBrains Mono; the display script adds Atkinson Hyperlegible for the Readable
+   font only), this file,
+   site.js and two inline scripts: the stored Display settings (see site.js), and data-i18n-loading
+   while a translation loads. On phones site.js turns the header's nav, language menu and Display
+   button into a menu (.has-menu, below).
    Right after the site.js line it links <root>/assets/motion.css and <root>/assets/motion.js and
    repeats the inline splash script, which sets html.m-splash on the first page of a visit (see
    motion.css).
 
-   Light is the default. Dark applies under prefers-color-scheme: dark, unless the header's toggle
-   chose a theme: it sets data-theme="light" or "dark" on <html> (remembered in localStorage).
-   A page's own colours for dark mode use the same two selectors as below:
+   Light is the default. Dark applies under prefers-color-scheme: dark, unless the Display menu's Mode
+   chose one: it sets data-theme="light", "dark" or "contrast" (High contrast, near the end of this
+   file) on <html> (remembered in localStorage). A page's own colours for dark mode use the same two
+   selectors as below; the second leaves out High contrast, which the system's dark mode never changes:
        :root[data-theme="dark"] { ... }
-       @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { ... } }
+       @media (prefers-color-scheme: dark) { :root:not([data-theme="light"], [data-theme="contrast"]) { ... } }
 
    Brand colours: Deep Charcoal #1C1E1F, Natural Cream #F4F1EA, Paper #FFFFFF, Jungle Moss #2D3A30,
    Earthy Ochre #BD8D53 (text on it is always charcoal), Deep Ochre #8A6235 (links on light),
@@ -37,7 +45,6 @@
     --badge: rgba(189, 141, 83, .18); --focus: var(--ochre-text);
     /* The Devanagari fonts (Hindi) come after the Latin ones, which have no Devanagari, so they never
        draw Latin text; site.js loads the Noto ones for Hindi only, the others are macOS's and Windows'. */
-    --display: "Fraunces", Georgia, "Times New Roman", "Noto Serif Devanagari", "Kohinoor Devanagari", "Nirmala UI", serif;
     --body: "Inter", system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", sans-serif;
     --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", monospace;
 
@@ -51,9 +58,31 @@
     --code-bg: rgba(112, 124, 128, .12); --pre-bg: var(--charcoal); --pre-text: var(--cream);
     --font-heading: var(--display); --font-sans: var(--body); --font-mono: var(--mono);
     --radius: 4px; --radius-small: 4px; --content-width: 1200px; --text-width: 72ch;
+
+    /* Every colour, texture and shadow the rules below draw with: they use these properties, never a
+       literal, so a look is one block of values. The -NN suffix is the opacity in percent. */
+    --slate-light: #97A2A6; --slate-pale: #C9CFD1; --sage: #B9C7B4; --moss-light: #3C4D40;
+    --cream-06: rgba(244, 241, 234, .06); --cream-07: rgba(244, 241, 234, .07); --cream-10: rgba(244, 241, 234, .1);
+    --cream-12: rgba(244, 241, 234, .12); --cream-30: rgba(244, 241, 234, .3); --cream-35: rgba(244, 241, 234, .35);
+    --cream-55: rgba(244, 241, 234, .55); --cream-72: rgba(244, 241, 234, .72); --cream-86: rgba(244, 241, 234, .86);
+    --charcoal-12: rgba(28, 30, 31, .12); --charcoal-25: rgba(28, 30, 31, .25); --charcoal-90: rgba(28, 30, 31, .9);
+    --moss-25: rgba(45, 58, 48, .25);
+    /* The 24 px drafting grid behind the page, the coarser one on the page heads and the video frames,
+       and the diagonal hatching on the ochre page heads. */
+    --texture: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    --texture-head: linear-gradient(var(--cream-06) 1px, transparent 1px), linear-gradient(90deg, var(--cream-06) 1px, transparent 1px);
+    --texture-frame: linear-gradient(var(--cream-07) 1px, transparent 1px), linear-gradient(90deg, var(--cream-07) 1px, transparent 1px);
+    --hatch: repeating-linear-gradient(45deg, var(--charcoal-12) 0 1px, transparent 1px 12px);
+    /* Hard offset shadows: a card lifting onto ochre (and a smaller one for the coverage tiles and the
+       command reference's cards), a pressed button, the code panel; the soft ones under the phone menu
+       and the sidebar drawer of the coverage pages and the sidebar sheet of the command reference. */
+    --shadow-lift: 6px 6px 0 var(--ochre); --shadow-lift-small: 4px 4px 0 var(--ochre);
+    --shadow-drawer: 0 0 20px rgba(0, 0, 0, .3); --shadow-sheet: 0 -6px 24px rgba(0, 0, 0, .3); --shadow-press: 0 6px 0 -2px var(--charcoal);
+    --shadow-term: 12px 12px 0 var(--moss); --shadow-term-small: 6px 6px 0 var(--moss);
+    --shadow-term-dark: 12px 12px 0 var(--moss-light); --shadow-menu: 0 12px 24px var(--charcoal-25);
     color-scheme: light;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"], [data-theme="contrast"]) {
     --bg: #1C1E1F; --surface: #262A2B; --fg: #F4F1EA; --muted: #97A2A6; --line: rgba(151, 162, 166, .24);
     --grid: rgba(244, 241, 234, .045); --link: #D4A876; --badge: rgba(212, 168, 118, .16); --focus: var(--ochre-light);
     --card-hover: #2E3334; --border-strong: rgba(151, 162, 166, .5); --link-hover: #E6C79E;
@@ -67,8 +96,8 @@
 * { box-sizing: border-box }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
 body {
-    margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.6 var(--body);
-    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    margin: 0; background: var(--bg); color: var(--fg); font: 400 1rem/1.6 var(--body);
+    background-image: var(--texture);
     background-size: 24px 24px;
     overflow-wrap: break-word;
 }
@@ -79,21 +108,21 @@ img, svg { max-width: 100% }
 .wrap { max-width: 1200px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
 h1, h2, h3, h4 { font-family: var(--display); line-height: 1.02; text-wrap: balance; margin: 0; letter-spacing: -.01em; color: inherit }
 /* .h1: a heading that looks like the page's h1 but is not one (a page has one h1) */
-h1, .h1 { font-size: clamp(40px, 6vw, 72px); font-weight: 900 }
-h2 { font-size: clamp(34px, 5.4vw, 64px); font-weight: 700 }
+h1, .h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 900 }
+h2 { font-size: clamp(2.125rem, 5.4vw, 4rem); font-weight: 700 }
 h1 em, h2 em, h3 em { font-style: italic; font-weight: 500 }
-h3 { font-size: 22px; font-weight: 700; line-height: 1.15 }
-h4 { font-size: 17px; font-weight: 700; line-height: 1.25 }
+h3 { font-size: 1.375rem; font-weight: 700; line-height: 1.15 }
+h4 { font-size: 1.0625rem; font-weight: 700; line-height: 1.25 }
 p { margin: 0 }
 code, pre, kbd { font-family: var(--mono) }
 code { font-size: .88em; background: var(--code-bg); color: var(--fg); border-radius: 3px; padding: .1em .35em }
 .page-head code, .teaser.dark code, .term code, .stack .box code { color: inherit }
-pre { margin: 0; padding: 18px; overflow-x: auto; background: var(--pre-bg); color: var(--pre-text); border-radius: 6px; font: 400 13px/1.65 var(--mono) }
+pre { margin: 0; padding: 18px; overflow-x: auto; background: var(--pre-bg); color: var(--pre-text); border-radius: 6px; font: 400 .8125rem/1.65 var(--mono) }
 pre code { background: none; padding: 0; font-size: inherit; color: inherit; border-radius: 0 }
 .mono { font-family: var(--mono); font-size: .9em }
 .muted { color: var(--muted) }
 .nowrap { white-space: nowrap }
-.tagline { display: block; font: 700 12px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--link) }
+.tagline { display: block; font: 700 .75rem/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--link) }
 [hidden] { display: none !important }
 .visually-hidden {
     position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
@@ -104,27 +133,29 @@ pre code { background: none; padding: 0; font-size: inherit; color: inherit; bor
 main { display: block }
 
 /* ---------- header ---------- */
-.site-header { background: var(--moss); color: var(--cream); position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; border-bottom: 1px solid rgba(244, 241, 234, .12); --focus: var(--ochre-light) }
+.site-header { background: var(--moss); color: var(--cream); position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; border-bottom: 1px solid var(--cream-12); --focus: var(--ochre-light) }
 .site-header .nav { display: flex; align-items: center; gap: 8px 28px; padding-block: 12px; flex-wrap: wrap }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--cream); text-decoration: none; font: 900 24px/1 var(--display) }
 .brand:hover { color: var(--cream) }
 .brand img { width: 30px; height: 30px; display: block }
+.brand img.brand-tile { display: none } /* tapir_mark_moss.svg, shown only by the Standard look's light header */
 .site-nav ul { display: flex; gap: 4px 22px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap }
-.site-nav a { display: inline-block; padding-block: 4px; color: var(--cream); text-decoration: none; font-weight: 500; font-size: 15px; opacity: .88 }
+.site-nav a { display: inline-block; padding-block: 4px; color: var(--cream); text-decoration: none; font-weight: 500; font-size: .9375rem; opacity: .88 }
 .site-nav a:hover { opacity: 1; color: var(--ochre-light) }
 .site-nav a[aria-current] { opacity: 1; color: var(--ochre-light); box-shadow: inset 0 -2px 0 var(--ochre-light) }
 .site-header .right { margin-left: auto; display: flex; gap: 10px; align-items: center }
-.toggle { background: transparent; color: var(--cream); border: 1px solid rgba(244, 241, 234, .3); border-radius: 8px; padding: 7px 11px; font: 500 12px var(--mono); cursor: pointer }
+.toggle { background: transparent; color: var(--cream); border: 1px solid var(--cream-30); border-radius: 8px; padding: 7px 11px; font: 500 .75rem var(--mono); cursor: pointer }
 .toggle:hover { border-color: var(--ochre-light); color: var(--ochre-light) }
 /* The language menu (site.js adds it), drawn like the toggle; the open list in the brand's colours. */
 .lang-select { max-width: 9.5em }
 .lang-select option { background: var(--moss); color: var(--cream) }
-/* The menu (site.js adds it, .has-menu on the header): below 640 px a button opens a panel under the
+/* The menu (site.js adds it, .has-menu on the header): below 640 px, and on a phone in landscape, a
+   button opens a panel under the
    header with the nav, the language menu and the toggle. On wide screens .site-menu adds no box, so
    the nav sits in the header row as before, and the language menu and the toggle stay in .right. */
 .site-menu { display: contents }
 .menu-tools, .menu-button { display: none }
-.menu-button { align-items: center; justify-content: center; width: 40px; height: 38px; padding: 0; background: transparent; color: var(--cream); border: 1px solid rgba(244, 241, 234, .3); border-radius: 8px; cursor: pointer }
+.menu-button { align-items: center; justify-content: center; width: 40px; height: 38px; padding: 0; background: transparent; color: var(--cream); border: 1px solid var(--cream-30); border-radius: 8px; cursor: pointer }
 .menu-button:hover { border-color: var(--ochre-light); color: var(--ochre-light) }
 .menu-icon, .menu-icon::before, .menu-icon::after { display: block; width: 18px; height: 2px; border-radius: 1px; background: currentColor }
 .menu-icon { position: relative }
@@ -137,130 +168,152 @@ main { display: block }
 :root[data-i18n-loading] body { visibility: hidden }
 
 /* ---------- buttons ---------- */
-.btn { display: inline-flex; align-items: center; gap: 10px; border-radius: 8px; padding: 14px 22px; font: 700 15px/1 var(--body); text-decoration: none; border: 1.5px solid transparent; cursor: pointer; white-space: nowrap; transition: transform .15s ease, box-shadow .15s ease }
+.btn { display: inline-flex; align-items: center; gap: 10px; border-radius: 8px; padding: 14px 22px; font: 700 .9375rem/1 var(--body); text-decoration: none; border: 1.5px solid transparent; cursor: pointer; white-space: nowrap; transition: transform .15s ease, box-shadow .15s ease }
 .btn-primary { background: var(--ochre); color: var(--charcoal) }
-.btn-primary:hover { color: var(--charcoal); transform: translateY(-2px); box-shadow: 0 6px 0 -2px var(--charcoal) }
-.btn-ghost { border-color: rgba(244, 241, 234, .55); color: var(--cream); background: transparent }
+.btn-primary:hover { color: var(--charcoal); transform: translateY(-2px); box-shadow: var(--shadow-press) }
+.btn-ghost { border-color: var(--cream-55); color: var(--cream); background: transparent }
 .btn-ghost:hover { border-color: var(--ochre-light); color: var(--ochre-light) }
 .btn-line { border-color: currentColor; color: var(--fg); background: transparent }
 .btn-line:hover { color: var(--link) }
-.btn-sm { padding: 9px 14px; font-size: 14px }
-.btn .os { font: 500 11px var(--mono); letter-spacing: .06em }
+.btn-sm { padding: 9px 14px; font-size: .875rem }
+.btn .os { font: 500 .75rem var(--mono); letter-spacing: .06em; text-transform: uppercase }
 .ctas { display: flex; gap: 12px; flex-wrap: wrap }
 
 /* ---------- dimension line, sections ---------- */
-.dim { display: flex; align-items: center; gap: 12px; color: var(--muted); font: 500 12px var(--mono); letter-spacing: .04em; text-transform: uppercase; padding-block: 40px 0 }
+.dim { display: flex; align-items: center; gap: 12px; color: var(--muted); font: 500 .75rem var(--mono); letter-spacing: .04em; text-transform: uppercase; padding-block: 40px 0 }
 .dim::before, .dim::after { content: ""; height: 1px; background: var(--muted); flex: 1; opacity: .6 }
 .dim span { position: relative; padding-inline: 4px; text-align: center }
 .dim i { width: 1px; height: 14px; background: var(--muted); opacity: .6; flex: none }
 .wrap > section, .page-body > section { padding-block: 56px 32px }
-.page-body > section:first-child, .page-body > .dim + section { padding-top: 32px }
+.page-body > section:first-child, .page-body > .dim + section, .wrap > .dim + section.after-dim { padding-top: 32px }
 .sec-head { display: grid; grid-template-columns: auto 1fr; gap: 12px 40px; align-items: end; margin-bottom: 40px }
-.sec-head p { color: var(--muted); max-width: 34em; font-size: 17px }
-.sec-head h2 { font-size: clamp(32px, 4.6vw, 56px) }
+.sec-head p { color: var(--muted); max-width: 34em; font-size: 1.0625rem }
+.sec-head h2 { font-size: clamp(2rem, 4.6vw, 3.5rem) }
+/* A section's h2 that sits in one column of a .two, next to a code block, instead of in a .sec-head. */
+.col-head { font-size: clamp(1.875rem, 4vw, 3rem) }
 /* Clear of the sticky header (one row, also on phones) when a link jumps to it. */
 [id] { scroll-margin-top: calc(88px + env(safe-area-inset-top, 0px)) }
 
 /* ---------- figures (live numbers; a hidden one leaves no gap) ---------- */
 .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1.5px solid var(--fg); background: var(--surface); overflow: hidden }
-.figures > div { padding: 26px 24px; display: grid; gap: 8px; align-content: start; box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); min-width: 0 }
-.figures strong { font: 900 clamp(40px, 5vw, 64px)/.9 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em }
+/* Each cell draws the line on its right and under it; the frame clips those of the last column and the
+   last row. So a last row with fewer cells than the columns still ends in a line, and the empty space
+   after it is closed off, not an open corner of the grid (#2892). */
+.figures > div { padding: 20px; display: grid; gap: 8px; align-content: start; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); min-width: 0; container-type: inline-size }
+/* A figure never runs past its cell: it is also at most a quarter of the cell's width (a word such as
+   "Weekly" is wider than a number). */
+.figures strong { font: 900 min(clamp(2.5rem, 5vw, 4rem), 25cqi)/.9 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em }
 .figures strong sup { font-size: .4em; vertical-align: top; color: var(--link) }
-.figures span { font: 500 12.5px/1.4 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em }
+.figures span { font: 500 .8125rem/1.4 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em }
 .figures span a { color: inherit }
 
 /* ---------- cards: ways in, teasers ---------- */
 .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
-.way { background: var(--surface); border: 1.5px solid var(--fg); border-radius: 4px; padding: 26px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; position: relative; min-width: 0; transition: transform .15s ease, box-shadow .15s ease }
-.way:hover { transform: translate(-3px, -3px); box-shadow: 6px 6px 0 var(--ochre) }
-.way .who { font: 700 11.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--link) }
+.ways.four { grid-template-columns: repeat(2, 1fr) }
+.way { background: var(--surface); border: 1.5px solid var(--fg); border-radius: 4px; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; position: relative; min-width: 0; transition: transform .15s ease, box-shadow .15s ease }
+/* A way card whose heading is a link is a link as a whole: the heading's link covers the card, and the
+   card's other links sit above it. Only such a card lifts on hover. */
+.way h3 > a { color: inherit; text-decoration: none }
+.way h3 > a::after { content: ""; position: absolute; inset: 0 }
+.way h3 ~ a, .way h3 ~ * a { position: relative; z-index: 1 }
+.way:has(h3 > a):hover { transform: translate(-3px, -3px); box-shadow: var(--shadow-lift) }
+.way:has(h3 > a):hover h3 > a, .way h3 > a:focus-visible { color: var(--link) }
+.way .who { font: 700 .75rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--link) }
 .way p, .way li { color: var(--muted) }
 .way > a, .way .go-links a { font-weight: 700; text-decoration: none }
 .way > a:hover, .way .go-links a:hover { text-decoration: underline }
 .way .go-links { display: flex; flex-wrap: wrap; gap: 6px 20px }
 .way svg { width: 44px; height: 44px; color: var(--fg) }
+.way .accent { fill: var(--ochre) }
+.way .accent-line { stroke: var(--ochre) }
 .way ul, .way ol { margin: 0; padding-left: 20px; display: grid; gap: 6px }
 .comm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
-.comm .way h3 { font-size: 26px }
+.comm .way h3 { font-size: 1.625rem }
 .teasers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
-.teaser { display: grid; gap: 10px; align-content: start; padding: 28px; border: 1.5px solid var(--fg); border-radius: 4px; text-decoration: none; color: var(--fg); background: var(--surface); transition: transform .15s ease, box-shadow .15s ease; min-width: 0 }
-.teaser:hover { color: var(--fg); transform: translate(-3px, -3px); box-shadow: 6px 6px 0 var(--ochre) }
-.teaser h3 { font-size: 30px } .teaser p { color: var(--muted) } .teaser .go { font-weight: 700; color: var(--link) }
+.teasers.four { grid-template-columns: repeat(4, 1fr) }
+.teaser { display: grid; gap: 10px; align-content: start; padding: 24px; border: 1.5px solid var(--fg); border-radius: 4px; text-decoration: none; color: var(--fg); background: var(--surface); transition: transform .15s ease, box-shadow .15s ease; min-width: 0 }
+.teaser:hover { color: var(--fg); transform: translate(-3px, -3px); box-shadow: var(--shadow-lift) }
+.teaser h3 { font-size: 1.875rem } .teaser p { color: var(--muted) } .teaser .go { font-weight: 700; color: var(--link) }
 .teaser.dark { background: var(--charcoal); color: var(--cream); border-color: var(--charcoal); --focus: var(--ochre-light) }
 .teaser.dark:hover { color: var(--cream) }
-.teaser.dark p { color: #97A2A6 } .teaser.dark .go, .teaser.dark .tagline { color: var(--ochre-light) }
-:root[data-theme="dark"] .teaser.dark { border-color: rgba(244, 241, 234, .35) }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .teaser.dark { border-color: rgba(244, 241, 234, .35) } }
+.teaser.dark p { color: var(--slate-light) } .teaser.dark .go, .teaser.dark .tagline { color: var(--ochre-light) }
+:root[data-theme="dark"] .teaser.dark { border-color: var(--cream-35) }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"], [data-theme="contrast"]) .teaser.dark { border-color: var(--cream-35) } }
 div.teaser.dark .ctas { margin-top: 8px }
 .doc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px }
 .doc-grid > .wide { grid-column: 1 / -1 }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px }
 .two > * { min-width: 0 }
+.two > .term { align-self: start } /* a code box keeps its own height next to longer text */
 
 /* ---------- code panel ---------- */
-.term { background: #1C1E1F; color: #F4F1EA; border-radius: 6px; overflow: hidden; box-shadow: 12px 12px 0 var(--moss); min-width: 0; --focus: var(--ochre-light) }
-:root[data-theme="dark"] .term { box-shadow: 12px 12px 0 #3C4D40; border: 1px solid rgba(244, 241, 234, .12) }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .term { box-shadow: 12px 12px 0 #3C4D40; border: 1px solid rgba(244, 241, 234, .12) } }
-.term .bar { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; font: 500 11.5px var(--mono); color: #97A2A6; border-bottom: 1px solid rgba(244, 241, 234, .1) }
-.term pre { margin: 0; padding: 18px; background: transparent; border-radius: 0; overflow-x: auto; font: 400 13px/1.65 var(--mono); color: #F4F1EA }
-.term .k { color: #D4A876 } .term .s { color: #B9C7B4 } .term .c { color: #97A2A6 } .term .o { color: #F4F1EA; font-weight: 700 }
+.term { background: var(--charcoal); color: var(--cream); border-radius: 6px; overflow: hidden; box-shadow: var(--shadow-term); min-width: 0; --focus: var(--ochre-light) }
+:root[data-theme="dark"] .term { box-shadow: var(--shadow-term-dark); border: 1px solid var(--cream-12) }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"], [data-theme="contrast"]) .term { box-shadow: var(--shadow-term-dark); border: 1px solid var(--cream-12) } }
+.term .bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 10px 14px; font: 500 .75rem var(--mono); color: var(--slate-light); border-bottom: 1px solid var(--cream-10) }
+/* A long title (a file path, "Panel → GeometryAndPositioning_JSON") wraps inside the box on a phone
+   instead of running past its edge (#2942). */
+.term .bar > span { min-width: 0; overflow-wrap: anywhere }
+/* Long lines wrap inside the box instead of scrolling sideways (#2723). */
+.term pre { margin: 0; padding: 18px; background: transparent; border-radius: 0; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 .8125rem/1.65 var(--mono); color: var(--cream) }
+.term .k { color: var(--ochre-light) } .term .s { color: var(--sage) } .term .c { color: var(--slate-light) } .term .o { color: var(--cream); font-weight: 700 }
 /* The copy button site.js adds to every code block. */
 .code-block { position: relative }
 .code-block > pre { padding-right: 76px }
-.copy-button { position: absolute; top: 8px; right: 8px; padding: 3px 10px; border: 1px solid rgba(244, 241, 234, .35); border-radius: 6px; background: rgba(28, 30, 31, .9); color: #F4F1EA; font: 500 12.5px/1.4 var(--body); cursor: pointer; --focus: var(--ochre-light) }
+.copy-button { position: absolute; top: 8px; right: 8px; padding: 3px 10px; border: 1px solid var(--cream-35); border-radius: 6px; background: var(--charcoal-90); color: var(--cream); font: 500 .8125rem/1.4 var(--body); cursor: pointer; --focus: var(--ochre-light) }
 .copy-button:hover { border-color: var(--ochre-light) }
 .copy-button:focus-visible { outline-color: var(--ochre-light) }
 
 /* ---------- schedule (the scripts) ---------- */
 .schedule-wrap { border: 1.5px solid var(--fg); background: var(--surface); overflow-x: auto }
-table.schedule { width: 100%; border-collapse: collapse; font-size: 14.5px }
-.schedule caption { text-align: left; padding: 12px 16px; font: 700 12px var(--mono); letter-spacing: .1em; text-transform: uppercase; border-bottom: 1.5px solid var(--fg); background: var(--badge) }
-.schedule th { text-align: left; font: 700 11.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 10px 16px; border-bottom: 1px solid var(--line) }
+table.schedule { width: 100%; border-collapse: collapse; font-size: .875rem }
+.schedule caption { text-align: left; padding: 12px 16px; font: 700 .75rem var(--mono); letter-spacing: .1em; text-transform: uppercase; border-bottom: 1.5px solid var(--fg); background: var(--badge) }
+.schedule th { text-align: left; font: 700 .75rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 10px 16px; border-bottom: 1px solid var(--line) }
 .schedule td { padding: 14px 16px; border-bottom: 1px solid var(--line); vertical-align: top }
 .schedule tr:last-child td { border-bottom: 0 }
 .schedule tbody tr { transition: background .15s ease }
 .schedule tbody tr:hover { background: var(--badge) }
-.schedule .id { font: 700 13px var(--mono); color: var(--link); white-space: nowrap }
-.schedule .nm { font: 700 17px/1.2 var(--display) }
-.schedule .ds { color: var(--muted); font-size: 13.5px; margin-top: 2px }
+.schedule .id { font: 700 .8125rem var(--mono); color: var(--link); white-space: nowrap }
+.schedule .nm { font: 700 1.0625rem/1.2 var(--display) }
+.schedule .ds { color: var(--muted); font-size: .875rem; margin-top: 2px }
 /* The API limits page (limits/): rows grouped by area, a long Evidence column of header and function names. */
-.schedule tr.area th { padding: 18px 16px 8px; font: 700 12px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--fg); background: var(--badge); border-bottom: 1px solid var(--line) }
+.schedule tr.area th { padding: 18px 16px 8px; font: 700 .75rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--fg); background: var(--badge); border-bottom: 1px solid var(--line) }
 .schedule tbody tr.area:hover { background: none }
 .schedule.limits td:first-child { min-width: 11em; font-weight: 600 }
-.schedule.limits td.evidence { min-width: 16em; font-size: 13px; color: var(--muted); overflow-wrap: anywhere }
+.schedule.limits td.evidence { min-width: 16em; font-size: .8125rem; color: var(--muted); overflow-wrap: anywhere }
 .schedule.limits td.evidence code { overflow-wrap: anywhere }
 a.nm { color: var(--fg); text-decoration: none } a.nm:hover { color: var(--link); text-decoration: underline }
-.pill { display: inline-block; font: 600 11.5px/1.5 var(--body); border-radius: 999px; padding: 3px 10px; white-space: nowrap; background: var(--badge); color: var(--fg) }
-.pill.chg { background: var(--ochre); color: #1C1E1F }
+.pill { display: inline-block; font: 600 .75rem/1.5 var(--body); border-radius: 999px; padding: 3px 10px; white-space: nowrap; background: var(--badge); color: var(--fg) }
+.pill.chg { background: var(--ochre); color: var(--charcoal) }
 .pill.ro { background: transparent; border: 1px solid var(--border-strong); padding: 2px 9px }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0 }
 /* About: everyone who has contributed, in columns; the GitHub name after a real name is muted. */
-.all-people { list-style: none; margin: 0; padding: 0; columns: 4 150px; column-gap: 24px; font-size: 14.5px; line-height: 1.5 }
+.all-people { list-style: none; margin: 0; padding: 0; columns: 4 150px; column-gap: 24px; font-size: .875rem; line-height: 1.5 }
 .all-people li { break-inside: avoid; padding: 3px 0 }
 .all-people a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px }
 .all-people a:hover, .all-people a:focus-visible { color: var(--link); text-decoration: underline }
-.all-people span { color: var(--muted); font: 400 12.5px var(--mono) }
+.all-people span { color: var(--muted); font: 400 .8125rem var(--mono) }
 .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px }
-.chip { border: 1.5px solid var(--fg); border-radius: 999px; padding: 6px 14px; font: 600 13px var(--body); background: transparent; color: var(--fg); cursor: pointer }
+.chip { border: 1.5px solid var(--fg); border-radius: 999px; padding: 6px 14px; font: 600 .8125rem var(--body); background: transparent; color: var(--fg); cursor: pointer }
 .chip:hover { background: var(--badge) }
 .chip[aria-pressed="true"] { background: var(--fg); color: var(--bg) }
 input.chip { cursor: text; font-weight: 500; min-width: 0 }
 input.chip::placeholder { color: var(--muted); opacity: 1 }
-.kbd { font: 600 13px var(--mono); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; background: var(--surface); white-space: nowrap }
+.kbd { font: 600 .8125rem var(--mono); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; background: var(--surface); white-space: nowrap }
 
 /* ---------- page heads ---------- */
 .page-head { background-color: var(--moss); color: var(--cream); --focus: var(--ochre-light);
-    background-image: linear-gradient(rgba(244, 241, 234, .06) 1px, transparent 1px), linear-gradient(90deg, rgba(244, 241, 234, .06) 1px, transparent 1px);
+    background-image: var(--texture-head);
     background-size: 48px 48px }
 .page-head .wrap { padding-block: 56px 48px; display: grid; gap: 16px }
-.page-head h1, .page-head .h1 { font-size: clamp(44px, 7vw, 88px); font-weight: 900; line-height: .95; letter-spacing: -.02em }
+.page-head h1, .page-head .h1 { font-size: clamp(2.75rem, 7vw, 5.5rem); font-weight: 900; line-height: .95; letter-spacing: -.02em }
 .page-head h1 em, .page-head .h1 em { color: var(--ochre-light); font-weight: 500 }
-.page-head p { font-size: 19px; color: rgba(244, 241, 234, .86); max-width: 36em }
+.page-head p { font-size: 1.1875rem; color: var(--cream-86); max-width: 36em }
 .page-head p a { color: var(--ochre-light) }
-.crumb { font: 500 12.5px var(--mono); color: rgba(244, 241, 234, .72) } .page-head .crumb { font-size: 12.5px } .crumb a { color: var(--ochre-light) }
-.page-head.ochre { background-color: var(--ochre); color: #1C1E1F; --focus: #1C1E1F; background-image: repeating-linear-gradient(45deg, rgba(28, 30, 31, .12) 0 1px, transparent 1px 12px) }
-.page-head.ochre p { color: #1C1E1F } .page-head.ochre h1 em, .page-head.ochre .h1 em { color: #1C1E1F }
-.page-head.ochre .crumb { color: #1C1E1F } .page-head.ochre .crumb a, .page-head.ochre p a { color: #1C1E1F }
+.crumb { font: 500 .8125rem var(--mono); color: var(--cream-72) } .page-head .crumb { font-size: .8125rem } .crumb a { color: var(--ochre-light) }
+.page-head.ochre { background-color: var(--ochre); color: var(--charcoal); --focus: var(--charcoal); background-image: var(--hatch) }
+.page-head.ochre p { color: var(--charcoal) } .page-head.ochre h1 em, .page-head.ochre .h1 em { color: var(--charcoal) }
+.page-head.ochre .crumb { color: var(--charcoal) } .page-head.ochre .crumb a, .page-head.ochre p a { color: var(--charcoal) }
 .page-body { padding-block: 56px 24px }
 
 /* ---------- reference pages: the command reference, API and Grasshopper coverage ----------
@@ -268,90 +321,341 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
    heading as the sections of every other page; a heading inside a section (a table, a group of
    commands) is .ref-sub, one fixed size on all three pages. */
 .sec-head.ref { margin: 56px 0 24px }
-.ref-sub { font: 700 26px/1.15 var(--display); letter-spacing: -.01em; margin: 40px 0 12px }
+.ref-sub { font: 700 1.625rem/1.15 var(--display); letter-spacing: -.01em; margin: 40px 0 12px }
 @media (max-width: 640px) { .sec-head.ref { margin-top: 40px } }
 
 /* ---------- timeline, flow, stack ---------- */
-.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 }
-.timeline > li { display: grid; grid-template-columns: 96px 1fr; gap: 24px; padding-block: 32px; border-top: 1px solid var(--line) }
-.timeline > li:first-child { border-top: 0; padding-top: 0 }
-.timeline .n { font: 900 72px/.85 var(--display); color: var(--link); font-variant-numeric: lining-nums }
-.timeline h2, .timeline h3 { font-size: 30px; font-weight: 700; margin-bottom: 4px }
-.timeline p, .timeline li li { color: var(--muted); max-width: 40em }
-.timeline .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; align-content: start }
-.timeline .body ul, .timeline .body ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; color: var(--muted); max-width: 40em }
+/* Each step is a card, drawn as the share steps' cards are (#2942); the number stays beside the text,
+   and goes above it on phones, as in the share steps. */
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px }
+.timeline > li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 24px; background: var(--surface); border: 1.5px solid var(--fg); border-radius: 4px; padding: 24px; min-width: 0 }
+/* One step number for every numbered list: the timeline, a numbered .flow (.flow.steps) and the share steps. */
+.timeline .n, .flow.steps b, .share-steps li b { font: 900 3rem/1 var(--display); color: var(--link); font-variant-numeric: lining-nums; text-transform: none }
+.timeline h2, .timeline h3 { font-size: 1.875rem; font-weight: 700; margin-bottom: 4px }
+/* One width for everything in a step: its text, code boxes, drawings and folded text all stop at the
+   measure of .prose (46em), so nothing runs past the text to the card's edge. */
+.timeline p, .timeline li li { color: var(--muted) }
+.timeline .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; max-width: 46em; align-content: start }
+.timeline .body ul, .timeline .body ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted) }
 .timeline .ctas { display: flex; gap: 10px; flex-wrap: wrap }
 .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; border: 1.5px solid var(--fg); background: var(--surface) }
 .flow.flow-3 { grid-template-columns: repeat(3, 1fr) }
 .flow.flow-4 { grid-template-columns: repeat(4, 1fr) }
 .flow > div { padding: 20px; border-right: 1px solid var(--line); display: grid; gap: 8px; align-content: start; position: relative; min-width: 0 }
 .flow > div:last-child { border-right: 0 }
-.flow b { font: 700 12px var(--mono); color: var(--link) } .flow strong { font: 700 18px/1.2 var(--display) } .flow span { color: var(--muted); font-size: 14px }
+.flow b { font: 700 .75rem var(--mono); text-transform: uppercase; color: var(--link) } .flow strong { font: 700 1.0625rem/1.2 var(--display) } .flow span { color: var(--muted); font-size: .875rem }
+/* A small icon in each cell of a .flow, drawn by CSS so the cell's translated text stays as it is
+   (.flow.with-icons, with one list of icons per page, --flow-icon on each cell). It takes the link
+   colour of the look and is decorative: the cell's words say the same. */
+.flow.with-icons > div::after {
+    content: ""; position: absolute; top: 20px; right: 20px; width: 24px; height: 24px;
+    background-color: var(--link); -webkit-mask: var(--flow-icon) center / contain no-repeat; mask: var(--flow-icon) center / contain no-repeat }
+.flow.with-icons > div { padding-right: 56px }
+/* The Grasshopper guide: what the components do, and the three buttons. */
+.flow.icons-components > div:nth-child(1) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%224%22 width=%228%22 height=%228%22 rx=%221%22/%3E%3Cpath d=%22M11 8h4M13 6l2 2-2 2%22/%3E%3Cpath d=%22M17 5h4M17 9h4M17 13h4M3 17h18M3 21h12%22/%3E%3C/svg%3E") }
+.flow.icons-components > div:nth-child(2) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 20h4l11-11-4-4L4 16z%22/%3E%3Cpath d=%22M13 7l4 4%22/%3E%3C/svg%3E") }
+.flow.icons-components > div:nth-child(3) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%2212%22 width=%2213%22 height=%228%22/%3E%3Cpath d=%22M19 3v8M15 7h8%22/%3E%3C/svg%3E") }
+.flow.icons-components > div:nth-child(4) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3l9 5-9 5-9-5z%22/%3E%3Cpath d=%22M3 13l9 5 9-5%22/%3E%3Cpath d=%22M3 17l9 5 9-5%22 opacity=%22.6%22/%3E%3C/svg%3E") }
+.flow.icons-buttons > div:nth-child(1) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 11a8 8 0 0 0-14-4.5L4 9%22/%3E%3Cpath d=%22M4 4v5h5%22/%3E%3Cpath d=%22M4 13a8 8 0 0 0 14 4.5l2-2.5%22/%3E%3Cpath d=%22M20 20v-5h-5%22/%3E%3C/svg%3E") }
+.flow.icons-buttons > div:nth-child(2) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 4l13 8-13 8z%22/%3E%3C/svg%3E") }
+.flow.icons-buttons > div:nth-child(3) { --flow-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.75%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%223%22 width=%2218%22 height=%2218%22 rx=%222%22/%3E%3Cpath d=%22M12 8v8M8 12h8%22/%3E%3C/svg%3E") }
 /* "How it works": the clients, the add-on and Archicad, stacked as in a section drawing. */
 .stack { display: grid; gap: 10px; max-width: 760px; margin-inline: auto; text-align: center }
 .stack .clients { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px }
 .stack .box { border: 1.5px solid var(--fg); border-radius: 4px; padding: 16px 14px; background: var(--surface); display: grid; gap: 4px }
-.stack .box strong { font: 700 19px/1.2 var(--display) }
-.stack .box span { color: var(--muted); font-size: 14px }
-.stack .box.addon { background: var(--ochre); border-color: var(--ochre); color: #1C1E1F }
-.stack .box.addon span { color: #1C1E1F }
-.stack .box.archicad { background: var(--charcoal); border-color: var(--charcoal); color: #F4F1EA }
-.stack .box.archicad span { color: #C9CFD1 }
-:root[data-theme="dark"] .stack .box.archicad { border-color: rgba(244, 241, 234, .35) }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .stack .box.archicad { border-color: rgba(244, 241, 234, .35) } }
-.stack .wire { font: 600 12.5px var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase }
+.stack .box strong { font: 700 1.1875rem/1.2 var(--display) }
+.stack .box span { color: var(--muted); font-size: .875rem }
+.stack .box.addon { background: var(--ochre); border-color: var(--ochre); color: var(--charcoal) }
+.stack .box.addon span { color: var(--charcoal) }
+.stack .box.archicad { background: var(--charcoal); border-color: var(--charcoal); color: var(--cream) }
+.stack .box.archicad span { color: var(--slate-pale) }
+:root[data-theme="dark"] .stack .box.archicad { border-color: var(--cream-35) }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"], [data-theme="contrast"]) .stack .box.archicad { border-color: var(--cream-35) } }
+.stack .wire { font: 600 .75rem var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase }
+
+/* Drawn Archicad screens, so a step shows what you will see before it says it in words. .ui-board: a
+   step as two or three frames of drawn windows, two to a row, each with its caption under it; the frames
+   of a row are the same height and their captions start on one line (subgrid). .ui-chat: a chat with an AI assistant
+   next to the plan it works on. The drawn windows are decorative (aria-hidden) and keep Archicad's
+   English labels, as the add-on shows them (archicad-addon/Sources/RINT/AddOn.grc); the captions say the
+   same in words and are translated. Their text is the Label step (.75rem), the smallest on the scale;
+   their corners are --radius (windows) and --radius-small (what is inside them). */
+.ui-board, .timeline .body .ui-board, .way .ui-board, .prose .ui-board {
+    list-style: none; margin: 8px 0 0; padding: 0; max-width: none; color: inherit;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px }
+.ui-board > li { display: grid; grid-row: span 2; grid-template-rows: subgrid; gap: 12px; min-width: 0; margin: 0 }
+/* A last frame without a partner takes the whole row. */
+.ui-board > li:last-child:nth-child(odd) { grid-column: 1 / -1 }
+.ui-frame {
+    display: grid; place-items: center; padding: 20px 16px; overflow: hidden;
+    background-color: var(--subtle, var(--bg)); background-image: var(--texture); background-size: 24px 24px;
+    border: 1px solid var(--line); border-radius: var(--radius) }
+.ui-board .ui-cap { margin: 0; font-size: .875rem; color: var(--muted) }
+.ui-cap strong { color: var(--fg) }
+
+/* A drawn window, menu or palette: Archicad's own small sans text in the site's colours. */
+.ui-win, .ui-menu, .ui-palette {
+    width: 100%; background: var(--surface); color: var(--fg); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-small); box-shadow: var(--shadow-menu); font: 400 .75rem/1.4 var(--body); text-align: left; text-transform: none; letter-spacing: 0; overflow: hidden }
+.ui-menu { max-width: 224px; padding-bottom: 4px }
+.ui-menubar { display: flex; gap: 4px; padding: 4px; border-bottom: 1px solid var(--line) }
+.ui-menubar span { padding: 2px 8px; border-radius: var(--radius-small); color: var(--muted) }
+.ui-menu .on, .ui-pop-list .on { background: var(--ochre); color: var(--charcoal) }
+.ui-menubar .on { font-weight: 600 }
+.ui-menu-items { display: grid; padding: 4px 4px 0 }
+.ui-menu-items span, .ui-pop-list span { padding: 2px 8px; border-radius: var(--radius-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ui-menu-items .sep, .ui-pop-list .sep { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); border-radius: 0 }
+.ui-menu-items .off { color: var(--muted) }
+
+/* The Tapir palette: its title, then the logo, the script list and the buttons. */
+.ui-palette { max-width: 304px }
+.ui-palette-row { display: flex; align-items: center; gap: 4px; padding: 4px; min-width: 0 }
+.ui-icon { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--radius-small) }
+.ui-icon svg { width: 16px; height: 16px }
+.ui-icon.on { background: var(--ochre); color: var(--charcoal) }
+.ui-pop {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--border-strong);
+    border-radius: var(--radius-small); white-space: nowrap }
+.ui-pop b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; flex: 1 }
+.ui-pop i { font-style: normal; color: var(--muted) }
+.ui-pop-wrap { display: grid; gap: 8px; width: 100%; max-width: 304px }
+.ui-pop-list {
+    display: grid; margin: 0 16px 0 32px; padding: 4px; background: var(--surface); color: var(--fg); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-small); box-shadow: var(--shadow-menu); font: 400 .75rem/1.4 var(--body); text-align: left }
+.ui-pop-list .head { font-weight: 600 }
+.ui-pop-alone { margin: 0; width: 100%; max-width: 224px }
+
+.ui-win { max-width: 344px }
+.ui-win-title { padding: 4px 8px; border-bottom: 1px solid var(--line); background: var(--badge); font-weight: 600 }
+.ui-win-body { display: grid; gap: 8px; padding: 8px 12px 12px }
+.ui-win-body .lead { font: 700 .875rem/1.2 var(--body) }
+.ui-win .muted { color: var(--muted) }
+.ui-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px }
+.ui-stats span { display: grid; color: var(--muted); line-height: 1.2 }
+.ui-stats b { color: var(--fg); font-size: .9375rem; font-variant-numeric: tabular-nums }
+.ui-tree { display: grid; border: 1px solid var(--line); border-radius: var(--radius-small); overflow: hidden }
+.ui-tree span { padding: 2px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ui-tree span + span { border-top: 1px solid var(--line) }
+.ui-tree .sel { background: var(--badge) }
+.ui-tree .head { font-weight: 600; background: var(--badge) }
+.ui-tree .warn { color: var(--warning, var(--ochre-text)) }
+.ui-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px }
+.ui-buttons span { padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-small); white-space: nowrap }
+.ui-buttons .primary { background: var(--ochre); border-color: var(--ochre); color: var(--charcoal); font-weight: 600 }
+
+/* The Script Manager: its tabs (the chosen one in bold and underlined), the categories, the scripts and
+   the chosen script's details. */
+/* A wide window and what it leads to, one under the other. */
+.ui-board.two, .timeline .body .ui-board.two { grid-template-columns: minmax(0, 1fr) }
+.ui-win.ui-manager { max-width: 560px }
+.ui-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px }
+.ui-tabs .on { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px }
+.ui-search { flex: 0 1 120px; padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-small); color: var(--muted) }
+.ui-manager-cols { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px; align-items: start }
+.ui-details { display: grid; gap: 4px }
+.ui-details > b { font-size: .8125rem }
+.ui-details .ui-buttons { margin-top: 4px }
+
+/* A chat with an AI assistant and the plan it works on. The chat is real text (translated); the plan
+   is a drawing with a title. */
+.ui-chat { margin: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: center }
+.ui-chat-win { background: var(--surface); border: 1.5px solid var(--fg); border-radius: var(--radius); overflow: hidden }
+.ui-chat-win .ui-win-title { font-size: .8125rem }
+.ui-chat-log { display: grid; gap: 12px; margin: 0; padding: 16px; list-style: none }
+.ui-chat-log li { max-width: 88%; margin: 0; font-size: .9375rem; line-height: 1.5 }
+.ui-chat-log .me { justify-self: end; padding: 8px 12px; border-radius: var(--radius); background: var(--badge); color: var(--fg) }
+.ui-chat-log .ai { justify-self: start; color: var(--fg) }
+.ui-chat-log .tool {
+    justify-self: start; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 4px 12px;
+    border: 1px dashed var(--border-strong); border-radius: var(--radius-small); font-size: .8125rem; color: var(--muted) }
+.ui-chat-log .tool .ok { padding: 0 8px; border-radius: 999px; background: var(--ochre); color: var(--charcoal); font-weight: 600; font-size: .75rem }
+.ui-chat-plan { margin: 0; display: grid; gap: 8px }
+.ui-chat-plan svg { display: block; width: 100%; height: auto; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius) }
+/* The chat's plan is the home page's plan (hatched walls, windows, stamps, dimensions) in the page's colours;
+   its sizes and weights are the drawing's own attributes. The doors the assistant found are circled and their tags filled. */
+.ui-chat-plan .paper { fill: var(--surface) }
+.ui-chat-plan .plan-dims, .ui-chat-plan .plan-rooms { font-family: var(--body) }
+.ui-chat-plan .tag rect { fill: var(--surface); stroke: var(--border-strong); stroke-width: .8 }
+.ui-chat-plan .tag text { fill: var(--muted); font-family: var(--mono) }
+.ui-chat-plan .found-tag rect { fill: var(--ochre); stroke: none }
+.ui-chat-plan .found-tag text { fill: var(--charcoal) }
+.ui-chat-plan .found { fill: var(--badge); stroke: var(--ochre); stroke-width: 2 }
+.ui-chat > figcaption { grid-column: 1 / -1; font-size: .875rem; color: var(--muted) }
+
+/* Text the reader only needs sometimes (a setup file, a command to type, a script to read), folded
+   away behind one line that says what is in it. */
+details.reveal { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); min-width: 0; max-width: none }
+details.reveal > summary {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; list-style: none;
+    color: var(--link); font-weight: 600 }
+details.reveal > summary::-webkit-details-marker { display: none }
+details.reveal > summary::before {
+    content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg); transition: transform .15s ease }
+details.reveal[open] > summary::before { transform: rotate(45deg) }
+details.reveal > summary:hover { color: var(--link-hover) }
+details.reveal > summary:hover span, details.reveal > summary:focus-visible span { text-decoration: underline }
+details.reveal > :not(summary) { margin: 0 16px 16px }
+details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
+
+/* Drawn results: what a script or a tutorial leaves in the project, drawn in the site's colours.
+   .ui-ba: a small "before" and "after" with an arrow between them, on a script's card. .ui-result: a
+   tutorial's result, a drawing in a frame with a caption beside it, a section of its own. The drawings
+   are svg (.ui-draw) whose text is only data (IDs, numbers, names Archicad shows), never words to
+   translate; every svg has width and height attributes. */
+.ui-ba { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center }
+.ui-ba > div { display: grid; gap: 4px; justify-items: center; min-width: 0 }
+.ui-ba span, .ui-ba > b { font: 400 .75rem var(--body); color: var(--muted) }
+.ui-ba > b { font-size: 1rem }
+.ui-draw, .way .ui-draw { display: block; width: 100%; height: auto; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-small) }
+.ui-draw .wall { fill: var(--fg) }
+.ui-draw .ink { fill: none; stroke: var(--fg); stroke-width: 1.5 }
+.ui-draw .thin { fill: none; stroke: var(--muted); stroke-width: 1 }
+.ui-draw .gap { fill: var(--surface) }
+.ui-draw .paper { fill: var(--surface); stroke: var(--muted); stroke-width: 1 }
+.ui-draw .tint { fill: var(--badge) }
+.ui-draw .hi { fill: var(--ochre) }
+.ui-draw .hi-line { fill: none; stroke: var(--ochre); stroke-width: 1.5 }
+.ui-draw .dash { fill: none; stroke: var(--ochre); stroke-width: 1.5; stroke-dasharray: 4 3 }
+.ui-draw .warn { fill: var(--warning, var(--ochre-text)) }
+.ui-draw text { fill: var(--muted); font: 600 9px var(--mono) }
+.ui-draw .label { fill: var(--fg) }
+.ui-draw .on-hi { fill: var(--charcoal) }
+.ui-draw .sans { font: 600 10px var(--body) }
+/* A tutorial's result as the thumbnail of its card. */
+.teaser > .ui-draw { width: 100%; height: 160px }
+/* A drawing in a frame keeps a size whose text can be read: on a phone the frame scrolls sideways, as a
+   code box does, instead of shrinking it. */
+.ui-frame > .ui-draw { min-width: 440px }
+.ui-frame:has(> .ui-draw, > .ui-runner) { overflow-x: auto; place-items: safe center }
+/* The community test runner's window (tools/community-test-runner/runner_gui.py): its list, buttons,
+   options, progress and log, with the runner's own English labels. */
+.ui-win.ui-runner { max-width: 720px; min-width: 560px }
+.ui-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px }
+.ui-row .ui-buttons { justify-content: flex-start }
+.ui-table { display: grid; grid-template-columns: auto minmax(0, 2fr) minmax(0, 1.2fr) auto minmax(0, 1fr) minmax(0, 1.4fr); border: 1px solid var(--line); border-radius: var(--radius-small); overflow: hidden }
+.ui-table span { padding: 2px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--line) }
+.ui-table .head { font-weight: 600; background: var(--badge); border-top: 0 }
+.ui-table .sel { background: var(--badge) }
+.ui-table .off { color: var(--muted) }
+.ui-progress { flex: 0 1 160px; height: 8px; border: 1px solid var(--border-strong) }
+/* The Tapir Installer (archicad-addon/Installer/tapir_installer.py): its sections, rows and badges. */
+.ui-win.ui-installer { max-width: 480px }
+.ui-section { font-weight: 600; color: var(--muted) }
+.ui-link { color: var(--link); font-weight: 600 }
+.ui-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-small) }
+.ui-card .muted { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom }
+.ui-tick { display: grid; place-items: center; width: 16px; height: 16px; border-radius: var(--radius-small); background: var(--ochre); color: var(--charcoal); font-weight: 700 }
+.ui-tick.off { background: var(--surface); border: 1px solid var(--border-strong) }
+.ui-badge { padding: 0 8px; border-radius: 999px; background: var(--badge); white-space: nowrap }
+/* A script's window (builtin-scripts/utilities/ui.py, ScriptWindow): its groups, fields, lists and tables. */
+.ui-win.ui-script { max-width: 640px }
+.ui-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.ui-group { display: grid; gap: 4px; padding: 4px 8px 8px; border: 1px solid var(--line); border-radius: var(--radius-small) }
+.ui-legend { font-weight: 600 }
+.ui-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px }
+.ui-opts .ui-input + span { margin-left: 4px }
+.ui-input { display: inline-block; min-width: 48px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-small); background: var(--surface); white-space: nowrap }
+.ui-form { display: grid; grid-template-columns: auto auto auto auto; justify-content: start; align-items: center; gap: 4px 8px }
+.ui-cols { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: start }
+.ui-stack { display: grid; gap: 4px; align-content: start }
+.ui-stack .ui-input { white-space: normal }
+/* An alert of the add-on (DGAlert): wide enough for its two buttons on one row. */
+.ui-win.ui-alert { max-width: 440px }
+/* The add-on's About dialog: its logo and lines centred. */
+.ui-win.ui-about { max-width: 280px }
+.ui-win.ui-about .ui-win-body { justify-items: center; text-align: center }
+.ui-win.ui-about .ui-buttons { justify-self: stretch; justify-content: center }
+.ui-moves { padding-top: 20px }
+.ui-list { display: grid; align-content: start; min-height: 64px; border: 1px solid var(--line); border-radius: var(--radius-small); overflow: hidden }
+.ui-list span { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ui-list .sel { background: var(--badge) }
+.ui-buttons.ui-left { justify-content: flex-start }
+.ui-table.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.ui-table.c5 { grid-template-columns: minmax(0, 1.6fr) minmax(0, .5fr) minmax(0, .8fr) minmax(0, 1.2fr) minmax(0, .6fr) }
+.ui-table.c6 { grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, .8fr) minmax(0, .9fr) minmax(0, .9fr) minmax(0, .6fr) }
+/* A console the runner's setup asks its questions in: what the person types is in the accent colour. */
+.ui-console { display: grid; gap: 2px; padding: 8px 12px; background: var(--pre-bg); color: var(--pre-text); font: 400 .75rem/1.5 var(--mono); border-radius: 0 0 var(--radius-small) var(--radius-small); overflow-wrap: anywhere }
+.ui-console span { white-space: pre-wrap }
+.ui-console .muted { color: var(--pre-text); opacity: .75 }
+.ui-console .you { margin-left: 4px; color: var(--ochre-light); font-weight: 700 }
+.ui-log { display: grid; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-small); font: 400 .75rem/1.5 var(--mono) }
+.ui-result { margin: 0; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: center }
+.ui-result .ui-frame { padding: 24px }
+.ui-result .ui-draw { max-width: 560px }
+.ui-result figcaption { display: grid; gap: 8px; color: var(--muted) }
+.ui-result figcaption strong { color: var(--fg); font: 700 1.375rem/1.25 var(--display) }
+@media (max-width: 900px) {
+    .ui-board, .timeline .body .ui-board, .way .ui-board, .prose .ui-board { grid-template-columns: minmax(0, 1fr) }
+    .ui-result { grid-template-columns: minmax(0, 1fr) }
+    .ui-chat { grid-template-columns: minmax(0, 1fr) }
+}
+/* A phone shows the Script Manager in one column, as the Script Manager does when it is narrow. */
+@media (max-width: 640px) {
+    .ui-manager-cols { grid-template-columns: minmax(0, 1fr) }
+    .ui-cats { display: none }
+}
 
 /* ---------- use cases ---------- */
 .uses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
-.uses .way h3 { font-size: 21px }
 .uses .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
-.uses .meta code { font-size: 12px }
+.uses .meta code { font-size: .75rem }
 .uses-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); border: 1.5px solid var(--fg); background: var(--surface); overflow: hidden }
 .uses-grid li { padding: 20px; display: grid; gap: 6px; align-content: start; box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); min-width: 0 }
-.uses-grid h3 { font-size: 19px }
-.uses-grid p { color: var(--muted); font-size: 14.5px }
+.uses-grid h3 { font-size: 1.1875rem }
+.uses-grid p { color: var(--muted); font-size: .875rem }
 .uses-grid.three { grid-template-columns: repeat(3, 1fr) }
+/* A cell whose heading is a link is a link as a whole, like a way card. */
+.uses-grid li { position: relative }
+.uses-grid svg { width: 32px; height: 32px; color: var(--fg) }
+.uses-grid .accent { fill: var(--ochre) }
+.uses-grid .accent-line { stroke: var(--ochre) }
+.uses-grid li:has(h3 > a) { transition: background .15s ease }
+.uses-grid h3 > a { color: var(--link); text-decoration: none }
+.uses-grid h3 > a::after { content: ""; position: absolute; inset: 0 }
+.uses-grid li:has(h3 > a):hover { background: var(--badge) }
+.uses-grid li:has(h3 > a):hover h3 > a, .uses-grid h3 > a:focus-visible { text-decoration: underline }
 
 /* ---------- one script ---------- */
 .detail { display: grid; grid-template-columns: 1.4fr .8fr; gap: 40px; align-items: start }
-.detail > div { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start }
+.detail > div { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start }
 .spec { border: 1.5px solid var(--fg); background: var(--surface); min-width: 0 }
 .spec dl { margin: 0; display: grid; grid-template-columns: auto 1fr }
 .spec dt, .spec dd { margin: 0; padding: 11px 16px; border-bottom: 1px solid var(--line); min-width: 0 }
-.spec dt { font: 700 11.5px/1.9 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
+.spec dt { font: 700 .75rem/1.9 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
 .spec dd { font-weight: 600; overflow-wrap: anywhere }
-.spec dd code { font-size: 11.5px; font-weight: 400 }
+.spec dd code { font-size: .75rem; font-weight: 400 }
 .spec .install { padding: 18px 16px; display: grid; gap: 10px; background: var(--badge) }
-.spec .install > strong { font: 700 20px/1.2 var(--display) }
-.spec .install p, .spec .install ol { color: var(--fg); font-size: 14px }
-.shot { border: 1.5px solid var(--fg); background: #F4F1EA; border-radius: 4px; overflow: hidden }
+.spec .install > strong { font: 700 1.1875rem/1.2 var(--display) }
+.spec .install p, .spec .install ol { color: var(--fg); font-size: .875rem }
+.shot { border: 1.5px solid var(--fg); background: var(--cream); border-radius: 4px; overflow: hidden }
 .shot img, .shot svg { display: block; width: 100%; height: auto }
 .bullets { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--muted) }
 .share-steps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
-.share-steps li { background: var(--surface); border: 1.5px solid var(--fg); border-radius: 4px; padding: 22px; display: grid; gap: 10px; align-content: start }
-.share-steps li b { font: 900 48px/1 var(--display); color: var(--link) }
-.share-steps li strong { display: block; font: 700 22px/1.2 var(--display) } .share-steps li span { color: var(--muted) }
+.share-steps li { background: var(--surface); border: 1.5px solid var(--fg); border-radius: 4px; padding: 24px; display: grid; gap: 10px; align-content: start }
+.share-steps li strong { display: block; font: 700 1.375rem/1.2 var(--display) } .share-steps li span { color: var(--muted) }
 
 /* ---------- videos ---------- */
 .videos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
 .video { display: grid; align-content: start; border: 1.5px solid var(--fg); border-radius: 4px; background: var(--surface); color: var(--fg); text-decoration: none; overflow: hidden; height: 100%; transition: transform .15s ease, box-shadow .15s ease }
-.video:hover { color: var(--fg); transform: translate(-3px, -3px); box-shadow: 6px 6px 0 var(--ochre) }
+.video:hover { color: var(--fg); transform: translate(-3px, -3px); box-shadow: var(--shadow-lift) }
 .video .frame { aspect-ratio: 16 / 9; display: grid; place-items: center; background-color: var(--moss);
-    background-image: linear-gradient(rgba(244, 241, 234, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(244, 241, 234, .07) 1px, transparent 1px);
+    background-image: var(--texture-frame);
     background-size: 24px 24px; border-bottom: 1.5px solid var(--fg); position: relative; overflow: hidden }
 .video .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block }
-.video .frame:has(img)::after { content: ""; position: absolute; inset: 0; background: rgba(45, 58, 48, .25) }
-.video .play { position: relative; z-index: 1; width: 64px; height: 64px; border-radius: 50%; background: var(--ochre); display: grid; place-items: center; box-shadow: 0 6px 0 -2px #1C1E1F }
-.video .play svg { width: 24px; height: 24px; margin-left: 4px; color: #1C1E1F }
-.video .text { padding: 18px 20px 22px; display: grid; gap: 8px }
-.video h3 { font-size: 22px }
-.video p { color: var(--muted); font-size: 14.5px }
+.video .frame:has(img)::after { content: ""; position: absolute; inset: 0; background: var(--moss-25) }
+.video .play { position: relative; z-index: 1; width: 64px; height: 64px; border-radius: 50%; background: var(--ochre); display: grid; place-items: center; box-shadow: var(--shadow-press) }
+.video .play svg { width: 24px; height: 24px; margin-left: 4px; color: var(--charcoal) }
+.video .text { padding: 20px; display: grid; gap: 8px }
+.video h3 { font-size: 1.375rem }
+.video p { color: var(--muted); font-size: .875rem }
 
 /* ---------- prose and callouts ---------- */
 .prose { max-width: 46em }
 .prose > * + * { margin-top: 14px }
 .prose > h3 { margin-top: 28px }
-.prose ul, .prose ol { padding-left: 22px; display: grid; gap: 6px; margin-bottom: 0 }
+.prose > h3:first-child { margin-top: 0 } /* level with a box or column beside it */
+.prose ul, .prose ol { padding-left: 20px; display: grid; gap: 6px; margin-bottom: 0 }
 .prose p, .prose li { color: var(--muted) }
 .prose strong { color: var(--fg) }
 .callout { padding: 14px 18px; border: 1.5px solid var(--fg); border-left-width: 6px; border-left-color: var(--ochre); border-radius: 4px; background: var(--surface); color: var(--muted) }
@@ -360,69 +664,88 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 
 /* ---------- footer: the drawing's title block ---------- */
 .site-footer { margin-top: 72px; border-top: 1.5px solid var(--fg); background: var(--surface) }
-.tblock { display: grid; grid-template-columns: 2fr repeat(4, 1fr); border-left: 1.5px solid var(--fg); border-right: 1.5px solid var(--fg); margin-block: 32px 0 }
+/* A closed frame, as a drawing's title block is: its lines no longer start and end in the open (#2892). */
+.tblock { display: grid; grid-template-columns: 2fr repeat(4, 1fr); border: 1.5px solid var(--fg); margin-block: 32px 0 }
 .tblock > div { padding: 14px 16px; border-right: 1px solid var(--line); display: grid; gap: 6px; align-content: start; min-width: 0 }
 .tblock > div:last-child { border-right: 0 }
-.tblock .lab { font: 700 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted) }
-.tblock .val { font: 700 15px var(--body) }
-.tblock .proj { font: 900 34px/1 var(--display) }
-.tblock .note { color: var(--muted); font-size: 14px }
-.tblock ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px }
+.tblock .lab { font: 700 .75rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted) }
+.tblock .val { font: 700 .9375rem var(--body) }
+.tblock .proj { font: 900 2.125rem/1 var(--display) }
+.tblock .note { color: var(--muted); font-size: .875rem }
+.tblock ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .875rem }
 .tblock a { color: var(--fg); text-decoration: none } .tblock a:hover { color: var(--link); text-decoration: underline }
 .tblock .rev { display: grid; gap: 6px; margin-bottom: 8px }
-.fine { padding-block: 14px 28px; color: var(--muted); font-size: 13px }
+.fine { padding-block: 14px 28px; color: var(--muted); font-size: .8125rem }
+/* The space above a block that follows another inside a section (branding/WEBSITE_STYLE.md, section 5):
+   .gap-top between two blocks, .gap-top-sm after a grid or a .flow, .gap-top-xs under the first block of a page body.
+   After the components, so it wins over a component's own margin (the timeline's margin: 0). */
+.gap-top { margin-top: 32px } .gap-top-sm { margin-top: 24px } .gap-top-xs { margin-top: 12px }
 
 @media (max-width: 900px) {
     .two, .detail { grid-template-columns: 1fr }
-    .ways, .comm, .teasers, .doc-grid, .share-steps ol, .uses, .videos { grid-template-columns: 1fr }
+    .ways, .ways.four, .comm, .teasers, .teasers.four, .doc-grid, .share-steps ol, .uses, .videos { grid-template-columns: 1fr }
     .uses-grid, .uses-grid.three { grid-template-columns: repeat(2, 1fr) }
     .sec-head { grid-template-columns: 1fr }
     .tblock { grid-template-columns: 1fr 1fr } .tblock > div:first-child { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--line) }
     .tblock > div:nth-child(3) { border-right: 0 } .tblock > div:nth-child(-n+3) { border-bottom: 1px solid var(--line) }
     .flow, .flow.flow-3, .flow.flow-4 { grid-template-columns: 1fr } .flow > div { border-right: 0; border-bottom: 1px solid var(--line) } .flow > div:last-child { border-bottom: 0 }
-    .timeline > li { grid-template-columns: 56px 1fr; gap: 16px } .timeline .n { font-size: 48px }
-    .timeline h2, .timeline h3 { font-size: 25px }
+    .timeline > li { grid-template-columns: 56px minmax(0, 1fr); gap: 16px }
+    .timeline h2, .timeline h3 { font-size: 1.625rem }
     .site-header .right { margin-left: auto }
 }
-@media (max-width: 640px) {
+/* The header's phone layout: below 640 px, and on short wide screens (a phone in landscape, #2717),
+   where a second row of links would take a large part of the little height there is. The query is
+   MENU_QUERY in site.js; keep the two the same. */
+@media (max-width: 640px), (max-width: 1024px) and (max-height: 500px) {
     .site-header .nav { gap: 10px 16px }
     /* Without site.js the nav is a row of links under the logo, and the taller header scrolls away. */
     .site-header:not(.has-menu) { position: static }
     .site-header:not(.has-menu) .site-nav { order: 3; flex-basis: 100% }
     .site-nav ul { gap: 2px 16px }
-    .site-nav a { font-size: 14.5px }
+    .site-nav a { font-size: .875rem }
     /* With it: one row (logo; Download and the menu button), and the menu opens a panel under it. */
     .has-menu .nav { position: relative; flex-wrap: nowrap }
     .has-menu .brand { min-width: 0 }
     .has-menu .right { flex: none }
     .has-menu .menu-button { display: inline-flex }
+    /* Download is as high as the menu and search buttons next to it (#2886). */
+    .has-menu .right > .btn-sm { height: 38px; padding-block: 0 }
     .has-menu .site-menu {
         display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 1px; z-index: 20;
-        background: var(--moss); border-bottom: 1px solid rgba(244, 241, 234, .12); box-shadow: 0 12px 24px rgba(28, 30, 31, .25);
+        background: var(--moss); border-bottom: 1px solid var(--cream-12); box-shadow: var(--shadow-menu);
         padding: 4px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
         max-height: calc(100vh - 64px - env(safe-area-inset-top, 0px)); max-height: calc(100dvh - 64px - env(safe-area-inset-top, 0px));
         overflow-y: auto; overscroll-behavior: contain
     }
     .has-menu.menu-open .site-menu { display: block }
     .has-menu .site-nav ul { display: block }
-    .has-menu .site-nav li + li { border-top: 1px solid rgba(244, 241, 234, .12) }
-    .has-menu .site-nav a { display: block; padding-block: 12px; font-size: 17px }
+    .has-menu .site-nav li + li { border-top: 1px solid var(--cream-12) }
+    .has-menu .site-nav a { display: block; padding-block: 12px; font-size: 1.0625rem }
     .has-menu .site-nav a[aria-current] { box-shadow: none; text-decoration: underline 2px var(--ochre-light); text-underline-offset: 7px }
-    .has-menu .menu-tools { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 14px; border-top: 1px solid rgba(244, 241, 234, .12) }
-    .has-menu .menu-tools .toggle { min-height: 44px; padding: 10px 14px; font-size: 14px }
+    .has-menu .menu-tools { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 14px; border-top: 1px solid var(--cream-12) }
+    .has-menu .menu-tools .toggle { min-height: 44px; padding: 10px 14px; font-size: .875rem }
     .has-menu .menu-tools .lang-select { max-width: 100% }
+}
+/* A phone in landscape: the sticky header and its panel take less of the height. */
+@media (max-width: 1024px) and (max-height: 500px) {
+    .site-header .nav { padding-block: 8px }
+    .has-menu .site-menu { max-height: calc(100vh - 56px - env(safe-area-inset-top, 0px)); max-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px)) }
+    .has-menu .site-nav a { padding-block: 10px }
+}
+@media (max-width: 640px) {
     .page-head .wrap { padding-block: 40px 36px }
-    .page-head p { font-size: 17px }
+    .page-head p { font-size: 1.0625rem }
     .page-body { padding-top: 36px }
     .wrap > section, .page-body > section { padding-block: 40px 24px }
-    .way, .teaser { padding: 22px }
-    .teaser h3 { font-size: 26px }
+    .teaser h3 { font-size: 1.625rem }
     .stack .clients { grid-template-columns: 1fr }
-    .term { box-shadow: 6px 6px 0 var(--moss) }
-    .term pre { font-size: 12.5px; padding: 14px }
+    .term { box-shadow: var(--shadow-term-small) }
+    .term pre { font-size: .75rem; padding: 16px }
+    .term .code-block > pre { padding-right: 76px } /* room for the copy button, which the line above would take */
+    .code-block > pre { white-space: pre-wrap; overflow-wrap: anywhere } /* on a phone a long line wraps instead of running under the copy button (#2723) */
     .spec dl { grid-template-columns: 1fr } .spec dt { border-bottom: 0; padding-bottom: 0 } .spec dd { padding-top: 2px }
     .btn { padding: 12px 18px }
-    .tblock .proj { font-size: 28px }
+    .tblock .proj { font-size: 1.75rem }
     /* The schedule becomes one card per script. */
     table.schedule, .schedule tbody, .schedule tr, .schedule td, .schedule caption { display: block }
     .schedule thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
@@ -434,21 +757,423 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
     .schedule.limits td:first-child, .schedule.limits td.evidence { min-width: 0 }
     .schedule tr.area { display: block; padding: 0 }
     .schedule tr.area th { display: block; padding: 14px 16px 8px }
-    .schedule td[data-label]::before { content: attr(data-label); display: block; font: 700 10.5px/1.6 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
+    .schedule td[data-label]::before { content: attr(data-label); display: block; font: 700 .75rem/1.6 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
 }
 @media (max-width: 400px) {
     .uses-grid, .uses-grid.three { grid-template-columns: 1fr }
-    .site-header .right .btn-sm { padding: 8px 12px }
+    .site-header .right .btn-sm { padding-inline: 12px }
 }
+/* Less motion: the Display menu's Motion Reduced, or System (no data-motion) when the system asks for
+   it; Full keeps every animation whatever the system asks. The two blocks are the same. */
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important }
-    html { scroll-behavior: auto }
-    .way:hover, .teaser:hover, .video:hover, .btn-primary:hover { transform: none }
+    :root:not([data-motion="full"]), :root:not([data-motion="full"]) *, :root:not([data-motion="full"])::before, :root:not([data-motion="full"])::after,
+    :root:not([data-motion="full"]) *::before, :root:not([data-motion="full"]) *::after { animation: none !important; transition: none !important }
+    :root:not([data-motion="full"]) { scroll-behavior: auto }
+    :root:not([data-motion="full"]) .way:hover, :root:not([data-motion="full"]) .teaser:hover, :root:not([data-motion="full"]) .video:hover, :root:not([data-motion="full"]) .btn-primary:hover { transform: none }
 }
+:root[data-motion="reduced"], :root[data-motion="reduced"] *, :root[data-motion="reduced"]::before, :root[data-motion="reduced"]::after,
+:root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after { animation: none !important; transition: none !important }
+:root[data-motion="reduced"] { scroll-behavior: auto }
+:root[data-motion="reduced"] .way:hover, :root[data-motion="reduced"] .teaser:hover, :root[data-motion="reduced"] .video:hover, :root[data-motion="reduced"] .btn-primary:hover { transform: none }
 
 /* Hindi. Devanagari's vowel signs reach above its headline and below the baseline, so headings need
-   more line height than Fraunces' 1.02, and letter spacing would break the headline between letters. */
+   more line height than the base headings' 1.02, and letter spacing would break the headline between letters. */
 h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
 :lang(hi) { letter-spacing: normal !important }
 /* The floor plan's labels (their font-family attribute names Inter only). */
 .plan-card svg text[data-i18n]:lang(hi) { font-family: var(--body) }
+
+/* The Measure tool (site.js, the M key, #2779), drawn by both looks: a dimension line with end ticks
+   on a page-sized overlay and the Tracker next to the cursor, which never take a click; the cursor is a
+   crosshair and text cannot be selected while it is on. Its text is --fg on --surface, the page's own
+   text pair, and the line is --link, the accent for thin marks. */
+:root.measure-active, :root.measure-active * { cursor: crosshair !important; -webkit-user-select: none !important; user-select: none !important }
+.measure-overlay { position: absolute; left: 0; top: 0; z-index: 9999; pointer-events: none; overflow: visible }
+.measure-line, .measure-tick { stroke: var(--link); stroke-width: 1px; shape-rendering: crispEdges }
+.measure-origin { fill: var(--surface); stroke: var(--link); stroke-width: 1px }
+.measure-tracker { position: fixed; z-index: 10000; pointer-events: none; padding: 4px 8px; white-space: pre;
+    background: var(--surface); color: var(--fg); border: 1px solid var(--link); border-radius: 2px;
+    font: 500 0.8125rem/1.45 var(--mono) }
+
+/* ======================================================================================================
+   The Standard look: plain white surfaces, Inter for everything (JetBrains Mono only for code and
+   command names), no grid texture or hatching, soft shadows, 8 px corners on buttons, inputs and chips
+   and 12 px on cards and panels. Every rule here starts with :root:root, to outweigh the base rules
+   above; each page's own stylesheet ends with its own Standard part. Modes:
+       light: :root:root
+       dark:  :root:root[data-theme="dark"], and under prefers-color-scheme: dark
+              :root:root:not([data-theme="light"], [data-theme="contrast"])
+       high contrast: :root:root[data-theme="contrast"], on top of light (see High contrast below)
+   The light block comes after the base dark ones and outweighs their :root[data-theme="dark"], so a
+   page in dark mode only takes the values its own dark block gives.
+   Contrast (WCAG 2), every text pair at least 4.5:1: light, #111827 on #FFFFFF about 17.7:1, #4B5563 on
+   #FFFFFF about 7.5:1 (a little less on #F7F8FA), accent #1F6B4E on #FFFFFF and #FFFFFF on it about
+   6.4:1; dark, #9AA4B2 on #0B0F14 about 7.6:1, accent #4CB88A on #11161D about 7.4:1 and #0B0F14 on it
+   about 7.8:1. The code colours are #2509's, with their contrast at the code block rules below. A
+   badge is the accent at 10 %, so its text keeps nearly the contrast it has on the page.
+   ====================================================================================================== */
+:root:root {
+    --standard-bg: #FFFFFF; --standard-surface: #FFFFFF; --subtle: #F7F8FA;
+    --bg: var(--standard-bg); --surface: var(--standard-surface); --fg: #111827; --muted: #4B5563;
+    --line: #E5E7EB; --border: var(--line); --border-strong: #D1D5DB; --grid: transparent;
+    --link: #1F6B4E; --link-hover: #164D38; --focus: var(--link); --accent: var(--link); --eyebrow: var(--link);
+    --accent-fill: #1F6B4E; --accent-fill-hover: #164D38; --on-accent: #FFFFFF; --button-bg: var(--accent-fill); --button-text: var(--on-accent);
+    --badge: rgba(31, 107, 78, .1); --badge-bg: var(--badge); --card-hover: var(--subtle); --warning: #B45309;
+    --code-bg: #F3F4F6; --code-fg: #111827;
+    --pre-bg: #F7F8FA; --pre-text: #111827; --pre-border: #E5E7EB; --pre-line: #E5E7EB; --pre-bar: #4B5563;
+    --pre-keyword: #0550AE; --pre-string: #116329; --pre-builtin: #6F42C1; --pre-number: #953800;
+    --pre-comment: #57606A; --pre-line-number: #6B7280; --pre-focus: var(--link); --pre-scrollbar: #D1D5DB transparent;
+    --copy-bg: #FFFFFF; --copy-border: #D1D5DB; --copy-text: #111827; --copy-hover: #9CA3AF;
+    --display: var(--body); --font-heading: var(--body);
+    --radius: 12px; --radius-small: 8px; --radius-card: 12px; --radius-control: 8px;
+    --texture: none; --texture-head: none; --texture-frame: none; --hatch: none;
+    --shadow-soft: 0 1px 2px rgba(17, 24, 39, .06), 0 8px 24px rgba(17, 24, 39, .06);
+    --shadow-lift: var(--shadow-soft); --shadow-lift-small: var(--shadow-soft); --shadow-press: var(--shadow-soft);
+    --shadow-term: none; --shadow-term-small: none; --shadow-term-dark: none;
+    --shadow-menu: var(--shadow-soft); --shadow-drawer: var(--shadow-soft); --shadow-sheet: var(--shadow-soft);
+    color-scheme: light;
+}
+:root:root[data-theme="dark"] {
+    --standard-bg: #0B0F14; --standard-surface: #11161D; --subtle: #0E1318;
+    --fg: #E6EAF0; --muted: #9AA4B2; --line: #232B36; --border-strong: #3A4553;
+    --link: #4CB88A; --link-hover: #6FCBA3; --accent-fill: #4CB88A; --accent-fill-hover: #6FCBA3; --on-accent: #0B0F14;
+    --badge: rgba(76, 184, 138, .1); --code-bg: #1A212B; --code-fg: #E6EAF0; --warning: #F59E0B;
+    --pre-bg: #11161D; --pre-text: #E6EAF0; --pre-border: #232B36; --pre-line: #232B36; --pre-bar: #9AA4B2;
+    --pre-keyword: #79C0FF; --pre-string: #7EE787; --pre-builtin: #D2A8FF; --pre-number: #FFA657;
+    --pre-comment: #8B949E; --pre-line-number: #8B949E; --pre-scrollbar: #3A4553 transparent;
+    --copy-bg: #0B0F14; --copy-border: #3A4553; --copy-text: #E6EAF0; --copy-hover: #9AA4B2;
+    --shadow-soft: none; color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"], [data-theme="contrast"]) {
+    --standard-bg: #0B0F14; --standard-surface: #11161D; --subtle: #0E1318;
+    --fg: #E6EAF0; --muted: #9AA4B2; --line: #232B36; --border-strong: #3A4553;
+    --link: #4CB88A; --link-hover: #6FCBA3; --accent-fill: #4CB88A; --accent-fill-hover: #6FCBA3; --on-accent: #0B0F14;
+    --badge: rgba(76, 184, 138, .1); --code-bg: #1A212B; --code-fg: #E6EAF0; --warning: #F59E0B;
+    --pre-bg: #11161D; --pre-text: #E6EAF0; --pre-border: #232B36; --pre-line: #232B36; --pre-bar: #9AA4B2;
+    --pre-keyword: #79C0FF; --pre-string: #7EE787; --pre-builtin: #D2A8FF; --pre-number: #FFA657;
+    --pre-comment: #8B949E; --pre-line-number: #8B949E; --pre-scrollbar: #3A4553 transparent;
+    --copy-bg: #0B0F14; --copy-border: #3A4553; --copy-text: #E6EAF0; --copy-hover: #9AA4B2;
+    --shadow-soft: none; color-scheme: dark } }
+
+
+/* ------------------------------------------------------------------------------------------------------
+   High contrast (the Display menu's Mode, data-theme="contrast"): black on white, links #0B4FA8 and
+   underlined, black borders, a 3 px focus ring, and code blocks black on white too.
+   The system's dark mode does not apply to it (the :not([data-theme="light"], [data-theme="contrast"])
+   of the dark blocks). Every text at least 7:1 (WCAG AAA) on #FFFFFF: #000000 21:1, #333333 12.6:1,
+   #0B4FA8 7.8:1, #7C2D12 9.4:1; #0B4FA8 on a hovered card (#F7F7F7) 7.3:1. In code blocks keywords are
+   #00449E (9.1:1) and strings #0B5A1E (8.4:1), the rest black (#2509). Inline code and badges hold black
+   text only.
+   ------------------------------------------------------------------------------------------------------ */
+:root:root[data-theme="contrast"] {
+    --standard-bg: #FFFFFF; --standard-surface: #FFFFFF; --subtle: #FFFFFF;
+    --fg: #000000; --muted: #333333; --line: #000000; --border: #000000; --border-strong: #000000;
+    --link: #0B4FA8; --link-hover: #000000; --focus: #000000;
+    --accent-fill: #000000; --accent-fill-hover: #333333; --on-accent: #FFFFFF;
+    --badge: #E6E6E6; --card-hover: #F7F7F7; --warning: #7C2D12;
+    --code-bg: #F2F2F2; --code-fg: #000000;
+    --pre-bg: #FFFFFF; --pre-text: #000000; --pre-border: #000000; --pre-line: #000000; --pre-bar: #000000;
+    --pre-keyword: #00449E; --pre-string: #0B5A1E; --pre-builtin: #000000; --pre-number: #000000;
+    --pre-comment: #000000; --pre-line-number: #000000; --pre-focus: #000000; --pre-scrollbar: auto;
+    --copy-bg: #FFFFFF; --copy-border: #000000; --copy-text: #000000; --copy-hover: #000000;
+    --shadow-soft: none; --shadow-lift: none; --shadow-lift-small: none; --shadow-press: none;
+    --shadow-term: none; --shadow-term-small: none; --shadow-menu: none; --shadow-drawer: none; --shadow-sheet: none;
+    color-scheme: light;
+}
+:root[data-theme="contrast"] a:not(.btn):not(.brand):not(.skip-link) { text-decoration: underline }
+:root[data-theme="contrast"] :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+:root[data-theme="contrast"] .display-panel { border: 2px solid var(--fg); box-shadow: none }
+
+/* Type: Inter headings at 700, no italics, large ones drawn tighter; labels in normal case. */
+:root:root h1, :root:root .h1, :root:root h2 { font-weight: 700; letter-spacing: -.02em; line-height: 1.1 }
+:root:root h1 em, :root:root h2 em, :root:root h3 em,
+:root:root .h1 em { font-style: normal; font-weight: inherit; color: inherit }
+:root:root .brand, :root:root .figures strong, :root:root .timeline .n,
+:root:root .share-steps li b, :root:root .flow.steps b,
+:root:root .tblock .proj { font-weight: 700 }
+:root:root .tagline, :root:root .dim, :root:root .figures span,
+:root:root .way .who, :root:root .schedule caption, :root:root .schedule th,
+:root:root .schedule .id, :root:root .schedule tr.area th, :root:root .spec dt,
+:root:root .tblock .lab, :root:root .stack .wire, :root:root .flow b,
+:root:root .crumb, :root:root .toggle, :root:root .btn .os,
+:root:root .term .bar, :root:root .all-people span,
+:root:root .schedule td[data-label]::before {
+    font-family: var(--body); font-weight: 500; letter-spacing: normal; text-transform: none }
+:root:root code { color: var(--code-fg) }
+:root:root .page-head code, :root:root .term code, :root:root .stack .box code,
+:root:root pre code { color: inherit }
+
+/* Code blocks and the terminal (#2509): light panels like the rest of the page in Light (#F7F8FA, a
+   #E5E7EB line, no shadow), the surface colour in Dark, black on white in High contrast. Every colour is
+   one of the --pre-* and --copy-* properties of the mode blocks above; the command reference's
+   highlight.js tokens use them too (archicad-addon/style.css). The hand-written code marks keywords .k,
+   strings .s, comments .c, output .o, built-ins and function names .b and numbers .num.
+   No block shows line numbers; --pre-line-number is their colour if one ever does.
+   Contrast (WCAG 2) on #F7F8FA: text #111827 16.7:1, title bar #4B5563 7.1:1, keywords #0550AE 7.1:1,
+   strings #116329 7.2:1, built-ins #6F42C1 6.1:1, numbers #953800 7.1:1, comments #57606A 6.0:1, line
+   numbers #6B7280 4.55:1; the Copy button's #111827 on #FFFFFF 17.7:1. On #11161D: text #E6EAF0 15.0:1,
+   title bar #9AA4B2 7.2:1, keywords #79C0FF 9.3:1, strings #7EE787 11.8:1, built-ins #D2A8FF 9.3:1,
+   numbers #FFA657 9.4:1, comments and line numbers #8B949E 5.8:1; the Copy button's #E6EAF0 on #0B0F14
+   16.0:1. High contrast on #FFFFFF: #000000 21:1, keywords #00449E 9.1:1, strings #0B5A1E 8.4:1. */
+:root:root pre { border: 1px solid var(--pre-border); border-radius: var(--radius-control); scrollbar-color: var(--pre-scrollbar) }
+:root:root .term pre { border: 0; border-radius: 0 }
+:root:root .term, :root:root[data-theme="dark"] .term {
+    background: var(--pre-bg); color: var(--pre-text); border: 1px solid var(--pre-border); border-radius: var(--radius-card); box-shadow: var(--shadow-term); --focus: var(--pre-focus) }
+@media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"], [data-theme="contrast"]) .term { border-color: var(--pre-border); box-shadow: var(--shadow-term) } }
+:root:root .term .bar { color: var(--pre-bar); border-bottom-color: var(--pre-line) }
+:root:root .term pre, :root:root .term .o { color: var(--pre-text) }
+:root:root .term .k { color: var(--pre-keyword) } :root:root .term .s { color: var(--pre-string) }
+:root:root .term .c { color: var(--pre-comment) } :root:root .term .b { color: var(--pre-builtin) }
+:root:root .term .num { color: var(--pre-number) }
+:root:root .copy-button { background: var(--copy-bg); color: var(--copy-text); border-color: var(--copy-border); border-radius: var(--radius-control); --focus: var(--pre-focus) }
+:root:root .copy-button:hover, :root:root .copy-button:focus-visible { border-color: var(--copy-hover) }
+:root:root .copy-button:focus-visible { outline-color: var(--pre-focus) }
+
+/* Header: the surface with a line under it. */
+:root:root .site-header { background: var(--surface); color: var(--fg); border-bottom-color: var(--line); --focus: var(--link) }
+:root:root .brand, :root:root .brand:hover, :root:root .site-nav a { color: var(--fg) }
+:root:root .site-nav a:hover { color: var(--link) }
+:root:root .site-nav a[aria-current] { color: var(--link); box-shadow: inset 0 -2px 0 var(--link) }
+/* The mark is never recoloured with a filter (#2476, 3a). On the light header it is
+   tapir_mark_moss.svg, the same mark at the same size in the inverted colour (moss instead of cream,
+   #2515); in Dark (chosen, or the system's) it stays tapir_mark_cream.svg. */
+:root:root .site-header .brand img { display: none }
+:root:root .site-header .brand img.brand-tile { display: block }
+:root:root[data-theme="dark"] .site-header .brand img { display: block }
+:root:root[data-theme="dark"] .site-header .brand img.brand-tile { display: none }
+@media (prefers-color-scheme: dark) {
+    :root:root:not([data-theme="light"], [data-theme="contrast"]) .site-header .brand img { display: block }
+    :root:root:not([data-theme="light"], [data-theme="contrast"]) .site-header .brand img.brand-tile { display: none } }
+:root:root .toggle, :root:root .menu-button { color: var(--fg); border-color: var(--border-strong); border-radius: var(--radius-control) }
+:root:root .toggle:hover, :root:root .menu-button:hover { color: var(--link); border-color: var(--link) }
+:root:root .lang-select option { background: var(--surface); color: var(--fg) }
+@media (max-width: 640px), (max-width: 1024px) and (max-height: 500px) {
+    :root:root .has-menu .site-menu { background: var(--surface); border-bottom-color: var(--line) }
+    :root:root .has-menu .site-nav li + li, :root:root .has-menu .menu-tools { border-top-color: var(--line) }
+    :root:root .has-menu .site-nav a[aria-current] { box-shadow: none; text-decoration-color: var(--link) }
+}
+
+/* Buttons, chips, the skip link. */
+:root:root .skip-link, :root:root .skip-link:focus { background: var(--accent-fill); color: var(--on-accent); border-radius: var(--radius-control) }
+:root:root .btn { border-radius: var(--radius-control) }
+/* The filled button's (transparent) border is as wide as the outlined one's 1 px line, so a filled and an
+   outlined button side by side are the same height (#2886). */
+:root:root .btn-primary, :root:root .btn-primary:hover { background: var(--accent-fill); color: var(--on-accent); border-width: 1px }
+:root:root .btn-primary:hover { background: var(--accent-fill-hover) }
+:root:root .btn-ghost, :root:root .btn-line { border: 1px solid var(--border-strong); color: var(--fg); background: var(--surface) }
+:root:root .btn-ghost:hover, :root:root .btn-line:hover { border-color: var(--link); color: var(--link) }
+:root:root .chip { border: 1px solid var(--border-strong); border-radius: var(--radius-control) }
+:root:root .chip[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
+:root:root .pill.chg { background: var(--accent-fill); color: var(--on-accent) }
+
+/* Cards and panels: a light line instead of the ink one, 12 px corners, a soft shadow on hover. */
+:root:root .figures, :root:root .way, :root:root .teaser,
+:root:root .schedule-wrap, :root:root .flow, :root:root .stack .box,
+:root:root .uses-grid, :root:root .spec, :root:root .shot,
+:root:root .share-steps li, :root:root .timeline > li, :root:root .video {
+    border: 1px solid var(--line); border-radius: var(--radius-card) }
+:root:root .spec, :root:root .flow { overflow: hidden }
+:root:root .schedule caption { border-bottom: 1px solid var(--line) }
+:root:root .callout { border: 1px solid var(--line); border-left: 4px solid var(--accent-fill); border-radius: var(--radius-control) }
+:root:root .shot { background: var(--subtle) }
+:root:root .teaser.dark, :root:root[data-theme="dark"] .teaser.dark,
+:root:root .teaser.dark:hover { background: var(--subtle); color: var(--fg); border-color: var(--line); --focus: var(--link) }
+@media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"], [data-theme="contrast"]) .teaser.dark { border-color: var(--line) } }
+:root:root .teaser.dark p { color: var(--muted) }
+:root:root .teaser.dark .go, :root:root .teaser.dark .tagline { color: var(--link) }
+:root:root .stack .box.addon { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
+:root:root .ui-menu .on, :root:root .ui-pop-list .on, :root:root .ui-icon.on,
+:root:root .ui-buttons .primary, :root:root .ui-chat-log .tool .ok { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
+:root:root .ui-chat-plan .found { stroke: var(--link) }
+:root:root .ui-chat-plan .found-tag rect { fill: var(--accent-fill) }
+:root:root .ui-chat-plan .found-tag text { fill: var(--on-accent) }
+:root:root .ui-chat-win { border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-soft) }
+:root:root .ui-draw .hi { fill: var(--accent-fill) }
+:root:root .ui-draw .hi-line, :root:root .ui-draw .dash { stroke: var(--link) }
+:root:root .ui-draw .on-hi { fill: var(--on-accent) }
+:root:root .way .accent { fill: var(--accent-fill) }
+:root:root .ui-console .you { color: var(--link) }
+:root:root .uses-grid .accent { fill: var(--accent-fill) }
+:root:root .uses-grid .accent-line { stroke: var(--accent-fill) }
+:root:root .ui-tick:not(.off) { background: var(--accent-fill); color: var(--on-accent) }
+:root:root .way .accent-line { stroke: var(--accent-fill) }
+:root:root .stack .box.addon span { color: var(--on-accent) }
+:root:root .stack .box.archicad, :root:root[data-theme="dark"] .stack .box.archicad {
+    background: var(--pre-bg); border-color: var(--pre-border); color: var(--pre-text) }
+@media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"], [data-theme="contrast"]) .stack .box.archicad { border-color: var(--pre-border) } }
+:root:root .stack .box.archicad span { color: var(--pre-comment) }
+:root:root .video .frame { background-color: var(--subtle); border-bottom: 1px solid var(--line) }
+:root:root .video .frame:has(img)::after { background: none }
+:root:root .video .play { background: var(--accent-fill) }
+:root:root .video .play svg { color: var(--on-accent) }
+
+/* Page heads: the subtle background with a line under it; the ochre ones too, without the hatching. */
+:root:root .page-head, :root:root .page-head.ochre {
+    background-color: var(--subtle); color: var(--fg); border-bottom: 1px solid var(--line); --focus: var(--link) }
+:root:root .page-head p, :root:root .page-head.ochre p { color: var(--muted) }
+:root:root .page-head h1 em, :root:root .page-head .h1 em { color: inherit }
+:root:root .page-head p a, :root:root .crumb a,
+:root:root .page-head.ochre .crumb a, :root:root .page-head.ochre p a { color: var(--link) }
+:root:root .crumb, :root:root .page-head.ochre .crumb { color: var(--muted) }
+
+/* Footer. */
+:root:root .site-footer { border-top: 1px solid var(--line) }
+/* The title block as a card: a light line all round and 12 px corners, like the cards above it. */
+:root:root .tblock { border: 1px solid var(--line); border-radius: var(--radius-card) }
+
+/* The Display menu (site.js): its button sits where the Dark/Light toggle was; the panel is a popover
+   under it on wide screens and a sheet from the bottom where the header has its menu (below 640 px, and
+   on a phone in landscape). Both looks draw it. */
+.display-button { display: inline-flex; align-items: center; justify-content: center; min-height: 31px }
+.display-button svg { width: 16px; height: 16px; display: block }
+.display-panel { position: fixed; z-index: 70; width: min(320px, calc(100vw - 32px)); max-height: calc(100vh - 96px); overflow-y: auto;
+    background: var(--surface); color: var(--fg); border: 1px solid var(--border-strong); border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, .08), 0 12px 32px rgba(17, 24, 39, .16); padding: 16px; font: 400 .9375rem/1.4 var(--body); --focus: var(--link) }
+
+.display-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px }
+.display-title { font-weight: 700; font-size: 1.0625rem }
+.display-panel fieldset { margin: 0; padding: 10px 0 12px; border: 0; border-top: 1px solid var(--line); min-width: 0 }
+.display-panel legend { float: left; width: 100%; padding: 0 0 6px; font-weight: 600; font-size: .875rem; color: var(--muted) }
+.display-options { clear: both; display: flex; flex-wrap: wrap; gap: 6px }
+.display-options label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--border-strong); border-radius: 8px; cursor: pointer; font-size: .875rem }
+.display-options label:hover { border-color: var(--link) }
+.display-options label.checked { border-color: var(--link); background: var(--badge); font-weight: 600 }
+.display-options input { margin: 0; accent-color: var(--link) }
+.display-reset, .display-done { font: 600 .875rem var(--body); color: var(--fg); background: transparent; border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 12px; cursor: pointer }
+.display-reset { width: 100%; margin-top: 4px }
+.display-reset:hover, .display-done:hover { border-color: var(--link); color: var(--link) }
+.display-done { display: none }
+@media (max-width: 640px), (max-width: 1024px) and (max-height: 500px) {
+    .display-panel { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0; width: auto; max-height: 85vh; max-height: 85dvh;
+        border-radius: 16px 16px 0 0; padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) }
+    
+    .display-done { display: inline-block }
+    .display-options label, .display-reset, .display-done { min-height: 44px }
+}
+
+/* The site search (site.js, #2774): its button is the first in the header's .right, next to the menu
+   button on phones; the panel is a box under the header, the whole width at the top on phones. Both
+   looks draw it. */
+.search-button { display: inline-flex; align-items: center; justify-content: center; min-height: 31px }
+.search-button svg { width: 16px; height: 16px; display: block }
+.search-panel { position: fixed; z-index: 70; top: 72px; left: 50%; transform: translateX(-50%); width: min(640px, calc(100vw - 32px));
+    max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); display: flex; flex-direction: column;
+    background: var(--surface); color: var(--fg); border: 1px solid var(--border-strong); border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, .08), 0 12px 32px rgba(17, 24, 39, .16); padding: 16px; font: 400 .9375rem/1.4 var(--body); --focus: var(--link) }
+.search-panel[hidden] { display: none }
+
+:root[data-theme="contrast"] .search-panel { border: 2px solid var(--fg); box-shadow: none }
+.search-form { display: flex; gap: 8px; align-items: center; margin: 0 }
+.search-input { flex: 1; min-width: 0; font: 400 1rem var(--body); color: var(--fg); background: transparent; border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 12px }
+.search-input:focus { outline: 2px solid var(--link); outline-offset: 0; border-color: var(--link) }
+.search-status { margin: 8px 0 0; font-size: .8125rem; color: var(--muted) }
+.search-status:empty { display: none }
+.search-results { list-style: none; margin: 8px -8px 0; padding: 0; overflow-y: auto; overscroll-behavior: contain }
+.search-results:empty { display: none }
+.search-results li + li { border-top: 1px solid var(--line) }
+.search-results a { display: block; padding: 10px 8px; color: inherit; text-decoration: none; border-radius: 8px }
+.search-results a:hover, .search-results a:focus { background: var(--badge); outline: none }
+.search-results a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px }
+.search-title { display: block; font-weight: 600; color: var(--link) }
+.search-meta { display: block; font-size: .75rem; color: var(--muted) }
+.search-snippet { display: block; margin-top: 2px; font-size: .875rem }
+.search-results mark { background: var(--badge); color: inherit; font-weight: 700; padding: 0 }
+:root[data-theme="contrast"] .search-results mark { background: transparent; text-decoration: underline }
+@media (max-width: 640px), (max-width: 1024px) and (max-height: 500px) {
+    .has-menu .right > .search-button { width: 40px; height: 38px; padding: 0 }
+    .search-panel { top: 0; left: 0; right: 0; transform: none; width: auto; max-height: 100vh; max-height: 100dvh; border-radius: 0 0 16px 16px;
+        padding-top: max(16px, env(safe-area-inset-top, 0px)) }
+    
+    .search-input, .search-done { min-height: 44px }
+}
+
+/* ------------------------------------------------------------------------------------------------------
+   Text size and Font (the Display menu's, data-size and data-font on <html>), in every look and mode,
+   High contrast included.
+   Text size scales the root font size. Every text size on the site is in rem (1 rem is 16 px at 100 %,
+   so the default is the same as before), so all text scales with it, except two kinds of drawing: the
+   header's brand (its 30 px mark does not scale, and the splash lands on it), and the labels of the
+   floor plan and the growth chart, which scale with the drawing's width. The page's widths and
+   spacing stay in px, so the layout does not change, only its text.
+   Font: none is Inter. System is the device's own fonts and loads no web font: nothing uses Inter or
+   JetBrains Mono, so the browser downloads neither (and Atkinson Hyperlegible is not linked). Readable
+   is Atkinson Hyperlegible for text and headings, which the head's script links only when it is chosen
+   (weights 400 and 700: a base rule's 900 and 500 take the nearest); code stays
+   JetBrains Mono. Each stack keeps the Devanagari fonts at its end
+   for Hindi. The rules come after every look's block and outweigh none of them by specificity, so they
+   win by order; the pages' own stylesheets only use these properties.
+   ------------------------------------------------------------------------------------------------------ */
+:root[data-size="90"] { font-size: 90% }
+:root[data-size="115"] { font-size: 115% }
+:root[data-size="130"] { font-size: 130% }
+/* On phones, the larger sizes let the one-line buttons and command names wrap rather than push the
+   page sideways (a long word in the largest headings wraps inside the word, by overflow-wrap). */
+@media (max-width: 640px) {
+    :root[data-size="115"] .btn, :root[data-size="130"] .btn { white-space: normal; text-align: center }
+    :root[data-size="115"] .schedule .id, :root[data-size="130"] .schedule .id { white-space: normal; overflow-wrap: anywhere }
+}
+:root[data-font="system"] {
+    --body: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", sans-serif;
+    --mono: ui-monospace, Menlo, Consolas, "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", monospace;
+    --display: var(--body); --font-heading: var(--body); --font-sans: var(--body); --font-mono: var(--mono) }
+:root[data-font="readable"] {
+    --body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", sans-serif;
+    --display: var(--body); --font-heading: var(--body); --font-sans: var(--body) }
+
+/* ------------------------------------------------------------------------------------------------------
+   Spacing and Motion (the Display menu's, data-spacing and data-motion on <html>), in every look and mode.
+   Spacing Compact only takes about 30 % off the vertical padding of the rows of the long lists: the
+   written tutorials here, the scripts' schedule (scripts/scripts.css), the coverage checklists
+   (coverage.css) and the command reference (archicad-addon/style.css). Nothing moves, appears or
+   disappears, and the space between sections stays.
+   Motion: see the reduced-motion rules above and motion.css; motion.js and home.js read the choice.
+   ------------------------------------------------------------------------------------------------------ */
+:root[data-spacing="compact"] section[aria-labelledby="written"] .teaser { padding-top: 16px; padding-bottom: 16px }
+@media (max-width: 640px) {
+    :root[data-spacing="compact"] section[aria-labelledby="written"] .teaser { padding-top: 12px; padding-bottom: 12px }
+}
+
+/* ------------------------------------------------------------------------------------------------------
+   Phones (#2714): below 640 px every page stacks its grids into one column, so the desktop's vertical
+   spacing made the pages much longer than their content. This tightens it in every look and mode: the
+   space between sections (the dimension line, the section padding and heading), the page heads, the
+   cards and grids, the timeline and the footer, and the largest headings. It comes after both looks'
+   rules, so it wins by order; the Display menu's Spacing Compact (above, more specific) still takes the
+   written tutorials' rows tighter. Text sizes are in rem, so the Display menu's Text size still scales them.
+   ------------------------------------------------------------------------------------------------------ */
+@media (max-width: 640px) {
+    .dim { padding-top: 24px }
+    .wrap > section, .page-body > section { padding-block: 28px 16px }
+    .page-body > section:first-child, .page-body > .dim + section, .wrap > .dim + section.after-dim { padding-top: 20px }
+    .page-body { padding-block: 24px 16px }
+    .sec-head { gap: 8px; margin-bottom: 20px }
+    .sec-head h2 { font-size: 1.75rem }
+    .sec-head p { font-size: 1rem }
+    .sec-head.ref { margin: 28px 0 16px }
+    .ref-sub { font-size: 1.375rem; margin: 28px 0 10px }
+    .page-head .wrap { padding-block: 28px 24px; gap: 12px }
+    .page-head h1, .page-head .h1 { font-size: 2.25rem }
+    .page-head p { font-size: 1rem }
+    .ways, .comm, .teasers, .doc-grid, .two, .share-steps ol, .uses, .videos { gap: 16px }
+    .detail { gap: 24px }
+    .detail > div { gap: 16px }
+    .way, .teaser { padding: 18px; gap: 10px }
+    .teaser h3, .comm .way h3 { font-size: 1.375rem }
+    .share-steps li { padding: 18px }
+    .video .text { padding: 16px }
+    .figures > div { padding: 16px }
+    .figures strong { font-size: min(2.25rem, 25cqi) }
+    .uses-grid li, .flow > div { padding: 16px }
+    .flow.with-icons > div { padding-right: 48px }
+    .flow.with-icons > div::after { top: 16px; right: 16px }
+    .timeline { gap: 16px }
+    .timeline > li { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 18px }
+    .timeline .n, .flow.steps b, .share-steps li b { font-size: 2.25rem }
+    .timeline h2, .timeline h3 { font-size: 1.375rem }
+    .prose > h3 { margin-top: 20px }
+    .lead-out { margin-top: 20px }
+    .site-footer { margin-top: 40px }
+    .tblock { margin-top: 20px }
+    .tblock > div { padding: 10px 12px }
+    .fine { padding-block: 10px 20px }
+}

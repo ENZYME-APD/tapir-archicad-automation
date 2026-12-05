@@ -2,6 +2,10 @@
 
 #include "CommandBase.hpp"
 
+// Saves the open solo project to its own file, as File > Save does, from whichever window is current
+// (the parameterless save of SaveProject; the Add-On update also uses it before Archicad is quit).
+GSErrCode SaveOpenProjectInPlace ();
+
 class GetProjectInfoCommand : public CommandBase
 {
 public:
@@ -256,6 +260,16 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 };
 
+class MergeFileCommand : public CommandBase
+{
+public:
+    MergeFileCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
 class GetHotlinkOwnersOfElementsCommand : public CommandBase
 {
 public:
@@ -299,6 +313,36 @@ class SetStoriesCommand : public CommandBase
 {
 public:
     SetStoriesCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class InsertStoryCommand : public CommandBase
+{
+public:
+    InsertStoryCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class DeleteStoryCommand : public CommandBase
+{
+public:
+    DeleteStoryCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class ModifyStoryCommand : public CommandBase
+{
+public:
+    ModifyStoryCommand ();
     virtual GS::String GetName () const override;
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
