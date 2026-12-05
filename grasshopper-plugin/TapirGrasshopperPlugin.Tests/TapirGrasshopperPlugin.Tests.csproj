@@ -22,6 +22,7 @@
     <Compile Include="..\TapirGrasshopperPlugin\Types\ArchiCad\ArchicadConnection.cs" Link="ArchicadConnection.cs" />
     <Compile Include="..\TapirGrasshopperPlugin\Types\ArchiCad\CommandLog.cs" Link="CommandLog.cs" />
     <Compile Include="..\TapirGrasshopperPlugin\Helps\PythonScriptWriter.cs" Link="PythonScriptWriter.cs" />
+    <Compile Include="..\TapirGrasshopperPlugin\Helps\ScriptInputMatcher.cs" Link="ScriptInputMatcher.cs" />
   </ItemGroup>
 
   <ItemGroup>
