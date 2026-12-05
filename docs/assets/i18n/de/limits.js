@@ -60,6 +60,10 @@
     'Move the lines or the arc of an angle dimension': 'Die Linien oder den Bogen einer Winkelbemaßung verschieben',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Löschen Sie sie und erstellen Sie sie mit <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> neu.',
+    'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
+        'Das Kontrollkästchen „Statische Bemaßung“ oder die Optionen für mehrschichtige Bauteile (gesamt, Kern, Referenzlinie) einer Linearbemaßung ändern',
+    'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
+        'Geben Sie für eine statische Bemaßung in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> Koordinaten als Bemaßungspunkte an, für eine assoziative Bauteile. Ändern Sie die Optionen für mehrschichtige Bauteile in Archicad, in den Bemaßungseinstellungen der ausgewählten Bemaßungen.',
     'Set the position or the offset of a stair\'s walking line': 'Die Lage oder den Versatz der Lauflinie einer Treppe festlegen',
     'Anchor the sill or header of a window or door to the project zero or to a reference level':
         'Die Brüstung oder den Sturz eines Fensters oder einer Tür an den Projektnullpunkt oder an eine Bezugsebene binden',

@@ -19522,7 +19522,7 @@
             },
             "advanced": {
                 "type": "boolean",
-                "description": "Centered method: use the advanced logic (API advanced)."
+                "description": "Centered method: use the advanced logic (API advanced). Give it with method Centered: Archicad 29 did not keep it on a linear dimension with the Flexible method (#3422)."
             }
         },
         "additionalProperties": false
