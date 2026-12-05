@@ -3705,7 +3705,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<AddLoadCasesToLoadCombinationCommand> (
             analyticalCommands, "1.8.0",
-            "Adds load cases with their factors to the given structural analysis load combination in one undo step."
+            "Adds load cases with their factors to the given structural analysis load combination in one undo step. A load case that is already in the combination, or given twice, gets an error item: the Archicad API cannot change its factor."
         );
         err |= RegisterCommand<GetAnalyticalMembersCommand> (
             analyticalCommands, "1.8.0",

@@ -3970,6 +3970,18 @@ GS::ObjectState AddLoadCasesToLoadCombinationCommand::Execute (const GS::ObjectS
     GS::Array<GS::ObjectState> loadFactors;
     parameters.Get ("loadFactors", loadFactors);
 
+    // Archicad keeps the factor of a load case that is already in the combination and still
+    // answers NoError, and the API has no call to change a factor, so such a case is an error.
+    API_AnalyticalLoadCombination loadCombination = {};
+    const GSErrCode getErr = TAPIR_GetAnalyticalLoadCombination (loadCombinationGuid, loadCombination);
+    if (getErr != NoError) {
+        return CreateErrorResponse (getErr, "Failed to get the load combination.");
+    }
+    GS::HashSet<API_Guid> loadCasesInCombination;
+    for (const API_AnalyticalLoadFactor& existingLoadFactor : loadCombination.loadFactors) {
+        loadCasesInCombination.Add (existingLoadFactor.loadCaseGuid);
+    }
+
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
@@ -3981,7 +3993,15 @@ GS::ObjectState AddLoadCasesToLoadCombinationCommand::Execute (const GS::ObjectS
                 executionResults (CreateFailedExecutionResult (*error));
                 continue;
             }
+            if (loadCasesInCombination.Contains (loadFactor.loadCaseGuid)) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS,
+                    "The load case is already in the load combination; its factor cannot be changed through the Archicad API."));
+                continue;
+            }
             const GSErrCode err = TAPIR_AddLoadCaseToLoadCombination (loadFactor, loadCombinationGuid);
+            if (err == NoError) {
+                loadCasesInCombination.Add (loadFactor.loadCaseGuid);
+            }
             executionResults (err == NoError
                 ? CreateSuccessfulExecutionResult ()
                 : CreateFailedExecutionResult (err, "Failed to add the load case to the load combination."));
