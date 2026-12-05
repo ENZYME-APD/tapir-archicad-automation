@@ -105,6 +105,18 @@ void AddCommandGroup (const CommandGroup& commandGroup)
     gCommandGroups.push_back (commandGroup);
 }
 
+const CommandBase* FindRegisteredCommand (const GS::UniString& name)
+{
+    for (const CommandGroup& group : gCommandGroups) {
+        for (const CommandInfo& command : group.commands) {
+            if (command.name == name) {
+                return command.command;
+            }
+        }
+    }
+    return nullptr;
+}
+
 void AddCommandRegistrationTime (std::chrono::steady_clock::duration duration)
 {
     gCommandRegistrationTime += duration;
