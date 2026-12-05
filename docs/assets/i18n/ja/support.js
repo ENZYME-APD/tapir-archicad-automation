@@ -79,8 +79,8 @@
         "スクリプトを共有",
     "Made a script your office uses? Share it, and any office can install it from the palette.":
         "事務所で使っているスクリプトを作りましたか？共有すれば、どの事務所でもパレットからインストールできます。",
-    "How to share":
-        "共有の方法",
+    "Read the guide":
+        "ガイドを読む",
     "Money received and spent per month, {first} to {last}. The table below lists every month.":
         "月ごとの受け取りと支出、{first} から {last} まで。下の表にすべての月があります。",
     "and {count} more who gave without their name":

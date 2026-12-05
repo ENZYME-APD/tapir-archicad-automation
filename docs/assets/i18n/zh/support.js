@@ -79,8 +79,8 @@
         "分享脚本",
     "Made a script your office uses? Share it, and any office can install it from the palette.":
         "写了一个你的事务所在用的脚本？分享出来，任何事务所都能从面板中安装它。",
-    "How to share":
-        "如何分享",
+    "Read the guide":
+        "阅读指南",
     "Money received and spent per month, {first} to {last}. The table below lists every month.":
         "每月收到和支出的金额，{first} 至 {last}。下面的表格列出了每个月。",
     "and {count} more who gave without their name":

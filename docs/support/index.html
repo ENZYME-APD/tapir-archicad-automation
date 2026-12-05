@@ -149,47 +149,49 @@
                     <p data-i18n>Every donation and every expense, with its receipt, is public on Open Collective. These are its figures, read every day.</p>
                 </div>
                 <p class="callout" id="funds-sample" hidden data-i18n><strong class="callout-label">Sample figures.</strong> Tapir does not take donations yet: these made-up numbers show what this part of the page will look like.</p>
-                <div class="figures gap-top-sm" id="funds-figures">
+                <div class="figures" id="funds-figures">
                     <div data-figure="in"><strong></strong><span data-i18n>Received in the last 12 months</span></div>
                     <div data-figure="out"><strong></strong><span data-i18n>Spent in the last 12 months</span></div>
                     <div data-figure="balance"><strong></strong><span data-i18n>In the account now</span></div>
                     <div data-figure="supporters"><strong></strong><span data-i18n>Supporters so far</span></div>
                 </div>
-                <div class="fd-card gap-top-sm">
-                    <figure class="fd-chart-figure">
-                        <ul class="fd-legend">
-                            <li data-i18n><i class="swatch in"></i>Received</li>
-                            <li data-i18n><i class="swatch out"></i>Spent</li>
-                        </ul>
-                        <div class="fd-chart" id="funds-chart" tabindex="0" role="group" aria-label="Money chart. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them." data-i18n-attrs="aria-label"></div>
+                <div class="data-card gap-top-sm">
+                    <figure class="chart-figure">
+                        <div class="chart-head">
+                            <ul class="chart-legend">
+                                <li data-i18n><i class="swatch in"></i>Received</li>
+                                <li data-i18n><i class="swatch out"></i>Spent</li>
+                            </ul>
+                        </div>
+                        <div class="chart" id="funds-chart" tabindex="0" role="group" aria-label="Money chart. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them." data-i18n-attrs="aria-label"></div>
                         <p class="visually-hidden" id="funds-readout" aria-live="polite"></p>
                         <figcaption data-i18n>Per month, the last 12 months. Fees are what the fiscal host and the payment services keep of each donation.</figcaption>
                     </figure>
-                    <details class="fd-details">
-                        <summary data-i18n>Show the months as a table</summary>
-                        <div class="fd-table-wrap">
-                            <table class="fd-table" id="funds-table">
+                    <details class="reveal">
+                        <summary><span data-i18n>Show the months as a table</span></summary>
+                        <div class="schedule-wrap">
+                            <table class="schedule" id="funds-table">
                                 <thead><tr><th scope="col" data-i18n>Month</th><th scope="col" data-i18n>Received</th><th scope="col" data-i18n>Spent</th><th scope="col" data-i18n>Left over</th></tr></thead>
                                 <tbody></tbody>
                             </table>
                         </div>
                     </details>
                 </div>
-                <div class="two gap-top-sm">
-                    <div class="fd-card">
+                <div class="two gap-top">
+                    <div class="data-card">
                         <h3 data-i18n>What it was spent on</h3>
-                        <p class="fd-note" data-i18n>Everything spent so far, by kind of expense.</p>
-                        <ul class="fd-categories" id="funds-categories"></ul>
+                        <p class="data-note" data-i18n>Everything spent so far, by kind of expense.</p>
+                        <ul class="bar-list" id="funds-categories"></ul>
                     </div>
-                    <div class="fd-card">
+                    <div class="data-card">
                         <h3 data-i18n>Latest expenses</h3>
-                        <p class="fd-note" data-i18n>Each with its invoice or receipt on Open Collective.</p>
+                        <p class="data-note" data-i18n>Each with its invoice or receipt on Open Collective.</p>
                         <ul class="fd-expenses" id="funds-expenses"></ul>
                     </div>
                 </div>
-                <div class="fd-card gap-top-sm" id="funds-thanks" hidden>
+                <div class="data-card gap-top-sm" id="funds-thanks" hidden>
                     <h3 data-i18n>Thank you</h3>
-                    <p class="fd-note" data-i18n>The supporters who gave their name, most given first.</p>
+                    <p class="data-note" data-i18n>The supporters who gave their name, most given first.</p>
                     <ul class="fd-names" id="funds-names"></ul>
                 </div>
                 <p class="lead-out" id="funds-source" hidden><a href="#funds" data-i18n>See every transaction and receipt on Open Collective</a></p>
@@ -213,7 +215,7 @@
                     <span class="tagline" data-i18n>Share</span>
                     <h3 data-i18n>Share a script</h3>
                     <p data-i18n>Made a script your office uses? Share it, and any office can install it from the palette.</p>
-                    <span class="go" data-i18n>How to share</span>
+                    <span class="go" data-i18n>Read the guide</span>
                 </a>
                 <a class="teaser" href="https://github.com/ENZYME-APD/tapir-archicad-automation">
                     <span class="tagline" data-i18n>Spread the word</span>

@@ -79,8 +79,8 @@
         "अपनी script शेयर करें",
     "Made a script your office uses? Share it, and any office can install it from the palette.":
         "आपने कोई script बनाई है जिसे आपका ऑफ़िस इस्तेमाल करता है? उसे शेयर करें, और कोई भी ऑफ़िस उसे palette से इंस्टॉल कर सकेगा।",
-    "How to share":
-        "शेयर कैसे करें",
+    "Read the guide":
+        "Guide पढ़ें",
     "Money received and spent per month, {first} to {last}. The table below lists every month.":
         "हर महीने मिला और खर्च हुआ पैसा, {first} से {last} तक। नीचे की table में हर महीना है।",
     "and {count} more who gave without their name":

@@ -79,8 +79,8 @@
         "Partager un script",
     "Made a script your office uses? Share it, and any office can install it from the palette.":
         "Vous avez écrit un script que votre agence utilise ? Partagez-le, et toute agence pourra l'installer depuis la palette.",
-    "How to share":
-        "Comment partager",
+    "Read the guide":
+        "Lire le guide",
     "Money received and spent per month, {first} to {last}. The table below lists every month.":
         "Argent reçu et dépensé par mois, de {first} à {last}. Le tableau ci-dessous liste chaque mois.",
     "and {count} more who gave without their name":

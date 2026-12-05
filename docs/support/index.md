@@ -62,7 +62,7 @@ Share
 
 Made a script your office uses? Share it, and any office can install it from the palette.
 
-How to share
+Read the guide
 
 Spread the word
 

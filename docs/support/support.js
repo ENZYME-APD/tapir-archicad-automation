@@ -14,7 +14,9 @@
    read, or does not look right, the section stays hidden: a figure that can't be read is left out,
    not shown wrong. Every text shown is in the page's HTML (the data-* templates of #funds-section
    among them), translated by assets/site.js (assets/i18n/<language>/support.js), so this starts
-   once the page is translated (TapirI18n.ready). Category names go through TapirI18n.t. */
+   once the page is translated (TapirI18n.ready). Category names go through TapirI18n.t. The card,
+   chart, tooltip, bars and table are site.css's (.data-card, .chart, .chart-tip, .bar-list,
+   .schedule); dates are written as WEBSITE_STYLE.md section 9 says, "5 December 2026" in English. */
 (function () {
     'use strict';
 
@@ -29,7 +31,7 @@
     var MONTHS_SHOWN = 12;
     var EXPENSES_SHOWN = 6;
     var phone = window.matchMedia ? window.matchMedia ('(max-width: 640px)') : null;
-    var LOCALE = 'en';     // read in start (), once the page is translated
+    var LOCALE = 'en-GB';  // read in start (), once the page is translated; English dates as "5 December 2026"
     var CURRENCY = 'EUR';
 
     var section = document.getElementById ('funds-section');
@@ -177,11 +179,18 @@
 
     function renderTable (shown) {
         var body = document.querySelector ('#funds-table tbody');
+        var heads = Array.prototype.map.call (document.querySelectorAll ('#funds-table th'), function (head) {
+            return head.textContent.trim ();
+        });
         body.textContent = '';
         shown.slice ().reverse ().forEach (function (row) {
             var line = document.createElement ('tr');
-            [monthText (row.time), money (row.in), money (row.out), money (row.in - row.out)].forEach (function (text) {
-                line.appendChild (element ('td', '', text));
+            [monthText (row.time), money (row.in), money (row.out), money (row.in - row.out)].forEach (function (text, i) {
+                var cell = element ('td', i ? '' : 'cell-wide', text);
+                if (i) {
+                    cell.setAttribute ('data-label', heads[i] || '');
+                }
+                line.appendChild (cell);
             });
             body.appendChild (line);
         });
@@ -195,10 +204,10 @@
         var most = Math.max.apply (null, rows.map (function (row) { return row.out; }).concat ([1]));
         rows.forEach (function (row) {
             var item = element ('li');
-            var line = element ('div', 'fd-row');
-            line.appendChild (element ('span', 'fd-name', translate (row.name)));
-            line.appendChild (element ('span', 'fd-amount', money (row.out)));
-            var bar = element ('div', 'fd-bar');
+            var line = element ('div', 'bar-row');
+            line.appendChild (element ('span', 'bar-name', translate (row.name)));
+            line.appendChild (element ('span', 'bar-value', money (row.out)));
+            var bar = element ('div', 'bar-track');
             bar.setAttribute ('aria-hidden', 'true');
             var fill = element ('i');
             fill.style.width = Math.max (1, row.out / most * 100) + '%';
@@ -207,7 +216,7 @@
             item.appendChild (bar);
             list.appendChild (item);
         });
-        list.closest ('.fd-card').hidden = !rows.length;
+        list.closest ('.data-card').hidden = !rows.length;
     }
 
     function renderExpenses (data) {
@@ -224,12 +233,12 @@
             }
             var match = DATE_PATTERN.exec (row.date);
             item.appendChild (what);
-            item.appendChild (element ('span', 'fd-amount', money (row.amount, true)));
-            item.appendChild (element ('span', 'fd-meta', dateText (Date.UTC (+match[1], +match[2] - 1, +match[3]), { day: 'numeric', month: 'short', year: 'numeric' })
+            item.appendChild (element ('span', 'bar-value', money (row.amount, true)));
+            item.appendChild (element ('span', 'fd-meta', dateText (Date.UTC (+match[1], +match[2] - 1, +match[3]), { day: 'numeric', month: 'long', year: 'numeric' })
                 + ' · ' + translate (row.category || 'Other')));
             list.appendChild (item);
         });
-        list.closest ('.fd-card').hidden = !rows.length;
+        list.closest ('.data-card').hidden = !rows.length;
     }
 
     function renderNames (data) {
@@ -239,16 +248,7 @@
         });
         var list = document.getElementById ('funds-names');
         named.forEach (function (row) {
-            var item = element ('li');
-            var url = safeUrl (row.url);
-            if (url) {
-                var link = element ('a', '', row.name);
-                link.href = url;
-                item.appendChild (link);
-            } else {
-                item.textContent = row.name;
-            }
-            list.appendChild (item);
+            list.appendChild (element ('li', '', row.name));
         });
         var others = typeof supporters.count === 'number' ? supporters.count - named.length : 0;
         if (others > 0) {
@@ -310,7 +310,7 @@
         });
         chart.textContent = '';
         chart.appendChild (drawing);
-        var tip = element ('div', 'fd-tip');
+        var tip = element ('div', 'chart-tip');
         tip.hidden = true;
         chart.appendChild (tip);
         if (selected >= 0) {
@@ -331,12 +331,12 @@
     }
 
     function legendNames () {
-        var labels = document.querySelectorAll ('.fd-legend li');
+        var labels = section.querySelectorAll ('.chart-legend li');
         return [labels[0] ? labels[0].textContent.trim () : 'Received', labels[1] ? labels[1].textContent.trim () : 'Spent'];
     }
 
     function showReadout (index, announce) {
-        var tip = chart.querySelector ('.fd-tip');
+        var tip = chart.querySelector ('.chart-tip');
         var layer = chart.querySelector ('.band-layer');
         if (!tip || !layer || !scale) {
             return;
@@ -413,7 +413,9 @@
         renderCategories (data);
         renderExpenses (data);
         renderNames (data);
-        document.getElementById ('funds-sample').hidden = !(isSample || data.sample === true);
+        var sample = isSample || data.sample === true;
+        document.getElementById ('funds-sample').hidden = !sample;
+        document.getElementById ('funds-figures').classList.toggle ('gap-top', sample);
         var source = safeUrl (data.source && data.source.url);
         if (source) {
             document.querySelector ('#funds-source a').href = source;
@@ -434,7 +436,8 @@
         if (!section || !chart || !window.fetch) {
             return;
         }
-        LOCALE = document.documentElement.lang || 'en';
+        var lang = document.documentElement.lang || 'en';
+        LOCALE = lang === 'en' ? 'en-GB' : lang;
         var isSample = /[?&]sample(=|&|$)/.test (location.search);
         fetch (isSample ? SAMPLE_URL : DATA_URL, { cache: 'no-cache' }).then (function (response) {
             if (!response.ok) {
