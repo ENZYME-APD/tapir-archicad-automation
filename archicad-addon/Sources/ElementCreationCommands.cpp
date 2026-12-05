@@ -272,14 +272,30 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
             // favorite or layerIndex), but then refuses to write its id and to delete it again,
             // so the element would stay with an automatic id while the item answers that it was
             // not created (#2632). Refuse such an item before anything is created.
+            // Moving it to a requested drawIndex is refused there the same way (#3496).
             GS::UniString id;
             const bool hasId = data.Get ("id", id);
-            if (hasId) {
+            Int32 drawIndex = 0;
+            double drawIndexValue = 0.0;
+            bool hasDrawIndex = data.Get ("drawIndex", drawIndex);
+            if (!hasDrawIndex && data.Get ("drawIndex", drawIndexValue)) {
+                drawIndex = static_cast<Int32> (std::floor (drawIndexValue));
+                hasDrawIndex = true;
+            }
+            if (hasDrawIndex && elemTypeID == API_SkylightID) {
+                // Openings stay at level 7 or above, and reach a level above 7 only by moving their
+                // host (SetDetailsOfElements does that); a new skylight is not moved here.
+                elements (CreateErrorResponse (APIERR_BADPARS, "The " + elemTypeName + " was not created: drawIndex is not supported for skylights. Set it afterwards with SetDetailsOfElements."));
+                continue;
+            }
+            if (hasId || hasDrawIndex) {
                 GS::UniString layerReason;
                 err = GetLayerChangeError (element.header.layer, layerReason);
                 if (err != NoError) {
+                    const GS::UniString notSettable = hasId && hasDrawIndex ? GS::UniString ("its id and drawIndex cannot be set")
+                        : (hasId ? GS::UniString ("its id cannot be set") : GS::UniString ("its drawIndex cannot be set"));
                     elements (CreateErrorResponse (err, "The " + elemTypeName + " was not created, because " + layerReason +
-                        ", so its id cannot be set. Show or unlock the layer, or give the layerIndex of a visible, unlocked layer."));
+                        ", so " + notSettable + ". Show or unlock the layer, or give the layerIndex of a visible, unlocked layer."));
                     continue;
                 }
             }
@@ -303,6 +319,31 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
             if (!notKept.IsEmpty ()) {
                 elements (CreateErrorResponse (APIERR_GENERAL, "Archicad did not keep every setting of the new " + elemTypeName + ":" + notKept + " The " + elemTypeName + " was not finished, " + DeleteUnfinishedElement (element.header.guid) + "."));
                 continue;
+            }
+
+            // Per-item "drawIndex" (#3496): a new element lands on the default Display Order level
+            // of its type, on top of it; it is moved to the requested level in this undo step, as
+            // SetDetailsOfElements moves it, and read back, so a level Archicad does not keep
+            // fails the item instead of leaving the element on the wrong level.
+            if (hasDrawIndex) {
+                API_Elem_Head newHead = {};
+                newHead.guid = element.header.guid;
+                err = ACAPI_Element_GetHeader (&newHead);
+                if (err == NoError) {
+                    if (drawIndex >= 1 && drawIndex <= 14 && static_cast<Int32> (newHead.drwIndex) != drawIndex) {
+                        MoveElementToDrawIndex (newHead, drawIndex);
+                        err = ACAPI_Element_GetHeader (&newHead);
+                    }
+                }
+                if (err != NoError) {
+                    elements (CreateErrorResponse (err, "Failed to read the Display Order of the new " + elemTypeName + ", " + DeleteUnfinishedElement (element.header.guid)));
+                    continue;
+                }
+                if (static_cast<Int32> (newHead.drwIndex) != drawIndex) {
+                    elements (CreateErrorResponse (APIERR_GENERAL, GS::UniString::Printf ("Archicad did not keep drawIndex %d of the new ", static_cast<int> (drawIndex)) +
+                        elemTypeName + GS::UniString::Printf (" (it got %d), ", static_cast<int> (newHead.drwIndex)) + DeleteUnfinishedElement (element.header.guid)));
+                    continue;
+                }
             }
 
             // Per-item "id" support: the Element ID is written right after the creation, in
@@ -399,6 +440,9 @@ GS::Optional<GS::UniString> CreateColumnsCommand::GetInputParametersSchema () co
                         "id": {
                             "type": "string",
                             "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+                        },
+                        "drawIndex": {
+                            "$ref": "#/NewElementDrawIndex"
                         },
                         "layerIndex": {
                             "type": "integer",
@@ -672,6 +716,9 @@ GS::Optional<GS::UniString> CreateSlabsCommand::GetInputParametersSchema () cons
                     "id": {
                         "type": "string",
                         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+                    },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
                     },
                     "layerIndex": {
                         "type": "integer",
@@ -1749,6 +1796,9 @@ GS::Optional<GS::UniString> CreateZonesCommand::GetInputParametersSchema () cons
                         "type": "number",
                         "description" : "Optional story index of the new zone. An automatic zone (geometry.referencePosition) is found around its reference point on this story, which is made active in the floor plan while the zone is created; the previously active story is restored afterwards."
                     },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
+                    },
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
@@ -2342,6 +2392,9 @@ GS::Optional<GS::UniString> CreatePolylinesCommand::GetInputParametersSchema () 
                         "type": "number",
                         "description" : "The identifier of the floor. Optional parameter, by default the current floor is used."	
                     },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
+                    },
                     "layerIndex": {
                         "type": "integer",
                         "description" : "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used."
@@ -2930,6 +2983,9 @@ GS::Optional<GS::UniString> CreateLineElementsCommand::GetInputParametersSchema 
                         "type": "number",
                         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
                     },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
+                    },
                     "layerIndex": {
                         "type": "integer",
                         "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used."
@@ -3010,6 +3066,9 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                     "floorInd": {
                         "type": "number",
                         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
+                    },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
                     },
                     "layerIndex": {
                         "type": "integer",
@@ -3120,6 +3179,9 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
                         "type": "number",
                         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
                     },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
+                    },
                     "layerIndex": {
                         "type": "integer",
                         "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used."
@@ -3200,6 +3262,9 @@ GS::Optional<GS::UniString> CreateHotspotsCommand::GetInputParametersSchema () c
                     "floorInd": {
                         "type": "number",
                         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
+                    },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
                     },
                     "layerIndex": {
                         "type": "integer",
@@ -3489,6 +3554,9 @@ GS::Optional<GS::UniString> CreatePicturesCommand::GetInputParametersSchema () c
                         "type": "number",
                         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
                     },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
+                    },
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
@@ -3730,6 +3798,9 @@ GS::Optional<GS::UniString> CreateHatchesCommand::GetInputParametersSchema () co
                     "floorInd": {
                         "type": "number",
                         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
+                    },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
                     },
                     "layerIndex": {
                         "type": "integer",
@@ -4286,6 +4357,9 @@ GS::Optional<GS::UniString> CreateSplinesCommand::GetInputParametersSchema () co
                         "type": "number",
                         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
                     },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
+                    },
                     "layerIndex": {
                         "type": "integer",
                         "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used."
@@ -4454,6 +4528,9 @@ static GS::UniString BuildLibraryPartBasedSchema (const char* arrayFieldName,
                             "type": "array",
                             "description": "Optional GDL parameters to set by name, after dimensions. The value is a number, a boolean or a string; array parameters are not supported. A or B also set the size. An unknown name or a value of the wrong type fails the item, and nothing is created for it.",
                             "items": {"$ref": "#/ElementGDLParameterData"}
+                        },
+                        "drawIndex": {
+                            "$ref": "#/NewElementDrawIndex"
                         },
                         "layerIndex": {
                             "type": "integer",
@@ -6125,6 +6202,9 @@ GS::Optional<GS::UniString> CreateMeshesCommand::GetInputParametersSchema () con
                         "type": "string",
                         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
                     },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
+                    },
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
@@ -6517,6 +6597,9 @@ GS::Optional<GS::UniString> CreateRailingsCommand::GetInputParametersSchema () c
                         "type": "string",
                         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
                     },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
+                    },
                     "templateElementId": {
                         "$ref": "#/ElementId",
                         "description": "Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite): its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, bottom offset, layer, home story and renovation status. floorIndex, bottomOffset and height given here override them. The reference line of a railing cannot be changed through the Archicad API, so a railing is given a new reference line by creating it again with itself as templateElementId and deleting the old one."
@@ -6899,6 +6982,9 @@ GS::Optional<GS::UniString> CreateCurtainWallsCommand::GetInputParametersSchema 
                     "id": {
                         "type": "string",
                         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+                    },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
                     },
                     "coordinates": {
                         "type": "array",
@@ -7456,6 +7542,9 @@ GS::Optional<GS::UniString> CreateLabelsCommand::GetInputParametersSchema () con
                     "id": {
                         "type": "string",
                         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+                    },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
                     },
                     "layerIndex": {
                         "type": "integer",
@@ -9239,6 +9328,9 @@ GS::Optional<GS::UniString> CreateTextsCommand::GetInputParametersSchema () cons
                         "type": "integer",
                         "description": "Optional floor index. If omitted, derived from the coordinate's z value."
                     },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
+                    },
                     "layerIndex": {
                         "type": "integer",
                         "description": "Optional layer attribute index. If omitted, the Text tool default layer is used."
@@ -9824,6 +9916,9 @@ GS::Optional<GS::UniString> CreateLevelDimensionsCommand::GetInputParametersSche
                         "type": "integer",
                         "description": "The index of the floor to place the dimension on. Optional parameter, by default the floor of the parent element, otherwise the current floor is used."
                     },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
+                    },
                     "layerIndex": {
                         "type": "integer",
                         "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used."
@@ -10011,6 +10106,9 @@ GS::Optional<GS::UniString> CreateAngleDimensionsCommand::GetInputParametersSche
                     "floorIndex": {
                         "type": "integer",
                         "description": "The index of the floor to place the dimension on, when it is created on the floor plan. Optional parameter, by default the current floor is used."
+                    },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
                     },
                     "layerIndex": {
                         "type": "integer",
