@@ -254,7 +254,6 @@
 /* [ 56] */ "Tapir %T is ready and will be installed when you close Archicad (every Archicad that uses this Tapir)."
 /* [ 57] */ "You are using Tapir %s."
 /* [ 58] */ "Failed to arrange the update."
-/* [ 59] */ "Quit Archicad Now"
 }
 
 'STR#' ID_SCRIPT_MANAGER_STRINGS "Tapir Script Manager Strings" {

@@ -250,7 +250,6 @@
 #define ID_AUTOUPDATE_PENDING_TEXT              56
 #define ID_AUTOUPDATE_USING_VERSION_TEXT        57
 #define ID_AUTOUPDATE_ARRANGE_FAILED            58
-#define ID_AUTOUPDATE_QUIT_NOW_BUTTON           59
 
 // The 'uv' messages of UvManager
 #define ID_UV_STRINGS                   32012

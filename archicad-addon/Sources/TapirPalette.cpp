@@ -3991,15 +3991,11 @@ void TapirPalette::CheckForUpdates ()
 {
     GS::UniString pendingVersion;
     if (GetPendingAddOnUpdate (pendingVersion)) {
-        // An update waits for Archicad to close: no second download. OK is the default and the cancel button; the
-        // third button quits Archicad now, so the waiting installer updates Tapir at once.
-        const short response = DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE),
+        // An update waits for Archicad to close: no second download
+        DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE),
             GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_PENDING_TEXT), pendingVersion.ToPrintf ()),
             GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_USING_VERSION_TEXT), ADDON_VERSION),
-            UpdateText (ID_AUTOUPDATE_OK_BUTTON), UpdateText (ID_AUTOUPDATE_CANCEL_BUTTON), UpdateText (ID_AUTOUPDATE_QUIT_NOW_BUTTON));
-        if (response == DG_THIRD) {
-            QuitArchicadForPendingUpdate ();
-        }
+            UpdateText (ID_AUTOUPDATE_OK_BUTTON));
         return;
     }
     // A start that left the lookup out (the onlineChecks setting) has only what an earlier lookup found: look now,
@@ -4532,8 +4528,8 @@ static GS::Int64 GetProcessStartTime (GS::UInt64 processId)
 #endif
 }
 
-// Whether the process runs and is the one that was registered: a process with the same id that started at another
-// time is not.
+// Whether the process runs and is the one that was registered: a process with the same id that started later is not
+// (an id is reused only after its process exited). An earlier or unreadable start time counts as the same process.
 static bool IsPendingProcessRunning (const PendingProcess& process)
 {
     if (!IsProcessAlive (process.id)) {
@@ -4543,7 +4539,7 @@ static bool IsPendingProcessRunning (const PendingProcess& process)
         return true;
     }
     const GS::Int64 startTime = GetProcessStartTime (process.id);
-    return startTime < 0 || (startTime >= process.startTime - 1 && startTime <= process.startTime + 1);
+    return startTime < 0 || startTime <= process.startTime + 1;
 }
 
 static GS::Int64 ParseInt64 (const GS::UniString& text, GS::Int64 defaultValue)
@@ -4803,21 +4799,6 @@ static bool SaveOrSendBeforeQuit ()
         return false;
     }
     return true;
-}
-
-// "Quit Archicad Now" of a pending update: the project is saved or its changes are sent first, as for "Update and
-// Restart Archicad" (Archicad's quit through the API asks nothing), then the waiting installer replaces the Add-On.
-void TapirPalette::QuitArchicadForPendingUpdate ()
-{
-    if (!SaveOrSendBeforeQuit ()) {
-        return;
-    }
-#if defined (ServerMainVers_2800)
-    ACAPI_ProjectOperation_Quit ();
-#else
-    Int32 magicCode = 1234;
-    ACAPI_ProjectOperation_Quit (magicCode);
-#endif
 }
 
 bool TapirPalette::UpdateAddOn ()

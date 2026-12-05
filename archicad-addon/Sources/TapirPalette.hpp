@@ -49,7 +49,6 @@ public:
     // Archicad to close, else updates when a newer version exists, otherwise tells why there is nothing to update to.
     // Also offered when a script needs a newer Tapir.
     void CheckForUpdates ();
-    static void QuitArchicadForPendingUpdate ();
     // Shows "Update Tapir to <version>..." on the update menu item when a newer version exists, and keeps the item
     // enabled. Needs no palette, so it is static.
     static void ApplyUpdateMenuItemState ();
