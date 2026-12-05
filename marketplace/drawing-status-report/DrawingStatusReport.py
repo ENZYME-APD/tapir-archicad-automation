@@ -20,7 +20,10 @@ has changed: the script shows which drawings it will update and asks before
 updating them, then reports the drawings it could not update. Reading takes
 one pass without opening any layout; with a Tapir Add-On older than 2.0.2 it
 opens each layout in turn (those give a drawing's data only from its own
-layout) and then goes back to the window that was active. Based on the
+layout) and then goes back to the window that was active. A drawing whose
+status Archicad has not worked out yet (right after the project is opened,
+or after a model change) is listed as "Not checked": open the Drawing
+Manager to check it, then press Refresh. Based on the
 get_drawing_manager_data.py workflow example.
 """
 
@@ -34,7 +37,10 @@ from utilities.export import FILE_TYPES, write_table
 from utilities.ui import ScriptWindow, make_tree, require_archicad
 
 SCRIPT_NAME = "Drawing Status Report"
-STATUS_TEXT = {"UpToDate": "OK", "Modified": "Modified", "Unknown": "Unknown"}
+# Unknown is both the Drawing Manager's "Not yet read" and a status Archicad has not worked out yet
+# (#3344). Only the Drawing Manager works it out without opening the layout, and opening a layout
+# would update its auto-update drawings, so the script does neither.
+STATUS_TEXT = {"UpToDate": "OK", "Modified": "Modified", "Unknown": "Not checked"}
 SOURCE_TEXT = {
     "InternalView": "Internal view", "ExternalView": "External view", "Drawing": "Drawing file",
     "DXF_DWG": "DXF/DWG", "PDF": "PDF", "Image": "Image", "PlotMaker": "PlotMaker", "AddOn": "Add-On",
@@ -131,8 +137,12 @@ class DrawingStatusReport:
             problems.append(f"{failed_layouts} layout(s) could not be read")
         if unreadable:
             problems.append(f"{unreadable} drawing(s) could not be read")
+        unchecked = sum(1 for d in self.drawings if d["status"] == "Unknown")
         if problems:
             self.window.set_status("Done, but " + " and ".join(problems) + ". See the palette output.", "warning")
+        elif unchecked:
+            self.window.set_status(f"{unchecked} drawing(s) not checked: Archicad has not worked out their status. "
+                                   "Open the Drawing Manager to check them, then press Refresh.", "info")
         else:
             self.window.set_status("All drawings are up to date." if not outdated else "Done.",
                                    "ok" if not outdated else "info")
