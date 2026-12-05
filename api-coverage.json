@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04 21:51 UTC",
+ "generatedAt": "2026-12-05 02:39 UTC",
  "versions": [
   25,
   26,
@@ -4761,6 +4761,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3552,
+     "title": "SetDetailsOfElements: change an element of another database in its own database"
+    },
+    {
      "number": 3479,
      "title": "GetSectionElements and GetStoryControlPrimitives: open a section whose window was never opened"
     },
@@ -4901,6 +4905,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3552,
+     "title": "SetDetailsOfElements: change an element of another database in its own database"
+    },
     {
      "number": 3442,
      "title": "ModifyStory: work while a worksheet or layout is in front"
@@ -7227,6 +7235,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3553,
+     "title": "MoveElements (and Rotate/Mirror/Elevate) with copy: true answer an error when Archicad made no copy"
+    },
     {
      "number": 3421,
      "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
@@ -25573,6 +25585,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3554,
+     "title": "CreateAssociativeDimensions: one witness point for an Elevation dimension, coordinate3D of a static point"
+    },
+    {
      "number": 3522,
      "title": "Hotlinks: return a relinked node's id; Break and Delete no longer report success when nothing happened"
     },
@@ -26901,7 +26917,12 @@
    "olderNames": [],
    "status": "not applicable",
    "reason": "add-on infrastructure (undo scopes, results): the undo scope and result types the add-on wraps around its own calls; every Tapir command that changes the project already runs in one",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29148,7 +29169,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29184,7 +29210,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29202,7 +29233,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29272,7 +29308,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29308,7 +29349,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29326,7 +29372,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29344,7 +29395,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29380,7 +29436,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29498,7 +29559,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29591,7 +29657,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -29863,7 +29934,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -37856,6 +37932,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3554,
+     "title": "CreateAssociativeDimensions: one witness point for an Elevation dimension, coordinate3D of a static point"
+    },
     {
      "number": 3526,
      "title": "CreateLibraryPartFromElements: move the 2D symbol to the elements' bounding box minimum or a given origin"
