@@ -8690,7 +8690,7 @@
             },
             "isEditable": {
                 "type": "boolean",
-                "description": "Whether users may edit the value of the property on elements (Property Manager: Editable)."
+                "description": "Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable: false fails the item, and leaves the property as it was, when the property still reads editable afterwards."
             },
             "groupId": {
                 "$ref": "#/PropertyGroupId",
@@ -23566,7 +23566,8 @@
         "$ref": "#/PropertyDataType"
             },
             "isEditable": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable, so send true: false gives an error item, and creates no property, when the new property still reads editable."
             },
             "defaultValue": {
         "$ref": "#/PropertyDefaultValue",
