@@ -1,4 +1,13 @@
 # The repository's Sponsor button. It points to the website's Support page (docs/support/), which
-# holds the donation links; add a service here too (github, buy_me_a_coffee, open_collective, ko_fi)
-# once Tapir has an account there.
+# holds the donation links.
+#
+# ===== DONATION ACCOUNT: ADD IT HERE =====
+# Once Tapir has an account, remove the # in front of its service's line and put the account's
+# name in place of ADD-ACCOUNT-NAME-HERE (the name only, not the whole address). Add the same
+# account's address to docs/support/index.html (look for "DONATION ACCOUNT").
+#
+# github: ADD-ACCOUNT-NAME-HERE           # GitHub Sponsors, e.g. ENZYME-APD
+# buy_me_a_coffee: ADD-ACCOUNT-NAME-HERE  # buymeacoffee.com/<name>
+# open_collective: ADD-ACCOUNT-NAME-HERE  # opencollective.com/<name>
+# ko_fi: ADD-ACCOUNT-NAME-HERE            # ko-fi.com/<name>
 custom: ["https://archicad-api.com/support/"]

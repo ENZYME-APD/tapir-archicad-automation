@@ -75,12 +75,19 @@
     </div>
 
     <div class="wrap page-body">
-        <!-- The donation links: set data-once and data-monthly to the page of the donation service
-             (Buy Me a Coffee, GitHub Sponsors, Open Collective, Ko-fi...), the same address in both
-             when the service does both. support.js then shows the [data-give] buttons with that
-             address and hides the e-mail buttons ([data-give-fallback]) of that card. Left empty, a
-             card offers the e-mail address instead, so the page never links to nowhere. -->
-        <section aria-labelledby="give" id="give-links" data-once="" data-monthly="">
+        <!-- ===== DONATION ACCOUNT: ADD IT HERE =====
+             Replace ADD-DONATION-LINK-HERE below with the address of Tapir's page on the donation
+             service, starting with https://, for example
+                 data-once="https://buymeacoffee.com/<account>"       (Buy Me a Coffee)
+                 data-once="https://github.com/sponsors/ENZYME-APD"  (GitHub Sponsors)
+                 data-once="https://opencollective.com/<account>"     (Open Collective)
+                 data-once="https://ko-fi.com/<account>"              (Ko-fi)
+             data-once is the "Buy us a coffee" button, data-monthly the "Give every month" button;
+             use the same address in both when the service does both. support.js then shows those
+             buttons and hides the e-mail buttons ([data-give-fallback]) of their cards. While a value
+             is not an https address (the placeholder), its card offers the e-mail address instead,
+             so the page never links to nowhere. Add the service to .github/FUNDING.yml too. -->
+        <section aria-labelledby="give" id="give-links" data-once="ADD-DONATION-LINK-HERE" data-monthly="ADD-DONATION-LINK-HERE">
             <h2 id="give" class="visually-hidden" data-i18n>Ways to give</h2>
             <div class="comm">
                 <article class="way">
