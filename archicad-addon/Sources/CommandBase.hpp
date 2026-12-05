@@ -500,6 +500,11 @@ GSErrCode ChangeCurrentDatabaseTo (const API_Guid& databaseId);
 // whether a window was opened, so the caller can bring the starting window back.
 bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId);
 
+// OpenDatabaseIfNeverOpened for each of these databases, then the starting window is brought back
+// when a window was opened. A section just made by CreateSections has no section elements and no
+// story levels to read until its window was opened once (#3472). Called outside the undoable command.
+void OpenDatabasesIfNeverOpened (const GS::Array<API_Guid>& databaseIds);
+
 // The name and the reference ID of a Detail or Worksheet marker. A Worksheet element reports an
 // empty detailIdStr (Archicad 29) while its viewpoint has the ID, so both are taken from the
 // viewpoint's database when it can be read, and from the element otherwise.

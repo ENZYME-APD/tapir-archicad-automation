@@ -2354,6 +2354,20 @@ bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId)
     return false;
 }
 
+void OpenDatabasesIfNeverOpened (const GS::Array<API_Guid>& databaseIds)
+{
+    API_WindowInfo startingWindow = {};
+    const bool hasStartingWindow = ACAPI_Window_GetCurrentWindow (&startingWindow) == NoError;
+    bool openedWindow = false;
+    for (const API_Guid& databaseId : databaseIds) {
+        openedWindow = OpenDatabaseIfNeverOpened (databaseId) || openedWindow;
+    }
+    if (openedWindow && hasStartingWindow) {
+        ACAPI_Database_ChangeCurrentDatabase (&startingWindow);
+        ACAPI_Window_ChangeWindow (&startingWindow);
+    }
+}
+
 bool LoadElementHeaderByGuid (const API_Guid& elementGuid, API_Elem_Head& elementHeader)
 {
     elementHeader = {};
