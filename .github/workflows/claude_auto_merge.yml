@@ -115,6 +115,29 @@ on:
 # request, so one whose own event was missed or whose run failed is merged by
 # the next run, whatever started it.
 
+# The issue bot's pull requests of one issue, as `botIssuePrs <issue number>`
+# prints them: a JSON array like gh pr list --json headRefName,author,updatedAt,
+# plus state (OPEN, CLOSED or MERGED). Found through the issue's timeline, not
+# a list of recent pull requests: each of them names its issue ("Fixes #n" or
+# "Part k of N of #n"), which GitHub records there as a cross-reference, so a
+# part opened months ago is found too (`gh pr list --limit 500` covered about
+# three weeks). One call per pull request reads its branch. Steps load it with
+# eval "$BOT_ISSUE_PRS"; the same text is in claude_issue_triage.yml,
+# claude_split_next_part.yml and claude_auto_merge.yml - keep them the same.
+env:
+  BOT_ISSUE_PRS: |
+    botIssuePrs() {
+      local numbers n
+      numbers=$(gh api --paginate "repos/$REPO/issues/$1/timeline?per_page=100" \
+        --jq '.[] | select(.event == "cross-referenced" and .source.issue.pull_request != null
+                           and .source.issue.repository.full_name == env.REPO) | .source.issue.number' | sort -un)
+      for n in $numbers; do
+        gh api "repos/$REPO/pulls/$n" \
+          --jq '{headRefName: .head.ref, author: {login: .user.login}, updatedAt: .updated_at,
+                 state: (if .merged_at then "MERGED" elif .state == "open" then "OPEN" else "CLOSED" end)}'
+      done | jq -s '.'
+    }
+
 jobs:
   merge:
     runs-on: ubuntu-latest
@@ -152,6 +175,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
+          eval "$BOT_ISSUE_PRS"
 
           # Anything matching this runs with repository credentials or produces
           # the signed binaries, so a pull request touching it is never merged
@@ -561,8 +585,8 @@ jobs:
                 | grep -oE 'Part [0-9]+ of [0-9]+ of #[0-9]+' | head -n 1 || true)
               if [ -n "$part" ]; then
                 parts=$(awk '{print $4}' <<<"$part"); issue=${part##*#}
-                merged=$(gh pr list --repo "$REPO" --state merged --limit 500 --json headRefName,author \
-                  --jq "[.[] | select(.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
+                merged=$(botIssuePrs "$issue" \
+                  | jq "[.[] | select(.state == \"MERGED\") | select(.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
                          | .headRefName | capture(\"^claude/issue-${issue}-part(?<k>[0-9]+)-\") | .k] | unique | length" || echo 0)
                 echo "split issue #$issue: $merged of $parts parts merged"
                 if [ "$merged" -ge "$parts" ]; then
