@@ -505,7 +505,8 @@ GSErrCode Initialize (void)
         err |= RegisterCommand<ModifyStoryCommand> (
             projectCommands, "2.0.1",
             "Changes the name, level, height or level line display of one story, and returns the story as GetStories reports it. It never adds or deletes a story. "
-            "level moves only this story; height moves every story above with the top of this one, as in Archicad's Story Settings dialog. The elements of a moved story move with it."
+            "level moves only this story; height moves every story above with the top of this one, as in Archicad's Story Settings dialog. The elements of a moved story move with it. "
+            "It works from any window: Archicad changes stories only in the floor plan, so the floor plan is brought to the front for the change and the window that was in front is put back afterwards."
         );
         err |= RegisterCommand<GetAutoTextKeysCommand> (
             projectCommands, "1.5.9",

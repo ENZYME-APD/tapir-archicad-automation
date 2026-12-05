@@ -3656,6 +3656,39 @@ GS::ObjectState ModifyStoryCommand::Execute (const GS::ObjectState& parameters, 
     // How far the stories above this one move: with the top of this story when height is given.
     const double aboveShift = (hasHeight && !isTopStory) ? targetLevel + height - before[position + 1].level : 0.0;
 
+    // Archicad refuses every story settings change (rename, level line display, going to a
+    // story) while another window than the floor plan is in front, for example a worksheet or
+    // a layout (#3434). The floor plan window is brought to the front for the changes, and the
+    // window and database that were current are put back afterwards. This is declared before
+    // the active story is moved below, so the story is restored first, while the floor plan is
+    // still in front.
+    API_WindowInfo previousWindow = {};
+    API_DatabaseInfo previousDatabase = {};
+    bool windowSwitched = false;
+    if (ACAPI_Window_GetCurrentWindow (&previousWindow) == NoError && previousWindow.typeID != APIWind_FloorPlanID) {
+        if (ACAPI_Database_GetCurrentDatabase (&previousDatabase) != NoError) {
+            return CreateErrorResponse (APIERR_BADDATABASE, "Failed to read the current database before switching to the floor plan.");
+        }
+        API_WindowInfo floorPlanWindow = {};
+        floorPlanWindow.typeID = APIWind_FloorPlanID;
+        if (ACAPI_Window_GetDatabaseInfo (&floorPlanWindow) == NoError) {
+            ACAPI_Database_ChangeCurrentDatabase (&floorPlanWindow);
+        }
+        err = ACAPI_Window_ChangeWindow (&floorPlanWindow);
+        if (err != NoError) {
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+            return CreateErrorResponse (err, "Archicad changes stories only while the floor plan window is in front, and failed to switch to it; activate the floor plan first (see ChangeWindow).");
+        }
+        windowSwitched = true;
+    }
+    const GS::OnExit restoreWindow ([&] () {
+        if (windowSwitched) {
+            API_WindowInfo windowInfo = previousWindow;
+            ACAPI_Window_ChangeWindow (&windowInfo);
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        }
+    });
+
     // Neither renaming a story nor changing its level line display moves any story.
     if (hasDispOnSections && before[position].dispOnSections != dispOnSections) {
         API_StoryCmdType storyCmd = {};
