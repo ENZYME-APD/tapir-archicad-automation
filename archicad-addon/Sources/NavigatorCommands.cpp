@@ -2009,6 +2009,39 @@ GS::Optional<GS::UniString> SetViewSettingsCommand::GetRawResponseSchema () cons
     })";
 }
 
+// Archicad keeps a view's rotation (its transformation tr) only together with a stored zoom
+// (saveZoom), and only applies it when the view is opened with its stored zoom (#3581). A view
+// that stores no zoom gets the axis-aligned extent of all elements of its database as zoom box,
+// read without changing the database's live zoom:
+// - ACAPI_Element_GetExtent returns the fit-in-window bounding box of all elements, always
+//   axis-aligned (independent of the current rotation).
+// - SetZoom/GetZoom are never called, so the zoom the database shows is not touched.
+// Returns whether the view stores a zoom afterwards; false when it stored none and the database
+// has no elements to take the extent of.
+static bool StoreZoomForTransformation (const API_NavigatorItem& navigatorItem, API_NavigatorView& navigatorView)
+{
+    if (navigatorView.saveZoom) {
+        return true;
+    }
+
+    API_DatabaseInfo startDb  = {};
+    API_DatabaseInfo targetDb = navigatorItem.db;
+    if (ACAPI_Database_GetCurrentDatabase (&startDb) == NoError &&
+        ACAPI_Window_GetDatabaseInfo      (&targetDb) == NoError &&
+        ACAPI_Database_ChangeCurrentDatabase (&targetDb) == NoError)
+    {
+        API_Box extent = {};
+        if (ACAPI_Element_GetExtent (&extent) == NoError &&
+            extent.xMax > extent.xMin)
+        {
+            navigatorView.zoom     = extent;
+            navigatorView.saveZoom = true;
+        }
+        ACAPI_Database_ChangeCurrentDatabase (&startDb);
+    }
+    return navigatorView.saveZoom;
+}
+
 GS::ObjectState SetViewSettingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> navigatorItemIdsWithViewSettings;
@@ -2085,8 +2118,10 @@ GS::ObjectState SetViewSettingsCommand::Execute (const GS::ObjectState& paramete
             navigatorView.saveZoom = true;
         }
 
+        bool transformationGiven = false;
         double rotation = 0.0;
         if (viewSettingsOS->Get ("rotation", rotation)) {
+            transformationGiven = true;
             const double c = cos (rotation);
             const double s = sin (rotation);
             navigatorView.tr.tmx[0]  = c;   navigatorView.tr.tmx[1]  = -s;  navigatorView.tr.tmx[2]  = 0.0;
@@ -2107,7 +2142,19 @@ GS::ObjectState SetViewSettingsCommand::Execute (const GS::ObjectState& paramete
             if (translationOS->Get ("x", tx) && translationOS->Get ("y", ty)) {
                 navigatorView.tr.tmx[3] = tx;
                 navigatorView.tr.tmx[7] = ty;
+                transformationGiven = true;
             }
+        }
+
+        // Archicad keeps the transformation only together with a stored zoom, and answers
+        // success while dropping it otherwise (#3581). So, as SetViewRotation does, giving
+        // rotation or translation turns the stored zoom on, with the extent of the view's
+        // elements as zoom box unless the view stores one or zoom is given above.
+        if (transformationGiven && !StoreZoomForTransformation (navigatorItem, navigatorView)) {
+            executionResults (CreateFailedExecutionResult (APIERR_BADPARS,
+                "Archicad keeps the rotation and translation of a view only together with a stored zoom, and this view stores none and has no elements to zoom to. "
+                "Give a zoom box (zoom) with them. Nothing was written."));
+            continue;
         }
 
         GS::UniString structureDisplayStr;
@@ -2175,6 +2222,12 @@ GS::ObjectState SetViewSettingsCommand::Execute (const GS::ObjectState& paramete
             saveFlagsOS->Get ("dimensions", navigatorView.saveDim);
             saveFlagsOS->Get ("penSet", navigatorView.savePenSet);
             saveFlagsOS->Get ("structureDisplay", navigatorView.saveStructureDisplay);
+        }
+
+        if (transformationGiven && !navigatorView.saveZoom) {
+            executionResults (CreateFailedExecutionResult (APIERR_BADPARS,
+                "Archicad keeps the rotation and translation of a view only together with a stored zoom, so they cannot be given with saveFlags.zoom false. Nothing was written."));
+            continue;
         }
 
         err = ACAPI_Navigator_ChangeNavigatorView (&navigatorItem, &navigatorView);
@@ -3328,32 +3381,8 @@ GS::ObjectState SetViewRotationCommand::Execute (const GS::ObjectState& paramete
         }
         const GS::OnExit freeView ([&navigatorView] () { FreeNavigatorView (navigatorView); });
 
-        // Obtain the axis-aligned model extent for this database without
-        // modifying the database's live zoom state.
-        // - ACAPI_Element_GetExtent returns the fit-in-window bounding box of
-        //   all elements, always axis-aligned (independent of current rotation).
-        // - We never call SetZoom/GetZoom, so the shared database zoom is
-        //   untouched. Views without their own saveZoom keep using whatever
-        //   the database currently shows.
-        // ArchiCAD only applies tr (rotation) when navigating to a view whose
-        // saveZoom flag is true.
-        if (!navigatorView.saveZoom) {
-            API_DatabaseInfo startDb  = {};
-            API_DatabaseInfo targetDb = navigatorItem.db;
-            if (ACAPI_Database_GetCurrentDatabase (&startDb) == NoError &&
-                ACAPI_Window_GetDatabaseInfo      (&targetDb) == NoError &&
-                ACAPI_Database_ChangeCurrentDatabase (&targetDb) == NoError)
-            {
-                API_Box extent = {};
-                if (ACAPI_Element_GetExtent (&extent) == NoError &&
-                    extent.xMax > extent.xMin)
-                {
-                    navigatorView.zoom     = extent;
-                    navigatorView.saveZoom = true;
-                }
-                ACAPI_Database_ChangeCurrentDatabase (&startDb);
-            }
-        }
+        // Archicad only keeps and applies tr (rotation) when the view stores its zoom.
+        StoreZoomForTransformation (navigatorItem, navigatorView);
 
         const double c = cos (rotation);
         const double s = sin (rotation);
