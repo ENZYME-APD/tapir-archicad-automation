@@ -521,7 +521,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   with Ninja and ccache, not Xcode: the cache `main` saved serves every source file a pull request
   did not change (one fixed file date for the sources and the DevKit keeps the precompiled header
   the same between runs), only pushes to `main` save it (when more than 5 files were compiled
-  again), and the release still builds with Xcode from scratch. `build_mac` builds on Apple silicon
+  again), its `prune_caches` job (no checkout, `actions: write`) then deletes every older copy of
+  each cache, so the 10 GB of cache hold one copy per name and the Intel caches are not evicted
+  first, and the release still builds with Xcode from scratch. `build_mac` builds on Apple silicon
   (`macos-latest`; AC25 always on Intel), except while GitHub is short of Apple-silicon runners:
   when a Mac job of the repository has waited more than 5 minutes for one, the `devkits` job sends
   the run's Mac jobs to Intel (`macos-15-intel`, the same universal add-on), with a cache of their
