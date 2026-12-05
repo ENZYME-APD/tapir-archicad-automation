@@ -114,6 +114,17 @@ on:
 # ran out and every workflow failed with "API rate limit exceeded" (5 Dec
 # 2026). So a finished build checks only the pull requests whose head is the
 # commit it built, and claude_pr_review.yml names the pull request it passed.
+#
+# The sweeps stay, because they are what catches a pull request whose own run
+# was missed or failed (on that very limit, for one): one that is green but
+# sits unmerged gets no new event. Besides the six-hourly schedule, which
+# GitHub often starts hours late or skips, a run for one pull request starts a
+# sweep when none started in the last AUTO_MERGE_SWEEP_MINUTES (repository
+# variable, default 120), so while builds keep finishing, every open pull
+# request is looked at that often. A sweep skips drafts and held pull requests
+# from the list it reads anyway, and leaves AUTO_MERGE_API_RESERVE calls
+# (default 300) of the limit to the other workflows: below that it stops, and
+# the next sweep carries on.
 
 jobs:
   merge:
@@ -125,7 +136,7 @@ jobs:
       issues: write          # close a split issue once its last part merged
       checks: read
       statuses: read
-      actions: write         # see whether a newer run is waiting; start the next split part
+      actions: write         # see whether a newer run is waiting; start a sweep and the next split part
 
     steps:
       - name: Leave the pass to a newer run
@@ -153,6 +164,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           ONLY_PR: ${{ inputs.pr_number }}
+          API_RESERVE: ${{ vars.AUTO_MERGE_API_RESERVE || '300' }}
         run: |
           set -euo pipefail
 
@@ -205,21 +217,35 @@ jobs:
           # whose head is the commit it built, found in the open list rather
           # than in the event, whose payload carries no pull requests for
           # forks (a build of main matches none). A dispatch naming one: that
-          # one. The six-hourly run and a dispatch naming none: every open
-          # pull request. `gh pr list` returns only the newest 30 without
-          # --limit, which left every older pull request unevaluated.
+          # one. A sweep (the schedule, a dispatch naming none, or the sweep a
+          # run for one pull request starts): every open pull request that is
+          # not a draft or labelled do-not-merge/needs-maintainer, which the
+          # loop would skip anyway after a call of its own. The list is read
+          # page by page (100 each), so no pull request is left out.
+          sweep=false
           if [ "$EVENT" = "workflow_dispatch" ] && [ -n "${ONLY_PR:-}" ]; then
             if ! [[ "$ONLY_PR" =~ ^[0-9]+$ ]]; then
               echo "::error::pr_number must be a number, got '$ONLY_PR'"; exit 1
             fi
             candidates=$ONLY_PR
-          elif [ "$EVENT" = "workflow_run" ]; then
-            candidates=$(gh pr list --repo "$REPO" --state open --base main --limit 1000 \
-              --json number,headRefOid | jq -r --arg sha "$HEAD_SHA" '.[] | select(.headRefOid == $sha) | .number')
           else
-            candidates=$(gh pr list --repo "$REPO" --state open --base main --limit 1000 \
-              --json number --jq '.[].number')
+            open=$(gh api --paginate "repos/$REPO/pulls?state=open&base=main&per_page=100" | jq -s 'add // []')
+            if [ "$EVENT" = "workflow_run" ]; then
+              candidates=$(jq -r --arg sha "$HEAD_SHA" '.[] | select(.head.sha == $sha) | .number' <<<"$open")
+            else
+              sweep=true
+              candidates=$(jq -r '.[] | select(.draft | not)
+                | select(([.labels[].name] | (index("do-not-merge") or index("needs-maintainer"))) | not)
+                | .number' <<<"$open")
+              echo "Sweep: $(jq length <<<"$open") open, $(wc -w <<<"$candidates") neither draft nor held."
+            fi
           fi
+
+          # What is left of the API limit all workflows share (reading it costs
+          # nothing). gh pr view and the review query count against GraphQL's.
+          api_left () {
+            gh api rate_limit --jq '[.resources.core.remaining, .resources.graphql.remaining] | min' 2>/dev/null || echo 0
+          }
 
           if [ -z "${candidates:-}" ]; then
             echo "No open pull request to consider."
@@ -227,6 +253,10 @@ jobs:
           fi
 
           for pr in $candidates; do
+            if [ "$sweep" = "true" ] && [ "$(api_left)" -lt "$API_RESERVE" ]; then
+              echo "::notice::Stopped the sweep before #$pr: fewer than $API_RESERVE API calls left for the other workflows. The next sweep carries on."
+              break
+            fi
             echo "::group::PR #$pr"
             releaseFix=false
 
@@ -540,3 +570,24 @@ jobs:
             fi
             echo "::endgroup::"
           done
+
+      - name: Start a sweep when none ran lately
+        # The safety net for a pull request whose own run was missed or failed:
+        # see "API budget" above. Several runs may start one at once; all but
+        # the newest step aside.
+        if: always() && (github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.pr_number != ''))
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SWEEP_MINUTES: ${{ vars.AUTO_MERGE_SWEEP_MINUTES || '120' }}
+        run: |
+          set -euo pipefail
+          since=$(date -u -d "-${SWEEP_MINUTES} minutes" +%Y-%m-%dT%H:%M:%SZ)
+          recent=$(gh api "repos/$REPO/actions/workflows/claude_auto_merge.yml/runs?per_page=100&created=%3E%3D$since" \
+            --jq '[.workflow_runs[] | select(.display_title == "Auto Merge sweep")] | length')
+          if [ "$recent" -eq 0 ]; then
+            gh workflow run claude_auto_merge.yml --repo "$REPO" --ref main
+            echo "No sweep since $since; started one."
+          else
+            echo "A sweep started since $since."
+          fi

@@ -711,8 +711,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   label holds any PR, a person's as well as the bot's.
   A finished build checks only the pull requests whose head it built, and a passing review
   dispatches it with that pull request's `pr_number`; only the six-hourly run (and a dispatch
-  without `pr_number`) sweeps every open pull request. Every workflow shares one
-  `GITHUB_TOKEN` API limit, which a sweep after every build used up (5 Dec 2026).
+  without `pr_number`) sweeps every open pull request, and so does a sweep such a run starts
+  when none started in the last `AUTO_MERGE_SWEEP_MINUTES` (default 120): the sweeps catch a
+  pull request whose own run was missed or failed. Every workflow shares one `GITHUB_TOKEN`
+  API limit, which a sweep after every build used up (5 Dec 2026); a sweep skips drafts and
+  held pull requests and stops when fewer than `AUTO_MERGE_API_RESERVE` (default 300) calls
+  are left.
   This is a deliberate maintainer decision to minimize human maintenance.
   A bot PR that fixes a `release-failure` issue (the Actions bot's open issue with
   that label, whose body starts with `<!-- release-failure: <version> run=<id> -->`
