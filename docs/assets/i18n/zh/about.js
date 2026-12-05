@@ -71,6 +71,7 @@
     'Community crowdfunding': '社区众筹',
     'Small contributions from many users make a big difference: regular small pledges can fund maintainers who update Tapir for each new Archicad version.':
         '众多用户的小额支持能带来巨大改变：定期的小额捐助可以资助维护者为每个新的 Archicad 版本更新 Tapir。',
+    'Buy us a coffee': '请我们喝杯咖啡',
     'Practices and firms': '事务所与企业',
     'Corporate sponsoring': '企业赞助',
     'Offices and engineering firms that use Tapir in their own R&amp;D sponsor the commands their projects need, and those commands then serve everyone.':

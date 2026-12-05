@@ -62,6 +62,7 @@
     'Field coverage': 'フィールドカバレッジ',
     'Help test': 'テストに協力',
     'Downloads': 'ダウンロード',
+    'Support Tapir': 'Tapir を支援する',
     'Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.':
         'Graphisoft とは提携していません。Archicad は Graphisoft SE の商標です。',
     'Search': '検索',

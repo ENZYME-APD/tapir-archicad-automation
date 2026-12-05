@@ -258,8 +258,8 @@
             if (!row) {
                 return;
             }
-            row.querySelector ('.dl-count').textContent = number (groups[key]);
-            row.querySelector ('.dl-bar i').style.width = (most ? Math.max (groups[key] / most * 100, 0.5) : 0) + '%';
+            row.querySelector ('.bar-value').textContent = number (groups[key]);
+            row.querySelector ('.bar-track i').style.width = (most ? Math.max (groups[key] / most * 100, 0.5) : 0) + '%';
             row.hidden = key === 'other' && groups[key] === 0;
         });
     }
@@ -391,7 +391,7 @@
         drawing.appendChild (svg ('g', { class: 'readout' }));
         chart.appendChild (drawing);
         var tip = document.createElement ('div');
-        tip.className = 'dl-tip';
+        tip.className = 'chart-tip';
         tip.hidden = true;
         chart.appendChild (tip);
         chart.setAttribute ('aria-label', format (template (stats, 'chart-label'), { first: dateText (first), last: dateText (last - DAY) }));
@@ -430,7 +430,7 @@
 
     function showReadout (index, announce) {
         var group = chart.querySelector ('.readout');
-        var tip = chart.querySelector ('.dl-tip');
+        var tip = chart.querySelector ('.chart-tip');
         if (!group || !tip || !scale) {
             return;
         }
@@ -445,7 +445,7 @@
         group.appendChild (svg ('line', { class: 'guide', x1: middle, x2: middle, y1: TOP, y2: HEIGHT - BOTTOM }));
         group.appendChild (svg ('circle', { class: 'focus-dot focus-win', cx: middle, cy: scale.y (step.win), r: 4 }));
         group.appendChild (svg ('circle', { class: 'focus-dot focus-mac', cx: middle, cy: scale.y (step.win + step.mac), r: 4 }));
-        var labels = document.querySelectorAll ('.dl-legend li');
+        var labels = document.querySelectorAll ('.chart-legend li');
         var names = [labels[0] ? labels[0].textContent.trim () : 'Windows', labels[1] ? labels[1].textContent.trim () : 'Mac'];
         var label = stepLabel (step);
         tip.textContent = '';

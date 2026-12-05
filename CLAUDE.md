@@ -84,6 +84,9 @@ docs/                    Generated docs (archicad-addon command reference),
                          community/ and about/ pages (growth chart, momentum, origin story),
                          downloads/ page (the installers, and the release downloads per day,
                          file and Archicad version, read from downloads.json),
+                         support/ page (buy us a coffee: the donation links, set in its
+                         HTML, the money in and out read from funds.json, ?sample shows
+                         the made-up funds-sample.json, and other ways to help),
                          test/ page, the testers' guide to the community test runner (GUIDE.md
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
@@ -109,6 +112,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Archicad version list reader and updater (devkits.py),
                          Community page data (generate_community_data.py),
                          release downloads and their daily history (generate_download_data.py),
+                         the donations and their spending from Open Collective (generate_funds_data.py),
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py) and
                          Scripts page catalogue (generate_catalogue.py),
@@ -815,7 +819,13 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   version and extension; the versioned installers apart, as only the release page links them),
   carried over from the previous file and never cut, because GitHub keeps only a running total per
   file and these snapshots are the only record of when downloads happened; read by
-  `docs/downloads/downloads.js` (the Downloads page). Its runs never cancel each
+  `docs/downloads/downloads.js` (the Downloads page). Daily and by hand, once the repository variable
+  `OPEN_COLLECTIVE_SLUG` names Tapir's collective, it also writes `funds.json` with
+  `tools/generate_funds_data.py`: the money received and spent per month, the spending by category
+  (from the expenses' tags), the latest expenses linked to their receipts and the supporters who gave
+  their name (never an amount per person), read from the collective's public ledger and by
+  `docs/support/support.js` (the Support page; `--sample` writes the made-up
+  `docs/support/funds-sample.json` it shows with `?sample`). Its runs never cancel each
   other. It never runs on pull request events and never checks out pull request
   code; `SITE_DATA=false` turns it off.
 

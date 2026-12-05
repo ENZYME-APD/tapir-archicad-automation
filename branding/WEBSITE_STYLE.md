@@ -221,7 +221,7 @@ The header's six nav links are the ways into Tapir: Get started, Scripts, Grassh
 Community. Every page sits under one of them, which has `aria-current` (`"page"` on the section's own
 page, `"true"` on the pages under it): Scripts for the script schedule and Share, Grasshopper for the
 guide and the component reference, AI for the AI page, Docs for the references, the coverage pages,
-the limits and the tutorials, Community for the roadmap, Help test, Downloads and About. The footer lists every
+the limits and the tutorials, Community for the roadmap, Help test, Downloads, Support and About. The footer lists every
 page, in its Product (Get started, Scripts, Grasshopper, AI), Docs and Community columns; a new page
 gets a footer link in the column of its section, on every page.
 
@@ -258,6 +258,7 @@ Use these from `site.css` before making a new one; a new component that a second
 | Grids | `.ways`, `.comm`, `.teasers` (3 columns), `.ways.four`, `.teasers.four`, `.doc-grid`, `.two` (2) | Cards in a row |
 | Uses grid | `ul.uses-grid` (4 columns) or `.uses-grid.three` | Short facts in a frame of cells |
 | Figures | `.figures > div > strong + span` | Live numbers |
+| Data card, chart, bar list | `.data-card > h3 + p.data-note + …`; `figure.chart-figure > .chart-head (ul.chart-legend > li > i.swatch + name) + .chart + .chart-tip + figcaption`; `ul.bar-list > li > .bar-row (.bar-name + .bar-value) + .bar-track > i` | Live data a page's script draws (Downloads, Support): a card, a chart with its legend and tooltip, and amounts with a bar each. The page gives each series its colour (`--swatch` on its swatch class, `fill` on its marks, `--bar-fill` on the list) from its own properties for the three modes, and puts the numbers in a `.schedule` inside a `details.reveal` too. A chart of one series has no legend, its heading names it; two measures to compare are two such charts side by side in a `.two`, on one scale and in the accent (Support), not one chart in two colours |
 | Flow | `.flow` (5), `.flow-3`, `.flow-4` `> div > b + strong + span`; `.flow.steps` when `b` is a step number; `.flow.with-icons` and a page's icon list (`--flow-icon` per cell, drawn by CSS in the link colour, so the translated text is untouched) | A short sequence or a set of parallel points |
 | Timeline | `ol.timeline > li > span.n + .body` | Numbered steps with a paragraph or more each: one card per step, as the share steps' cards, the number beside the text (above it on phones). Everything in `.body` (text, code, drawings, folded text) shares its 46 em width |
 | Share steps | `.share-steps ol > li > b + strong + span` | Three big numbered steps |
@@ -395,3 +396,8 @@ the coverage pages' phone filter sheet and the floor plan's Run button have thei
 **Spacing and type off the scale** (part 5): fixed. Card and cell paddings, the phone gaps, the list
 indents and every text size in `site.css`, `motion.css`, `coverage.css` and the page stylesheets are on
 the scales of sections 4 and 5, and the command reference sizes its text in `rem`.
+
+**The Downloads page's table and dates**: its releases table and the fold around it are its own
+(`.dl-table`, `.dl-details`), not `.schedule` in a `details.reveal` as the Support page's months are, and
+its dates read "Dec 5, 2026" in English instead of "5 December 2026". Its chart, cards and bars are the
+shared ones of section 7.

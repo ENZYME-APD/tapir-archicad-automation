@@ -185,7 +185,8 @@ main { display: block }
 .dim span { position: relative; padding-inline: 4px; text-align: center }
 .dim i { width: 1px; height: 14px; background: var(--muted); opacity: .6; flex: none }
 .wrap > section, .page-body > section { padding-block: 56px 32px }
-.page-body > section:first-child, .page-body > .dim + section, .wrap > .dim + section.after-dim { padding-top: 32px }
+.page-body > div > section { padding-block: 56px 32px }
+.page-body > section:first-child, .page-body > .dim + section, .page-body > div > .dim + section, .wrap > .dim + section.after-dim { padding-top: 32px }
 .sec-head { display: grid; grid-template-columns: auto 1fr; gap: 12px 40px; align-items: end; margin-bottom: 40px }
 .sec-head p { color: var(--muted); max-width: 34em; font-size: 1.0625rem }
 .sec-head h2 { font-size: clamp(2rem, 4.6vw, 3.5rem) }
@@ -206,6 +207,55 @@ main { display: block }
 .figures strong sup { font-size: .4em; vertical-align: top; color: var(--link) }
 .figures span { font: 500 .8125rem/1.4 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em }
 .figures span a { color: inherit }
+
+/* ---------- charts and data cards, drawn by a page's script from live data (Downloads, Support) ----------
+   A card: .data-card > h3 + p.data-note + its content. A chart: figure.chart-figure > .chart-head
+   (a ul.chart-legend of li > i.swatch + name, and the page's own controls) + .chart (the inline SVG the
+   script draws: .axis, .grid, .guide, .band, .focus-dot, text) with its .chart-tip, then a figcaption.
+   A list of amounts: ul.bar-list > li > .bar-row (.bar-name + .bar-value) + .bar-track > i (+ a p).
+   A page gives each series its colour: --swatch on its swatch class, fill on its marks, the bar's
+   --bar-fill, from its own properties for light, dark and High contrast. The chart's labels stay in
+   px: they are part of the drawing, which scales with its width, and every number is also in a table. */
+.data-card { border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); padding: 24px; min-width: 0 }
+.data-card h3 { margin: 0 0 4px }
+.data-card .data-note { margin: 0 0 16px; font-size: .8125rem; color: var(--muted) }
+.chart-figure { margin: 0 0 16px }
+.chart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px }
+.chart-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: .875rem; font-weight: 600; color: var(--muted) }
+.chart-legend li { display: inline-flex; align-items: center; gap: 8px }
+.chart-legend .swatch, .chart-tip .swatch { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 2px; background: var(--swatch, var(--accent-fill)) }
+.chart { position: relative; touch-action: pan-y }
+.chart svg { display: block; width: 100%; height: auto }
+.chart:focus { outline: none }
+.chart:focus-visible { outline: 2px solid var(--link); outline-offset: 4px }
+.chart .axis { stroke: var(--border-strong); stroke-width: 1 }
+.chart .grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4 }
+.chart text { fill: var(--muted); font: 400 11px var(--body); font-variant-numeric: tabular-nums }
+.chart .readout { pointer-events: none }
+.chart .guide { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 3 3; opacity: .6 }
+.chart .band { fill: var(--subtle) }
+.chart .focus-dot { stroke: var(--surface); stroke-width: 2 }
+.chart-tip {
+    position: absolute; top: 8px; z-index: 1; display: grid; gap: 4px; max-width: calc(50% - 16px);
+    padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface);
+    color: var(--fg); font-size: .8125rem; font-variant-numeric: tabular-nums; line-height: 1.3; pointer-events: none;
+    box-shadow: var(--shadow-menu)
+}
+.chart-tip[hidden] { display: none }
+.chart-tip .tip-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px }
+.chart-tip .tip-name { display: inline-flex; align-items: center; gap: 8px; color: var(--muted) }
+.chart-tip .tip-value { font-weight: 600; white-space: nowrap }
+.chart-tip .tip-total { padding-top: 4px; border-top: 1px solid var(--line) }
+.chart-tip .tip-total .tip-name { color: var(--fg) }
+.chart-figure figcaption { margin-top: 8px; font-size: .8125rem; color: var(--muted); max-width: 46em }
+.bar-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px }
+.bar-list li { display: grid; gap: 8px }
+.bar-list p { margin: 0; font-size: .8125rem; color: var(--muted) }
+.bar-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
+.bar-name { font-weight: 600 }
+.bar-value { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap }
+.bar-track { height: 8px; border-radius: 4px; background: var(--code-bg); overflow: hidden }
+.bar-track i { display: block; height: 100%; border-radius: 4px; background: var(--bar-fill, var(--accent-fill)) }
 
 /* ---------- cards: ways in, teasers ---------- */
 .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
@@ -1144,7 +1194,10 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
 @media (max-width: 640px) {
     .dim { padding-top: 24px }
     .wrap > section, .page-body > section { padding-block: 28px 16px }
-    .page-body > section:first-child, .page-body > .dim + section, .wrap > .dim + section.after-dim { padding-top: 20px }
+    .page-body > div > section { padding-block: 28px 16px }
+    .page-body > section:first-child, .page-body > .dim + section, .page-body > div > .dim + section, .wrap > .dim + section.after-dim { padding-top: 20px }
+    .data-card { padding: 16px }
+    .chart-tip { padding: 8px; font-size: .75rem }
     .page-body { padding-block: 24px 16px }
     .sec-head { gap: 8px; margin-bottom: 20px }
     .sec-head h2 { font-size: 1.75rem }
