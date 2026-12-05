@@ -5694,7 +5694,7 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetInputParametersSchema () con
                         },
                         "midCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new mid coordinate of the leader line (its break point). A label without a leader line has its mid and end points laid out by Archicad: it moves by as much as begCoordinate moves (or endCoordinate, when begCoordinate is not given), and its mid point is not set on its own."
+                            "description": "The new mid coordinate of the leader line (its break point). A label without a leader line has its mid and end points laid out by Archicad: it moves by as much as begCoordinate moves (or endCoordinate, when begCoordinate is not given), and its mid point is not set on its own; an item that gives such a label only midCoordinate fails."
                         },
                         "endCoordinate": {
                             "$ref": "#/Coordinate2D",
@@ -5928,6 +5928,13 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
             const GS::ObjectState* midCOS = item.Get ("midCoordinate");
             const GS::ObjectState* endCOS = item.Get ("endCoordinate");
             const bool coordinatesGiven = begCOS != nullptr || midCOS != nullptr || endCOS != nullptr;
+
+            // Archicad lays out the mid point of a label without a leader line itself, so a
+            // midCoordinate alone would move nothing: refused, not answered with success.
+            if (!element.label.hasLeaderLine && midCOS != nullptr && begCOS == nullptr && endCOS == nullptr) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "A label without a leader line has no mid point of its own: move it with begCoordinate or endCoordinate."));
+                continue;
+            }
 
             API_ElementMemo memo = {};
             const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
