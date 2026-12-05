@@ -3887,6 +3887,14 @@ GSErrCode Initialize (void)
             developerCommands, "2.1.1",
             "Returns how long Archicad took to load the add-on: its Initialize and, within it, the registration of the commands, during which Archicad reads the schemas of each. With measureSchemaLoading it also measures, in this Archicad, how long Archicad's JSON module takes to read the input schemas of every command written as builds before the compact schemas gave them to Archicad and as the compact text it gets now. It also returns what the palette's last download of its script repositories sent and got, and with measureScriptDownload downloads them twice into a scratch folder, to compare how long Archicad waited for the download before #3390 (every file, on the main thread) with how long it waits since #3395 (only what changed, on a thread of its own) and now that the add-on carries the built-in scripts (no request). It also returns how the built-in scripts were written out from the add-on when they were last listed, and the onlineChecks setting with what this start did online. Used by Tapir developers and the community test runner's checks."
         );
+        err |= RegisterCommand<TestProgressWindowCommand> (
+            developerCommands, "2.1.1",
+            "Counts in a process window that the add-on opens, and reports whether the window opened and whether its Cancel button or Esc reached the command. The check #2193 waits for before progress and cancel are built into long-running commands. Used by Tapir developers and the community test runner."
+        );
+        err |= RegisterCommand<TestProgressWindowWithArchicadWindowCommand> (
+            developerCommands, "2.1.1",
+            "TestProgressWindow with Archicad's own process window allowed while the command runs (IsProcessWindowVisible, from Archicad 26), which every other command hides, to compare what Archicad shows (#2193). Used by Tapir developers and the community test runner."
+        );
         AddCommandGroup (developerCommands);
     }
 

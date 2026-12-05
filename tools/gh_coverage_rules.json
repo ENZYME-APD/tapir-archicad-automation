@@ -3,7 +3,9 @@
         "groups": {},
         "items": {
             "GenerateDocumentation": "developer command that writes the Add-On's documentation files",
-            "GetAddOnStartupStatistics": "developer command that measures how long Archicad takes to load the add-on, for the community test runner's checks"
+            "GetAddOnStartupStatistics": "developer command that measures how long Archicad takes to load the add-on, for the community test runner's checks",
+            "TestProgressWindow": "developer command that checks whether a process window opened from a JSON command appears and can be cancelled (#2193), for the community test runner's checks",
+            "TestProgressWindowWithArchicadWindow": "developer command, TestProgressWindow with Archicad's own process window allowed (#2193), for the community test runner's checks"
         },
         "patterns": {}
     },
