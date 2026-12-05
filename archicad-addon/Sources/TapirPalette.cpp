@@ -4431,6 +4431,9 @@ struct PendingAddOnUpdate {
 // prompt), the marker counts as pending while the Archicad that arranged it runs; after this time without the
 // installer it is stale: the installer did not start, or was ended before it registered.
 static const GS::Int64 PendingInstallerStartGraceSeconds = 10 * 60;
+// A marker older than this is stale whatever it says: then the update is offered again, so that a process id that a
+// process the Add-On cannot inspect happens to reuse never hides updates for good.
+static const GS::Int64 PendingUpdateMaxAgeSeconds = 30 * 24 * 60 * 60;
 // The palette reads the marker for its Run button and tooltip: it is read again at most this often.
 static const double PendingUpdateCacheSeconds = 3.0;
 
@@ -4561,13 +4564,18 @@ static bool ParsePendingProcess (const GS::UniString& text, PendingProcess& proc
     }
     char* startEnd = nullptr;
     const long long startTime = std::strtoll (end, &startEnd, 10);
-    process.startTime = startEnd != end ? static_cast<GS::Int64> (startTime) : -1;
+    process.startTime = startEnd != end && startTime > 0 ? static_cast<GS::Int64> (startTime) : -1;
     return true;
 }
 
+// "<pid> <start time>", or only "<pid>" when the start time cannot be read
 static GS::UniString FormatPendingProcess (GS::UInt64 processId)
 {
-    return GS::UniString::Printf ("%llu %lld", static_cast<unsigned long long> (processId), static_cast<long long> (GetProcessStartTime (processId)));
+    const GS::Int64 startTime = GetProcessStartTime (processId);
+    if (startTime <= 0) {
+        return GS::UniString::Printf ("%llu", static_cast<unsigned long long> (processId));
+    }
+    return GS::UniString::Printf ("%llu %lld", static_cast<unsigned long long> (processId), static_cast<long long> (startTime));
 }
 
 static bool WriteMarkerContent (const IO::Location& markerLocation, const GS::UniString& content)
@@ -4584,10 +4592,13 @@ static bool WriteMarkerContent (const IO::Location& markerLocation, const GS::Un
 
 static bool WritePendingUpdateMarker (const IO::Location& markerLocation, const PendingAddOnUpdate& pendingUpdate)
 {
-    const GS::UniString content = pendingUpdate.version + "\n" + pendingUpdate.installerPath + "\n" + pendingUpdate.addOnPath + "\n" +
+    GS::UniString content = pendingUpdate.version + "\n" + pendingUpdate.installerPath + "\n" + pendingUpdate.addOnPath + "\n" +
         GS::ValueToUniString (pendingUpdate.processId) + "\n" + pendingUpdate.arrangedByVersion + "\n" +
-        GS::UniString::Printf ("archicadStart=%lld\n", static_cast<long long> (pendingUpdate.archicadStartTime)) +
         GS::UniString::Printf ("arrangedAt=%lld\n", static_cast<long long> (pendingUpdate.arrangedAt));
+    // Only a start time that was read: the installer would take any other value as one
+    if (pendingUpdate.archicadStartTime > 0) {
+        content += GS::UniString::Printf ("archicadStart=%lld\n", static_cast<long long> (pendingUpdate.archicadStartTime));
+    }
     const bool isWritten = WriteMarkerContent (markerLocation, content);
     if (!isWritten) {
         IO::fileSystem.Delete (markerLocation);
@@ -4618,10 +4629,13 @@ static bool ReadMarkerContent (const IO::Location& markerLocation, std::string& 
 // that arranged the update runs and the installer still has time to start.
 static bool IsPendingUpdateWaiting (const PendingAddOnUpdate& pendingUpdate)
 {
+    const GS::Int64 now = static_cast<GS::Int64> (std::time (nullptr));
+    if (now - pendingUpdate.arrangedAt > PendingUpdateMaxAgeSeconds) {
+        return false;
+    }
     if (pendingUpdate.hasInstaller) {
         return IsPendingProcessRunning (pendingUpdate.installer);
     }
-    const GS::Int64 now = static_cast<GS::Int64> (std::time (nullptr));
     PendingProcess archicad;
     archicad.id = pendingUpdate.processId;
     archicad.startTime = pendingUpdate.archicadStartTime;
@@ -4666,6 +4680,9 @@ static bool ReadPendingUpdateMarker (PendingAddOnUpdate& pendingUpdate)
             const GS::UniString value = line.GetSubstring (separator + 1, line.GetLength () - separator - 1);
             if (key == "archicadStart") {
                 pendingUpdate.archicadStartTime = ParseInt64 (value, -1);
+                if (pendingUpdate.archicadStartTime <= 0) {
+                    pendingUpdate.archicadStartTime = -1;
+                }
             } else if (key == "arrangedAt") {
                 pendingUpdate.arrangedAt = ParseInt64 (value, 0);
             } else if (key == "installerPid") {
@@ -4673,6 +4690,9 @@ static bool ReadPendingUpdateMarker (PendingAddOnUpdate& pendingUpdate)
                 pendingUpdate.hasInstaller = pendingUpdate.installer.id != 0;
             } else if (key == "installerStart") {
                 pendingUpdate.installer.startTime = ParseInt64 (value, -1);
+                if (pendingUpdate.installer.startTime <= 0) {
+                    pendingUpdate.installer.startTime = -1;
+                }
             } else if (key == "alsoWaitFor") {
                 PendingProcess process;
                 if (ParsePendingProcess (value, process)) {
