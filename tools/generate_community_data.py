@@ -457,10 +457,17 @@ def newer (a, b):
     return a if int (a) >= int (b) else b
 
 
-def read_history (channel_id, token, messages, seen, after=None):
-    """Adds the messages by people of one channel or thread, only those after the id `after` when
-    given, as (created_at, author_key). Returns the newest message id read (or `after` when there
-    was none), or False when the bot cannot read it."""
+def by_person (token):
+    """What read_messages keeps of a message by default: (created_at, author_key) of a message by a
+    person, None (left out) of a bot's."""
+    return lambda message: None if message['author'].get ('bot') else (message['timestamp'], author_key (token, message['author']['id']))
+
+
+def read_history (channel_id, token, messages, seen, after=None, keep=None):
+    """Adds what keep makes of each message of one channel or thread (by_person by default; a None
+    is left out), only of those after the id `after` when given. Returns the newest message id read
+    (or `after` when there was none), or False when the bot cannot read it."""
+    keep = keep or by_person (token)
     newest = after
     cursor = f'&after={after}' if after else ''
     while True:
@@ -472,9 +479,11 @@ def read_history (channel_id, token, messages, seen, after=None):
             raise
         for message in page:
             newest = newer (newest, message['id'])
-            if message['id'] not in seen and not message['author'].get ('bot'):
+            if message['id'] not in seen:
                 seen.add (message['id'])
-                messages.append ((message['timestamp'], author_key (token, message['author']['id'])))
+                item = keep (message)
+                if item is not None:
+                    messages.append (item)
         if len (page) < 100:
             return newest
         # With after, Discord gives the 100 messages that follow it; without, the 100 before.
@@ -507,10 +516,11 @@ def archived_threads (channel_id, token, newer_than=None):
         before = '&before=' + found[-1]['thread_metadata']['archive_timestamp']
 
 
-def read_messages (guild, token, newest=None, archived_since=None):
-    """(messages, newest): (created_at, author_key) of every message by a person that the bot can
-    read (text and announcement channels, and the threads of those and of forum channels (posts),
-    active and archived), each counted once; and {channel or thread id: newest message id read}.
+def read_messages (guild, token, newest=None, archived_since=None, keep=None):
+    """(messages, newest): what keep makes of every message the bot can read (text and announcement
+    channels, and the threads of those and of forum channels (posts), active and archived), each
+    once; by default (created_at, author_key) of every message by a person (see read_history);
+    and {channel or thread id: newest message id read}.
 
     With the previous run's newest, only what is new is read: a channel or thread whose last
     message is no newer than the one read last time is skipped without a request, and the others
@@ -525,7 +535,7 @@ def read_messages (guild, token, newest=None, archived_since=None):
         last, known = place.get ('last_message_id'), newest.get (place['id'])
         if known and (not last or int (last) <= int (known)):
             return True
-        result = read_history (place['id'], token, messages, seen, after=known)
+        result = read_history (place['id'], token, messages, seen, after=known, keep=keep)
         if result is False:
             return False
         if result:

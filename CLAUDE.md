@@ -806,7 +806,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (the /where slash command of tools/discord-where/, answers to the location question in #welcome-and-rules, and "I'm from ..." anywhere),
   placed with OpenStreetMap's Nominatim and counted per town, never a name or a message,
   read by `docs/community/user-map.js` (the map); it needs the bot's Message Content
-  Intent, and `tools/user_map_overrides.json` corrects a message it misreads. Daily and by hand it also
+  Intent, and `tools/user_map_overrides.json` corrects a message it misreads. Like the community count
+  it reads only the messages since the last run, from `user-map-state.json` next to it (people only as
+  hashes), and everything again every 28 days, without that file, when the script or the overrides
+  changed, or by hand with "Read everything again". Daily and by hand it also
   writes `downloads.json` with `tools/generate_download_data.py`: every published release's time of
   publication and downloads per file, and `history`, a snapshot a day of the totals per kind of file (the file name without
   version and extension; the versioned installers apart, as only the release page links them),
