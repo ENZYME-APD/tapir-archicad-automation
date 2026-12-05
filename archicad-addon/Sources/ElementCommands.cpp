@@ -3601,6 +3601,7 @@ static void AddAdditionalElementDetails (GS::ObjectState& os, const API_Elem_Hea
 }
 
 static GSErrCode ChangeToContainingDatabase (const API_Guid& elemGuid, API_DatabaseInfo& currentDatabase);
+static GS::Optional<GS::UniString> GetOtherDatabaseOfElement (const API_Guid& elemGuid);
 
 GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
@@ -5620,11 +5621,48 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
     const Stories stories = GetStories ();
 
     ACAPI_CallUndoableCommand ("SetDetailsOfElementsCommand", [&]() {
+        // Archicad finds an element of another 2D database (a 3D Document, a worksheet, a detail,
+        // a layout ...) from the current one, but its changes and draw order tools then answer
+        // NoError and leave it untouched (#3549). So the current database is switched to the one
+        // that contains such an element for its change, as GetDetailsOfElements does with
+        // readFromOtherDatabases, and the starting database is put back before the next element
+        // and on every exit path. Floor plan elements (model elements too) are changed from the
+        // starting database, as before.
+        API_DatabaseInfo startingDatabase = {};
+        const bool hasStartingDatabase = ACAPI_Database_GetCurrentDatabase (&startingDatabase) == NoError;
+        API_DatabaseInfo currentDatabase = startingDatabase;
+        bool databaseSwitched = false;
+        const GS::OnExit restoreDatabase ([&] () {
+            if (databaseSwitched) {
+                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+            }
+        });
+
         for (const GS::ObjectState& elementWithDetails : sortedElements) {
             const GS::ObjectState* elementId = elementWithDetails.Get ("elementId");
             if (elementId == nullptr) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "elementId is missing"));
                 continue;
+            }
+
+            if (databaseSwitched) {
+                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+                currentDatabase = startingDatabase;
+                databaseSwitched = false;
+            }
+            if (hasStartingDatabase) {
+                const API_Guid elemGuid = GetGuidFromObjectState (*elementId);
+                const GS::Optional<GS::UniString> otherDatabase = GetOtherDatabaseOfElement (elemGuid);
+                if (otherDatabase.HasValue ()) {
+                    const GSErrCode switchErr = ChangeToContainingDatabase (elemGuid, currentDatabase);
+                    if (switchErr != NoError) {
+                        executionResults (CreateFailedExecutionResult (APIERR_BADDATABASE, GS::UniString::Printf (
+                            "Nothing of the element was changed, because it is in another database (%T) than the current one, and Archicad could not switch to it. Activate its window first (see GetContainingDatabases and ChangeWindow).",
+                            otherDatabase->ToPrintf ())));
+                        continue;
+                    }
+                    databaseSwitched = true;
+                }
             }
 
             API_Element elem = {};
