@@ -201,7 +201,7 @@ jobs:
           # Every open pull request with everything the gates read that comes
           # without a call of its own: draft, labels, author, branches, and
           # every check run and commit status on its head. One GraphQL query
-          # per 100 pull requests, about a dozen points of GraphQL's own limit
+          # per 25 pull requests, a few points each of GraphQL's own limit
           # however many are open, so every run looks at all of them again and
           # none is left behind. Only those that pass these gates cost further
           # calls (the review's age and threads, the author's access, the diff,
@@ -216,7 +216,7 @@ jobs:
             query($owner: String!, $name: String!, $endCursor: String) {
               rateLimit { cost remaining }
               repository(owner: $owner, name: $name) {
-                pullRequests(states: OPEN, baseRefName: "main", first: 100, after: $endCursor,
+                pullRequests(states: OPEN, baseRefName: "main", first: 25, after: $endCursor,
                              orderBy: {field: CREATED_AT, direction: DESC}) {
                   pageInfo { hasNextPage endCursor }
                   nodes {
@@ -232,7 +232,22 @@ jobs:
                 }
               }
             }'
-          pages=$(gh api graphql --paginate -F owner="${REPO%/*}" -F name="${REPO#*/}" -f query="$query" | jq -s '.')
+          # 25 pull requests per page: with their check suites and runs, a page
+          # of 100 took GitHub too long and failed with HTTP 502. A failed read
+          # is tried again twice before the run gives up.
+          pages=""
+          for try in 1 2 3; do
+            if out=$(gh api graphql --paginate -F owner="${REPO%/*}" -F name="${REPO#*/}" -f query="$query"); then
+              pages=$(jq -s '.' <<<"$out")
+              break
+            fi
+            echo "::warning::reading the open pull requests failed (try $try of 3)"
+            [ "$try" -eq 3 ] || sleep $((try * 20))
+          done
+          if [ -z "$pages" ]; then
+            echo "::error::could not read the open pull requests"
+            exit 1
+          fi
           prs=$(jq '[.[].data.repository.pullRequests.nodes[]]' <<<"$pages")
           echo "$(jq length <<<"$prs") open pull requests read in $(jq length <<<"$pages") quer$( [ "$(jq length <<<"$pages")" = 1 ] && echo y || echo ies), costing $(jq '[.[].data.rateLimit.cost] | add' <<<"$pages") GraphQL points ($(jq '.[-1].data.rateLimit.remaining' <<<"$pages") left this hour)."
 

@@ -650,7 +650,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   maintainer (their `GITHUB_TOKEN` pushes start no runs): an hourly sweep, also
   started by the issue bot and the review (sweeps start at least `BOT_PR_SWEEP_SPACING`,
   default 20, minutes apart: a later start waits, so the shared API limit holds; a sweep reads all
-  open pull requests in one GraphQL query per 100, their head's statuses and check suites included,
+  open pull requests in one GraphQL query per 25, their head's statuses and check suites included,
   so one that is green, reviewed and has its test build links, which the commit status
   `steward-test-build` marks, costs no further call), dispatches the build checks and the
   review on each new head, links the built add-on in a comment asking the
@@ -715,7 +715,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (default 72), with no open thread by a person and no changes requested;
   `BOT_AUTO_MERGE=false` turns that off. A `do-not-merge` or `needs-maintainer`
   label holds any PR, a person's as well as the bot's.
-  Every run reads all open pull requests in one GraphQL query per 100 (draft, labels, author,
+  Every run reads all open pull requests in one GraphQL query per 25 (draft, labels, author,
   and the latest result of every check and status on the head), a few points of GraphQL's limit
   however many are open, and spends further calls only on those that pass these gates; so every
   run looks at every open pull request, and one whose own run was missed is merged by the next.

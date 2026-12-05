@@ -223,7 +223,8 @@ jobs:
           # one GraphQL query per 100: its labels, when `needs-maintainer` was
           # last removed, and its head's commit statuses (claude-review,
           # steward-fix, steward-test-build), check suites with their check runs
-          # and whether they still run. A few points of GraphQL's own limit.
+          # and whether they still run, in pages of 25 (see below). A few points
+          # of GraphQL's own limit.
           # Reading each pull request with REST calls of its own cost 8-10 calls
           # per pull request per sweep, and with about 90 bot pull requests that
           # used up the GITHUB_TOKEN limit every workflow shares (5 Dec 2026). A
@@ -233,7 +234,7 @@ jobs:
             query($owner: String!, $name: String!, $endCursor: String) {
               rateLimit { cost remaining }
               repository(owner: $owner, name: $name) {
-                pullRequests(states: OPEN, baseRefName: "main", first: 100, after: $endCursor) {
+                pullRequests(states: OPEN, baseRefName: "main", first: 25, after: $endCursor) {
                   pageInfo { hasNextPage endCursor }
                   nodes {
                     number isDraft headRefName headRefOid isCrossRepository mergeable createdAt body
@@ -251,7 +252,22 @@ jobs:
                 }
               }
             }'
-          pages=$(gh api graphql --paginate -F owner="${REPO%/*}" -F name="${REPO#*/}" -f query="$query" | jq -s '.')
+          # 25 pull requests per page: with their check suites and runs, a page
+          # of 100 took GitHub too long and failed with HTTP 502. A failed read
+          # is tried again twice before the run gives up.
+          pages=""
+          for try in 1 2 3; do
+            if out=$(gh api graphql --paginate -F owner="${REPO%/*}" -F name="${REPO#*/}" -f query="$query"); then
+              pages=$(jq -s '.' <<<"$out")
+              break
+            fi
+            echo "::warning::reading the open pull requests failed (try $try of 3)"
+            [ "$try" -eq 3 ] || sleep $((try * 20))
+          done
+          if [ -z "$pages" ]; then
+            echo "::error::could not read the open pull requests"
+            exit 1
+          fi
           echo "Read the open pull requests in $(jq length <<<"$pages") GraphQL quer$( [ "$(jq length <<<"$pages")" = 1 ] && echo y || echo ies), $(jq '[.[].data.rateLimit.cost] | add' <<<"$pages") points ($(jq '.[-1].data.rateLimit.remaining' <<<"$pages") left this hour)."
           prs=$(jq '[.[].data.repository.pullRequests.nodes[]
                      | select((.author.login == "app/github-actions" or .author.login == "github-actions[bot]" or .author.login == "github-actions")
