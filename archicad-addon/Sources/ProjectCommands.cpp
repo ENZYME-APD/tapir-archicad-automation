@@ -6894,17 +6894,7 @@ static GS::ObjectState SetReferenceLevelsPage (const GS::ObjectState& pageFields
 
 #endif
 
-// The "required" list of a preferences object: every field in the response of
-// GetProjectPreferences, none in the input of SetProjectPreferences, where a
-// missing field keeps its value.
-static GS::UniString GetProjectPreferencesRequiredFields (bool allFieldsRequired, const GS::UniString& fields)
-{
-    if (allFieldsRequired) {
-        return GS::UniString ("\"required\": [") + fields + "]";
-    }
-    return "\"required\": []";
-}
-
+// Complete preference reads and partial updates use separate shared contracts.
 static GS::UniString GetWorkingUnitsSchema (bool allFieldsRequired)
 {
     if (allFieldsRequired) {
@@ -6955,135 +6945,26 @@ static GS::UniString GetFloorPlanCutPlaneSchema (bool allFieldsRequired)
 
 static GS::UniString GetLegacySchema (bool allFieldsRequired)
 {
-    GS::UniString schema = R"({
-        "type": "object",
-        "description": "The Legacy page: settings kept for compatibility with projects made in earlier Archicad versions.",
-        "properties": {
-            "columnIntersectionPriority": {
-                "type": "integer",
-                "description": "The priority of columns when they intersect other elements, as set on the page."
-            },
-            "aboveHomeStoryLineTypeId": {
-                "$ref": "#/AttributeId",
-                "description": "The line type of construction elements shown above their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
-            },
-            "belowHomeStoryLineTypeId": {
-                "$ref": "#/AttributeId",
-                "description": "The line type of construction elements shown below their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
-            },
-            "roofContourDisplay": {
-                "type": "string",
-                "description": "How roofs are shown: with all their visible contours, or only with their top surface (the earlier way).",
-                "enum": [
-                    "AllVisibleContours",
-                    "OnlyTheTopSurface"
-                ]
-            },
-            "useLegacyIntersections": {
-                "type": "boolean",
-                "description": "Use the legacy intersection and surface methods for model elements."
-            },
-            "hideZonesOnSections": {
-                "type": "boolean",
-                "description": "Hide zones on sections."
-            }
-        },
-        "additionalProperties": false,
-        )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("columnIntersectionPriority", "aboveHomeStoryLineTypeId", "belowHomeStoryLineTypeId", "roofContourDisplay", "useLegacyIntersections", "hideZonesOnSections")");
-    schema += R"(
-    })";
-    return schema;
+    if (allFieldsRequired) {
+        return R"({"$ref": "#/LegacyPreferences"})";
+    }
+    return R"({"$ref": "#/LegacyPreferencesUpdate"})";
 }
 
 static GS::UniString GetImagingAndCalculationSchema (bool allFieldsRequired)
 {
-    GS::UniString schema = R"({
-        "type": "object",
-        "description": "The Imaging and Calculation page of the Work Environment (Options > Work Environment), not of the Project Preferences: these settings belong to the user's Archicad, not to the project.",
-        "properties": {
-            "autoRebuild3D": {
-                "type": "boolean",
-                "description": "Rebuild the 3D window whenever it is brought to the front."
-            },
-            "activate3DOnChange": {
-                "type": "boolean",
-                "description": "Bring the 3D window to the front whenever the 3D projection settings or the rendering mode change."
-            },
-            "keepZoomedSection": {
-                "type": "boolean",
-                "description": "Keep the magnified detail of a section window when it is rebuilt."
-            },
-            "showProgressWindow": {
-                "type": "boolean",
-                "description": "Show the 3D progress window."
-            },
-            "interruptOnError": {
-                "type": "boolean",
-                "description": "Interrupt imaging processes with error messages."
-            },
-            "progressSounds": {
-                "type": "boolean",
-                "description": "Play sounds for 3D processes."
-            },
-            "generate3DReport": {
-                "type": "boolean",
-                "description": "Write the 3D report."
-            },
-            "reportLevel": {
-                "type": "string",
-                "description": "The level of detail of the 3D report.",
-                "enum": [
-                    "No",
-                    "Brief",
-                    "Short",
-                    "Detailed",
-                    "Full"
-                ]
-            },
-            "selectedElementsListing": {
-                "type": "string",
-                "description": "How selected elements are listed: ShowAlert asks each time, ListAll lists every selected element, UseFilters applies the filters set for the listing.",
-                "enum": [
-                    "ShowAlert",
-                    "ListAll",
-                    "UseFilters"
-                ]
-            }
-        },
-        "additionalProperties": false,
-        )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("autoRebuild3D", "activate3DOnChange", "keepZoomedSection", "showProgressWindow", "interruptOnError", "progressSounds", "generate3DReport", "reportLevel", "selectedElementsListing")");
-    schema += R"(
-    })";
-    return schema;
+    if (allFieldsRequired) {
+        return R"({"$ref": "#/ImagingAndCalculationPreferences"})";
+    }
+    return R"({"$ref": "#/ImagingAndCalculationPreferencesUpdate"})";
 }
 
 static GS::UniString GetLayoutsSchema (bool allFieldsRequired)
 {
-    GS::UniString schema = R"({
-        "type": "object",
-        "description": "The Layouts page.",
-        "properties": {
-            "masterItemsColor": {
-                "$ref": "#/ColorRGB",
-                "description": "The color master items are shown in on layouts, when useOwnMasterItemsColor is false."
-            },
-            "useOwnMasterItemsColor": {
-                "type": "boolean",
-                "description": "Show the master items in their own colors instead of masterItemsColor."
-            },
-            "adjustDrawingFrameToViewZoom": {
-                "type": "boolean",
-                "description": "When a model view is placed onto a layout, fit its drawing frame to the zoomed area of the view."
-            }
-        },
-        "additionalProperties": false,
-        )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("masterItemsColor", "useOwnMasterItemsColor", "adjustDrawingFrameToViewZoom")");
-    schema += R"(
-    })";
-    return schema;
+    if (allFieldsRequired) {
+        return R"({"$ref": "#/LayoutPreferences"})";
+    }
+    return R"({"$ref": "#/LayoutPreferencesUpdate"})";
 }
 
 // Not named Get...Schema: the docs generator reads such a call without
@@ -7091,94 +6972,16 @@ static GS::UniString GetLayoutsSchema (bool allFieldsRequired)
 static GS::UniString BuildDataSafetySchema ()
 {
     return R"({
-        "type": "object",
-        "description": "The Data Safety page. Read only: Archicad does not let add-ons change it, so SetProjectPreferences has no dataSafety page.",
-        "properties": {
-            "temporaryFolder": {
-                "type": "string",
-                "description": "The path of the folder Archicad keeps its temporary files in; empty when Archicad gives none."
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "temporaryFolder"
-        ]
+        "$ref": "#/DataSafetyPreferences"
     })";
 }
 
 static GS::UniString GetCalculationRulesSchema (bool allFieldsRequired)
 {
-    GS::UniString schema = R"({
-        "type": "object",
-        "description": "The Calculation Rules page: the conditional rules that leave small holes out of element quantities, and the fills counted as insulation and air in walls, roofs and shells. A list given to SetProjectPreferences replaces the whole list on the page.",
-        "properties": {
-            "elementRules": {
-                "type": "array",
-                "description": "The conditional element rules. Each rule ignores the holes smaller than its holeLimit in a quantity (propertyType) of the given element types.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "propertyType": {
-                            "type": "string",
-                            "description": "The quantity the rule applies to. Volume rules can apply to walls, slabs, roofs, shells and beams, Surface rules to walls, slabs, roofs and shells, Length rules to walls only.",
-                            "enum": [
-                                "Volume",
-                                "Surface",
-                                "Length"
-                            ]
-                        },
-                        "holeLimit": {
-                            "type": "number",
-                            "description": "The hole size limit: holes smaller than this are ignored in the quantity. In SI units, as Archicad stores it.",
-                            "minimum": 0
-                        },
-                        "elementTypes": {
-                            "type": "array",
-                            "description": "The element types the rule applies to.",
-                            "items": {
-                                "type": "string",
-                                "enum": [
-                                    "Wall",
-                                    "Slab",
-                                    "Roof",
-                                    "Shell",
-                                    "Beam"
-                                ]
-                            },
-                            "minItems": 1
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "propertyType",
-                        "holeLimit",
-                        "elementTypes"
-                    ]
-                }
-            },
-            "wallInsulationFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as insulation in walls."
-            },
-            "wallAirFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as air in walls."
-            },
-            "roofInsulationFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as insulation in roofs."
-            },
-            "shellInsulationFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as insulation in shells."
-            }
-        },
-        "additionalProperties": false,
-        )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("elementRules", "wallInsulationFills", "wallAirFills", "roofInsulationFills", "shellInsulationFills")");
-    schema += R"(
-    })";
-    return schema;
+    if (allFieldsRequired) {
+        return R"({"$ref": "#/CalculationRulePreferences"})";
+    }
+    return R"({"$ref": "#/CalculationRulePreferencesUpdate"})";
 }
 
 GetProjectPreferencesCommand::GetProjectPreferencesCommand () :

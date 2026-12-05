@@ -13176,6 +13176,520 @@
             "navigatorItemId"
         ]
     },
+    "Document3DCutSettings": {
+        "type": "object",
+        "description": "The 3D cut of the 3D Document (API_3DCutPlanesInfo). The cut planes themselves are not included.",
+        "properties": {
+            "isCutPlanes": {
+                "type": "boolean"
+            },
+            "useCustom": {
+                "type": "boolean"
+            },
+            "customPen": {
+                "type": "integer"
+            },
+            "customMater": {
+                "$ref": "#/AttributeIdArrayItem",
+                "description": "The surface of the cut. Missing when there is none."
+            }
+        },
+        "additionalProperties": false
+    },
+    "Document3DWindowSettings": {
+        "type": "object",
+        "description": "API_3DWindowInfo of the 3D Document.",
+        "properties": {
+            "setWindowSize": {
+                "type": "boolean"
+            },
+            "hSize": {
+                "type": "integer"
+            },
+            "vSize": {
+                "type": "integer"
+            },
+            "setZoom": {
+                "type": "boolean"
+            },
+            "zoomScaleX": {
+                "type": "number"
+            },
+            "zoomScaleY": {
+                "type": "number"
+            },
+            "zoomDispX": {
+                "type": "number"
+            },
+            "zoomDispY": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false
+    },
+    "Document3DDrawRectangle": {
+        "type": "object",
+        "properties": {
+            "left": {
+                "type": "number"
+            },
+            "top": {
+                "type": "number"
+            },
+            "right": {
+                "type": "number"
+            },
+            "bottom": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false,
+        "description": "The drawing rectangle of a 3D Document."
+    },
+    "Document3DAttributeSettings": {
+        "type": "object",
+        "description": "The uniform attributes of cut and uncut surfaces (API_UniformAttributeOptions). Pens and uniformLineType are indices; the enums fillCutSurfacesWith, uncutSurfaceFillType, hiddenEdgeVisibility and onCutPlaneVisibility are their integer values.",
+        "properties": {
+            "shouldUseUniformCutAttributes": {
+                "type": "boolean"
+            },
+            "uniformLineType": {
+                "type": "integer"
+            },
+            "uniformFillPen": {
+                "type": "integer"
+            },
+            "uniformFillBkgPen": {
+                "type": "integer"
+            },
+            "shouldUseUncutSurfaceFill": {
+                "type": "boolean"
+            },
+            "fillCutSurfacesWith": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "uncutSurfaceFillType": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "uncutSurfaceBkgPen": {
+                "type": "integer"
+            },
+            "shouldUseElemPen": {
+                "type": "boolean"
+            },
+            "elemPen": {
+                "type": "integer"
+            },
+            "shadFillPen": {
+                "type": "integer"
+            },
+            "shadFill": {
+                "$ref": "#/AttributeIdArrayItem",
+                "description": "A fill. Missing when there is none."
+            },
+            "shadFillBkgPen": {
+                "type": "integer"
+            },
+            "shadContPen": {
+                "type": "integer"
+            },
+            "hiddenEdgeVisibility": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "hiddenEdgeLineType": {
+                "$ref": "#/AttributeIdArrayItem",
+                "description": "A line type. Missing when there is none."
+            },
+            "hiddenEdgeLinePen": {
+                "type": "integer"
+            },
+            "onCutPlaneVisibility": {
+                "type": "integer",
+                "minimum": 0
+            }
+        },
+        "additionalProperties": false
+    },
+    "Document3DSkeletonOptions": {
+        "type": "object",
+        "description": "API_SkeletonOptions of a 3D Document made from the floor plan. viewSrc is the integer value of API_ViewSourceID.",
+        "properties": {
+            "viewSrc": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "floorIdx": {
+                "type": "integer"
+            },
+            "cutHeight": {
+                "type": "number"
+            },
+            "floorOffset": {
+                "type": "integer"
+            },
+            "cutOffset": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false
+    },
+    "Document3DSource": {
+        "type": "string",
+        "enum": [
+            "DDD",
+            "FloorPlan"
+        ],
+        "description": "Whether the 3D Document comes from the 3D window or from the floor plan."
+    },
+    "Document3DSettings": {
+        "type": "object",
+        "description": "The settings of a 3D Document on Archicad 26 and later, using API_DocumentFrom3DType field names.",
+        "properties": {
+            "filterAndCutSettings": {
+                "$ref": "#/Document3DFilterAndCutSettings"
+            },
+            "cutSetting": {
+                "$ref": "#/Document3DCutSettings"
+            },
+            "cutaway3D": {
+                "type": "boolean"
+            },
+            "projectionSetting": {
+                "$ref": "#/Document3DProjectionSetting"
+            },
+            "floorPlanRotationOrigo": {
+                "$ref": "#/Coordinate2D"
+            },
+            "window3DInfo": {
+                "$ref": "#/Document3DWindowSettings"
+            },
+            "hiddenLineType": {
+                "$ref": "#/AttributeIdArrayItem",
+                "description": "A line type. Missing when there is none."
+            },
+            "hiddenLineLen": {
+                "type": "integer"
+            },
+            "effects3D": {
+                "type": "integer"
+            },
+            "drawRect": {
+                "$ref": "#/Document3DDrawRectangle"
+            },
+            "attributeOptions": {
+                "$ref": "#/Document3DAttributeSettings"
+            },
+            "currPlanConn": {
+                "$ref": "#/Document3DPlanConnection"
+            },
+            "intPlanConn": {
+                "$ref": "#/Document3DPlanConnection"
+            },
+            "materialFrom3D": {
+                "type": "boolean"
+            },
+            "docSrc": {
+                "$ref": "#/Document3DSource"
+            },
+            "skeletonOptions": {
+                "$ref": "#/Document3DSkeletonOptions"
+            },
+            "boundaryDisplay": {
+                "$ref": "#/Document3DBoundaryDisplay"
+            },
+            "boundaryPen": {
+                "type": "integer"
+            },
+            "boundaryLineType": {
+                "$ref": "#/AttributeIdArrayItem",
+                "description": "A line type. Missing when there is none."
+            },
+            "transparency": {
+                "type": "boolean"
+            }
+        },
+        "additionalProperties": false
+    },
+    "Document3DSettingsAC25": {
+        "type": "object",
+        "description": "The settings of a 3D Document on Archicad 25, using API_DocumentFrom3DType field names.",
+        "properties": {
+            "window3DFilter": {
+                "$ref": "#/Document3DWindowFilter"
+            },
+            "cutSetting": {
+                "$ref": "#/Document3DCutSettings"
+            },
+            "cutaway3D": {
+                "type": "boolean"
+            },
+            "projectionSetting": {
+                "$ref": "#/Document3DProjectionSetting"
+            },
+            "floorPlanRotationOrigo": {
+                "$ref": "#/Coordinate2D"
+            },
+            "window3DInfo": {
+                "$ref": "#/Document3DWindowSettings"
+            },
+            "hiddenLineType": {
+                "$ref": "#/AttributeIdArrayItem",
+                "description": "A line type. Missing when there is none."
+            },
+            "hiddenLineLen": {
+                "type": "integer"
+            },
+            "effects3D": {
+                "type": "integer"
+            },
+            "drawRect": {
+                "$ref": "#/Document3DDrawRectangle"
+            },
+            "attributeOptions": {
+                "$ref": "#/Document3DAttributeSettings"
+            },
+            "currPlanConn": {
+                "$ref": "#/Document3DPlanConnection"
+            },
+            "intPlanConn": {
+                "$ref": "#/Document3DPlanConnection"
+            },
+            "materialFrom3D": {
+                "type": "boolean"
+            },
+            "docSrc": {
+                "$ref": "#/Document3DSource"
+            },
+            "skeletonOptions": {
+                "$ref": "#/Document3DSkeletonOptions"
+            },
+            "boundaryDisplay": {
+                "$ref": "#/Document3DBoundaryDisplay"
+            },
+            "boundaryPen": {
+                "type": "integer"
+            },
+            "boundaryLineType": {
+                "$ref": "#/AttributeIdArrayItem",
+                "description": "A line type. Missing when there is none."
+            },
+            "transparency": {
+                "type": "boolean"
+            }
+        },
+        "additionalProperties": false
+    },
+    "Document3DFilterAndCutSettings": {
+        "type": "object",
+        "description": "Which elements and stories the 3D Document shows (API_3DFilterAndCutSettings). The marquee filter is not included.",
+        "properties": {
+            "firstStory3D": {
+                "type": "integer",
+                "description": "The first story shown."
+            },
+            "lastStory3D": {
+                "type": "integer",
+                "description": "The last story shown."
+            },
+            "allStories": {
+                "type": "boolean",
+                "description": "Whether all stories are shown; if false, firstStory3D to lastStory3D."
+            },
+            "trimToStoryRange": {
+                "type": "boolean"
+            },
+            "filterMode": {
+                "$ref": "#/Document3DFilterMode"
+            },
+            "elemTypeFilter": {
+                "type": "array",
+                "description": "Whether each element type is shown. On Set only the listed element types are changed.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "elementType": {
+                            "$ref": "#/ElementType"
+                        },
+                        "show": {
+                            "type": "boolean"
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "elementType",
+                        "show"
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false
+    },
+    "Document3DWindowFilter": {
+        "type": "object",
+        "description": "Which elements and stories the 3D Document shows (API_3DImageInfo).",
+        "properties": {
+            "firstStory3D": {
+                "type": "integer",
+                "description": "The first story shown."
+            },
+            "lastStory3D": {
+                "type": "integer",
+                "description": "The last story shown."
+            },
+            "allStories": {
+                "type": "boolean",
+                "description": "Whether all stories are shown; if false, firstStory3D to lastStory3D."
+            },
+            "inSelect": {
+                "type": "boolean",
+                "description": "True: what is inside the marquee is shown, false: what is outside."
+            },
+            "trimToMark": {
+                "type": "boolean",
+                "description": "Whether the elements are trimmed to the marquee."
+            },
+            "wall": {
+                "type": "boolean"
+            },
+            "colu": {
+                "type": "boolean"
+            },
+            "symb": {
+                "type": "boolean"
+            },
+            "light": {
+                "type": "boolean"
+            },
+            "ceil": {
+                "type": "boolean"
+            },
+            "mesh": {
+                "type": "boolean"
+            },
+            "roof": {
+                "type": "boolean"
+            },
+            "shell": {
+                "type": "boolean"
+            },
+            "curtainWall": {
+                "type": "boolean"
+            },
+            "wind": {
+                "type": "boolean"
+            },
+            "door": {
+                "type": "boolean"
+            },
+            "skylight": {
+                "type": "boolean"
+            },
+            "morph": {
+                "type": "boolean"
+            },
+            "beam": {
+                "type": "boolean"
+            },
+            "room": {
+                "type": "boolean"
+            },
+            "trimToStoryRange": {
+                "type": "boolean"
+            },
+            "markRectFloor": {
+                "type": "integer",
+                "description": "The story of a single-story marquee."
+            },
+            "markVertType": {
+                "type": "integer",
+                "description": "Whether the marquee is single-story or all-story."
+            },
+            "filterMode": {
+                "$ref": "#/Document3DFilterMode"
+            }
+        },
+        "additionalProperties": false
+    },
+    "Document3DFilterMode": {
+        "type": "string",
+        "enum": [
+            "FilterByRules",
+            "FilterBySelection",
+            "FilterByMarqueeAndRules"
+        ],
+        "description": "How the elements shown in a 3D Document are selected."
+    },
+    "Document3DProjectionSetting": {
+        "type": "object",
+        "description": "The projection of the 3D Document (API_3DProjectionInfo). persp is present when isPersp is true, axono otherwise. Changing isPersp starts the new projection from zero, give persp or axono with it.",
+        "properties": {
+            "isPersp": {
+                "type": "boolean"
+            },
+            "camGuid": {
+                "$ref": "#/ElementIdArrayItem",
+                "description": "The Camera the projection comes from. Missing when there is none."
+            },
+            "actCamSet": {
+                "$ref": "#/ElementIdArrayItem",
+                "description": "The active Camera Set. Missing when there is none."
+            },
+            "persp": {
+                "type": "object",
+                "properties": {
+                    "pos": {
+                        "$ref": "#/Coordinate2D",
+                        "description": "The position of the camera."
+                    },
+                    "target": {
+                        "$ref": "#/Coordinate2D",
+                        "description": "The position of the target."
+                    },
+                    "isTwoPointPersp": {
+                        "type": "boolean"
+                    },
+                    "cameraZ": {
+                        "type": "number"
+                    },
+                    "targetZ": {
+                        "type": "number"
+                    },
+                    "distance": {
+                        "type": "number"
+                    },
+                    "azimuth": {
+                        "type": "number"
+                    },
+                    "viewCone": {
+                        "type": "number"
+                    },
+                    "rollAngle": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "axono": {
+                "type": "object",
+                "properties": {
+                    "tranmat": {
+                        "type": "array",
+                        "description": "The 3x4 transformation matrix, row by row.",
+                        "items": {
+                            "type": "number"
+                        },
+                        "minItems": 12,
+                        "maxItems": 12
+                    }
+                },
+                "additionalProperties": false
+            }
+        },
+        "additionalProperties": false
+    },
     "NavigatorItemId": {
         "type": "object",
         "description": "The identifier of a navigator item.",
@@ -13867,12 +14381,7 @@
                 "description": "The height of the vertical curve of the beam."
             },
             "beamShape": {
-                "type": "string",
-                "enum": [
-                    "Straight",
-                    "HorizontallyCurved",
-                    "VerticallyCurved"
-                ]
+                "$ref": "#/BeamShape"
             },
             "isSlanted": {
                 "type": "boolean"
@@ -36490,6 +36999,464 @@
             "DataSafety",
             "CalculationRules"
         ]
+    },
+    "AttributeDuplicationData": {
+        "type": "object",
+        "properties": {
+            "attributeId": {
+                "$ref": "#/AttributeId",
+                "description": "The attribute to duplicate. Either attributeId, or attributeType together with attributeIndex, must be given."
+            },
+            "attributeType": {
+                "$ref": "#/AttributeType",
+                "description": "The type of the attribute to duplicate, used with attributeIndex when attributeId is not given."
+            },
+            "attributeIndex": {
+                "type": "integer",
+                "description": "The index of the attribute to duplicate, used with attributeType when attributeId is not given."
+            },
+            "newName": {
+                "type": "string",
+                "description": "The name of the copy. It must not be empty or the name of another attribute of the same type."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "newName"
+        ],
+        "description": "An attribute to duplicate and the name of its new copy."
+    },
+    "DuplicatedAttribute": {
+        "type": "object",
+        "properties": {
+            "attributeId": {
+                "$ref": "#/AttributeId",
+                "description": "The identifier of the copy."
+            },
+            "warnings": {
+                "type": "array",
+                "description": "What of the source could not be copied: a classification item, a property value or the attribute folder. Only present when something could not be copied; the copy itself exists.",
+                "items": {
+                    "type": "string"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeId"
+        ],
+        "description": "The identifier of a duplicated attribute."
+    },
+    "ZoneStampCategory": {
+        "type": "object",
+        "description": "The Zone Category used by the Zone tool defaults.",
+        "properties": {
+            "categoryAttributeId": {
+                "$ref": "#/AttributeId"
+            },
+            "name": {
+                "type": "string",
+                "description": "The name of the Zone Category."
+            },
+            "categoryCode": {
+                "type": "string",
+                "description": "The code of the Zone Category."
+            },
+            "stampName": {
+                "type": "string",
+                "description": "The name of the zone stamp of the Zone Category."
+            },
+            "stampMainGuid": {
+                "type": "string",
+                "description": "The main guid of the zone stamp of the Zone Category."
+            },
+            "stampIndex": {
+                "type": "integer",
+                "description": "The index of the Zone Category's zone stamp in the loaded libraries. Absent when it is not loaded; then useStampOfCategory of SetZoneStampOfDefaults cannot be used with this category."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "categoryAttributeId",
+            "name",
+            "categoryCode",
+            "stampName",
+            "stampMainGuid"
+        ]
+    },
+    "CalculationRulePreferences": {
+        "type": "object",
+        "description": "The Calculation Rules page: the conditional rules that leave small holes out of element quantities, and the fills counted as insulation and air in walls, roofs and shells. A list given to SetProjectPreferences replaces the whole list on the page.",
+        "properties": {
+            "elementRules": {
+                "type": "array",
+                "description": "The conditional element rules. Each rule ignores the holes smaller than its holeLimit in a quantity (propertyType) of the given element types.",
+                "items": {
+                    "$ref": "#/CalculationRule"
+                }
+            },
+            "wallInsulationFills": {
+                "$ref": "#/AttributeIds",
+                "description": "The fills counted as insulation in walls."
+            },
+            "wallAirFills": {
+                "$ref": "#/AttributeIds",
+                "description": "The fills counted as air in walls."
+            },
+            "roofInsulationFills": {
+                "$ref": "#/AttributeIds",
+                "description": "The fills counted as insulation in roofs."
+            },
+            "shellInsulationFills": {
+                "$ref": "#/AttributeIds",
+                "description": "The fills counted as insulation in shells."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementRules",
+            "wallInsulationFills",
+            "wallAirFills",
+            "roofInsulationFills",
+            "shellInsulationFills"
+        ]
+    },
+    "CalculationRulePreferencesUpdate": {
+        "type": "object",
+        "description": "The Calculation Rules page: the conditional rules that leave small holes out of element quantities, and the fills counted as insulation and air in walls, roofs and shells. A list given to SetProjectPreferences replaces the whole list on the page.",
+        "properties": {
+            "elementRules": {
+                "type": "array",
+                "description": "The conditional element rules. Each rule ignores the holes smaller than its holeLimit in a quantity (propertyType) of the given element types.",
+                "items": {
+                    "$ref": "#/CalculationRule"
+                }
+            },
+            "wallInsulationFills": {
+                "$ref": "#/AttributeIds",
+                "description": "The fills counted as insulation in walls."
+            },
+            "wallAirFills": {
+                "$ref": "#/AttributeIds",
+                "description": "The fills counted as air in walls."
+            },
+            "roofInsulationFills": {
+                "$ref": "#/AttributeIds",
+                "description": "The fills counted as insulation in roofs."
+            },
+            "shellInsulationFills": {
+                "$ref": "#/AttributeIds",
+                "description": "The fills counted as insulation in shells."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "ImagingAndCalculationPreferences": {
+        "type": "object",
+        "description": "The Imaging and Calculation page of the Work Environment (Options > Work Environment), not of the Project Preferences: these settings belong to the user's Archicad, not to the project.",
+        "properties": {
+            "autoRebuild3D": {
+                "type": "boolean",
+                "description": "Rebuild the 3D window whenever it is brought to the front."
+            },
+            "activate3DOnChange": {
+                "type": "boolean",
+                "description": "Bring the 3D window to the front whenever the 3D projection settings or the rendering mode change."
+            },
+            "keepZoomedSection": {
+                "type": "boolean",
+                "description": "Keep the magnified detail of a section window when it is rebuilt."
+            },
+            "showProgressWindow": {
+                "type": "boolean",
+                "description": "Show the 3D progress window."
+            },
+            "interruptOnError": {
+                "type": "boolean",
+                "description": "Interrupt imaging processes with error messages."
+            },
+            "progressSounds": {
+                "type": "boolean",
+                "description": "Play sounds for 3D processes."
+            },
+            "generate3DReport": {
+                "type": "boolean",
+                "description": "Write the 3D report."
+            },
+            "reportLevel": {
+                "$ref": "#/ImagingReportLevel"
+            },
+            "selectedElementsListing": {
+                "$ref": "#/SelectedElementsListingMode"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "autoRebuild3D",
+            "activate3DOnChange",
+            "keepZoomedSection",
+            "showProgressWindow",
+            "interruptOnError",
+            "progressSounds",
+            "generate3DReport",
+            "reportLevel",
+            "selectedElementsListing"
+        ]
+    },
+    "ImagingAndCalculationPreferencesUpdate": {
+        "type": "object",
+        "description": "The Imaging and Calculation page of the Work Environment (Options > Work Environment), not of the Project Preferences: these settings belong to the user's Archicad, not to the project.",
+        "properties": {
+            "autoRebuild3D": {
+                "type": "boolean",
+                "description": "Rebuild the 3D window whenever it is brought to the front."
+            },
+            "activate3DOnChange": {
+                "type": "boolean",
+                "description": "Bring the 3D window to the front whenever the 3D projection settings or the rendering mode change."
+            },
+            "keepZoomedSection": {
+                "type": "boolean",
+                "description": "Keep the magnified detail of a section window when it is rebuilt."
+            },
+            "showProgressWindow": {
+                "type": "boolean",
+                "description": "Show the 3D progress window."
+            },
+            "interruptOnError": {
+                "type": "boolean",
+                "description": "Interrupt imaging processes with error messages."
+            },
+            "progressSounds": {
+                "type": "boolean",
+                "description": "Play sounds for 3D processes."
+            },
+            "generate3DReport": {
+                "type": "boolean",
+                "description": "Write the 3D report."
+            },
+            "reportLevel": {
+                "$ref": "#/ImagingReportLevel"
+            },
+            "selectedElementsListing": {
+                "$ref": "#/SelectedElementsListingMode"
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "LayoutPreferences": {
+        "type": "object",
+        "description": "The Layouts page.",
+        "properties": {
+            "masterItemsColor": {
+                "$ref": "#/ColorRGB",
+                "description": "The color master items are shown in on layouts, when useOwnMasterItemsColor is false."
+            },
+            "useOwnMasterItemsColor": {
+                "type": "boolean",
+                "description": "Show the master items in their own colors instead of masterItemsColor."
+            },
+            "adjustDrawingFrameToViewZoom": {
+                "type": "boolean",
+                "description": "When a model view is placed onto a layout, fit its drawing frame to the zoomed area of the view."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "masterItemsColor",
+            "useOwnMasterItemsColor",
+            "adjustDrawingFrameToViewZoom"
+        ]
+    },
+    "LayoutPreferencesUpdate": {
+        "type": "object",
+        "description": "The Layouts page.",
+        "properties": {
+            "masterItemsColor": {
+                "$ref": "#/ColorRGB",
+                "description": "The color master items are shown in on layouts, when useOwnMasterItemsColor is false."
+            },
+            "useOwnMasterItemsColor": {
+                "type": "boolean",
+                "description": "Show the master items in their own colors instead of masterItemsColor."
+            },
+            "adjustDrawingFrameToViewZoom": {
+                "type": "boolean",
+                "description": "When a model view is placed onto a layout, fit its drawing frame to the zoomed area of the view."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "LegacyPreferences": {
+        "type": "object",
+        "description": "The Legacy page: settings kept for compatibility with projects made in earlier Archicad versions.",
+        "properties": {
+            "columnIntersectionPriority": {
+                "type": "integer",
+                "description": "The priority of columns when they intersect other elements, as set on the page."
+            },
+            "aboveHomeStoryLineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "The line type of construction elements shown above their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
+            },
+            "belowHomeStoryLineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "The line type of construction elements shown below their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
+            },
+            "roofContourDisplay": {
+                "$ref": "#/LegacyRoofContourDisplay"
+            },
+            "useLegacyIntersections": {
+                "type": "boolean",
+                "description": "Use the legacy intersection and surface methods for model elements."
+            },
+            "hideZonesOnSections": {
+                "type": "boolean",
+                "description": "Hide zones on sections."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "columnIntersectionPriority",
+            "aboveHomeStoryLineTypeId",
+            "belowHomeStoryLineTypeId",
+            "roofContourDisplay",
+            "useLegacyIntersections",
+            "hideZonesOnSections"
+        ]
+    },
+    "LegacyPreferencesUpdate": {
+        "type": "object",
+        "description": "The Legacy page: settings kept for compatibility with projects made in earlier Archicad versions.",
+        "properties": {
+            "columnIntersectionPriority": {
+                "type": "integer",
+                "description": "The priority of columns when they intersect other elements, as set on the page."
+            },
+            "aboveHomeStoryLineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "The line type of construction elements shown above their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
+            },
+            "belowHomeStoryLineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "The line type of construction elements shown below their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
+            },
+            "roofContourDisplay": {
+                "$ref": "#/LegacyRoofContourDisplay"
+            },
+            "useLegacyIntersections": {
+                "type": "boolean",
+                "description": "Use the legacy intersection and surface methods for model elements."
+            },
+            "hideZonesOnSections": {
+                "type": "boolean",
+                "description": "Hide zones on sections."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "DataSafetyPreferences": {
+        "type": "object",
+        "description": "The Data Safety page. Read only: Archicad does not let add-ons change it, so SetProjectPreferences has no dataSafety page.",
+        "properties": {
+            "temporaryFolder": {
+                "type": "string",
+                "description": "The path of the folder Archicad keeps its temporary files in; empty when Archicad gives none."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "temporaryFolder"
+        ]
+    },
+    "CalculationRule": {
+        "type": "object",
+        "properties": {
+            "propertyType": {
+                "$ref": "#/CalculationRuleQuantity"
+            },
+            "holeLimit": {
+                "type": "number",
+                "description": "The hole size limit: holes smaller than this are ignored in the quantity. In SI units, as Archicad stores it.",
+                "minimum": 0
+            },
+            "elementTypes": {
+                "type": "array",
+                "description": "The element types the rule applies to.",
+                "items": {
+                    "$ref": "#/CalculationRuleElementType"
+                },
+                "minItems": 1
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "propertyType",
+            "holeLimit",
+            "elementTypes"
+        ],
+        "description": "A conditional rule for omitting small holes from element quantities."
+    },
+    "CalculationRuleQuantity": {
+        "type": "string",
+        "description": "The quantity the rule applies to. Volume rules can apply to walls, slabs, roofs, shells and beams, Surface rules to walls, slabs, roofs and shells, Length rules to walls only.",
+        "enum": [
+            "Volume",
+            "Surface",
+            "Length"
+        ]
+    },
+    "CalculationRuleElementType": {
+        "type": "string",
+        "enum": [
+            "Wall",
+            "Slab",
+            "Roof",
+            "Shell",
+            "Beam"
+        ],
+        "description": "An element type whose quantities a calculation rule can affect."
+    },
+    "ImagingReportLevel": {
+        "type": "string",
+        "description": "The level of detail of the 3D report.",
+        "enum": [
+            "No",
+            "Brief",
+            "Short",
+            "Detailed",
+            "Full"
+        ]
+    },
+    "SelectedElementsListingMode": {
+        "type": "string",
+        "description": "How selected elements are listed: ShowAlert asks each time, ListAll lists every selected element, UseFilters applies the filters set for the listing.",
+        "enum": [
+            "ShowAlert",
+            "ListAll",
+            "UseFilters"
+        ]
+    },
+    "LegacyRoofContourDisplay": {
+        "type": "string",
+        "description": "How roofs are shown: with all their visible contours, or only with their top surface (the earlier way).",
+        "enum": [
+            "AllVisibleContours",
+            "OnlyTheTopSurface"
+        ]
+    },
+    "BeamShape": {
+        "type": "string",
+        "enum": [
+            "Straight",
+            "HorizontallyCurved",
+            "VerticallyCurved"
+        ],
+        "description": "The geometric shape of a beam."
     },
     "WorkingUnitPreferences": {
         "type": "object",
