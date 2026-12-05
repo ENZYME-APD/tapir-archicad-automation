@@ -6354,6 +6354,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         executionResults (CreateFailedExecutionResult (err, "The zone was changed, but Archicad did not apply topOffset."));
                         continue;
                     }
+                    // A cover fill origin or angle Archicad did not keep (#3409).
+                    const GS::Optional<GS::UniString> coverFillError = GetUnappliedZoneCoverFill (elem.header.guid, *typeSpecificDetails);
+                    if (coverFillError.HasValue ()) {
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *coverFillError));
+                        continue;
+                    }
                 }
             }
 

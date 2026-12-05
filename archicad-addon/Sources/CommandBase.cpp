@@ -472,6 +472,16 @@ bool   IsSame2DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2)
     return IsSame2DCoordinate (Get2DCoordinateFromObjectState (o1), Get2DCoordinateFromObjectState (o2));
 }
 
+// Archicad may store an angle normalized to another full turn, so angles are compared modulo 2 pi.
+bool IsSameDirection (double angle1, double angle2)
+{
+    const double fullTurn = 2.0 * 3.14159265358979323846;
+    double diff = std::fmod (angle1 - angle2, fullTurn);
+    if (diff < 0.0)
+        diff += fullTurn;
+    return diff < 1e-6 || fullTurn - diff < 1e-6;
+}
+
 API_Coord Get2DCoordinateFromObjectState (const GS::ObjectState& objectState)
 {
     API_Coord coordinate = {};
