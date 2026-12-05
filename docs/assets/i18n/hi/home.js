@@ -62,7 +62,7 @@
     'Of element settings named by a command': 'तत्व सेटिंग्स का, जिन्हें कमांड नाम से लेती है',
     'Scripts to install': 'इंस्टॉल करने लायक scripts',
     'Weekly': 'साप्ताहिक',
-    'Yearly|Monthly': 'वार्षिक|मासिक',
+    'Yearly|Semiannually|Quarterly|Monthly|Biweekly': 'वार्षिक|अर्धवार्षिक|त्रैमासिक|मासिक|पाक्षिक',
     'A new release every Monday': 'हर सोमवार एक नया release',
 
     // How it works (the same drawing as on the Docs page)
