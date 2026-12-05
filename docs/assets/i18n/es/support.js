@@ -81,8 +81,6 @@
         "¿Ha hecho un script que usa su estudio? Compártalo, y cualquier estudio podrá instalarlo desde la paleta.",
     "Read the guide":
         "Leer la guía",
-    "Money received and spent per month, {first} to {last}. The table below lists every month.":
-        "Dinero recibido y gastado por mes, de {first} a {last}. La tabla de abajo lista cada mes.",
     "and {count} more who gave without their name":
         "y {count} más que donaron sin su nombre",
     "Left over":
@@ -103,14 +101,6 @@
         "En la cuenta ahora",
     "Supporters so far":
         "Patrocinadores hasta ahora",
-    "<i class=\"swatch in\"></i>Received":
-        "<i class=\"swatch in\"></i>Recibido",
-    "<i class=\"swatch out\"></i>Spent":
-        "<i class=\"swatch out\"></i>Gastado",
-    "Money chart. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
-        "Gráfico del dinero. Las flechas izquierda y derecha leen los meses uno a uno, Inicio y Fin saltan al primero y al último, Esc los oculta.",
-    "Per month, the last 12 months. Fees are what the fiscal host and the payment services keep of each donation.":
-        "Por mes, los últimos 12 meses. Las comisiones son lo que el anfitrión fiscal y los servicios de pago retienen de cada donación.",
     "Show the months as a table":
         "Mostrar los meses como tabla",
     "Month":
@@ -144,5 +134,13 @@
     "Fees":
         "Comisiones",
     "Other":
-        "Otros"
+        "Otros",
+    "From {first} to {last}. The table below lists every month.":
+        "De {first} a {last}. La tabla de abajo lista cada mes.",
+    "Received per month. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "Recibido por mes. Las flechas izquierda y derecha leen los meses uno a uno, Inicio y Fin saltan al primero y al último, Esc los oculta.",
+    "Spent per month. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "Gastado por mes. Las flechas izquierda y derecha leen los meses uno a uno, Inicio y Fin saltan al primero y al último, Esc los oculta.",
+    "Per month, the last 12 months, both on the same scale. Fees are what the fiscal host and the payment services keep of each donation.":
+        "Por mes, los últimos 12 meses, ambos en la misma escala. Las comisiones son lo que el anfitrión fiscal y los servicios de pago retienen de cada donación."
 });

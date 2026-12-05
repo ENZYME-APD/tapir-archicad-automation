@@ -81,8 +81,6 @@
         "Hai fatto uno script che usa il tuo studio? Condividilo, e qualsiasi studio potrà installarlo dalla palette.",
     "Read the guide":
         "Leggi la guida",
-    "Money received and spent per month, {first} to {last}. The table below lists every month.":
-        "Denaro ricevuto e speso al mese, da {first} a {last}. La tabella qui sotto elenca ogni mese.",
     "and {count} more who gave without their name":
         "e altri {count} che hanno donato senza il loro nome",
     "Left over":
@@ -103,14 +101,6 @@
         "Sul conto ora",
     "Supporters so far":
         "Sostenitori finora",
-    "<i class=\"swatch in\"></i>Received":
-        "<i class=\"swatch in\"></i>Ricevuto",
-    "<i class=\"swatch out\"></i>Spent":
-        "<i class=\"swatch out\"></i>Speso",
-    "Money chart. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
-        "Grafico del denaro. Le frecce sinistra e destra leggono i mesi uno alla volta, Home e Fine vanno al primo e all'ultimo, Esc li nasconde.",
-    "Per month, the last 12 months. Fees are what the fiscal host and the payment services keep of each donation.":
-        "Al mese, gli ultimi 12 mesi. Le commissioni sono ciò che il fiscal host e i servizi di pagamento trattengono da ogni donazione.",
     "Show the months as a table":
         "Mostra i mesi come tabella",
     "Month":
@@ -144,5 +134,13 @@
     "Fees":
         "Commissioni",
     "Other":
-        "Altro"
+        "Altro",
+    "From {first} to {last}. The table below lists every month.":
+        "Da {first} a {last}. La tabella qui sotto elenca ogni mese.",
+    "Received per month. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "Ricevuto al mese. Le frecce sinistra e destra leggono i mesi uno alla volta, Home e Fine vanno al primo e all'ultimo, Esc li nasconde.",
+    "Spent per month. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "Speso al mese. Le frecce sinistra e destra leggono i mesi uno alla volta, Home e Fine vanno al primo e all'ultimo, Esc li nasconde.",
+    "Per month, the last 12 months, both on the same scale. Fees are what the fiscal host and the payment services keep of each donation.":
+        "Al mese, gli ultimi 12 mesi, entrambi sulla stessa scala. Le commissioni sono ciò che il fiscal host e i servizi di pagamento trattengono da ogni donazione."
 });

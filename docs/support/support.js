@@ -25,21 +25,21 @@
     var SVG_NS = 'http://www.w3.org/2000/svg';
     var MONTH_PATTERN = /^([0-9]{4})-([0-9]{2})$/;
     var DATE_PATTERN = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
-    // The chart's drawing, in the units of its viewBox: wide on a desktop, taller on a phone, so its
-    // labels stay readable when the drawing is scaled to the width of the screen.
-    var WIDTH = 1000, HEIGHT = 300, LEFT = 56, RIGHT = 8, TOP = 16, BOTTOM = 28;
+    // The two charts, received and spent: small multiples in the accent's green on one scale, so no
+    // second colour is needed. Each is drawn at the width it has on the page (redrawn when that
+    // changes), in px, so its 11 px labels stay 11 px.
+    var HEIGHT = 220, LEFT = 56, RIGHT = 8, TOP = 12, BOTTOM = 28;
     var MONTHS_SHOWN = 12;
     var EXPENSES_SHOWN = 6;
-    var phone = window.matchMedia ? window.matchMedia ('(max-width: 640px)') : null;
     var LOCALE = 'en-GB';  // read in start (), once the page is translated; English dates as "5 December 2026"
     var CURRENCY = 'EUR';
 
     var section = document.getElementById ('funds-section');
-    var chart = document.getElementById ('funds-chart');
+    var charts = [document.getElementById ('funds-chart-in'), document.getElementById ('funds-chart-out')];
     var readout = document.getElementById ('funds-readout');
     var months = [];       // the months shown, oldest first: {time, in, out}
-    var selected = -1;     // the index in months of the month read out
-    var scale = null;      // the chart's slot width and y of the last drawing
+    var selected = -1;     // the index in months of the month read out, on both charts
+    var active = null;     // the chart whose tooltip shows it: the one pointed at or focused
 
     // The give buttons.
     function showGiveLinks () {
@@ -265,46 +265,52 @@
         return steps.filter (function (step) { return step >= raw; })[0];
     }
 
-    function drawChart () {
-        WIDTH = phone && phone.matches ? 420 : 1000;
-        HEIGHT = 300;
-        var height = HEIGHT;
+    // The scale both charts share: the larger of the two series sets it.
+    function ceilingOf () {
         var top = Math.max.apply (null, months.map (function (row) { return Math.max (row.in, row.out); }).concat ([100]));
         var step = niceStep (top);
-        var ceiling = Math.ceil (top / step) * step;
-        var plot = height - TOP - BOTTOM;
-        var slot = (WIDTH - LEFT - RIGHT) / months.length;
-        var y = function (cents) { return TOP + plot - cents / ceiling * plot; };
-        scale = { slot: slot, y: y, height: height };
-        var drawing = svg ('svg', { viewBox: '0 0 ' + WIDTH + ' ' + height, width: WIDTH, height: height, 'aria-hidden': 'true', focusable: 'false' });
+        return { step: step, ceiling: Math.ceil (top / step) * step };
+    }
+
+    function geometry (chart) {
+        var width = Math.max (280, Math.round (chart.clientWidth || 480));
+        var plot = HEIGHT - TOP - BOTTOM;
+        var scale = ceilingOf ();
+        return {
+            width: width, slot: (width - LEFT - RIGHT) / months.length, step: scale.step, ceiling: scale.ceiling,
+            y: function (cents) { return TOP + plot - cents / scale.ceiling * plot; }
+        };
+    }
+
+    // One chart: a bar a month, rounded at the top (4 px), square on the baseline.
+    function drawChart (chart) {
+        var key = chart.getAttribute ('data-series');
+        var g = geometry (chart);
+        chart.geometry = g;
+        var drawing = svg ('svg', { viewBox: '0 0 ' + g.width + ' ' + HEIGHT, width: g.width, height: HEIGHT, 'aria-hidden': 'true', focusable: 'false' });
         drawing.appendChild (svg ('g', { class: 'band-layer' }));
-        for (var tick = 0; tick <= ceiling; tick += step) {
-            drawing.appendChild (svg ('line', { class: tick ? 'grid' : 'axis', x1: LEFT, x2: WIDTH - RIGHT, y1: y (tick), y2: y (tick) }));
-            var label = svg ('text', { x: LEFT - 8, y: y (tick) + 4, 'text-anchor': 'end' });
+        for (var tick = 0; tick <= g.ceiling; tick += g.step) {
+            drawing.appendChild (svg ('line', { class: tick ? 'grid' : 'axis', x1: LEFT, x2: g.width - RIGHT, y1: g.y (tick), y2: g.y (tick) }));
+            var label = svg ('text', { x: LEFT - 8, y: g.y (tick) + 4, 'text-anchor': 'end' });
             label.textContent = money (tick);
             drawing.appendChild (label);
         }
-        // Two bars a month, side by side with a 2 px gap, rounded at the top only (4 px), square on
-        // the baseline.
-        var bar = Math.min (28, (slot - (phone && phone.matches ? 6 : 12)) / 2);
+        var bar = Math.max (2, Math.min (24, g.slot - 6));
+        var every = g.slot < 36 ? 2 : 1;
         months.forEach (function (row, i) {
-            var middle = LEFT + slot * (i + .5);
-            [['in', middle - bar - 1], ['out', middle + 1]].forEach (function (pair) {
-                var value = row[pair[0]];
-                if (value <= 0) {
-                    return;
-                }
-                var h = Math.max (1, y (0) - y (value));
+            var middle = LEFT + g.slot * (i + .5);
+            var value = row[key];
+            if (value > 0) {
+                var h = Math.max (1, g.y (0) - g.y (value));
                 var r = Math.min (4, h, bar / 2);
-                var x0 = pair[1], x1 = pair[1] + bar, base = y (0), top = base - h;
-                drawing.appendChild (svg ('path', { class: 'bar-' + pair[0], d: 'M' + x0 + ' ' + base + 'V' + (top + r) + 'Q' + x0 + ' ' + top + ' ' + (x0 + r) + ' ' + top
+                var x0 = middle - bar / 2, x1 = middle + bar / 2, base = g.y (0), top = base - h;
+                drawing.appendChild (svg ('path', { class: 'bar', d: 'M' + x0 + ' ' + base + 'V' + (top + r) + 'Q' + x0 + ' ' + top + ' ' + (x0 + r) + ' ' + top
                     + 'H' + (x1 - r) + 'Q' + x1 + ' ' + top + ' ' + x1 + ' ' + (top + r) + 'V' + base + 'Z' }));
-            });
-            var every = phone && phone.matches ? 2 : 1;
+            }
             if ((months.length - 1 - i) % every === 0) {
-                var name = svg ('text', { x: middle, y: height - 8, 'text-anchor': 'middle' });
-                var date = new Date (row.time);
-                name.textContent = date.getUTCMonth () === 0 || i === 0 ? dateText (row.time, { month: 'short', year: '2-digit' }) : monthText (row.time, true);
+                var name = svg ('text', { x: middle, y: HEIGHT - 8, 'text-anchor': 'middle' });
+                name.textContent = new Date (row.time).getUTCMonth () === 0 || i === 0
+                    ? dateText (row.time, { month: 'short', year: '2-digit' }) : monthText (row.time, true);
                 drawing.appendChild (name);
             }
         });
@@ -313,91 +319,121 @@
         var tip = element ('div', 'chart-tip');
         tip.hidden = true;
         chart.appendChild (tip);
-        if (selected >= 0) {
-            showReadout (selected, false);
-        }
     }
 
-    function tipRow (name, value, swatch, total) {
+    function drawCharts () {
+        charts.forEach (drawChart);
+        showReadout (selected, false);
+    }
+
+    function tipRow (name, value, total) {
         var row = element ('div', 'tip-row' + (total ? ' tip-total' : ''));
-        var label = element ('span', 'tip-name');
-        if (swatch) {
-            label.appendChild (element ('i', 'swatch ' + swatch));
-        }
-        label.appendChild (document.createTextNode (name));
-        row.appendChild (label);
+        row.appendChild (element ('span', 'tip-name', name));
         row.appendChild (element ('span', 'tip-value', money (value)));
         return row;
     }
 
-    function legendNames () {
-        var labels = section.querySelectorAll ('.chart-legend li');
-        return [labels[0] ? labels[0].textContent.trim () : 'Received', labels[1] ? labels[1].textContent.trim () : 'Spent'];
+    // The names of the columns of the table: the month, received, spent, left over (translated).
+    function columnNames () {
+        var heads = document.querySelectorAll ('#funds-table th');
+        return ['Month', 'Received', 'Spent', 'Left over'].map (function (fallback, i) {
+            return heads[i] ? heads[i].textContent.trim () : fallback;
+        });
     }
 
+    // The month at index, shaded on both charts, its numbers in the tooltip of the active chart.
     function showReadout (index, announce) {
-        var tip = chart.querySelector ('.chart-tip');
-        var layer = chart.querySelector ('.band-layer');
-        if (!tip || !layer || !scale) {
-            return;
-        }
-        layer.textContent = '';
-        if (index < 0) {
-            selected = -1;
-            tip.hidden = true;
-            return;
-        }
         selected = index;
-        var row = months[index];
-        layer.appendChild (svg ('rect', { class: 'band', x: LEFT + scale.slot * index, y: TOP, width: scale.slot, height: scale.height - TOP - BOTTOM }));
-        var names = legendNames ();
-        var net = section.getAttribute ('data-net-label') || 'Left over';
-        tip.textContent = '';
-        tip.appendChild (element ('strong', '', monthText (row.time)));
-        tip.appendChild (tipRow (names[0], row.in, 'in'));
-        tip.appendChild (tipRow (names[1], row.out, 'out'));
-        tip.appendChild (tipRow (net, row.in - row.out, '', true));
-        var left = (LEFT + scale.slot * (index + .5)) / WIDTH * 100;
-        tip.style.left = left < 50 ? 'calc(' + left + '% + 24px)' : '';
-        tip.style.right = left < 50 ? '' : 'calc(' + (100 - left) + '% + 24px)';
-        tip.hidden = false;
-        if (announce) {
-            readout.textContent = monthText (row.time) + ': ' + names[0] + ' ' + money (row.in) + ', ' + names[1] + ' ' + money (row.out)
-                + ', ' + net + ' ' + money (row.in - row.out);
+        charts.forEach (function (chart) {
+            var layer = chart.querySelector ('.band-layer');
+            var tip = chart.querySelector ('.chart-tip');
+            var g = chart.geometry;
+            if (!layer || !tip || !g) {
+                return;
+            }
+            layer.textContent = '';
+            tip.hidden = true;
+            if (index < 0) {
+                return;
+            }
+            layer.appendChild (svg ('rect', { class: 'band', x: LEFT + g.slot * index, y: TOP, width: g.slot, height: HEIGHT - TOP - BOTTOM }));
+            if (chart !== active) {
+                return;
+            }
+            var row = months[index];
+            var names = columnNames ();
+            tip.textContent = '';
+            tip.appendChild (element ('strong', '', monthText (row.time)));
+            tip.appendChild (tipRow (names[1], row.in));
+            tip.appendChild (tipRow (names[2], row.out));
+            tip.appendChild (tipRow (names[3], row.in - row.out, true));
+            var left = (LEFT + g.slot * (index + .5)) / g.width * 100;
+            tip.style.left = left < 50 ? 'calc(' + left + '% + 16px)' : '';
+            tip.style.right = left < 50 ? '' : 'calc(' + (100 - left) + '% + 16px)';
+            tip.hidden = false;
+        });
+        if (announce && index >= 0) {
+            var row = months[index];
+            var names = columnNames ();
+            readout.textContent = monthText (row.time) + ': ' + names[1] + ' ' + money (row.in) + ', ' + names[2] + ' ' + money (row.out)
+                + ', ' + names[3] + ' ' + money (row.in - row.out);
         }
     }
 
     function listen () {
-        chart.addEventListener ('pointermove', function (event) {
-            if (!scale) {
-                return;
-            }
-            var box = chart.getBoundingClientRect ();
-            var at = ((event.clientX - box.left) / box.width * WIDTH - LEFT) / scale.slot;
-            showReadout (Math.min (Math.max (Math.floor (at), 0), months.length - 1), false);
-        });
-        chart.addEventListener ('pointerleave', function (event) {
-            if (event.pointerType === 'mouse') {
-                showReadout (-1, false);
-            }
-        });
-        chart.addEventListener ('keydown', function (event) {
-            var next = { ArrowLeft: selected - 1, ArrowRight: selected + 1, Home: 0, End: months.length - 1 }[event.key];
-            if (event.key === 'Escape') {
-                showReadout (-1, false);
-                return;
-            }
-            if (next === undefined) {
-                return;
-            }
-            event.preventDefault ();
-            showReadout (Math.min (Math.max (selected < 0 && event.key === 'ArrowLeft' ? months.length - 1 : next, 0), months.length - 1), true);
+        charts.forEach (function (chart) {
+            chart.addEventListener ('pointermove', function (event) {
+                var g = chart.geometry;
+                if (!g) {
+                    return;
+                }
+                active = chart;
+                var box = chart.getBoundingClientRect ();
+                var at = ((event.clientX - box.left) / box.width * g.width - LEFT) / g.slot;
+                showReadout (Math.min (Math.max (Math.floor (at), 0), months.length - 1), false);
+            });
+            chart.addEventListener ('pointerleave', function (event) {
+                if (event.pointerType === 'mouse') {
+                    showReadout (-1, false);
+                }
+            });
+            chart.addEventListener ('focus', function () {
+                active = chart;
+            });
+            chart.addEventListener ('keydown', function (event) {
+                var next = { ArrowLeft: selected - 1, ArrowRight: selected + 1, Home: 0, End: months.length - 1 }[event.key];
+                if (event.key === 'Escape') {
+                    showReadout (-1, false);
+                    return;
+                }
+                if (next === undefined) {
+                    return;
+                }
+                event.preventDefault ();
+                active = chart;
+                showReadout (Math.min (Math.max (selected < 0 && event.key === 'ArrowLeft' ? months.length - 1 : next, 0), months.length - 1), true);
+            });
         });
         document.addEventListener ('pointerdown', function (event) {
-            if (!chart.contains (event.target)) {
+            if (!charts.some (function (chart) { return chart.contains (event.target); })) {
                 showReadout (-1, false);
             }
         });
+        // Redrawn at the width the charts have, when the window or the text size changes it.
+        var widths = charts.map (function (chart) { return chart.clientWidth; });
+        var redraw = function () {
+            var now = charts.map (function (chart) { return chart.clientWidth; });
+            if (now.some (function (width, i) { return width !== widths[i]; })) {
+                widths = now;
+                drawCharts ();
+            }
+        };
+        if (window.ResizeObserver) {
+            var observer = new ResizeObserver (redraw);
+            charts.forEach (function (chart) { observer.observe (chart); });
+        } else {
+            window.addEventListener ('resize', redraw);
+        }
     }
 
     function render (data, isSample) {
@@ -421,19 +457,19 @@
             document.querySelector ('#funds-source a').href = source;
             document.getElementById ('funds-source').hidden = false;
         }
-        chart.setAttribute ('aria-label', chart.getAttribute ('aria-label') + ' ' + format (section.getAttribute ('data-chart-label'),
-            { first: monthText (months[0].time), last: monthText (months[months.length - 1].time) }));
+        var span = format (section.getAttribute ('data-chart-label'),
+            { first: monthText (months[0].time), last: monthText (months[months.length - 1].time) });
+        charts.forEach (function (chart) {
+            chart.setAttribute ('aria-label', chart.getAttribute ('aria-label') + ' ' + span);
+        });
         section.hidden = false;
-        drawChart ();
+        drawCharts ();
         listen ();
-        if (phone && phone.addEventListener) {
-            phone.addEventListener ('change', drawChart);
-        }
     }
 
     function start () {
         showGiveLinks ();
-        if (!section || !chart || !window.fetch) {
+        if (!section || !charts[0] || !charts[1] || !window.fetch) {
             return;
         }
         var lang = document.documentElement.lang || 'en';

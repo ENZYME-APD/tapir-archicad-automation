@@ -81,8 +81,6 @@
         "आपने कोई script बनाई है जिसे आपका ऑफ़िस इस्तेमाल करता है? उसे शेयर करें, और कोई भी ऑफ़िस उसे palette से इंस्टॉल कर सकेगा।",
     "Read the guide":
         "Guide पढ़ें",
-    "Money received and spent per month, {first} to {last}. The table below lists every month.":
-        "हर महीने मिला और खर्च हुआ पैसा, {first} से {last} तक। नीचे की table में हर महीना है।",
     "and {count} more who gave without their name":
         "और {count} लोग जिन्होंने बिना नाम के दिया",
     "Left over":
@@ -103,14 +101,6 @@
         "अभी खाते में",
     "Supporters so far":
         "अब तक के supporters",
-    "<i class=\"swatch in\"></i>Received":
-        "<i class=\"swatch in\"></i>मिला",
-    "<i class=\"swatch out\"></i>Spent":
-        "<i class=\"swatch out\"></i>खर्च",
-    "Money chart. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
-        "पैसे का chart। बाएँ और दाएँ arrow keys महीनों को एक-एक करके पढ़ती हैं, Home और End पहले और आख़िरी पर ले जाती हैं, Esc उन्हें छिपाती है।",
-    "Per month, the last 12 months. Fees are what the fiscal host and the payment services keep of each donation.":
-        "हर महीने, पिछले 12 महीने। Fees वह है जो fiscal host और payment services हर donation में से रखती हैं।",
     "Show the months as a table":
         "महीनों को table में दिखाएँ",
     "Month":
@@ -144,5 +134,13 @@
     "Fees":
         "Fees",
     "Other":
-        "अन्य"
+        "अन्य",
+    "From {first} to {last}. The table below lists every month.":
+        "{first} से {last} तक। नीचे की table में हर महीना है।",
+    "Received per month. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "हर महीने मिला। बाएँ और दाएँ arrow keys महीनों को एक-एक करके पढ़ती हैं, Home और End पहले और आख़िरी पर ले जाती हैं, Esc उन्हें छिपाती है।",
+    "Spent per month. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "हर महीने खर्च। बाएँ और दाएँ arrow keys महीनों को एक-एक करके पढ़ती हैं, Home और End पहले और आख़िरी पर ले जाती हैं, Esc उन्हें छिपाती है।",
+    "Per month, the last 12 months, both on the same scale. Fees are what the fiscal host and the payment services keep of each donation.":
+        "हर महीने, पिछले 12 महीने, दोनों एक ही scale पर। Fees वह है जो fiscal host और payment services हर donation में से रखती हैं।"
 });

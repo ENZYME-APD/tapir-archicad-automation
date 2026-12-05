@@ -138,7 +138,7 @@
              Collective ledger) by support.js; hidden until it was read. ?sample in the address shows
              the made-up figures of funds-sample.json instead, with the note above them. -->
         <div id="funds-section" hidden
-             data-chart-label="Money received and spent per month, {first} to {last}. The table below lists every month."
+             data-chart-label="From {first} to {last}. The table below lists every month."
              data-others="and {count} more who gave without their name"
              data-net-label="Left over"
              data-i18n-attrs="data-chart-label data-others data-net-label">
@@ -157,15 +157,18 @@
                 </div>
                 <div class="data-card gap-top-sm">
                     <figure class="chart-figure">
-                        <div class="chart-head">
-                            <ul class="chart-legend">
-                                <li data-i18n><i class="swatch in"></i>Received</li>
-                                <li data-i18n><i class="swatch out"></i>Spent</li>
-                            </ul>
+                        <div class="two">
+                            <div>
+                                <h3 data-i18n>Received</h3>
+                                <div class="chart" id="funds-chart-in" data-series="in" tabindex="0" role="group" aria-label="Received per month. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them." data-i18n-attrs="aria-label"></div>
+                            </div>
+                            <div>
+                                <h3 data-i18n>Spent</h3>
+                                <div class="chart" id="funds-chart-out" data-series="out" tabindex="0" role="group" aria-label="Spent per month. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them." data-i18n-attrs="aria-label"></div>
+                            </div>
                         </div>
-                        <div class="chart" id="funds-chart" tabindex="0" role="group" aria-label="Money chart. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them." data-i18n-attrs="aria-label"></div>
                         <p class="visually-hidden" id="funds-readout" aria-live="polite"></p>
-                        <figcaption data-i18n>Per month, the last 12 months. Fees are what the fiscal host and the payment services keep of each donation.</figcaption>
+                        <figcaption data-i18n>Per month, the last 12 months, both on the same scale. Fees are what the fiscal host and the payment services keep of each donation.</figcaption>
                     </figure>
                     <details class="reveal">
                         <summary><span data-i18n>Show the months as a table</span></summary>

@@ -1,28 +1,13 @@
 /* The Support page (/support/), on top of ../assets/site.css: the money in and out, drawn by
-   support.js from funds.json. The cards, the chart, its legend and tooltip and the bars by category
-   are site.css's (.data-card, .chart-figure, .bar-list); this gives them the page's two colours and
-   adds the list of expenses and the supporters' names. */
+   support.js from funds.json. The cards, the charts, their tooltip and the bars by category
+   are site.css's (.data-card, .chart-figure, .bar-list); this colours the bars and adds the list of
+   expenses and the supporters' names. */
 
-/* Received and spent. WEBSITE_STYLE.md section 3 prefers shades of the accent and of --muted's grey;
-   this chart leaves it, because the accent's green and the slate the Downloads chart uses fail the
-   dataviz validator for two series side by side (normal-vision separation ΔE 12.8, below its floor of
-   15, and the slate's chroma reads grey). A green near the accent and a violet pass every check, told
-   apart by hue and lightness, the legend, the tooltip and the table. Light #2E8B62 / #6A4CE2 on
-   #FFFFFF (4.2:1 and 5.6:1, deutan ΔE 23.6); Dark #3AA876 / #8B74EC on #11161D (6.1:1 and 5.0:1,
-   deutan ΔE 20.5); High contrast black and a mid grey (3.4:1, a fill, never text). They are fills
-   only: text stays --fg and --muted. */
-:root { --fd-in: #2E8B62; --fd-out: #6A4CE2 }
-:root[data-theme="dark"] { --fd-in: #3AA876; --fd-out: #8B74EC }
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"], [data-theme="contrast"]) { --fd-in: #3AA876; --fd-out: #8B74EC }
-}
-:root[data-theme="contrast"] { --fd-in: #000000; --fd-out: #8C8C8C }
-
-.swatch.in { --swatch: var(--fd-in) }
-.swatch.out { --swatch: var(--fd-out) }
-.chart .bar-in { fill: var(--fd-in) }
-.chart .bar-out { fill: var(--fd-out) }
-#funds-categories { --bar-fill: var(--fd-out) }
+/* Received and spent are two small charts on one scale (support.js), both in the accent: no second
+   colour, so nothing to tell apart but each chart's heading. The bars by category take the accent too
+   (site.css's default --bar-fill). --accent-fill on --surface: Light #1F6B4E on #FFFFFF 6.4:1, Dark
+   #4CB88A on #11161D 7.4:1, High contrast black. */
+.chart .bar { fill: var(--accent-fill) }
 
 /* The latest expenses: what, how much, and the date and category under them. */
 .fd-expenses { list-style: none; margin: 0; padding: 0 }

@@ -81,8 +81,6 @@
         "写了一个你的事务所在用的脚本？分享出来，任何事务所都能从面板中安装它。",
     "Read the guide":
         "阅读指南",
-    "Money received and spent per month, {first} to {last}. The table below lists every month.":
-        "每月收到和支出的金额，{first} 至 {last}。下面的表格列出了每个月。",
     "and {count} more who gave without their name":
         "以及另外 {count} 位未署名的捐助者",
     "Left over":
@@ -103,14 +101,6 @@
         "当前账户余额",
     "Supporters so far":
         "迄今的支持者",
-    "<i class=\"swatch in\"></i>Received":
-        "<i class=\"swatch in\"></i>收到",
-    "<i class=\"swatch out\"></i>Spent":
-        "<i class=\"swatch out\"></i>支出",
-    "Money chart. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
-        "资金图表。左右方向键逐月读出，Home 和 End 跳到第一个和最后一个月，Esc 隐藏。",
-    "Per month, the last 12 months. Fees are what the fiscal host and the payment services keep of each donation.":
-        "按月，过去 12 个月。手续费是财务托管方和支付服务从每笔捐款中收取的部分。",
     "Show the months as a table":
         "以表格显示各月",
     "Month":
@@ -144,5 +134,13 @@
     "Fees":
         "手续费",
     "Other":
-        "其他"
+        "其他",
+    "From {first} to {last}. The table below lists every month.":
+        "{first} 至 {last}。下面的表格列出了每个月。",
+    "Received per month. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "每月收到。左右方向键逐月读出，Home 和 End 跳到第一个和最后一个月，Esc 隐藏。",
+    "Spent per month. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "每月支出。左右方向键逐月读出，Home 和 End 跳到第一个和最后一个月，Esc 隐藏。",
+    "Per month, the last 12 months, both on the same scale. Fees are what the fiscal host and the payment services keep of each donation.":
+        "按月，过去 12 个月，两张图使用相同刻度。手续费是财务托管方和支付服务从每笔捐款中收取的部分。"
 });

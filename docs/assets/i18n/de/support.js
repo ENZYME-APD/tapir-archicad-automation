@@ -81,8 +81,6 @@
         "Haben Sie ein Skript geschrieben, das Ihr Büro nutzt? Teilen Sie es, und jedes Büro kann es aus der Palette installieren.",
     "Read the guide":
         "Den Leitfaden lesen",
-    "Money received and spent per month, {first} to {last}. The table below lists every month.":
-        "Erhaltenes und ausgegebenes Geld pro Monat, {first} bis {last}. Die Tabelle darunter listet jeden Monat.",
     "and {count} more who gave without their name":
         "und {count} weitere, die ohne ihren Namen gespendet haben",
     "Left over":
@@ -103,14 +101,6 @@
         "Jetzt auf dem Konto",
     "Supporters so far":
         "Unterstützer bisher",
-    "<i class=\"swatch in\"></i>Received":
-        "<i class=\"swatch in\"></i>Erhalten",
-    "<i class=\"swatch out\"></i>Spent":
-        "<i class=\"swatch out\"></i>Ausgegeben",
-    "Money chart. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
-        "Geld-Diagramm. Die Pfeiltasten Links und Rechts lesen die Monate einzeln vor, Pos1 und Ende springen zum ersten und letzten, Esc blendet sie aus.",
-    "Per month, the last 12 months. Fees are what the fiscal host and the payment services keep of each donation.":
-        "Pro Monat, die letzten 12 Monate. Gebühren sind, was der Fiscal Host und die Zahlungsdienste von jeder Spende einbehalten.",
     "Show the months as a table":
         "Die Monate als Tabelle zeigen",
     "Month":
@@ -144,5 +134,13 @@
     "Fees":
         "Gebühren",
     "Other":
-        "Sonstiges"
+        "Sonstiges",
+    "From {first} to {last}. The table below lists every month.":
+        "Von {first} bis {last}. Die Tabelle darunter listet jeden Monat.",
+    "Received per month. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "Erhalten pro Monat. Die Pfeiltasten Links und Rechts lesen die Monate einzeln vor, Pos1 und Ende springen zum ersten und letzten, Esc blendet sie aus.",
+    "Spent per month. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "Ausgegeben pro Monat. Die Pfeiltasten Links und Rechts lesen die Monate einzeln vor, Pos1 und Ende springen zum ersten und letzten, Esc blendet sie aus.",
+    "Per month, the last 12 months, both on the same scale. Fees are what the fiscal host and the payment services keep of each donation.":
+        "Pro Monat, die letzten 12 Monate, beide im selben Maßstab. Gebühren sind, was der Fiscal Host und die Zahlungsdienste von jeder Spende einbehalten."
 });

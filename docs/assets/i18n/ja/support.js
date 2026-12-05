@@ -81,8 +81,6 @@
         "事務所で使っているスクリプトを作りましたか？共有すれば、どの事務所でもパレットからインストールできます。",
     "Read the guide":
         "ガイドを読む",
-    "Money received and spent per month, {first} to {last}. The table below lists every month.":
-        "月ごとの受け取りと支出、{first} から {last} まで。下の表にすべての月があります。",
     "and {count} more who gave without their name":
         "ほかに名前を出さずに支援した {count} 人",
     "Left over":
@@ -103,14 +101,6 @@
         "現在の残高",
     "Supporters so far":
         "これまでの支援者",
-    "<i class=\"swatch in\"></i>Received":
-        "<i class=\"swatch in\"></i>受け取り",
-    "<i class=\"swatch out\"></i>Spent":
-        "<i class=\"swatch out\"></i>支出",
-    "Money chart. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
-        "お金のグラフ。左右の矢印キーで月をひとつずつ読み上げ、Home と End で最初と最後に移動、Esc で閉じます。",
-    "Per month, the last 12 months. Fees are what the fiscal host and the payment services keep of each donation.":
-        "月ごと、過去 12 か月。手数料は、フィスカルホストと決済サービスが各寄付から差し引く分です。",
     "Show the months as a table":
         "月ごとの表を表示",
     "Month":
@@ -144,5 +134,13 @@
     "Fees":
         "手数料",
     "Other":
-        "その他"
+        "その他",
+    "From {first} to {last}. The table below lists every month.":
+        "{first} から {last} まで。下の表にすべての月があります。",
+    "Received per month. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "月ごとの受け取り。左右の矢印キーで月をひとつずつ読み上げ、Home と End で最初と最後に移動、Esc で閉じます。",
+    "Spent per month. Left and Right arrow keys read the months one at a time, Home and End jump to the first and last, Esc hides them.":
+        "月ごとの支出。左右の矢印キーで月をひとつずつ読み上げ、Home と End で最初と最後に移動、Esc で閉じます。",
+    "Per month, the last 12 months, both on the same scale. Fees are what the fiscal host and the payment services keep of each donation.":
+        "月ごと、過去 12 か月、2 つのグラフは同じ目盛りです。手数料は、フィスカルホストと決済サービスが各寄付から差し引く分です。"
 });
