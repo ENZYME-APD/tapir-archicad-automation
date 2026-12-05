@@ -156,8 +156,9 @@ jobs:
       (github.event_name == 'schedule' || inputs.pr_number == '')
     runs-on: ubuntu-latest
     # About half a minute per pull request it starts work on or has to wait
-    # for, so a full batch of BOT_PR_SWEEP_BATCH needs more than 15.
-    timeout-minutes: 30
+    # for, so a full batch of BOT_PR_SWEEP_BATCH needs more than 15, plus up
+    # to BOT_PR_SWEEP_SPACING minutes of waiting (first step).
+    timeout-minutes: 55
     # One sweep at a time; a burst of starts collapses into one pending sweep.
     concurrency:
       group: bot-pr-sweep
@@ -179,6 +180,34 @@ jobs:
       MAX_EMPTY: ${{ vars.BOT_PR_MAX_EMPTY_REVIEWS || '8' }}
       BATCH: ${{ vars.BOT_PR_SWEEP_BATCH || '15' }}
     steps:
+      # The issue bot, the review and every fix run start a sweep, so on a busy
+      # day sweeps ran every few minutes, each reading every bot pull request
+      # with several REST calls: on 5 Dec 2026 that used up the GITHUB_TOKEN
+      # limit every workflow shares. A sweep therefore starts at least
+      # BOT_PR_SWEEP_SPACING minutes (default 20) after the one before it. It
+      # waits rather than skips, so the event that started it is still acted
+      # on; starts during the wait collapse into one pending sweep (the
+      # concurrency group above).
+      - name: Keep the sweeps apart
+        env:
+          SPACING: ${{ vars.BOT_PR_SWEEP_SPACING || '20' }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          case "$SPACING" in ''|*[!0-9]*) SPACING=20 ;; esac
+          last=$(gh api "repos/$REPO/actions/workflows/claude_bot_pr_steward.yml/runs?per_page=50" \
+            --jq "[.workflow_runs[] | select(.id != $RUN_ID and .display_title == \"Bot PR sweep\" and .status == \"completed\"
+                                        and .conclusion != \"skipped\")][0].run_started_at // \"\"") || last=""
+          if [ -z "$last" ]; then
+            echo "No earlier sweep found - sweeping now."
+            exit 0
+          fi
+          wait=$(( $(date -u -d "$last" +%s) + SPACING * 60 - $(date -u +%s) ))
+          if [ "$wait" -gt 0 ]; then
+            echo "The last sweep started at $last: waiting ${wait}s, so sweeps start at least $SPACING minutes apart."
+            sleep "$wait"
+          else
+            echo "The last sweep started at $last - sweeping now."
+          fi
       - name: Sweep the bot's pull requests
         run: |
           set -euo pipefail
