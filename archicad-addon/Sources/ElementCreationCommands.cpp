@@ -10955,11 +10955,11 @@ GS::Optional<GS::UniString> ModifyLevelDimensionsCommand::GetInputParametersSche
                     },
                     "level": {
                         "type": "number",
-                        "description": "New fixed level value in meters (absolute, from the project zero), as CreateLevelDimensions takes it. The dimension becomes static (the Static checkbox on) and shows this value; an owner element is kept, so staticLevel false later shows its height again. Cannot be given with parentElementId or with staticLevel false. Optional parameter."
+                        "description": "New fixed level value in meters (absolute, from the project zero), as CreateLevelDimensions takes it. The dimension becomes static (the Static checkbox on) and shows this value. Only for a level dimension without an owner element, or one that is already static: Archicad does not make an associative level dimension static through the API, so the item then fails and nothing is changed; to show a fixed value on an associative one, give textContent Custom with the value in customText. Cannot be given with parentElementId or with staticLevel false. Optional parameter."
                     },
                     "staticLevel": {
                         "type": "boolean",
-                        "description": "The Static checkbox. true fixes the value the dimension shows now; false makes it associative again, so it shows the height of its owner element at the position, or the floor level when it has none. Optional parameter."
+                        "description": "The Static checkbox. true fixes the value the dimension shows now, for a level dimension without an owner element (Archicad does not make an associative level dimension static through the API, so the item then fails and nothing is changed); false makes it associative again, so it shows the height of its owner element at the position, or the floor level when it has none. Optional parameter."
                     },
                     "parentElementId": {
                         "$ref": "#/ElementId",
@@ -10967,7 +10967,7 @@ GS::Optional<GS::UniString> ModifyLevelDimensionsCommand::GetInputParametersSche
                     },
                     "ownerElementId": {
                         "$ref": "#/ElementId",
-                        "description": "The owner element as GetDetailsOfElements reads it (ownerElementId, the same Archicad field parentElementId writes), so a level dimension read can be sent back. Sets the owner like parentElementId, but does not change the Static checkbox (staticLevel) itself, so it can be sent back together with the staticLevel read with it. In tests on Archicad 29, staticLevel true failed for a level dimension with an owner, so the round trip is for associative level dimensions. Cannot name another element than a parentElementId given with it. Optional parameter."
+                        "description": "The owner element as GetDetailsOfElements reads it (ownerElementId, the same Archicad field parentElementId writes), so a level dimension read can be sent back. Sets the owner like parentElementId, but does not change the Static checkbox (staticLevel) itself, so it can be sent back together with the staticLevel read with it. staticLevel true with an owner is refused for a level dimension that is not static yet, so the round trip is for associative level dimensions and ones already static. Cannot name another element than a parentElementId given with it. Optional parameter."
                     },)") + LevelDimensionSettingsSchemaProperties + R"(
                 },
                 "additionalProperties": false,
@@ -11001,8 +11001,10 @@ GS::Optional<GS::UniString> ModifyLevelDimensionsCommand::GetRawResponseSchema (
 // parentElementId sets a new owner the way CreateLevelDimensions does and makes it associative.
 // ownerElementId is the owner as GetDetailsOfElements reads it (the same parentGuid), so a level
 // dimension read can be sent back: it sets the owner and does not change the Static checkbox itself,
-// so it can be sent back with the staticLevel read with it. Archicad 29 did not make a level
-// dimension with an owner static (staticLevel true failed), so that combination is not promised.
+// so it can be sent back with the staticLevel read with it. Archicad 26, 28 and 29 did not make an
+// associative level dimension (one with an owner element) static: staticLevel true and level failed
+// the read-back and left the element reading the "no static level" value (#2690's test results,
+// #3410). So that request is refused before anything is changed.
 static GS::Optional<GS::ObjectState> ApplyLevelDimensionLevelAndOwner (const GS::ObjectState& item, API_Element& element, API_Element& mask)
 {
     double level = 0.0;
@@ -11020,6 +11022,14 @@ static GS::Optional<GS::ObjectState> ApplyLevelDimensionLevelAndOwner (const GS:
     }
     if (hasParent && hasOwner && GetGuidFromArrayItem ("parentElementId", item) != GetGuidFromArrayItem ("ownerElementId", item)) {
         return CreateErrorResponse (APIERR_BADPARS, "parentElementId and ownerElementId name different elements; give one of them.");
+    }
+
+    const bool hasCurrentOwner = GetElemTypeId (element.levelDimension.parentType) != API_ZombieElemID && element.levelDimension.parentGuid != APINULLGuid;
+    const bool makesStatic = hasLevel || (hasStaticLevel && staticLevel);
+    if (makesStatic && !element.levelDimension.staticLevel && (hasCurrentOwner || hasOwner)) {
+        return CreateErrorResponse (APIERR_REFUSEDPAR,
+            "Archicad does not make an associative level dimension (one with an owner element) static through the API, so level and staticLevel true are refused for it and nothing was changed. "
+            "To show a fixed value on it, give textContent Custom with that value in customText.");
     }
 
     if (hasParent || hasOwner) {
