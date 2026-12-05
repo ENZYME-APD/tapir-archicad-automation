@@ -709,14 +709,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (default 72), with no open thread by a person and no changes requested;
   `BOT_AUTO_MERGE=false` turns that off. A `do-not-merge` or `needs-maintainer`
   label holds any PR, a person's as well as the bot's.
-  A finished build checks only the pull requests whose head it built, and a passing review
-  dispatches it with that pull request's `pr_number`; only the six-hourly run (and a dispatch
-  without `pr_number`) sweeps every open pull request, and so does a sweep such a run starts
-  when none started in the last `AUTO_MERGE_SWEEP_MINUTES` (default 120): the sweeps catch a
-  pull request whose own run was missed or failed. Every workflow shares one `GITHUB_TOKEN`
-  API limit, which a sweep after every build used up (5 Dec 2026); a sweep skips drafts and
-  held pull requests and stops when fewer than `AUTO_MERGE_API_RESERVE` (default 300) calls
-  are left.
+  Every run reads all open pull requests in one GraphQL query per 100 (draft, labels, author,
+  and the latest result of every check and status on the head), a few points of GraphQL's limit
+  however many are open, and spends further calls only on those that pass these gates; so every
+  run looks at every open pull request, and one whose own run was missed is merged by the next.
+  Reading each pull request with calls of its own after every build used up the `GITHUB_TOKEN`
+  API limit all workflows share (5 Dec 2026). A dispatch with `dry_run` only says what it would merge.
   This is a deliberate maintainer decision to minimize human maintenance.
   A bot PR that fixes a `release-failure` issue (the Actions bot's open issue with
   that label, whose body starts with `<!-- release-failure: <version> run=<id> -->`
