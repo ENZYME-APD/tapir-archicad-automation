@@ -582,7 +582,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `main` re-tagged under the same version, only when that version has no published
   release and no Grasshopper pipeline run on the tag (which may have pushed it to
   yak); otherwise the run stops and asks a person, as before. A dry run only reports
-  that deletion.
+  that deletion. A rehearsal (dispatch with `rehearsal`, on `main` or any branch) times a release
+  without making one: its own job regenerates the docs and writes the notes in its checkout, runs
+  both pipelines on the branch (off a tag they only build: no draft, signing or yak push) and puts
+  each stage's time and each job's runner wait and run time in the summary; it has its own
+  concurrency group, and `grasshopper_coverage_issues.yml` ignores it (`Release rehearsal` run name).
   The release notes are the installer links, a short summary written by
   `tools/release_notes.py` (the new commands per group, the new Grasshopper components
   and marketplace scripts, who made the pull requests, the new contributors and the
