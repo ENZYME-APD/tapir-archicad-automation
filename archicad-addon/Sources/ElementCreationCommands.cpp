@@ -971,7 +971,12 @@ GS::Optional<GS::UniString> ApplyZoneContourAndCoverFill (const GS::ObjectState&
             // coordinate that is left out keeps its value instead of becoming 0.
             locOrigo.Get ("x", zone.locOrigo.x);
             locOrigo.Get ("y", zone.locOrigo.y);
-            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_ZoneType, locOrigo);
+            // ACAPI_ELEMENT_MASK_SET marks only the first byte of a field, so masking the whole
+            // API_Coord would let only its x through: each coordinate is masked on its own (#3409).
+            if (mask != nullptr) {
+                ACAPI_ELEMENT_MASK_SET (*mask, API_ZoneType, locOrigo.x);
+                ACAPI_ELEMENT_MASK_SET (*mask, API_ZoneType, locOrigo.y);
+            }
         }
         if (coverFill.Get ("fillAngle", zone.fillAngle) && mask != nullptr) {
             ACAPI_ELEMENT_MASK_SET (*mask, API_ZoneType, fillAngle);
@@ -979,6 +984,54 @@ GS::Optional<GS::UniString> ApplyZoneContourAndCoverFill (const GS::ObjectState&
     }
 
     return {};
+}
+
+GS::Optional<GS::UniString> GetUnappliedZoneCoverFill (const API_Guid& guid, const GS::ObjectState& details)
+{
+    GS::ObjectState coverFill;
+    if (!details.Get ("coverFill", coverFill)) {
+        return {};
+    }
+    GS::ObjectState locOrigo;
+    const bool hasLocOrigo = coverFill.Get ("locOrigo", locOrigo);
+    double fillAngle = 0.0;
+    const bool hasFillAngle = coverFill.Get ("fillAngle", fillAngle);
+    bool useLocalOrigo = false;
+    const bool hasUseLocalOrigo = coverFill.Get ("useLocalOrigo", useLocalOrigo);
+    if (!hasLocOrigo && !hasFillAngle && !hasUseLocalOrigo) {
+        return {};
+    }
+
+    API_Element readBack = {};
+    readBack.header.guid = guid;
+    if (ACAPI_Element_Get (&readBack) != NoError) {
+        return GS::UniString ("The zone was changed, but it could not be read back to check its cover fill origin and angle.");
+    }
+    const API_ZoneType& zone = readBack.zone;
+
+    GS::UniString list;
+    const auto add = [&list] (const GS::UniString& text) {
+        list += (list.IsEmpty () ? "" : ", ") + text;
+    };
+    if (hasUseLocalOrigo && zone.useLocalOrigo != useLocalOrigo) {
+        add (GS::UniString ("coverFill.useLocalOrigo (it stayed ") + (zone.useLocalOrigo ? "true" : "false") + ")");
+    }
+    if (hasLocOrigo) {
+        double x = zone.locOrigo.x;
+        double y = zone.locOrigo.y;
+        locOrigo.Get ("x", x);
+        locOrigo.Get ("y", y);
+        if (GS::Abs (x - zone.locOrigo.x) > 1e-6 || GS::Abs (y - zone.locOrigo.y) > 1e-6) {
+            add (GS::UniString::Printf ("coverFill.locOrigo (it stayed %g, %g)", zone.locOrigo.x, zone.locOrigo.y));
+        }
+    }
+    if (hasFillAngle && !IsSameDirection (fillAngle, zone.fillAngle)) {
+        add (GS::UniString::Printf ("coverFill.fillAngle (it stayed %g)", zone.fillAngle));
+    }
+    if (list.IsEmpty ()) {
+        return {};
+    }
+    return "Archicad did not apply " + list + " to the zone. The other details given were applied.";
 }
 
 void AddZoneSurface (const API_ZoneType& zone, GS::ObjectState& details)
@@ -2212,6 +2265,11 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
             err = ReapplyZoneTopOffset (item, element.header.guid);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, "The zone was modified, but Archicad did not apply topOffset."));
+                continue;
+            }
+            const GS::Optional<GS::UniString> coverFillError = GetUnappliedZoneCoverFill (element.header.guid, item);
+            if (coverFillError.HasValue ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *coverFillError));
                 continue;
             }
 
