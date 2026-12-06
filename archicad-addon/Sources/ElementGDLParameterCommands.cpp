@@ -3673,41 +3673,8 @@ GS::Optional<GS::UniString> GetZoneStampOfDefaultsCommand::GetRawResponseSchema 
             "description": "The zone stamp of the Zone tool defaults."
         },
         "category": {
-            "type": "object",
-            "description": "The Zone Category of the Zone tool defaults. Absent when the defaults refer to no existing Zone Category.",
-            "properties": {
-                "categoryAttributeId": {
-                    "$ref": "#/AttributeId"
-                },
-                "name": {
-                    "type": "string",
-                    "description": "The name of the Zone Category."
-                },
-                "categoryCode": {
-                    "type": "string",
-                    "description": "The code of the Zone Category."
-                },
-                "stampName": {
-                    "type": "string",
-                    "description": "The name of the zone stamp of the Zone Category."
-                },
-                "stampMainGuid": {
-                    "type": "string",
-                    "description": "The main guid of the zone stamp of the Zone Category."
-                },
-                "stampIndex": {
-                    "type": "integer",
-                    "description": "The index of the Zone Category's zone stamp in the loaded libraries. Absent when it is not loaded; then useStampOfCategory of SetZoneStampOfDefaults cannot be used with this category."
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "categoryAttributeId",
-                "name",
-                "categoryCode",
-                "stampName",
-                "stampMainGuid"
-            ]
+            "$ref": "#/ZoneStampCategory",
+            "description": "Absent when the defaults refer to no existing Zone Category."
         }
     },
     "additionalProperties": false,
