@@ -61,6 +61,7 @@
     'Grasshopper components': 'Composants Grasshopper',
     'Field coverage': 'Couverture des champs',
     'Help test': 'Aider à tester',
+    'Downloads': 'Téléchargements',
     'Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.':
         'Non affilié à Graphisoft. Archicad est une marque de Graphisoft SE.',
     'Search': 'Rechercher',
@@ -74,5 +75,7 @@
     'Page': 'Page',
     'Section': 'Section',
     'Command': 'Commande',
-    'Built-in script': 'Script intégré'
+    'Built-in script': 'Script intégré',
+    // the description of the link preview image (og:image:alt)
+    'Tapir: Automation for Archicad': 'Tapir : l\'automatisation pour Archicad'
 });

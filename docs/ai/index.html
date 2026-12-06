@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n>Control Archicad with AI assistants (MCP) | Tapir</title>
-<meta name="description" data-i18n-attrs="content" content="Control Archicad with Claude, Antigravity, Codex or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.">
+<title data-i18n>Use Claude, ChatGPT and other AI assistants in Archicad (MCP) | Tapir</title>
+<meta name="description" data-i18n-attrs="content" content="Control Archicad with Claude, ChatGPT, Codex, Antigravity or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.">
 <link rel="canonical" href="https://archicad-api.com/ai/">
 <!-- search engines: the page's place in the site, as the crumb above its heading shows it -->
 <script type="application/ld+json">
@@ -20,10 +20,14 @@
 <!-- link-preview: the preview of a link to this page shared on Discord, WhatsApp and the like -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tapir">
-<meta property="og:title" content="Control Archicad with AI assistants (MCP) | Tapir">
-<meta property="og:description" content="Control Archicad with Claude, Antigravity, Codex or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.">
+<meta property="og:title" content="Use Claude, ChatGPT and other AI assistants in Archicad (MCP) | Tapir">
+<meta property="og:description" content="Control Archicad with Claude, ChatGPT, Codex, Antigravity or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.">
 <meta property="og:url" content="https://archicad-api.com/ai/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://archicad-api.com/assets/share/ai.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
+<meta name="twitter:card" content="summary_large_image">
 <!-- site-assets -->
 <link rel="icon" href="../favicon.ico" sizes="32x32">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -232,6 +236,49 @@
                     <a href="#scripts" data-i18n>How it works</a>
                 </article>
             </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Graphisoft&rsquo;s own AI</span><i></i></div>
+        <section aria-labelledby="graphisoft-ai">
+            <div class="sec-head">
+                <h2 id="graphisoft-ai" data-i18n>Graphisoft&rsquo;s own <em>AI.</em></h2>
+                <p data-i18n>Archicad 30 brings Graphisoft&rsquo;s own MCP support, in beta: an AI Assistant inside Archicad, and a server that desktop AI apps connect to. It works next to Tapir, not instead of it.</p>
+            </div>
+            <div class="schedule-wrap">
+                <table class="schedule">
+                    <caption data-i18n>Graphisoft&rsquo;s Archicad MCP and Tapir</caption>
+                    <thead><tr><th scope="col" data-i18n>Topic</th><th scope="col" data-i18n>Graphisoft&rsquo;s Archicad MCP (Beta)</th><th scope="col" data-i18n>Tapir with an MCP server</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td class="cell-script"><div class="nm" data-i18n>Archicad versions</div></td>
+                            <td class="cell-wide" data-label="Graphisoft&rsquo;s Archicad MCP (Beta)" data-i18n-attrs="data-label">Archicad 30</td>
+                            <td class="cell-wide" data-label="Tapir with an MCP server" data-i18n-attrs="data-label"><span data-i18n>Every Archicad version Tapir supports</span><span data-live="archicad-range" hidden>: Archicad <span data-live-value="archicad-range"></span></span></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script"><div class="nm" data-i18n>What it costs</div></td>
+                            <td class="cell-wide" data-label="Graphisoft&rsquo;s Archicad MCP (Beta)" data-i18n data-i18n-attrs="data-label">An Archicad Collaborate or Max subscription, and AI credits</td>
+                            <td class="cell-wide" data-label="Tapir with an MCP server" data-i18n data-i18n-attrs="data-label">Free and open source: no plan or credits needed</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script"><div class="nm" data-i18n>AI apps</div></td>
+                            <td class="cell-wide" data-label="Graphisoft&rsquo;s Archicad MCP (Beta)" data-i18n data-i18n-attrs="data-label">Archicad&rsquo;s own AI Assistant, or Claude Desktop, Cursor and other MCP apps, or a local model</td>
+                            <td class="cell-wide" data-label="Tapir with an MCP server" data-i18n data-i18n-attrs="data-label">Claude, Codex, Antigravity, Cursor and other MCP apps, or a local model</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script"><div class="nm" data-i18n>What the AI can do</div></td>
+                            <td class="cell-wide" data-label="Graphisoft&rsquo;s Archicad MCP (Beta)" data-i18n data-i18n-attrs="data-label">Read elements, and change their properties, parameters and attributes after a preview. Graphisoft lists door, window and object parameters among its limits.</td>
+                            <td class="cell-wide" data-label="Tapir with an MCP server" data-i18n data-i18n-attrs="data-label">More than 800 commands: create walls, slabs, zones and objects, change element settings, properties and classifications, and work with views, layouts and issues.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script"><div class="nm" data-i18n>Status</div></td>
+                            <td class="cell-wide" data-label="Graphisoft&rsquo;s Archicad MCP (Beta)" data-i18n data-i18n-attrs="data-label">Beta</td>
+                            <td class="cell-wide" data-label="Tapir with an MCP server" data-i18n data-i18n-attrs="data-label">A new release every week</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="gap-top-sm" data-i18n><strong>Use both.</strong> An AI app can connect to Graphisoft&rsquo;s server and a Tapir MCP server at the same time, and use whichever has the command it needs.</p>
+            <p class="muted" data-i18n>From Graphisoft&rsquo;s <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> page and the <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 help</a>, December 2026. Both are in beta and may change.</p>
         </section>
 
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Set up the MCP server</span><i></i></div>
@@ -739,6 +786,7 @@ Only read the model; change nothing.</code></pre>
                     <li><a href="../community/#bots">How fixes happen</a></li>
                     <li><a href="../roadmap/">Roadmap</a></li>
                     <li><a href="../test/">Help test</a></li>
+                    <li><a href="../downloads/">Downloads</a></li>
                     <li><a href="../about/">About Tapir</a></li>
                 </ul>
             </div>

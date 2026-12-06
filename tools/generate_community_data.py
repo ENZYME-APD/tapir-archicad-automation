@@ -46,13 +46,39 @@ hides it instead of drawing it wrong.
 
 The current, unfinished month is left out of months.
 
+Reading only what changed: with --state, the previous run's community-state.json (written with
+--state-out), a run reads from GitHub only the issues, pull requests and comments updated since a
+day before the last run, looks up only the commit addresses it has not seen, and reads from Discord
+only the channels and threads with a message newer than the last one read, from that message on,
+and the threads archived since. Everything else comes from the state:
+
+    {"version": 1,
+     "github": {"readAt", "fullAt", "items": {"<number>": {"created", "login", "pull", "closed",
+                "merged", "fixes"}}, "tests": {"<login>": [<pull request>, ...]},
+                "logins": {"<address hash>": "<login>" or ""}},
+     "discord": {"readAt", "fullAt", "guild", "key", "months": {"2026-11": 512, ...},
+                 "newest": {"<channel or thread id>": "<newest message id read>"},
+                 "authors": {"<author key>": "<day of their last message>"}}}
+
+Each part is read again in full when it is missing, unusable (another Discord server or token),
+or its last full read ("fullAt") is more than FULL_READ_DAYS old, or with --full; that puts right
+what reading only the changes cannot see: a deleted message or issue, an edited comment, an address
+linked to an account later. A part whose reading failed keeps its previous readAt, so the next run
+reads what it missed. No id or address is stored: a Discord author is a hash of their id keyed with
+the bot token (author_key), a commit address a hash of it (address_digest); the GitHub logins are
+the public ones of the issues and pull requests. Discord authors are kept AUTHOR_DAYS after their
+last message, for the participants of the last year.
+
     python tools/generate_community_data.py --repo ENZYME-APD/tapir-archicad-automation \
-        --previous previous.json --out out/community.json
+        --previous previous.json --state previous-state.json --state-out out/community-state.json \
+        --out out/community.json
 """
 
 import argparse
 import collections
 import datetime
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -173,7 +199,7 @@ def group_authors (authors, coauthors=()):
 
 
 def read_commits ():
-    """The commits of the checkout: (commits, credits, addresses).
+    """The commits of the checkout: (commits, credits, addresses, samples).
 
     commits is (date, author) of every commit by a person, merges and bots left out. credits is
     (date, name) of everyone a commit credits: its author when a person, and each person in its
@@ -181,11 +207,14 @@ def read_commits ():
     person who reported it. The commit counts use commits; the contributors use credits.
     Each person is counted once, under one name, whatever names and addresses their commits and
     trailers carry (see group_authors), so nobody needs a .mailmap line to be counted once.
-    addresses is {name: set of their email_key values}, which link a name to a GitHub account."""
+    addresses is {name: set of their email_key values}, which link a name to a GitHub account;
+    samples is {email_key: a commit authored with that address}, merge commits included (as
+    GitHub links the addresses of every commit of the default branch), to look the account up."""
     output = subprocess.run (['git', 'log', '--no-merges',
                               '--format=%aI%x09%aN%x09%aE%x09%(trailers:key=Co-authored-by,valueonly,separator=%x1f)%x1e'],
                              capture_output=True, text=True, check=True).stdout
     records = []
+    samples = {}
     for record in output.split ('\x1e'):
         date, _, rest = record.strip ('\n').partition ('\t')
         name, _, rest = rest.partition ('\t')
@@ -203,6 +232,10 @@ def read_commits ():
                 coauthors.append ((date, co_name, co_email.rstrip ('>').strip ()))
         records.append ((author, coauthors))
 
+    for line in subprocess.run (['git', 'log', '--format=%H%x09%aE'], capture_output=True, text=True, check=True).stdout.splitlines ():
+        sha, _, email = line.partition ('\t')
+        if email_key (email):
+            samples.setdefault (email_key (email), sha)
     shown = group_authors ([author for author, _ in records if author],
                            [coauthor for _, coauthors in records for coauthor in coauthors])
     commits, credits = [], []
@@ -217,7 +250,7 @@ def read_commits ():
             if shown[(name, email)] not in names:
                 names.append (shown[(name, email)])
                 credits.append ((date, shown[(name, email)]))
-    return commits, credits, addresses
+    return commits, credits, addresses, samples
 
 
 # ---- GitHub ----
@@ -241,52 +274,89 @@ def github_pages (repo, path):
         page += 1
 
 
-def read_github (repo):
-    issues = github_pages (repo, 'issues?state=all&sort=created&direction=asc')
-    pulls = github_pages (repo, 'pulls?state=all&sort=created&direction=asc')
-    opened = [(i['created_at'], i['user']['login']) for i in issues if 'pull_request' not in i and i.get ('user')]
-    pull_authors = [(p['created_at'], p['user']['login']) for p in pulls if p.get ('user')]
-    merged = [p['merged_at'] for p in pulls if p.get ('merged_at')]
-    return opened, merged, pull_authors, count_reports (repo, issues, pulls)
+def read_items (repo, previous=None, since=None):
+    """{number: item} of every issue and pull request, the few fields the counts need:
+    {"created", "login"} and, only when they are true or not empty, "pull", "closed", "merged" (when
+    a pull request was merged) and "fixes" (the issues of this repository a merged pull request
+    names after a closing keyword in its body). With the items of the previous run, only those
+    updated since `since` (an ISO time) are read again."""
+    items = dict (previous or {})
+    path = 'issues?state=all&sort=updated&direction=asc' + (f'&since={since}' if since else '')
+    for item in github_pages (repo, path):
+        pull = item.get ('pull_request')
+        merged = pull.get ('merged_at') if pull else None
+        fixes = set ()
+        if merged:
+            for url_repo, short_repo, number in CLOSING_REFERENCE.findall (item.get ('body') or ''):
+                other = url_repo or short_repo
+                if not other or other.lower () == repo.lower ():
+                    fixes.add (int (number))
+        entry = {'created': item['created_at'], 'login': (item.get ('user') or {}).get ('login') or '',
+                 'pull': bool (pull), 'closed': item.get ('state') == 'closed', 'merged': merged, 'fixes': sorted (fixes)}
+        items[str (item['number'])] = {key: value for key, value in entry.items () if value}
+    return items
 
 
-def count_reports (repo, issues, pulls):
+def read_github (items):
+    """(issues opened, pull requests merged, pull request authors, reports) from read_items."""
+    opened = [(i['created'], i['login']) for i in items.values () if not i.get ('pull') and i.get ('login')]
+    pull_authors = [(i['created'], i['login']) for i in items.values () if i.get ('pull') and i.get ('login')]
+    merged = [i['merged'] for i in items.values () if i.get ('merged')]
+    return opened, merged, pull_authors, count_reports (items)
+
+
+def count_reports (items):
     """{login: issues they opened that a merged pull request closed}: closed issues named after a
     closing keyword in the body of a merged pull request of this repository. Bots left out."""
-    authors = {i['number']: i['user']['login'] for i in issues
-               if 'pull_request' not in i and i.get ('user') and i.get ('state') == 'closed'}
-    fixed = set ()
-    for pull in pulls:
-        if not pull.get ('merged_at'):
-            continue
-        for url_repo, short_repo, number in CLOSING_REFERENCE.findall (pull.get ('body') or ''):
-            other = url_repo or short_repo
-            if not other or other.lower () == repo.lower ():
-                fixed.add (int (number))
-    reports = collections.Counter (authors[n] for n in fixed if n in authors and not BOT_NAME.search (authors[n]))
+    fixed = {n for i in items.values () if i.get ('merged') for n in i.get ('fixes', [])}
+    issues = [items[str (n)] for n in fixed if str (n) in items]
+    reports = collections.Counter (i['login'] for i in issues if not i.get ('pull') and i.get ('closed')
+                                   and i.get ('login') and not BOT_NAME.search (i['login']))
     return dict (reports)
 
 
-def count_tests (repo):
-    """{login: pull requests they posted a community test runner result on}. Bots left out."""
+def count_tests (repo, previous=None, since=None):
+    """{login: sorted numbers of the pull requests they posted a community test runner result on}.
+    Bots left out. With the previous run's, only comments updated since `since` are read."""
     tested = collections.defaultdict (set)
-    for comment in github_pages (repo, 'issues/comments?sort=created&direction=asc'):
+    for login, numbers in (previous or {}).items ():
+        tested[login].update (numbers)
+    path = 'issues/comments?sort=created&direction=asc' + (f'&since={since}' if since else '')
+    for comment in github_pages (repo, path):
         login = (comment.get ('user') or {}).get ('login')
         if login and not BOT_NAME.search (login) and (comment.get ('body') or '').startswith (TEST_RESULT_MARKER):
-            tested[login].add (comment['issue_url'].rsplit ('/', 1)[-1])
-    return {login: len (numbers) for login, numbers in tested.items ()}
+            tested[login].add (int (comment['issue_url'].rsplit ('/', 1)[-1]))
+    return {login: sorted (numbers) for login, numbers in tested.items ()}
 
 
-def commit_logins (repo):
-    """{author address: GitHub login}, as GitHub links the commit addresses of the default branch
-    to accounts (an address a person added to their account)."""
+def address_digest (key):
+    """An author address as the state keeps it: hashed, so the file lists no address."""
+    return hashlib.sha256 (key.encode ()).hexdigest ()[:16]
+
+
+def commit_logins (repo, samples, known=None):
+    """({email_key: GitHub login}, {address digest: login, or '' for none}) for the author
+    addresses of samples, as GitHub links a commit's address to an account (an address a person
+    added to their account). Each address is looked up once, by one commit it authored; known
+    holds the previous run's answers."""
+    headers = {'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}
+    if os.environ.get ('GITHUB_TOKEN'):
+        headers['Authorization'] = 'Bearer ' + os.environ['GITHUB_TOKEN']
+    answers = dict (known or {})
     logins = {}
-    for commit in github_pages (repo, 'commits?'):
-        login = (commit.get ('author') or {}).get ('login')
-        email = ((commit.get ('commit') or {}).get ('author') or {}).get ('email') or ''
-        if login and email_key (email):
-            logins.setdefault (email_key (email), login)
-    return logins
+    for key, sha in samples.items ():
+        digest = address_digest (key)
+        if digest not in answers:
+            try:
+                commit, _ = request_json (f'{GITHUB_API}/repos/{repo}/commits/{sha}', headers)
+            except urllib.error.HTTPError as error:
+                if error.code not in (404, 422):  # a commit GitHub does not have: no account
+                    raise
+                commit = {}
+            answers[digest] = (commit.get ('author') or {}).get ('login') or ''
+        if answers[digest]:
+            logins[key] = answers[digest]
+    return logins, answers
 
 
 def top_contributors (credits, addresses, logins, reports, tests, count=40):
@@ -369,27 +439,61 @@ def read_members (guild, token):
         after = page[-1]['user']['id']
 
 
-def read_history (channel_id, token, messages, seen):
-    """Adds the messages by people of one channel or thread; False when the bot cannot read it."""
-    before = ''
+def author_key (token, user_id):
+    """A Discord user as the state keeps them: a hash of their id keyed with the bot token, which
+    nobody without the token can turn back into the id."""
+    return hmac.new (token.encode (), str (user_id).encode (), hashlib.sha256).hexdigest ()[:16]
+
+
+def token_key (token):
+    """A fingerprint of the token, to tell whether the stored author keys were made with it."""
+    return author_key (token, 'tapir-community-state')
+
+
+def newer (a, b):
+    """The later of two Discord ids (snowflakes, which grow with time), either of which may be None."""
+    if a is None or b is None:
+        return a if b is None else b
+    return a if int (a) >= int (b) else b
+
+
+def by_person (token):
+    """What read_messages keeps of a message by default: (created_at, author_key) of a message by a
+    person, None (left out) of a bot's."""
+    return lambda message: None if message['author'].get ('bot') else (message['timestamp'], author_key (token, message['author']['id']))
+
+
+def read_history (channel_id, token, messages, seen, after=None, keep=None):
+    """Adds what keep makes of each message of one channel or thread (by_person by default; a None
+    is left out), only of those after the id `after` when given. Returns the newest message id read
+    (or `after` when there was none), or False when the bot cannot read it."""
+    keep = keep or by_person (token)
+    newest = after
+    cursor = f'&after={after}' if after else ''
     while True:
         try:
-            page = discord_get (f'/channels/{channel_id}/messages?limit=100{before}', token)
+            page = discord_get (f'/channels/{channel_id}/messages?limit=100{cursor}', token)
         except urllib.error.HTTPError as error:
             if error.code in (401, 403):
                 return False
             raise
         for message in page:
-            if message['id'] not in seen and not message['author'].get ('bot'):
+            newest = newer (newest, message['id'])
+            if message['id'] not in seen:
                 seen.add (message['id'])
-                messages.append ((message['timestamp'], 'discord:' + message['author']['id']))
+                item = keep (message)
+                if item is not None:
+                    messages.append (item)
         if len (page) < 100:
-            return True
-        before = '&before=' + page[-1]['id']
+            return newest
+        # With after, Discord gives the 100 messages that follow it; without, the 100 before.
+        cursor = f'&after={max (page, key=lambda m: int (m["id"]))["id"]}' if after \
+            else f'&before={min (page, key=lambda m: int (m["id"]))["id"]}'
 
 
-def archived_threads (channel_id, token):
-    """The archived public threads of a text, announcement or forum channel."""
+def archived_threads (channel_id, token, newer_than=None):
+    """The archived public threads of a text, announcement or forum channel, newest archived first;
+    with newer_than (an aware datetime), only those archived since then."""
     threads, before = [], ''
     while True:
         try:
@@ -398,31 +502,119 @@ def archived_threads (channel_id, token):
             if error.code in (401, 403):
                 return threads
             raise
-        threads += page.get ('threads', [])
-        if not page.get ('has_more') or not page.get ('threads'):
+        found = page.get ('threads', [])
+        if newer_than is not None:
+            kept = [t for t in found if datetime.datetime.fromisoformat (
+                t['thread_metadata']['archive_timestamp'].replace ('Z', '+00:00')) >= newer_than]
+            threads += kept
+            if len (kept) < len (found):
+                return threads
+        else:
+            threads += found
+        if not page.get ('has_more') or not found:
             return threads
-        before = '&before=' + page['threads'][-1]['thread_metadata']['archive_timestamp']
+        before = '&before=' + found[-1]['thread_metadata']['archive_timestamp']
 
 
-def read_messages (guild, token):
-    """(created_at, author id) of every message by a person that the bot can read: text and
-    announcement channels, and the threads of those and of forum channels (posts), active and
-    archived. Each message is counted once."""
+def read_messages (guild, token, newest=None, archived_since=None, keep=None):
+    """(messages, newest): what keep makes of every message the bot can read (text and announcement
+    channels, and the threads of those and of forum channels (posts), active and archived), each
+    once; by default (created_at, author_key) of every message by a person (see read_history);
+    and {channel or thread id: newest message id read}.
+
+    With the previous run's newest, only what is new is read: a channel or thread whose last
+    message is no newer than the one read last time is skipped without a request, and the others
+    are read from that message on; and only the threads archived since archived_since are listed,
+    as a thread that got a message since the last run was active then or was archived after it."""
+    newest = dict (newest or {})
     channels = [c for c in discord_get (f'/guilds/{guild}/channels', token) if c.get ('type') in (0, 5, 15)]
     threads = {t['id']: t for t in discord_get (f'/guilds/{guild}/threads/active', token).get ('threads', [])}
     messages, seen, skipped = [], set (), 0
+
+    def read (place):
+        last, known = place.get ('last_message_id'), newest.get (place['id'])
+        if known and (not last or int (last) <= int (known)):
+            return True
+        result = read_history (place['id'], token, messages, seen, after=known, keep=keep)
+        if result is False:
+            return False
+        if result:
+            newest[place['id']] = result
+        return True
+
     for channel in channels:
-        if channel['type'] != 15 and not read_history (channel['id'], token, messages, seen):  # a forum has only threads
+        if channel['type'] != 15 and not read (channel):  # a forum has only threads
             skipped += 1
             continue
-        for thread in archived_threads (channel['id'], token):
+        for thread in archived_threads (channel['id'], token, archived_since if newest else None):
             threads.setdefault (thread['id'], thread)
     for thread in threads.values ():
-        if not read_history (thread['id'], token, messages, seen):
+        if not read (thread):
             skipped += 1
     if skipped:
         print (f'{skipped} Discord channels or threads are not readable by the bot and were left out.', file=sys.stderr)
-    return messages
+    return messages, newest
+
+
+# ---- the state of the last run ----
+
+STATE_VERSION = 1
+# A run reads everything again when the last full read is older than this, so what reading only
+# what changed cannot see (a deleted message or issue, a comment edited to a test result, an
+# address linked to an account later) is put right within a month.
+FULL_READ_DAYS = 28
+# A run reads again what changed from this long before the last run started, so nothing that
+# changed while that run was reading is lost.
+OVERLAP = datetime.timedelta (days=1)
+# Discord authors are kept this long after their last message, for the participants of a year.
+AUTHOR_DAYS = 400
+
+
+def parse_time (text):
+    return datetime.datetime.fromisoformat (text.replace ('Z', '+00:00'))
+
+
+def read_state (path, full=False):
+    """The previous run's community-state.json, or {} when there is none, it cannot be read or it
+    is of another version (or full asks to read everything again)."""
+    if full or not path or not os.path.exists (path):
+        return {}
+    try:
+        with open (path, encoding='utf-8') as file:
+            state = json.load (file)
+    except (OSError, ValueError):
+        return {}
+    return state if isinstance (state, dict) and state.get ('version') == STATE_VERSION else {}
+
+
+def part (state, name, stamp, check):
+    """One part of the state ("github", "discord"), or {} for a full read of it: when it is missing,
+    lacks what check needs, or its last full read is older than FULL_READ_DAYS. Each part keeps
+    "readAt", when the last run that read it without an error started, and "fullAt", when the last
+    full read of it started."""
+    value = state.get (name)
+    try:
+        if not isinstance (value, dict) or not check (value):
+            return {}
+        parse_time (value['readAt'])
+        return value if stamp - parse_time (value['fullAt']) <= datetime.timedelta (days=FULL_READ_DAYS) else {}
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return {}
+
+
+def since_of (previous):
+    """When to read again from, for a part of the state: OVERLAP before its last read, or None."""
+    return (parse_time (previous['readAt']) - OVERLAP).strftime ('%Y-%m-%dT%H:%M:%SZ') if previous else None
+
+
+def stamped (previous, stamp, values, complete=True):
+    """A part of the new state: values, with the times. A read that did not complete keeps the
+    previous readAt, so what it missed is read again next time; without a previous one, the part
+    is left out, so the next run reads all of it again."""
+    time = stamp.strftime ('%Y-%m-%dT%H:%M:%SZ')
+    if not complete and not previous:
+        return None
+    return dict (values, readAt=time if complete else previous['readAt'], fullAt=previous['fullAt'] if previous else time)
 
 
 # ---- assembling ----
@@ -451,6 +643,9 @@ def main ():
     parser = argparse.ArgumentParser (description=__doc__.split ('\n')[0])
     parser.add_argument ('--repo', required=True)
     parser.add_argument ('--previous', help='the previous community.json, for the member history')
+    parser.add_argument ('--state', help='the previous community-state.json, to read only what changed since')
+    parser.add_argument ('--state-out', help='where to write this run\'s community-state.json')
+    parser.add_argument ('--full', action='store_true', help='read everything again, whatever the state says')
     parser.add_argument ('--out', required=True)
     args = parser.parse_args ()
 
@@ -461,7 +656,10 @@ def main ():
     series = collections.defaultdict (collections.Counter)
     totals, people = {}, set ()
 
-    commits, credits, addresses = read_commits ()
+    state = read_state (args.state, args.full)
+    new_state = {'version': STATE_VERSION}
+
+    commits, credits, addresses, samples = read_commits ()
     for date, author in commits:
         series['commits'][month_of (date)] += 1
     for date, name in credits:
@@ -470,8 +668,20 @@ def main ():
     totals['commits'] = len (commits)
     top = top_contributors (credits, addresses, {}, {}, {})
 
+    github = part (state, 'github', stamp, lambda g: isinstance (g['items'], dict) and isinstance (g['tests'], dict)
+                   and isinstance (g['logins'], dict))
+    print (f'GitHub: reading what changed since {since_of (github)}' if github else 'GitHub: reading everything')
     try:
-        opened, merged, pull_authors, reports = read_github (args.repo)
+        items = read_items (args.repo, github.get ('items'), since_of (github))
+    except (urllib.error.URLError, KeyError, ValueError) as error:
+        print (f'GitHub issues and pull requests not read: {error}', file=sys.stderr)
+        # The previous run's items still count, a day old, and are read again next time.
+        items = github.get ('items')
+        if github:
+            new_state['github'] = github
+    if items is not None:
+        complete = 'github' not in new_state
+        opened, merged, pull_authors, reports = read_github (items)
         for date, _ in opened:
             series['issuesOpened'][month_of (date)] += 1
         for date in merged:
@@ -479,23 +689,23 @@ def main ():
         for date, login in opened + pull_authors:
             if date >= year_ago and not BOT_NAME.search (login):
                 people.add ('github:' + login.lower ())
-    except (urllib.error.URLError, KeyError, ValueError) as error:
-        print (f'GitHub issues and pull requests not read: {error}', file=sys.stderr)
-        series.pop ('issuesOpened', None)
-        series.pop ('pullRequestsMerged', None)
-    else:
         # Without the tests or the logins the reports still count: a person is then matched by name.
         try:
-            tests = count_tests (args.repo)
+            tested = count_tests (args.repo, github.get ('tests'), since_of (github))
         except (urllib.error.URLError, KeyError, ValueError) as error:
             print (f'Test results not read: {error}', file=sys.stderr)
-            tests = {}
+            tested, complete = github.get ('tests') or {}, False
         try:
-            logins = commit_logins (args.repo)
+            logins, answers = commit_logins (args.repo, samples, github.get ('logins'))
         except (urllib.error.URLError, KeyError, ValueError) as error:
             print (f'Commit accounts not read: {error}', file=sys.stderr)
-            logins = {}
-        top = top_contributors (credits, addresses, logins, reports, tests)
+            answers, complete = github.get ('logins') or {}, False
+            logins = {key: answers[address_digest (key)] for key in samples if answers.get (address_digest (key))}
+        top = top_contributors (credits, addresses, logins, reports, {login: len (n) for login, n in tested.items ()})
+        if 'github' not in new_state:
+            values = stamped (github, stamp, {'items': items, 'tests': tested, 'logins': answers}, complete)
+            if values:
+                new_state['github'] = values
 
     history = []
     if args.previous and os.path.exists (args.previous):
@@ -509,6 +719,7 @@ def main ():
     token = discord_token ()
     members_now = None
     guild = None
+    discord = {}
     try:
         if token:
             # The server the bot is in, so a changed or expired invite never stops the counts.
@@ -523,6 +734,11 @@ def main ():
                 print ('No Discord bot token for the server: only the member count from the invite is read.', file=sys.stderr)
                 token = ''
         if token:
+            # The previous run's counts, when they were made in this server with this token.
+            discord = part (state, 'discord', stamp, lambda d: d['guild'] == guild and d['key'] == token_key (token)
+                            and isinstance (d['months'], dict) and isinstance (d['newest'], dict)
+                            and isinstance (d['authors'], dict))
+            print (f'Discord: reading what is new since {since_of (discord)}' if discord else 'Discord: reading everything')
             result = read_members (guild, token)
             if result is not None:
                 joined, _ = result
@@ -531,23 +747,35 @@ def main ():
                     series['discordMembers'][month_of (date)] += 1  # joins; made cumulative below
             else:
                 _, members_now = read_invite (os.environ.get ('DISCORD_INVITE') or DEFAULT_INVITE)
-            messages = read_messages (guild, token)
-            if messages:
-                for date, author in messages:
-                    series['discordMessages'][month_of (date)] += 1
-                    if date >= year_ago:
-                        people.add (author)
-                totals['discordMessages'] = len (messages)
+            messages, newest = read_messages (guild, token, discord.get ('newest'),
+                                              parse_time (since_of (discord)) if discord else None)
+            months = collections.Counter (discord.get ('months') or {})
+            authors = dict (discord.get ('authors') or {})
+            for date, author in messages:
+                months[month_of (date)] += 1
+                authors[author] = max (date[:10], authors.get (author, '')[:10])  # the day only
+            cutoff = (stamp - datetime.timedelta (days=AUTHOR_DAYS)).date ().isoformat ()
+            new_state['discord'] = stamped (discord, stamp, {
+                'guild': guild, 'key': token_key (token), 'months': dict (sorted (months.items ())),
+                'newest': newest, 'authors': {a: d for a, d in sorted (authors.items ()) if d >= cutoff}})
         else:
             print ('No Discord bot token: only the member count from the invite is read.', file=sys.stderr)
     except (urllib.error.URLError, KeyError, ValueError, IndexError) as error:
         print (f'Discord not read with the bot: {error}', file=sys.stderr)
+        # The previous run's counts still count, a day old, and what is new is read next time.
+        if discord:
+            new_state['discord'] = discord
         if members_now is None:
             # The public invite still gives the member count when the bot cannot be used.
             try:
                 _, members_now = read_invite (os.environ.get ('DISCORD_INVITE') or DEFAULT_INVITE)
             except (urllib.error.URLError, KeyError, ValueError) as invite_error:
                 print (f'Discord invite not read either: {invite_error}', file=sys.stderr)
+    counted = new_state.get ('discord')
+    if counted and sum (counted['months'].values ()):
+        series['discordMessages'].update (counted['months'])
+        totals['discordMessages'] = sum (counted['months'].values ())
+        people.update ('discord:' + a for a, d in counted['authors'].items () if d[:10] >= year_ago[:10])
 
     if isinstance (members_now, int):
         totals['discordMembers'] = members_now
@@ -587,6 +815,11 @@ def main ():
     with open (args.out, 'w', encoding='utf-8') as file:
         json.dump (data, file, indent=1, ensure_ascii=False)
         file.write ('\n')
+    if args.state_out:
+        os.makedirs (os.path.dirname (args.state_out) or '.', exist_ok=True)
+        with open (args.state_out, 'w', encoding='utf-8') as file:
+            json.dump (new_state, file, separators=(',', ':'), ensure_ascii=False)
+            file.write ('\n')
     print (f'{len (months)} months ({months[0]["month"] if months else "-"} to {months[-1]["month"] if months else "-"}), '
            f'series: {", ".join (sorted (series))}; totals: {json.dumps (totals)}')
 

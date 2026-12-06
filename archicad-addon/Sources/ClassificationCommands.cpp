@@ -233,7 +233,7 @@ GS::Optional<GS::UniString> SetClassificationsOfElementsCommand::GetRawResponseS
             },
             "executionResults": {
                 "$ref": "#/ChangeExecutionResults",
-                "description": "One result for each item of elementClassifications, in the order of the input. On a dry run an item that passes every check made before writing (the classification item and its system exist, the element's classification in that system can be read) gets wouldChange: oldValue is the element's classificationId in the system now and newValue the one a real run would set, both as GetClassificationsOfElements gives them (without classificationItemId when the element is or would be unclassified in the system). Archicad can still refuse an item that passes them."
+                "description": "One result for each item of elementClassifications, in the order of the input. On a dry run an item that passes every check made before writing (the classification item and its system exist, the element's classification in that system can be read) gets wouldChange: oldValue is the element's classificationId in the system now and newValue the one a real run would set, both as GetClassificationsOfElements gives them (without classificationItemId when the element is or would be unclassified in the system). An item whose element already has that classification in the system, so a real run would change nothing, gets only success, without wouldChange. Archicad can still refuse an item that passes them."
             }
         },
         "additionalProperties": false,
@@ -343,6 +343,11 @@ GS::ObjectState SetClassificationsOfElementsCommand::Execute (const GS::ObjectSt
                         executionResults (CreateFailedExecutionResult (APIERR_READONLY, "Failed to set classification item for element, because its layer is hidden"));
                         continue;
                     }
+                    // An element that already has the item would not change (#3460).
+                    if (oldItem.guid == classificationItemGuid) {
+                        executionResults (CreateSuccessfulExecutionResult ());
+                        continue;
+                    }
                     executionResults (CreateWouldChangeExecutionResult (GS::ObjectState (
                         "oldValue", CreateClassificationIdObjectState (system.guid, oldItem.guid),
                         "newValue", CreateClassificationIdObjectState (system.guid, classificationItemGuid))));
@@ -371,6 +376,11 @@ GS::ObjectState SetClassificationsOfElementsCommand::Execute (const GS::ObjectSt
                 }
 
                 if (dryRun) {
+                    // An element unclassified in the system would not change (#3460).
+                    if (item.guid == APINULLGuid) {
+                        executionResults (CreateSuccessfulExecutionResult ());
+                        continue;
+                    }
                     executionResults (CreateWouldChangeExecutionResult (GS::ObjectState (
                         "oldValue", CreateClassificationIdObjectState (classificationSystemGuid, item.guid),
                         "newValue", CreateClassificationIdObjectState (classificationSystemGuid, APINULLGuid))));
@@ -572,7 +582,7 @@ GS::ObjectState SetClassificationsOfAttributesCommand::Execute (const GS::Object
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
-    ACAPI_CallUndoableCommand ("SetClassificationsOfAttributesCommand", [&] () -> GSErrCode {
+    CallUndoableCommand ("SetClassificationsOfAttributesCommand", [&] () -> GSErrCode {
         for (const GS::ObjectState& attributeClassification : attributeClassifications) {
             const GS::ObjectState* attributeId = attributeClassification.Get ("attributeId");
             if (attributeId == nullptr) {
@@ -1226,7 +1236,7 @@ GS::ObjectState CreateClassificationSystemsCommand::Execute (const GS::ObjectSta
         classificationSystemIds (CreateErrorResponse (err, message));
     };
 
-    ACAPI_CallUndoableCommand ("CreateClassificationSystemsCommand", [&] () -> GSErrCode {
+    CallUndoableCommand ("CreateClassificationSystemsCommand", [&] () -> GSErrCode {
         for (const GS::ObjectState& classificationSystemWithItems : classificationSystemsWithItems) {
             GS::ObjectState classificationSystem;
             if (!classificationSystemWithItems.Get ("classificationSystem", classificationSystem)) {
@@ -1338,7 +1348,7 @@ GS::ObjectState CreateClassificationItemsCommand::Execute (const GS::ObjectState
         classificationItemIds (CreateErrorResponse (err, message));
     };
 
-    ACAPI_CallUndoableCommand ("CreateClassificationItemsCommand", [&] () -> GSErrCode {
+    CallUndoableCommand ("CreateClassificationItemsCommand", [&] () -> GSErrCode {
         for (const GS::ObjectState& newClassificationItem : newClassificationItems) {
             GS::ObjectState classificationItemDetails;
             if (!newClassificationItem.Get ("classificationItemDetails", classificationItemDetails)) {
@@ -1573,7 +1583,7 @@ GS::ObjectState UpdateClassificationSystemsCommand::Execute (const GS::ObjectSta
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
-    ACAPI_CallUndoableCommand ("UpdateClassificationSystems", [&]() -> GSErrCode {
+    CallUndoableCommand ("UpdateClassificationSystems", [&]() -> GSErrCode {
         for (const GS::ObjectState& item : systems) {
             const GS::ObjectState* systemId = item.Get ("classificationSystemId");
             if (systemId == nullptr) {
@@ -1661,7 +1671,7 @@ GS::ObjectState UpdateClassificationItemsCommand::Execute (const GS::ObjectState
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
-    ACAPI_CallUndoableCommand ("UpdateClassificationItems", [&]() -> GSErrCode {
+    CallUndoableCommand ("UpdateClassificationItems", [&]() -> GSErrCode {
         for (const GS::ObjectState& item : items) {
             const GS::ObjectState* itemId = item.Get ("classificationItemId");
             if (itemId == nullptr) {
