@@ -88,6 +88,21 @@
         {"path": "propertyValueSummaries[0].values[0].count", "eq": 2},
         {"path": "propertyValueSummaries[1].error", "exists": true, "name": "an unknown property is reported"}
       ]
+    },
+    {
+      "id": "the summary of the walls whose ID contains -1",
+      "command": "GetPropertyValueSummary",
+      "creates": false,
+      "params": {
+        "properties": [{"propertyId": {"guid": "${prop}"}}],
+        "filter": {"types": ["Wall"]},
+        "propertyCriteria": [{"propertyId": {"guid": "${prop}"}, "operator": "contains", "value": "-1"}]
+      },
+      "expect": [
+        {"path": "propertyValueSummaries[0].elementCount", "eq": 2, "name": "the two walls with TapirCheck-1"},
+        {"path": "propertyValueSummaries[0].distinctValueCount", "eq": 1},
+        {"path": "propertyValueSummaries[0].values[0].value", "eq": "TapirCheck-1"}
+      ]
     }
   ]
 }

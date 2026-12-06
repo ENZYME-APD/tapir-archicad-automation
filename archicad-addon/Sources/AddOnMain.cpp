@@ -758,15 +758,15 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetModelSummaryCommand> (
             elementCommands, "2.1.1",
-            "Returns in one small answer what the current database (or the given databases) holds: the number of elements per type, per home story, per layer and per renovation status, with includeClassifications per classification item, and with groupByProperties per value of the given properties. It counts the elements GetAllElements lists, with the same filters, so a script, a dashboard or an AI assistant learns the make-up of the model without listing every element."
+            "Returns in one small answer what the current database (or the given databases) holds: the number of elements per type, per home story, per layer and per renovation status, with includeClassifications per classification item, and with groupByProperties per value of the given properties. It counts the elements GetAllElements lists, with the same filters (and, like GetElementsByCriteria, by type, story, layer and property value), so a script, a dashboard or an AI assistant learns the make-up of the model without listing every element."
         );
         err |= RegisterCommand<GetPropertyValueSummaryCommand> (
             elementCommands, "2.1.1",
-            "Returns, per given property, the distinct values of the elements with the number of elements that have each, the number with an empty value and the number for which the property is not available, plus a few sample elements per value. It reads the given elements, or the elements GetAllElements lists with the same filters, so finding duplicate IDs (minCount 2), checking a naming scheme or spotting missing values needs one small answer instead of every element's value."
+            "Returns, per given property, the distinct values of the elements with the number of elements that have each, the number with an empty value and the number for which the property is not available, plus a few sample elements per value. It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like GetElementsByCriteria, so finding duplicate IDs (minCount 2), checking a naming scheme or spotting missing values needs one small answer instead of every element's value."
         );
         err |= RegisterCommand<GetElementTableCommand> (
             elementCommands, "2.1.1",
-            "Returns chosen columns of elements as a compact table: a header, then one row of strings per element (its guid, then each column: Element ID, type, layer, story, renovation status or any property). It reads the given elements, or the elements GetAllElements lists with the same filters, a page at a time (offset, limit, nextOffset), so a schedule, an export or an AI assistant gets many elements' data without the per-element objects of GetPropertyValuesOfElements."
+            "Returns chosen columns of elements as a compact table: a header, then one row of strings per element (its guid, then each column: Element ID, type, layer, story, renovation status or any property). It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, an export or an AI assistant gets many elements' data without the per-element objects of GetPropertyValuesOfElements."
         );
         err |= RegisterCommand<CaptureElementStateCommand> (
             elementCommands, "1.8.0",

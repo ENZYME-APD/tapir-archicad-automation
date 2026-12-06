@@ -68,6 +68,26 @@
         {"path": "byProperty[0].values[0].sampleElements", "exists": false, "name": "no sample elements in the summary"},
         {"path": "byProperty[1].error", "exists": true, "name": "an unknown property is reported"}
       ]
+    },
+    {
+      "id": "filter by type: only the walls are counted",
+      "command": "GetModelSummary",
+      "creates": false,
+      "params": {"filter": {"types": ["Wall"]}},
+      "expect": [
+        {"path": "elementCount", "eq": 2, "name": "two walls, the column left out"},
+        {"path": "byType", "len": 1},
+        {"path": "byType[0].elementType", "eq": "Wall"}
+      ]
+    },
+    {
+      "id": "property criteria: every element has an Element ID",
+      "command": "GetModelSummary",
+      "creates": false,
+      "params": {"propertyCriteria": [{"propertyId": {"guid": "${prop}"}, "operator": "isNotAvailable"}]},
+      "expect": [
+        {"path": "elementCount", "eq": 0, "name": "no element lacks the Element ID property"}
+      ]
     }
   ]
 }
