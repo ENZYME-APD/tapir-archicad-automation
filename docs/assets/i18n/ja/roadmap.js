@@ -45,6 +45,22 @@
         'すべてのリリースと、そのノートとダウンロード。<span class="nowrap">コマンドリファレンス</span>には、各コマンドが追加されたバージョンが載っています。',
     'See the releases': 'リリースを見る',
 
+    // Coming next (next-release.js)
+    'Coming next': '近日公開',
+    'Coming <em>on Monday.</em>': '<em>月曜日</em>に公開。',
+    'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'バージョン {version} 以降に取り込まれ、{date} のリリースに含まれます。各行はリリースノートの記載そのもので、英語です。',
+    'For scripts and AI assistants': 'スクリプトと AI アシスタント向け',
+    'Fixed': '修正',
+    'What changes': '変わること',
+    '1 new script': '新しいスクリプト 1 件',
+    '{count} new scripts': '新しいスクリプト {count} 件',
+    '1 new component': '新しいコンポーネント 1 個',
+    '{count} new components': '新しいコンポーネント {count} 個',
+    '1 new command': '新しいコマンド 1 個',
+    '{count} new commands': '新しいコマンド {count} 個',
+    '1 fix': '修正 1 件',
+    '{count} fixes': '修正 {count} 件',
+    'The new commands': '新しいコマンド',
     // Recently shipped
     'Recently shipped': '最近のリリース',
     'Already <em>here.</em>': 'もう<em>あります。</em>',

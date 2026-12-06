@@ -65,6 +65,21 @@ class ReleaseNoteTrailers (unittest.TestCase):
         self.assertEqual (highlights, ['Install scripts from the new Script Manager.'])
         self.assertNotIn ('not from a merge', notes)
 
+    def test_the_next_release_as_data (self):
+        root = self.folder.name
+        git ('commit', '-q', '--allow-empty', '-m', 'Big\n\nRelease-highlight: Run scripts from the new Script Manager.', cwd=root)
+        git ('commit', '-q', '--allow-empty', '-m', 'GH\n\nRelease-note: Grasshopper: a Slabs component.', cwd=root)
+        git ('commit', '-q', '--allow-empty', '-m', 'Fix\n\nRelease-fix: CreateSlabs keeps its holes.', cwd=root)
+        data = release_notes.NextRelease ('v1', 'HEAD')
+        self.assertEqual (data['since'], 'v1')
+        self.assertEqual ([g['key'] for g in data['groups']], ['archicad', 'grasshopper', 'commands'])
+        self.assertEqual (data['groups'][0]['lines'][0], {'text': 'Run scripts from the new Script Manager.', 'highlight': True})
+        self.assertEqual (data['fixes'], ['CreateSlabs keeps its holes.'])
+        # Under the Grasshopper heading its lines say no "Grasshopper:" of their own.
+        self.assertEqual (data['groups'][1]['lines'], [{'text': 'A Slabs component.', 'highlight': False}])
+        self.assertIn ('**Grasshopper**\n- A Slabs component.', release_notes.Summary ('v1', 'HEAD', '9.9.9', None))
+        self.assertRegex (data['date'], r'^\d{4}-\d{2}-\d{2}$')
+
     def test_no_notes_between_the_same_refs (self):
         self.assertEqual (release_notes.ReleaseNotesBetween ('HEAD', 'HEAD'), ([], [], []))
 
@@ -105,6 +120,16 @@ class ReleaseNoteTrailers (unittest.TestCase):
         self.assertEqual (fixed, ['- CreateSlabs works again {}.'.format (n) for n in range (3)])
         self.assertIn ('<details><summary>And 2 more fixes</summary>', notes)
         self.assertLess (notes.index ("## What's new"), notes.index ('## Fixed'))
+
+
+class NextRelease (unittest.TestCase):
+
+    def test_the_next_monday (self):
+        import datetime
+        utc = datetime.timezone.utc
+        self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 6, 12, tzinfo=utc)), '2026-12-07')  # Sunday
+        self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 7, 5, tzinfo=utc)), '2026-12-07')   # Monday morning
+        self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 7, 7, tzinfo=utc)), '2026-12-14')   # after the release
 
 
 class CleanNote (unittest.TestCase):

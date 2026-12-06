@@ -1,0 +1,171 @@
+{
+  "title": "CreateRailings with favoriteName keeps the railing and generates its parts",
+  "minTapir": "2.0.2",
+  "minArchicad": "29",
+  "requiresEmpty": [
+    "Railing"
+  ],
+  "steps": [
+    {
+      "id": "source railing from the tool defaults",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "floorIndex": 0,
+            "height": 1.1,
+            "coordinates": [
+              {
+                "x": 940.0,
+                "y": 760.0
+              },
+              {
+                "x": 944.0,
+                "y": 760.0
+              },
+              {
+                "x": 944.0,
+                "y": 763.0
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "source": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "source railing created"
+        }
+      ]
+    },
+    {
+      "id": "save the source railing as a favorite",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${source}"
+            },
+            "favorite": "Tapir check railing favorite 3165"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "railing favorite created"
+        }
+      ]
+    },
+    {
+      "id": "railing from the favorite",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "favoriteName": "Tapir check railing favorite 3165",
+            "floorIndex": 0,
+            "coordinates": [
+              {
+                "x": 940.0,
+                "y": 770.0
+              },
+              {
+                "x": 944.0,
+                "y": 770.0
+              },
+              {
+                "x": 944.0,
+                "y": 773.0
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "fromFavorite": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "railing from the favorite answered"
+        }
+      ]
+    },
+    {
+      "id": "the railing from the favorite still exists after the command",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${fromFavorite}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].type",
+          "eq": "Railing",
+          "name": "railing kept (was deleted again for metal railing favorites)"
+        },
+        {
+          "path": "detailsOfElements[0].details.referenceLine",
+          "len": 3,
+          "name": "one node per coordinate"
+        },
+        {
+          "path": "detailsOfElements[0].details.segmentHeights[0]",
+          "approx": 1.1,
+          "name": "segment height of the favorite"
+        }
+      ]
+    },
+    {
+      "id": "the parts of the railing from the favorite",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${fromFavorite}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "subelements[0].railingNodes",
+          "len": 3,
+          "name": "nodes generated"
+        },
+        {
+          "path": "subelements[0].railingSegments",
+          "len": 2,
+          "name": "segments generated"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteFavorites",
+      "params": {
+        "favorites": [
+          "Tapir check railing favorite 3165"
+        ]
+      }
+    }
+  ]
+}

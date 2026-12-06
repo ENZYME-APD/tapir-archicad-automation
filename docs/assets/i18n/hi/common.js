@@ -7,6 +7,7 @@
     'Get started': 'शुरू करें',
     'Docs': 'दस्तावेज़',
     'Scripts': 'Scripts',
+    'In Archicad': 'Archicad में',
     'Share': 'शेयर करें',
     'Community': 'समुदाय',
     'About': 'परिचय',

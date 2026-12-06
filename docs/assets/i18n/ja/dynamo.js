@@ -12,7 +12,6 @@
         'Revit で使っていたものと、Archicad で同じ役割を果たすもの。Rhino 以外はすべて無料です。',
     'From Revit to Archicad': 'Revit から Archicad へ',
     'In Revit': 'Revit では',
-    'In Archicad': 'Archicad では',
     'Start here': 'ここから始める',
     'Dynamo graphs that create and change the model': 'モデルを作成・変更する Dynamo グラフ',
     'Grasshopper in Rhino, with Graphisoft’s free <a href="https://graphisoft.com/downloads/add-ons/rhino-grasshopper/">Grasshopper–Archicad Live Connection</a> for the geometry, and Tapir’s Grasshopper plugin for what it does not reach: properties, classifications, the Navigator and issues.':

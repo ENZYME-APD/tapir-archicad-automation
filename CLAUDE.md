@@ -82,6 +82,8 @@ docs/                    Generated docs (archicad-addon command reference),
                          field-coverage/ page of the element field coverage,
                          limits/ page of what the Archicad API cannot do (hand-written),
                          community/ and about/ pages (growth chart, momentum, origin story),
+                         roadmap/ page (with "Coming on Monday", the next release's notes read
+                         from next-release.json by roadmap/next-release.js),
                          downloads/ page (the installers, and the release downloads per day,
                          file, Archicad version and Tapir version, read from downloads.json; while
                          it is open a counter and its figures follow GitHub's releases API live, the
@@ -489,8 +491,11 @@ in, as the second argument to `RegisterCommand<>` in `AddOnMain.cpp`: use the ve
 ships it as a patch release, except that the first release of a calendar month is a
 minor release (1.6.1 ships as 1.7.0), and a release after a merged PR labeled
 `major-release` is a major one (1.6.1 ships as 2.0.0). For those two the release
-workflow rewrites the version files and the commands registered with the skipped
-version, so new commands keep using the version `main` carries. Label a PR
+workflow rewrites the version files, so new commands keep using the version `main`
+carries. Every release also gives the commands it is the first to contain its own
+version (`tools/update_version.py --introduced-in <version> <previous tag>`), whatever
+they were registered with: a pull request written before a minor release and merged
+after it still carries the skipped version. Label a PR
 `major-release` only for a significant change, not for a new command or
 Grasshopper component.
 
@@ -521,6 +526,9 @@ the note's words, so a note for the plugin starts with "Grasshopper:" and one fo
 Under "Fixed" come at most three fixes, each oldest first and once, and the rest is folded, as are the
 new commands, by name per command group; links, @-mentions and HTML are taken out, and a line over 200
 characters is cut to its first sentence. Write one line per feature, not one per parameter.
+`release_notes.py --json` writes the same lines, groups and counts for the commits of `main` since
+the last release as `next-release.json` (`site_data.yml`, every hour), which the Roadmap page shows
+as "Coming on Monday", so what a commit's trailer says is on the website within the hour.
 The issue bot writes `Release-note:` and `Release-fix:` trailers too (its prompt in `claude_issue_triage.yml`).
 
 ## CI
@@ -630,8 +638,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `claude_auto_merge.yml`), and the merge starts the release again. An unpublished
   tag left on an older commit is deleted with its draft releases and the fixed
   `main` re-tagged under the same version, only when that version has no published
-  release and no Grasshopper pipeline run on the tag (which may have pushed it to
-  yak); otherwise the run stops and asks a person, as before. A dry run only reports
+  release and no Grasshopper pipeline run on the tag that reached (or may still reach)
+  its "Deploy yak package" step, the push to yak; a run that failed before it pushed
+  nothing. Otherwise the run stops and asks a person, as before. A dry run only reports
   that deletion. A rehearsal (dispatch with `rehearsal`, on `main` or any branch) times a release
   without making one: its own job regenerates the docs and writes the notes in its checkout, runs
   both pipelines on the branch (off a tag they only build: no draft, signing or yak push) and puts
@@ -895,6 +904,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (`tools/generate_script_downloads.py`) into `script-downloads.json` on the same branch, kept day by day
   as jsDelivr keeps only a rolling window, and every run adds the totals to `catalogue.json` as each
   script's `downloads`; an answer it does not expect keeps the counts read before. Every run also
+  writes `next-release.json` with `tools/release_notes.py --json` (after regenerating the command reference
+  in a throwaway worktree, so new commands count), for the Roadmap page's "Coming on Monday". Every run also
   writes `TapirTestRunner.zip` with `tools/package_test_runner.py`: the files of
   `tools/community-test-runner/` without its tests, plus a `VERSION` file (the date and commit of the
   runner's last change, which the runner shows and names under each result), the download the
