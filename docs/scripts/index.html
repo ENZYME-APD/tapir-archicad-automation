@@ -267,9 +267,11 @@
                 <form class="filters" role="search" id="script-filters">
                     <label class="visually-hidden" for="script-search" data-i18n>Search scripts</label>
                     <input class="chip script-search" type="search" id="script-search" placeholder="Search: name, task or author" data-i18n-attrs="placeholder" autocomplete="off">
-                    <!-- The schedule's order; scripts.js keeps it in the address as sort=name or sort=author. -->
+                    <!-- The schedule's order; scripts.js keeps it in the address (sort=name, sort=category, ...) when it is not
+                         the order the page opens in: most downloaded first when the catalogue has counts, else by category. -->
                     <label class="visually-hidden" for="script-sort" data-i18n>Sort scripts</label>
                     <select class="chip script-sort" id="script-sort">
+                        <option value="downloads" data-i18n>Sort: most downloaded</option>
                         <option value="category" data-i18n>Sort: by category</option>
                         <option value="name" data-i18n>Sort: by name, A–Z</option>
                         <option value="author" data-i18n>Sort: by author</option>
@@ -291,7 +293,8 @@
                         <caption id="script-caption" data-i18n
                                  data-category="Marketplace · sorted by category" data-name="Marketplace · sorted by name"
                                  data-author="Marketplace · sorted by author" data-updated="Marketplace · sorted by date updated"
-                                 data-i18n-attrs="data-category data-name data-author data-updated">Marketplace · sorted by category</caption>
+                                 data-downloads="Marketplace · most downloaded first"
+                                 data-i18n-attrs="data-category data-name data-author data-updated data-downloads">Marketplace · sorted by category</caption>
                         <thead><tr><th scope="col">ID</th><th scope="col" data-i18n>Script</th><th scope="col" data-i18n>Category</th><th scope="col" data-i18n>Effect</th><th scope="col">Archicad</th><th scope="col">Tapir</th><th scope="col" data-i18n>Version</th><th scope="col" data-i18n>Author</th></tr></thead>
                         <tbody id="script-rows"></tbody>
                     </table>
@@ -455,7 +458,7 @@
             <td class="cell-effect" data-label="Effect" data-i18n-attrs="data-label"></td>
             <td class="cell-archicad" data-label="Archicad"></td>
             <td class="cell-tapir" data-label="Tapir" data-later="or later" data-i18n-attrs="data-later"></td>
-            <td class="cell-version" data-label="Version" data-updated="Updated {date}" data-i18n-attrs="data-label data-updated"></td>
+            <td class="cell-version" data-label="Version" data-updated="Updated {date}" data-download="{count} download" data-downloads="{count} downloads" data-i18n-attrs="data-label data-updated data-download data-downloads"></td>
             <td class="cell-author" data-label="Author" data-i18n-attrs="data-label"></td>
         </tr>
     </template>

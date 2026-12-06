@@ -116,7 +116,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          release downloads and their daily history (generate_download_data.py),
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py),
-                         Scripts page catalogue (generate_catalogue.py) and its plain index of
+                         Scripts page catalogue (generate_catalogue.py), its download counts from
+                         jsDelivr's public statistics (generate_script_downloads.py) and its plain index of
                          every script in the page, for search engines (generate_script_list.py),
                          website's hand-written lists checker (check_site_lists.py),
                          Grasshopper component reference (generate_gh_docs.py),
@@ -465,6 +466,12 @@ which are copied next to it when it is installed, so keep those helpers backward
 build check runs it on every pull request); `tools/generate_catalogue.py` lists the folders on
 `main` that pass in `catalogue.json` (`site_data.yml`, `site-data` branch), which the website's
 Scripts page reads, so a merged script is listed within minutes and a wrong listing is left out.
+A version's `url` in the catalogue is its entry file on jsDelivr's CDN at its commit
+(`cdn.jsdelivr.net/gh/<repo>@<commit>/...`), where the Script Manager installs it from (with the README
+and screenshots it shows), so jsDelivr's public per-file statistics count the downloads without
+Tapir seeing anyone: `tools/generate_script_downloads.py` adds each script's `downloads` to the
+catalogue, and the Scripts page opens most downloaded first. Keep the address on a CDN that
+publishes counts, and the README's "Privacy" section naming every host the add-on contacts.
 The page also holds a plain index of the same scripts for search engines, which the weekly release
 writes again with `tools/generate_script_list.py`; a script pull request need not touch it.
 
@@ -892,7 +899,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   marketplace scripts, read by `docs/scripts/scripts.js` and the site's live
   script count) to the same branch with `tools/generate_catalogue.py`, which needs
   the full history for each version's commit, URL and SHA-256; a push run writes
-  only that (and `TapirTestRunner.zip`, below) and leaves `community.json` as it is. Every run also
+  only that (and `TapirTestRunner.zip`, below) and leaves `community.json` as it is. The daily and
+  manual runs then read jsDelivr's daily hits of each version's entry file
+  (`tools/generate_script_downloads.py`) into `script-downloads.json` on the same branch, kept day by day
+  as jsDelivr keeps only a rolling window, and every run adds the totals to `catalogue.json` as each
+  script's `downloads`; an answer it does not expect keeps the counts read before. Every run also
   writes `next-release.json` with `tools/release_notes.py --json` (after regenerating the command reference
   in a throwaway worktree, so new commands count), for the Roadmap page's "Coming on Monday". Every run also
   writes `TapirTestRunner.zip` with `tools/package_test_runner.py`: the files of

@@ -33,6 +33,12 @@
 # on a push to main that changes marketplace/, so a merged script is listed
 # within minutes; those runs leave community.json as it is.
 #
+# tools/generate_script_downloads.py adds to each script of catalogue.json how often it was
+# downloaded: the Script Manager installs a script from jsDelivr's CDN (the address
+# catalogue.json gives), and jsDelivr publishes per-file daily hits, which the daily and manual
+# runs read and keep day by day in script-downloads.json (jsDelivr keeps only a rolling window).
+# Public totals only: nobody who downloads is seen or recorded here.
+#
 # tools/release_notes.py --json writes next-release.json, what the next weekly release brings (the
 # lines of Monday's notes, by group, the fixes and the new commands and scripts, from the commits of
 # main since the last release), for the Roadmap page's "Coming next". On every run, so it follows
@@ -184,6 +190,34 @@ jobs:
       - name: List the marketplace scripts
         run: python3 tools/generate_catalogue.py --repo "$GITHUB_REPOSITORY" --out out/catalogue.json
 
+      # How often each marketplace script was downloaded, from jsDelivr's public per-file
+      # statistics (the Script Manager installs from jsDelivr's CDN): read daily and by hand and
+      # kept day by day in script-downloads.json; the hourly and push runs only add the counts
+      # read before to the catalogue. No count is better than a wrong one: when site-data cannot
+      # be read, the catalogue goes out without counts, and the page shows none.
+      - name: Count the script downloads
+        run: |
+          set -eu
+          previous=''
+          if git fetch -q origin site-data; then
+            if git cat-file -e FETCH_HEAD:script-downloads.json 2>/dev/null; then
+              git show FETCH_HEAD:script-downloads.json > previous-script-downloads.json
+              previous='--previous previous-script-downloads.json'
+            fi
+          else
+            found=0; git ls-remote --exit-code -q origin refs/heads/site-data > /dev/null || found=$?
+            if [ "$found" -ne 2 ]; then echo '::warning::site-data was not read, so the script downloads are not counted this time.'; exit 0; fi
+          fi
+          if [ "$EVENT" = push ] || [ "$SCHEDULE" = '41 * * * *' ]; then
+            python3 tools/generate_script_downloads.py --catalogue out/catalogue.json $previous --offline
+          elif ! python3 tools/generate_script_downloads.py --catalogue out/catalogue.json $previous --out out/script-downloads.json; then
+            echo '::warning::jsDelivr did not answer as expected, so the counts read before are kept.'
+            python3 tools/generate_script_downloads.py --catalogue out/catalogue.json $previous --offline
+          fi
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+
       # What the next release brings, for the Roadmap page's "Coming next": the lines, groups and
       # counts tools/release_notes.py writes into Monday's notes, from the commits of main since the
       # last release, as data. The command reference is regenerated first in a throwaway worktree
@@ -225,7 +259,7 @@ jobs:
           # On a push only catalogue.json and TapirTestRunner.zip are written; community.json,
           # community-state.json, user-map.json, user-map-state.json and downloads.json stay.
           # An hourly run writes downloads.json too, and leaves the community and map files.
-          for file in community.json community-state.json catalogue.json next-release.json user-map.json user-map-state.json downloads.json TapirTestRunner.zip; do
+          for file in community.json community-state.json catalogue.json script-downloads.json next-release.json user-map.json user-map-state.json downloads.json TapirTestRunner.zip; do
             if [ -f "out/$file" ]; then
               cp "out/$file" publish/
               git -C publish add "$file"
