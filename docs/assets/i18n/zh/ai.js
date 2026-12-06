@@ -274,5 +274,6 @@
         '<strong>两者都用。</strong>一个 AI 应用可以同时连接 Graphisoft 的服务器和 Tapir 的 MCP 服务器，并使用拥有所需命令的那一个。',
     'From Graphisoft’s <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> page and the <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 help</a>, December 2026. Both are in beta and may change.':
         '信息来自 Graphisoft 的 <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> 页面和 <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 帮助</a>，2026 年 12 月。两者都是测试版，可能会变化。',
-    'Discord': 'Discord'
+    'Discord': 'Discord',
+    'Every Archicad version Tapir supports': 'Tapir 支持的所有 Archicad 版本'
 });

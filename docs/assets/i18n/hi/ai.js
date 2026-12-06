@@ -277,5 +277,6 @@
         '<strong>दोनों इस्तेमाल करें।</strong> एक AI app एक साथ Graphisoft के server और Tapir MCP server से जुड़ सकता है, और जिसके पास ज़रूरी command हो उसे इस्तेमाल कर सकता है।',
     'From Graphisoft’s <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> page and the <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 help</a>, December 2026. Both are in beta and may change.':
         'Graphisoft के <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> page और <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 help</a> से, दिसंबर 2026। दोनों beta में हैं और बदल सकते हैं।',
-    'Discord': 'Discord'
+    'Discord': 'Discord',
+    'Every Archicad version Tapir supports': 'Tapir जिन Archicad versions को support करता है, वे सभी'
 });

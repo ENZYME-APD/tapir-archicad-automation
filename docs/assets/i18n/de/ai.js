@@ -276,5 +276,6 @@
         '<strong>Beides nutzen.</strong> Eine KI-App kann sich gleichzeitig mit Graphisofts Server und einem Tapir-MCP-Server verbinden und den nehmen, der den passenden Befehl hat.',
     'From Graphisoft’s <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> page and the <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 help</a>, December 2026. Both are in beta and may change.':
         'Nach Graphisofts Seite <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> und der <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 Hilfe</a>, Dezember 2026. Beides ist Beta und kann sich ändern.',
-    'Discord': 'Discord'
+    'Discord': 'Discord',
+    'Every Archicad version Tapir supports': 'Jede Archicad-Version, die Tapir unterstützt'
 });

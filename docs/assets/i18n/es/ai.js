@@ -275,5 +275,6 @@
         '<strong>Use ambos.</strong> Una aplicación de IA puede conectarse a la vez al servidor de Graphisoft y a un servidor MCP de Tapir, y usar el que tenga el comando que necesita.',
     'From Graphisoft’s <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> page and the <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 help</a>, December 2026. Both are in beta and may change.':
         'Según la página <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> de Graphisoft y la <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">ayuda de Archicad 30</a>, diciembre de 2026. Ambos están en beta y pueden cambiar.',
-    'Discord': 'Discord'
+    'Discord': 'Discord',
+    'Every Archicad version Tapir supports': 'Todas las versiones de Archicad que admite Tapir'
 });

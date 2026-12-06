@@ -49,7 +49,7 @@ Graphisoft’s Archicad MCP and Tapir
 
 | Topic | Graphisoft’s Archicad MCP (Beta) | Tapir with an MCP server |
 | --- | --- | --- |
-| Archicad versions | Archicad 30 | Archicad |
+| Archicad versions | Archicad 30 | Every Archicad version Tapir supports |
 | What it costs | An Archicad Collaborate or Max subscription, and AI credits | Free and open source: no plan or credits needed |
 | AI apps | Archicad’s own AI Assistant, or Claude Desktop, Cursor and other MCP apps, or a local model | Claude, Codex, Antigravity, Cursor and other MCP apps, or a local model |
 | What the AI can do | Read elements, and change their properties, parameters and attributes after a preview. Graphisoft lists door, window and object parameters among its limits. | More than 800 commands: create walls, slabs, zones and objects, change element settings, properties and classifications, and work with views, layouts and issues. |
