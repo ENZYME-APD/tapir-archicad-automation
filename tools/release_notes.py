@@ -76,6 +76,17 @@ def FirstSentence (text):
 
 MAX_NEW = 10                    # the lines of "What's new" shown; the rest are folded
 MAX_FIXES = 3                   # the lines of "Fixed" shown; the rest are folded
+GROUPS = [                      # "What's new" by what the user works with, in this order
+    ('archicad', 'In Archicad'),
+    ('scripts', 'Scripts'),
+    ('grasshopper', 'Grasshopper'),
+    ('commands', 'For scripts and AI assistants'),
+]
+GROUP_WORDS = [
+    ('grasshopper', re.compile (r'\bGrasshopper\b|\bcomponents?\b', re.I)),
+    ('archicad', re.compile (r'\b(palette|Script Manager|Tapir menu|menu|installer|update|dialog|window|Archicad \d\d support|supports Archicad)\b', re.I)),
+    ('scripts', re.compile (r'\b(built-in scripts?|marketplace|new scripts?|scripts? page)\b', re.I)),
+]
 URL = re.compile (r'https?://\S+|www\.\S+')
 MARKDOWN_LINK = re.compile (r'\[([^\]]*)\]\([^)]*\)')
 
@@ -92,6 +103,15 @@ def CleanNote (text):
     if len (text) > 200:
         text = FirstSentence (text)
     return text
+
+
+def Classify (note):
+    """The group of GROUPS a note belongs to, from its words; a command change otherwise. A note
+    can say where it belongs by starting with the group's own word ("Grasshopper: ...")."""
+    for key, words in GROUP_WORDS:
+        if words.search (note):
+            return key
+    return 'commands'
 
 
 def ReleaseNotesBetween (previous, current):
@@ -166,12 +186,7 @@ def Summary (previous, current, version, generatedPath):
         # workflow falls back to GitHub's list.
         if subprocess.run (['git', 'rev-parse', '--verify', '--quiet', ref + '^{commit}'], capture_output=True).returncode != 0:
             raise SystemExit ('release_notes.py: unknown ref ' + ref)
-    lines = ["## What's new", '']
-
     highlights, notes, fixes = ReleaseNotesBetween (previous, current)
-    everything = ['**{}**'.format (note) for note in highlights] + notes
-    shown, folded = everything[:MAX_NEW], everything[MAX_NEW:]
-    lines += ['- ' + note for note in shown]
 
     descriptions = {}
     before, after = CommandsAt (previous), CommandsAt (current, descriptions)
@@ -181,22 +196,30 @@ def Summary (previous, current, version, generatedPath):
     scriptsBefore, scriptsAfter = MarketplaceAt (previous), MarketplaceAt (current)
     newScripts = [scriptsAfter[slug] for slug in sorted (set (scriptsAfter) - set (scriptsBefore))]
 
-    counts = []
-    if added:
-        counts.append ('**{}** (what each does is listed below)'.format (Plural (len (added), 'new command')))
-    if newComponents:
-        counts.append ('**{}**'.format (Plural (newComponents, 'new Grasshopper component')))
-    if newScripts:
-        named = ': ' + ', '.join (newScripts) if len (newScripts) <= 4 else ''
-        counts.append ('**{}** in the [script marketplace]({}/scripts/){}'.format (Plural (len (newScripts), 'new script'), SITE_URL, named))
-    if not shown and not counts:
-        lines.append ('- Fixes and smaller improvements.' if not fixes else '- Fixes, listed below.')
-    if counts:
-        lines += ['', ('Also: ' if shown else '') + ', '.join (counts) + '.']
-
+    # What's new, by what the user works with; the highlights first, at most MAX_NEW lines in all.
+    everything = [('**{}**'.format (note), note) for note in highlights] + [(note, note) for note in notes]
+    shown, folded = everything[:MAX_NEW], everything[MAX_NEW:]
+    byGroup = collections.OrderedDict ((key, []) for key, _ in GROUPS)
+    for text, note in shown:
+        byGroup[Classify (note)].append (text)
+    count = {
+        'scripts': '{} in the [script marketplace]({}/scripts/){}'.format (
+            Plural (len (newScripts), 'new script'), SITE_URL,
+            ': ' + ', '.join (newScripts) if 0 < len (newScripts) <= 4 else '') if newScripts else '',
+        'grasshopper': Plural (newComponents, 'new component') if newComponents else '',
+        'commands': Plural (len (added), 'new command') if added else '',
+    }
+    lines = ["## What's new"]
+    for key, title in GROUPS:
+        if not byGroup[key] and not count.get (key):
+            continue
+        lines += ['', '**{}**'.format (title) + (' · ' + count[key] if count.get (key) else '')]
+        lines += ['- ' + text for text in byGroup[key]]
+    if len (lines) == 1:
+        lines = [] if fixes else ["## What's new", '', '- Fixes and smaller improvements.']
     if folded:
         lines += ['', '<details><summary>And {}</summary>'.format (Plural (len (folded), 'more change')), '']
-        lines += ['- ' + note for note in folded]
+        lines += ['- ' + text for text, _ in folded]
         lines += ['', '</details>']
     if fixes:
         # A bug users could hit that no longer happens: they need to know they can rely on it again.
@@ -207,11 +230,14 @@ def Summary (previous, current, version, generatedPath):
             lines += ['- ' + fix for fix in fixes[MAX_FIXES:]]
             lines += ['', '</details>']
     if added:
-        # Each new command with what it does, folded: a busy week adds dozens.
-        lines += ['', '<details><summary>The {} and what each does</summary>'.format (
-            Plural (len (added), 'new command')), '']
-        lines += ['- [`{0}`]({1}/archicad-addon/#{0}): {2}'.format (name, SITE_URL, FirstSentence (descriptions.get (name, '')))
-                  for name in added]
+        # The new commands by name, per group, folded: a busy week adds dozens, and the command
+        # reference says what each does.
+        lines += ['', '<details><summary>The {}</summary>'.format (Plural (len (added), 'new command')), '']
+        groups = collections.OrderedDict ()
+        for name in added:
+            groups.setdefault (after[name], []).append (name)
+        lines += ['- **{}:** {}'.format (group, ', '.join (names)) for group, names in groups.items ()]
+        lines += ['', 'What each does: the [command reference]({}/archicad-addon/).'.format (SITE_URL)]
         lines += ['', '</details>']
 
     pulls, newContributors = ReadGenerated (generatedPath)
