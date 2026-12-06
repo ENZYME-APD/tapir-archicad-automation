@@ -772,7 +772,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   run looks at every open pull request, and one whose own run was missed is merged by the next.
   Reading each pull request with calls of its own after every build used up the `GITHUB_TOKEN`
   API limit all workflows share (5 Dec 2026). A dispatch with `dry_run` only says what it would merge;
-  one with `skip_wait` ("Run workflow" by a person, e.g. before a release) merges bot PRs without the
+  one with `pr_smasher` (the PR Smasher: "Run workflow" by a person, e.g. before a release; its run is
+  named "PR Smasher") merges bot PRs without the
   waiting time, every other gate (labels, drafts, builds, review, tests, people, critical paths) kept.
   This is a deliberate maintainer decision to minimize human maintenance.
   A bot PR that fixes a `release-failure` issue (the Actions bot's open issue with

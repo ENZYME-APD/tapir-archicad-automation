@@ -1,4 +1,5 @@
 name: Auto Merge
+run-name: "${{ inputs.pr_smasher && 'PR Smasher' || 'Auto Merge' }}"
 
 # Merges pull requests that clear three gates:
 #
@@ -45,7 +46,7 @@ name: Auto Merge
 #     exception is archicad-addon/devkits.json on the new Archicad version
 #     pull request of archicad_devkit_update.yml, when it only appends
 #     versions (see devkits_appended).
-# By hand. "Run workflow" with skip_wait merges the bot pull requests that
+# The PR Smasher. "Run workflow" with pr_smasher merges the bot pull requests that
 # clear every gate but the waiting time, e.g. just before a release; only
 # people with write access can start it. With dry_run it only lists them.
 # Release fixes. A bot pull request that fixes a release-failure issue (opened
@@ -109,8 +110,8 @@ on:
         description: 'Only say what would be merged; merge nothing'
         type: boolean
         default: false
-      skip_wait:
-        description: 'Merge bot pull requests without the waiting time (every other gate still applies), e.g. before a release'
+      pr_smasher:
+        description: 'PR Smasher: merge every bot pull request that is ready, without the waiting time (every other gate still applies), e.g. before a release'
         type: boolean
         default: false
 
@@ -151,13 +152,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
-          SKIP_WAIT: ${{ inputs.skip_wait }}
+          PR_SMASHER: ${{ inputs.pr_smasher }}
         run: |
           set -euo pipefail
           # A person's run without the waiting time does what a newer
           # automatic run would not, so it never steps aside.
-          if [ "${SKIP_WAIT:-}" = "true" ]; then
-            echo "Started by hand without the waiting time: not stepping aside."
+          if [ "${PR_SMASHER:-}" = "true" ]; then
+            echo "The PR Smasher, started by hand: not stepping aside."
             echo "count=0" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -175,7 +176,7 @@ jobs:
           BOT_DELAY_HOURS: ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }}
           RELEASE_FIX: ${{ vars.RELEASE_FIX }}
           DRY_RUN: ${{ inputs.dry_run }}
-          SKIP_WAIT: ${{ inputs.skip_wait }}
+          PR_SMASHER: ${{ inputs.pr_smasher }}
         run: |
           set -euo pipefail
 
@@ -443,12 +444,12 @@ jobs:
               # is stopped until it is merged. Every other gate still applies.
               delayHours=$BOT_DELAY_HOURS
               case "$delayHours" in ''|*[!0-9]*) delayHours=72 ;; esac
-              # Started by hand with skip_wait (only people with write access
+              # The PR Smasher, started by hand (only people with write access
               # can start a workflow): no waiting time for this run. Every
               # other gate still applies - the labels, drafts, builds, a
               # passing review, no failed Archicad test, no open thread or
               # change request by a person, and the release critical paths.
-              if [ "${SKIP_WAIT:-}" = "true" ]; then
+              if [ "${PR_SMASHER:-}" = "true" ]; then
                 delayHours=0
               fi
               if [ -n "$passedTests" ] && [ "$delayHours" -ne 0 ]; then
