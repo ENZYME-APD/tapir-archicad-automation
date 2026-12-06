@@ -26,6 +26,7 @@
 #include <cmath>
 #include <locale>
 #include <sstream>
+#include <string>
 #include <functional>
 #include <limits>
 
@@ -1887,6 +1888,350 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
         elementsListProxy (CreateElementIdObjectState (ownerGuid));
     }
     return NoError;
+}
+
+// GetModelSummary: the counts of the elements GetElementsFromCurrentDatabase lists, by type, story, layer, renovation
+// status and, when asked, classification. Standard containers keep the iteration the same in every Archicad version.
+struct ModelSummaryClassification {
+    API_Guid systemGuid = APINULLGuid;
+    API_Guid itemGuid = APINULLGuid;
+    Int32    count = 0;
+};
+
+struct ModelSummary {
+    Int32                                                  elementCount = 0;
+    std::map<std::string, Int32>                           byType;
+    std::map<short, Int32>                                 byStory;
+    std::vector<std::pair<API_AttributeIndex, Int32>>      byLayer;
+    std::map<int, Int32>                                   byRenovationStatus;
+    std::map<std::string, ModelSummaryClassification>      byClassification;
+    Int32                                                  unclassifiedCount = 0;
+    GS::HashSet<API_Guid>                                  countedElements;
+};
+
+// Counts one listed element. An element listed twice (in two of the given databases) is counted once.
+static void AddToModelSummary (const API_Guid& elemGuid, bool includeClassifications, ModelSummary& summary)
+{
+    if (summary.countedElements.Contains (elemGuid)) {
+        return;
+    }
+    API_Elem_Head header = {};
+    header.guid = elemGuid;
+    if (ACAPI_Element_GetHeader (&header) != NoError) {
+        return;
+    }
+    summary.countedElements.Add (elemGuid);
+    ++summary.elementCount;
+
+    const auto typeName = GetElementTypeNonLocalizedName (GetElemTypeId (header)).ToCStr (CC_UTF8);
+    ++summary.byType[std::string (typeName.Get ())];
+    ++summary.byStory[header.floorInd];
+    ++summary.byRenovationStatus[static_cast<int> (header.renovationStatus)];
+
+    bool layerFound = false;
+    for (auto& layerCount : summary.byLayer) {
+        if (layerCount.first == header.layer) {
+            ++layerCount.second;
+            layerFound = true;
+            break;
+        }
+    }
+    if (!layerFound) {
+        summary.byLayer.emplace_back (header.layer, 1);
+    }
+
+    if (!includeClassifications) {
+        return;
+    }
+    GS::Array<GS::Pair<API_Guid, API_Guid>> classifications;
+    if (ACAPI_Element_GetClassificationItems (elemGuid, classifications) != NoError || classifications.IsEmpty ()) {
+        ++summary.unclassifiedCount;
+        return;
+    }
+    for (const GS::Pair<API_Guid, API_Guid>& classification : classifications) {
+        const GS::UniString keyText = APIGuidToString (classification.first) + "/" + APIGuidToString (classification.second);
+        const auto key = keyText.ToCStr (CC_UTF8);
+        ModelSummaryClassification& entry = summary.byClassification[std::string (key.Get ())];
+        entry.systemGuid = classification.first;
+        entry.itemGuid = classification.second;
+        ++entry.count;
+    }
+}
+
+template <typename CountType>
+static void SortByCountDescending (std::vector<CountType>& items)
+{
+    std::stable_sort (items.begin (), items.end (), [] (const CountType& a, const CountType& b) {
+        return a.second > b.second;
+    });
+}
+
+static GS::ObjectState CreateModelSummaryResponse (const ModelSummary& summary, bool includeClassifications)
+{
+    GS::ObjectState response;
+    response.Add ("elementCount", summary.elementCount);
+
+    std::vector<std::pair<std::string, Int32>> types (summary.byType.begin (), summary.byType.end ());
+    SortByCountDescending (types);
+    const auto& byType = response.AddList<GS::ObjectState> ("byType");
+    for (const auto& type : types) {
+        byType (GS::ObjectState ("elementType", GS::UniString (type.first.c_str (), CC_UTF8), "count", type.second));
+    }
+
+    const std::map<short, GS::UniString> storyNames = GetStoryNames ();
+    const auto& byStory = response.AddList<GS::ObjectState> ("byStory");
+    for (const auto& story : summary.byStory) {
+        GS::ObjectState storyCount ("floorIndex", static_cast<Int32> (story.first), "count", story.second);
+        const auto storyName = storyNames.find (story.first);
+        if (storyName != storyNames.end ()) {
+            storyCount.Add ("storyName", storyName->second);
+        }
+        byStory (storyCount);
+    }
+
+    std::vector<std::pair<API_AttributeIndex, Int32>> layers = summary.byLayer;
+    SortByCountDescending (layers);
+    const auto& byLayer = response.AddList<GS::ObjectState> ("byLayer");
+    for (const auto& layer : layers) {
+        GS::ObjectState layerCount;
+        layerCount.Add ("attributeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LayerID, layer.first)));
+        API_Attribute layerAttribute = {};
+        layerAttribute.header.typeID = API_LayerID;
+        layerAttribute.header.index = layer.first;
+        GS::UniString layerName;
+        layerAttribute.header.uniStringNamePtr = &layerName;
+        if (ACAPI_Attribute_Get (&layerAttribute) == NoError) {
+            layerCount.Add ("name", layerName);
+        }
+        layerCount.Add ("count", layer.second);
+        byLayer (layerCount);
+    }
+
+    const auto& byRenovationStatus = response.AddList<GS::ObjectState> ("byRenovationStatus");
+    for (const auto& status : summary.byRenovationStatus) {
+        byRenovationStatus (GS::ObjectState ("renovationStatus", RenovationStatusToString (static_cast<API_RenovationStatusType> (status.first)), "count", status.second));
+    }
+
+    if (includeClassifications) {
+        std::vector<ModelSummaryClassification> classifications;
+        for (const auto& entry : summary.byClassification) {
+            classifications.push_back (entry.second);
+        }
+        std::stable_sort (classifications.begin (), classifications.end (), [] (const ModelSummaryClassification& a, const ModelSummaryClassification& b) {
+            return a.count > b.count;
+        });
+        const auto& byClassification = response.AddList<GS::ObjectState> ("byClassification");
+        for (const ModelSummaryClassification& classification : classifications) {
+            GS::ObjectState classificationId;
+            classificationId.Add ("classificationSystemId", CreateGuidObjectState (classification.systemGuid));
+            classificationId.Add ("classificationItemId", CreateGuidObjectState (classification.itemGuid));
+            byClassification (GS::ObjectState ("classificationId", classificationId, "count", classification.count));
+        }
+        response.Add ("unclassifiedCount", summary.unclassifiedCount);
+    }
+    return response;
+}
+
+GetModelSummaryCommand::GetModelSummaryCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String GetModelSummaryCommand::GetName () const
+{
+    return "GetModelSummary";
+}
+
+GS::Optional<GS::UniString> GetModelSummaryCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "filters": {
+                "type": "array",
+                "description": "Count only the elements that pass every filter, as GetAllElements lists them. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless IncludeSubElemObjects is given.",
+                "items": {
+                    "$ref": "#/ElementFilter"
+                },
+                "minItems": 1
+            },
+            "databases": {
+                "$ref": "#/Databases",
+                "description": "The databases to count, together. Default: the current database (the floor plan when it is in front; in a section or elevation the model elements it shows and its own 2D elements). An element in several of them is counted once."
+            },
+            "includeClassifications": {
+                "type": "boolean",
+                "description": "Also count the elements per classification item (byClassification) and those with none (unclassifiedCount). Reads each element's classifications, so it takes longer on a large model. Default: false."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    })";
+}
+
+GS::Optional<GS::UniString> GetModelSummaryCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "elementCount": {
+                "type": "integer",
+                "description": "The number of elements counted."
+            },
+            "byType": {
+                "type": "array",
+                "description": "The number of elements of each type, the most frequent first.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "elementType": {
+                            "type": "string",
+                            "description": "The element type, as GetElementsByType takes it."
+                        },
+                        "count": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": ["elementType", "count"]
+                }
+            },
+            "byStory": {
+                "type": "array",
+                "description": "The number of elements per home story, by floor index from the lowest.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "floorIndex": {
+                            "type": "integer",
+                            "description": "The floor index of the elements' home story."
+                        },
+                        "storyName": {
+                            "type": "string",
+                            "description": "The story's name; absent when no story has this index (elements of a layout or worksheet)."
+                        },
+                        "count": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": ["floorIndex", "count"]
+                }
+            },
+            "byLayer": {
+                "type": "array",
+                "description": "The number of elements on each layer, the most used first.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "attributeId": {
+                            "$ref": "#/AttributeId"
+                        },
+                        "name": {
+                            "type": "string",
+                            "description": "The layer's name."
+                        },
+                        "count": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": ["attributeId", "count"]
+                }
+            },
+            "byRenovationStatus": {
+                "type": "array",
+                "description": "The number of elements per renovation status.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "renovationStatus": {
+                            "$ref": "#/RenovationStatus"
+                        },
+                        "count": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": ["renovationStatus", "count"]
+                }
+            },
+            "byClassification": {
+                "type": "array",
+                "description": "Only with includeClassifications: the number of elements classified as each item, the most used first. An element classified in several systems counts once in each.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "classificationId": {
+                            "$ref": "#/ClassificationId"
+                        },
+                        "count": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": ["classificationId", "count"]
+                }
+            },
+            "unclassifiedCount": {
+                "type": "integer",
+                "description": "Only with includeClassifications: the number of elements classified in no system."
+            },
+            "executionResultForDatabases": {
+                "type": "array",
+                "description": "Only with databases: whether each database could be counted, in the order given.",
+                "items": {
+                    "$ref": "#/ExecutionResult"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": ["elementCount", "byType", "byStory", "byLayer", "byRenovationStatus"]
+    })";
+}
+
+GS::ObjectState GetModelSummaryCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    bool includeClassifications = false;
+    parameters.Get ("includeClassifications", includeClassifications);
+
+    ModelSummary summary;
+    // Only the filters of the input reach the listing: it would read an elementType too.
+    GS::ObjectState listingParameters;
+    GS::Array<GS::UniString> filters;
+    if (parameters.Get ("filters", filters)) {
+        listingParameters.Add ("filters", filters);
+    }
+    auto countCurrentDatabase = [&] () -> GSErrCode {
+        auto addElement = [&] (const GS::ObjectState& elementId) {
+            AddToModelSummary (GetGuidFromElementsArrayItem (elementId), includeClassifications, summary);
+        };
+        return GetElementsFromCurrentDatabase (listingParameters, addElement);
+    };
+
+    GS::Array<GS::ObjectState> databases;
+    if (!parameters.Get ("databases", databases) || databases.IsEmpty ()) {
+        const GSErrCode err = countCurrentDatabase ();
+        if (err != NoError) {
+            return CreateErrorResponse (err, "Failed to list the elements of the current database.");
+        }
+        return CreateModelSummaryResponse (summary, includeClassifications);
+    }
+
+    GS::Array<GS::ObjectState> databaseResults;
+    const GS::Array<API_Guid> databaseIds = databases.Transform<API_Guid> (GetGuidFromDatabaseArrayItem);
+    const GSErrCode err = ExecuteActionForEachDatabase (databaseIds, countCurrentDatabase,
+        [&] () { databaseResults.Push (CreateSuccessfulExecutionResult ()); },
+        [&] (GSErrCode actionErr, const GS::UniString& errMsg) { databaseResults.Push (CreateFailedExecutionResult (actionErr, errMsg)); });
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to retrieve the starting database or to switch back to it after execution.");
+    }
+    GS::ObjectState response = CreateModelSummaryResponse (summary, includeClassifications);
+    const auto& executionResultForDatabases = response.AddList<GS::ObjectState> ("executionResultForDatabases");
+    for (const GS::ObjectState& result : databaseResults) {
+        executionResultForDatabases (result);
+    }
+    return response;
 }
 
 // The elements drawn in a section/elevation/interior elevation database, together with the

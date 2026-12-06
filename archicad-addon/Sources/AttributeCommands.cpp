@@ -13580,21 +13580,6 @@ API_Guid GetParentElementGuid (const API_Guid& guid)
     return ownerGuid;
 }
 
-std::map<short, GS::UniString> GetStoryNames ()
-{
-    std::map<short, GS::UniString> names;
-    API_StoryInfo storyInfo = {};
-    if (ACAPI_ProjectSetting_GetStorySettings (&storyInfo) == NoError && storyInfo.data != nullptr) {
-        const short storyCount = storyInfo.lastStory - storyInfo.firstStory + 1;
-        for (short i = 0; i < storyCount; ++i) {
-            const API_StoryType& story = (*storyInfo.data)[i];
-            names[story.index] = GS::UniString (story.uName);
-        }
-    }
-    BMKillHandle (reinterpret_cast<GSHandle*> (&storyInfo.data));
-    return names;
-}
-
 // Where the element sits: the database, and for the floor plan the story, for a view or layout its name and id.
 void AddElementLocation (GS::ObjectState& entry, const API_DatabaseInfo& database, const API_Elem_Head& head, const std::map<short, GS::UniString>& storyNames)
 {

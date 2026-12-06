@@ -12275,7 +12275,7 @@
             "Unknown"
         ]
     },
-    "DrawingPrimitiveRenovationStatus": {
+    "RenovationStatus": {
         "type": "string",
         "enum": [
             "Undefined",
@@ -35593,7 +35593,7 @@
                 "type": "integer"
             },
             "renovationStatus": {
-                "$ref": "#/DrawingPrimitiveRenovationStatus"
+                "$ref": "#/RenovationStatus"
             },
             "lineType": {
                 "$ref": "#/AttributeIdArrayItem",

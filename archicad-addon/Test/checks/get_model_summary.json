@@ -1,0 +1,49 @@
+{
+  "title": "GetModelSummary counts the elements per type, story, layer and renovation status",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "two walls",
+      "command": "CreateWalls",
+      "params": {"wallsData": [
+        {"begCoordinate": {"x": 0, "y": 0}, "endCoordinate": {"x": 4, "y": 0}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
+        {"begCoordinate": {"x": 0, "y": 3}, "endCoordinate": {"x": 4, "y": 3}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2}]}
+    },
+    {
+      "id": "one column",
+      "command": "CreateColumns",
+      "params": {"columnsData": [{"coordinates": {"x": 2, "y": 1.5, "z": 0}}]}
+    },
+    {
+      "id": "the summary of the empty project with two walls and a column",
+      "command": "GetModelSummary",
+      "creates": false,
+      "params": {"includeClassifications": true},
+      "expect": [
+        {"path": "elementCount", "eq": 3, "name": "three elements counted"},
+        {"path": "byType", "len": 2},
+        {"path": "byType[0].elementType", "eq": "Wall", "name": "the most frequent type first"},
+        {"path": "byType[0].count", "eq": 2},
+        {"path": "byType[1].elementType", "eq": "Column"},
+        {"path": "byType[1].count", "eq": 1},
+        {"path": "byStory", "len": 1, "name": "all on one story"},
+        {"path": "byStory[0].count", "eq": 3},
+        {"path": "byStory[0].storyName", "exists": true},
+        {"path": "byLayer[0].count", "gt": 0},
+        {"path": "byLayer[0].attributeId.guid", "exists": true},
+        {"path": "byRenovationStatus[0].count", "eq": 3},
+        {"path": "unclassifiedCount", "exists": true}
+      ]
+    },
+    {
+      "id": "with a filter every element passes: the same count, and no classifications unless asked",
+      "command": "GetModelSummary",
+      "creates": false,
+      "params": {"filters": ["IsEditable"]},
+      "expect": [
+        {"path": "elementCount", "eq": 3},
+        {"path": "byClassification", "exists": false, "name": "no classifications unless asked"}
+      ]
+    }
+  ]
+}

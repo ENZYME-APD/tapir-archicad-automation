@@ -73,16 +73,6 @@ static const char* PrimitiveTypeToString (API_PrimTypeID typeID)
     }
 }
 
-static const char* RenovationStatusToString (API_RenovationStatusType status)
-{
-    switch (status) {
-        case API_ExistingStatus:   return "Existing";
-        case API_NewStatus:        return "New";
-        case API_DemolishedStatus: return "Demolished";
-        default:                   return "Undefined";
-    }
-}
-
 static GS::ObjectState CreatePrimitiveHeadObjectState (const API_Prim_Head& head, DrawingPrimitiveCollectorContext& ctx)
 {
     GS::ObjectState os ("type", PrimitiveTypeToString (head.typeID));
