@@ -63,7 +63,12 @@ For each pull request and each Archicad version:
    asks Archicad to quit, and puts your Tapir back;
 4. posts one comment whose first line can be read by a workflow:
    `tapir-test: AC28 GER PASS 12/12 build 1a2b3c4 tapir 1.7.1` (Archicad version and language),
-   followed by a table.
+   then how long that Archicad took to start with the build (`Archicad start: Tapir answered 41.2 s
+   after Archicad was started (with the template; it had not answered at 40.1 s)`, from starting
+   Archicad to Tapir's first answer, polled about every second, with the last poll that found no
+   Tapir yet as the resolution; a measurement, never scored), then a table. Your results for other builds on the same Archicad
+   compare with it: a slower add-on start shows there. A build copied anew may be scanned by antivirus
+   first, so compare a few results rather than one.
    From every tester, `.github/workflows/archicad_test_status.yml` turns that line into the commit status
    `archicad-test/AC<version>` on the pull request's head (success or failure); a failure
    holds back the issue bot's auto-merge, and the comment starts no Claude re-review.
