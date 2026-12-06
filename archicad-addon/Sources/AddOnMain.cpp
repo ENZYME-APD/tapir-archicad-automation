@@ -918,7 +918,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetSurfaceTypesOfElementsCommand> (
             elementCommands, "1.8.0",
-            "Gets the surface type of every polygon of the 3D model of the given elements, as ACAPI_Polygon_PolygonId2SurfaceType returns it: for each element its polygons with their body index, polygon index, polygon id and the numeric API_SurfaceTypeID value. The model is generated with separate components in a temporary sight, so the 3D window is not changed. The output is aligned with the input array of elements. Available from Archicad 28."
+            "Gets the surface type of every polygon of the 3D model of the given elements, as ACAPI_Polygon_PolygonId2SurfaceType returns it: for each element its polygons with their body index, polygon index, polygon id and the numeric API_SurfaceTypeID value; 0 (not specified) for the polygons of a window, door or other GDL-based element, which have no surface type. The model is generated with separate components in a temporary sight, so the 3D window is not changed, and from the floor plan when a section, elevation or other 2D window is active. The output is aligned with the input array of elements. Available from Archicad 28."
         );
         err |= RegisterCommand<Get3DModelCountsCommand> (
             elementCommands, "1.8.0",
