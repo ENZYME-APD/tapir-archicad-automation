@@ -57,7 +57,7 @@ class SnapshotTest (unittest.TestCase):
         ])
         self.assertEqual ([row['tag'] for row in rows], ['1.5.6', '1.5.7'])
 
-    def test_history_is_carried_over_and_replaced_by_day (self):
+    def test_history_is_carried_over_and_a_day_keeps_its_first_snapshot (self):
         with tempfile.TemporaryDirectory () as folder:
             previous = pathlib.Path (folder, 'downloads.json')
             previous.write_text (json.dumps ({'history': [
@@ -68,8 +68,12 @@ class SnapshotTest (unittest.TestCase):
             ]}))
             history = downloads.previous_history (str (previous))
             self.assertEqual ([d['date'] for d in history], ['2026-12-03', '2026-12-05'])
+            # A later run of the same day leaves the day's snapshot; the next day's first run adds one.
             history = downloads.add_day (history, {'date': '2026-12-05', 'total': 9, 'files': {'a': 9}})
-            self.assertEqual ([(d['date'], d['total']) for d in history], [('2026-12-03', 5), ('2026-12-05', 9)])
+            self.assertEqual ([(d['date'], d['total']) for d in history], [('2026-12-03', 5), ('2026-12-05', 7)])
+            history = downloads.add_day (history, {'date': '2026-12-06', 'total': 11, 'files': {'a': 11}})
+            self.assertEqual ([(d['date'], d['total']) for d in history],
+                              [('2026-12-03', 5), ('2026-12-05', 7), ('2026-12-06', 11)])
         self.assertEqual (downloads.previous_history (None), [])
         self.assertEqual (downloads.previous_history ('/no/such/file.json'), [])  # the first run
 

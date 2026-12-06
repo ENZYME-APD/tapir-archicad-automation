@@ -897,9 +897,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   Intent, and `tools/user_map_overrides.json` corrects a message it misreads. Like the community count
   it reads only the messages since the last run, from `user-map-state.json` next to it (people only as
   hashes), and everything again every 28 days, without that file, when the script or the overrides
-  changed, or by hand with "Read everything again". Daily and by hand it also
+  changed, or by hand with "Read everything again". Every hour (a second schedule, whose runs leave
+  the community count and the map, which stay daily) and by hand it also
   writes `downloads.json` with `tools/generate_download_data.py`: every published release's time of
-  publication and downloads per file, and `history`, a snapshot a day of the totals per kind of file (the file name without
+  publication and downloads per file, and `history`, a snapshot a day (set by the day's first run) of the totals per kind of file (the file name without
   version and extension; the versioned installers apart, as only the release page links them),
   carried over from the previous file and never cut, because GitHub keeps only a running total per
   file and these snapshots are the only record of when downloads happened; read by

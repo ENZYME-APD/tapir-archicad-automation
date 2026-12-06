@@ -107,6 +107,8 @@
         "Die Anleitung öffnen",
     "{sign}{diff} in {days} days":
         "{sign}{diff} in {days} Tagen",
+    "{sign}{diff} in 1 day":
+        "{sign}{diff} in 1 Tag",
     "A day for the newest release, {tag}":
         "Pro Tag für das neueste Release, {tag}",
     "Releases since {month}":
@@ -125,8 +127,8 @@
         "Download-Diagramm. Die Pfeiltasten links und rechts lesen die Zahlen Schritt für Schritt vor, Pos1 und Ende springen zum ersten und letzten, Esc blendet sie aus.",
     "Archicad {version}":
         "Archicad {version}",
-    "Live from GitHub, read at {time}: {diff} since {since}":
-        "Live von GitHub, gelesen um {time}: {diff} seit {since}",
+    "Live from GitHub, read at {time}: {diff} since the hourly count at {since}":
+        "Live von GitHub, gelesen um {time}: {diff} seit der stündlichen Zählung um {since}",
     "By Tapir version":
         "Nach Tapir-Version",
     "The Windows and Mac files of each release, the newest first.":

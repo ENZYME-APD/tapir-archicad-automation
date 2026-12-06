@@ -469,6 +469,13 @@ jobs:
           git diff --cached --stat -- docs
           if [ '${{ inputs.dry_run }}' = 'true' ]; then
             echo "DRY RUN: the docs would be regenerated and pushed to main." >> "$GITHUB_STEP_SUMMARY"
+            # The notes read the new commands from the regenerated
+            # docs/archicad-addon, as the release does after its docs commit:
+            # keep them as a local commit under refs/dry-run/docs, never
+            # checked out or pushed, for "Report the dry run".
+            DOCS=$(git -c user.name=dry-run -c user.email=dry-run@localhost \
+              commit-tree "$(git write-tree)" -p HEAD -m "Dry run: regenerated docs")
+            git update-ref refs/dry-run/docs "$DOCS"
             git reset -q -- docs
             git checkout -- docs
             git clean -fdq -- docs
@@ -508,7 +515,11 @@ jobs:
                -f previous_tag_name="$LAST_TAG" --jq '.body' > "$RUNNER_TEMP/generated-notes.md"; then
             GENERATED=(--generated "$RUNNER_TEMP/generated-notes.md")
           fi
-          if NOTES=$(python3 tools/release_notes.py --previous "$LAST_TAG" --current HEAD \
+          # With the docs the release would regenerate, when they changed (see
+          # "Regenerate the docs"), so its new commands are counted.
+          CURRENT=HEAD
+          if git rev-parse -q --verify refs/dry-run/docs > /dev/null; then CURRENT=refs/dry-run/docs; fi
+          if NOTES=$(python3 tools/release_notes.py --previous "$LAST_TAG" --current "$CURRENT" \
                --version "$VERSION" "${GENERATED[@]}"); then
             printf '\n## The release notes it would publish\n\n%s\n' "$NOTES" >> "$GITHUB_STEP_SUMMARY"
           else
