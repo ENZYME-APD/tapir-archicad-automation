@@ -18,7 +18,8 @@ name: Claude Issue Triage
 # `workflows` permission), and the limits below. What it opens is NOT bounded
 # by a person any more - the maintainer's decision: its pull requests are
 # opened ready for review, claude_bot_pr_steward.yml builds, reviews and fixes
-# them, and claude_auto_merge.yml merges them three days after a clean review
+# them, and claude_auto_merge.yml merges them BOT_AUTO_MERGE_DELAY_HOURS after a clean review
+# (sooner once a trusted tester's community test in Archicad passed)
 # (see the bot gates in that file's header, which keep the release critical
 # paths for a person). Everything below about what an injected issue could
 # reach therefore reaches main too, unless the review catches it in time.
@@ -32,14 +33,19 @@ name: Claude Issue Triage
 # requests get tried in Archicad before they are merged; see the steward's
 # header for exactly when the label is set.
 #
-# The fix job may also run two scripts of tools/: move_functions.py, which moves
+# The fix job may also run three scripts of tools/: move_functions.py, which moves
 # C++ definitions verbatim for the refactor of #3214 and refuses to write
-# anything but C++ files under archicad-addon/Sources/, and the read-only
-# code_size.py; and read any pull request's diff (`gh pr diff`), to leave the
+# anything but C++ files under archicad-addon/Sources/, the read-only
+# code_size.py, and new_gh_component.py, which writes Grasshopper components and
+# their icons only under grasshopper-plugin/TapirGrasshopperPlugin/ (names of
+# letters, digits and _); and read any pull request's diff (`gh pr diff`), to leave the
 # code open pull requests change alone. It runs them from copies a step makes
 # from the workflow's own commit into $RUNNER_TEMP before the model starts, never
 # from the working tree, where `git checkout <sha> -- tools/...` (see below)
 # could put a fork's file; `python3 -I` keeps the working tree's modules out.
+# new_gh_component.py runs in a virtual environment with the icon renderer,
+# resvg_py, installed before the model starts from tools/requirements-icons.txt,
+# pinned by hash.
 #
 # What does NOT bound it, and must be set in the repository settings before
 # this is merged: the tool allowlist is NOT a security boundary on its own.
@@ -258,10 +264,20 @@ jobs:
       # The scripts the model may run (#3214), copied from the workflow's own commit to outside the
       # working tree before it starts: a `git checkout <sha> -- tools/...` in the run could replace
       # the working tree's copies, never these.
+      # Also the Grasshopper component scaffolder (new_gh_component.py, with the modules it reads the
+      # commands with) and, in a virtual environment of its own, the icon renderer it needs, pinned by
+      # hash (tools/requirements-icons.txt).
       - name: Copy the refactor tools out of the working tree
         run: |
           mkdir -p "$RUNNER_TEMP/tapir-tools"
           cp tools/move_functions.py tools/code_size.py "$RUNNER_TEMP/tapir-tools/"
+          cp tools/new_gh_component.py tools/generate_addon_docs.py tools/generate_gh_coverage.py \
+             tools/generate_api_coverage.py "$RUNNER_TEMP/tapir-tools/"
+          # Only the icons need it: when it cannot be installed, the run goes on and the icon command says so.
+          python3 -m venv "$RUNNER_TEMP/tapir-venv"
+          "$RUNNER_TEMP/tapir-venv/bin/pip" install --quiet --only-binary :all: --require-hashes \
+            -r tools/requirements-icons.txt ||
+            echo "::warning::resvg_py was not installed; new_gh_component.py cannot render icons in this run."
 
       # Holds the model call back while CLAUDE_MAX_RUNS or more Claude runs
       # started before this one are in progress (see the header of claude_issue_triage.yml).
@@ -350,7 +366,11 @@ jobs:
             `python3 -I tools/move_functions.py` or `tools/code_size.py`, run
             this run's copies instead:
             `python3 -I ${{ runner.temp }}/tapir-tools/move_functions.py` and
-            `python3 -I ${{ runner.temp }}/tapir-tools/code_size.py`.
+            `python3 -I ${{ runner.temp }}/tapir-tools/code_size.py`. Where
+            CLAUDE.md or the issue says `python3 tools/new_gh_component.py`,
+            run `${{ runner.temp }}/tapir-venv/bin/python -I
+            ${{ runner.temp }}/tapir-tools/new_gh_component.py`, which
+            can render the icons.
 
             Fixing it is the job, but do not force it.
             - A QUESTION, or a feature request that is not clearly wanted:
@@ -417,7 +437,9 @@ jobs:
             first paragraph: the build checks and the review start
             automatically; failures and blocking findings are fixed by the
             bot; and once every build is green and the review finds nothing
-            blocking, it is merged automatically three days later unless a
+            blocking, it is merged automatically ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }} hours later (sooner
+            once a trusted tester's community test of its build passes in
+            Archicad) unless a
             maintainer adds the `do-not-merge` label, requests changes or
             converts it to a draft. Nobody may read it before it is merged,
             so get it right. The body must also contain the line
@@ -431,6 +453,20 @@ jobs:
             and put `Reported by @<their login>` in the body of any pull
             request you open, so the person who reported it is credited as a
             co-author when it is merged. Add it to no other commit.
+
+            RELEASE NOTE. When your change gives the users of the add-on, its
+            palette scripts or the Grasshopper plugin something they would
+            notice, end one commit message with one sentence in plain words for
+            an architect, naming the command or the menu item (CLAUDE.md,
+            "Release notes"): `Release-fix: <sentence>` for a fixed bug they
+            could hit (what no longer goes wrong), else `Release-note: <sentence>`
+            for something new or changed (a command, setting, dialog, palette
+            feature or script: what they can do now). Put it in
+            the same last paragraph as any other trailer. One line per feature,
+            not per parameter; a line about the Grasshopper plugin starts with
+            "Grasshopper:". A change to CI, the
+            website, tests or the bots gets none. Never write `Release-highlight:`;
+            a maintainer picks the week's headlines.
 
             SPLITTING. When the issue is clearly wanted and well defined but
             too large for one reviewable pull request - several independent
@@ -521,7 +557,7 @@ jobs:
           claude_args: |
             --max-turns 120
             --model ${{ inputs.escalate && (vars.CLAUDE_ESCALATION_MODEL || 'best') || (vars.CLAUDE_MODEL || 'opus') }}
-            --allowedTools "Read,Grep,Glob,Edit,Write,Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin claude/*),Bash(git push -u origin claude/*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git fetch origin:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(python3 -I ${{ runner.temp }}/tapir-tools/move_functions.py:*),Bash(python3 -I ${{ runner.temp }}/tapir-tools/code_size.py:*),Bash(gh issue view ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue comment ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue close ${{ github.event.issue.number || inputs.issue_number }} --reason:*)"
+            --allowedTools "Read,Grep,Glob,Edit,Write,Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin claude/*),Bash(git push -u origin claude/*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git fetch origin:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(python3 -I ${{ runner.temp }}/tapir-tools/move_functions.py:*),Bash(python3 -I ${{ runner.temp }}/tapir-tools/code_size.py:*),Bash(${{ runner.temp }}/tapir-venv/bin/python -I ${{ runner.temp }}/tapir-tools/new_gh_component.py:*),Bash(gh issue view ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue comment ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue close ${{ github.event.issue.number || inputs.issue_number }} --reason:*)"
             --disallowedTools "Edit(./.git/**),Edit(./.github/**),Edit(./archicad-addon/Tools/**),Edit(./tools/**)"
 
       # Its turn count is also what the escalate job reads: 0 when the model
@@ -876,6 +912,20 @@ jobs:
             request you open, so the person who reported it is credited as a
             co-author when it is merged. Add it to no other commit.
 
+            RELEASE NOTE. When your change gives the users of the add-on, its
+            palette scripts or the Grasshopper plugin something they would
+            notice, end one commit message with one sentence in plain words for
+            an architect, naming the command or the menu item (CLAUDE.md,
+            "Release notes"): `Release-fix: <sentence>` for a fixed bug they
+            could hit (what no longer goes wrong), else `Release-note: <sentence>`
+            for something new or changed (a command, setting, dialog, palette
+            feature or script: what they can do now). Put it in
+            the same last paragraph as any other trailer. One line per feature,
+            not per parameter; a line about the Grasshopper plugin starts with
+            "Grasshopper:". A change to CI, the
+            website, tests or the bots gets none. Never write `Release-highlight:`;
+            a maintainer picks the week's headlines.
+
             Decide what the comment needs:
 
             1. NOTHING - thanks, a +1, a conversation between people that is
@@ -953,7 +1003,9 @@ jobs:
                its first paragraph: the build checks and the review start
                automatically; failures and blocking findings are fixed by the
                bot; and once every build is green and the review finds nothing
-               blocking, it is merged automatically three days later unless a
+               blocking, it is merged automatically ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }} hours later (sooner
+               once a trusted tester's community test of its build passes in
+               Archicad) unless a
                maintainer adds the `do-not-merge` label, requests changes or
                converts it to a draft. Nobody may read it before it is merged,
                so get it right. The body must also contain the line

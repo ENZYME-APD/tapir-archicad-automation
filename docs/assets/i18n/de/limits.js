@@ -60,6 +60,10 @@
     'Move the lines or the arc of an angle dimension': 'Die Linien oder den Bogen einer Winkelbemaßung verschieben',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Löschen Sie sie und erstellen Sie sie mit <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> neu.',
+    'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
+        'Das Kontrollkästchen „Statische Bemaßung“ oder die Optionen für mehrschichtige Bauteile (gesamt, Kern, Referenzlinie) einer Linearbemaßung ändern',
+    'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
+        'Geben Sie für eine statische Bemaßung in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> Koordinaten als Bemaßungspunkte an, für eine assoziative Bauteile. Ändern Sie die Optionen für mehrschichtige Bauteile in Archicad, in den Bemaßungseinstellungen der ausgewählten Bemaßungen.',
     'Set the position or the offset of a stair\'s walking line': 'Die Lage oder den Versatz der Lauflinie einer Treppe festlegen',
     'Anchor the sill or header of a window or door to the project zero or to a reference level':
         'Die Brüstung oder den Sturz eines Fensters oder einer Tür an den Projektnullpunkt oder an eine Bezugsebene binden',
@@ -241,5 +245,13 @@
     'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
         'Ein Bild eines Fensters in einer gewählten Auflösung oder Linienstärke speichern, damit dünne gepunktete und gestrichelte Linien sichtbar bleiben',
     'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
-        'Zoomen Sie zuerst mit <a href="../archicad-addon/#SetZoom">SetZoom</a> oder <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> hinein oder vergrößern Sie das Archicad-Fenster, und speichern Sie dann mit <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; für Druckqualität veröffentlichen Sie ein Bild oder ein PDF mit <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.'
+        'Zoomen Sie zuerst mit <a href="../archicad-addon/#SetZoom">SetZoom</a> oder <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> hinein oder vergrößern Sie das Archicad-Fenster, und speichern Sie dann mit <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; für Druckqualität veröffentlichen Sie ein Bild oder ein PDF mit <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.',
+    'Read the Drawing Manager status of a drawing placed on a master layout':
+        'Den Status einer auf einem Master-Layout platzierten Zeichnung im Drawing Manager auslesen',
+    'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
+        'Prüfen Sie ihn im Drawing Manager von Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest weiterhin Quelle und Pfad der Zeichnung und lässt ihren <code>status</code> weg.',
+    'Read the voltage drop of an electrical circuit in volts or percent':
+        'Den Spannungsfall eines Stromkreises in Volt oder Prozent lesen',
+    'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
+        'Berechnen Sie ihn selbst aus <code>demandLoad</code>, <code>voltage</code> und <code>estimatedCableLength</code> des Stromkreises aus <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> und der <code>crossSectionalArea</code> seines Leitungstyps aus <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; einphasig etwa 2 × Länge × Strom (<code>demandLoad</code> / <code>voltage</code>) × 0,0175 / Querschnitt Volt für Kupfer. Das <code>voltageDrop</code>, das Archicad liefert, ist keiner.'
 });

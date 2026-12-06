@@ -93,8 +93,8 @@
     '<a href="../limits/">API limits</a>: what people ask for that the Archicad API does not offer, with what to do instead.':
         '<a href="../limits/">API の制限</a>：要望が多いのに Archicad API にない機能と、その代わりにできること。',
     'Does Tapir use this function of the Archicad API?': 'Tapir は Archicad API のこの関数を使っているか？',
-    '<a href="../api-coverage/">API coverage</a>: every function of the API and whether Tapir uses it, is working on it or skipped it, updated every hour.':
-        '<a href="../api-coverage/">API カバレッジ</a>：API の各関数と、Tapir が使っているか、対応中か、見送ったか。毎時更新。',
+    '<a href="../api-coverage/">API coverage</a>: every function of the API and whether Tapir uses it, is working on it or skipped it, updated several times a day.':
+        '<a href="../api-coverage/">API カバレッジ</a>：API の各関数と、Tapir が使っているか、対応中か、見送ったか。1 日に数回更新。',
     'Can a command change this setting of an element?': '要素のこの設定をコマンドで変更できるか？',
     '<a href="../field-coverage/">Field coverage</a>: the settings of each element type, and which a command has a key for.':
         '<a href="../field-coverage/">フィールドカバレッジ</a>：要素タイプごとの設定と、コマンドにキーがあるもの。',
@@ -112,5 +112,7 @@
         'Tapir のドキュメント：ガイドとチュートリアル、すべての JSON コマンド、Grasshopper コンポーネント、Python クライアント、Tapir がカバーする Archicad API、そして Tapir の呼び出し方。',
     // What to do with each code box
     'What a script sends': 'スクリプトが送るもの',
-    'What Archicad answers': 'Archicad の応答'
+    'What Archicad answers': 'Archicad の応答',
+    'Coming from Dynamo?': 'Dynamo から移行する方へ',
+    'Looking for macros?': 'マクロをお探しですか？'
 });

@@ -6402,5 +6402,109 @@ namespace TapirGrasshopperPlugin.Properties
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
+
+        internal static System.Drawing.Bitmap RecreateDoors
+        {
+            get {
+                object obj = ResourceManager.GetObject ("RecreateDoors", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap DeleteStory
+        {
+            get {
+                object obj = ResourceManager.GetObject ("DeleteStory", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetElementFields
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetElementFields", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetDefaultDesignOption
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetDefaultDesignOption", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyLayers
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyLayers", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap SetDrawOrder
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetDrawOrder", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ExecuteCommands
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ExecuteCommands", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap InsertStory
+        {
+            get {
+                object obj = ResourceManager.GetObject ("InsertStory", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyStory
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyStory", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap MergeFile
+        {
+            get {
+                object obj = ResourceManager.GetObject ("MergeFile", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap SetCategoryValuesOfDefaults
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetCategoryValuesOfDefaults", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetPolygonVertexIdsOfElements
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetPolygonVertexIdsOfElements", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetRailingSegmentPatterns
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetRailingSegmentPatterns", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
     }
 }

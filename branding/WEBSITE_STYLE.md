@@ -74,7 +74,18 @@ new parts in Light, Dark and High contrast, and at Text size 130 %.
 - The head also has, in this order: `charset`, `viewport`, `<title data-i18n>`, the `description` meta
   (with `data-i18n-attrs="content"`), the `canonical` link, the `BreadcrumbList` JSON-LD matching the
   crumb, and the link-preview metas (`og:type`, `og:site_name`, `og:title` equal to the title,
-  `og:description` equal to the description, `og:url` equal to the canonical URL, `twitter:card`).
+  `og:description` equal to the description, `og:url` equal to the canonical URL, then the preview
+  image: `og:image` (`https://archicad-api.com/assets/share/<card>.png`), `og:image:width` 1200,
+  `og:image:height` 630, `og:image:alt` "Tapir: Automation for Archicad" with
+  `data-i18n-attrs="content"`, and `twitter:card` `summary_large_image`).
+- **Link previews:** every page shows a card of its own from `CARDS` of
+  [`tools/render_share_images.js`](../tools/render_share_images.js), so a shared link shows what the
+  page is about; only the home and 404 pages use `default.png`, the home page's floor plan. A card is a
+  drawing, chart, table or code block of the page on its light background with the Tapir mark and the
+  address, never its caption, so one image serves every language; a page without a drawing borrows a
+  related one (Macros the Scripts page's numbering, Dynamo the Grasshopper card). A new page gets a
+  card too: add it to `CARDS`, run `node tools/render_share_images.js <card>` and commit the PNG; run
+  it again when that drawing changes (the charts and coverage figures are as of their last render).
 - Indent HTML by 4 spaces, starting at `<main>`'s children (`<main>` itself and `<header>`/`<footer>`
   at column 0, their children indented once).
 - The pages' copies for AI assistants (`index.md`, `llms.txt`, `llms-full.txt`, `sitemap.xml`) are
@@ -221,7 +232,7 @@ The header's six nav links are the ways into Tapir: Get started, Scripts, Grassh
 Community. Every page sits under one of them, which has `aria-current` (`"page"` on the section's own
 page, `"true"` on the pages under it): Scripts for the script schedule and Share, Grasshopper for the
 guide and the component reference, AI for the AI page, Docs for the references, the coverage pages,
-the limits and the tutorials, Community for the roadmap, Help test and About. The footer lists every
+the limits and the tutorials, Community for the roadmap, Help test, Downloads and About. The footer lists every
 page, in its Product (Get started, Scripts, Grasshopper, AI), Docs and Community columns; a new page
 gets a footer link in the column of its section, on every page.
 

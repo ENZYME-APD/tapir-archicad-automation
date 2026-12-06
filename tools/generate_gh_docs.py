@@ -54,6 +54,11 @@ FIELD_KINDS = {
     'NumbersTree': 'number tree', 'IntegersTree': 'integer tree', 'DatabaseId': 'generic',
     'BaseLineCurve': 'curve',
 }
+# The kinds of the SchemaParameter of SchemaCommand (the components tools/new_gh_component.py writes).
+SCHEMA_KINDS = {
+    'Text': 'text', 'Number': 'number', 'Integer': 'integer', 'Boolean': 'boolean', 'Point2D': 'point',
+    'Point3D': 'point', 'Json': 'text', 'ErrorMessages': 'text', 'Error': 'text',
+}
 IDENT = r'[A-Za-z_][A-Za-z0-9_]*'
 MAX_DEPTH = 8
 
@@ -576,6 +581,36 @@ class Collector:
         return found
 
 
+def schema_command_params (plugin, name):
+    """{'In': [...], 'Out': [...]} that a component built with SchemaCommand declares (the components
+    tools/new_gh_component.py writes add them in SchemaCommand, not with In*/Out* calls); None for others."""
+    text = plugin.classes[name]['text']
+    m = re.search (r'\bnew\s+SchemaCommand\s*\(', text)
+    if not m:
+        return None
+    args = split_args (text[m.end ():matching (text, m.end () - 1) - 1])
+    if len (args) < 3:
+        return None
+    evaluator = Evaluator (plugin, name)
+    result = {}
+    for direction, expr in (('In', args[1]), ('Out', args[2])):
+        params = []
+        for p in re.finditer (r'SchemaParameter\s*\.\s*(Value|Field|ItemField)\s*\(', expr):
+            a = split_args (expr[p.end ():matching (expr, p.end () - 1) - 1])
+            if p.group (1) == 'ItemField':
+                a = a[1:]
+            if len (a) < 4:
+                continue
+            kind_name = re.sub (r'^SchemaKind\.', '', a[2].strip ())
+            kind = 'generic' if kind_name == 'Guid' and direction == 'In' else SCHEMA_KINDS.get (kind_name, 'text')
+            many = (p.group (1) != 'Value' or kind_name == 'ErrorMessages'
+                    or any (re.fullmatch (r'\s*list\s*:\s*true\s*', x) for x in a[4:]))
+            params.append ({'name': evaluator.text (a[1]), 'kind': kind + (' list' if many else ''),
+                            'description': evaluator.text (a[3]) or ''})
+        result[direction] = params
+    return result
+
+
 def tool_json_groups (plugin, name):
     """[{name: <panel>, input: <Group>_JSON, keys: [{key, writable}]}] of a tool component."""
     if 'ElementToolComponent' not in plugin.chain (name):
@@ -638,6 +673,10 @@ def build ():
         collector.run ('AddInputs', evaluator)
         collector.registering = 'Out'
         collector.run ('AddOutputs', evaluator)
+        declared = schema_command_params (plugin, name)
+        if declared is not None:
+            collector.params = declared
+            collector.incomplete = set ()
         component = {
             'name': display or name,
             'className': name,

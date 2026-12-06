@@ -1,6 +1,6 @@
 {
   "title": "ModifyCameras changes a camera's positions, view cone, two-point perspective, sun and pen and keeps its GUID and path (#2657)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.1.1",
   "steps": [
     {
       "id": "create a Camera Set",
@@ -128,6 +128,35 @@
         { "path": "cameraSets[*].cameras[*].pen", "contains": 11, "name": "camera 2 new pen" },
         { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.z", "contains": 2.25, "name": "camera 2 height kept" },
         { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.x", "contains": 805.5, "name": "camera 1 x kept" }
+      ]
+    },
+    {
+      "id": "modify the view cone and the roll angle of camera 2 (#3431)",
+      "command": "ModifyCameras",
+      "creates": false,
+      "params": {
+        "cameras": [
+          {
+            "cameraElementId": { "guid": "${cam2}" },
+            "viewCone": 1.25,
+            "rollAngle": 0.125
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "camera 2 view cone and roll changed" }
+      ]
+    },
+    {
+      "id": "camera 2 has the new view cone and roll angle and keeps its position",
+      "command": "GetCameras",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "cameraSets[*].cameras[*].perspective.viewCone", "contains": 1.25, "name": "camera 2 new view cone" },
+        { "path": "cameraSets[*].cameras[*].perspective.rollAngle", "contains": 0.125, "name": "camera 2 new roll angle" },
+        { "path": "cameraSets[*].cameras[*].perspective.targetPosition.y", "contains": 813.75, "name": "camera 2 target kept" },
+        { "path": "cameraSets[*].cameraSetElementId.guid", "contains": "${set}", "name": "GetCameras returns the set id as ModifyCameraSets takes it" }
       ]
     }
   ]

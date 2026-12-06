@@ -2388,4 +2388,43 @@
   <data name="PickAttributeFolder" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\PickAttributeFolder.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="RecreateDoors" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RecreateDoors.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="DeleteStory" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\DeleteStory.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetElementFields" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetElementFields.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetDefaultDesignOption" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetDefaultDesignOption.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyLayers" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyLayers.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="SetDrawOrder" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\SetDrawOrder.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ExecuteCommands" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ExecuteCommands.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="InsertStory" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\InsertStory.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyStory" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyStory.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="MergeFile" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\MergeFile.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="SetCategoryValuesOfDefaults" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\SetCategoryValuesOfDefaults.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetPolygonVertexIdsOfElements" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetPolygonVertexIdsOfElements.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetRailingSegmentPatterns" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetRailingSegmentPatterns.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
 </root>

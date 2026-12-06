@@ -2,9 +2,9 @@
    The two prompts are translated too (an AI tool understands them in any language), the Python
    example stays as it is. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Control Archicad with AI assistants (MCP) | Tapir': 'AI アシスタント（MCP）で Archicad を操作 | Tapir',
-    'Control Archicad with Claude, Antigravity, Codex or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
-        'Tapir を通じて Claude、Antigravity、Codex、ローカルモデル(LM Studio、Ollama)で Archicad を操作する方法。Tapir の MCP サーバーの設定手順、最初に試すプロンプト、スクリプトを AI に書かせる方法を紹介します。',
+    'Use Claude, ChatGPT and other AI assistants in Archicad (MCP) | Tapir': 'Archicad で Claude、ChatGPT などの AI アシスタントを使う（MCP） | Tapir',
+    'Control Archicad with Claude, ChatGPT, Codex, Antigravity or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
+        'Tapir を通じて Claude、ChatGPT、Codex、Antigravity、ローカルモデル(LM Studio、Ollama)で Archicad を操作する方法。Tapir の MCP サーバーの設定手順、最初に試すプロンプト、スクリプトを AI に書かせる方法を紹介します。',
     '<a href="../">Tapir</a> / AI': '<a href="../">Tapir</a> / AI',
     'Tapir and <em>AI.</em>': 'Tapir と <em>AI。</em>',
     'An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.':
@@ -242,5 +242,39 @@
     'Type in a new chat': '新しいチャットに入力',
     'Type in the chat': 'チャットに入力',
     'Add to your message in the chat': 'チャットのメッセージに追加',
-    'Attach to your message, as tapir_example.py': 'tapir_example.py としてメッセージに添付'
+    'Attach to your message, as tapir_example.py': 'tapir_example.py としてメッセージに添付',
+
+    // Graphisoft's own AI (Archicad 30): the comparison with Tapir
+    'Graphisoft’s own AI': 'Graphisoft 独自の AI',
+    'Graphisoft’s own <em>AI.</em>': 'Graphisoft 独自の <em>AI。</em>',
+    'Archicad 30 brings Graphisoft’s own MCP support, in beta: an AI Assistant inside Archicad, and a server that desktop AI apps connect to. It works next to Tapir, not instead of it.':
+        'Archicad 30 には Graphisoft 独自の MCP サポートがベータ版として加わりました。Archicad 内の AI Assistant と、デスクトップの AI アプリが接続するサーバーです。Tapir の代わりではなく、Tapir と並んで動きます。',
+    'Graphisoft’s Archicad MCP and Tapir': 'Graphisoft の Archicad MCP と Tapir',
+    'Topic': '項目',
+    'Graphisoft’s Archicad MCP (Beta)': 'Graphisoft の Archicad MCP（ベータ版）',
+    'Tapir with an MCP server': 'MCP サーバー経由の Tapir',
+    'Archicad versions': 'Archicad のバージョン',
+    'What it costs': '費用',
+    'An Archicad Collaborate or Max subscription, and AI credits':
+        'Archicad Collaborate または Max のサブスクリプションと AI クレジット',
+    'Free and open source: no plan or credits needed': '無料でオープンソース：プランもクレジットも不要',
+    'AI apps': 'AI アプリ',
+    'Archicad’s own AI Assistant, or Claude Desktop, Cursor and other MCP apps, or a local model':
+        'Archicad 内蔵の AI Assistant、または Claude Desktop、Cursor などの MCP アプリ、またはローカルモデル',
+    'Claude, Codex, Antigravity, Cursor and other MCP apps, or a local model':
+        'Claude、Codex、Antigravity、Cursor などの MCP アプリ、またはローカルモデル',
+    'What the AI can do': 'AI にできること',
+    'Read elements, and change their properties, parameters and attributes after a preview. Graphisoft lists door, window and object parameters among its limits.':
+        '要素を読み取り、プレビューのあとでプロパティ、パラメータ、属性を変更します。Graphisoft はドア、窓、オブジェクトのパラメータを制限事項に挙げています。',
+    'More than 800 commands: create walls, slabs, zones and objects, change element settings, properties and classifications, and work with views, layouts and issues.':
+        '800 以上のコマンド：壁、スラブ、ゾーン、オブジェクトの作成、要素の設定・プロパティ・分類の変更、ビュー、レイアウト、issue の操作。',
+    'Status': 'ステータス',
+    'Beta': 'ベータ版',
+    'A new release every week': '毎週新しいリリース',
+    '<strong>Use both.</strong> An AI app can connect to Graphisoft’s server and a Tapir MCP server at the same time, and use whichever has the command it needs.':
+        '<strong>両方使えます。</strong>AI アプリは Graphisoft のサーバーと Tapir の MCP サーバーに同時に接続し、必要なコマンドを持つ方を使えます。',
+    'From Graphisoft’s <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> page and the <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 help</a>, December 2026. Both are in beta and may change.':
+        'Graphisoft の <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> ページと <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 ヘルプ</a>より（2026 年 12 月）。どちらもベータ版で、変わる可能性があります。',
+    'Discord': 'Discord',
+    'Every Archicad version Tapir supports': 'Tapir が対応するすべての Archicad バージョン'
 });
