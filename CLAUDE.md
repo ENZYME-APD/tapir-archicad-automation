@@ -125,7 +125,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          run by hand),
                          release notes summary (release_notes.py)
   discord-issue-bot/     Discord -> GitHub issue bot (run by .github/workflows/discord_issue_bot.yml)
-    triage-command/      The Discord /triage slash command (Cloudflare Worker that starts that workflow)
+    triage-command/      The Discord /triage slash command (Cloudflare Worker that starts that workflow;
+                         its Cron Trigger also starts the hourly downloads count of site_data.yml)
 sandbox/                 Experiments / scratch
 .github/workflows/       CI: build checks + release pipelines for both components
 ```
@@ -908,8 +909,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   Intent, and `tools/user_map_overrides.json` corrects a message it misreads. Like the community count
   it reads only the messages since the last run, from `user-map-state.json` next to it (people only as
   hashes), and everything again every 28 days, without that file, when the script or the overrides
-  changed, or by hand with "Read everything again". Every hour (a second schedule, whose runs leave
-  the community count and the map, which stay daily) and by hand it also
+  changed, or by hand with "Read everything again". Every hour (started at :41 by the Cron Trigger of
+  the `/triage` Worker in `tools/discord-issue-bot/triage-command/`, a dispatch with `downloads_only`,
+  as GitHub drops or delays most scheduled runs when it is busy; a second schedule of its own stays as
+  a fallback; neither touches the community count or the map, which stay daily) and by hand it also
   writes `downloads.json` with `tools/generate_download_data.py`: every published release's time of
   publication and downloads per file, and `history`, a snapshot a day (set by the day's first run) of the totals per kind of file (the file name without
   version and extension; the versioned installers apart, as only the release page links them),

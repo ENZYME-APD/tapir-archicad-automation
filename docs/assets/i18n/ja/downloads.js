@@ -127,8 +127,8 @@
         "ダウンロードのグラフ。左右の矢印キーで数値を 1 ステップずつ読み上げ、Home と End で最初と最後に移動、Esc で非表示にします。",
     "Archicad {version}":
         "Archicad {version}",
-    "Live from GitHub, read at {time}: {diff} since the hourly count at {since}":
-        "GitHub からリアルタイムで取得、{time} に読み込み：{since} の毎時集計以降 {diff}",
+    "Live from GitHub, read at {time}: {diff} since the count at {since}":
+        "GitHub からリアルタイムで取得、{time} に読み込み：{since} の集計以降 {diff}",
     "By Tapir version":
         "Tapir のバージョン別",
     "The Windows and Mac files of each release, the newest first.":

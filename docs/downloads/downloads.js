@@ -39,7 +39,7 @@
    one address, reach the limit's last LIVE_RESERVE calls and wait. When few calls are left, or a read
    is refused, the page waits until GitHub's limit resets, and shows the daily numbers meanwhile. The
    newest 100 releases are read live, the older ones keep their daily numbers. The line under the
-   counter, shown once a read worked, says when and "{diff} since the hourly count at {since}": the counter less the daily
+   counter, shown once a read worked, says when and "{diff} since the count at {since}": the counter less the daily
    file's total (counted at its generatedAt).
 
    Loading: the page never waits for one source. The copy of downloads.json kept in localStorage
