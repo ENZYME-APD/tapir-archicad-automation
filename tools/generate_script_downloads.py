@@ -18,7 +18,7 @@ jsDelivr keeps a rolling window (and its numbers trail by about two days), so ea
 last month and merges it day by day into the previous file: a day's number is replaced by the newer
 one, and days that left jsDelivr's window are kept, so the counts never shrink. A file read for the
 first time is asked for the last year. Then it adds "downloads" to each script of catalogue.json (in
-place): the sum of every day of every version's entry file. With --offline it asks jsDelivr nothing
+place): the sum of every day of every version's entry file, once any script has been downloaded. With --offline it asks jsDelivr nothing
 and only adds the previous counts to the catalogue (the hourly and push runs of site_data.yml).
 
 An answer of jsDelivr that is not the expected list of files stops it with an error rather than
@@ -111,6 +111,10 @@ def add_to_catalogue (counts, catalogue):
     totals = {}
     for slug, _, commit, path in entry_files (catalogue):
         totals[slug] = totals.get (slug, 0) + sum (counts.get ('files', {}).get (f'{commit}/{path}', {}).values ())
+    # Until anything has been counted the totals say nothing: the catalogue goes out without them,
+    # and the Scripts page stays sorted by category instead of showing "0 downloads" everywhere.
+    if not any (totals.values ()):
+        return catalogue
     for script in catalogue.get ('scripts', []):
         script['downloads'] = totals.get (script['slug'], 0)
     return catalogue

@@ -64,7 +64,9 @@ class ScriptDownloads (unittest.TestCase):
         fetch = Fetch ({A: [], B: None})
         counts = downloads.update ({'version': 1, 'files': {}}, catalogue (), fetch)
         self.assertTrue (all ('period=year' in url for url in fetch.asked))
-        self.assertEqual (downloads.add_to_catalogue (counts, catalogue ()) ['scripts'] [0] ['downloads'], 0)
+        # Nothing counted yet: no "downloads" at all, so the page keeps its category order.
+        self.assertNotIn ('downloads', downloads.add_to_catalogue (counts, catalogue ()) ['scripts'] [0])
+        self.assertNotIn ('downloads', downloads.add_to_catalogue ({'version': 1, 'files': {}}, catalogue ()) ['scripts'] [1])
 
     def test_an_unexpected_answer_stops_it (self):
         with self.assertRaises (ValueError):
