@@ -14123,7 +14123,7 @@ GS::Optional<GS::UniString> DeleteElementsCommand::GetInputParametersSchema () c
         "properties": {
             "elements": {
                 "$ref": "#/Elements",
-                "description": "The elements to delete, of any database (the floor plan, a section, a worksheet, a layout, ...): each is deleted in the database that contains it, whichever window is the current one, and the current window stays. The zones among them are deleted before all the others, so an automatic zone deleted together with its bounding elements is gone before its boundary is. Deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found around the clicked point' dialog, which blocks the command until someone clicks it in Archicad."
+                "description": "The elements to delete, of any database (the floor plan, a section, a worksheet, a layout, ...): each is deleted in the database that contains it, whichever window is the current one, and the current window stays. The zones among them are deleted before all the others, so an automatic zone deleted together with its bounding elements is gone before its boundary is; likewise the cameras are deleted before the other elements, so a Camera Set can be deleted together with its cameras. Deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found around the clicked point' dialog, which blocks the command until someone clicks it in Archicad."
             },
             "dryRun": {
                 "$ref": "#/DryRun"
@@ -14189,6 +14189,12 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
     // while the 3D window was the current one, nor a Text of a worksheet while another
     // worksheet was (#1473). So the elements other than zones get one call for each
     // database that contains some of them.
+    //
+    // In each database the cameras get a call of their own, before the other elements
+    // (#3432): one call with a camera and its Camera Set failed with APIERR_BADID and
+    // deleted neither (most likely the set takes its cameras with it, so a camera guid of
+    // the call no longer exists, as in #749), while the camera and then the set, one by
+    // one, were deleted.
     API_DatabaseInfo startingDatabase = {};
     const bool hasStartingDatabase = ACAPI_Database_GetCurrentDatabase (&startingDatabase) == NoError;
     API_DatabaseInfo currentDatabase = startingDatabase;
@@ -14207,6 +14213,7 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
     GS::Array<API_Guid> zoneGuids;
     GS::Array<API_Guid> databaseIdsOfOtherGuids;
     GS::HashTable<API_Guid, GS::Array<API_Guid>> otherGuidsByDatabaseId;
+    GS::HashSet<API_Guid> cameraGuids;
     ElementChangeReporter changeReporter;
     for (const API_Guid& elemGuid : elemGuids) {
         changeToContainingDatabase (elemGuid);
@@ -14220,6 +14227,9 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
         if (GetElemTypeId (elemHead) == API_ZoneID) {
             zoneGuids.Push (elemGuid);
         } else {
+            if (GetElemTypeId (elemHead) == API_CameraID) {
+                cameraGuids.Add (elemGuid);
+            }
             const API_Guid databaseId = DatabaseIdResolver::Instance ().GetIdOfDatabase (currentDatabase);
             if (!otherGuidsByDatabaseId.ContainsKey (databaseId)) {
                 databaseIdsOfOtherGuids.Push (databaseId);
@@ -14267,9 +14277,19 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
                 const GS::Array<API_Guid>& otherGuids = otherGuidsByDatabaseId[databaseId];
                 changeToContainingDatabase (otherGuids.GetFirst ());
                 const GS::Array<API_Guid> candidates = listDependentCandidates ();
-                const GSErrCode otherErr = ACAPI_Element_Delete (otherGuids);
-                if (deleteErr == NoError) {
-                    deleteErr = otherErr;
+                GS::Array<API_Guid> camerasOfDatabase;
+                GS::Array<API_Guid> restOfDatabase;
+                for (const API_Guid& elemGuid : otherGuids) {
+                    (cameraGuids.Contains (elemGuid) ? camerasOfDatabase : restOfDatabase).Push (elemGuid);
+                }
+                for (const GS::Array<API_Guid>* guidsToDelete : { &camerasOfDatabase, &restOfDatabase }) {
+                    if (guidsToDelete->IsEmpty ()) {
+                        continue;
+                    }
+                    const GSErrCode otherErr = ACAPI_Element_Delete (*guidsToDelete);
+                    if (deleteErr == NoError) {
+                        deleteErr = otherErr;
+                    }
                 }
                 for (const API_Guid& candidate : candidates) {
                     API_Elem_Head candidateHead = {};
