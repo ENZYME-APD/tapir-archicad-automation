@@ -538,7 +538,7 @@ GS::Optional<GS::UniString> GetAllAutoTextKeysCommand::GetRawResponseSchema () c
                         },
                         "value": {
                             "type": "string",
-                            "description": "The autotext's current value, as Archicad resolves it without an element context."
+                            "description": "The autotext's current value, as Archicad resolves it without a context."
                         }
                     },
                     "additionalProperties": false,
@@ -3087,7 +3087,7 @@ GS::Optional<GS::UniString> InsertStoryCommand::GetInputParametersSchema () cons
             "height": {
                 "type": "number",
                 "description": "The height of the new story, greater than zero. Default is the height of the story of storyIndex.",
-                "minimum": 0, "exclusiveMinimum": true
+                "minimum": 0, "not": {"enum": [0]}
             },
             "dispOnSections": {
                 "type": "boolean",
@@ -3558,7 +3558,7 @@ GS::Optional<GS::UniString> ModifyStoryCommand::GetInputParametersSchema () cons
             "height": {
                 "type": "number",
                 "description": "The new height of the story, greater than zero. As in Archicad's Story Settings dialog, every story above moves up or down with the top of this story and keeps its height.",
-                "minimum": 0, "exclusiveMinimum": true
+                "minimum": 0, "not": {"enum": [0]}
             },
             "dispOnSections": {
                 "type": "boolean",
@@ -3655,6 +3655,39 @@ GS::ObjectState ModifyStoryCommand::Execute (const GS::ObjectState& parameters, 
 
     // How far the stories above this one move: with the top of this story when height is given.
     const double aboveShift = (hasHeight && !isTopStory) ? targetLevel + height - before[position + 1].level : 0.0;
+
+    // Archicad refuses every story settings change (rename, level line display, going to a
+    // story) while another window than the floor plan is in front, for example a worksheet or
+    // a layout (#3434). The floor plan window is brought to the front for the changes, and the
+    // window and database that were current are put back afterwards. This is declared before
+    // the active story is moved below, so the story is restored first, while the floor plan is
+    // still in front.
+    API_WindowInfo previousWindow = {};
+    API_DatabaseInfo previousDatabase = {};
+    bool windowSwitched = false;
+    if (ACAPI_Window_GetCurrentWindow (&previousWindow) == NoError && previousWindow.typeID != APIWind_FloorPlanID) {
+        if (ACAPI_Database_GetCurrentDatabase (&previousDatabase) != NoError) {
+            return CreateErrorResponse (APIERR_BADDATABASE, "Failed to read the current database before switching to the floor plan.");
+        }
+        API_WindowInfo floorPlanWindow = {};
+        floorPlanWindow.typeID = APIWind_FloorPlanID;
+        if (ACAPI_Window_GetDatabaseInfo (&floorPlanWindow) == NoError) {
+            ACAPI_Database_ChangeCurrentDatabase (&floorPlanWindow);
+        }
+        err = ACAPI_Window_ChangeWindow (&floorPlanWindow);
+        if (err != NoError) {
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+            return CreateErrorResponse (err, "Archicad changes stories only while the floor plan window is in front, and failed to switch to it; activate the floor plan first (see ChangeWindow).");
+        }
+        windowSwitched = true;
+    }
+    const GS::OnExit restoreWindow ([&] () {
+        if (windowSwitched) {
+            API_WindowInfo windowInfo = previousWindow;
+            ACAPI_Window_ChangeWindow (&windowInfo);
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        }
+    });
 
     // Neither renaming a story nor changing its level line display moves any story.
     if (hasDispOnSections && before[position].dispOnSections != dispOnSections) {
@@ -6525,6 +6558,93 @@ static GS::Optional<GS::UniString> ApplyDimensions (const GS::ObjectState& os, A
     return GS::NoValue;
 }
 
+// Archicad 29 answers NoError to a written Dimensions page but may keep the formats of
+// the page as they were (#3428): the formats follow the dimension standard, which no
+// API function changes. So the page is read back after writing, and every given field
+// that kept its old value is named here.
+static void CollectUnappliedLengthDimFormatFields (const GS::ObjectState& os, const GS::UniString& key, const API_LengthDimFormat& wanted, const API_LengthDimFormat& got, GS::Array<GS::UniString>& fields)
+{
+    const auto check = [&] (const char* name, bool differs) {
+        if (differs && os.Contains (name)) {
+            fields.Push (key + "." + name);
+        }
+    };
+    check ("unit", wanted.unit != got.unit);
+    check ("decimals", wanted.lenDecimals != got.lenDecimals);
+    check ("roundInch", wanted.roundInch != got.roundInch);
+    check ("accuracy", wanted.showSmall5 != got.showSmall5);
+    check ("showZeroWhole", (wanted.show0Whole != 0) != (got.show0Whole != 0));
+    check ("showZeroInch", (wanted.show0Inch != 0) != (got.show0Inch != 0));
+    check ("hideZeroDecimals", (wanted.hide0Dec != 0) != (got.hide0Dec != 0));
+}
+
+static GS::Optional<GS::UniString> VerifyDimensions (const GS::ObjectState& os, const API_DimensionPrefs& wanted, const API_DimensionPrefs& got)
+{
+    GS::Array<GS::UniString> fields;
+    if (os.Contains ("dimensionStandardIndex") && wanted.index != got.index) {
+        fields.Push ("dimensionStandardIndex");
+    }
+
+    struct LengthDimFormatField {
+        const char* key;
+        API_LengthDimFormat API_DimensionPrefs::* format;
+    };
+    static const LengthDimFormatField lengthDimFormatFields[] = {
+        { "linear", &API_DimensionPrefs::linear },
+        { "radial", &API_DimensionPrefs::radial },
+        { "level", &API_DimensionPrefs::level },
+        { "elevation", &API_DimensionPrefs::elevation },
+        { "doorWindow", &API_DimensionPrefs::doorwindow },
+        { "parapet", &API_DimensionPrefs::parapet }
+    };
+    for (const LengthDimFormatField& field : lengthDimFormatFields) {
+        GS::ObjectState format;
+        if (os.Get (field.key, format)) {
+            CollectUnappliedLengthDimFormatFields (format, field.key, wanted.*(field.format), got.*(field.format), fields);
+        }
+    }
+
+    GS::ObjectState angle;
+    if (os.Get ("angle", angle)) {
+        if (wanted.angle.unit != got.angle.unit && angle.Contains ("unit")) {
+            fields.Push ("angle.unit");
+        }
+        if (wanted.angle.angleDecimals != got.angle.angleDecimals && angle.Contains ("decimals")) {
+            fields.Push ("angle.decimals");
+        }
+        if ((wanted.angle.hide0Dec != 0) != (got.angle.hide0Dec != 0) && angle.Contains ("hideZeroDecimals")) {
+            fields.Push ("angle.hideZeroDecimals");
+        }
+    }
+
+    GS::ObjectState area;
+    if (os.Get ("area", area)) {
+        if (wanted.area.unit != got.area.unit && area.Contains ("unit")) {
+            fields.Push ("area.unit");
+        }
+        if (wanted.area.lenDecimals != got.area.lenDecimals && area.Contains ("decimals")) {
+            fields.Push ("area.decimals");
+        }
+        if ((wanted.area.hide0Dec != 0) != (got.area.hide0Dec != 0) && area.Contains ("hideZeroDecimals")) {
+            fields.Push ("area.hideZeroDecimals");
+        }
+    }
+
+    if (fields.IsEmpty ()) {
+        return GS::NoValue;
+    }
+
+    GS::UniString names;
+    for (const GS::UniString& field : fields) {
+        if (!names.IsEmpty ()) {
+            names += ", ";
+        }
+        names += field;
+    }
+    return GS::UniString ("Archicad answered success but kept the previous value of these dimensions fields: ") + names +
+        ". The Archicad API cannot change the formats of a dimension standard; set them in Options > Project Preferences > Dimensions. The other given fields were written.";
+}
+
 // --- Zones page
 
 static GS::Optional<GS::UniString> ApplyZones (const GS::ObjectState& os, API_ZonePrefs& prefs, bool& changed)
@@ -6835,9 +6955,12 @@ static GS::Optional<GS::UniString> ApplyCalculationRules (const GS::ObjectState&
 // --- The commands
 
 // Reads the page `prefsType`, applies the fields of `pageFields` to it with `apply`
-// (one of the Apply functions above) and writes it back. Answers an ExecutionResult.
+// (one of the Apply functions above) and writes it back. When `verify` is given, the page
+// is read back and `verify` names the given fields Archicad did not keep (the page is then
+// written, but the item fails). Answers an ExecutionResult.
 template <typename PrefsType, typename ApplyFunction>
-static GS::ObjectState SetProjectPreferencesPage (const char* pageName, API_PrefsTypeID prefsType, const GS::ObjectState& pageFields, ApplyFunction apply)
+static GS::ObjectState SetProjectPreferencesPage (const char* pageName, API_PrefsTypeID prefsType, const GS::ObjectState& pageFields, ApplyFunction apply,
+    GS::Optional<GS::UniString> (*verify) (const GS::ObjectState&, const PrefsType&, const PrefsType&) = nullptr)
 {
     PrefsType prefs = {};
     GSErrCode err = ACAPI_ProjectSetting_GetPreferences (&prefs, prefsType);
@@ -6859,6 +6982,18 @@ static GS::ObjectState SetProjectPreferencesPage (const char* pageName, API_Pref
     });
     if (err != NoError) {
         return CreateFailedExecutionResult (err, GS::UniString ("Failed to set the ") + pageName + " preferences. In Teamwork the PreferencesDialog lockable object set has to be reserved first.");
+    }
+
+    if (verify != nullptr) {
+        PrefsType readBack = {};
+        err = ACAPI_ProjectSetting_GetPreferences (&readBack, prefsType);
+        if (err != NoError) {
+            return CreateFailedExecutionResult (err, GS::UniString ("The ") + pageName + " preferences were written but could not be read back.");
+        }
+        const GS::Optional<GS::UniString> unapplied = verify (pageFields, prefs, readBack);
+        if (unapplied.HasValue ()) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, unapplied.Get ());
+        }
     }
 
     return CreateSuccessfulExecutionResult ();
@@ -7473,7 +7608,7 @@ GS::ObjectState SetProjectPreferencesCommand::Execute (const GS::ObjectState& pa
     GS::ObjectState dimensions;
     if (parameters.Get ("dimensions", dimensions)) {
         anyPage = true;
-        response.Add ("dimensions", SetProjectPreferencesPage<API_DimensionPrefs> ("dimensions", APIPrefs_DimensionsID, dimensions, ApplyDimensions));
+        response.Add ("dimensions", SetProjectPreferencesPage<API_DimensionPrefs> ("dimensions", APIPrefs_DimensionsID, dimensions, ApplyDimensions, VerifyDimensions));
     }
 
     GS::ObjectState calculationUnits;
@@ -8080,8 +8215,9 @@ GS::ObjectState SetAutoIntersectCommand::Execute (const GS::ObjectState& paramet
 // GetDetailsOfElements reads its placement, and the elements inside a
 // placed instance report it as their hotlinkId.
 //
-// MoveElements and RotateElements do NOT work on an instance - the drag edit
-// returns NoError and moves nothing - which is why ChangeHotlinkInstances
+// MoveElements and RotateElements do NOT work on an instance - the edit
+// returns NoError and moves the instance's origin but not the hotlinked
+// elements (#3504), so they refuse it - which is why ChangeHotlinkInstances
 // exists: an instance moves by changing its transformation.
 // ---------------------------------------------------------------------------
 
@@ -8138,7 +8274,7 @@ GS::Optional<GS::UniString> CreateHotlinkNodesCommand::GetInputParametersSchema 
                         },
                         "name": {
                             "type": "string",
-                            "description": "Optional display name of the node. Defaults to the file name. Ignored when a node for the same file already exists."
+                            "description": "Optional display name of the node, as GetHotlinks returns it. Defaults to the file name. When Archicad gives the new node another name, the node is deleted again and an error is returned. Ignored when a node for the same file already exists."
                         },
                         "storyRangeType": {
                             "type": "string",
@@ -8227,11 +8363,10 @@ GS::ObjectState CreateHotlinkNodesCommand::Execute (const GS::ObjectState& param
             nodeData.Get ("refFloorIndex", refFloorIndex);
             hotlinkNode.refFloorInd = static_cast<short> (refFloorIndex);
             GS::UniString name;
-            if (!nodeData.Get ("name", name) || name.IsEmpty ()) {
+            const bool nameGiven = nodeData.Get ("name", name) && !name.IsEmpty ();
+            if (!nameGiven) {
                 name = lastLocalName.ToString ();
             }
-            GS::ucsncpy (hotlinkNode.name, name.ToUStr (), API_UniLongNameLen - 1);
-            hotlinkNode.name[API_UniLongNameLen - 1] = 0;
             // API_HotlinkNode's destructor frees sourceLocation itself ("make sure
             // those point to memory on heap" - APIdefs_Database.h, AC25 to AC29),
             // which is also why the node reads elsewhere in this file do not leak.
@@ -8246,6 +8381,11 @@ GS::ObjectState CreateHotlinkNodesCommand::Execute (const GS::ObjectState& param
             // without it.
             ACAPI_Hotlink_GetHotlinkStoryInfo (&hotlinkNode);
     #endif
+            // The name is set after the story info is read, which fills the node
+            // from the source file and may replace a name set before it (#3501).
+            GS::ucsncpy (hotlinkNode.name, name.ToUStr (), API_UniLongNameLen - 1);
+            hotlinkNode.name[API_UniLongNameLen - 1] = 0;
+            const GS::UniString requestedName (hotlinkNode.name);
 
             const GSErrCode err = ACAPI_Hotlink_CreateHotlinkNode (&hotlinkNode);
             if (err != NoError) {
@@ -8253,6 +8393,26 @@ GS::ObjectState CreateHotlinkNodesCommand::Execute (const GS::ObjectState& param
                 hotlinkNode.sourceLocation = nullptr;
                 results (CreateErrorResponse (err, "Failed to create the hotlink node from " + sourcePath));
                 continue;
+            }
+
+            // A given name is read back: when Archicad named the node otherwise,
+            // the node is deleted again and an error is returned rather than a
+            // node under another name than the one asked for. A node that cannot
+            // be read back (AC25 cannot read an unplaced node) is kept.
+            if (nameGiven) {
+                bool enableUnplaced = true;
+                API_HotlinkNode createdNode = {};
+                createdNode.guid = hotlinkNode.guid;
+                if (ACAPI_Hotlink_GetHotlinkNode (&createdNode, &enableUnplaced) == NoError) {
+                    const GS::UniString createdName (createdNode.name);
+                    if (createdName != requestedName) {
+                        ACAPI_Hotlink_DeleteHotlinkNode (&hotlinkNode.guid);
+                        results (CreateErrorResponse (APIERR_GENERAL,
+                            "Archicad did not apply the name \"" + requestedName + "\" to the hotlink node of " + sourcePath +
+                            " (it named it \"" + createdName + "\"), so the node was not created. Leave out name to create it under the file name."));
+                        continue;
+                    }
+                }
             }
 
             GS::ObjectState item;
@@ -8584,6 +8744,67 @@ GS::ObjectState ChangeHotlinkInstancesCommand::Execute (const GS::ObjectState& p
 // node at another file. Neither is wrapped in ACAPI_CallUndoableCommand: the
 // DevKit lists the hotlink node functions among the non-undoable data
 // structure modifiers.
+//
+// After a relink and update Archicad may list the node under a new guid, with
+// the placed instances moved to it, while the old guid stays readable without
+// them (measured on AC29, #3503). So both commands return the id the node has
+// afterwards: the node the instances read before the call point at now.
+
+static GS::Array<API_Guid> GetInstancesOfHotlinkNode (const API_Guid& nodeGuid)
+{
+    GS::Array<API_Guid> instances;
+    if (ACAPI_Hotlink_GetHotlinkInstances (&nodeGuid, &instances) != NoError) {
+        instances.Clear ();
+    }
+    return instances;
+}
+
+static bool IsHotlinkNodeReadable (const API_Guid& nodeGuid)
+{
+    API_HotlinkNode node = {};
+    node.guid = nodeGuid;
+    bool enableUnplaced = true;
+    return ACAPI_Hotlink_GetHotlinkNode (&node, &enableUnplaced) == NoError;
+}
+
+static bool AnyElementExists (const GS::Array<API_Guid>& elementGuids)
+{
+    for (const API_Guid& elementGuid : elementGuids) {
+        API_Elem_Head head = {};
+        if (LoadElementHeaderByGuid (elementGuid, head)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The id of the node after a relink or update: the node the first instance
+// that still exists points at; for a node without instances its own id while
+// it can be read, else the node that has the given source, if any.
+static API_Guid GetHotlinkNodeIdAfterwards (const API_Guid& nodeGuid, const GS::Array<API_Guid>& instancesBefore, const IO::Location* sourceLocation)
+{
+    for (const API_Guid& instanceGuid : instancesBefore) {
+        API_Element element = {};
+        element.header.guid = instanceGuid;
+        if (ACAPI_Element_Get (&element) == NoError && GetElemTypeId (element.header) == API_HotlinkID && element.hotlink.hotlinkNodeGuid != APINULLGuid) {
+            return element.hotlink.hotlinkNodeGuid;
+        }
+    }
+    if (!IsHotlinkNodeReadable (nodeGuid) && sourceLocation != nullptr) {
+        const GS::Optional<API_Guid> bySource = FindHotlinkNodeBySource (*sourceLocation);
+        if (bySource.HasValue ()) {
+            return bySource.Get ();
+        }
+    }
+    return nodeGuid;
+}
+
+static GS::ObjectState CreateHotlinkNodeChangedResult (const API_Guid& nodeGuidAfterwards)
+{
+    GS::ObjectState result = CreateSuccessfulExecutionResult ();
+    result.Add ("hotlinkNodeId", CreateGuidObjectState (nodeGuidAfterwards));
+    return result;
+}
 
 UpdateHotlinksCommand::UpdateHotlinksCommand () :
     CommandBase (CommonSchema::Used)
@@ -8602,7 +8823,7 @@ GS::Optional<GS::UniString> UpdateHotlinksCommand::GetInputParametersSchema () c
         "properties": {
             "hotlinkNodes": {
                 "type": "array",
-                "description": "The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does.",
+                "description": "The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does. Each result gives the id the node has afterwards, which after a relink may be a new one.",
                 "items": {
                     "$ref": "#/HotlinkNodeReference"
                 }
@@ -8621,7 +8842,7 @@ GS::Optional<GS::UniString> UpdateHotlinksCommand::GetRawResponseSchema () const
         "type": "object",
         "properties": {
             "executionResults": {
-                "$ref": "#/ExecutionResults"
+                "$ref": "#/HotlinkNodeChangeResults"
             }
         },
         "additionalProperties": false,
@@ -8656,13 +8877,14 @@ GS::ObjectState UpdateHotlinksCommand::Execute (const GS::ObjectState& parameter
             continue;
         }
         const GS::UniString sourcePath = node.sourceLocation != nullptr ? node.sourceLocation->ToDisplayText () : GS::UniString ();
+        const GS::Array<API_Guid> instancesBefore = GetInstancesOfHotlinkNode (node.guid);
 
         const GSErrCode err = ACAPI_Hotlink_UpdateHotlinkCache (&node.guid);
         if (err != NoError) {
             executionResults (CreateFailedExecutionResult (err, "Failed to update the hotlink from " + sourcePath));
             continue;
         }
-        executionResults (CreateSuccessfulExecutionResult ());
+        executionResults (CreateHotlinkNodeChangedResult (GetHotlinkNodeIdAfterwards (node.guid, instancesBefore, node.sourceLocation)));
     }
 
     return response;
@@ -8685,7 +8907,7 @@ GS::Optional<GS::UniString> ChangeHotlinkNodesCommand::GetInputParametersSchema 
         "properties": {
             "hotlinkNodes": {
                 "type": "array",
-                "description": "The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks on the same nodes to re-read the content from the new file.",
+                "description": "The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks to re-read the content from the new file, giving it the hotlinkNodeId each result returns: Archicad may give a relinked node a new id, and the id given then no longer has the placed instances.",
                 "items": {
                     "$ref": "#/HotlinkNodeChange"
                 }
@@ -8704,7 +8926,7 @@ GS::Optional<GS::UniString> ChangeHotlinkNodesCommand::GetRawResponseSchema () c
         "type": "object",
         "properties": {
             "executionResults": {
-                "$ref": "#/ExecutionResults"
+                "$ref": "#/HotlinkNodeChangeResults"
             }
         },
         "additionalProperties": false,
@@ -8750,13 +8972,14 @@ GS::ObjectState ChangeHotlinkNodesCommand::Execute (const GS::ObjectState& param
         // is freed here and the new one handed over the same way.
         delete node.sourceLocation;
         node.sourceLocation = new IO::Location (sourceLocation);
+        const GS::Array<API_Guid> instancesBefore = GetInstancesOfHotlinkNode (node.guid);
 
         const GSErrCode err = ACAPI_Hotlink_ModifyHotlinkNode (&node);
         if (err != NoError) {
             executionResults (CreateFailedExecutionResult (err, "Failed to change the hotlink node's source to " + sourcePath));
             continue;
         }
-        executionResults (CreateSuccessfulExecutionResult ());
+        executionResults (CreateHotlinkNodeChangedResult (GetHotlinkNodeIdAfterwards (node.guid, instancesBefore, &sourceLocation)));
     }
 
     return response;
@@ -8803,12 +9026,28 @@ static GS::ObjectState RemoveHotlinkNodes (const GS::ObjectState& parameters, Ho
                 continue;
             }
             const GS::UniString name (node.name);
+            const GS::Array<API_Guid> instancesBefore = GetInstancesOfHotlinkNode (node.guid);
 
             const GSErrCode err = isDelete
                 ? ACAPI_Hotlink_DeleteHotlinkNode (&node.guid)
                 : ACAPI_Hotlink_BreakHotlinkNode (&node.guid);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, (isDelete ? "Failed to delete the hotlink node " : "Failed to break the hotlink node ") + name));
+                continue;
+            }
+
+            // Archicad answers NoError for a node it leaves as it was, e.g. the
+            // old id of a relinked node (#3503), so the result is read back.
+            if (AnyElementExists (instancesBefore)) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad kept the placed instances of the hotlink node " + name +
+                    (isDelete ? ": nothing was deleted." : ": nothing was broken.")));
+                continue;
+            }
+            if (IsHotlinkNodeReadable (node.guid)) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad kept the hotlink node " + name +
+                    (instancesBefore.IsEmpty ()
+                        ? GS::UniString (", which has no placed instances. If it was relinked, its instances moved to the node whose id ChangeHotlinkNodes or UpdateHotlinks returned; GetHotlinks lists it.")
+                        : GS::UniString (" after removing its placed instances."))));
                 continue;
             }
             executionResults (CreateSuccessfulExecutionResult ());
@@ -9376,7 +9615,7 @@ GS::Optional<GS::UniString> GetHotlinkSourceStatusCommand::GetInputParametersSch
         "properties": {
             "hotlinks": {
                 "type": "array",
-                "description": "The source files of hotlinks of the project, for example the location of each node GetHotlinks returns.",
+                "description": "The source files of hotlinks of the project: the location of each node GetHotlinks returns. Archicad tells the status only of these; any other path, an existing file or not, gets an error item saying it is not the source of a hotlink of this project.",
                 "items": {
                     "$ref": "#/HotlinkSourceReference"
                 }
@@ -9452,7 +9691,17 @@ GS::ObjectState GetHotlinkSourceStatusCommand::Execute (const GS::ObjectState& p
         API_HotlinkSourceStatus status = API_HotlinkSource_SourceMissing;
         const GSErrCode err = ACAPI_Hotlink_GetHotlinkSourceStatus (&sourceLocation, &status);
         if (err != NoError) {
-            hotlinkSourceStatuses (CreateErrorResponse (err, "Failed to get the status of the hotlink source " + sourcePath));
+            // Archicad only knows the status of the sources of the hotlink nodes of this project:
+            // any other path is refused (APIERR_REFUSEDPAR), whether the file exists or not.
+            if (err == APIERR_NOPLAN) {
+                hotlinkSourceStatuses (CreateErrorResponse (err, "Failed to get the status of the hotlink source " + sourcePath + ": there is no open project."));
+                continue;
+            }
+            bool exists = false;
+            const bool fileExists = IO::fileSystem.Contains (sourceLocation, &exists) == NoError && exists;
+            hotlinkSourceStatuses (CreateErrorResponse (err, (fileExists ? "The file '" : "There is no file at '") + sourcePath +
+                (fileExists ? "' exists but" : "', and it") +
+                " is not the source of a hotlink of this project: Archicad only tells the status of the source files of the project's hotlinks (the locations GetHotlinks returns)."));
             continue;
         }
         const char* statusName = GetHotlinkSourceStatusName (status);

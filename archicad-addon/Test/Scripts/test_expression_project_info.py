@@ -181,7 +181,7 @@ if grp_guid and info_prop_guid:
                 'name'        : 'ExpressionBasedProperty',
                 'description' : '',
                 'type'        : prop_type,
-                'isEditable'  : False,
+                'isEditable'  : True,
                 'defaultValue': {'expressions': [expr]},
                 'group'       : group_ref,
                 'availability': all_avail,

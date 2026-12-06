@@ -1,0 +1,58 @@
+{
+  "title": "ModifyLabels leaderLine.arrowVisible false hides the arrowhead or fails, never a success that kept it (#3416)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "[text label with a leader line and an arrowhead]",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "labelClass": "Text", "text": "Tapir arrowhead",
+            "leaderLine": { "hasLeaderLine": true, "arrowVisible": true, "arrowPenIndex": 1, "arrowSize": 2 },
+            "begCoordinate": { "x": 760, "y": 720 }, "midCoordinate": { "x": 761, "y": 721 }, "endCoordinate": { "x": 762, "y": 721 } }
+        ]
+      },
+      "save": { "l1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one result per label" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text label created" }
+      ]
+    },
+    {
+      "id": "read the new label",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.leaderLine.hasLeaderLine", "eq": true, "name": "created: leader line" },
+        { "path": "detailsOfElements[0].details.leaderLine.arrowVisible", "eq": true, "name": "created: arrowhead shown" }
+      ]
+    },
+    {
+      "id": "[arrowVisible false alone]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${l1}" }, "leaderLine": { "arrowVisible": false } }
+        ]
+      },
+      "save": { "modified": "executionResults[0].success" },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result per label" }
+      ]
+    },
+    {
+      "id": "read the modified label",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l1}" } } ] },
+      "save": { "visible": "detailsOfElements[0].details.leaderLine.arrowVisible" },
+      "expect": [
+        { "expr": "${modified} + ${visible}", "eq": 1, "name": "success with the arrowhead hidden, or a failure with it kept (2: success but the arrowhead stayed)" },
+        { "path": "detailsOfElements[0].details.leaderLine.hasLeaderLine", "eq": true, "name": "leader line kept" },
+        { "path": "detailsOfElements[0].details.text", "eq": "Tapir arrowhead", "name": "text kept" }
+      ]
+    }
+  ]
+}

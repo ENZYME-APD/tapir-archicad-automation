@@ -60,6 +60,10 @@
     'Move the lines or the arc of an angle dimension': 'Déplacer les lignes ou l’arc d’une cote angulaire',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Supprimez-la et créez-la à nouveau avec <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.',
+    'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
+        'Modifier la case « Cotation statique » ou les options des éléments multicouches (total, noyau, ligne de référence) d’une cotation linéaire',
+    'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
+        'Pour une cotation statique, donnez des coordonnées comme points de cote dans <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> ; pour une cotation associative, donnez des éléments. Modifiez les options des éléments multicouches dans Archicad, dans les Paramètres de cotation des cotations sélectionnées.',
     'Set the position or the offset of a stair\'s walking line': 'Définir la position ou le décalage de la ligne de foulée d’un escalier',
     'Anchor the sill or header of a window or door to the project zero or to a reference level':
         'Ancrer l’allège ou le linteau d’une fenêtre ou d’une porte au zéro du projet ou à un niveau de référence',
@@ -232,5 +236,21 @@
 
 
     'Found something else the Archicad API cannot do? Say so in an issue, with the DevKit headers you checked, and it is added here. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Open an issue</a>':
-        'Vous avez trouvé autre chose que l’API Archicad ne sait pas faire ? Signalez-le dans une issue, avec les en-têtes du DevKit que vous avez vérifiés, et ce sera ajouté ici. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Ouvrir une issue</a>'
+        'Vous avez trouvé autre chose que l’API Archicad ne sait pas faire ? Signalez-le dans une issue, avec les en-têtes du DevKit que vous avez vérifiés, et ce sera ajouté ici. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Ouvrir une issue</a>',
+    'Be told cheaply that the model was edited, without reacting to zooming, orbiting or selecting':
+        'Être averti à peu de frais que le modèle a été modifié, sans réagir au zoom, à l’orbite ni à la sélection',
+    'Poll <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> with a stamp from <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a>, or have the changes of just the elements you need sent to you with <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>); its <code>notifyOnNewElement</code> reports new elements on a model of any size.':
+        'Interrogez régulièrement <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> avec un tampon de <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a>, ou faites-vous envoyer les modifications des seuls éléments dont vous avez besoin avec <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>) ; son <code>notifyOnNewElement</code> signale les nouveaux éléments sur un modèle de toute taille.',
+    'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
+        'Enregistrer une image d’une fenêtre à une résolution ou une épaisseur de trait choisie, pour que les traits fins pointillés et tiretés restent visibles',
+    'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
+        'Zoomez d’abord avec <a href="../archicad-addon/#SetZoom">SetZoom</a> ou <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, ou agrandissez la fenêtre d’Archicad, puis enregistrez avec <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> ; pour une qualité d’impression, publiez une image ou un PDF avec <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.',
+    'Read the Drawing Manager status of a drawing placed on a master layout':
+        'Lire le statut dans le Drawing Manager d’un dessin placé sur une mise en page modèle',
+    'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
+        'Vérifiez-le dans le Drawing Manager d’Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> lit toujours la source et le chemin du dessin, et omet son <code>status</code>.',
+    'Read the voltage drop of an electrical circuit in volts or percent':
+        'Lire la chute de tension d’un circuit électrique en volts ou en pourcentage',
+    'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
+        'Calculez-la vous-même à partir de <code>demandLoad</code>, <code>voltage</code> et <code>estimatedCableLength</code> du circuit dans <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> et de la <code>crossSectionalArea</code> de son type de câblage dans <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> ; en monophasé, environ 2 × longueur × courant (<code>demandLoad</code> / <code>voltage</code>) × 0,0175 / section volts pour le cuivre. Le <code>voltageDrop</code> que donne Archicad n’en est pas une.'
 });

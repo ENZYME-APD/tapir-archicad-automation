@@ -2,10 +2,10 @@
    The two prompts are translated too (an AI tool understands them in any language), the Python
    example stays as it is. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Control Archicad with AI assistants (MCP) | Tapir': 'Controlla Archicad con gli assistenti IA (MCP) | Tapir',
-    'Control Archicad with Claude, Antigravity, Codex or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
-        'Controlla Archicad con Claude, Antigravity, Codex o un modello locale (LM Studio, Ollama) tramite Tapir: configura il server MCP di Tapir passo per passo, un prompt per iniziare e come far scrivere uno script a un\'IA.',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / AI': '<a href="../">Tapir</a> / <a href="../docs/">Documentazione</a> / IA',
+    'Use Claude, ChatGPT and other AI assistants in Archicad (MCP) | Tapir': 'Usa Claude, ChatGPT e altri assistenti IA in Archicad (MCP) | Tapir',
+    'Control Archicad with Claude, ChatGPT, Codex, Antigravity or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
+        'Controlla Archicad con Claude, ChatGPT, Codex, Antigravity o un modello locale (LM Studio, Ollama) tramite Tapir: configura il server MCP di Tapir passo per passo, un prompt per iniziare e come far scrivere uno script a un\'IA.',
+    '<a href="../">Tapir</a> / AI': '<a href="../">Tapir</a> / IA',
     'Tapir and <em>AI.</em>': 'Tapir e <em>IA.</em>',
     'An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.':
         'Un assistente IA può leggere il tuo progetto Archicad e modificarlo tramite Tapir. Tu chiedi con parole semplici; lui invia i comandi all\'Archicad aperto sul tuo computer.',
@@ -37,7 +37,6 @@
         '<strong>uv:</strong> lo strumento che scarica e avvia il server MCP. Se hai già eseguito uno script dalla palette di Tapir, è già installato. Altrimenti esegui la riga qui sotto per il tuo sistema, in PowerShell su Windows o nel Terminale su macOS, poi chiudi quella finestra.',
     '<strong>An AI app that works with MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code and others.':
         '<strong>Un\'app di IA che supporta MCP:</strong> Claude Desktop, Claude Code, Antigravity, Cursor, VS Code e altre.',
-    'only if you do not have uv': 'solo se non hai uv',
     'Add Tapir to Claude': 'Aggiungi Tapir a Claude',
     '<strong>Claude Desktop:</strong> open <em>Settings &gt; Developer</em> and click <em>Edit Config</em>. It shows the file <span class="mono">claude_desktop_config.json</span>; open it in a text editor.':
         '<strong>Claude Desktop:</strong> apri <em>Settings &gt; Developer</em> e fai clic su <em>Edit Config</em>. Mostra il file <span class="mono">claude_desktop_config.json</span>; aprilo in un editor di testo.',
@@ -45,7 +44,6 @@
         'Incolla questo nel file e salvalo. Se il file elenca già altri server, tienili: aggiungi solo la voce <span class="mono">ArchicadTapir</span> dentro <span class="mono">mcpServers</span>, con una virgola dopo la voce precedente.',
     '<strong>Claude Code:</strong> run this one line in a terminal instead of editing a file.':
         '<strong>Claude Code:</strong> invece di modificare un file, esegui questa sola riga in un terminale.',
-    'terminal': 'terminale',
     '<strong>Other apps</strong>, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see <a href="#other-apps">Other AI apps</a> below.':
         '<strong>Altre app</strong>, come Antigravity, Codex, LM Studio, Ollama, Cursor o VS Code: vedi <a href="#other-apps">Altre app di IA</a> più sotto.',
     '<strong>Claude Desktop from the Microsoft Store</strong> does not read this file. Download <span class="mono">tapir-archicad.mcpb</span> from the server\'s <a href="https://github.com/SzamosiMate/tapir-archicad-MCP/releases/latest">latest release</a> and open it with Claude Desktop instead.':
@@ -85,7 +83,6 @@
         '<strong>Codex</strong>, l\'agente di OpenAI, avvia il server di Tapir sul tuo computer: la sua app, il comando <span class="mono">codex</span> e la sua estensione per editor leggono tutti lo stesso file di impostazioni, <span class="mono">~/.codex/config.toml</span>. Esegui una volta il comando del primo riquadro in un terminale, oppure incolla il secondo riquadro in quel file.',
     '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="#scripts">write a script</a> instead.':
         '<strong>Le chat di ChatGPT</strong> raggiungono solo server MCP su internet, non quello sul tuo computer. Lì, fai invece <a href="#scripts">scrivere uno script</a> a ChatGPT.',
-    'or this in the file': 'oppure questo nel file',
     'Google: Antigravity': 'Google: Antigravity',
     'In <strong>Antigravity</strong>\'s Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.':
         'Nel pannello Agent di <strong>Antigravity</strong>, fai clic su <em>…</em> in alto, poi su <em>MCP Servers</em>, <em>Manage MCP Servers</em> e <em>View raw config</em>. Si apre il file <span class="mono">mcp_config.json</span>: incolla il testo del riquadro (lo stesso del passo 2) e salva. Se il file elenca già altri server, tienili, come al passo 2.',
@@ -99,12 +96,9 @@
         '<strong>Ollama</strong> esegue il modello ma non si collega da solo ai server MCP. Il suo comando <span class="mono">ollama launch</span> avvia invece Claude Code o Codex con un modello locale, e loro si collegano a Tapir: aggiungi Tapir a Claude Code una volta, poi avvialo tramite Ollama. Per Codex, aggiungi Tapir come sopra ed esegui <span class="mono">ollama launch codex</span>.',
     'Set the context length to at least 64000 tokens in Ollama\'s settings; with less, the agent loses track of the task.':
         'Imposta la lunghezza del contesto ad almeno 64000 token nelle impostazioni di Ollama; con meno, l\'agente perde il filo del lavoro.',
-    'once': 'una volta',
-    'each time': 'ogni volta',
     'Local models: Open WebUI': 'Modelli locali: Open WebUI',
     '<strong>Open WebUI</strong>, a chat page often used with Ollama, connects to MCP servers over HTTP only, from version 0.6.31. Start the Tapir server with the command in the box and keep that terminal open. Then, in Open WebUI\'s admin settings, add a server of the type <em>MCP (Streamable HTTP)</em> with the address <span class="mono">http://127.0.0.1:8000/mcp</span>. When Open WebUI runs in Docker, use <span class="mono">http://host.docker.internal:8000/mcp</span>.':
         '<strong>Open WebUI</strong>, una pagina di chat usata spesso con Ollama, si collega ai server MCP solo via HTTP, dalla versione 0.6.31. Avvia il server di Tapir con il comando del riquadro e lascia aperto quel terminale. Poi, nelle impostazioni di amministrazione di Open WebUI, aggiungi un server di tipo <em>MCP (Streamable HTTP)</em> con l\'indirizzo <span class="mono">http://127.0.0.1:8000/mcp</span>. Se Open WebUI gira in Docker, usa <span class="mono">http://host.docker.internal:8000/mcp</span>.',
-    'keep it open': 'lascialo aperto',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Which local model</strong> Choose a model that supports tools: ollama.com marks them <em>tools</em>. Small models often call Tapir\'s tools wrongly or not at all; models of about 20B parameters and more, such as gpt-oss:20b or qwen3, are far more reliable, and need a computer with enough memory for them.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Quale modello locale</strong> Scegli un modello che supporti gli strumenti: ollama.com li segna con <em>tools</em>. I modelli piccoli spesso chiamano male gli strumenti di Tapir, o non li chiamano affatto; quelli da circa 20B parametri in su, come gpt-oss:20b o qwen3, sono molto più affidabili e richiedono un computer con abbastanza memoria.',
     'More apps': 'Altre app',
@@ -145,7 +139,6 @@
         'Apri un progetto in Archicad, con l\'Add-On Tapir caricato, e dai questo prompt al tuo strumento di IA. Legge soltanto, quindi puoi provarlo senza rischi su qualsiasi progetto.',
     'When the answer looks right, ask for a change in the same plain words, and say exactly which elements it may change: "Set the property X to Y on the selected walls only."':
         'Quando la risposta sembra corretta, chiedi una modifica con le stesse parole semplici e indica esattamente quali elementi può modificare: «Imposta la proprietà X a Y solo sui muri selezionati.»',
-    'prompt': 'prompt',
     'read only': 'sola lettura',
     'Use Tapir to look at the Archicad project I have open. Do not change anything; only read. 1. List the stories with their names and levels. 2. Count the walls, slabs, columns, doors and windows on each story. 3. Show the result as one table, one row per story. Tell me which Tapir commands you used.':
         'Usa Tapir per esaminare il progetto Archicad che ho aperto.\nNon modificare nulla; limitati a leggere.\n1. Elenca i piani con i loro nomi e le loro quote.\n2. Conta muri, solai, pilastri, porte e finestre su ogni piano.\n3. Mostra il risultato in un\'unica tabella, una riga per piano.\nDimmi quali comandi Tapir hai usato.',
@@ -194,5 +187,94 @@
     'Open the reference': 'Apri il riferimento',
     'Show what you built': 'Mostra cosa hai creato',
     'Ask about MCP servers and share your prompts.': 'Fai domande sui server MCP e condividi i tuoi prompt.',
-    'Join Discord': 'Unisciti a Discord'
+    'Join Discord': 'Unisciti a Discord',
+
+    // The drawn chat, and the folded commands and example
+    'Ask in plain <em>words.</em>':
+        'Chiedi con parole <em>tue.</em>',
+    'You write what you want to know or change. The assistant asks Archicad through Tapir, shows you what it found, and asks before it changes anything.':
+        'Scrivi cosa vuoi sapere o modificare. L\'assistente interroga Archicad tramite Tapir, ti mostra cosa ha trovato e chiede prima di modificare qualcosa.',
+    'AI assistant':
+        'Assistente IA',
+    'Which doors on the ground floor have no fire rating?':
+        'Quali porte del piano terra non hanno una resistenza al fuoco?',
+    'Tapir: read the doors of the Ground Floor':
+        'Tapir: leggere le porte del piano terra',
+    'Allowed':
+        'Consentito',
+    '4 of the 6 doors have no fire rating: D02, D03, D05 and D06. I have selected them in Archicad. Shall I set their fire rating to 30 minutes?':
+        '4 delle 6 porte non hanno una resistenza al fuoco: D02, D03, D05 e D06. Le ho selezionate in Archicad. Imposto una resistenza al fuoco di 30 minuti?',
+    'Yes, all four.':
+        'Sì, a tutte e quattro.',
+    'Tapir: change the fire rating of 4 doors':
+        'Tapir: modificare la resistenza al fuoco di 4 porte',
+    'Done: D02, D03, D05 and D06 now have a fire rating of 30 minutes.':
+        'Fatto: D02, D03, D05 e D06 hanno ora una resistenza al fuoco di 30 minuti.',
+    'The ground floor plan with the four doors the assistant found marked: D02, D03, D05 and D06':
+        'La pianta del piano terra con le quattro porte trovate dall\'assistente segnate: D02, D03, D05 e D06',
+    'A drawn example. Your assistant\'s words will differ, but it works the same way: it reads first, and you allow each step.':
+        'Un esempio disegnato. Il tuo assistente userà altre parole, ma lavora allo stesso modo: prima legge, e tu consenti ogni passaggio.',
+    'Two ways to connect':
+        'Due modi per collegarsi',
+    'No uv yet? The line that installs it':
+        'Non hai ancora uv? La riga che lo installa',
+    'Show the line for Claude Code':
+        'Mostra la riga per Claude Code',
+    'Show the working example to give the AI':
+        'Mostra l\'esempio funzionante da dare all\'IA',
+    // Where each box goes
+    'Paste into': 'Incolla in',
+    'Or paste into': 'Oppure incolla in',
+    'Run once in a terminal': 'Esegui una volta in un terminale',
+    'Run in a terminal, each time': 'Esegui in un terminale, ogni volta',
+    'Run in a terminal and keep it open': 'Esegui in un terminale e lascialo aperto',
+    // The chat's plan: the room names of the home page's plan
+    'Studio': 'Studio',
+    'Office': 'Ufficio',
+    'Meeting': 'Riunioni',
+    'WC': 'WC',
+    'Store': 'Deposito',
+    'Kitchen': 'Cucina',
+    'Corridor': 'Corridoio',
+    // What to do with each code box
+    'Run in PowerShell': 'Esegui in PowerShell',
+    'Run in Terminal': 'Esegui nel Terminale',
+    'Type in a new chat': 'Scrivi in una nuova chat',
+    'Type in the chat': 'Scrivi nella chat',
+    'Add to your message in the chat': 'Aggiungi al tuo messaggio nella chat',
+    'Attach to your message, as tapir_example.py': 'Allega al tuo messaggio, come tapir_example.py',
+
+    // Graphisoft's own AI (Archicad 30): the comparison with Tapir
+    'Graphisoft’s own AI': 'L\'IA di Graphisoft',
+    'Graphisoft’s own <em>AI.</em>': 'L\'IA di <em>Graphisoft.</em>',
+    'Archicad 30 brings Graphisoft’s own MCP support, in beta: an AI Assistant inside Archicad, and a server that desktop AI apps connect to. It works next to Tapir, not instead of it.':
+        'Archicad 30 porta il supporto MCP di Graphisoft, in beta: un AI Assistant dentro Archicad e un server a cui si collegano le app di IA desktop. Funziona accanto a Tapir, non al suo posto.',
+    'Graphisoft’s Archicad MCP and Tapir': 'Archicad MCP di Graphisoft e Tapir',
+    'Topic': 'Argomento',
+    'Graphisoft’s Archicad MCP (Beta)': 'Archicad MCP di Graphisoft (beta)',
+    'Tapir with an MCP server': 'Tapir con un server MCP',
+    'Archicad versions': 'Versioni di Archicad',
+    'What it costs': 'Quanto costa',
+    'An Archicad Collaborate or Max subscription, and AI credits':
+        'Un abbonamento Archicad Collaborate o Max e crediti IA',
+    'Free and open source: no plan or credits needed': 'Gratuito e open source: nessun piano né crediti',
+    'AI apps': 'App di IA',
+    'Archicad’s own AI Assistant, or Claude Desktop, Cursor and other MCP apps, or a local model':
+        'L\'AI Assistant di Archicad, oppure Claude Desktop, Cursor e altre app MCP, oppure un modello locale',
+    'Claude, Codex, Antigravity, Cursor and other MCP apps, or a local model':
+        'Claude, Codex, Antigravity, Cursor e altre app MCP, oppure un modello locale',
+    'What the AI can do': 'Cosa può fare l\'IA',
+    'Read elements, and change their properties, parameters and attributes after a preview. Graphisoft lists door, window and object parameters among its limits.':
+        'Leggere gli elementi e modificarne proprietà, parametri e attributi dopo un’anteprima. Graphisoft indica i parametri di porte, finestre e oggetti tra i suoi limiti.',
+    'More than 800 commands: create walls, slabs, zones and objects, change element settings, properties and classifications, and work with views, layouts and issues.':
+        'Più di 800 comandi: creare muri, solai, zone e oggetti, modificare impostazioni, proprietà e classificazioni degli elementi, e lavorare con viste, layout e issue.',
+    'Status': 'Stato',
+    'Beta': 'Beta',
+    'A new release every week': 'Una nuova versione ogni settimana',
+    '<strong>Use both.</strong> An AI app can connect to Graphisoft’s server and a Tapir MCP server at the same time, and use whichever has the command it needs.':
+        '<strong>Usali entrambi.</strong> Un\'app di IA può collegarsi allo stesso tempo al server di Graphisoft e a un server MCP di Tapir, e usare quello che ha il comando che le serve.',
+    'From Graphisoft’s <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> page and the <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 help</a>, December 2026. Both are in beta and may change.':
+        'Dalla pagina <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> di Graphisoft e dalla <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">guida di Archicad 30</a>, dicembre 2026. Entrambi sono in beta e possono cambiare.',
+    'Discord': 'Discord',
+    'Every Archicad version Tapir supports': 'Tutte le versioni di Archicad supportate da Tapir'
 });

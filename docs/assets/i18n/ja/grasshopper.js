@@ -4,8 +4,7 @@
     'Archicad Grasshopper live connection | Tapir': 'Archicad と Grasshopper のライブ接続 | Tapir',
     'Connect Grasshopper live to a running Archicad with the Tapir plugin: read, change and create Archicad elements from Rhino geometry, without writing code.':
         'Tapir プラグインで Grasshopper を起動中の Archicad にライブ接続し、コードを書かずに、Rhino のジオメトリから Archicad の要素を読み取り、変更し、作成します。',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Grasshopper':
-        '<a href="../">Tapir</a> / <a href="../docs/">ドキュメント</a> / Grasshopper',
+    '<a href="../">Tapir</a> / Grasshopper': '<a href="../">Tapir</a> / Grasshopper',
     'Grasshopper, <em>visually.</em>': 'Grasshopper で、<em>ビジュアルに。</em>',
     'The Tapir plugin connects Grasshopper to a running Archicad: read elements and their settings, change them, and create new ones from Rhino geometry, without writing code.':
         'Tapir プラグインは Grasshopper を起動中の Archicad につなぎます。要素とその設定を読み取り、変更し、Rhino のジオメトリから新しい要素を作成できます。コードを書く必要はありません。',
@@ -90,5 +89,20 @@
     'Videos': '動画',
     'Watch it work': '動くところを見る',
     'The Archicad and Grasshopper tutorials.': 'Archicad と Grasshopper のチュートリアル。',
-    'Watch the tutorials': 'チュートリアルを見る'
+    'Watch the tutorials': 'チュートリアルを見る',
+
+    // The drawn definition of the first wall
+    'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
+        '定義:2 つの Point パラメーターを Walls コンポーネントの StartPoint と EndPoint に、Panel をその GeometryAndPositioning_JSON 入力につなぎます。Create で Archicad に長さ 5 m の壁ができます',
+
+    // The drawing of what Refresh, Execute and Create do
+    'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
+        'Refresh は Archicad の壁を Walls コンポーネントに読み込み、Execute は設定を同じ壁に書き戻し、Create は新しい壁を作ります',
+    // Drawings
+    'Rhino\'s Package Manager':
+        'Rhino の Package Manager',
+    '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
+        '<strong>Rhino の Package Manager。</strong><em>Online</em> タブで <span class="mono">tapir</span> を検索し、選んで <em>Install</em> をクリックし、Rhino を再起動します。',
+    // What to do with each code box
+    'Type into a Panel connected to GeometryAndPositioning_JSON': 'GeometryAndPositioning_JSON につないだ Panel に入力'
 });

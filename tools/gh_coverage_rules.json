@@ -2,7 +2,8 @@
     "notApplicable": {
         "groups": {},
         "items": {
-            "GenerateDocumentation": "developer command that writes the Add-On's documentation files"
+            "GenerateDocumentation": "developer command that writes the Add-On's documentation files",
+            "GetAddOnStartupStatistics": "developer command that measures how long Archicad takes to load the add-on, for the community test runner's checks"
         },
         "patterns": {}
     },

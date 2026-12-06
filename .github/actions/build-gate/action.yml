@@ -10,18 +10,28 @@ description: >-
 # The skip list - the one copy; the build checks' headers and CLAUDE.md
 # describe it, keep them in step:
 #   docs/**, archicad-addon/Test/**, archicad-addon/Examples/**,
-#   archicad-addon/Workflows/**, builtin-scripts/**, marketplace/**,
-#   branding/**, **/*.md
-# Nothing there is an input of the add-on, installer or Grasshopper build. Anything
+#   archicad-addon/Workflows/**, marketplace/**, branding/**, **/*.md
+#   but builtin-scripts/**
+# Nothing there is an input of the add-on, installer or Grasshopper build. The
+# built-in scripts are: the add-on carries them, packed while its resources are
+# compiled (archicad-addon/Tools/PackBuiltInScripts.py), README.md included. Anything
 # else - sources, CMake, tools/, .github/, Installer/, devkits.json - builds
-# as before, and so does every push to main and every run that is neither a
-# pull request nor a dispatch on a branch other than main. Changes that
-# cannot be listed, or an empty list, build too: the gate fails open.
+# as before, and so does every run that is neither a pull request, a push to
+# main nor a dispatch on a branch other than main (the nightly run, a dispatch
+# on main). Changes that cannot be listed, or an empty list, build too: the
+# gate fails open.
 #
 # The changed files are those of the pull request (base...head, what GitHub
 # shows), or for a workflow_dispatch on a branch - how claude_bot_pr_steward.yml
 # starts the builds of the issue bot's pull requests - those of the branch
-# since it left main (origin/main...HEAD). Renames count with both paths.
+# since it left main (origin/main...HEAD), or for a push to main those since
+# the last successful run of the same workflow on a push to main. Not since
+# the previous commit: a newer push to main cancels the older run, so a
+# website-only merge right after a code merge would otherwise cancel that
+# code's build and then skip its own; the code change stays in the range
+# until a run of main succeeds. A successful run that skipped its builds is a
+# fair base, as nothing it skipped could change a build. No green run found,
+# or the GitHub API failing, builds. Renames count with both paths.
 #
 # win-build: the Windows add-on build still runs for a change under
 # archicad-addon/Test/checks/, because the community test runner
@@ -65,6 +75,8 @@ runs:
         REF: ${{ github.ref }}
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        # A push to main reads its workflow's last green run: the calling job needs actions: read.
+        GH_TOKEN: ${{ github.token }}
       run: |
         build=true winBuild=true installer=true grasshopper=true range=""
         case "$EVENT" in
@@ -74,6 +86,18 @@ runs:
               refs/heads/main) ;;
               refs/heads/*) range="origin/main...HEAD" ;;
             esac ;;
+          push)
+            if [ "$REF" = refs/heads/main ]; then
+              workflow=${GITHUB_WORKFLOW_REF%@*}; workflow=${workflow##*/}
+              green=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?branch=main&event=push&status=success&per_page=1" \
+                --jq '.workflow_runs[0].head_sha // empty' 2>/dev/null) || green=""
+              if [ -n "$green" ]; then
+                range="$green..HEAD"
+                echo "Comparing with the last green build of main ($workflow at ${green:0:8})."
+              else
+                echo "::warning::No green run of $workflow on main was found to compare with - building."
+              fi
+            fi ;;
         esac
         if [ -z "$range" ]; then
           echo "Building: $EVENT on $REF always builds."
@@ -100,7 +124,8 @@ runs:
           while IFS= read -r f; do
             case "$f" in
               archicad-addon/Test/checks/*) winBuild=true ;;
-              docs/*|archicad-addon/Test/*|archicad-addon/Examples/*|archicad-addon/Workflows/*|builtin-scripts/*|marketplace/*|branding/*|*.md) ;;
+              builtin-scripts/*) build=true winBuild=true; echo "Building: $f is packed into the add-on."; break ;;
+              docs/*|archicad-addon/Test/*|archicad-addon/Examples/*|archicad-addon/Workflows/*|marketplace/*|branding/*|*.md) ;;
               *) build=true winBuild=true; echo "Building: $f is not in the skip list."; break ;;
             esac
           done <<<"$files"
@@ -116,6 +141,6 @@ runs:
         if [ "$build" = false ]; then
           {
             echo "### Builds skipped"
-            echo "Every file this change touches is in the skip list of \`.github/actions/build-gate\`, so the jobs that build show as skipped$([ "$winBuild" = true ] && echo ', except the Windows add-on build, which the community test runner needs for the changed checks')."
+            echo "Every file this change touches$([ "$EVENT" = push ] && echo ' since the last green build of main') is in the skip list of \`.github/actions/build-gate\`, so the jobs that build show as skipped$([ "$winBuild" = true ] && echo ', except the Windows add-on build, which the community test runner needs for the changed checks')."
           } >> "$GITHUB_STEP_SUMMARY"
         fi

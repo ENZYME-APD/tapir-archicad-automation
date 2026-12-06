@@ -237,15 +237,23 @@ static bool SplitUrl (const GS::UniString& url, GS::UniString& origin, GS::UniSt
     return true;
 }
 
-// Downloads the body of url, with the DevKit's HTTP client as VersionChecker uses it. error: why it failed.
-// An empty body is an error unless allowEmpty: a helper file may be empty (utilities/__init__.py is, #3045).
-static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS::UniString& error, bool allowEmpty = false)
+enum class FetchResult {
+    Answered,             // statusCode and body are the answer's
+    InvalidUrl,
+    Failed,               // exceptionText: why
+    FailedUnexpectedly
+};
+
+// Sends a GET request to url with the DevKit's HTTP client, as VersionChecker does, and reads the answer. It uses
+// no Archicad API function and no resource, so a background thread can call it (ScriptManager::FetchCatalogue).
+static FetchResult FetchUrl (const GS::UniString& url, std::vector<char>& body, int& statusCode, GS::UniString& exceptionText)
 {
+    body.clear ();
+    statusCode = 0;
     GS::UniString origin;
     GS::UniString pathAndQuery;
     if (!SplitUrl (url, origin, pathAndQuery)) {
-        error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_INVALID_URL), url.ToPrintf ());
-        return false;
+        return FetchResult::InvalidUrl;
     }
 
     try {
@@ -260,25 +268,49 @@ static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS
 
         HTTP::Client::Response response;
         body = ReadAllBytes (clientConnection.BeginReceive (response));
-        const int statusCode = static_cast<int> (response.GetStatusCode ());
+        statusCode = static_cast<int> (response.GetStatusCode ());
         clientConnection.FinishReceive ();
         clientConnection.Close (false);
-
-        if (statusCode != 200) {
-            error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_HTTP_STATUS), statusCode, origin.ToPrintf ());
-            return false;
-        }
-        if (body.empty () && !allowEmpty) {
-            error = UpdateText (ID_AUTOUPDATE_ERROR_EMPTY);
-            return false;
-        }
-        return true;
+        return FetchResult::Answered;
     } catch (const GS::Exception& e) {
-        error = e.GetMessage ().IsEmpty () ? GS::UniString (e.GetName ()) : e.GetMessage ();
+        exceptionText = e.GetMessage ().IsEmpty () ? GS::UniString (e.GetName ()) : e.GetMessage ();
+        return FetchResult::Failed;
     } catch (...) {
-        error = UpdateText (ID_AUTOUPDATE_ERROR_UNEXPECTED);
+        return FetchResult::FailedUnexpectedly;
     }
-    return false;
+}
+
+// Downloads the body of url (FetchUrl). error: why it failed. An empty body is an error unless allowEmpty: a helper
+// file may be empty (utilities/__init__.py is, #3045).
+static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS::UniString& error, bool allowEmpty = false)
+{
+    int statusCode = 0;
+    GS::UniString exceptionText;
+    switch (FetchUrl (url, body, statusCode, exceptionText)) {
+        case FetchResult::InvalidUrl:
+            error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_INVALID_URL), url.ToPrintf ());
+            return false;
+        case FetchResult::Failed:
+            error = exceptionText;
+            return false;
+        case FetchResult::FailedUnexpectedly:
+            error = UpdateText (ID_AUTOUPDATE_ERROR_UNEXPECTED);
+            return false;
+        case FetchResult::Answered:
+            break;
+    }
+    if (statusCode != 200) {
+        GS::UniString origin;
+        GS::UniString pathAndQuery;
+        SplitUrl (url, origin, pathAndQuery);
+        error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_HTTP_STATUS), statusCode, origin.ToPrintf ());
+        return false;
+    }
+    if (body.empty () && !allowEmpty) {
+        error = UpdateText (ID_AUTOUPDATE_ERROR_EMPTY);
+        return false;
+    }
+    return true;
 }
 
 static bool ReadFileBytes (const IO::Location& location, std::vector<char>& bytes)
@@ -781,10 +813,41 @@ void ScriptManager::Hide ()
     DG::Palette::Hide ();
 }
 
-void ScriptManager::LoadCatalogue ()
+GS::UniString ScriptManager::CatalogueUrl ()
 {
     const GS::UniString& configuredUrl = Config::Instance ().MarketplaceCatalogueUrl ();
-    const GS::UniString url = configuredUrl.IsEmpty () ? GS::UniString (DefaultCatalogueUrl) : configuredUrl;
+    return configuredUrl.IsEmpty () ? GS::UniString (DefaultCatalogueUrl) : configuredUrl;
+}
+
+bool ScriptManager::FetchCatalogue (const GS::UniString& url, std::vector<char>& catalogue)
+{
+    int statusCode = 0;
+    GS::UniString exceptionText;
+    return FetchUrl (url, catalogue, statusCode, exceptionText) == FetchResult::Answered && statusCode == 200 && !catalogue.empty ();
+}
+
+void ScriptManager::ApplyFetchedCatalogue (const std::vector<char>& catalogue)
+{
+    GS::ObjectState catalogueOS;
+    std::vector<Script> fetchedScripts;
+    if (!BytesToObjectState (catalogue, catalogueOS) || !ParseCatalogue (catalogueOS, fetchedScripts)) {
+        return;
+    }
+    WriteCatalogueCache (catalogue, std::time (nullptr));
+
+    const MarketplaceInstalls::State state = MarketplaceInstalls::Load ();
+    GS::Array<GS::UniString> updatableSlugs;
+    for (const Script& script : fetchedScripts) {
+        if (FindUpdate (script, state.Find (script.slug)) != nullptr) {
+            updatableSlugs.Push (script.slug);
+        }
+    }
+    MarketplaceInstalls::SetUpdatableSlugs (updatableSlugs);
+}
+
+void ScriptManager::LoadCatalogue ()
+{
+    const GS::UniString url = CatalogueUrl ();
 
     std::vector<char> body;
     GS::UniString fetchError;
@@ -889,7 +952,11 @@ const MarketplaceInstalls::InstalledScript* ScriptManager::GetInstalled (const S
 
 const ScriptManager::ScriptVersion* ScriptManager::GetUpdate (const Script& script) const
 {
-    const MarketplaceInstalls::InstalledScript* installed = GetInstalled (script);
+    return FindUpdate (script, GetInstalled (script));
+}
+
+const ScriptManager::ScriptVersion* ScriptManager::FindUpdate (const Script& script, const MarketplaceInstalls::InstalledScript* installed)
+{
     if (installed == nullptr || !script.inCatalogue) {
         return nullptr;
     }
@@ -954,12 +1021,12 @@ GS::UniString ScriptManager::GetSelectedCategory () const
     return GS::UniString (CategoryKeys[item - AllCategoriesItem - 1]);
 }
 
-bool ScriptManager::FitsThisArchicad (const Script& script, GS::UniString& reason) const
+bool ScriptManager::FitsThisArchicad (const Script& script, GS::UniString& reason)
 {
     return FitsThisArchicad (script.versions.front (), reason);
 }
 
-bool ScriptManager::FitsThisArchicad (const ScriptVersion& version, GS::UniString& reason) const
+bool ScriptManager::FitsThisArchicad (const ScriptVersion& version, GS::UniString& reason)
 {
     reason = GS::EmptyUniString;
     if (ScriptRequirements::CheckMinTapirVersion (version.minTapirVersion.ToCStr (CC_UTF8).Get (), ADDON_VERSION) ==

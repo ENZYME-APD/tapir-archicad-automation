@@ -1,22 +1,24 @@
 /* 日本語: the home page (index.html and the texts home.js shows). See ../README.md.
    The labels of the floor plan sit in boxes of a fixed width: keep them as short as the English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Tapir – free Archicad automation: Python, JSON API, Grasshopper':
-        'Tapir – 無料の Archicad 自動化：Python、JSON API、Grasshopper',
+    'Tapir – free Archicad add-on: Python scripts, AI and Grasshopper':
+        'Tapir – 無料の Archicad アドオン：Python スクリプト、AI、Grasshopper',
     'Tapir is a free, open-source Archicad add-on: hundreds of extra JSON commands, a palette that runs scripts in one click, and a Grasshopper plugin.':
         'Tapir は無料でオープンソースの Archicad アドオンです。数百の追加 JSON コマンド、ワンクリックでスクリプトを実行するパレット、そして Grasshopper プラグインを備えています。',
 
     // The hero
     'Automation for Archicad': 'Archicad のための自動化',
     'Archicad, on <em>autopilot.</em>': 'Archicad を<em>自動操縦に。</em>',
-    'Number every door along a line. Colour the model by any property. Check a project before it goes out. Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click.':
-        '線に沿ってすべてのドアに番号を付ける。任意のプロパティでモデルを色分けする。提出前にプロジェクトをチェックする。Tapir は Archicad に数百のコマンドと、ワンクリックでスクリプトを実行するパレットを追加します。',
+    'Number every door along a line. Colour the model by any property. Check a project before it goes out. Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click, and lets AI assistants such as Claude work in your model.':
+        '線に沿ってすべてのドアに番号を付ける。任意のプロパティでモデルを色分けする。提出前にプロジェクトをチェックする。Tapir は Archicad に数百のコマンドと、ワンクリックでスクリプトを実行するパレットを追加します。さらに、Claude などの AI アシスタントがモデルの中で作業できるようになります。',
     'Download the Tapir Installer': 'Tapir Installer をダウンロード',
     'Download <span class="os">Windows</span>': 'ダウンロード <span class="os">Windows</span>',
     'Download <span class="os">macOS</span>': 'ダウンロード <span class="os">macOS</span>',
     '100% free': '完全無料',
     'Open source (MIT)': 'オープンソース (MIT)',
     'Watch the tutorials': 'チュートリアルを見る',
+    'Then run the installer, start Archicad and follow <a href="start/">Get started</a> to your first script, in about ten minutes.':
+        'インストーラーを実行して Archicad を起動したら、<a href="start/">はじめる</a>に沿って最初のスクリプトまで進みましょう。約 10 分です。',
     'All downloads': 'すべてのダウンロード',
 
     // The floor-plan demo (the script names stay English, as in the palette)
@@ -58,20 +60,42 @@
     'JSON commands': 'JSON コマンド',
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Archicad バージョン (<span data-live-value="archicad-range"></span>)',
     'Of the Archicad API': 'Archicad API のカバー率',
+    'Of element settings named by a command': 'コマンドが名前で読み書きできる要素設定',
     'Scripts to install': 'インストールできるスクリプト',
-    'Mon': '月曜',
-    'A new release every week': '毎週新しいリリース',
+    'Weekly': '毎週',
+    'Yearly|Monthly|Biweekly': '毎年|毎月|隔週',
+    'A new release every Monday': '毎週月曜に新しいリリース',
 
-    // Three ways in
-    'Three ways in': '3 つの入口',
+    // How it works (the same drawing as on the Docs page)
+    'How it works': '仕組み',
+    'How it <em>works.</em>': '<em>仕組み。</em>',
+    'Tapir is an add-on that runs inside Archicad. Grasshopper, Python scripts and AI assistants send it commands, and it carries them out in the open project.':
+        'Tapir は Archicad の中で動くアドオンです。Grasshopper、Python スクリプト、AI アシスタントがコマンドを送り、Tapir が開いているプロジェクトでそれを実行します。',
+    'Grasshopper, Python scripts and AI tools send JSON over HTTP to the Tapir Add-On, which calls Archicad\'s C++ API on the BIM model.':
+        'Grasshopper、Python スクリプト、AI ツールが HTTP で JSON を Tapir アドオンに送り、アドオンが BIM モデルに対して Archicad の C++ API を呼び出します。',
+    '<strong>Grasshopper</strong><span>The tapir components</span>': '<strong>Grasshopper</strong><span>tapir コンポーネント</span>',
+    '<strong>Python scripts</strong><span>The palette, or your own</span>': '<strong>Python スクリプト</strong><span>パレットのもの、または自作</span>',
+    '<strong>AI and MCP</strong><span>Assistants and MCP servers</span>': '<strong>AI と MCP</strong><span>アシスタントと MCP サーバー</span>',
+    '↓ JSON over HTTP ↓': '↓ HTTP で JSON ↓',
+    '<strong>Tapir Add-On</strong><span>A stateless JSON layer: one command per request</span>':
+        '<strong>Tapir アドオン</strong><span>ステートレスな JSON 層：1 リクエストに 1 コマンド</span>',
+    '<strong>Archicad</strong><span>The BIM model and its C++ API</span>': '<strong>Archicad</strong><span>BIM モデルとその C++ API</span>',
+
+    // Four ways in
+    'Four ways in': '4 つの入口',
     'Start where you <em>already work.</em>': '<em>いつもの環境</em>から始めましょう。',
-    'Two of the three need no programming. All of them use the same commands.':
-        '3 つのうち 2 つはプログラミング不要です。どれも同じコマンドを使います。',
+    'Three of the four need no programming. All of them use the same commands.':
+        '4 つのうち 3 つはプログラミング不要です。どれも同じコマンドを使います。',
     'For architects': '建築家向け',
     'Scripts in the palette': 'パレットのスクリプト',
     'Open the Tapir palette, pick a script and press Run Script. The built-in scripts are there from the start, and more are shared by the community.':
         'Tapir パレットを開き、スクリプトを選んで Run Script を押します。組み込みスクリプトは最初から入っており、コミュニティがさらに多くを共有しています。',
     'Browse scripts': 'スクリプトを見る',
+    'For everyone': 'すべての人に',
+    'An AI assistant': 'AI アシスタント',
+    'Connect Claude, Codex, Antigravity or a local model through the Tapir MCP server, then ask in plain words: list the walls, fill in properties, check the model.':
+        'Tapir MCP サーバーを通じて Claude、Codex、Antigravity またはローカルモデルを接続し、普段の言葉で頼みます。壁の一覧、プロパティの入力、モデルのチェックなど。',
+    'Connect an AI assistant': 'AI アシスタントを接続する',
     'For computational designers': 'コンピュテーショナルデザイナー向け',
     'The <span class="mono">tapir</span> package in Rhino\'s Package Manager. Walls, doors, windows and more as components that read and change the model, with the names of Archicad\'s settings dialogs.':
         'Rhino の Package Manager にある <span class="mono">tapir</span> パッケージ。壁、ドア、窓などを、モデルを読み取り変更するコンポーネントとして、Archicad の設定ダイアログと同じ名前で使えます。',
@@ -90,6 +114,9 @@
     'Built-in script': '組み込みスクリプト',
     'Workflow': 'ワークフロー',
     'Changes the model': 'モデルを変更',
+    'In the palette:': 'パレットでの名前：',
+    'How to run it': '実行方法',
+    'Its code': 'コード',
     'Read only': '読み取りのみ',
     'Writes files': 'ファイルを書き出し',
     'Number elements along a line': '線に沿って要素に番号を付ける',
@@ -114,8 +141,8 @@
     // What you can do today
     'What you can do today': '今日からできること',
     'What you can do <em>today.</em>': '<em>今日から</em>できること。',
-    'Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition.':
-        '事務所が Tapir で自動化している 12 種類の仕事。パレットのスクリプトから Grasshopper の定義まで。',
+    'Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition. Each leads to its tutorial, script or guide.':
+        '事務所が Tapir で自動化している 12 種類の仕事。パレットのスクリプトから Grasshopper の定義まで。それぞれのチュートリアル、スクリプト、ガイドにつながります。',
     'Property management': 'プロパティ管理',
     'Read and update the properties of hundreds of elements in seconds.': '数百の要素のプロパティを数秒で読み取り、更新します。',
     'Geometry generation': 'ジオメトリ生成',
@@ -143,18 +170,22 @@
 
     // Your first script
     'Your first script': '最初のスクリプト',
-    'One file, <em>no packages.</em>': 'ファイル 1 つ、<em>パッケージ不要。</em>',
-    'With a project open, Archicad answers JSON commands on <code>http://127.0.0.1:19723</code>. Tapir\'s commands go through Archicad\'s <code>API.ExecuteAddOnCommand</code>. Save this as <code>walls.py</code> and run it with any Python 3.':
-        'プロジェクトを開いていれば、Archicad は <code>http://127.0.0.1:19723</code> で JSON コマンドに応答します。Tapir のコマンドは Archicad の <code>API.ExecuteAddOnCommand</code> を通ります。これを <code>walls.py</code> として保存し、任意の Python 3 で実行してください。',
-    'With several Archicads open, the next ones answer on 19724, 19725 and so on.':
-        '複数の Archicad を開いている場合、2 つ目以降は 19724、19725 … で応答します。',
+    'One file, <em>run from the palette.</em>': 'ファイル 1 つ、<em>パレットから実行。</em>',
+    'Save this as <code>CountWalls.py</code> in <code>Documents/Tapir/custom-scripts</code>, pick it in the Tapir palette and click <em>Run Script</em>. It uses <code>multiconn_archicad</code>, Tapir\'s official Python client, which the palette installs for you on the first run.':
+        'これを <code>Documents/Tapir/custom-scripts</code> に <code>CountWalls.py</code> として保存し、Tapir パレットで選んで <em>Run Script</em> をクリックします。Tapir の公式 Python クライアント <code>multiconn_archicad</code> を使い、初回の実行時にパレットがインストールします。',
+    'No package, or another language? Every command is plain JSON on <code>http://127.0.0.1:19723</code>: <a href="start/#without-packages">Get started</a> shows how.':
+        'パッケージなしで、またはほかの言語で使いたい場合は？どのコマンドも <code>http://127.0.0.1:19723</code> に送るただの JSON です。方法は<a href="start/#without-packages">はじめる</a>で説明しています。',
     'Your first Python script, step by step': '最初の Python スクリプトをステップごとに',
 
     // More
     'More': 'さらに',
     'Where to go <em>next.</em>': '<em>次に</em>進む。',
-    'The reference, sharing your own scripts, and the people who build Tapir.':
-        'リファレンス、自作スクリプトの共有、そして Tapir を作る人たち。',
+    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
+        '最初のスクリプト、リファレンス、自作スクリプトの共有、そして Tapir を作る人たち。',
+    'New here?': 'はじめての方へ',
+    'Your first script in ten minutes': '10 分で最初のスクリプト',
+    'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
+        'Tapir をインストールし、Archicad で Tapir パレットを開いて、付属のスクリプトを実行します。プログラミングは不要です。',
     'The reference': 'リファレンス',
     'Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.':
         'すべてのコマンドのスキーマと例、Grasshopper ガイド、そして Tapir が Archicad API のどこまでをカバーしているか。',
@@ -165,5 +196,11 @@
     'How sharing works': '共有の仕組み',
     'Ask, report, test': '質問、報告、テスト',
     'Discord, the video series, and how a bug report becomes a fix.': 'Discord、動画シリーズ、そしてバグ報告が修正になるまで。',
-    'Join in': '参加する'
+    'Join in': '参加する',
+
+    // Before and after of the six jobs
+    'Before': '変更前',
+    'After': '変更後',
+    // What to do with each code box
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'CountWalls.py として Documents/Tapir/custom-scripts に保存'
 });

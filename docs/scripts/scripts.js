@@ -75,12 +75,17 @@
         }
     }
 
-    function fetchResponse (url) {
+    // A file read as 'json', 'text' or 'arrayBuffer', through site.js's reader (TapirData), which turns
+    // to jsDelivr's copy when GitHub's raw files are slow.
+    function readFile (url, type) {
+        if (window.TapirData) {
+            return window.TapirData.read (url, type);
+        }
         return fetch (url, { cache: 'no-cache' }).then (function (response) {
             if (!response.ok) {
                 throw new Error (String (response.status));
             }
-            return response;
+            return response[type] ();
         });
     }
 
@@ -432,7 +437,7 @@
 
         update ();
         byId ('builtin-scripts').hidden = true;
-        byId ('scripts-opening').hidden = true;
+        byId ('script-index').hidden = true;
         byId ('scripts-browser').hidden = false;
     }
 
@@ -623,10 +628,17 @@
                     list = document.createElement (tag);
                     container.appendChild (list);
                 }
-                var li = document.createElement ('li');
-                appendInline (li, item[3], links);
-                list.appendChild (li);
+                // The item's continuation lines join its text first, so *italic* or a link may wrap.
+                var text = item[3];
                 i++;
+                while (i < lines.length && /^\s{2,}\S/.test (lines[i]) && !/^\s*(?:[-*+]|\d+[.)])\s+/.test (lines[i]) &&
+                       !/^\s*(```|~~~|\|)/.test (lines[i])) {
+                    text += ' ' + lines[i].trim ();
+                    i++;
+                }
+                var li = document.createElement ('li');
+                appendInline (li, text, links);
+                list.appendChild (li);
                 continue;
             }
             if (/^\s*\|.*\|\s*$/.test (line)) {
@@ -765,7 +777,9 @@
 
     function showScript (script, categories) {
         var newest = script.newest;
-        document.title = script.name + ' - ' + document.title;
+        // The title says what the page is in the words people search with: the script, Archicad, free.
+        document.title = window.TapirI18n ? window.TapirI18n.t ('{name} – free Archicad script | Tapir').replace ('{name}', script.name)
+                                          : script.name + ' – free Archicad script | Tapir';
         setScriptHead (script);
 
         // The name in the page head, with its last word in italics.
@@ -840,9 +854,7 @@
         source.href = GITHUB_BASE + 'tree/' + newest.commit + '/' + folder;
         source.hidden = false;
 
-        fetchResponse (rawFolder + 'README.md').then (function (response) {
-            return response.text ();
-        }).then (function (markdown) {
+        readFile (rawFolder + 'README.md', 'text').then (function (markdown) {
             var readme = byId ('detail-readme');
             // The README's own title is the script's name, which the page head already shows.
             markdown = markdown.replace (/^\uFEFF?\s*#\s[^\n]*\n/, '');
@@ -878,9 +890,7 @@
 
         // The code is shown, and offered for download, only when it matches the catalogue's SHA-256
         // (when the catalogue has one and the browser can check it).
-        fetchResponse (rawFolder + encodeURIComponent (script.entry)).then (function (response) {
-            return response.arrayBuffer ();
-        }).then (function (buffer) {
+        readFile (rawFolder + encodeURIComponent (script.entry), 'arrayBuffer').then (function (buffer) {
             var check = newest.sha256 && window.crypto && window.crypto.subtle ?
                 window.crypto.subtle.digest ('SHA-256', buffer).then (bytesToHex) : Promise.resolve (null);
             return check.then (function (hash) {
@@ -920,9 +930,7 @@
         }
         var wanted = new URLSearchParams (window.location.search).get ('s');
         var categories = categoriesFromPage ();
-        fetchResponse (CATALOGUE_URL).then (function (response) {
-            return response.json ();
-        }).then (function (catalogue) {
+        readFile (CATALOGUE_URL, 'json').then (function (catalogue) {
             var scripts = [];
             var seen = {};
             if (catalogue && catalogue.version === 1 && Array.isArray (catalogue.scripts)) {

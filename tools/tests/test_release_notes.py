@@ -1,0 +1,130 @@
+"""Tests of tools/release_notes.py: the "What's new" and "Fixed" lines it collects from the
+Release-highlight:, Release-note: and Release-fix: trailers of the commits between two releases, and the first sentence of a new command.
+
+    python -m unittest discover tools/tests
+"""
+
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = pathlib.Path (__file__).resolve ().parent.parent.parent
+sys.path.insert (0, str (ROOT / 'tools'))
+
+import release_notes  # noqa: E402
+
+
+def git (*args, cwd):
+    subprocess.run (['git', '-c', 'user.name=t', '-c', 'user.email=t@t'] + list (args), cwd=cwd, check=True,
+                    capture_output=True, text=True)
+
+
+class ReleaseNoteTrailers (unittest.TestCase):
+
+    def setUp (self):
+        self.folder = tempfile.TemporaryDirectory ()
+        self.addCleanup (self.folder.cleanup)
+        self.cwd = os.getcwd ()
+        self.addCleanup (os.chdir, self.cwd)
+        root = self.folder.name
+        git ('init', '-q', '-b', 'main', cwd=root)
+        git ('commit', '-q', '--allow-empty', '-m', 'Start', cwd=root)
+        git ('tag', 'v1', cwd=root)
+
+        def commit (message):
+            git ('commit', '-q', '--allow-empty', '-m', message, cwd=root)
+
+        commit ('CI: faster builds\n\nCo-Authored-By: Someone <s@example.com>')
+        commit ('Palette: a Script Manager\n\nRelease-note: The palette has a Script Manager: add, update and remove\n'
+                '  scripts from one window.\nCo-Authored-By: Someone <s@example.com>')
+        git ('checkout', '-q', '-b', 'side', cwd=root)
+        commit ('Website: a page\n\nRelease-note: none')
+        commit ('GetModelSummary\n\nRelease-note: GetModelSummary counts the elements of a project in one small answer.')
+        git ('checkout', '-q', 'main', cwd=root)
+        git ('merge', '-q', '--no-ff', '-m', 'Merge pull request #2 from side\n\nRelease-note: from the merge commit', 'side', cwd=root)
+        commit ('Again\n\nRelease-note: GetModelSummary counts the elements of a project in one small answer.')
+        os.chdir (root)
+
+    def test_notes_are_collected_oldest_first_once_without_none (self):
+        self.assertEqual (release_notes.ReleaseNotesBetween ('v1', 'HEAD'), ([], [
+            'The palette has a Script Manager: add, update and remove scripts from one window.',
+            'GetModelSummary counts the elements of a project in one small answer.',
+        ], []))
+
+    def test_a_highlight_in_a_merge_commit_is_read (self):
+        root = self.folder.name
+        git ('checkout', '-q', '-b', 'other', cwd=root)
+        git ('commit', '-q', '--allow-empty', '-m', 'Work', cwd=root)
+        git ('checkout', '-q', 'main', cwd=root)
+        git ('merge', '-q', '--no-ff', '-m', 'Merge pull request #3 from other\n\nScript Manager\n\n'
+             'Release-highlight: Install scripts from the new Script Manager.\nRelease-note: not from a merge', 'other', cwd=root)
+        highlights, notes, _ = release_notes.ReleaseNotesBetween ('v1', 'HEAD')
+        self.assertEqual (highlights, ['Install scripts from the new Script Manager.'])
+        self.assertNotIn ('not from a merge', notes)
+
+    def test_no_notes_between_the_same_refs (self):
+        self.assertEqual (release_notes.ReleaseNotesBetween ('HEAD', 'HEAD'), ([], [], []))
+
+    def test_highlights_come_first_and_at_most_ten_lines_are_shown (self):
+        root = self.folder.name
+        git ('commit', '-q', '--allow-empty', '-m', 'Big\n\nRelease-highlight: Run scripts from the new Script Manager.', cwd=root)
+        for n in range (11):
+            git ('commit', '-q', '--allow-empty', '-m', 'Small {0}\n\nRelease-note: Small fix {0}.'.format (n), cwd=root)
+        notes = release_notes.Summary ('v1', 'HEAD', '9.9.9', None)
+        shown = [line for line in notes.split ('<details>')[0].splitlines () if line.startswith ('- ')]
+        self.assertEqual (len (shown), 10)
+        self.assertIn ('**In Archicad**\n- **Run scripts from the new Script Manager.**', notes)
+        self.assertIn ('<details><summary>And 4 more changes</summary>', notes)
+        self.assertIn ('[Every change since v1](', notes)
+
+    def test_notes_are_grouped_by_what_the_user_works_with (self):
+        self.assertEqual (release_notes.Classify ('Grasshopper: new Walls component.'), 'grasshopper')
+        self.assertEqual (release_notes.Classify ('The palette runs several scripts at once.'), 'archicad')
+        self.assertEqual (release_notes.Classify ('21 new built-in scripts, such as Room Finishes.'), 'scripts')
+        self.assertEqual (release_notes.Classify ('GetModelSummary counts the elements of a project.'), 'commands')
+        self.assertEqual (release_notes.Classify ('CreateWindows places a window in a wall.'), 'commands')
+        self.assertEqual (release_notes.Classify ('GetComponentsOfElements returns the components of a composite.'), 'commands')
+        self.assertEqual (release_notes.Classify ('OpenSettingsDialog opens the settings dialog of a tool.'), 'commands')
+        self.assertEqual (release_notes.Classify ('Tapir menu: choose how often Tapir checks for updates.'), 'archicad')
+        root = self.folder.name
+        git ('commit', '-q', '--allow-empty', '-m', 'GH\n\nRelease-note: Grasshopper: a Slabs component.', cwd=root)
+        notes = release_notes.Summary ('v1', 'HEAD', '9.9.9', None)
+        self.assertLess (notes.index ('**In Archicad**'), notes.index ('**Grasshopper**'))
+        self.assertLess (notes.index ('**Grasshopper**'), notes.index ('**For scripts and AI assistants**'))
+
+    def test_fixes_get_their_own_section_of_at_most_three_lines (self):
+        root = self.folder.name
+        for n in range (5):
+            git ('commit', '-q', '--allow-empty', '-m', 'Fix {0}\n\nRelease-fix: CreateSlabs works again {0}.'.format (n), cwd=root)
+        self.assertEqual (len (release_notes.ReleaseNotesBetween ('v1', 'HEAD')[2]), 5)
+        notes = release_notes.Summary ('v1', 'HEAD', '9.9.9', None)
+        fixed = notes.split ('## Fixed\n\n')[1].split ('\n\n')[0].splitlines ()
+        self.assertEqual (fixed, ['- CreateSlabs works again {}.'.format (n) for n in range (3)])
+        self.assertIn ('<details><summary>And 2 more fixes</summary>', notes)
+        self.assertLess (notes.index ("## What's new"), notes.index ('## Fixed'))
+
+
+class CleanNote (unittest.TestCase):
+
+    def test_no_links_mentions_or_html_reach_the_public_notes (self):
+        self.assertEqual (release_notes.CleanNote ('Thanks @someone, see [the docs](https://x.example/a) or https://evil.example <img src=x>'),
+                          'Thanks someone, see the docs or img src=x')
+
+    def test_a_long_note_keeps_its_first_sentence (self):
+        note = 'GetModelSummary counts elements in one answer. ' + 'More detail. ' * 30
+        self.assertEqual (release_notes.CleanNote (note), 'GetModelSummary counts elements in one answer.')
+
+
+class FirstSentence (unittest.TestCase):
+
+    def test_the_first_sentence_on_one_line (self):
+        self.assertEqual (release_notes.FirstSentence ('Returns the\n  rows. Each row is a list.'), 'Returns the rows.')
+        self.assertEqual (release_notes.FirstSentence ('No full stop'), 'No full stop')
+        self.assertEqual (release_notes.FirstSentence ('Uses e.g. a value. Then more.'), 'Uses e.g.')
+
+
+if __name__ == '__main__':
+    unittest.main ()

@@ -1,13 +1,25 @@
 {
     "slug": "drawing-status-report",
     "name": "Drawing Status Report",
-    "summary": "Lists every drawing on the layouts with its Drawing Manager status, source and path, exports the list and updates the drawings you choose.",
+    "summary": "Lists every drawing on the layouts and master layouts with its Drawing Manager status, source and path, exports the list and updates the drawings you choose.",
     "category": "documentation-layouts",
     "tags": ["drawings", "layouts", "drawing-manager", "excel"],
     "author": { "name": "Parikshit Wadhwa", "github": "parikshit99" },
     "license": "MIT",
     "entry": "DrawingStatusReport.py",
     "versions": [
+        {
+            "version": "1.2.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "Also lists the drawings placed on master layouts, as the Drawing Manager does, with the master layout's name in the new Placed on column (formerly Layout). Archicad gives no status for those drawings through its API, so their status reads Not available for master layouts, and they are not counted as not up to date."
+        },
+        {
+            "version": "1.1.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "Lists a drawing whose status Archicad has not worked out yet (right after a project is opened, or after a model change) as Not checked instead of Unknown, and says to open the Drawing Manager to check it, then press Refresh."
+        },
         {
             "version": "1.1.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],

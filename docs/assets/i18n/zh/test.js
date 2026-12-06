@@ -27,8 +27,6 @@
         '<b>公开</b><strong>结果发布在 GitHub 上</strong><span>每个结果，无论通过还是失败，都会以你的名义发布在 GitHub 上，让开发者看到。</span>',
     'What you need':
         '所需条件',
-    'Windows 10 or 11.':
-        'Windows 10 或 11。',
     'Archicad 26 or newer, any versions you have installed.':
         'Archicad 26 或更新版本，你安装的任何版本均可。',
     'A free <a href="https://github.com/signup">GitHub account</a>.':
@@ -95,6 +93,8 @@
         '<strong>Stop now</strong> 会立即结束正在运行的测试：关闭运行器启动的 Archicad，放回你自己的 Tapir，并且不发布任何结果。旁边的那一行显示测试正在做什么以及进行到哪一步。',
     '<strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.':
         '<strong>Put my add-on back</strong> 在测试被中断后恢复你自己的 Tapir。',
+    '<strong>Try selected by hand</strong> is for changes an automatic test can\'t check, such as a new dialog or menu: their Checks column says <em>try</em>. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click <em>It works</em> or <em>Something is wrong</em> and say what you saw.':
+        '<strong>Try selected by hand</strong> 用于自动测试无法检查的更改，例如新的对话框或菜单：它们的 Checks 列显示 <em>try</em>。Archicad 会在你能看到的地方启动，并加载这项更改，运行器会显示要试什么。试一试，退出 Archicad（你自己的 Tapir 会立即回来），然后点击 <em>It works</em> 或 <em>Something is wrong</em>，并写下你看到的情况。',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':
         '<strong>Post results on GitHub：</strong>取消勾选，即可试用运行器而不发布任何内容。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Close Archicad</strong> Tests only run while Archicad is closed. While it is open, the log says <em>AC30 is open - skipped</em>, on purpose.':
@@ -111,6 +111,8 @@
         '<code>skipped: no check files</code>：这项更改还没有检查。',
     '<code>skipped: already reported</code>: you already tested this exact version.':
         '<code>skipped: already reported</code>：你已经测试过这个完全相同的版本。',
+    '<code>tried AC30 WORKS</code> or <code>tried AC30 PROBLEM</code>: what someone found when they tried the change by hand.':
+        '<code>tried AC30 WORKS</code> 或 <code>tried AC30 PROBLEM</code>：有人亲手试用这项更改时发现的结果。',
 
     // If something goes wrong
     'If something goes wrong':
@@ -127,8 +129,8 @@
         "<strong>您在任务管理器中关闭了 Archicad。</strong>没关系：之后点击 <em>Put my add-on back</em>，下次就会加载您自己的 Tapir。",
     "<strong>The benchmark says the project is not untitled.</strong> It only runs in a new, empty project: open Archicad, choose <em>File &gt; New</em>, and don't save it. The project's name in your language (<em>Untitled</em>, <em>Ohne Titel</em>, …) doesn't matter.":
         "<strong>基准测试说项目不是无标题的。</strong>它只在新的空项目中运行：打开 Archicad，选择 <em>File &gt; New</em>，不要保存。项目在您语言中的名称 (<em>Untitled</em>, <em>Ohne Titel</em>, …) 无关紧要。",
-    '<strong>Archicad asks a question when the runner starts it</strong>, for example <em>Project Recovery</em> after a crash, or a licence message. Answer it yourself, close Archicad, then click <em>Put my add-on back</em>.':
-        '<strong>运行器启动 Archicad 时，Archicad 提出了问题</strong>，例如崩溃后的 <em>Project Recovery</em>，或者许可证消息。请你自己回答，关闭 Archicad，然后点击 <em>Put my add-on back</em>。',
+    '<strong>Archicad asks a question when the runner starts it</strong>, for example a licence message, or that it can\'t read the template. The runner closes that Archicad, puts your own Tapir back and writes the question and the template\'s file into the log. To answer it, double-click that template file, answer, and quit Archicad. <strong>After a crash</strong> Archicad keeps your unsaved work and offers to open it at its next start; declining deletes it for good. So the runner does not start an Archicad with such work waiting, and says so in a warning: start that Archicad yourself, open the recovered project and save it.':
+        '<strong>运行器启动 Archicad 时它提出了问题</strong>，例如许可证消息，或无法读取模板。运行器会关闭这个 Archicad，放回你自己的 Tapir，并把问题和模板文件写入日志。要回答它，请双击该模板文件，回答后退出 Archicad。<strong>崩溃后</strong>，Archicad 会保留你未保存的工作，并在下次启动时提示打开它；拒绝会将其永久删除。因此，当有这样的工作等待恢复时，运行器不会启动该 Archicad，并会发出警告：请自己启动该 Archicad，打开恢复的项目并保存。',
     '<strong>The log says "did not quit" or "stopped".</strong> Close Archicad yourself without saving the untitled project, then click <em>Put my add-on back</em>.':
         '<strong>日志显示“did not quit”或“stopped”。</strong>自己关闭 Archicad，不要保存未命名项目，然后点击 <em>Put my add-on back</em>。',
     '<strong>The log says "has no Add-On Manager settings yet".</strong> Open that Archicad, choose <em>Options &gt; Add-On Manager</em>, close it and quit Archicad. The next test finds its add-on list.':
@@ -177,5 +179,22 @@
     'Join Discord':
         '加入 Discord',
     'See what needs testing':
-        '查看待测试的内容'
+        '查看待测试的内容',
+
+    // The drawn setup questions and the desktop of its own
+    '<strong>A desktop of its own (Windows):</strong> press Enter. Archicad then tests on a desktop of its own, so it never takes the focus or covers your work.':
+        '<strong>独立的桌面(Windows):</strong>按 Enter。Archicad 会在独立的桌面上测试,不会抢走焦点,也不会遮住您的工作。',
+    '<strong>The setup questions.</strong> <b>⏎</b> is Enter, which takes the suggestion in square brackets; type <code>y</code> only where you want something else.':
+        '<strong>设置时的问题。</strong><b>⏎</b> 是 Enter 键,接受方括号中的建议;只有想要别的选择时才输入 <code>y</code>。',
+    'What the setup window looks like': '设置窗口的样子',
+
+    // The runner works on macOS too
+    'Windows 10 or 11, or macOS.': 'Windows 10 或 11，或 macOS。',
+    // Drawings
+    'Where to look first':
+        '先看哪里',
+    '<strong>The log says what is wrong.</strong> Its last lines name the problem and the button that fixes it, most often <em>Put my add-on back</em>.':
+        '<strong>日志会说明哪里出了问题。</strong>最后几行写明问题和能解决它的按钮，最常见的是 <em>Put my add-on back</em>。',
+    '<strong>On the runner\'s own desktop.</strong> <em>Show Archicad</em> takes you there to answer Archicad\'s question; this window takes you back.':
+        '<strong>在运行器自己的桌面上。</strong><em>Show Archicad</em> 带你去那里回答 Archicad 的问题；这个窗口带你回来。'
 });

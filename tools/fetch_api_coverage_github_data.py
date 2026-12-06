@@ -10,7 +10,7 @@ wait GitHub names (Retry-After, or the reset time of an exhausted limit), or
 after a minute for a secondary limit that names none. The waits of one run
 add up to at most WAIT_BUDGET_SECONDS, well within the job's timeout: a wait
 that does not fit is not held, the script stops with a message saying when the
-limit resets, and the next run (hourly at the latest) picks the data up.
+limit resets, and the next run (within six hours) picks the data up.
 
     python tools/fetch_api_coverage_github_data.py ENZYME-APD/tapir-archicad-automation github.json
 """

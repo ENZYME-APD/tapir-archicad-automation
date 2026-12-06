@@ -20,8 +20,6 @@
     'The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.':
         '<a href="../api-coverage/">API 覆盖率</a>页面列出了 Archicad API 的每个函数，以及 Tapir 是否有对应的命令。缺少的函数可以用 <em>Archicad API request</em> issue 表单来请求。',
     'The issue bot picks it up': 'issue 机器人接手',
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        '清晰且确实需要的请求会像修复一样被实现：机器人编写代码并创建 pull request，然后请你试用。大的请求会拆分成几部分。设计尚未确定时，机器人会列出可选方案，由维护者决定。',
     'It ships on a Monday': '周一发布',
     'Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.':
         '已合并的更改每周一发布。发布说明会列出它们，插件也会提示自动更新。',
@@ -92,5 +90,30 @@
     'Open an issue, or describe it on Discord and the bot files it for you.':
         '创建一个 issue，或在 Discord 上描述，机器人会替你提交。',
     'Request a feature on GitHub': '在 GitHub 上请求功能',
-    'Ask on Discord': '在 Discord 上提问'
+    'Ask on Discord': '在 Discord 上提问',
+
+    // The community test runner tries feature pull requests too
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
+        '清晰且确实需要的请求会像修复一样被实现：机器人编写代码并创建 pull request，然后请你试用，测试者的 <a href="../test/">community test runners</a> 也会这样做。大的请求会拆分成几部分。设计尚未确定时，机器人会列出可选方案，由维护者决定。',
+    // Drawings
+    'From a message to an issue':
+        '从一条消息到一个 issue',
+    'Can Tapir number the doors along a polyline I draw through the plan, in the order it passes them?':
+        'Tapir 能否沿着我在平面图中画的一条多段线，按它经过的顺序给门编号？',
+    '<strong>On Discord.</strong> Say it in your own words: what you want to do in Archicad.':
+        '<strong>在 Discord 上。</strong>用你自己的话说：你想在 Archicad 中做什么。',
+    '<strong>On GitHub.</strong> The bot files it as an issue by itself, with a link back to your message.':
+        '<strong>在 GitHub 上。</strong>机器人会自动把它建成 issue，并附上指回你消息的链接。',
+    'The issue form':
+        'issue 表单',
+    '<strong>The <em>Archicad API request</em> form.</strong> Name the functions as the API coverage page lists them, and say what you would do with them.':
+        '<strong><em>Archicad API request</em> 表单。</strong>按 API 覆盖页面列出的名称写出函数，并说明你要用它们做什么。',
+    'What a request goes through':
+        '一个请求要经过的流程',
+    '<strong>The pull request.</strong> Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.':
+        '<strong>拉取请求。</strong>为每个 Archicad 版本构建、经过审查、在真实的 Archicad 中测试，等你来试用。',
+    'The update in Archicad':
+        '在 Archicad 中更新',
+    '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
+        '<strong>周一，在 Archicad 中。</strong>Tapir 会自己提示新版本，你同意后就更新并重启 Archicad。'
 });

@@ -1,0 +1,166 @@
+{
+  "title": "MoveElements, RotateElements, MirrorElements and ElevateElements refuse a hotlink instance with an error naming ChangeHotlinkInstances and leave its origin and its hotlinked wall where they were (#3504)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan of the first story",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [{ "path": "success", "eq": true, "name": "floor plan window" }]
+    },
+    {
+      "id": "the temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderTypes": ["Temporary"] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [{ "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" }]
+    },
+    {
+      "id": "a wall to save as a module",
+      "command": "CreateWalls",
+      "stopOnFail": true,
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1800, "y": 1800 },
+            "endCoordinate": { "x": 1806, "y": 1800 },
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid" },
+      "expect": [{ "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }]
+    },
+    {
+      "id": "save the wall as a module",
+      "command": "SaveAsModuleFile",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "moduleFilePath": "${tmp}/TapirCheckMoveHotlinkInstance.mod",
+        "elements": [{ "elementId": { "guid": "${w1}" } }]
+      },
+      "expect": [{ "path": "success", "eq": true, "name": "module saved" }]
+    },
+    {
+      "id": "a node for the module",
+      "command": "CreateHotlinkNodes",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "hotlinkNodes": [{ "sourceLocation": "${tmp}/TapirCheckMoveHotlinkInstance.mod" }] },
+      "save": { "node": "hotlinkNodes[0].hotlinkNodeId.guid" },
+      "expect": [{ "path": "hotlinkNodes[0].hotlinkNodeId.guid", "exists": true, "name": "node created" }]
+    },
+    {
+      "id": "place the module 20 m north",
+      "command": "CreateHotlinkInstances",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "hotlinkInstances": [{ "hotlinkNodeId": { "guid": "${node}" }, "origin": { "x": 0, "y": 20 } }] },
+      "save": { "inst": "elements[0].elementId.guid" },
+      "expect": [{ "path": "elements[0].elementId.guid", "exists": true, "name": "the instance is placed" }]
+    },
+    {
+      "id": "the proxy wall of the instance",
+      "command": "GetHotlinkProxyElementTable",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "hotlinkInstances": [{ "elementId": { "guid": "${inst}" } }] },
+      "save": { "proxy": "proxyElementTables[0].proxyElements[0].proxyElementId.guid" },
+      "expect": [{ "path": "proxyElementTables[0].proxyElements[0].sourceElementId.guid", "eq": "${w1}", "name": "the wall's proxy" }]
+    },
+    {
+      "id": "move the instance and the source wall by 1 m along x: the instance is refused, the wall moves",
+      "command": "MoveElements",
+      "creates": false,
+      "params": {
+        "elementsWithMoveVectors": [
+          { "elementId": { "guid": "${inst}" }, "moveVector": { "x": 1, "y": 0, "z": 0 } },
+          { "elementId": { "guid": "${w1}" }, "moveVector": { "x": 1, "y": 0, "z": 0 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 2, "name": "one result per element" },
+        { "path": "executionResults[0].success", "eq": false, "name": "the instance is refused" },
+        { "path": "executionResults[0].error.message", "contains": "ChangeHotlinkInstances", "name": "naming ChangeHotlinkInstances" },
+        { "path": "executionResults[1].success", "eq": true, "name": "an ordinary wall still moves" }
+      ]
+    },
+    {
+      "id": "rotate the instance by 90 degrees",
+      "command": "RotateElements",
+      "creates": false,
+      "params": {
+        "elementsWithRotations": [
+          {
+            "elementId": { "guid": "${inst}" },
+            "rotation": { "origin": { "x": 0, "y": 20 }, "beginPoint": { "x": 1, "y": 20 }, "endPoint": { "x": 0, "y": 21 } }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "ChangeHotlinkInstances", "name": "naming ChangeHotlinkInstances" }
+      ]
+    },
+    {
+      "id": "mirror the instance across x = 10",
+      "command": "MirrorElements",
+      "creates": false,
+      "params": {
+        "elementsWithMirrorAxes": [
+          {
+            "elementId": { "guid": "${inst}" },
+            "mirrorAxis": { "beginPoint": { "x": 10, "y": 0 }, "endPoint": { "x": 10, "y": 1 } }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "ChangeHotlinkInstances", "name": "naming ChangeHotlinkInstances" }
+      ]
+    },
+    {
+      "id": "elevate the instance by 1 m",
+      "command": "ElevateElements",
+      "creates": false,
+      "params": { "elementsWithElevations": [{ "elementId": { "guid": "${inst}" }, "elevation": 1 }] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "ChangeHotlinkInstances", "name": "naming ChangeHotlinkInstances" }
+      ]
+    },
+    {
+      "id": "the instance is where it was placed",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${inst}" } }] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.origin.x", "approx": 0, "name": "origin x unchanged" },
+        { "path": "detailsOfElements[0].details.origin.y", "approx": 20, "name": "origin y unchanged" },
+        { "path": "detailsOfElements[0].details.origin.z", "approx": 0, "name": "origin z unchanged" },
+        { "path": "detailsOfElements[0].details.rotationAngle", "approx": 0, "name": "not rotated" },
+        { "path": "detailsOfElements[0].details.mirrored", "eq": false, "name": "not mirrored" }
+      ]
+    },
+    {
+      "id": "the proxy wall is where the instance put it, and the moved source wall moved",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${proxy}" } }, { "elementId": { "guid": "${w1}" } }] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1800, "name": "proxy x unchanged" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1820, "name": "proxy y unchanged" },
+        { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 1801, "name": "the source wall moved by 1 m" }
+      ]
+    }
+  ],
+  "teardown": [{ "command": "DeleteHotlinkNodes", "params": { "hotlinkNodes": [{ "hotlinkNodeId": { "guid": "${node}" } }] } }]
+}

@@ -307,22 +307,23 @@ function RenderExampleScript(container, examplePath, source) {
 
 function LoadExample(container, examplePath) {
     let status = CreateTextElement(container, 'div', 'command_example_status', 'Loading the example…');
-    fetch(gExampleRawBaseUrl + examplePath, { cache: 'no-cache' })
+    let url = gExampleRawBaseUrl + examplePath;
+    // Through ../assets/site.js's reader (TapirData), which turns to jsDelivr's copy when GitHub is slow.
+    let read = window.TapirData ? window.TapirData.read(url, 'text') : fetch(url, { cache: 'no-cache' })
         .then(function (response) {
-            if (response.status === 404) {
-                status.textContent = 'No example yet.';
-                return;
-            }
             if (!response.ok) {
-                throw new Error('HTTP ' + response.status);
+                throw new Error(String(response.status));
             }
-            return response.text().then(function (source) {
-                status.remove();
-                RenderExampleScript(container, examplePath, source);
-            });
+            return response.text();
+        });
+    read
+        .then(function (source) {
+            status.remove();
+            RenderExampleScript(container, examplePath, source);
         })
         .catch(function (error) {
-            status.textContent = 'Could not load the example (' + error.message + ').';
+            let reason = /^[0-9]+$/.test(error.message) ? 'HTTP ' + error.message : error.message;
+            status.textContent = error.message === '404' ? 'No example yet.' : 'Could not load the example (' + reason + ').';
         });
 }
 
@@ -438,12 +439,20 @@ function DescriptionText(schema) {
             }
         }
     }
-    // Archicad validates the schemas as JSON Schema draft 4, where an exclusive limit is
-    // "minimum": x with "exclusiveMinimum": true (a number there is ignored, #3054).
+    // Archicad validates the schemas as JSON Schema draft 4, where a number in exclusiveMinimum is
+    // ignored (#3054). Tapir writes an exclusive limit as "minimum": x with "not": {"enum": [x]},
+    // which every draft accepts (#3282); "exclusiveMinimum": true is draft 4's own form.
+    function IsExclusive(source, exclusiveKey, value) {
+        if (source[exclusiveKey] === true) {
+            return true;
+        }
+        let excluded = source.not && Array.isArray(source.not.enum) ? source.not.enum : [];
+        return excluded.indexOf(value) !== -1;
+    }
     function Bound(key, exclusiveKey, label, exclusiveLabel) {
         for (let source of sources) {
             if (source[key] !== undefined) {
-                limits.push((source[exclusiveKey] === true ? exclusiveLabel : label) + ' ' + ValueText(source[key]));
+                limits.push((IsExclusive(source, exclusiveKey, source[key]) ? exclusiveLabel : label) + ' ' + ValueText(source[key]));
                 return;
             }
         }
@@ -680,7 +689,8 @@ function SampleValue(schema, refs, depth) {
     }
     if (type === 'number' || type === 'integer') {
         if (schema.minimum !== undefined) {
-            return schema.exclusiveMinimum === true ? schema.minimum + 1 : schema.minimum;
+            let excluded = schema.not && Array.isArray(schema.not.enum) ? schema.not.enum : [];
+            return schema.exclusiveMinimum === true || excluded.indexOf(schema.minimum) !== -1 ? schema.minimum + 1 : schema.minimum;
         }
         if (typeof schema.exclusiveMinimum === 'number') {
             return schema.exclusiveMinimum + 1;
@@ -1127,9 +1137,15 @@ function RenderCommands(parentElement, commands, schemaDefinitions) {
         group.body.hidden = !open;
         group.toggle.setAttribute('aria-expanded', String(open));
         group.section.classList.toggle('group_open', open);
+        if (scheduleCurrentGroup) {
+            scheduleCurrentGroup();
+        }
     }
 
     // ---- The sidebar: the groups (with live counts), the Added-in and the Works-in-Archicad filters ----
+    // Set by the sidebar: marks the group being read again after the page moved (var: the filters
+    // may call it before the sidebar is built).
+    var scheduleCurrentGroup = null;
     let sidebar = document.getElementById('sidebar');
     if (sidebar) {
         sidebar.setAttribute('aria-label', 'Groups');
@@ -1215,22 +1231,41 @@ function RenderCommands(parentElement, commands, schemaDefinitions) {
             }
         });
 
-        // Highlight the group being read.
-        if ('IntersectionObserver' in window) {
-            let visible = new Set();
-            let observer = new IntersectionObserver(function (observed) {
-                for (let entry of observed) {
-                    if (entry.isIntersecting) visible.add(entry.target); else visible.delete(entry.target);
-                }
-                let current = groups.find(group => visible.has(group.section));
-                for (let group of groups) {
-                    if (group === current) group.sidebarLink.setAttribute('aria-current', 'true'); else group.sidebarLink.removeAttribute('aria-current');
-                }
-            }, { rootMargin: '-80px 0px -60% 0px' });
+        // Highlight the group being read: the last shown group whose top has passed a reading line
+        // under the pinned toolbar. Over the last screenful of the page the line slides down to the
+        // bottom of the window: the short groups at the end can never scroll up to it, so without
+        // that the group above them stayed highlighted to the end of the page. Now each gets its
+        // turn, and the last one is current at the very bottom.
+        let spyScheduled = false;
+        let UpdateCurrentGroup = function () {
+            spyScheduled = false;
+            let top = Math.max(toolbar.getBoundingClientRect().bottom + 16, window.innerHeight * 0.3);
+            let remaining = Math.max(0, document.documentElement.scrollHeight - window.innerHeight - window.scrollY);
+            let sweep = window.innerHeight - top;
+            let line = remaining < sweep ? top + (sweep - remaining) : top;
+            let current = null;
             for (let group of groups) {
-                observer.observe(group.section);
+                if (group.section.hidden) {
+                    continue;
+                }
+                if (group.section.getBoundingClientRect().top > line) {
+                    break;
+                }
+                current = group;
             }
-        }
+            for (let group of groups) {
+                if (group === current) group.sidebarLink.setAttribute('aria-current', 'true'); else group.sidebarLink.removeAttribute('aria-current');
+            }
+        };
+        scheduleCurrentGroup = function () {
+            if (!spyScheduled) {
+                spyScheduled = true;
+                window.requestAnimationFrame(UpdateCurrentGroup);
+            }
+        };
+        window.addEventListener('scroll', scheduleCurrentGroup, { passive: true });
+        window.addEventListener('resize', scheduleCurrentGroup);
+        scheduleCurrentGroup();
     }
 
     function SetMinVersion(minor) {
@@ -1313,6 +1348,9 @@ function RenderCommands(parentElement, commands, schemaDefinitions) {
             : shown === 0 ? 'No matching commands'
             : 'Showing ' + shown + ' of ' + total + ' commands';
         clearLink.hidden = !filtering;
+        if (scheduleCurrentGroup) {
+            scheduleCurrentGroup();
+        }
     }
 
     function SetAllOpen(open) {

@@ -2,14 +2,16 @@ name: Archicad Add-On Build Check
 
 # Pull requests that only change files in the skip list of
 # .github/actions/build-gate - docs/**, archicad-addon/Test/**,
-# archicad-addon/Examples/**, archicad-addon/Workflows/**, builtin-scripts/**,
-# marketplace/**, branding/**, **/*.md - build nothing: the `changes` job
+# archicad-addon/Examples/**, archicad-addon/Workflows/**, marketplace/**,
+# branding/**, **/*.md but not builtin-scripts/** (packed into the add-on)
+# - build nothing: the `changes` job
 # finds that out and build_win and build_mac are skipped by their `if:`, so
 # their checks still appear, as skipped, which the bot PR steward, auto-merge
 # and GitHub's required checks all count as passing. build_win still runs
 # when a check under archicad-addon/Test/checks/ changed (the community test
 # runner tests it with this build). generate_docs and devkits always run, and
-# pushes to main always build. Not paths-ignore: that would skip the whole
+# pushes to main skip the same way, measured against main's last green build
+# (see build-gate). Not paths-ignore: that would skip the whole
 # workflow, and the checks the steward and auto-merge wait for would never
 # appear.
 on:
@@ -60,6 +62,16 @@ jobs:
     # the docs show it in the command's Example popdown.
     - name: Check the examples
       run: python3 tools/check_examples.py
+    # archicad-addon/Test/checks/*.json are the tests, and they only run in real
+    # Archicad, on a tester's machine: a step that sends a parameter its command
+    # does not take, or reads a response field the command does not return, is
+    # found later, by whoever runs the check, not by the pull request that wrote
+    # it. This reads the schemas generated just above and reports those
+    # disagreements in under a second. --strict: the schemas were just
+    # regenerated from the sources, so a name they do not have is a
+    # disagreement too, not the published reference lagging behind.
+    - name: Check the test steps against the command schemas
+      run: python3 tools/check_contracts.py --strict
     # Every marketplace/<slug>/ folder against marketplace/README.md; the
     # Scripts page only lists folders that pass (tools/generate_catalogue.py).
     - name: Check the marketplace scripts
@@ -82,6 +94,10 @@ jobs:
   # If it fails, they build (`changes` outputs nothing, which is not 'false').
   changes:
     runs-on: ubuntu-latest
+    # actions: read for build-gate, which reads main's last green run on a push to main.
+    permissions:
+      contents: read
+      actions: read
     outputs:
       build: ${{ steps.gate.outputs.build }}
       win-build: ${{ steps.gate.outputs.win-build }}
@@ -333,7 +349,7 @@ jobs:
         # The cache folder, for every later step (the runner context is not available in the job's env).
         "CCACHE_DIR=$(Join-Path $env:RUNNER_TEMP 'ccache')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
     - name: Restore the compiler cache
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v5
       with:
         path: ${{ runner.temp }}\ccache
         key: ccache-win-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
@@ -378,7 +394,7 @@ jobs:
     # repository's 10 GB of cache is not filled with near copies on every merge.
     - name: Save the compiler cache
       if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.ccache.outputs.misses != '' && fromJSON(steps.ccache.outputs.misses) > 5 }}
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v5
       with:
         path: ${{ runner.temp }}\ccache
         key: ccache-win-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
@@ -480,3 +496,46 @@ jobs:
       uses: ./.github/actions/main-build-suspects
       with:
         workflow: archicad_addon_build_check.yml
+
+  # Each save of main's compiler cache is a new copy under a new key (the run id), and the builds
+  # only ever restore the newest copy of each name. The older ones filled the repository's 10 GB of
+  # cache with copies no build reads, and GitHub evicts the least recently used cache first: the
+  # Intel caches, which only the nightly run reads, went before those dead copies. So once main's
+  # builds are done, every copy but the newest of each name is deleted. A job of its own, with no
+  # checkout, so the build jobs, which run a pull request's code, never hold a token that can delete
+  # caches.
+  prune_caches:
+    needs: [build_win, build_mac]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+    - name: Delete the older copies of each compiler cache
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+        if ! caches=$(gh api "repos/$REPO/actions/caches?ref=refs/heads/main&key=ccache-&per_page=100" --jq '.actions_caches'); then
+          echo "::warning::could not list the caches; nothing deleted"
+          exit 0
+        fi
+        # ccache-<win|mac|macintel>-AC<version>-<run id>: keep the highest run id of each name.
+        old=$(jq -r 'map(select(.key | test("^ccache-[a-z]+-AC[0-9]+-[0-9]+$"))
+                         | .name = (.key | sub("-[0-9]+$"; ""))
+                         | .run = (.key | capture("-(?<r>[0-9]+)$").r | tonumber))
+                     | group_by(.name) | map(sort_by(.run) | .[:-1][]) | .[]
+                     | "\(.id) \(.size_in_bytes) \(.key)"' <<<"$caches")
+        kept=$(jq '[.[] | select(.key | test("^ccache-[a-z]+-AC[0-9]+-[0-9]+$"))] | map(.key | sub("-[0-9]+$"; "")) | unique | length' <<<"$caches")
+        freed=0; deleted=0
+        while read -r id size key; do
+          [ -n "$id" ] || continue
+          if gh api -X DELETE "repos/$REPO/actions/caches/$id" >/dev/null; then
+            echo "deleted $key ($((size / 1048576)) MB)"
+            freed=$((freed + size)); deleted=$((deleted + 1))
+          else
+            echo "::warning::could not delete $key"
+          fi
+        done <<<"$old"
+        echo "Kept the newest copy of $kept caches; deleted $deleted older copies, $((freed / 1048576)) MB." | tee -a "$GITHUB_STEP_SUMMARY"

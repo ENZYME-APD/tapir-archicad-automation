@@ -1152,7 +1152,11 @@
         "scale": {
          "type": "number",
          "minimum": 0.0,
-         "exclusiveMinimum": true,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         },
          "description": "Scale ratio applied to the drawing relative to its source view (API_DrawingType::ratio). Defaults to 1.0."
         },
         "angle": {
@@ -3806,13 +3810,21 @@
       "type": "number",
       "description": "The horizontal zoom scale of the 3D projection.",
       "minimum": 0,
-      "exclusiveMinimum": true
+      "not": {
+       "enum": [
+        0
+       ]
+      }
      },
      "zoomScaleY": {
       "type": "number",
       "description": "The vertical zoom scale of the 3D projection.",
       "minimum": 0,
-      "exclusiveMinimum": true
+      "not": {
+       "enum": [
+        0
+       ]
+      }
      },
      "zoomDispX": {
       "type": "number",
@@ -5526,7 +5538,11 @@
         "depth": {
          "type": "number",
          "minimum": 0,
-         "exclusiveMinimum": true,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
          "description": "The new distance of the depth line from the section line, on the side it is on. GetDetailsOfElements reads it back as depth. Only applies when the element's horizontalRange is Limited (SetSectionsAndElevationsDetails); refused otherwise."
         }
        },
@@ -7328,7 +7344,11 @@
      "type": "number",
      "description": "How far each segment looks. Applied to every segment. Defaults to 1.0.",
      "minimum": 0.0,
-     "exclusiveMinimum": true
+     "not": {
+      "enum": [
+       0.0
+      ]
+     }
     },
     "name": {
      "type": "string",

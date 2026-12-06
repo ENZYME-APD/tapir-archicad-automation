@@ -1,23 +1,6 @@
 {
   "title": "GetElementsInCreationOrder lists the elements in the order they were created, not grouped by type: the new elements of the floor plan are listed (after the template's own) the same way with and without databases, and in a new worksheet the list is exactly the four elements in creation order",
   "minTapir": "2.0.1",
-  "requiresEmpty": [
-    "Wall",
-    "Slab",
-    "Stair",
-    "Roof",
-    "Zone",
-    "Column",
-    "Beam",
-    "Object",
-    "Morph",
-    "Mesh",
-    "Line",
-    "Text",
-    "Hatch",
-    "Door",
-    "Window"
-  ],
   "steps": [
     {
       "id": "floor plan",

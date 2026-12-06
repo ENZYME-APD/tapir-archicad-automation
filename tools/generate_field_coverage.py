@@ -66,8 +66,9 @@ Standard library only. Usage:
 
 The newest given DevKit that ElementFieldTable.cpp has a table for is used.
 
-Writes out/field-coverage.json, out/field-coverage.md and
-out/field-coverage-summary.md.
+Writes out/field-coverage.json, out/field-coverage.md,
+out/field-coverage-summary.md and out/field-coverage-badge.json (a shields.io
+endpoint badge, whose share the home page of the website shows).
 """
 
 import argparse
@@ -523,6 +524,12 @@ def write_outputs (types, version, out_dir, generated_at=None, measured_on=None)
                         + ' | '.join (str (c[s] or '') for s in STATUS_ORDER) + ' |')
     summary += ['', f'Fields of the Archicad {version} DevKit; an estimate read from the code, updated {now}.']
     (out_dir / 'field-coverage-summary.md').write_text ('\n'.join (summary) + '\n', encoding='utf-8')
+
+    # The home page's figure and a README badge: https://img.shields.io/endpoint?url=<raw URL of this file>
+    (out_dir / 'field-coverage-badge.json').write_text (json.dumps ({
+        'schemaVersion': 1, 'label': 'Field coverage',
+        'message': f'{percent (keyed (total), applicable (total))} % ({keyed (total)}/{applicable (total)})', 'color': '1c5cab',
+    }), encoding='utf-8')
 
     lines = [
         '# Archicad element field coverage',
