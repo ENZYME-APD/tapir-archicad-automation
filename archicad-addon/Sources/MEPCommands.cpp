@@ -127,6 +127,11 @@ using namespace ACAPI::MEP;
 using namespace ACAPI::MEP;
 #endif
 
+#if defined (ServerMainVers_2900) && __has_include ("ACAPI/DomainAvailability.hpp")
+#include "ACAPI/DomainAvailability.hpp"
+#define TAPIR_HAS_MEP_DOMAIN_AVAILABILITY
+#endif
+
 #ifdef ServerMainVers_3000
 #include "ACAPI/MEPElectricalPanel.hpp"
 #include "ACAPI/MEPElectricalCircuit.hpp"
@@ -445,6 +450,20 @@ static GS::ObjectState GetMEPToolDefaultsOfArchicad27 (const GS::ObjectState& pa
 static API_Guid MEPUniqueIDToAPIGuid (const ACAPI::MEP::UniqueID& id)
 {
     return GSGuid2APIGuid (id.GetGuid ());
+}
+
+// The text to append to the error of an MEP element that Archicad did not place, or a preference table
+// it did not add, when the license of this Archicad has no MEP domain (GetProductVersionInfo lists it in
+// 'availableDomains'). Archicad then refuses these without saying why (#3524). Empty when the MEP
+// domain is available or this Archicad cannot tell.
+static GS::UniString MEPDomainUnavailableNote ()
+{
+#ifdef TAPIR_HAS_MEP_DOMAIN_AVAILABILITY
+    if (!ACAPI::IsDomainAvailable (ACAPI::Domain::MEP)) {
+        return " The MEP domain is not available in the license of this Archicad (see 'availableDomains' of GetProductVersionInfo), which is most likely why Archicad refused it.";
+    }
+#endif
+    return GS::UniString ();
 }
 
 // Changes header fields of one element through the classic element API, for what the MEP API has no
@@ -1453,7 +1472,7 @@ template <typename DefaultT>
 static GS::ObjectState PlaceMEPElementFromDefault (ACAPI::Result<DefaultT>& elemDefault, const GS::ObjectState& elementData, const std::optional<Domain>& domain, const GS::ObjectState* defaults, const API_Coord3D& coordinate, const Orientation& orientation, const std::optional<short>& floorIndex)
 {
     if (elemDefault.IsErr ()) {
-        return CreateErrorResponse (elemDefault.UnwrapErr ().kind, "Failed to place the MEP element.");
+        return CreateErrorResponse (elemDefault.UnwrapErr ().kind, "Failed to place the MEP element." + MEPDomainUnavailableNote ());
     }
     const GS::Optional<GS::ObjectState> dataError = ApplyMEPElementData (*elemDefault, elementData, domain);
     if (dataError.HasValue ()) {
@@ -1467,7 +1486,7 @@ static GS::ObjectState PlaceMEPElementFromDefault (ACAPI::Result<DefaultT>& elem
     }
     ACAPI::Result<ACAPI::MEP::UniqueID> newElementId = elemDefault->Place (coordinate, orientation);
     if (newElementId.IsErr ()) {
-        return CreateErrorResponse (newElementId.UnwrapErr ().kind, "Failed to place the MEP element.");
+        return CreateErrorResponse (newElementId.UnwrapErr ().kind, "Failed to place the MEP element." + MEPDomainUnavailableNote ());
     }
     const ACAPI::MEP::UniqueID placedId = newElementId.Unwrap ();
     if (floorIndex.has_value ()) {
@@ -2810,7 +2829,7 @@ GS::ObjectState CreateMEPRoutingElementsCommand::Execute (const GS::ObjectState&
 
             ACAPI::Result<RoutingElementDefault> routingElementDefault = CreateRoutingElementDefault (domain.value ());
             if (routingElementDefault.IsErr ()) {
-                elements (CreateErrorResponse (routingElementDefault.UnwrapErr ().kind, "Failed to create the routing element default."));
+                elements (CreateErrorResponse (routingElementDefault.UnwrapErr ().kind, "Failed to create the routing element default." + MEPDomainUnavailableNote ()));
                 continue;
             }
 
@@ -2898,7 +2917,7 @@ GS::ObjectState CreateMEPRoutingElementsCommand::Execute (const GS::ObjectState&
                 std::map<UInt32, RoutingSegmentRectangularCrossSectionData> {},
                 std::map<UInt32, RoutingSegmentCircularCrossSectionData> {});
             if (newElementId.IsErr ()) {
-                elements (CreateErrorResponse (newElementId.UnwrapErr ().kind, "Failed to place the routing element."));
+                elements (CreateErrorResponse (newElementId.UnwrapErr ().kind, "Failed to place the routing element." + MEPDomainUnavailableNote ()));
                 continue;
             }
             const ACAPI::MEP::UniqueID placedId = newElementId.Unwrap ();
@@ -5186,10 +5205,10 @@ static GS::ObjectState AddPreferenceTable (Domain domain, const GS::UniString& t
             addResult.emplace (modifier.AddNewTable (name));
         }, "Add MEP Preference Table");
         if (addResult.has_value () && addResult->IsErr ()) {
-            return CreateFailedExecutionResult (addResult->UnwrapErr ().kind, "Failed to add the preference table '" + name + "'.");
+            return CreateFailedExecutionResult (addResult->UnwrapErr ().kind, "Failed to add the preference table '" + name + "'." + MEPDomainUnavailableNote ());
         }
         if (modifyResult.IsErr () || !addResult.has_value ()) {
-            return CreateFailedExecutionResult (modifyResult.IsErr () ? modifyResult.UnwrapErr ().kind : APIERR_GENERAL, "Failed to add the preference table '" + name + "'.");
+            return CreateFailedExecutionResult (modifyResult.IsErr () ? modifyResult.UnwrapErr ().kind : APIERR_GENERAL, "Failed to add the preference table '" + name + "'." + MEPDomainUnavailableNote ());
         }
         return GS::ObjectState ("guid", (*addResult)->GetGuid ().ToUniString ());
     });
@@ -6143,7 +6162,7 @@ GS::ObjectState CreateElectricalPanelsCommand::Execute (const GS::ObjectState& p
             const Orientation orientation = orientationOs != nullptr ? GetMEPOrientationFromObjectState (*orientationOs) : GetMEPOrientationFromObjectState (GS::ObjectState ());
             ACAPI::Result<ACAPI::MEP::UniqueID> newPanelId = panelDefault->Place (Get3DCoordinateFromObjectState (*position), orientation);
             if (newPanelId.IsErr ()) {
-                elements (CreateErrorResponse (newPanelId.UnwrapErr ().kind, "Failed to place the electrical panel."));
+                elements (CreateErrorResponse (newPanelId.UnwrapErr ().kind, "Failed to place the electrical panel." + MEPDomainUnavailableNote ()));
                 continue;
             }
             if (HasAnyField (panelData, { "xSize", "ySize" })) {
@@ -6285,7 +6304,7 @@ GS::ObjectState CreateElectricalDevicesCommand::Execute (const GS::ObjectState& 
             const Orientation orientation = orientationOs != nullptr ? GetMEPOrientationFromObjectState (*orientationOs) : GetMEPOrientationFromObjectState (GS::ObjectState ());
             ACAPI::Result<ACAPI::MEP::UniqueID> newDeviceId = deviceDefault->Place (Get3DCoordinateFromObjectState (*position), orientation);
             if (newDeviceId.IsErr ()) {
-                elements (CreateErrorResponse (newDeviceId.UnwrapErr ().kind, "Failed to place the electrical device."));
+                elements (CreateErrorResponse (newDeviceId.UnwrapErr ().kind, "Failed to place the electrical device." + MEPDomainUnavailableNote ()));
                 continue;
             }
             if (HasAnyField (deviceData, { "xSize", "ySize" })) {
@@ -8418,7 +8437,7 @@ static GS::ObjectState PlaceMEPFlexibleSegmentPolyline (const GS::ObjectState& f
 
     ACAPI::Result<FlexibleSegmentDefault> flexibleSegmentDefault = CreateFlexibleSegmentDefault (domain);
     if (flexibleSegmentDefault.IsErr ()) {
-        return CreateErrorResponse (flexibleSegmentDefault.UnwrapErr ().kind, "Failed to create the flexible segment default.");
+        return CreateErrorResponse (flexibleSegmentDefault.UnwrapErr ().kind, "Failed to create the flexible segment default." + MEPDomainUnavailableNote ());
     }
     ACAPI::Result<ACAPI::MEP::UniqueID> newElementId = flexibleSegmentDefault->PlacePolyline (polyline.value (),
         GetOptionalMEPVector (flexibleSegmentData, "startDirection"), GetOptionalMEPVector (flexibleSegmentData, "endDirection"));
@@ -8526,12 +8545,12 @@ GS::ObjectState CreateMEPFlexibleSegmentsCommand::Execute (const GS::ObjectState
 
             ACAPI::Result<FlexibleSegmentDefault> flexibleSegmentDefault = CreateFlexibleSegmentDefault (domain.value ());
             if (flexibleSegmentDefault.IsErr ()) {
-                elements (CreateErrorResponse (flexibleSegmentDefault.UnwrapErr ().kind, "Failed to create the flexible segment default."));
+                elements (CreateErrorResponse (flexibleSegmentDefault.UnwrapErr ().kind, "Failed to create the flexible segment default." + MEPDomainUnavailableNote ()));
                 continue;
             }
             ACAPI::Result<ACAPI::MEP::UniqueID> newElementId = flexibleSegmentDefault->Place (controlPoints, startOrientation, endOrientation);
             if (newElementId.IsErr ()) {
-                elements (CreateErrorResponse (newElementId.UnwrapErr ().kind, "Failed to place the flexible segment."));
+                elements (CreateErrorResponse (newElementId.UnwrapErr ().kind, "Failed to place the flexible segment." + MEPDomainUnavailableNote ()));
                 continue;
             }
 
