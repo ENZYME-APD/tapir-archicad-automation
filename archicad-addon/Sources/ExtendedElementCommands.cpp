@@ -15006,6 +15006,19 @@ GS::ObjectState ModifyStairsCommand::Execute (const GS::ObjectState& parameters,
                 SetAllMaskBytes (mask.stair.structureVisibilityOnStories);
             }
 
+            // The reflected ceiling plan display (#3425): Archicad 29 kept its own showNumbering,
+            // showUpDownText and breakLineAngle of rcpdLayout when only their own mask bytes were set
+            // (without an error), while the same fields of fpdLayout and other fields of rcpdLayout
+            // were written. So a given reflected ceiling plan field marks the whole rcpdLayout and
+            // fpdLayout members, as the rules are marked above: element holds the stair's own layouts
+            // from ACAPI_Element_Get, so the fields not given are written back as they are. The given
+            // fields (givenDisplayMask) are read back after the change.
+            const API_Element givenDisplayMask = mask;
+            if (IsAnyStairLayoutMasked (mask.stair.rcpdLayout)) {
+                SetAllMaskBytes (mask.stair.rcpdLayout);
+                SetAllMaskBytes (mask.stair.fpdLayout);
+            }
+
             // No memo is passed, so the baseline and the position of the stair are kept.
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
             if (err != NoError) {
@@ -15018,7 +15031,7 @@ GS::ObjectState ModifyStairsCommand::Execute (const GS::ObjectState& parameters,
             StairReadBack readBack (element.header.guid);
             // The floor plan display is read back (#2530): Archicad may keep its own value for a
             // display setting without an error, which would otherwise be reported as a success.
-            const GS::UniString notApplied = CheckStairDisplayApplied (element, mask, readBack);
+            const GS::UniString notApplied = CheckStairDisplayApplied (element, givenDisplayMask, readBack);
             if (!notApplied.IsEmpty ()) {
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply every floor plan display setting:" + notApplied));
                 continue;
