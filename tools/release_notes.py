@@ -84,9 +84,10 @@ GROUPS = [                      # "What's new" by what the user works with, in t
     ('grasshopper', 'Grasshopper'),
     ('commands', 'For scripts and AI assistants'),
 ]
-GROUP_WORDS = [
-    ('grasshopper', re.compile (r'\bGrasshopper\b|\bcomponents?\b', re.I)),
-    ('archicad', re.compile (r'\b(palette|Script Manager|Tapir menu|menu|installer|update|dialog|window|Archicad \d\d support|supports Archicad)\b', re.I)),
+GROUP_WORDS = [                 # words that only notes of that group use ("window" or "update" alone are commands too)
+    ('grasshopper', re.compile (r'\bGrasshopper\b', re.I)),
+    ('archicad', re.compile (r'\b(palette|Script Manager|Tapir menu|menu items?|installer|Check for Updates|auto-update|'
+                             r'Archicad \d\d support|supports Archicad \d\d)\b', re.I)),
     ('scripts', re.compile (r'\b(built-in scripts?|marketplace|new scripts?|scripts? page)\b', re.I)),
 ]
 URL = re.compile (r'https?://\S+|www\.\S+')

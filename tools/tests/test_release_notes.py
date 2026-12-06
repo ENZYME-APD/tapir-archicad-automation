@@ -85,6 +85,10 @@ class ReleaseNoteTrailers (unittest.TestCase):
         self.assertEqual (release_notes.Classify ('The palette runs several scripts at once.'), 'archicad')
         self.assertEqual (release_notes.Classify ('21 new built-in scripts, such as Room Finishes.'), 'scripts')
         self.assertEqual (release_notes.Classify ('GetModelSummary counts the elements of a project.'), 'commands')
+        self.assertEqual (release_notes.Classify ('CreateWindows places a window in a wall.'), 'commands')
+        self.assertEqual (release_notes.Classify ('GetComponentsOfElements returns the components of a composite.'), 'commands')
+        self.assertEqual (release_notes.Classify ('OpenSettingsDialog opens the settings dialog of a tool.'), 'commands')
+        self.assertEqual (release_notes.Classify ('Tapir menu: choose how often Tapir checks for updates.'), 'archicad')
         root = self.folder.name
         git ('commit', '-q', '--allow-empty', '-m', 'GH\n\nRelease-note: Grasshopper: a Slabs component.', cwd=root)
         notes = release_notes.Summary ('v1', 'HEAD', '9.9.9', None)
