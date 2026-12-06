@@ -1,4 +1,5 @@
 #include "LibraryPartEditing.hpp"
+#include "MigrationHelper.hpp"
 
 bool HasGsmExtension (const GS::UniString& name)
 {
@@ -38,7 +39,6 @@ Int32 FindLibPartIndexByFileOrDocumentName (const GS::UniString& name)
 }
 
 #ifdef ServerMainVers_2800
-#include "MigrationHelper.hpp"
 #include "File.hpp"
 #include "FileSystem.hpp"
 #include "GSGuid.hpp"
