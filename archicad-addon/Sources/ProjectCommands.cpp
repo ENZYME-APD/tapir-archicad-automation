@@ -2127,7 +2127,9 @@ static GS::ObjectState DumpHotlinkWithChildren (const API_Guid& hotlinkGuid,
     }
 
     listed.Add (hotlinkGuid);
-    if (path.Contains (hotlinkGuid)) {
+    // An unplaced node is not in the tree (and the tree is empty when it could not be read):
+    // Retrieve asserts on a missing key, so such a node is listed without children.
+    if (path.Contains (hotlinkGuid) || !hotlinkTree.ContainsKey (hotlinkGuid)) {
         return hotlinkNodeOS;
     }
 
@@ -2154,7 +2156,8 @@ GS::ObjectState GetHotlinksCommand::Execute (const GS::ObjectState& /*parameters
         GS::HashSet<API_Guid> listed;
         API_Guid hotlinkRootNodeGuid = APINULLGuid;
         if (ACAPI_Hotlink_GetHotlinkRootNodeGuid (&type, &hotlinkRootNodeGuid) == NoError) {
-            if (ACAPI_Hotlink_GetHotlinkNodeTree (&hotlinkRootNodeGuid, &hotlinkTree) == NoError) {
+            if (ACAPI_Hotlink_GetHotlinkNodeTree (&hotlinkRootNodeGuid, &hotlinkTree) == NoError &&
+                hotlinkTree.ContainsKey (hotlinkRootNodeGuid)) {
                 GS::HashSet<API_Guid> path;
                 for (const API_Guid& childNodeGuid : hotlinkTree.Retrieve (hotlinkRootNodeGuid)) {
                     listAdder (DumpHotlinkWithChildren (childNodeGuid, hotlinkTree, path, listed));
