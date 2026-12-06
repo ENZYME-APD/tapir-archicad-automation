@@ -1958,6 +1958,123 @@ static void AddDatabaseResults (GS::ObjectState& response, const GS::Array<GS::O
     }
 }
 
+// The values one property has across the listed elements, as Archicad displays them: GetPropertyValueSummary, and
+// GetModelSummary's groupByProperties. A value is counted per element; one that is not available for an element (the
+// property does not apply to it) or empty is counted apart.
+struct PropertyValueCount {
+    Int32               count = 0;
+    GS::Array<API_Guid> samples;
+};
+
+struct PropertyValueTally {
+    API_Guid                                   propertyGuid = APINULLGuid;
+    Int32                                      elementCount = 0;
+    Int32                                      notAvailableCount = 0;
+    PropertyValueCount                         blank;
+    std::map<std::string, PropertyValueCount>  values;
+
+    void Add (const API_Guid& elemGuid, const API_Property* property, UInt32 samplesPerValue)
+    {
+        ++elementCount;
+        if (property == nullptr || property->status == API_Property_NotAvailable || property->status == API_Property_NotEvaluated) {
+            ++notAvailableCount;
+            return;
+        }
+        GS::UniString valueText;
+        PropertyValueCount* valueCount = &blank;
+        if (GetPropertyValueString (*property, valueText) == NoError && !valueText.IsEmpty ()) {
+            const auto key = valueText.ToCStr (CC_UTF8);
+            valueCount = &values[std::string (key.Get ())];
+        }
+        ++valueCount->count;
+        if (valueCount->samples.GetSize () < samplesPerValue) {
+            valueCount->samples.Push (elemGuid);
+        }
+    }
+};
+
+// Reads the given properties of one element into their tallies (in the order of propertyGuids).
+static void AddPropertyValuesToTallies (const API_Guid& elemGuid, const GS::Array<API_Guid>& propertyGuids,
+    UInt32 samplesPerValue, std::vector<PropertyValueTally>& tallies)
+{
+    GS::Array<API_Property> properties;
+    if (ACAPI_Element_GetPropertyValuesByGuid (elemGuid, propertyGuids, properties) != NoError) {
+        properties.Clear ();
+    }
+    for (PropertyValueTally& tally : tallies) {
+        const API_Property* found = nullptr;
+        for (const API_Property& property : properties) {
+            if (property.definition.guid == tally.propertyGuid) {
+                found = &property;
+                break;
+            }
+        }
+        tally.Add (elemGuid, found, samplesPerValue);
+    }
+}
+
+static void AddSampleElements (GS::ObjectState& os, const GS::Array<API_Guid>& samples)
+{
+    if (samples.IsEmpty ()) {
+        return;
+    }
+    const auto& sampleElements = os.AddList<GS::ObjectState> ("sampleElements");
+    for (const API_Guid& sample : samples) {
+        sampleElements (CreateElementIdObjectState (sample));
+    }
+}
+
+// The #/PropertyValueSummary of a tally: its values the most frequent first (those counted at least minCount times,
+// at most maxValues of them).
+static GS::ObjectState CreatePropertyValueSummary (const PropertyValueTally& tally, Int32 minCount, UInt32 maxValues)
+{
+    GS::ObjectState summary;
+    summary.Add ("propertyId", CreateGuidObjectState (tally.propertyGuid));
+    summary.Add ("elementCount", tally.elementCount);
+    summary.Add ("notAvailableCount", tally.notAvailableCount);
+    GS::ObjectState blank ("count", tally.blank.count);
+    AddSampleElements (blank, tally.blank.samples);
+    summary.Add ("blank", blank);
+    summary.Add ("distinctValueCount", static_cast<Int32> (tally.values.size ()));
+
+    std::vector<std::pair<const std::string*, const PropertyValueCount*>> sorted;
+    for (const auto& value : tally.values) {
+        if (value.second.count >= minCount) {
+            sorted.emplace_back (&value.first, &value.second);
+        }
+    }
+    std::stable_sort (sorted.begin (), sorted.end (), [] (const auto& a, const auto& b) {
+        return a.second->count > b.second->count;
+    });
+    const auto& values = summary.AddList<GS::ObjectState> ("values");
+    for (UIndex i = 0; i < sorted.size () && i < maxValues; ++i) {
+        GS::ObjectState value ("value", GS::UniString (sorted[i].first->c_str (), CC_UTF8), "count", sorted[i].second->count);
+        AddSampleElements (value, sorted[i].second->samples);
+        values (value);
+    }
+    summary.Add ("valuesTruncated", sorted.size () > maxValues);
+    return summary;
+}
+
+// The property guids of the "properties" input; an item whose property does not exist gets its error instead.
+static GS::Array<API_Guid> GetExistingPropertyGuids (const GS::Array<GS::ObjectState>& properties, GS::Array<GS::Optional<GS::ObjectState>>& errors)
+{
+    GS::Array<API_Guid> propertyGuids;
+    for (const GS::ObjectState& property : properties) {
+        const GS::ObjectState* propertyId = property.Get ("propertyId");
+        const API_Guid propertyGuid = propertyId != nullptr ? GetGuidFromObjectState (*propertyId) : APINULLGuid;
+        API_PropertyDefinition definition = {};
+        definition.guid = propertyGuid;
+        if (ACAPI_Property_GetPropertyDefinition (definition) != NoError) {
+            errors.Push (CreateErrorResponse (APIERR_BADPROPERTY, "The property does not exist."));
+            continue;
+        }
+        errors.Push (GS::NoValue);
+        propertyGuids.Push (propertyGuid);
+    }
+    return propertyGuids;
+}
+
 // GetModelSummary: the counts of the elements GetElementsFromCurrentDatabase lists, by type, story, layer, renovation
 // status and, when asked, classification. Standard containers keep the iteration the same in every Archicad version.
 struct ModelSummaryClassification {
@@ -2130,6 +2247,15 @@ GS::Optional<GS::UniString> GetModelSummaryCommand::GetInputParametersSchema () 
             "includeClassifications": {
                 "type": "boolean",
                 "description": "Also count the elements per classification item (byClassification) and those with none (unclassifiedCount). Reads each element's classifications, so it takes longer on a large model. Default: false."
+            },
+            "groupByProperties": {
+                "type": "array",
+                "description": "Also count the elements per value of these properties, at most 10 (byProperty): the 50 most frequent values of each, the empty values and the elements the property is not available for. Reads each element's values, so it takes longer on a large model. GetPropertyValueSummary gives more values and sample elements.",
+                "items": {
+                    "$ref": "#/PropertyIdArrayItem"
+                },
+                "minItems": 1,
+                "maxItems": 10
             }
         },
         "additionalProperties": false,
@@ -2245,6 +2371,20 @@ GS::Optional<GS::UniString> GetModelSummaryCommand::GetRawResponseSchema () cons
                 "type": "integer",
                 "description": "Only with includeClassifications: the number of elements classified in no system."
             },
+            "byProperty": {
+                "type": "array",
+                "description": "Only with groupByProperties: the counts per value of each given property, in the order given, or an error when the property does not exist.",
+                "items": {
+                    "oneOf": [
+                        {
+                            "$ref": "#/PropertyValueSummary"
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            },
             "executionResultForDatabases": {
                 "type": "array",
                 "description": "Only with databases: whether each database could be counted, in the order given.",
@@ -2263,134 +2403,41 @@ GS::ObjectState GetModelSummaryCommand::Execute (const GS::ObjectState& paramete
     bool includeClassifications = false;
     parameters.Get ("includeClassifications", includeClassifications);
 
+    GS::Array<GS::ObjectState> groupByProperties;
+    const bool groupByProperty = parameters.Get ("groupByProperties", groupByProperties);
+    GS::Array<GS::Optional<GS::ObjectState>> propertyErrors;
+    const GS::Array<API_Guid> propertyGuids = GetExistingPropertyGuids (groupByProperties, propertyErrors);
+    std::vector<PropertyValueTally> tallies (propertyGuids.GetSize ());
+    for (UIndex i = 0; i < propertyGuids.GetSize (); ++i) {
+        tallies[i].propertyGuid = propertyGuids[i];
+    }
+
     ModelSummary summary;
     GS::Array<GS::ObjectState> databaseResults;
     const GS::Optional<GS::ObjectState> error = ForEachListedElement (parameters, [&] (const API_Guid& elemGuid) {
+        const Int32 countBefore = summary.elementCount;
         AddToModelSummary (elemGuid, includeClassifications, summary);
+        if (!tallies.empty () && summary.elementCount > countBefore) {
+            AddPropertyValuesToTallies (elemGuid, propertyGuids, 0, tallies);
+        }
     }, databaseResults);
     if (error.HasValue ()) {
         return error.Get ();
     }
     GS::ObjectState response = CreateModelSummaryResponse (summary, includeClassifications);
-    AddDatabaseResults (response, databaseResults);
-    return response;
-}
-
-// The values one property has across the listed elements, as Archicad displays them: GetPropertyValueSummary, and
-// GetModelSummary's groupByProperties. A value is counted per element; one that is not available for an element (the
-// property does not apply to it) or empty is counted apart.
-struct PropertyValueCount {
-    Int32               count = 0;
-    GS::Array<API_Guid> samples;
-};
-
-struct PropertyValueTally {
-    API_Guid                                   propertyGuid = APINULLGuid;
-    Int32                                      elementCount = 0;
-    Int32                                      notAvailableCount = 0;
-    PropertyValueCount                         blank;
-    std::map<std::string, PropertyValueCount>  values;
-
-    void Add (const API_Guid& elemGuid, const API_Property* property, UInt32 samplesPerValue)
-    {
-        ++elementCount;
-        if (property == nullptr || property->status == API_Property_NotAvailable || property->status == API_Property_NotEvaluated) {
-            ++notAvailableCount;
-            return;
-        }
-        GS::UniString valueText;
-        PropertyValueCount* valueCount = &blank;
-        if (GetPropertyValueString (*property, valueText) == NoError && !valueText.IsEmpty ()) {
-            const auto key = valueText.ToCStr (CC_UTF8);
-            valueCount = &values[std::string (key.Get ())];
-        }
-        ++valueCount->count;
-        if (valueCount->samples.GetSize () < samplesPerValue) {
-            valueCount->samples.Push (elemGuid);
-        }
-    }
-};
-
-// Reads the given properties of one element into their tallies (in the order of propertyGuids).
-static void AddPropertyValuesToTallies (const API_Guid& elemGuid, const GS::Array<API_Guid>& propertyGuids,
-    UInt32 samplesPerValue, std::vector<PropertyValueTally>& tallies)
-{
-    GS::Array<API_Property> properties;
-    if (ACAPI_Element_GetPropertyValuesByGuid (elemGuid, propertyGuids, properties) != NoError) {
-        properties.Clear ();
-    }
-    for (PropertyValueTally& tally : tallies) {
-        const API_Property* found = nullptr;
-        for (const API_Property& property : properties) {
-            if (property.definition.guid == tally.propertyGuid) {
-                found = &property;
-                break;
+    if (groupByProperty) {
+        const auto& byProperty = response.AddList<GS::ObjectState> ("byProperty");
+        UIndex tallyIndex = 0;
+        for (const GS::Optional<GS::ObjectState>& propertyError : propertyErrors) {
+            if (propertyError.HasValue ()) {
+                byProperty (propertyError.Get ());
+            } else {
+                byProperty (CreatePropertyValueSummary (tallies[tallyIndex++], 1, 50));
             }
         }
-        tally.Add (elemGuid, found, samplesPerValue);
     }
-}
-
-static void AddSampleElements (GS::ObjectState& os, const GS::Array<API_Guid>& samples)
-{
-    if (samples.IsEmpty ()) {
-        return;
-    }
-    const auto& sampleElements = os.AddList<GS::ObjectState> ("sampleElements");
-    for (const API_Guid& sample : samples) {
-        sampleElements (CreateElementIdObjectState (sample));
-    }
-}
-
-// The #/PropertyValueSummary of a tally: its values the most frequent first (those counted at least minCount times,
-// at most maxValues of them).
-static GS::ObjectState CreatePropertyValueSummary (const PropertyValueTally& tally, Int32 minCount, UInt32 maxValues)
-{
-    GS::ObjectState summary;
-    summary.Add ("propertyId", CreateGuidObjectState (tally.propertyGuid));
-    summary.Add ("elementCount", tally.elementCount);
-    summary.Add ("notAvailableCount", tally.notAvailableCount);
-    GS::ObjectState blank ("count", tally.blank.count);
-    AddSampleElements (blank, tally.blank.samples);
-    summary.Add ("blank", blank);
-    summary.Add ("distinctValueCount", static_cast<Int32> (tally.values.size ()));
-
-    std::vector<std::pair<const std::string*, const PropertyValueCount*>> sorted;
-    for (const auto& value : tally.values) {
-        if (value.second.count >= minCount) {
-            sorted.emplace_back (&value.first, &value.second);
-        }
-    }
-    std::stable_sort (sorted.begin (), sorted.end (), [] (const auto& a, const auto& b) {
-        return a.second->count > b.second->count;
-    });
-    const auto& values = summary.AddList<GS::ObjectState> ("values");
-    for (UIndex i = 0; i < sorted.size () && i < maxValues; ++i) {
-        GS::ObjectState value ("value", GS::UniString (sorted[i].first->c_str (), CC_UTF8), "count", sorted[i].second->count);
-        AddSampleElements (value, sorted[i].second->samples);
-        values (value);
-    }
-    summary.Add ("valuesTruncated", sorted.size () > maxValues);
-    return summary;
-}
-
-// The property guids of the "properties" input; an item whose property does not exist gets its error instead.
-static GS::Array<API_Guid> GetExistingPropertyGuids (const GS::Array<GS::ObjectState>& properties, GS::Array<GS::Optional<GS::ObjectState>>& errors)
-{
-    GS::Array<API_Guid> propertyGuids;
-    for (const GS::ObjectState& property : properties) {
-        const GS::ObjectState* propertyId = property.Get ("propertyId");
-        const API_Guid propertyGuid = propertyId != nullptr ? GetGuidFromObjectState (*propertyId) : APINULLGuid;
-        API_PropertyDefinition definition = {};
-        definition.guid = propertyGuid;
-        if (ACAPI_Property_GetPropertyDefinition (definition) != NoError) {
-            errors.Push (CreateErrorResponse (APIERR_BADPROPERTY, "The property does not exist."));
-            continue;
-        }
-        errors.Push (GS::NoValue);
-        propertyGuids.Push (propertyGuid);
-    }
-    return propertyGuids;
+    AddDatabaseResults (response, databaseResults);
+    return response;
 }
 
 GetPropertyValueSummaryCommand::GetPropertyValueSummaryCommand () :
