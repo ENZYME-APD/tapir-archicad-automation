@@ -74,11 +74,26 @@ class ReleaseNoteTrailers (unittest.TestCase):
         for n in range (11):
             git ('commit', '-q', '--allow-empty', '-m', 'Small {0}\n\nRelease-note: Small fix {0}.'.format (n), cwd=root)
         notes = release_notes.Summary ('v1', 'HEAD', '9.9.9', None)
-        top = notes.split ('\n\n')[1].splitlines ()
-        self.assertEqual (len (top), 10)
-        self.assertEqual (top[0], '- **Run scripts from the new Script Manager.**')
+        shown = [line for line in notes.split ('<details>')[0].splitlines () if line.startswith ('- ')]
+        self.assertEqual (len (shown), 10)
+        self.assertIn ('**In Archicad**\n- **Run scripts from the new Script Manager.**', notes)
         self.assertIn ('<details><summary>And 4 more changes</summary>', notes)
         self.assertIn ('[Every change since v1](', notes)
+
+    def test_notes_are_grouped_by_what_the_user_works_with (self):
+        self.assertEqual (release_notes.Classify ('Grasshopper: new Walls component.'), 'grasshopper')
+        self.assertEqual (release_notes.Classify ('The palette runs several scripts at once.'), 'archicad')
+        self.assertEqual (release_notes.Classify ('21 new built-in scripts, such as Room Finishes.'), 'scripts')
+        self.assertEqual (release_notes.Classify ('GetModelSummary counts the elements of a project.'), 'commands')
+        self.assertEqual (release_notes.Classify ('CreateWindows places a window in a wall.'), 'commands')
+        self.assertEqual (release_notes.Classify ('GetComponentsOfElements returns the components of a composite.'), 'commands')
+        self.assertEqual (release_notes.Classify ('OpenSettingsDialog opens the settings dialog of a tool.'), 'commands')
+        self.assertEqual (release_notes.Classify ('Tapir menu: choose how often Tapir checks for updates.'), 'archicad')
+        root = self.folder.name
+        git ('commit', '-q', '--allow-empty', '-m', 'GH\n\nRelease-note: Grasshopper: a Slabs component.', cwd=root)
+        notes = release_notes.Summary ('v1', 'HEAD', '9.9.9', None)
+        self.assertLess (notes.index ('**In Archicad**'), notes.index ('**Grasshopper**'))
+        self.assertLess (notes.index ('**Grasshopper**'), notes.index ('**For scripts and AI assistants**'))
 
     def test_fixes_get_their_own_section_of_at_most_three_lines (self):
         root = self.folder.name
