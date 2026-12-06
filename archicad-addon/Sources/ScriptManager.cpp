@@ -1201,6 +1201,7 @@ ScriptManager::ScriptManager ()
     sortPopUp.SelectItem (1);
 
     SetupScriptListColumns ();
+    scriptList.SetHelpStyle (DG::ListBox::HSForItem);   // a tooltip for each row: its summary
     // The scripts of the Tapir Palette are listed first, and the installed ones even when no catalogue can be loaded.
     localActions = TapirPalette::Instance ().GetLocalScriptActions ();
     LoadLocalScripts ();
@@ -2149,7 +2150,7 @@ void ScriptManager::RefreshScriptList ()
             scriptList.SetTabItemText (item, ScriptThirdTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_NEW_COLUMN));
             scriptList.SetTabItemFontStyle (item, ScriptThirdTab, DG::Font::Bold);
         }
-        // A script that does not fit is only listed with Fits this Archicad off: greyed out, the reason in its details.
+        // A script that does not fit is only listed with Compatible scripts only off: greyed out, the reason in its details.
         GS::UniString reason;
         if (!FitsThisArchicad (script, reason)) {
             for (short column = ScriptStarTab; column <= ScriptThirdTab; ++column) {
@@ -2377,7 +2378,7 @@ void ScriptManager::RefreshGetDetails ()
         bylineText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE),
             script->authorName.ToPrintf (), newest.version.ToPrintf ()));
     }
-    // What it does; for a script that does not fit (listed greyed out with Fits this Archicad off), why first.
+    // What it does; for a script that does not fit (listed greyed out with Compatible scripts only off), why first.
     GS::UniString reason;
     if (!FitsThisArchicad (*script, reason)) {
         summaryText.SetText (reason + " - " + script->summary);
@@ -3732,7 +3733,7 @@ void ScriptManager::LayoutItems ()
         PlaceItem (creatorList, 10, static_cast<short> (44 + categoriesHeight + 8), 200, static_cast<short> (filtersHeight - categoriesHeight - 8));
         const short listWidth = static_cast<short> (width - 530);
         PlaceItem (scriptList, 220, 68, listWidth, static_cast<short> (height - 118));
-        // Above the list: Fits this Archicad and the order on Get scripts; Undo and Update all on My scripts.
+        // Above the list: Compatible scripts only and the order on Get scripts; Undo and Update all on My scripts.
         short sortWidth = static_cast<short> (listWidth - 150 < 190 ? listWidth - 150 : 190);
         if (sortWidth < 90) {
             sortWidth = 90;
@@ -3790,7 +3791,7 @@ void ScriptManager::LayoutItems ()
         creatorList.SetVisibility (false);
         sortPopUp.SetVisibility (!onMine);
 
-        // The bottom rows: how the last run ended or Fits this Archicad, Run or Install, and the window's buttons.
+        // The bottom rows: how the last run ended or Compatible scripts only, Run or Install, and the window's buttons.
         const short rowC = static_cast<short> (height - 34);
         const short rowB = static_cast<short> (height - 62);
         const short rowA = static_cast<short> (height - 86);
@@ -4159,7 +4160,7 @@ void ScriptManager::CheckItemChanged (const DG::CheckItemChangeEvent& ev)
         RefreshDetails ();
         return;
     }
-    RefreshAll ();   // Fits this Archicad
+    RefreshAll ();   // Compatible scripts only
 }
 
 void ScriptManager::RadioItemChanged (const DG::RadioItemChangeEvent&)
@@ -4208,6 +4209,45 @@ void ScriptManager::PopUpChanged (const DG::PopUpChangeEvent& ev)
     SelectFilter (categoryPopUp.GetItemValue (item));
     RefreshFilterList ();
     RefreshScriptList ();
+}
+
+void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniString* toolTipText)
+{
+    if (toolTipText == nullptr) {
+        return;
+    }
+    if (ev.GetSource () == &scriptList) {
+        const short row = ev.GetSubItem ();
+        if (GetCurrentTab () == Tab::Mine) {
+            const LocalScript* script = GetLocalScriptOfRow (row);
+            if (script != nullptr && !script->info.summary.IsEmpty ()) {
+                *toolTipText = script->info.summary;
+            }
+        } else if (row >= 1 && static_cast<size_t> (row) <= shownScripts.size () && shownScripts[static_cast<size_t> (row - 1)] < scripts.size ()) {
+            *toolTipText = scripts[shownScripts[static_cast<size_t> (row - 1)]].summary;
+        }
+        return;
+    }
+    if (ev.GetSource () == &fitsCheckBox) {
+        *toolTipText = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_COMPATIBLE),
+            static_cast<int> (VersionChecker::ArchicadMainVersion ()), GS::UniString (ADDON_VERSION).ToPrintf ());
+        return;
+    }
+    // A greyed out button says why; an enabled one keeps its own help text.
+    if (ev.GetSource () == &stopButton && !stopButton.IsEnabled ()) {
+        *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_NOT_RUNNING);
+    } else if (ev.GetSource () == &runButton && !runButton.IsEnabled ()) {
+        *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_RUNNING);
+    } else if ((ev.GetSource () == &installButton && !installButton.IsEnabled ()) || (ev.GetSource () == &updateButton && !updateButton.IsEnabled ())) {
+        const Script* script = GetDetailsScript ();
+        const ScriptVersion* chosen = script != nullptr ? GetChosenVersion (*script) : nullptr;
+        const MarketplaceInstalls::InstalledScript* installed = script != nullptr ? GetInstalled (*script) : nullptr;
+        if (chosen != nullptr && installed != nullptr && installed->version == chosen->version) {
+            *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_INSTALLED);
+        } else if (chosen != nullptr) {
+            *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_NO_DOWNLOAD);
+        }
+    }
 }
 
 GSErrCode ScriptManager::PaletteControlCallBack (Int32, API_PaletteMessageID messageID, GS::IntPtr param)

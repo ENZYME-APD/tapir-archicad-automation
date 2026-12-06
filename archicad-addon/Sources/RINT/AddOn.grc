@@ -384,6 +384,11 @@
 /* [125] */ "Favourites"
 /* [126] */ "All creators"
 /* [127] */ "By status"
+/* [128] */ "Only list the scripts made for Archicad %d and Tapir %T"
+/* [129] */ "The script is not running"
+/* [130] */ "The script is running: Stop stops it"
+/* [131] */ "This version is installed: choose another one above to update or go back"
+/* [132] */ "The catalogue has no download for this version"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -483,7 +488,7 @@
 /* [  5] */ LeftText                 684  12 142  18    SmallPlain  vCenter  ""
 /* [  6] */ Button                   830   9 100  24    LargePlain  "Refresh"
 /* [  7] */ SingleSelList             10  44 200 446    LargePlain  PartialItems  18
-/* [  8] */ CheckBox                 220  44 410  18    LargePlain  "Fits this Archicad"
+/* [  8] */ CheckBox                 220  44 410  18    LargePlain  "Compatible scripts only"
 /* [  9] */ SingleSelList            220  66 410 424    LargePlain  PartialItems  18  HasHeader  20
 /* [ 10] */ LeftText                 640  44 290  20    LargeBold   ""
 /* [ 11] */ LeftText                 640  66 290  32    SmallPlain  ""

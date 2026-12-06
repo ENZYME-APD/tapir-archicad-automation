@@ -295,7 +295,7 @@ private:
     // One of the Tapir palette's favourites (PaletteState): the star column and the Favourites filter (#3480).
     bool IsFavourite (const Script& script) const;
     void ToggleFavourite (short row);
-    // The scripts of the current tab and search, Fits this Archicad and on Get scripts the creator included (unless
+    // The scripts of the current tab and search, Compatible scripts only and on Get scripts the creator included (unless
     // withCreator is false), before the filter: indexes into localScripts on My scripts, into scripts on Get scripts.
     std::vector<size_t> GetScriptsOfTabAndSearch (bool withCreator = true) const;
     bool MatchesFilter (size_t index, DGUserData filter) const;
@@ -383,6 +383,8 @@ private:
     virtual void CheckItemChanged (const DG::CheckItemChangeEvent& ev) override;
     virtual void RadioItemChanged (const DG::RadioItemChangeEvent& ev) override;
     virtual void PopUpChanged (const DG::PopUpChangeEvent& ev) override;
+    // A row's whole summary, the versions Compatible scripts only checks, and why a greyed out button is (#3480).
+    virtual void ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniString* toolTipText) override;
 
     static GSErrCode PaletteControlCallBack (Int32 paletteId, API_PaletteMessageID messageID, GS::IntPtr param);
 
