@@ -1890,6 +1890,74 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
     return NoError;
 }
 
+// The listing GetModelSummary, GetPropertyValueSummary and GetElementTable share: the given "elements", or else the
+// elements of the current database, or of the given "databases", as GetAllElements lists them with the "filters".
+// perElement is called once per element (an element listed in several databases once) while its database is the
+// current one. Returns an error response when the listing could not be made; databaseResults gets one execution
+// result per given database.
+static GS::Optional<GS::ObjectState> ForEachListedElement (const GS::ObjectState& parameters,
+    const std::function<void (const API_Guid&)>& perElement, GS::Array<GS::ObjectState>& databaseResults)
+{
+    GS::HashSet<API_Guid> visited;
+    const auto visit = [&] (const API_Guid& elemGuid) {
+        if (elemGuid != APINULLGuid && !visited.Contains (elemGuid)) {
+            visited.Add (elemGuid);
+            perElement (elemGuid);
+        }
+    };
+
+    GS::Array<GS::ObjectState> elements;
+    if (parameters.Get ("elements", elements)) {
+        for (const GS::ObjectState& element : elements) {
+            visit (GetGuidFromElementsArrayItem (element));
+        }
+        return GS::NoValue;
+    }
+
+    // Only the filters of the input reach the listing: it would read an elementType too.
+    GS::ObjectState listingParameters;
+    GS::Array<GS::UniString> filters;
+    if (parameters.Get ("filters", filters)) {
+        listingParameters.Add ("filters", filters);
+    }
+    const auto listCurrentDatabase = [&] () -> GSErrCode {
+        auto addElement = [&] (const GS::ObjectState& elementId) {
+            visit (GetGuidFromElementsArrayItem (elementId));
+        };
+        return GetElementsFromCurrentDatabase (listingParameters, addElement);
+    };
+
+    GS::Array<GS::ObjectState> databases;
+    if (!parameters.Get ("databases", databases) || databases.IsEmpty ()) {
+        const GSErrCode err = listCurrentDatabase ();
+        if (err != NoError) {
+            return CreateErrorResponse (err, "Failed to list the elements of the current database.");
+        }
+        return GS::NoValue;
+    }
+
+    const GS::Array<API_Guid> databaseIds = databases.Transform<API_Guid> (GetGuidFromDatabaseArrayItem);
+    const GSErrCode err = ExecuteActionForEachDatabase (databaseIds, listCurrentDatabase,
+        [&] () { databaseResults.Push (CreateSuccessfulExecutionResult ()); },
+        [&] (GSErrCode actionErr, const GS::UniString& errMsg) { databaseResults.Push (CreateFailedExecutionResult (actionErr, errMsg)); });
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to retrieve the starting database or to switch back to it after execution.");
+    }
+    return GS::NoValue;
+}
+
+// Adds "executionResultForDatabases" to the response of a command that was given databases.
+static void AddDatabaseResults (GS::ObjectState& response, const GS::Array<GS::ObjectState>& databaseResults)
+{
+    if (databaseResults.IsEmpty ()) {
+        return;
+    }
+    const auto& executionResultForDatabases = response.AddList<GS::ObjectState> ("executionResultForDatabases");
+    for (const GS::ObjectState& result : databaseResults) {
+        executionResultForDatabases (result);
+    }
+}
+
 // GetModelSummary: the counts of the elements GetElementsFromCurrentDatabase lists, by type, story, layer, renovation
 // status and, when asked, classification. Standard containers keep the iteration the same in every Archicad version.
 struct ModelSummaryClassification {
@@ -2196,41 +2264,273 @@ GS::ObjectState GetModelSummaryCommand::Execute (const GS::ObjectState& paramete
     parameters.Get ("includeClassifications", includeClassifications);
 
     ModelSummary summary;
-    // Only the filters of the input reach the listing: it would read an elementType too.
-    GS::ObjectState listingParameters;
-    GS::Array<GS::UniString> filters;
-    if (parameters.Get ("filters", filters)) {
-        listingParameters.Add ("filters", filters);
+    GS::Array<GS::ObjectState> databaseResults;
+    const GS::Optional<GS::ObjectState> error = ForEachListedElement (parameters, [&] (const API_Guid& elemGuid) {
+        AddToModelSummary (elemGuid, includeClassifications, summary);
+    }, databaseResults);
+    if (error.HasValue ()) {
+        return error.Get ();
     }
-    auto countCurrentDatabase = [&] () -> GSErrCode {
-        auto addElement = [&] (const GS::ObjectState& elementId) {
-            AddToModelSummary (GetGuidFromElementsArrayItem (elementId), includeClassifications, summary);
-        };
-        return GetElementsFromCurrentDatabase (listingParameters, addElement);
-    };
+    GS::ObjectState response = CreateModelSummaryResponse (summary, includeClassifications);
+    AddDatabaseResults (response, databaseResults);
+    return response;
+}
 
-    GS::Array<GS::ObjectState> databases;
-    if (!parameters.Get ("databases", databases) || databases.IsEmpty ()) {
-        const GSErrCode err = countCurrentDatabase ();
-        if (err != NoError) {
-            return CreateErrorResponse (err, "Failed to list the elements of the current database.");
+// The values one property has across the listed elements, as Archicad displays them: GetPropertyValueSummary, and
+// GetModelSummary's groupByProperties. A value is counted per element; one that is not available for an element (the
+// property does not apply to it) or empty is counted apart.
+struct PropertyValueCount {
+    Int32               count = 0;
+    GS::Array<API_Guid> samples;
+};
+
+struct PropertyValueTally {
+    API_Guid                                   propertyGuid = APINULLGuid;
+    Int32                                      elementCount = 0;
+    Int32                                      notAvailableCount = 0;
+    PropertyValueCount                         blank;
+    std::map<std::string, PropertyValueCount>  values;
+
+    void Add (const API_Guid& elemGuid, const API_Property* property, UInt32 samplesPerValue)
+    {
+        ++elementCount;
+        if (property == nullptr || property->status == API_Property_NotAvailable || property->status == API_Property_NotEvaluated) {
+            ++notAvailableCount;
+            return;
         }
-        return CreateModelSummaryResponse (summary, includeClassifications);
+        GS::UniString valueText;
+        PropertyValueCount* valueCount = &blank;
+        if (GetPropertyValueString (*property, valueText) == NoError && !valueText.IsEmpty ()) {
+            const auto key = valueText.ToCStr (CC_UTF8);
+            valueCount = &values[std::string (key.Get ())];
+        }
+        ++valueCount->count;
+        if (valueCount->samples.GetSize () < samplesPerValue) {
+            valueCount->samples.Push (elemGuid);
+        }
+    }
+};
+
+// Reads the given properties of one element into their tallies (in the order of propertyGuids).
+static void AddPropertyValuesToTallies (const API_Guid& elemGuid, const GS::Array<API_Guid>& propertyGuids,
+    UInt32 samplesPerValue, std::vector<PropertyValueTally>& tallies)
+{
+    GS::Array<API_Property> properties;
+    if (ACAPI_Element_GetPropertyValuesByGuid (elemGuid, propertyGuids, properties) != NoError) {
+        properties.Clear ();
+    }
+    for (PropertyValueTally& tally : tallies) {
+        const API_Property* found = nullptr;
+        for (const API_Property& property : properties) {
+            if (property.definition.guid == tally.propertyGuid) {
+                found = &property;
+                break;
+            }
+        }
+        tally.Add (elemGuid, found, samplesPerValue);
+    }
+}
+
+static void AddSampleElements (GS::ObjectState& os, const GS::Array<API_Guid>& samples)
+{
+    if (samples.IsEmpty ()) {
+        return;
+    }
+    const auto& sampleElements = os.AddList<GS::ObjectState> ("sampleElements");
+    for (const API_Guid& sample : samples) {
+        sampleElements (CreateElementIdObjectState (sample));
+    }
+}
+
+// The #/PropertyValueSummary of a tally: its values the most frequent first (those counted at least minCount times,
+// at most maxValues of them).
+static GS::ObjectState CreatePropertyValueSummary (const PropertyValueTally& tally, Int32 minCount, UInt32 maxValues)
+{
+    GS::ObjectState summary;
+    summary.Add ("propertyId", CreateGuidObjectState (tally.propertyGuid));
+    summary.Add ("elementCount", tally.elementCount);
+    summary.Add ("notAvailableCount", tally.notAvailableCount);
+    GS::ObjectState blank ("count", tally.blank.count);
+    AddSampleElements (blank, tally.blank.samples);
+    summary.Add ("blank", blank);
+    summary.Add ("distinctValueCount", static_cast<Int32> (tally.values.size ()));
+
+    std::vector<std::pair<const std::string*, const PropertyValueCount*>> sorted;
+    for (const auto& value : tally.values) {
+        if (value.second.count >= minCount) {
+            sorted.emplace_back (&value.first, &value.second);
+        }
+    }
+    std::stable_sort (sorted.begin (), sorted.end (), [] (const auto& a, const auto& b) {
+        return a.second->count > b.second->count;
+    });
+    const auto& values = summary.AddList<GS::ObjectState> ("values");
+    for (UIndex i = 0; i < sorted.size () && i < maxValues; ++i) {
+        GS::ObjectState value ("value", GS::UniString (sorted[i].first->c_str (), CC_UTF8), "count", sorted[i].second->count);
+        AddSampleElements (value, sorted[i].second->samples);
+        values (value);
+    }
+    summary.Add ("valuesTruncated", sorted.size () > maxValues);
+    return summary;
+}
+
+// The property guids of the "properties" input; an item whose property does not exist gets its error instead.
+static GS::Array<API_Guid> GetExistingPropertyGuids (const GS::Array<GS::ObjectState>& properties, GS::Array<GS::Optional<GS::ObjectState>>& errors)
+{
+    GS::Array<API_Guid> propertyGuids;
+    for (const GS::ObjectState& property : properties) {
+        const GS::ObjectState* propertyId = property.Get ("propertyId");
+        const API_Guid propertyGuid = propertyId != nullptr ? GetGuidFromObjectState (*propertyId) : APINULLGuid;
+        API_PropertyDefinition definition = {};
+        definition.guid = propertyGuid;
+        if (ACAPI_Property_GetPropertyDefinition (definition) != NoError) {
+            errors.Push (CreateErrorResponse (APIERR_BADPROPERTY, "The property does not exist."));
+            continue;
+        }
+        errors.Push (GS::NoValue);
+        propertyGuids.Push (propertyGuid);
+    }
+    return propertyGuids;
+}
+
+GetPropertyValueSummaryCommand::GetPropertyValueSummaryCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String GetPropertyValueSummaryCommand::GetName () const
+{
+    return "GetPropertyValueSummary";
+}
+
+GS::Optional<GS::UniString> GetPropertyValueSummaryCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "properties": {
+                "type": "array",
+                "description": "The properties to summarize, at most 20.",
+                "items": {
+                    "$ref": "#/PropertyIdArrayItem"
+                },
+                "minItems": 1,
+                "maxItems": 20
+            },
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "The elements to read, for example the selection. Without it the elements of the current database, or of the given databases, are read as GetAllElements lists them, with the filters."
+            },
+            "filters": {
+                "type": "array",
+                "description": "Without elements: read only the elements that pass every filter, as GetAllElements lists them.",
+                "items": {
+                    "$ref": "#/ElementFilter"
+                },
+                "minItems": 1
+            },
+            "databases": {
+                "$ref": "#/Databases",
+                "description": "Without elements: the databases to read, together. Default: the current database. An element in several of them is read once."
+            },
+            "minCount": {
+                "type": "integer",
+                "description": "List only the values that at least this many elements have: 2 lists only the repeated values, such as duplicate Element IDs. Default: 1.",
+                "minimum": 1
+            },
+            "maxValues": {
+                "type": "integer",
+                "description": "List at most this many values per property, the most frequent first (valuesTruncated tells when there were more). Default: 50.",
+                "minimum": 1,
+                "maximum": 1000
+            },
+            "samplesPerValue": {
+                "type": "integer",
+                "description": "The number of elements named for each value and for the blanks, so that a few of them can be shown or selected. Default: 3.",
+                "minimum": 0,
+                "maximum": 20
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "properties"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> GetPropertyValueSummaryCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "propertyValueSummaries": {
+                "type": "array",
+                "description": "One summary per given property, in the order given, or an error when the property does not exist.",
+                "items": {
+                    "oneOf": [
+                        {
+                            "$ref": "#/PropertyValueSummary"
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            },
+            "executionResultForDatabases": {
+                "type": "array",
+                "description": "Only with databases: whether each database could be read, in the order given.",
+                "items": {
+                    "$ref": "#/ExecutionResult"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "propertyValueSummaries"
+        ]
+    })";
+}
+
+GS::ObjectState GetPropertyValueSummaryCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> properties;
+    parameters.Get ("properties", properties);
+    Int32 minCount = 1;
+    parameters.Get ("minCount", minCount);
+    Int32 maxValues = 50;
+    parameters.Get ("maxValues", maxValues);
+    Int32 samplesPerValue = 3;
+    parameters.Get ("samplesPerValue", samplesPerValue);
+
+    GS::Array<GS::Optional<GS::ObjectState>> propertyErrors;
+    const GS::Array<API_Guid> propertyGuids = GetExistingPropertyGuids (properties, propertyErrors);
+    std::vector<PropertyValueTally> tallies (propertyGuids.GetSize ());
+    for (UIndex i = 0; i < propertyGuids.GetSize (); ++i) {
+        tallies[i].propertyGuid = propertyGuids[i];
     }
 
     GS::Array<GS::ObjectState> databaseResults;
-    const GS::Array<API_Guid> databaseIds = databases.Transform<API_Guid> (GetGuidFromDatabaseArrayItem);
-    const GSErrCode err = ExecuteActionForEachDatabase (databaseIds, countCurrentDatabase,
-        [&] () { databaseResults.Push (CreateSuccessfulExecutionResult ()); },
-        [&] (GSErrCode actionErr, const GS::UniString& errMsg) { databaseResults.Push (CreateFailedExecutionResult (actionErr, errMsg)); });
-    if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to retrieve the starting database or to switch back to it after execution.");
+    if (!tallies.empty ()) {
+        const GS::Optional<GS::ObjectState> error = ForEachListedElement (parameters, [&] (const API_Guid& elemGuid) {
+            AddPropertyValuesToTallies (elemGuid, propertyGuids, static_cast<UInt32> (samplesPerValue), tallies);
+        }, databaseResults);
+        if (error.HasValue ()) {
+            return error.Get ();
+        }
     }
-    GS::ObjectState response = CreateModelSummaryResponse (summary, includeClassifications);
-    const auto& executionResultForDatabases = response.AddList<GS::ObjectState> ("executionResultForDatabases");
-    for (const GS::ObjectState& result : databaseResults) {
-        executionResultForDatabases (result);
+
+    GS::ObjectState response;
+    const auto& summaries = response.AddList<GS::ObjectState> ("propertyValueSummaries");
+    UIndex tallyIndex = 0;
+    for (const GS::Optional<GS::ObjectState>& propertyError : propertyErrors) {
+        if (propertyError.HasValue ()) {
+            summaries (propertyError.Get ());
+        } else {
+            summaries (CreatePropertyValueSummary (tallies[tallyIndex++], minCount, static_cast<UInt32> (maxValues)));
+        }
     }
+    AddDatabaseResults (response, databaseResults);
     return response;
 }
 

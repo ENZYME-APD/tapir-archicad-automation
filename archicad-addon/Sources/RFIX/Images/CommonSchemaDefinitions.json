@@ -8860,6 +8860,83 @@
             "propertyId"
         ]
     },
+    "PropertyValueSummary": {
+        "type": "object",
+        "description": "The values a property has across a set of elements, as Archicad displays them in the project's units: the distinct values with their counts, the blanks, and the elements the property does not apply to.",
+        "properties": {
+            "propertyId": {
+                "$ref": "#/PropertyId"
+            },
+            "elementCount": {
+                "type": "integer",
+                "description": "The number of elements read."
+            },
+            "notAvailableCount": {
+                "type": "integer",
+                "description": "The number of elements the property is not available for (it does not apply to them, or Archicad could not evaluate it)."
+            },
+            "blank": {
+                "type": "object",
+                "description": "The elements whose value is empty.",
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "sampleElements": {
+                        "$ref": "#/Elements",
+                        "description": "A few of them, when samples were asked for."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "count"
+                ]
+            },
+            "distinctValueCount": {
+                "type": "integer",
+                "description": "The number of different non-empty values."
+            },
+            "values": {
+                "type": "array",
+                "description": "The values, the most frequent first.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "value": {
+                            "type": "string",
+                            "description": "The value as Archicad displays it."
+                        },
+                        "count": {
+                            "type": "integer",
+                            "description": "The number of elements with this value."
+                        },
+                        "sampleElements": {
+                            "$ref": "#/Elements",
+                            "description": "A few elements with this value, when samples were asked for."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "value",
+                        "count"
+                    ]
+                }
+            },
+            "valuesTruncated": {
+                "type": "boolean",
+                "description": "True when more values qualified than were listed."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "propertyId",
+            "elementCount",
+            "notAvailableCount",
+            "blank",
+            "distinctValueCount",
+            "values"
+        ]
+    },
     "PropertyIds": {
         "type": "array",
         "description": "A list of property identifiers.",
