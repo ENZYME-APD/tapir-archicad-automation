@@ -758,9 +758,11 @@ jobs:
             -f tag_name="$VERSION" -f previous_tag_name="$LAST_TAG" --jq '.body' > "$RUNNER_TEMP/generated-notes.md"
           # GitHub's notes list every merged pull request (hundreds of lines
           # in a busy week), so the release shows a summary of them instead:
-          # new commands per group, new Grasshopper components and marketplace
-          # scripts, and who made the pull requests, ending with the compare
-          # link to the full list. A summary that cannot be written never
+          # "What's new" and "Fixed" from the commits' Release-highlight:,
+          # Release-note: and Release-fix: trailers, new commands with what
+          # each does, new Grasshopper components and
+          # marketplace scripts, and who made the pull requests, ending with the
+          # compare link to the full list. A summary that cannot be written never
           # blocks the release: GitHub's list is used then.
           if ! NOTES=$(python3 tools/release_notes.py --previous "$LAST_TAG" --current "$VERSION" \
                --version "$VERSION" --generated "$RUNNER_TEMP/generated-notes.md"); then

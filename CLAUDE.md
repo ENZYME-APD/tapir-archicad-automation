@@ -487,6 +487,28 @@ version, so new commands keep using the version `main` carries. Label a PR
 `major-release` only for a significant change, not for a new command or
 Grasshopper component.
 
+## Release notes
+
+Users read the weekly release notes to learn what they can do now. A commit that changes what
+the users of the add-on, its palette scripts or the Grasshopper plugin notice ends its message with
+a trailer, in the same last paragraph as `Co-authored-by:`: one sentence in plain words for an
+architect, naming the command or the menu item.
+- `Release-note:` for something new or changed (a command, a setting, dialog, menu item or palette
+  feature, a script): what they can do now, e.g. `Release-note: GetModelSummary counts the elements
+  of a project per type, story, layer and classification in one small answer, so an AI assistant
+  reads a large model without spending its tokens.`
+- `Release-fix:` for a bug they could hit that is fixed: what no longer goes wrong, e.g.
+  `Release-fix: CreateAnalyticalSupports creates its supports again instead of failing on every one.`
+- `Release-highlight:` for one of the week's headline features (a new palette feature, a set of
+  commands with a new use), instead of `Release-note:`. Only a person writes it; bots never do.
+
+A change only to CI, the website, tests, docs or the bots gets none, nor does each fix-up commit of
+the same change. The notes are short, as they are what most users read: `tools/release_notes.py`
+shows under "What's new" the highlights first, in bold, then the notes, at most ten lines in all,
+and under "Fixed" at most three fixes, each oldest first and once, and folds the rest; links,
+@-mentions and HTML are taken out, and a line over 200 characters is cut to its first sentence.
+The issue bot writes `Release-note:` and `Release-fix:` trailers too (its prompt in `claude_issue_triage.yml`).
+
 ## CI
 
 GitHub Actions in [.github/workflows/](.github/workflows/):
@@ -602,10 +624,14 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   each stage's time and each job's runner wait and run time in the summary; it has its own
   concurrency group, and `grasshopper_coverage_issues.yml` ignores it (`Release rehearsal` run name).
   The release notes are the installer links, a short summary written by
-  `tools/release_notes.py` (the new commands per group, the new Grasshopper components
-  and marketplace scripts, who made the pull requests, the new contributors and the
-  compare link) and the code signing line, not GitHub's list of every pull request,
-  which is used only when the summary cannot be written.
+  `tools/release_notes.py` ("What's new": at most ten lines from the `Release-highlight:` and
+  `Release-note:` trailers of the commits since the last release, see *Release notes*; one line
+  counting the new commands, Grasshopper components and marketplace scripts; "Fixed", at most
+  three lines from the `Release-fix:` trailers; the new commands
+  folded, each with the first sentence of its description; one line thanking who made the pull
+  requests and welcoming the new contributors; and the compare link) and the code
+  signing line, not GitHub's list of every pull request, which is used only when the summary
+  cannot be written.
 - `claude_issue_triage.yml` — the issue bot. Every newly opened issue (`fix` job) and
   every new human comment on an issue (`reply` job), from anyone, runs Claude with
   write access: it answers, closes verified already-fixed issues, or opens a

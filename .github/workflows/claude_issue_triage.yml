@@ -454,6 +454,18 @@ jobs:
             request you open, so the person who reported it is credited as a
             co-author when it is merged. Add it to no other commit.
 
+            RELEASE NOTE. When your change gives the users of the add-on, its
+            palette scripts or the Grasshopper plugin something they would
+            notice, end one commit message with one sentence in plain words for
+            an architect, naming the command or the menu item (CLAUDE.md,
+            "Release notes"): `Release-fix: <sentence>` for a fixed bug they
+            could hit (what no longer goes wrong), else `Release-note: <sentence>`
+            for something new or changed (a command, setting, dialog, palette
+            feature or script: what they can do now). Put it in
+            the same last paragraph as any other trailer. A change to CI, the
+            website, tests or the bots gets none. Never write `Release-highlight:`;
+            a maintainer picks the week's headlines.
+
             SPLITTING. When the issue is clearly wanted and well defined but
             too large for one reviewable pull request - several independent
             commands, a command with its examples and Grasshopper components
@@ -897,6 +909,18 @@ jobs:
             and put `Reported by @<their login>` in the body of any pull
             request you open, so the person who reported it is credited as a
             co-author when it is merged. Add it to no other commit.
+
+            RELEASE NOTE. When your change gives the users of the add-on, its
+            palette scripts or the Grasshopper plugin something they would
+            notice, end one commit message with one sentence in plain words for
+            an architect, naming the command or the menu item (CLAUDE.md,
+            "Release notes"): `Release-fix: <sentence>` for a fixed bug they
+            could hit (what no longer goes wrong), else `Release-note: <sentence>`
+            for something new or changed (a command, setting, dialog, palette
+            feature or script: what they can do now). Put it in
+            the same last paragraph as any other trailer. A change to CI, the
+            website, tests or the bots gets none. Never write `Release-highlight:`;
+            a maintainer picks the week's headlines.
 
             Decide what the comment needs:
 

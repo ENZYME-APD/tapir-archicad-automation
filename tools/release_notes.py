@@ -5,12 +5,19 @@
 
 GitHub's generated notes list every merged pull request, which runs to hundreds of lines for
 a busy week. This writes a summary instead, from what changed between the two refs:
-  - the new JSON commands, counted per command group, from docs/archicad-addon/command_definitions.js
+  - the new JSON commands, each with what it does, from docs/archicad-addon/command_definitions.js
     (the release regenerates it before tagging, so it is exact at every tag);
   - the new Grasshopper components (files named *Component.cs under Components/);
   - the new marketplace scripts (marketplace/<slug>/listing.json), by name;
   - the merged pull requests and the people who made them, and the "New Contributors"
     section, read from GitHub's generated notes (--generated).
+The notes are short, as they are what users read: "What's new" first, at most ten lines in plain
+words, from the `Release-highlight:` trailers (a person's headline of the week, shown first, in
+bold) and then the `Release-note:` trailers of the commits between the two refs (CLAUDE.md,
+"Release notes"), each once, cleaned of links, @mentions and HTML; the rest of them folded. Then one
+line of counts; "Fixed", at most three lines from the `Release-fix:` trailers (a bug users could
+hit that no longer happens), the rest folded; the new commands each with the first sentence of its
+description (folded), one line of thanks and the link to every change.
 The full list stays one click away: the summary ends with the compare link. weekly_release.yml
 adds the installer links above it and the code signing line below it. Standard library only.
 """
@@ -41,8 +48,9 @@ def FileAt (ref, path):
         return None
 
 
-def CommandsAt (ref):
-    """{command name: group name} of the documented commands at ref."""
+def CommandsAt (ref, descriptions=None):
+    """{command name: group name} of the documented commands at ref; fills descriptions, when
+    given, with {command name: description}."""
     text = FileAt (ref, COMMAND_DEFINITIONS)
     if text is None:
         return {}
@@ -54,7 +62,53 @@ def CommandsAt (ref):
         name = re.sub (r'\s*\(extended\)$', '', name)
         for command in group['commands']:
             commands[command['name']] = name
+            if descriptions is not None:
+                descriptions[command['name']] = command.get ('description') or ''
     return commands
+
+
+def FirstSentence (text):
+    """The first sentence of a command's description, on one line."""
+    text = ' '.join (text.split ())
+    match = re.match (r'(.+?[.!?])(\s|$)', text)
+    return match.group (1) if match else text
+
+
+MAX_NEW = 10                    # the lines of "What's new" shown; the rest are folded
+MAX_FIXES = 3                   # the lines of "Fixed" shown; the rest are folded
+URL = re.compile (r'https?://\S+|www\.\S+')
+MARKDOWN_LINK = re.compile (r'\[([^\]]*)\]\([^)]*\)')
+
+
+def CleanNote (text):
+    """A trailer as one safe line of the public notes: no link, no @mention (which would notify
+    someone), no HTML, and only its first sentence when it runs on. Bot-written notes can be
+    merged without a person reading them, and their text may come from an issue."""
+    text = MARKDOWN_LINK.sub (r'\1', ' '.join (text.split ()))
+    text = URL.sub ('', text)
+    text = re.sub (r'@(?=\w)', '', text)
+    text = re.sub (r'[<>]', '', text)
+    text = ' '.join (text.split ()).strip (' -')
+    if len (text) > 200:
+        text = FirstSentence (text)
+    return text
+
+
+def ReleaseNotesBetween (previous, current):
+    """(highlights, notes, fixes): the Release-highlight:, Release-note: and Release-fix: trailers of
+    the commits after previous up to current, cleaned, oldest first, each once. Merge commits carry
+    none of their own; the pull request's commits do."""
+    found = {'Release-highlight': [], 'Release-note': [], 'Release-fix': []}
+    for key, notes in found.items ():
+        out = Git ('log', '--reverse', '--topo-order', '--no-merges',
+                   '--format=%(trailers:key={},valueonly,unfold)'.format (key), previous + '..' + current)
+        for line in out.splitlines ():
+            note = CleanNote (line)
+            if note and note.lower () not in ('none', 'n/a') and note not in notes:
+                notes.append (note)
+    highlights = found['Release-highlight']
+    notes = [note for note in found['Release-note'] if note not in highlights]
+    return highlights, notes, [fix for fix in found['Release-fix'] if fix not in highlights and fix not in notes]
 
 
 def ComponentsAt (ref):
@@ -102,55 +156,79 @@ def Plural (count, word, plural=None):
 
 
 def Summary (previous, current, version, generatedPath):
+    """The notes, short: what's new first, at most MAX_NEW lines (the highlights, then the other
+    notes), the rest folded; then one line of counts; what is fixed, at most MAX_FIXES lines, the
+    rest folded; the new commands folded, one line of thanks and the compare link."""
     for ref in (previous, current):
         # A ref that is not there would count everything as new: fail, and the
         # workflow falls back to GitHub's list.
         if subprocess.run (['git', 'rev-parse', '--verify', '--quiet', ref + '^{commit}'], capture_output=True).returncode != 0:
             raise SystemExit ('release_notes.py: unknown ref ' + ref)
-    lines = ['## What changed since {}'.format (previous), '']
+    lines = ["## What's new", '']
 
-    before, after = CommandsAt (previous), CommandsAt (current)
-    added = sorted (set (after) - set (before))
-    if added:
-        perGroup = collections.Counter (after[name] for name in added)
-        groups = ', '.join ('{} {}'.format (group, count) for group, count in perGroup.most_common ())
-        lines.append ('- **{}** ({} → {}): {}. See the [command reference]({}/archicad-addon/).'.format (
-            Plural (len (added), 'new JSON command'), len (before), len (after), groups, SITE_URL))
-        if len (added) <= 12:
-            lines.append ('  ' + ', '.join ('`{}`'.format (name) for name in added))
+    highlights, notes, fixes = ReleaseNotesBetween (previous, current)
+    everything = ['**{}**'.format (note) for note in highlights] + notes
+    shown, folded = everything[:MAX_NEW], everything[MAX_NEW:]
+    lines += ['- ' + note for note in shown]
 
+    descriptions = {}
+    before, after = CommandsAt (previous), CommandsAt (current, descriptions)
+    added = sorted (set (after) - set (before), key=lambda name: (after[name], name))
     componentsBefore, componentsAfter = ComponentsAt (previous), ComponentsAt (current)
     newComponents = len (componentsAfter - componentsBefore)
-    if newComponents:
-        lines.append ('- **{}** in the Grasshopper plugin ({} → {}).'.format (
-            Plural (newComponents, 'new component'), len (componentsBefore), len (componentsAfter)))
-
     scriptsBefore, scriptsAfter = MarketplaceAt (previous), MarketplaceAt (current)
     newScripts = [scriptsAfter[slug] for slug in sorted (set (scriptsAfter) - set (scriptsBefore))]
+
+    counts = []
+    if added:
+        counts.append ('**{}** (what each does is listed below)'.format (Plural (len (added), 'new command')))
+    if newComponents:
+        counts.append ('**{}**'.format (Plural (newComponents, 'new Grasshopper component')))
     if newScripts:
-        names = ': ' + ', '.join (newScripts) if len (newScripts) <= 8 else ''
-        lines.append ('- **{}** in the [script marketplace]({}/scripts/){}.'.format (
-            Plural (len (newScripts), 'new script'), SITE_URL, names))
+        named = ': ' + ', '.join (newScripts) if len (newScripts) <= 4 else ''
+        counts.append ('**{}** in the [script marketplace]({}/scripts/){}'.format (Plural (len (newScripts), 'new script'), SITE_URL, named))
+    if not shown and not counts:
+        lines.append ('- Fixes and smaller improvements.' if not fixes else '- Fixes, listed below.')
+    if counts:
+        lines += ['', ('Also: ' if shown else '') + ', '.join (counts) + '.']
+
+    if folded:
+        lines += ['', '<details><summary>And {}</summary>'.format (Plural (len (folded), 'more change')), '']
+        lines += ['- ' + note for note in folded]
+        lines += ['', '</details>']
+    if fixes:
+        # A bug users could hit that no longer happens: they need to know they can rely on it again.
+        lines += ['', '## Fixed', '']
+        lines += ['- ' + fix for fix in fixes[:MAX_FIXES]]
+        if fixes[MAX_FIXES:]:
+            lines += ['', '<details><summary>And {}</summary>'.format (Plural (len (fixes) - MAX_FIXES, 'more fix', 'more fixes')), '']
+            lines += ['- ' + fix for fix in fixes[MAX_FIXES:]]
+            lines += ['', '</details>']
+    if added:
+        # Each new command with what it does, folded: a busy week adds dozens.
+        lines += ['', '<details><summary>The {} and what each does</summary>'.format (
+            Plural (len (added), 'new command')), '']
+        lines += ['- [`{0}`]({1}/archicad-addon/#{0}): {2}'.format (name, SITE_URL, FirstSentence (descriptions.get (name, '')))
+                  for name in added]
+        lines += ['', '</details>']
 
     pulls, newContributors = ReadGenerated (generatedPath)
+    thanks = []
     if pulls:
         people = collections.Counter (login for _, login in pulls if not BOT_LOGIN.search (login))
-        botPulls = sum (1 for _, login in pulls if BOT_LOGIN.search (login))
-        merged = '- **{}** merged'.format (Plural (len (pulls), 'pull request'))
         if people:
-            merged += ', by ' + ', '.join ('@{} ({})'.format (login, count) for login, count in people.most_common ())
-        if botPulls:
-            merged += ('' if not people else ' and') + ' the Tapir issue bot ({})'.format (botPulls)
-        lines.append (merged + '.')
+            thanks.append ('Thanks to ' + ', '.join ('@' + login for login, _ in people.most_common ()) +
+                           ' for the {} of this release.'.format (Plural (len (pulls), 'pull request')))
+    newcomers = re.findall (r'@([A-Za-z0-9-]+) made their first contribution', newContributors)
+    if newcomers:
+        thanks.append ('Welcome to our new contributor{} ' .format ('s' if len (newcomers) > 1 else '') +
+                       ', '.join ('@' + login for login in newcomers) + '!')
+    if thanks:
+        lines += ['', ' '.join (thanks)]
 
-    if len (lines) == 2:
-        lines.append ('- Fixes and smaller changes.')
-
-    if newContributors:
-        lines += ['', '**New contributors:** welcome, and thank you!', '', newContributors]
-
-    lines += ['', '**Full Changelog** (every pull request): {}/compare/{}...{}'.format (REPO_URL, previous, version)]
+    lines += ['', '[Every change since {}]({}/compare/{}...{})'.format (previous, REPO_URL, previous, version)]
     return '\n'.join (lines) + '\n'
+
 
 
 def main ():
