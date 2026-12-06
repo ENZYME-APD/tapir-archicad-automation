@@ -1,0 +1,115 @@
+{
+  "title": "GetView2DTransformations of a View Map view returns the rotation the view is saved with, like GetViewSettings, not the rotation of its floor plan database (#3487)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "a wall so that the floor plan has an extent",
+      "command": "CreateWalls",
+      "stopOnFail": true,
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 600, "y": 630 }, "endCoordinate": { "x": 620, "y": 630 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2 }
+        ]
+      }
+    },
+    {
+      "id": "a story of the Project Map",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorMapId": "ProjectMap" },
+      "save": {
+        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "StoryItem", "name": "first item of the first Project Map group is a story" }
+      ]
+    },
+    {
+      "id": "open the unrotated floor plan of the story",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorItemId": { "guid": "${story}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a folder in the View Map",
+      "command": "CreateViewMapFolder",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderName": "TapirCheck GetView2DTransformations saved view" },
+      "save": { "folder": "navigatorItemId.guid" },
+      "expect": [
+        { "path": "navigatorItemId.guid", "exists": true, "name": "folder created" }
+      ]
+    },
+    {
+      "id": "the story cloned into the folder",
+      "command": "CloneProjectMapItemToViewMap",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "viewsData": [
+          { "navigatorItemId": { "guid": "${story}" }, "parentNavigatorItemId": { "guid": "${folder}" } }
+        ]
+      },
+      "save": { "view": "navigatorItems[0].navigatorItemId.guid" },
+      "expect": [
+        { "path": "navigatorItems[0].navigatorItemId.guid", "exists": true, "name": "view created" }
+      ]
+    },
+    {
+      "id": "rotate the view by 0.3 rad",
+      "command": "SetViewRotation",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "navigatorItemIdsWithRotation": [
+          { "navigatorItemId": { "guid": "${view}" }, "rotation": 0.3 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "GetViewSettings reads the saved rotation",
+      "command": "GetViewSettings",
+      "creates": false,
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${view}" } } ] },
+      "expect": [
+        { "path": "viewSettings[0].rotation", "approx": 0.3, "tol": 0.000001, "name": "view saved with 0.3 rad" },
+        { "path": "viewSettings[0].saveZoom", "eq": true, "name": "view saves its zoom" }
+      ]
+    },
+    {
+      "id": "GetView2DTransformations of the view and of the story",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {
+        "navigatorItemIds": [
+          { "navigatorItemId": { "guid": "${view}" } },
+          { "navigatorItemId": { "guid": "${story}" } }
+        ]
+      },
+      "expect": [
+        { "path": "transformations[0].rotation", "approx": 0.3, "tol": 0.000001, "name": "the view's saved rotation, as GetViewSettings returns it" },
+        { "path": "transformations[0].zoom.xMax", "exists": true, "name": "the view's saved zoom" },
+        { "path": "transformations[1].rotation", "approx": 0, "tol": 0.000001, "name": "the story's floor plan is still not rotated" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteNavigatorItems",
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${view}" } } ] }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${folder}" } } ] }
+    }
+  ]
+}

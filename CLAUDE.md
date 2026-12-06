@@ -82,11 +82,16 @@ docs/                    Generated docs (archicad-addon command reference),
                          field-coverage/ page of the element field coverage,
                          limits/ page of what the Archicad API cannot do (hand-written),
                          community/ and about/ pages (growth chart, momentum, origin story),
+                         downloads/ page (the installers, and the release downloads per day,
+                         file, Archicad version and Tapir version, read from downloads.json; while
+                         it is open a counter and its figures follow GitHub's releases API live, the
+                         one page that calls it),
                          test/ page, the testers' guide to the community test runner (GUIDE.md
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
                          commands.md, <page>/index.md, sitemap.xml, robots.txt; generated,
-                         never hand-edited); .nojekyll, so Pages serves the files as they are
+                         never hand-edited), assets/share/ (the link preview images, drawn from the
+                         pages); .nojekyll, so Pages serves the files as they are
 tools/                   Version bump scripts (update_version.py), package_info.json,
                          Add-On docs generator (generate_addon_docs.py),
                          expanded-schema dump and compare (expand_schemas.py),
@@ -106,12 +111,16 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          field_coverage_rules.json),
                          Archicad version list reader and updater (devkits.py),
                          Community page data (generate_community_data.py),
+                         release downloads and their daily history (generate_download_data.py),
                          the test runner's download for the website (package_test_runner.py),
-                         marketplace folder checker (check_marketplace.py) and
-                         Scripts page catalogue (generate_catalogue.py),
+                         marketplace folder checker (check_marketplace.py),
+                         Scripts page catalogue (generate_catalogue.py) and its plain index of
+                         every script in the page, for search engines (generate_script_list.py),
                          website's hand-written lists checker (check_site_lists.py),
                          Grasshopper component reference (generate_gh_docs.py),
                          site copies for AI assistants (generate_llm_files.py),
+                         the link preview images (render_share_images.js, Node and Playwright,
+                         run by hand),
                          release notes summary (release_notes.py)
   discord-issue-bot/     Discord -> GitHub issue bot (run by .github/workflows/discord_issue_bot.yml)
     triage-command/      The Discord /triage slash command (Cloudflare Worker that starts that workflow)
@@ -174,6 +183,18 @@ sandbox/                 Experiments / scratch
   Add-On downloads the installer of the latest release and starts it in update mode
   (`--addOnFile <own add-on> --versions <AC version> --archicadPort <port> --archicadPid <pid>`);
   the installer quits Archicad, replaces the add-on and starts Archicad again.
+  With `--waitForArchicadExit` (needs `--archicadPid`) and `--pendingMarker <file>`
+  it instead waits until that Archicad process has exited, replaces the add-on once
+  (holding the update lock only for that) and does not start Archicad again; it
+  deletes the Add-On's pending marker however the update ended, except on a dry run.
+  The marker (`TapirPendingUpdate_<hash of the add-on path>.txt` in the temp folder) has
+  five fixed lines and then `key=value` lines: the Add-On's `archicadStart`, the
+  installer's `installerPid`/`installerStart`, and `alsoWaitFor=<pid> <start>` of every
+  other Archicad on the same add-on file, which the installer waits for too; process ids
+  are compared with their start times, as ids are reused. A waiting installer registers
+  `--finishUpdate <request>` to run at the next login (Windows: a `RunOnce` value of the
+  user while it waits; macOS: a LaunchAgent when it is quit by a logout), so a shutdown
+  with Archicad open does not lose the update.
   Already released Add-Ons instead download
   [Tools/update_addon_and_restart_archicad.py](archicad-addon/Tools/update_addon_and_restart_archicad.py)
   from `main` and run it with uv (`--port`, `--downloadUrl`, `--addOnLocation`), so
@@ -226,7 +247,11 @@ by hand.
    pull request gets run in real Archicad before it is merged: testers' runners test what is
    labelled `needs-test`, which the bot PR steward sets on a bot pull request once its builds are
    green and it has a check (see CI). Make the elements it needs in its own steps, and make the
-   expectations catch the bug or prove the feature, not only that the command answers.
+   expectations catch the bug or prove the feature, not only that the command answers. The command
+   check runs `tools/check_contracts.py`, which validates a check's steps against the schemas of the
+   commands they call - the parameters they send and the response paths they expect - so a typo or a
+   field the command does not have fails the pull request instead of the tester. A step that asserts
+   a refusal sends invalid parameters on purpose and is left alone.
 6. Docs at <https://archicad-api.com/...> are generated from the registered
    descriptions and schemas by `python tools/generate_addon_docs.py` (no Archicad
    needed; same output as the `GenerateDocumentation` developer command). The weekly
@@ -323,7 +348,8 @@ python test_examples.py
   `python -m unittest discover tools/tests` (the tooling itself: the version rewrite rules the
   release runs, the schema expander a schema refactor is compared with, the matching rules
   of the field coverage, the C++ reader of move_functions.py, which parses every source file, and the compact
-  schemas Archicad gets, `Sources/SchemaCompaction.cpp`, compiled with the machine's C++ compiler). The add-on build
+  schemas Archicad gets, `Sources/SchemaCompaction.cpp`, and the file filters of `config.json`,
+  `Sources/FilterPattern.cpp`, each compiled with the machine's C++ compiler). The add-on build
   check runs the last one on every pull request.
 
 ## Grasshopper plugin
@@ -437,6 +463,8 @@ which are copied next to it when it is installed, so keep those helpers backward
 build check runs it on every pull request); `tools/generate_catalogue.py` lists the folders on
 `main` that pass in `catalogue.json` (`site_data.yml`, `site-data` branch), which the website's
 Scripts page reads, so a merged script is listed within minutes and a wrong listing is left out.
+The page also holds a plain index of the same scripts for search engines, which the weekly release
+writes again with `tools/generate_script_list.py`; a script pull request need not touch it.
 
 ## Versioning
 
@@ -459,6 +487,35 @@ version, so new commands keep using the version `main` carries. Label a PR
 `major-release` only for a significant change, not for a new command or
 Grasshopper component.
 
+## Release notes
+
+Users read the weekly release notes to learn what they can do now. A commit that changes what
+the users of the add-on, its palette scripts or the Grasshopper plugin notice ends its message with
+a trailer, in the same last paragraph as `Co-authored-by:`: one sentence in plain words for an
+architect, naming the command or the menu item.
+- `Release-note:` for something new or changed (a command, a setting, dialog, menu item or palette
+  feature, a script): what they can do now, e.g. `Release-note: GetModelSummary counts the elements
+  of a project per type, story, layer and classification in one small answer, so an AI assistant
+  reads a large model without spending its tokens.`
+- `Release-fix:` for a bug they could hit that is fixed: what no longer goes wrong, e.g.
+  `Release-fix: CreateAnalyticalSupports creates its supports again instead of failing on every one.`
+- `Release-highlight:` for one of the week's headline features (a new palette feature, a set of
+  commands with a new use), instead of `Release-note:`. Only a person writes it; bots never do. It
+  may also go in the merge commit's message, written in GitHub's merge dialog (the other two are
+  read only from the pull request's own commits).
+
+A change only to CI, the website, tests, docs or the bots gets none, nor does each fix-up commit of
+the same change. The notes are short, as they are what most users read: `tools/release_notes.py`
+shows under "What's new" the highlights first, in bold, then the notes, at most ten lines in all,
+grouped by what the user works with: *In Archicad* (palette, Script Manager, menus, dialogs, installer,
+updates), *Scripts* (built-in and marketplace), *Grasshopper*, and *For scripts and AI assistants* (the
+commands), each heading with its count of new scripts, components or commands; it picks the group from
+the note's words, so a note for the plugin starts with "Grasshopper:" and one for the palette names it.
+Under "Fixed" come at most three fixes, each oldest first and once, and the rest is folded, as are the
+new commands, by name per command group; links, @-mentions and HTML are taken out, and a line over 200
+characters is cut to its first sentence. Write one line per feature, not one per parameter.
+The issue bot writes `Release-note:` and `Release-fix:` trailers too (its prompt in `claude_issue_triage.yml`).
+
 ## CI
 
 GitHub Actions in [.github/workflows/](.github/workflows/):
@@ -466,7 +523,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `installer_build_check.yml` — PR build checks for each component, also run
   on pushes to `main` and by `workflow_dispatch` (which the bot PR steward
   uses); a newer push to a pull request cancels its superseded runs. The add-on
-  check also runs `tools/check_examples.py` (one example per command),
+  check also runs `tools/check_examples.py` (one example per command), `tools/check_contracts.py`
+  (every `Test/checks` step against the schema of the command it calls),
   `tools/check_marketplace.py` with `tools/generate_catalogue.py --self-test`, and
   `tools/check_site_lists.py` (the website's hand-written pages against the code). The installer
   check also runs `Installer/test_update_mode.py` and syntax-checks the legacy
@@ -502,7 +560,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   with Ninja and ccache, not Xcode: the cache `main` saved serves every source file a pull request
   did not change (one fixed file date for the sources and the DevKit keeps the precompiled header
   the same between runs), only pushes to `main` save it (when more than 5 files were compiled
-  again), and the release still builds with Xcode from scratch. `build_mac` builds on Apple silicon
+  again), its `prune_caches` job (no checkout, `actions: write`) then deletes every older copy of
+  each cache, so the 10 GB of cache hold one copy per name and the Intel caches are not evicted
+  first, and the release still builds with Xcode from scratch. `build_mac` builds on Apple silicon
   (`macos-latest`; AC25 always on Intel), except while GitHub is short of Apple-silicon runners:
   when a Mac job of the repository has waited more than 5 minutes for one, the `devkits` job sends
   the run's Mac jobs to Intel (`macos-15-intel`, the same universal add-on), with a cache of their
@@ -545,7 +605,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (see Versioning for which version it ships); first regenerates
   `docs/archicad-addon` with `tools/generate_addon_docs.py`, then the Grasshopper
   component reference `docs/grasshopper-components` with `tools/generate_gh_docs.py`
-  (a failure there only warns), then the site's copies
+  (a failure there only warns), then the index of every marketplace script in the Scripts page
+  with `tools/generate_script_list.py` (plain links and summaries for search engines, which
+  `scripts.js` hides when the schedule appears; a failure there only warns), then the site's copies
   for AI assistants with `tools/generate_llm_files.py` (`llms.txt`, `llms-full.txt`,
   `commands.json`/`.md`, an index with one file per command group under `docs/commands/`
   that holds every command's schemas, Grasshopper components and example, each page as
@@ -563,12 +625,20 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `main` re-tagged under the same version, only when that version has no published
   release and no Grasshopper pipeline run on the tag (which may have pushed it to
   yak); otherwise the run stops and asks a person, as before. A dry run only reports
-  that deletion.
+  that deletion. A rehearsal (dispatch with `rehearsal`, on `main` or any branch) times a release
+  without making one: its own job regenerates the docs and writes the notes in its checkout, runs
+  both pipelines on the branch (off a tag they only build: no draft, signing or yak push) and puts
+  each stage's time and each job's runner wait and run time in the summary; it has its own
+  concurrency group, and `grasshopper_coverage_issues.yml` ignores it (`Release rehearsal` run name).
   The release notes are the installer links, a short summary written by
-  `tools/release_notes.py` (the new commands per group, the new Grasshopper components
-  and marketplace scripts, who made the pull requests, the new contributors and the
-  compare link) and the code signing line, not GitHub's list of every pull request,
-  which is used only when the summary cannot be written.
+  `tools/release_notes.py` ("What's new": at most ten lines from the `Release-highlight:` and
+  `Release-note:` trailers of the commits since the last release, see *Release notes*, grouped by
+  what the user works with, each group's heading counting its new scripts, components or commands;
+  "Fixed", at most three lines from the `Release-fix:` trailers; the new commands folded, by name
+  per command group; one line thanking who made the pull requests and welcoming the new
+  contributors; and the compare link) and the code
+  signing line, not GitHub's list of every pull request, which is used only when the summary
+  cannot be written.
 - `claude_issue_triage.yml` — the issue bot. Every newly opened issue (`fix` job) and
   every new human comment on an issue (`reply` job), from anyone, runs Claude with
   write access: it answers, closes verified already-fixed issues, or opens a
@@ -610,7 +680,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   The steward and the review load that action from a checkout of the workflow's own
   commit, never from a pull request's branch; they read the pull request's
   `devkits.json` (data only), so a PR adding a version has its headers.
-- `archicad_devkit_update.yml` — daily: when Graphisoft has published the DevKit of
+- `archicad_devkit_update.yml` — weekly (Wednesdays): when Graphisoft has published the DevKit of
   an Archicad version newer than the newest in `devkits.json` (its first public
   build, x.3000 or later, with Windows and macOS zips), `tools/devkits.py update` adds
   it there and to the README's download table, and this opens a bot PR on a
@@ -623,7 +693,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   turns it off.
 - `claude_bot_pr_steward.yml` — drives the issue bot's PRs to mergeable without a
   maintainer (their `GITHUB_TOKEN` pushes start no runs): an hourly sweep, also
-  started by the issue bot and the review, dispatches the build checks and the
+  started by the issue bot and the review (sweeps start at least `BOT_PR_SWEEP_SPACING`,
+  default 20, minutes apart: a later start waits, so the shared API limit holds; a sweep reads all
+  open pull requests in one GraphQL query per 25, their head's statuses and check suites included,
+  so one that is green, reviewed and has its test build links (or built no add-on to link), which
+  the commit status `steward-test-build` marks, costs no further call), dispatches the build checks and the
   review on each new head, links the built add-on in a comment asking the
   issue's author to test it in Archicad, labels it `needs-test` when it has a check
   file (for the community test runner, see below), and starts a `fix` run on a failed build,
@@ -686,9 +760,27 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   authors that touch no release-critical path. It also merges the issue bot's
   PRs (`claude/` branches) with no human interaction once every build check is
   green and `claude-review` has been a success for `BOT_AUTO_MERGE_DELAY_HOURS`
-  (default 72), with no open thread by a person and no changes requested;
+  (default 72), or at once when a trusted tester's community test of the head passed in
+  Archicad (an `archicad-test/AC<version>` success that `archicad_test_status.yml` marks
+  `, trusted tester` for the repository's owner, members, collaborators and the logins in the
+  `TRUSTED_TESTERS` repository variable, and then starts auto-merge; only on a pull request that
+  adds or changes a check in `archicad-addon/Test/checks/`; anyone can post a result,
+  so anyone else's pass ends nothing, and anyone's failure blocks), with no open thread by a
+  person and no changes requested;
   `BOT_AUTO_MERGE=false` turns that off. A `do-not-merge` or `needs-maintainer`
   label holds any PR, a person's as well as the bot's.
+  Every run reads all open pull requests in one GraphQL query per 25 (draft, labels, author,
+  and the latest result of every check and status on the head), a few points of GraphQL's limit
+  however many are open, and spends further calls only on those that pass these gates; so every
+  run looks at every open pull request, and one whose own run was missed is merged by the next.
+  Reading each pull request with calls of its own after every build used up the `GITHUB_TOKEN`
+  API limit all workflows share (5 Dec 2026). A dispatch with `dry_run` only says what it would merge;
+  one with `pr_smasher` (the PR Smasher: "Run workflow" by a person, e.g. before a release; its run is
+  named "PR Smasher") merges bot PRs without the
+  waiting time, every other gate (labels, drafts, builds, review, tests, people, critical paths) kept,
+  and none of the numbers in its `leave_out` input. Every run's summary lists every open pull request
+  (ready ones first, the others with why not), so a person runs it with `dry_run` first to see the list.
+  The pass is `.github/scripts/auto_merge.sh`, the table `.github/scripts/auto_merge_summary.py`.
   This is a deliberate maintainer decision to minimize human maintenance.
   A bot PR that fixes a `release-failure` issue (the Actions bot's open issue with
   that label, whose body starts with `<!-- release-failure: <version> run=<id> -->`
@@ -706,7 +798,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   request of this repository, however it was merged, when its tip is still the
   merged head and no open pull request uses it; run by hand (dry run by default)
   it sweeps the leftovers. `KEEP` in it lists the branches without a pull
-  request that must stay (`api-coverage`, `site-data`, image branches).
+  request that must stay (`api-coverage`, `site-data`, `demo-files`, image branches).
 - `discord_issue_bot.yml` — files GitHub issues from bug reports and feature
   requests in the project's Discord channels, then dispatches
   `claude_issue_triage.yml` for each (issues created with `GITHUB_TOKEN` trigger
@@ -715,9 +807,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   scheduled at :13 and :43, off the full and half hour that GitHub drops most.
   `/triage` in Discord starts it on demand through the Worker in
   [tools/discord-issue-bot/triage-command/](tools/discord-issue-bot/triage-command/README.md).
-- `api_coverage.yml` — keeps the Archicad API coverage checklist live: on a push
-  to `main`, a release, issue events, hourly (which picks up pull request changes)
-  and by hand, it runs
+- `api_coverage.yml` — keeps the Archicad API coverage checklist current: every
+  six hours (which picks up the changes of `main`, pull requests and issues), on a
+  release and by hand, it runs
   `tools/generate_api_coverage.py` over the DevKits in `devkits.json` (C functions with
   their older names and AC25/26 command ids, and the C++ `ACAPI::`/`IFCAPI::` API)
   and marks each item used on `main`, merged but not released, in an open PR,
@@ -783,7 +875,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   the people in `Co-authored-by` trailers, bots and AI assistants left out, each
   person once whatever names and addresses they used), and publishes
   `community.json` to the `site-data` branch (never to `main`), read by
-  `docs/community/community.js` (the Momentum figures and the growth chart). The
+  `docs/community/community.js` (the Momentum figures and the growth chart). It reads only what
+  changed since the last run, from `community-state.json` next to it (the counts so far, the issues
+  and pull requests, how far each Discord channel was read; Discord authors and commit addresses
+  only as hashes), and everything again every 28 days, without that file, or when run by hand with
+  "Read everything again". The
   Discord bot token is `DISCORD_STATS_TOKEN`, else `DISCORD_BOT_TOKEN`; members per
   month need the bot's Server Members Intent, and without a token only the public
   invite's member count is read. Every run also writes `catalogue.json` (the
@@ -801,7 +897,17 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (the /where slash command of tools/discord-where/, answers to the location question in #welcome-and-rules, and "I'm from ..." anywhere),
   placed with OpenStreetMap's Nominatim and counted per town, never a name or a message,
   read by `docs/community/user-map.js` (the map); it needs the bot's Message Content
-  Intent, and `tools/user_map_overrides.json` corrects a message it misreads. Its runs never cancel each
+  Intent, and `tools/user_map_overrides.json` corrects a message it misreads. Like the community count
+  it reads only the messages since the last run, from `user-map-state.json` next to it (people only as
+  hashes), and everything again every 28 days, without that file, when the script or the overrides
+  changed, or by hand with "Read everything again". Every hour (a second schedule, whose runs leave
+  the community count and the map, which stay daily) and by hand it also
+  writes `downloads.json` with `tools/generate_download_data.py`: every published release's time of
+  publication and downloads per file, and `history`, a snapshot a day (set by the day's first run) of the totals per kind of file (the file name without
+  version and extension; the versioned installers apart, as only the release page links them),
+  carried over from the previous file and never cut, because GitHub keeps only a running total per
+  file and these snapshots are the only record of when downloads happened; read by
+  `docs/downloads/downloads.js` (the Downloads page). Its runs never cancel each
   other. It never runs on pull request events and never checks out pull request
   code; `SITE_DATA=false` turns it off.
 
@@ -844,6 +950,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   same pull request: a new or removed command, component or feature that a page lists, links or
   describes. `tools/check_site_lists.py` checks what a script can compare (the Grasshopper guide's
   tool components, links to commands and components); the rest is the author's and the review's.
+- A website script that reads a file of the repository (raw.githubusercontent.com: the `site-data` and
+  `api-coverage` branches, `main`, a commit) reads it with `window.TapirData.read (url, type)` of
+  `docs/assets/site.js`, which also reads jsDelivr's copy when GitHub has not answered within three
+  seconds or failed, as some visitors' networks reach GitHub's raw files very slowly; a page's inline
+  script waits for `DOMContentLoaded` first, by when the deferred `site.js` has run.
 - **Less code, no freeze (#3214).** The add-on is being made smaller while fixes keep merging:
   - New and changed code reuses what exists: the `CommandBase` helpers, the shared element loops
     (`ExecuteCreateWithElements` / `ExecuteModifyWithResults`) and one apply function per element

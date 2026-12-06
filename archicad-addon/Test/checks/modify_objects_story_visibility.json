@@ -1,5 +1,5 @@
 {
-  "title": "ModifyObjects and ModifyLamps write every field of the story visibility, not only showOnHome (#2821)",
+  "title": "ModifyObjects and ModifyLamps write every field of the story visibility, not only showOnHome (#2821), and ModifyObjects fails a visibility Archicad did not keep (#3417)",
   "minTapir": "2.0.1",
   "minArchicad": "27",
   "steps": [
@@ -190,6 +190,58 @@
       "expect": [
         { "path": "detailsOfElements[0].details.visibility.showAllAbove", "eq": true, "name": "object shown on all stories above" },
         { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": true, "name": "omitted showOnHome kept" }
+      ]
+    },
+    {
+      "id": "create a second object shown on its home story only (#3417)",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "Tapir Check Visibility Object 2821",
+            "coordinates": { "x": 970.0, "y": 960.0, "z": 0.0 },
+            "isAutoOnStoryVisibility": false,
+            "visibility": { "showOnHome": true, "showAllAbove": false, "showAllBelow": false, "showRelAbove": 0, "showRelBelow": 0 }
+          }
+        ]
+      },
+      "save": { "belowObject": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "second object created" }
+      ]
+    },
+    {
+      "id": "modify the second object to all stories below only",
+      "command": "ModifyObjects",
+      "creates": false,
+      "params": {
+        "objectsWithDetails": [
+          {
+            "elementId": { "guid": "${belowObject}" },
+            "isAutoOnStoryVisibility": false,
+            "visibility": { "showOnHome": true, "showAllAbove": false, "showAllBelow": true, "showRelAbove": 0, "showRelBelow": 0 }
+          }
+        ]
+      },
+      "save": { "belowOnlySucceeded": "executionResults[0].success" },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "exists": true, "name": "a result for the item" }
+      ]
+    },
+    {
+      "id": "read back all stories below only",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${belowObject}" } }
+        ]
+      },
+      "save": { "belowOnlyShowsAbove": "detailsOfElements[0].details.visibility.showAllAbove" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.visibility.showAllAbove", "exists": true, "name": "showAllAbove read back" },
+        { "expr": "${belowOnlySucceeded} + ${belowOnlyShowsAbove}", "eq": 1, "name": "success only when showAllAbove stayed false, a failed item when Archicad set it (#3417)" }
       ]
     }
   ],
