@@ -138,5 +138,7 @@
     "Reading the download counts…":
         "Die Downloadzahlen werden gelesen…",
     "The download counts could not be read. Reload the page in a minute.":
-        "Die Downloadzahlen konnten nicht gelesen werden. Laden Sie die Seite in einer Minute neu."
+        "Die Downloadzahlen konnten nicht gelesen werden. Laden Sie die Seite in einer Minute neu.",
+    "Live from GitHub, read at {time}":
+        "Live von GitHub, gelesen um {time}"
 });

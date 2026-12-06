@@ -138,5 +138,7 @@
     "Reading the download counts…":
         "ダウンロード数を読み込んでいます…",
     "The download counts could not be read. Reload the page in a minute.":
-        "ダウンロード数を読み込めませんでした。1 分後にページを再読み込みしてください。"
+        "ダウンロード数を読み込めませんでした。1 分後にページを再読み込みしてください。",
+    "Live from GitHub, read at {time}":
+        "GitHub からリアルタイムで取得、{time} に読み込み"
 });

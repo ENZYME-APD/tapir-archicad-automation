@@ -27,6 +27,8 @@
 .dl-odometer .strip { display: flex; flex-direction: column }
 .dl-odometer .strip span { display: block; height: 1em }
 .motion .dl-odometer .strip { transition: transform .8s var(--ease) }
+/* While a big jump is counted up (downloads.js, countUp), a step every 100 ms: each roll ends before the next. */
+.motion .dl-odometer.counting .strip { transition-duration: .08s }
 .dl-counter .change { font-size: .875rem; color: var(--link) }
 /* The line under the counter once it follows GitHub's count, its dot breathing when motion is on. */
 .dl-live { margin: 4px 0 0; font-size: .8125rem; line-height: 1.4; color: var(--muted); text-wrap: balance }

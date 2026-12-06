@@ -138,5 +138,7 @@
     "Reading the download counts…":
         "डाउनलोड की गिनती पढ़ी जा रही है…",
     "The download counts could not be read. Reload the page in a minute.":
-        "डाउनलोड की गिनती पढ़ी नहीं जा सकी। एक मिनट बाद पेज फिर से लोड करें।"
+        "डाउनलोड की गिनती पढ़ी नहीं जा सकी। एक मिनट बाद पेज फिर से लोड करें।",
+    "Live from GitHub, read at {time}":
+        "GitHub से लाइव, {time} पर पढ़ा गया"
 });
