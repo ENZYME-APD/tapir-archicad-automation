@@ -5,6 +5,18 @@
 #include <map>
 #include <vector>
 
+// Whether the opened project is a Teamwork project, the same test as GetTeamworkProjectInfo.
+// A solo project has no Teamwork access rights or database owners: Archicad 26 answers false to
+// ACAPI_Teamwork_HasCreateRight / HasDeleteModifyRight there, and ACAPI_Teamwork_GetTWOwner fails.
+static bool IsTeamworkProject ()
+{
+    API_ProjectInfo projectInfo = {};
+    if (ACAPI_ProjectOperation_Project (&projectInfo) != NoError) {
+        return true; // unknown: leave the answer to the Teamwork calls
+    }
+    return projectInfo.teamwork || ACAPI_Teamwork_HasConnection ();
+}
+
 TeamworkSendCommand::TeamworkSendCommand () :
     CommandBase (CommonSchema::NotUsed)
 {
@@ -561,6 +573,17 @@ GS::ObjectState GrantElementsCommand::Execute (const GS::ObjectState& parameters
 // ACAPI_Teamwork_GrantElements is new in the Archicad 27 API; the AC25 and AC26 DevKits have no
 // ACAPI_TeamworkControl_GrantElements to map it to.
 #ifdef ServerMainVers_2700
+    // The DevKit documents no APIERR_NOTEAMWORKPROJECT for ACAPI_Teamwork_GrantElements, so a solo
+    // project is refused here rather than risking a success for a hand-over that cannot happen.
+    API_ProjectInfo projectInfo = {};
+    const GSErrCode projectErr = ACAPI_ProjectOperation_Project (&projectInfo);
+    if (projectErr != NoError) {
+        return CreateFailedExecutionResult (projectErr, "Failed to retrieve project information. Check the opened project!");
+    }
+    if (!projectInfo.teamwork) {
+        return CreateFailedExecutionResult (APIERR_NOTEAMWORKPROJECT, "The opened project is not a Teamwork project, so its elements cannot be granted to another user.");
+    }
+
     GS::Array<GS::ObjectState> elements;
     parameters.Get ("elements", elements);
 
@@ -1000,6 +1023,14 @@ GS::ObjectState GetTeamworkOwnersOfDatabasesCommand::Execute (const GS::ObjectSt
 
     GS::ObjectState response;
     const auto& owners = response.AddList<GS::ObjectState> ("owners");
+
+    // Nobody owns a database of a solo project.
+    if (!IsTeamworkProject ()) {
+        for (UIndex i = 0; i < databaseIds.GetSize (); ++i) {
+            owners (CreateTeamworkUserObjectState (0));
+        }
+        return response;
+    }
 
     for (const API_Guid& databaseId : databaseIds) {
         API_DatabaseUnId databaseUnId = DatabaseIdResolver::Instance ().GetDatabaseWithId (databaseId).databaseUnId;
@@ -1495,10 +1526,18 @@ GS::ObjectState GetTeamworkRightsOfObjectsCommand::Execute (const GS::ObjectStat
     GS::ObjectState response;
     const auto& rights = response.AddList<GS::ObjectState> ("rights");
 
+    // In a solo project the user may create, delete and modify everything.
+    const bool isTeamwork = IsTeamworkProject ();
+
     for (const GS::ObjectState& objectId : objectIds) {
         const API_Guid guid = GetGuidFromObjectState (objectId);
         if (guid == APINULLGuid) {
             rights (CreateErrorResponse (APIERR_BADPARS, "The guid is missing or not valid."));
+            continue;
+        }
+
+        if (!isTeamwork) {
+            rights (GS::ObjectState ("canCreate", true, "canDeleteModify", true));
             continue;
         }
 

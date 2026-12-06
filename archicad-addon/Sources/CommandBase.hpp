@@ -50,6 +50,38 @@ private:
     mutable GS::Optional<GS::UniString> mSchemaDefinitions;
 };
 
+// What Archicad gets for a command (RegisterCommand installs it): the command itself, but with its
+// input schema and definitions compact and their "$ref"s written the way Archicad resolves them (see
+// ToArchicadSchema in SchemaDefinitions.hpp). Without the references Archicad accepts any value for a
+// part of an input that is a "$ref". The docs and GetCommands keep reading the command's own schemas.
+class ArchicadSchemaCommand : public API_AddOnCommand
+{
+public:
+    explicit ArchicadSchemaCommand (GS::Owner<CommandBase> command);
+
+    virtual GS::String GetName () const override;
+    virtual GS::String GetNamespace () const override;
+    virtual GS::Optional<GS::UniString> GetSchemaDefinitions () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetResponseSchema () const override;
+    virtual API_AddOnCommandExecutionPolicy GetExecutionPolicy () const override;
+#ifdef ServerMainVers_2600
+    virtual bool IsProcessWindowVisible () const override;
+#endif
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+    virtual void OnResponseValidationFailed (const GS::ObjectState& response) const override;
+
+private:
+    GS::Owner<CommandBase> mCommand;
+    mutable std::once_flag mInputParametersSchemaOnce;
+    mutable GS::Optional<GS::UniString> mInputParametersSchema;
+};
+
+// Installs the command for Archicad, wrapped in ArchicadSchemaCommand. Not a template, so the
+// wrapping is compiled once, not once per command: RegisterCommand is instantiated for every
+// command in one file, and MSVC refuses that file with C1128 (too many sections) otherwise.
+GSErrCode InstallArchicadSchemaCommand (GS::Owner<CommandBase> command);
+
 GS::ObjectState CreateErrorResponse (GSErrCode errorCode, const GS::UniString& errorMessage);
 GS::ObjectState CreateFailedExecutionResult (GSErrCode errorCode, const GS::UniString& errorMessage);
 // The FailedExecutionResult shape for an error already built with CreateErrorResponse.
@@ -70,6 +102,35 @@ GSErrCode GetNavigatorItemOfGuid (const API_Guid& guid, API_NavigatorItem& item)
 // Frees what ACAPI_Navigator_GetNavigatorView allocates for a view with custom settings (as the
 // DevKit's Navigator_Test example does). Call it on every view ACAPI_Navigator_GetNavigatorView filled.
 void FreeNavigatorView (API_NavigatorView& navigatorView);
+
+// The undo step of a command (#1820). Runs body as one undoable command named undoString, as
+// ACAPI_CallUndoableCommand does, and returns its error. Inside an UndoableBatchScope it runs body
+// directly instead and returns body's error: Archicad refuses an undoable command that the same
+// add-on opens inside another one (APIERR_REFUSEDCMD) and does not run its body, so a command
+// that runs inside the one undo step of a batch must not open its own. There an error of body is
+// recorded in the scope (UndoableBatchScope::BodyFailed), because Archicad rolls back only the
+// whole outer step, and an exception thrown by body reaches the caller of the batch's own
+// ACAPI_CallUndoableCommand, which rolls the step back. Commands use this, not
+// ACAPI_CallUndoableCommand, so that they can run in a batch.
+GSErrCode CallUndoableCommand (const GS::UniString& undoString, const std::function<GSErrCode ()>& body);
+
+// Open while a batch of commands runs inside one undo step the batch opened itself (#1820): every
+// CallUndoableCommand meanwhile runs its body inside that step. Open it inside the batch's
+// ACAPI_CallUndoableCommand, around the commands. Scopes nest; the failure record is cleared when
+// the outermost one opens.
+class UndoableBatchScope
+{
+public:
+    UndoableBatchScope ();
+    ~UndoableBatchScope ();
+    UndoableBatchScope (const UndoableBatchScope&) = delete;
+    UndoableBatchScope& operator= (const UndoableBatchScope&) = delete;
+
+    // Whether a body run by CallUndoableCommand returned an error since the outermost scope opened.
+    bool BodyFailed () const;
+    // Whether a scope is open, so CallUndoableCommand opens no undo step of its own.
+    static bool IsOpen ();
+};
 
 // The optional boolean "dryRun" input of the commands that delete or change (#2195), the #/DryRun
 // schema definition. A dry run makes every check of a real run and resolves the same targets, with
@@ -143,7 +204,7 @@ inline API_Guid GetGuidFromDatabaseArrayItem (const GS::ObjectState& os)        
 bool   IsSame2DCoordinate (const API_Coord& c1, const API_Coord& c2);
 bool   IsSame3DCoordinate (const API_Coord3D& c1, const API_Coord3D& c2);
 bool   IsSame2DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2);
-bool   IsSame3DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2);
+bool   IsSameDirection (double angle1, double angle2);
 API_Coord   Get2DCoordinateFromObjectState (const GS::ObjectState& objectState);
 API_Coord3D Get3DCoordinateFromObjectState (const GS::ObjectState& objectState);
 API_RGBColor GetColorFromObjectState (const GS::ObjectState& objectState);
@@ -193,6 +254,8 @@ bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& coordinates, const
 void AddBeamHolesFromMemo (const API_Guid& elemGuid, GS::ObjectState& os, const GS::String& holesFieldName);
 void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
+GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCutData& cut);
+void AddEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 GS::UniString AnchorIdToString (API_AnchorID anchorId);
 API_AnchorID AnchorIdFromString (const GS::UniString& str, API_AnchorID defaultValue = APIAnc_MM);
 GS::UniString WallReferenceLineLocationToString (API_WallReferenceLineLocationID location);
@@ -491,6 +554,38 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
     GS::Array<GS::ObjectState>& polygonOutline,
     const GS::Array<GS::ObjectState>& polygonArcs,
     const GS::Array<GS::ObjectState>& holes);
+
+// ACAPI_Favorite_Get, except that it refuses an Analytical Support, Point Load, Edge (Line) Load or
+// Surface Load Favorite with APIERR_REFUSEDCMD without asking Archicad. Archicad 29 ends while it hands
+// out their settings as an API_Element, and nothing can catch it (#3289): for a support it throws
+// (AMIO::AM2AMIO_AnalyticalSupportSettings) and aborts, as in #1704 through
+// Favorite::GetOldElementDefault; for a load it dereferences a null pointer (AMElem::Load::GetDrawIndex).
+// Analytical Link Favorites read fine. APIERR_REFUSEDCMD is what Archicad itself answers for a Drawing
+// Favorite, so callers that skip a refused Favorite or fall back on the Favorite manager
+// (GetFavoriteDetails) do the same for these. Only from Archicad 29, where the Favorite manager gives a
+// Favorite's type without building its settings; before, it is ACAPI_Favorite_Get. Every caller of
+// ACAPI_Favorite_Get goes through it. Defined in FavoritesCommands.cpp.
+GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite);
+
+// One Solid Element Operation link of an element, seen from that element: the element at its other
+// end, and the link's operation and flags.
+struct SolidElementLink {
+    API_Guid                other = APINULLGuid;
+    API_SolidOperationID    operation = APISolid_Substract;
+    GSFlags                 flags = 0;
+};
+
+// The Solid Element Operation links an element takes part in, read before the element is deleted and
+// made again, so that the new one can be linked the same way. On Archicad 27
+// ACAPI_Element_SolidLink_GetFlags is missing from the API library and the shim in MigrationHelper.hpp
+// answers 0, so the links come back there without their flags.
+struct SolidElementLinksOfElement {
+    GS::Array<SolidElementLink> operators;  // the elements that cut it: it is their target
+    GS::Array<SolidElementLink> targets;    // the elements it cuts: it is their operator
+};
+
+// Reads every Solid Element Operation link of elemGuid. Defined in CommandBase.cpp.
+GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementLinksOfElement& links);
 
 // Pushes the named favorite into the tool defaults of expectedTypeId, so a subsequent
 // ACAPI_Element_GetDefaults returns the favorite's settings as the baseline for a new

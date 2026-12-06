@@ -156,11 +156,55 @@ void VersionChecker::StopOnQuit ()
 
 const VersionChecker::Result* VersionChecker::GetCompletedResult ()
 {
-    if (!Intance || !Intance->result->completed.load (std::memory_order_acquire)) {
+    if (!Intance) {
         return nullptr;
     }
+    // A lookup of this session that failed (no answer) does not hide what an earlier lookup found.
+    const bool completed = Intance->result->completed.load (std::memory_order_acquire);
+    if (completed && !Intance->result->latestVersion.IsEmpty ()) {
+        return Intance->result.get ();
+    }
+    if (Intance->earlierResult != nullptr) {
+        return Intance->earlierResult.get ();
+    }
+    return completed ? Intance->result.get () : nullptr;
+}
 
-    return Intance->result.get ();
+bool VersionChecker::HasStarted ()
+{
+    return Intance && Intance->checkStarted;
+}
+
+bool VersionChecker::IsLookupCompleted ()
+{
+    return Intance && Intance->checkStarted && Intance->result->completed.load (std::memory_order_acquire);
+}
+
+void VersionChecker::UseEarlierResult (const Release& release)
+{
+    if (!Intance || release.latestVersion.IsEmpty ()) {
+        return;
+    }
+    std::shared_ptr<Result> earlier = std::make_shared<Result> ();
+    earlier->latestVersion = release.latestVersion;
+    earlier->latestVersionName = release.latestVersionName;
+    earlier->latestVersionDownloadUrl = release.latestVersionDownloadUrl;
+    earlier->latestInstallerDownloadUrl = release.latestInstallerDownloadUrl;
+    earlier->completed.store (true, std::memory_order_release);
+    Intance->earlierResult = earlier;
+}
+
+bool VersionChecker::GetLookupResult (Release& release)
+{
+    if (!IsLookupCompleted () || Intance->result->latestVersion.IsEmpty ()) {
+        return false;
+    }
+    const Result& result = *Intance->result;
+    release.latestVersion = result.latestVersion;
+    release.latestVersionName = result.latestVersionName;
+    release.latestVersionDownloadUrl = result.latestVersionDownloadUrl;
+    release.latestInstallerDownloadUrl = result.latestInstallerDownloadUrl;
+    return true;
 }
 
 bool VersionChecker::IsCheckCompleted ()

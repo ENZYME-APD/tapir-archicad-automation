@@ -1,5 +1,5 @@
 {
-  "title": "ModifyWalls, ModifySlabs and ModifyColumns refuse a thickness, width or height of 0 or less (#3054, item 4)",
+  "title": "ModifyWalls, ModifySlabs and ModifyColumns refuse a thickness, width or height of 0 or less (#3054, item 4), with the limit written as minimum plus not-enum, which every JSON Schema draft accepts (#3282)",
   "minTapir": "2.0.2",
   "steps": [
     {

@@ -172,32 +172,32 @@ ul.items li .detail { display: block; padding-left: 1.6em; font-size: .875rem; c
 
 /* The Standard look (see the end of site.css): the progress ramp in the accent's green, light lines,
    8 px corners on the filters and 12 px on the tiles, labels in normal case. */
-:root:not([data-style="legacy"]) { --track: #E5E7EB; --done: #1F6B4E; --merged: #4F9A7A; --progress: #A7D3BF; --claimed: #A7D3BF }
-:root:not([data-style="legacy"])[data-theme="dark"] { --track: #232B36; --done: #4CB88A; --merged: #2F7D5C; --progress: #1E4D3A; --claimed: #1E4D3A }
+:root:root { --track: #E5E7EB; --done: #1F6B4E; --merged: #4F9A7A; --progress: #A7D3BF; --claimed: #A7D3BF }
+:root:root[data-theme="dark"] { --track: #232B36; --done: #4CB88A; --merged: #2F7D5C; --progress: #1E4D3A; --claimed: #1E4D3A }
 @media (prefers-color-scheme: dark) {
-    :root:not([data-style="legacy"]):not([data-theme="light"], [data-theme="contrast"]) { --track: #232B36; --done: #4CB88A; --merged: #2F7D5C; --progress: #1E4D3A; --claimed: #1E4D3A }
+    :root:root:not([data-theme="light"], [data-theme="contrast"]) { --track: #232B36; --done: #4CB88A; --merged: #2F7D5C; --progress: #1E4D3A; --claimed: #1E4D3A }
 }
 /* High contrast (see site.css): the ramp in greys, black the strongest step. */
-:root:not([data-style="legacy"])[data-theme="contrast"] { --track: #D9D9D9; --done: #000000; --merged: #595959; --progress: #A6A6A6; --claimed: #A6A6A6 }
-:root:not([data-style="legacy"]) .sidebar-title, :root:not([data-style="legacy"]) main th {
+:root:root[data-theme="contrast"] { --track: #D9D9D9; --done: #000000; --merged: #595959; --progress: #A6A6A6; --claimed: #A6A6A6 }
+:root:root .sidebar-title, :root:root main th {
     font-family: var(--body); font-weight: 600; letter-spacing: normal; text-transform: none }
-:root:not([data-style="legacy"]) .sidebar-link, :root:not([data-style="legacy"]) .option { border-radius: var(--radius-control) }
-:root:not([data-style="legacy"]) .option[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
-:root:not([data-style="legacy"]) .tile { border: 1px solid var(--line); border-radius: var(--radius-card) }
+:root:root .sidebar-link, :root:root .option { border-radius: var(--radius-control) }
+:root:root .option[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
+:root:root .tile { border: 1px solid var(--line); border-radius: var(--radius-card) }
 /* The status chips keep their tint when pressed (site.css's Standard part fills other chips with the
    accent), so the swatch in them, which can be the accent's green, stays visible. */
-:root:not([data-style="legacy"]) .toolbar .chip[aria-pressed="true"] { background: var(--badge); border-color: var(--link); color: var(--fg) }
-:root:not([data-style="legacy"]) .toolbar input, :root:not([data-style="legacy"]) .toolbar .sections-button,
-:root:not([data-style="legacy"]) .toolbar .filters-button,
-:root:not([data-style="legacy"]) .filter-status button { border: 1px solid var(--border-strong); border-radius: var(--radius-control) }
+:root:root .toolbar .chip[aria-pressed="true"] { background: var(--badge); border-color: var(--link); color: var(--fg) }
+:root:root .toolbar input, :root:root .toolbar .sections-button,
+:root:root .toolbar .filters-button,
+:root:root .filter-status button { border: 1px solid var(--border-strong); border-radius: var(--radius-control) }
 /* All parameters is --done; the JSON and partial marks take the ramp's lighter step, so they still differ. */
-:root:not([data-style="legacy"]) .swatch.p-json { background: var(--merged) }
-:root:not([data-style="legacy"]) .swatch.p-partial { box-shadow: inset 0 0 0 1.5px var(--merged) }
+:root:root .swatch.p-json { background: var(--merged) }
+:root:root .swatch.p-partial { box-shadow: inset 0 0 0 1.5px var(--merged) }
 /* The phone filter sheet, drawn like its twin, the Display menu's sheet (see site.css): a 1 px line on
    top, 12 px corners, and a Done button with a 1 px line and 8 px corners, 44 px high to tap. */
 @media (max-width: 640px) {
-    :root:not([data-style="legacy"]) .chip-filter { border-top: 1px solid var(--border-strong); border-radius: var(--radius-card) var(--radius-card) 0 0 }
-    :root:not([data-style="legacy"]) .sheet-done { min-height: 44px; padding: 7px 12px; background: transparent; color: var(--fg);
+    :root:root .chip-filter { border-top: 1px solid var(--border-strong); border-radius: var(--radius-card) var(--radius-card) 0 0 }
+    :root:root .sheet-done { min-height: 44px; padding: 7px 12px; background: transparent; color: var(--fg);
         border: 1px solid var(--border-strong); border-radius: var(--radius-control); cursor: pointer }
-    :root:not([data-style="legacy"]) .sheet-done:hover { border-color: var(--link); color: var(--link) }
+    :root:root .sheet-done:hover { border-color: var(--link); color: var(--link) }
 }

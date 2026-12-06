@@ -1,5 +1,5 @@
 {
-  "title": "GetPolygonVertexIdsOfElements gives the inIndex and nodeId CreateAssociativeDimensions needs on slab vertices and edges, and points it cannot attach get an error (#3004); an edge of a hole attaches by its edgeId (#3034)",
+  "title": "GetPolygonVertexIdsOfElements gives the inIndex and nodeId CreateAssociativeDimensions needs on slab vertices and edges, and points it cannot attach get an error (#3004); an edge of a hole attaches by the vertexId of its start point (#3034, #633)",
   "minTapir": "2.0.2",
   "steps": [
     {
@@ -131,7 +131,7 @@
     },
     {
       "id": "the dimensions with an error were not left in the project",
-      "command": "API.GetElementsByType",
+      "command": "GetElementsByType",
       "creates": false,
       "params": { "elementType": "Dimension" },
       "expect": [
@@ -181,7 +181,7 @@
         "o3i": "polygonVertexIdsOfElements[0].contours[0].points[2].inIndex",
         "o3v": "polygonVertexIdsOfElements[0].contours[0].points[2].vertexId",
         "e1i": "polygonVertexIdsOfElements[0].contours[1].points[0].inIndex",
-        "e1": "polygonVertexIdsOfElements[0].contours[1].points[0].edgeId"
+        "e1": "polygonVertexIdsOfElements[0].contours[1].points[0].vertexId"
       },
       "expect": [
         { "path": "polygonVertexIdsOfElements[0].contours", "len": 2, "name": "the outline and one hole" },
@@ -194,7 +194,7 @@
       ]
     },
     {
-      "id": "the first hole edge, by its edgeId, to outline vertex 3",
+      "id": "the first hole edge, by the vertexId of its start point, to outline vertex 3",
       "command": "CreateAssociativeDimensions",
       "params": {
         "dimensionsData": [
@@ -211,7 +211,7 @@
       },
       "save": { "dh": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "hole edge by edgeId: created" }
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "hole edge by the vertexId of its start point: created" }
       ]
     },
     {

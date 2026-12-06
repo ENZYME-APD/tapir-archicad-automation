@@ -1,0 +1,259 @@
+{
+ "title": "AddLibraries skips a library that is already loaded, ModifyLibraryList answers one result for each library to add or remove and changes nothing when none can be found, and OpenLibraryPartInEditor refuses a library part that is not loaded before it opens any window",
+ "minTapir": "2.1.0",
+ "minArchicad": "28",
+ "steps": [
+  {
+   "id": "temporary folder",
+   "command": "GetSpecialFolders",
+   "creates": false,
+   "params": {
+    "folderTypes": [
+     "Temporary"
+    ]
+   },
+   "save": {
+    "tmp": "folderPaths[0].path"
+   },
+   "expect": [
+    {
+     "path": "folderPaths[0].path",
+     "exists": true,
+     "name": "a temporary folder"
+    }
+   ]
+  },
+  {
+   "id": "the libraries before",
+   "command": "GetLibraries",
+   "creates": false,
+   "params": {},
+   "save": {
+    "libs0": "libraries",
+    "lib0path": "libraries[0].path"
+   },
+   "expect": [
+    {
+     "path": "libraries[0].path",
+     "exists": true,
+     "name": "at least one library is loaded"
+    }
+   ]
+  },
+  {
+   "id": "a library that is already loaded is skipped",
+   "command": "AddLibraries",
+   "creates": false,
+   "params": {
+    "libraries": [
+     {
+      "path": "${lib0path}"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "path": "success",
+     "eq": true
+    }
+   ]
+  },
+  {
+   "id": "no library to add",
+   "command": "AddLibraries",
+   "creates": false,
+   "params": {
+    "libraries": []
+   },
+   "expect": [
+    {
+     "path": "success",
+     "eq": true
+    }
+   ]
+  },
+  {
+   "id": "the library list did not change after AddLibraries",
+   "command": "GetLibraries",
+   "creates": false,
+   "params": {},
+   "expect": [
+    {
+     "path": "libraries",
+     "eq": "${libs0}",
+     "name": "the same libraries as before"
+    }
+   ]
+  },
+  {
+   "id": "an empty request is refused by the schema (minProperties 1) before the command runs",
+   "command": "ModifyLibraryList",
+   "creates": false,
+   "allowEnvelopeError": true,
+   "params": {},
+   "expect": [
+    {
+     "path": "__envelopeError__",
+     "exists": true,
+     "name": "refused by the schema"
+    }
+   ]
+  },
+  {
+   "id": "empty add and remove lists pass the schema and are refused by the command",
+   "command": "ModifyLibraryList",
+   "creates": false,
+   "params": {
+    "add": [],
+    "remove": []
+   },
+   "expect": [
+    {
+     "path": "error.code",
+     "exists": true,
+     "name": "refused"
+    },
+    {
+     "path": "error.message",
+     "eq": "Nothing to add or remove."
+    }
+   ]
+  },
+  {
+   "id": "[missing path] to add, [unknown name, unknown path, empty name] to remove",
+   "command": "ModifyLibraryList",
+   "creates": false,
+   "params": {
+    "add": [
+     {
+      "path": ""
+     }
+    ],
+    "remove": [
+     {
+      "name": "Tapir check no such library"
+     },
+     {
+      "path": "${tmp}/TapirCheckNoSuchLibrary"
+     },
+     {
+      "name": ""
+     }
+    ]
+   },
+   "expect": [
+    {
+     "path": "addResults",
+     "len": 1,
+     "name": "one result per library to add"
+    },
+    {
+     "path": "addResults[0].success",
+     "eq": false
+    },
+    {
+     "path": "addResults[0].error.message",
+     "contains": "Missing 'path' parameter"
+    },
+    {
+     "path": "removeResults",
+     "len": 3,
+     "name": "one result per library to remove"
+    },
+    {
+     "path": "removeResults[0].success",
+     "eq": false,
+     "name": "a name no loaded library has"
+    },
+    {
+     "path": "removeResults[0].error.message",
+     "contains": "No loaded library with the name"
+    },
+    {
+     "path": "removeResults[1].success",
+     "eq": false,
+     "name": "a path no loaded library is on"
+    },
+    {
+     "path": "removeResults[1].error.message",
+     "contains": "No loaded library on the path"
+    },
+    {
+     "path": "removeResults[2].success",
+     "eq": false,
+     "name": "an empty name"
+    },
+    {
+     "path": "removeResults[2].error.message",
+     "contains": "Missing 'name' or 'path' parameter"
+    }
+   ]
+  },
+  {
+   "id": "a library to remove with neither name nor path: refused by the schema (LibraryToRemove needs a name or a path) before the command runs",
+   "command": "ModifyLibraryList",
+   "creates": false,
+   "params": {
+    "remove": [
+     {}
+    ]
+   },
+   "expect": [
+    {
+     "path": "__envelopeError__",
+     "exists": true,
+     "name": "refused by the schema"
+    }
+   ],
+   "allowEnvelopeError": true
+  },
+  {
+   "id": "the library list did not change after ModifyLibraryList",
+   "command": "GetLibraries",
+   "creates": false,
+   "params": {},
+   "expect": [
+    {
+     "path": "libraries",
+     "eq": "${libs0}",
+     "name": "the same libraries as before"
+    }
+   ]
+  },
+  {
+   "id": "a library part that is not loaded is not opened",
+   "command": "OpenLibraryPartInEditor",
+   "creates": false,
+   "timeout": 15,
+   "params": {
+    "name": "Tapir check no such library part.gsm"
+   },
+   "expect": [
+    {
+     "path": "success",
+     "eq": false
+    },
+    {
+     "path": "error.message",
+     "contains": "No loaded library part with the name"
+    }
+   ]
+  },
+  {
+   "id": "an empty name is refused by the schema",
+   "command": "OpenLibraryPartInEditor",
+   "creates": false,
+   "allowEnvelopeError": true,
+   "params": {
+    "name": ""
+   },
+   "expect": [
+    {
+     "path": "__envelopeError__",
+     "exists": true,
+     "name": "refused by the schema"
+    }
+   ]
+  }
+ ]
+}

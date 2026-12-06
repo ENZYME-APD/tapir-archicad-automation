@@ -6109,7 +6109,7 @@ GS::Optional<GS::UniString> CreateBuildingMaterialsCommand::GetInputParametersSc
                             "description": "Whether the Building Material participates in collision detection."
                         },
                         "cutFillOrientation": {
-                            "type": "string",
+                            "$ref": "#/CutFillOrientation",
                             "description": "ProjectOrigin, ElementOrigin, or FitToSkin. Orientation of the cut fill."
                         }
                     },
@@ -6339,6 +6339,10 @@ GS::Optional<GS::UniString> CreateLayerCombinationsCommand::GetInputParametersSc
                             "type": "string",
                             "description": "Index of the existing Layer Combination to overwrite, ignored if overwriteExisting is false."
                         },
+                        "attributeIndex": {
+                            "type": "integer",
+                            "description": "Accepted and ignored, so that a layerCombination item returned by GetLayerCombinations can be sent back as it is. The Layer Combination to overwrite is found by attributeId, index or name; an index read in one project names a different Layer Combination in another."
+                        },
                         "name": {
                             "type": "string",
                             "description": "Name. If overwriteExisting is true, then the existing Layer Combination with the given name will be overwritten. It must not be empty.",
@@ -6522,7 +6526,7 @@ GS::Optional<GS::UniString> CreateLinesCommand::GetInputParametersSchema () cons
                             "description": "The floor plan scale the line type is defined with. Only used if scaleWithPlan is true."
                         },
                         "lineType": {
-                            "type": "string",
+                            "$ref": "#/LineTypeKind",
                             "description": "Solid, Dashed, or Symbol. Defaults to Solid."
                         },
                         "period": {
@@ -6724,7 +6728,7 @@ GS::Optional<GS::UniString> CreateFillsCommand::GetInputParametersSchema () cons
                             "minLength": 1
                         },
                         "subType": {
-                            "type": "string",
+                            "$ref": "#/FillSubType",
                             "description": "Vector, Solid, Empty, Symbol, LinearGradient, RadialGradient, or Image. Defaults to Vector. Only one Solid and one Empty fill may exist. Image fills use the texture field's name to reference the image library part."
                         },
                         "scaleWithPlan": {
@@ -11497,7 +11501,7 @@ void ScanFavorites (const ReindexJob& job, bool apply, ReferenceScan& scan)
                     }
                 }
             });
-            if (ACAPI_Favorite_Get (&favorite) != NoError) {
+            if (GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite) != NoError) {
                 continue;
             }
             API_Element mask = {};
@@ -11547,7 +11551,7 @@ void ScanFavorites (const ReindexJob& job, bool apply, ReferenceScan& scan)
                         }
                     }
                 });
-                if (ACAPI_Favorite_Get (&check) == NoError) {
+                if (GetFavoriteRefusingAnalyticalSupportsAndLoads (check) == NoError) {
                     API_Element checkMask = {};
                     ACAPI_ELEMENT_MASK_CLEAR (checkMask);
                     if (RewriteElementFields (check.element, checkMask, job) || (memoMask != 0 && check.memo.HasValue () && RewriteMemo (check.element, check.memo.Get (), job))) {
@@ -12212,7 +12216,7 @@ GSErrCode GetFavoriteWithSubElements (API_Favorite& favorite)
 {
     favorite.memo.New ();
     favorite.subElements.New ();   // a curtain wall's frame and panel classes, a stair's structures and markers
-    return ACAPI_Favorite_Get (&favorite);
+    return GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
 }
 
 void DisposeFavoriteMemosOfScan (API_Favorite& favorite)
@@ -12930,7 +12934,7 @@ StructureUsage CollectStructureUsageInProject (const GS::Array<API_DatabaseInfo>
                     }
                 }
             });
-            if (ACAPI_Favorite_Get (&favorite) != NoError) {
+            if (GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite) != NoError) {
                 continue;
             }
             CollectStructureUsage (favorite.element, favorite.memo.HasValue () ? favorite.memo.GetPtr () : nullptr, usage);
@@ -13320,7 +13324,7 @@ GS::Array<SettingsReferences> CollectFavoriteReferences ()
                     }
                 }
             });
-            if (ACAPI_Favorite_Get (&favorite) != NoError) {
+            if (GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite) != NoError) {
                 continue;
             }
             const API_ElemTypeID favoriteTypeID = GetElemTypeId (favorite.element.header);
@@ -14550,6 +14554,15 @@ static GS::ObjectState DuplicateAttribute (const GS::ObjectState& item)
     source.header.index = sourceHead.index;
     source.header.guid = sourceHead.guid;
     source.header.uniStringNamePtr = &sourceName;
+    // A building material's id, manufacturer and description are GS::UniString* out-parameters: Archicad only
+    // fills them in when they point at storage before the Get call, and the copy, which keeps these pointers,
+    // is created with them (#3447).
+    GS::UniString buildingMaterialId, buildingMaterialManufacturer, buildingMaterialDescription;
+    if (sourceHead.typeID == API_BuildingMaterialID) {
+        source.buildingMaterial.id = &buildingMaterialId;
+        source.buildingMaterial.manufacturer = &buildingMaterialManufacturer;
+        source.buildingMaterial.description = &buildingMaterialDescription;
+    }
     GSErrCode err = ACAPI_Attribute_Get (&source);
     if (err != NoError) {
         return CreateErrorResponse (err, "Attribute not found.");
@@ -14651,8 +14664,9 @@ GS::ObjectState DuplicateAttributesCommand::Execute (const GS::ObjectState& para
 // both. The size is measured on the stretched profile, else on the original one. Archicad may
 // return a stretched profile without the offset modifiers of the original (#3085); the modifiers
 // are then measured on the element's original (unstretched) profile, and modifiersIncludeStretch
-// says which one they come from.
-static GS::ObjectState GetElementProfileValue (const ProfileVectorImage* stretchedProfile, const ProfileVectorImage* originalProfile, const API_AttributeIndex& profileAttr, Int32 segmentIndex)
+// says which one they come from. measuredOnProfileAttribute is set when Archicad returned no profile
+// of the element at all and originalProfile is the geometry of the profile attribute itself.
+static GS::ObjectState GetElementProfileValue (const ProfileVectorImage* stretchedProfile, const ProfileVectorImage* originalProfile, const API_AttributeIndex& profileAttr, Int32 segmentIndex, bool measuredOnProfileAttribute = false)
 {
     const ProfileVectorImage& sizeProfile = stretchedProfile != nullptr ? *stretchedProfile : *originalProfile;
 
@@ -14667,6 +14681,9 @@ static GS::ObjectState GetElementProfileValue (const ProfileVectorImage* stretch
     const Box2DData bounds = sizeProfile.GetBuildingBounds ();
     profile.Add ("width", bounds.xMax - bounds.xMin);
     profile.Add ("height", bounds.yMax - bounds.yMin);
+    if (measuredOnProfileAttribute) {
+        profile.Add ("measuredOnProfileAttribute", true);
+    }
 
     const ProfileVectorImage* modifiersProfile = nullptr;
     if (stretchedProfile != nullptr && !stretchedProfile->GetParameterTable ().IsEmpty ()) {
@@ -14804,9 +14821,13 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
                 const GSSize segmentIndex = static_cast<GSSize> (segmentProfile.segmentIndex);
                 API_AttributeIndex profileAttr = APIInvalidAttributeIndex;
                 if (segmentIndex < nSegments) {
-                    profileAttr = isBeam
-                        ? memo.beamSegments[segmentIndex].assemblySegmentData.profileAttr
-                        : memo.columnSegments[segmentIndex].assemblySegmentData.profileAttr;
+                    const API_AssemblySegmentData& segmentData = isBeam ? memo.beamSegments[segmentIndex].assemblySegmentData : memo.columnSegments[segmentIndex].assemblySegmentData;
+                    // Only Profile segments get an item; Archicad may also return the cross section
+                    // of a basic segment here (#3085).
+                    if (segmentData.modelElemStructureType != API_ProfileStructure) {
+                        continue;
+                    }
+                    profileAttr = segmentData.profileAttr;
                 }
                 profiles.Push (GetElementProfileValue (segmentProfile.stretchedProfile, segmentProfile.customOrigProfile, profileAttr, static_cast<Int32> (segmentProfile.segmentIndex)));
             }
@@ -14829,6 +14850,45 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
                         : memo.columnSegments[profileSegment].assemblySegmentData.profileAttr;
                     profiles.Push (GetElementProfileValue (memo.stretchedProfile, memo.customOrigProfile, profileAttr, static_cast<Int32> (profileSegment)));
                 }
+            }
+            // The segment profiles are optional in the memo, and Archicad 29 returns none for some
+            // custom-profile beams, also without the element's own profile memos (#3085), or one without
+            // the profile attribute and its modifiers. Every Profile segment still without an item, or
+            // whose item has neither a profileId nor a modifier, is measured on its profile attribute
+            // instead, so it is not left out; an item with a profileId or a modifier is kept as it is.
+            for (GSSize i = 0; i < nSegments; ++i) {
+                const API_AssemblySegmentData& segmentData = isBeam ? memo.beamSegments[i].assemblySegmentData : memo.columnSegments[i].assemblySegmentData;
+                if (segmentData.modelElemStructureType != API_ProfileStructure || !IsPositiveAttributeIndex (segmentData.profileAttr)) {
+                    continue;
+                }
+                UIndex itemIndex = MaxUIndex;
+                for (UIndex p = 0; p < profiles.GetSize (); ++p) {
+                    Int32 itemSegment = -1;
+                    if (profiles[p].Get ("segmentIndex", itemSegment) && itemSegment == static_cast<Int32> (i)) {
+                        itemIndex = p;
+                        break;
+                    }
+                }
+                if (itemIndex != MaxUIndex) {
+                    GS::Array<GS::ObjectState> itemModifiers;
+                    profiles[itemIndex].Get ("profileModifiers", itemModifiers);
+                    if (profiles[itemIndex].Contains ("profileId") || !itemModifiers.IsEmpty ()) {
+                        continue;
+                    }
+                }
+                API_AttributeDefExt attributeDefs = {};
+                if (ACAPI_Attribute_GetDefExt (API_ProfileID, segmentData.profileAttr, &attributeDefs) != NoError) {
+                    continue;
+                }
+                if (attributeDefs.profile_vectorImageItems != nullptr) {
+                    GS::ObjectState attributeItem = GetElementProfileValue (nullptr, attributeDefs.profile_vectorImageItems, segmentData.profileAttr, static_cast<Int32> (i), true);
+                    if (itemIndex != MaxUIndex) {
+                        profiles[itemIndex] = attributeItem;
+                    } else {
+                        profiles.Push (attributeItem);
+                    }
+                }
+                ACAPI_DisposeAttrDefsHdlsExt (&attributeDefs);
             }
         }
 

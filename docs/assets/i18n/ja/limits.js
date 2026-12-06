@@ -60,6 +60,10 @@
     'Move the lines or the arc of an angle dimension': '角度寸法の線または円弧を移動する',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         '削除してから、<a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> で作成し直してください。',
+    'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
+        '直線寸法の「静的寸法」チェックボックスまたは複層要素のオプション（全体、コア、基準線）を変更する',
+    'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
+        '静的寸法にするには、<a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> で寸法点に座標を指定し、関連付け寸法にするには要素を指定してください。複層要素のオプションは、Archicad で選択した寸法の寸法設定で変更してください。',
     'Set the position or the offset of a stair\'s walking line': '階段の歩行線の位置またはオフセットを設定する',
     'Anchor the sill or header of a window or door to the project zero or to a reference level':
         '窓やドアの下端または上端を、プロジェクトゼロまたは参照レベルに固定する',
@@ -111,6 +115,10 @@
     'Change, rename or create a stored Model View Options combination': '保存済みの Model View Options の組み合わせを変更、名前変更、または作成する',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         '組み合わせは <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> で読み取れます。現在のウィンドウのオプションは <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> で変更できます。',
+    'Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)':
+        '寸法標準を作成、変更、またはインポートする (Options &gt; Project Preferences &gt; Dimensions)',
+    'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
+        '寸法標準は <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> で読み取り (Archicad 27 以降)、Archicad で手作業で作成します。ビューには <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> で既存の寸法標準を名前で指定できます。',
     'Make a 3D style the current one': '3D スタイルを現在のスタイルにする',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         '<a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>（<code>d3styleName</code>）でビューにその 3D スタイルを設定し、<a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>（<code>navigatorItemId</code>、Archicad 27 以降）でそのビューを開いてください。',
@@ -119,12 +127,16 @@
     'Set them in the view\'s View Settings in Archicad. The project\'s floor plan cut plane can be set with <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.':
         'Archicad でそのビューの View Settings から設定してください。プロジェクトの平面図の切断面は <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a> で設定できます。',
     'Tell a clone folder of the View Map from a normal folder': 'View Map のクローンフォルダを通常のフォルダと見分ける',
-    'Give the clone folders a name or ID of their own and find them by it in <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>.':
-        'クローンフォルダに独自の名前または ID を付け、<a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> でそれを手がかりに見つけてください。',
+    'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
+        '<a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> で View Map を読み取ってください。クローンフォルダは、タイプが <code>UndefinedItem</code> で <code>sourceNavigatorItemId</code>（クローン元の Project Map フォルダ）を持つ項目です。通常のフォルダは <code>FolderItem</code> です。Archicad にはこれを示すフラグがないため、このルールは API ではなく Archicad が返す内容に基づいています。',
     'Change the settings of an existing Layout Book subset (prefix, numbering style, start at, ...)':
         '既存の Layout Book のサブセットの設定（接頭辞、番号スタイル、開始番号、...）を変更する',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
         '<a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a> でサブセットを読み取り、<a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> で新しい設定のサブセットを作成して、<a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a> でレイアウトをそこに移動してください。古い空のサブセットは Archicad で削除します。',
+    'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
+        'Project Map にフォルダを作る、または断面図・立面図・ワークシート・詳細図をフォルダに移動する（Archicad 30）',
+    'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':
+        'フォルダの作成とビューポイントの移動は Archicad のナビゲータで行ってください。<a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> はそれらを読み取り（タイプ <code>FolderItem</code>）、<a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> は名前を変更し、<a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> は View Map に複製します。',
 
     // Project and files
     'Project and files': 'プロジェクトとファイル',
@@ -137,6 +149,13 @@
     'Merge a file into the project, as File &gt; Interoperability &gt; Merge does': 'File &gt; Interoperability &gt; Merge のようにファイルをプロジェクトに結合する',
     'Place the file as a hotlink with <a href="../archicad-addon/#CreateHotlinkNodes">CreateHotlinkNodes</a> and <a href="../archicad-addon/#CreateHotlinkInstances">CreateHotlinkInstances</a>, then <a href="../archicad-addon/#BreakHotlinkNodes">BreakHotlinkNodes</a>.':
         '<a href="../archicad-addon/#CreateHotlinkNodes">CreateHotlinkNodes</a> と <a href="../archicad-addon/#CreateHotlinkInstances">CreateHotlinkInstances</a> でファイルをホットリンクとして配置し、続けて <a href="../archicad-addon/#BreakHotlinkNodes">BreakHotlinkNodes</a> を使います。',
+    'Save a copy of a Teamwork (BIMcloud) project as a current-version .pln and keep working in the shared project, or open a shared project from a script':
+        'Teamwork（BIMcloud）プロジェクトのコピーを現行バージョンの .pln として保存し、共有プロジェクトで作業を続ける、または script から共有プロジェクトを開く',
+    'Back the project up as an archive with <a href="../archicad-addon/#SaveProjectAsArchive">SaveProjectAsArchive</a>, which keeps the shared project open; with <code>includeLibraryParts</code> false the archive leaves out the full library and stays small, and on Archicad 27 it still held every library part placed in the project (151 MB instead of 1049 MB, in about 45 s). Do not use <a href="../archicad-addon/#SaveProject">SaveProject</a> with <code>projectPath</code> in a Teamwork project: the window switches to the new .pln while Archicad still behaves and reports as Teamwork, and the shared project has to be opened again from BIMcloud by hand. Open shared projects in Archicad, with Open/Join Teamwork Project.':
+        '<a href="../archicad-addon/#SaveProjectAsArchive">SaveProjectAsArchive</a> でプロジェクトをアーカイブとしてバックアップしてください。共有プロジェクトは開いたままです。<code>includeLibraryParts</code> を false にするとアーカイブに完全なライブラリが含まれず小さくなりますが、Archicad 27 ではプロジェクトに配置されたライブラリ部品はすべて含まれていました（1049 MB ではなく 151 MB、約 45 秒）。Teamwork プロジェクトでは <code>projectPath</code> 付きの <a href="../archicad-addon/#SaveProject">SaveProject</a> を使わないでください。ウィンドウは新しい .pln に切り替わりますが、Archicad は Teamwork として動作・報告し続け、共有プロジェクトを BIMcloud から手動で開き直す必要があります。共有プロジェクトは Archicad の Open/Join Teamwork Project で開いてください。',
+    'Open an archive (.pla) from a script without a dialog': 'スクリプトからダイアログなしでアーカイブ（.pla）を開く',
+    'Open the archive with <a href="../archicad-addon/#OpenProject">OpenProject</a> while someone is at Archicad to answer its dialog for the archive\'s library parts (read them from the archive, extract them into a folder, or pick a library).':
+        '誰かが Archicad の前にいて、アーカイブのライブラリ部品についてのダイアログ（アーカイブから読み込む、フォルダに展開する、ライブラリを選ぶ）に答えられるときに、<a href="../archicad-addon/#OpenProject">OpenProject</a> でアーカイブを開いてください。',
     'Delete one offset modifier of a profile': 'プロファイルのオフセット修正値を 1 つだけ削除する',
     'Rebuild the profile with <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a>\' <code>replaceSkins</code> and <code>newSkins</code>, which drops every modifier, then add the ones to keep again with <code>newProfileModifiers</code> (Archicad 27 and later).':
         '<a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> の <code>replaceSkins</code> と <code>newSkins</code> でプロファイルを作り直し（すべての修正値が削除されます）、残したいものを <code>newProfileModifiers</code> で追加し直してください（Archicad 27 以降）。',
@@ -214,5 +233,17 @@
 
 
     'Found something else the Archicad API cannot do? Say so in an issue, with the DevKit headers you checked, and it is added here. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Open an issue</a>':
-        'Archicad API にできないことをほかにも見つけましたか？確認した DevKit のヘッダーを添えて issue で知らせてください。ここに追加します。<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">issue を作成</a>'
+        'Archicad API にできないことをほかにも見つけましたか？確認した DevKit のヘッダーを添えて issue で知らせてください。ここに追加します。<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">issue を作成</a>',
+    'Be told cheaply that the model was edited, without reacting to zooming, orbiting or selecting':
+        'ズーム、オービット、選択には反応せずに、モデルが編集されたことを低コストで知る',
+    'Poll <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> with a stamp from <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a>, or have the changes of just the elements you need sent to you with <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>); its <code>notifyOnNewElement</code> reports new elements on a model of any size.':
+        '<a href="../archicad-addon/#CaptureElementState">CaptureElementState</a> のスタンプを使って <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> を定期的に呼び出すか、<a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a>（<code>elementsToObserve</code>）で必要な要素だけの変更を受け取ります。その <code>notifyOnNewElement</code> は、どんな規模のモデルでも新しい要素を知らせます。',
+    'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
+        '細い点線や破線が見えるように、選んだ解像度や線の太さでウィンドウの画像を保存する',
+    'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
+        '先に <a href="../archicad-addon/#SetZoom">SetZoom</a> または <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> でズームインするか、Archicad のウィンドウを大きくしてから <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> で保存します。印刷品質が必要なら、<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> で画像または PDF をパブリッシュします。',
+    'Read the voltage drop of an electrical circuit in volts or percent':
+        '電気回路の電圧降下をボルトまたはパーセントで読む',
+    'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
+        '<a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> の回路の <code>demandLoad</code>、<code>voltage</code>、<code>estimatedCableLength</code> と、<a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> の配線タイプの <code>crossSectionalArea</code> から自分で計算します。単相・銅線ならおよそ 2 × 長さ × 電流 (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / 断面積 ボルトです。Archicad が返す <code>voltageDrop</code> は電圧降下ではありません。'
 });

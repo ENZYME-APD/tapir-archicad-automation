@@ -60,6 +60,10 @@
     'Move the lines or the arc of an angle dimension': '移动角度标注的线或弧',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         '删除它，然后用 <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> 重新创建。',
+    'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
+        '更改线性标注的“静态标注”复选框或多层构件选项（总厚度、核心、参考线）',
+    'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
+        '要得到静态标注，请在 <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> 中以坐标作为标注点；要得到关联标注，请给出构件。多层构件选项请在 Archicad 中所选标注的标注设置里更改。',
     'Set the position or the offset of a stair\'s walking line': '设置楼梯行走线的位置或偏移',
     'Anchor the sill or header of a window or door to the project zero or to a reference level': '将窗或门的窗台或过梁定位到项目零点或参考标高',
     'Anchor it to a story with <code>verticalLink</code> <code>SillToStory</code> or <code>HeaderToStory</code> in <a href="../archicad-addon/#ModifyWindows">ModifyWindows</a> or <a href="../archicad-addon/#ModifyDoors">ModifyDoors</a>, and work out the height from the story level (<a href="../archicad-addon/#GetStories">GetStories</a>).':
@@ -109,6 +113,10 @@
     'Change, rename or create a stored Model View Options combination': '修改、重命名或新建已保存的 Model View Options 组合',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         '用 <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> 读取这些组合；用 <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> 修改当前窗口的选项。',
+    'Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)':
+        '新建、修改或导入尺寸标准 (Options &gt; Project Preferences &gt; Dimensions)',
+    'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
+        '用 <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> 读取尺寸标准 (Archicad 27 起)，并在 Archicad 中手动创建。视图可用 <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> 按名称使用已有的尺寸标准。',
     'Make a 3D style the current one': '将某个 3D 样式设为当前样式',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         '用 <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>（<code>d3styleName</code>）为某个视图指定该 3D 样式，再用 <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>（<code>navigatorItemId</code>，Archicad 27 起）打开该视图。',
@@ -117,12 +125,16 @@
     'Set them in the view\'s View Settings in Archicad. The project\'s floor plan cut plane can be set with <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.':
         '请在 Archicad 中该视图的 View Settings 里设置。项目的平面图剖切面可以用 <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a> 设置。',
     'Tell a clone folder of the View Map from a normal folder': '区分 View Map 中的克隆文件夹和普通文件夹',
-    'Give the clone folders a name or ID of their own and find them by it in <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>.':
-        '给克隆文件夹起一个专属的名称或 ID，然后在 <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> 中按它查找。',
+    'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
+        '用 <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> 读取 View Map：克隆文件夹是类型为 <code>UndefinedItem</code> 且带有 <code>sourceNavigatorItemId</code>（它所克隆的 Project Map 文件夹）的项目。普通文件夹为 <code>FolderItem</code>。Archicad 没有对应的标志，因此这条规则来自 Archicad 返回的内容，而非 API。',
     'Change the settings of an existing Layout Book subset (prefix, numbering style, start at, ...)':
         '更改 Layout Book 中现有子集的设置（前缀、编号样式、起始值、...）',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
         '用 <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a> 读取子集，用 <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> 按新设置创建子集，再用 <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a> 把布图移入其中。旧的空子集需在 Archicad 中删除。',
+    'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
+        '在 Project Map 中新建文件夹，或将剖面、立面、工作表或详图移入其中（Archicad 30）',
+    'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':
+        '请在 Archicad 的导航器中创建文件夹并移动视点。<a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> 可读取它们（类型 <code>FolderItem</code>），<a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> 可重命名它们，<a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> 可将它们克隆到 View Map。',
 
     // Project and files
     'Project and files': '项目与文件',
@@ -135,6 +147,13 @@
     'Merge a file into the project, as File &gt; Interoperability &gt; Merge does': '像 File &gt; Interoperability &gt; Merge 那样把文件合并到项目中',
     'Place the file as a hotlink with <a href="../archicad-addon/#CreateHotlinkNodes">CreateHotlinkNodes</a> and <a href="../archicad-addon/#CreateHotlinkInstances">CreateHotlinkInstances</a>, then <a href="../archicad-addon/#BreakHotlinkNodes">BreakHotlinkNodes</a>.':
         '用 <a href="../archicad-addon/#CreateHotlinkNodes">CreateHotlinkNodes</a> 和 <a href="../archicad-addon/#CreateHotlinkInstances">CreateHotlinkInstances</a> 把文件作为热链接放入，然后用 <a href="../archicad-addon/#BreakHotlinkNodes">BreakHotlinkNodes</a>。',
+    'Save a copy of a Teamwork (BIMcloud) project as a current-version .pln and keep working in the shared project, or open a shared project from a script':
+        '将 Teamwork（BIMcloud）项目另存为当前版本的 .pln 副本，同时继续在共享项目中工作，或从 script 打开共享项目',
+    'Back the project up as an archive with <a href="../archicad-addon/#SaveProjectAsArchive">SaveProjectAsArchive</a>, which keeps the shared project open; with <code>includeLibraryParts</code> false the archive leaves out the full library and stays small, and on Archicad 27 it still held every library part placed in the project (151 MB instead of 1049 MB, in about 45 s). Do not use <a href="../archicad-addon/#SaveProject">SaveProject</a> with <code>projectPath</code> in a Teamwork project: the window switches to the new .pln while Archicad still behaves and reports as Teamwork, and the shared project has to be opened again from BIMcloud by hand. Open shared projects in Archicad, with Open/Join Teamwork Project.':
+        '用 <a href="../archicad-addon/#SaveProjectAsArchive">SaveProjectAsArchive</a> 将项目备份为存档，共享项目会保持打开；<code>includeLibraryParts</code> 为 false 时，存档不包含完整的库、文件较小，而在 Archicad 27 中它仍包含项目中放置的所有库部件（151 MB 而不是 1049 MB，约 45 秒）。不要在 Teamwork 项目中使用带 <code>projectPath</code> 的 <a href="../archicad-addon/#SaveProject">SaveProject</a>：窗口会切换到新的 .pln，而 Archicad 仍按 Teamwork 运行并如此报告，必须手动从 BIMcloud 重新打开共享项目。请在 Archicad 中用 Open/Join Teamwork Project 打开共享项目。',
+    'Open an archive (.pla) from a script without a dialog': '从脚本打开存档（.pla）而不出现对话框',
+    'Open the archive with <a href="../archicad-addon/#OpenProject">OpenProject</a> while someone is at Archicad to answer its dialog for the archive\'s library parts (read them from the archive, extract them into a folder, or pick a library).':
+        '在有人守在 Archicad 前、能回答其关于存档库部件的对话框（从存档读取、解压到文件夹或选择一个库）时，用 <a href="../archicad-addon/#OpenProject">OpenProject</a> 打开存档。',
     'Delete one offset modifier of a profile': '删除轮廓的某一个偏移修改器',
     'Rebuild the profile with <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a>\' <code>replaceSkins</code> and <code>newSkins</code>, which drops every modifier, then add the ones to keep again with <code>newProfileModifiers</code> (Archicad 27 and later).':
         '用 <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> 的 <code>replaceSkins</code> 和 <code>newSkins</code> 重建轮廓（这会删除所有修改器），然后用 <code>newProfileModifiers</code> 重新添加要保留的修改器（Archicad 27 及以后）。',
@@ -211,5 +230,17 @@
 
 
     'Found something else the Archicad API cannot do? Say so in an issue, with the DevKit headers you checked, and it is added here. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Open an issue</a>':
-        '发现了 Archicad API 做不到的其他事情？请在 issue 中说明，并写出你查过的 DevKit 头文件，它就会被添加到这里。<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">提交 issue</a>'
+        '发现了 Archicad API 做不到的其他事情？请在 issue 中说明，并写出你查过的 DevKit 头文件，它就会被添加到这里。<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">提交 issue</a>',
+    'Be told cheaply that the model was edited, without reacting to zooming, orbiting or selecting':
+        '以很小的开销得知模型已被编辑，而不对缩放、环绕或选择做出反应',
+    'Poll <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> with a stamp from <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a>, or have the changes of just the elements you need sent to you with <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>); its <code>notifyOnNewElement</code> reports new elements on a model of any size.':
+        '用 <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a> 的时间戳定期调用 <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a>，或用 <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a>（<code>elementsToObserve</code>）只接收你需要的元素的更改；它的 <code>notifyOnNewElement</code> 能在任何规模的模型上报告新元素。',
+    'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
+        '以选定的分辨率或线宽保存窗口的图片，使细的点线和虚线保持可见',
+    'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
+        '先用 <a href="../archicad-addon/#SetZoom">SetZoom</a> 或 <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> 放大，或把 Archicad 窗口调大，再用 <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> 保存；需要打印质量时，用 <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> 发布图片或 PDF。',
+    'Read the voltage drop of an electrical circuit in volts or percent':
+        '以伏特或百分比读取电路的电压降',
+    'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
+        '自行计算：用 <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> 中电路的 <code>demandLoad</code>、<code>voltage</code> 和 <code>estimatedCableLength</code>，以及 <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> 中其布线类型的 <code>crossSectionalArea</code>；单相铜线约为 2 × 长度 × 电流 (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / 截面积 伏特。Archicad 给出的 <code>voltageDrop</code> 并不是电压降。'
 });

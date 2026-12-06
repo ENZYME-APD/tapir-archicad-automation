@@ -268,7 +268,7 @@ GS::Optional<API_Guid> FindNewLayoutSubsetGuid (const GS::Array<API_Guid>& befor
     return {};
 }
 
-GS::Optional<API_Guid> GetLayoutBookRootGuid ()
+GS::Optional<API_Guid> GetLayoutMapRootGuid ()
 {
     API_NavigatorSet navSet = {};
     navSet.mapId = API_LayoutMap;
@@ -277,6 +277,37 @@ GS::Optional<API_Guid> GetLayoutBookRootGuid ()
         return {};
     }
     return navSet.rootGuid;
+}
+
+// The Layout Book item (API_BookNavItem), which holds the subsets, layouts and the
+// Masters folder. It is the only child of the Layout Map's root, an undefined item
+// (see CollectLayoutSubsetGuids); nothing can be placed under that root itself, so
+// Archicad refused to move a new layout there with APIERR_BADPARS (#3235)
+GS::Optional<API_Guid> GetLayoutBookRootGuid ()
+{
+    const auto mapRootGuid = GetLayoutMapRootGuid ();
+    if (!mapRootGuid.HasValue ()) {
+        return {};
+    }
+    API_Guid rootGuid = mapRootGuid.Get ();
+    API_NavigatorItem rootItem = {};
+    if (ACAPI_Navigator_GetNavigatorItem (&rootGuid, &rootItem) != NoError) {
+        return {};
+    }
+    if (rootItem.itemType == API_BookNavItem) {
+        return rootGuid;
+    }
+    rootItem.mapId = API_LayoutMap;
+    GS::Array<API_NavigatorItem> children;
+    if (ACAPI_Navigator_GetNavigatorChildrenItems (&rootItem, &children) != NoError) {
+        return {};
+    }
+    for (const API_NavigatorItem& child : children) {
+        if (child.itemType == API_BookNavItem) {
+            return child.guid;
+        }
+    }
+    return {};
 }
 
 GS::Optional<API_Guid> FindLayoutNavigatorItemGuid (const API_Guid& layoutDatabaseId)
@@ -335,7 +366,13 @@ GSErrCode PlaceNewLayout (const API_Guid& layoutDatabaseId, const API_Guid& pare
         return APIERR_GENERAL;
     }
 
+    // The Layout Map's root (the root GetNavigatorItemTree answers for the Layout
+    // Book) stands for the Layout Book item, as nothing can be placed under it
     API_Guid parentGuid = parentNavGuid;
+    const auto mapRootGuid = GetLayoutMapRootGuid ();
+    if (mapRootGuid.HasValue () && parentGuid == mapRootGuid.Get ()) {
+        parentGuid = APINULLGuid;
+    }
     if (parentGuid == APINULLGuid) {
         const auto rootGuid = GetLayoutBookRootGuid ();
         if (!rootGuid.HasValue ()) {
@@ -1403,7 +1440,7 @@ GS::Optional<GS::UniString> CreateDrawingsCommand::GetInputParametersSchema () c
                         },
                         "scale": {
                             "type": "number",
-                            "minimum": 0.0, "exclusiveMinimum": true,
+                            "minimum": 0.0, "not": {"enum": [0.0]},
                             "description": "Scale ratio applied to the drawing relative to its source view (API_DrawingType::ratio). Defaults to 1.0."
                         },
                         "angle": {

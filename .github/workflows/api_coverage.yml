@@ -5,14 +5,17 @@
 # AC25/26 command ids, and the C++ API) and marks what archicad-addon/Sources
 # uses, what an open pull request adds and what an open issue claims. This
 # workflow reruns it:
-#   - on a push to main and a published release,
-#   - when an issue is opened, edited, closed, reopened or deleted,
-#   - hourly, which also picks up pull requests opened, updated or closed
-#     since the last run, and by hand.
+#   - every six hours, which picks up what main, the open pull requests and
+#     the issues changed since the last run,
+#   - on a published release, and by hand.
+# It no longer runs on every push to main and issue event: those started
+# about 60 runs a day, most of them cancelled by the next one, for a page
+# that need not be minutes fresh. GitHub often starts scheduled runs late or
+# skips some, so in practice it runs a few times a day.
 # It does not run on pull request events: as a check on a pull request it
 # tested nothing of the change, and it cancels itself on every newer event,
 # so its cancelled check kept pull requests from showing green.
-# A newer run cancels an older one, so a burst of events costs one run.
+# A newer run cancels an older one.
 #
 # The same run also writes the Grasshopper coverage of the Tapir commands
 # (tools/generate_gh_coverage.py): which Add-On commands a Grasshopper
@@ -25,7 +28,8 @@
 # has a key of its own for it, or a script reaches it only through
 # GetElementFields / SetElementFields. It is published next to them as
 # field-coverage.* (read by docs/field-coverage/index.html, and readable on
-# GitHub as field-coverage.md).
+# GitHub as field-coverage.md), with field-coverage-badge.json, whose share
+# the home page's figures show.
 #
 # It publishes without touching main:
 #   - api-coverage.json, api-coverage.md and api-coverage-summary.md as one
@@ -45,14 +49,10 @@
 name: API Coverage
 
 on:
-  push:
-    branches: [main]
   release:
     types: [published]
-  issues:
-    types: [opened, edited, closed, reopened, deleted]
   schedule:
-    - cron: '41 * * * *'
+    - cron: '41 */6 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -71,7 +71,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out main
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: main
           fetch-depth: 0
@@ -144,7 +144,7 @@ jobs:
           set -eu
           files="api-coverage.json api-coverage.md api-coverage-summary.md api-coverage-badge.json api-coverage.svg api-coverage-dark.svg
                  gh-coverage.json gh-coverage.md gh-coverage-summary.md gh-coverage-badge.json gh-coverage.svg gh-coverage-dark.svg
-                 field-coverage.json field-coverage.md field-coverage-summary.md"
+                 field-coverage.json field-coverage.md field-coverage-summary.md field-coverage-badge.json"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           if git fetch -q origin api-coverage; then

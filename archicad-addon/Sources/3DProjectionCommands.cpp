@@ -225,10 +225,10 @@ GS::ObjectState Get3DProjectionSettingsCommand::Execute (const GS::ObjectState& 
 
     GS::ObjectState response ("isPersp", projectionInfo.isPersp);
     if (projectionInfo.camGuid != APINULLGuid) {
-        response.Add ("cameraElementId", CreateElementIdObjectState (projectionInfo.camGuid));
+        response.Add ("cameraElementId", CreateGuidObjectState (projectionInfo.camGuid));
     }
     if (projectionInfo.actCamSet != APINULLGuid) {
-        response.Add ("activeCameraSetElementId", CreateElementIdObjectState (projectionInfo.actCamSet));
+        response.Add ("activeCameraSetElementId", CreateGuidObjectState (projectionInfo.actCamSet));
     }
 
     if (projectionInfo.isPersp) {
@@ -336,7 +336,7 @@ GS::Optional<GS::UniString> GetCamerasCommand::GetRawResponseSchema () const
 static GS::ObjectState CreateCameraObjectState (const API_CameraType& camera)
 {
     return GS::ObjectState (
-        "cameraElementId", CreateElementIdObjectState (camera.head.guid),
+        "cameraElementId", CreateGuidObjectState (camera.head.guid),
         "isActiveInPath", camera.perspCam.active,
         "pen", static_cast<Int32> (camera.perspCam.pen),
         "perspective", CreatePerspectiveObjectState (camera.perspCam.persp));
@@ -380,11 +380,11 @@ GS::ObjectState GetCamerasCommand::Execute (const GS::ObjectState& /*parameters*
         const API_CamSetType& camSet = element.camset;
 
         GS::ObjectState cameraSet (
-            "cameraSetElementId", CreateElementIdObjectState (setGuid),
+            "cameraSetElementId", CreateGuidObjectState (setGuid),
             "name", GS::UniString (camSet.name),
             "isActive", camSet.active);
         if (camSet.actCam != APINULLGuid) {
-            cameraSet.Add ("activeCameraElementId", CreateElementIdObjectState (camSet.actCam));
+            cameraSet.Add ("activeCameraElementId", CreateGuidObjectState (camSet.actCam));
         }
 
         const auto& setCamerasList = cameraSet.AddList<GS::ObjectState> ("cameras");
@@ -1123,20 +1123,50 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
                 continue;
             }
 
-            // Only the perspective and the pen are written; the Camera Set, the path links
-            // (prevCam, nextCam) and the rest of the camera are kept as they are.
+            // ACAPI_Element_Change does not support cameras: it returns APIERR_BADID for every
+            // change (#3431, Archicad 29; API_CameraID is not in its list of supported types).
+            // ACAPI_Element_ChangeParameters is the call the DevKit's Element_Test changes a
+            // camera with. Only the given values are marked in the mask, so the Camera Set,
+            // the path links (prevCam, nextCam), and the azimuth and distance that Archicad
+            // works out from the two positions are not overwritten.
             API_Element mask {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
-            memset (&mask.camera.perspCam.persp, 0xFF, sizeof (API_PerspPars));
-            ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.pen);
+            const bool hasCameraPosition = data.Contains ("cameraPosition");
+            const bool hasTargetPosition = data.Contains ("targetPosition");
+            if (hasCameraPosition) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.pos.x);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.pos.y);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.cameraZ);
+            }
+            if (hasTargetPosition) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.target.x);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.target.y);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.targetZ);
+            }
+            if (data.Contains ("viewCone")) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.viewCone);
+            }
+            if (data.Contains ("rollAngle")) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.rollAngle);
+            }
+            if (data.Contains ("isTwoPointPersp")) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.isTwoPointPersp);
+            }
+            if (data.Contains ("sun")) {
+                memset (&mask.camera.perspCam.persp.sunAngSets, 0xFF, sizeof (API_SunAngleSettings));
+            }
+            if (data.Contains ("pen")) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.pen);
+            }
 
-            err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+            err = ACAPI_Element_ChangeParameters ({ cameraGuid }, &element, nullptr, &mask);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, "Failed to change the camera."));
                 continue;
             }
 
-            // Read back: a change Archicad accepts but does not make must not be reported as done.
+            // Read back: ChangeParameters returns NoError for a camera it does not change (on a
+            // locked layer, or a value it does not take), and that must not be reported as done.
             const API_PerspPars& wanted = element.camera.perspCam.persp;
             API_Element changed {};
             changed.header.guid = cameraGuid;
@@ -1145,13 +1175,36 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
                 continue;
             }
             const API_PerspPars& stored = changed.camera.perspCam.persp;
-            if (!IsSameCameraLength (stored.pos.x, wanted.pos.x) || !IsSameCameraLength (stored.pos.y, wanted.pos.y) ||
-                !IsSameCameraLength (stored.cameraZ, wanted.cameraZ) ||
-                !IsSameCameraLength (stored.target.x, wanted.target.x) || !IsSameCameraLength (stored.target.y, wanted.target.y) ||
-                !IsSameCameraLength (stored.targetZ, wanted.targetZ) ||
-                stored.isTwoPointPersp != wanted.isTwoPointPersp ||
-                changed.camera.perspCam.pen != element.camera.perspCam.pen) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not make every change of the camera."));
+            GS::Array<GS::UniString> notChanged;
+            if (hasCameraPosition && (!IsSameCameraLength (stored.pos.x, wanted.pos.x) || !IsSameCameraLength (stored.pos.y, wanted.pos.y) ||
+                                      !IsSameCameraLength (stored.cameraZ, wanted.cameraZ))) {
+                notChanged.Push ("cameraPosition");
+            }
+            if (hasTargetPosition && (!IsSameCameraLength (stored.target.x, wanted.target.x) || !IsSameCameraLength (stored.target.y, wanted.target.y) ||
+                                      !IsSameCameraLength (stored.targetZ, wanted.targetZ))) {
+                notChanged.Push ("targetPosition");
+            }
+            if (data.Contains ("viewCone") && !IsSameCameraLength (stored.viewCone, wanted.viewCone)) {
+                notChanged.Push ("viewCone");
+            }
+            if (data.Contains ("rollAngle") && !IsSameCameraLength (stored.rollAngle, wanted.rollAngle)) {
+                notChanged.Push ("rollAngle");
+            }
+            if (data.Contains ("isTwoPointPersp") && stored.isTwoPointPersp != wanted.isTwoPointPersp) {
+                notChanged.Push ("isTwoPointPersp");
+            }
+            if (data.Contains ("pen") && changed.camera.perspCam.pen != element.camera.perspCam.pen) {
+                notChanged.Push ("pen");
+            }
+            if (!notChanged.IsEmpty ()) {
+                GS::UniString names;
+                for (const GS::UniString& name : notChanged) {
+                    if (!names.IsEmpty ()) {
+                        names += ", ";
+                    }
+                    names += name;
+                }
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not change these values of the camera: " + names + "."));
                 continue;
             }
             executionResults (CreateSuccessfulExecutionResult ());
@@ -1633,12 +1686,12 @@ GS::Optional<GS::UniString> Set3DWindowSettingsCommand::GetInputParametersSchema
         "zoomScaleX": {
             "type": "number",
             "description": "The horizontal zoom scale of the 3D projection.",
-            "minimum": 0, "exclusiveMinimum": true
+            "minimum": 0, "not": {"enum": [0]}
         },
         "zoomScaleY": {
             "type": "number",
             "description": "The vertical zoom scale of the 3D projection.",
-            "minimum": 0, "exclusiveMinimum": true
+            "minimum": 0, "not": {"enum": [0]}
         },
         "zoomDispX": {
             "type": "number",

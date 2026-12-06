@@ -29,6 +29,13 @@
 /* [  1] */        "Check for Updates...^E3^ES^EE^EI^ED^EL^EW^ET^EM^32510"
 }
 
+'STR#' ID_ADDON_MENU_FOR_ONLINE_CHECKS "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Check Online at Every Start^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+/* [  2] */        "Check Online Once a Day^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+/* [  3] */        "Check Online Only When I Ask^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
 'STR#' ID_ADDON_MENU_FOR_SHORTCUTS "Add-On Menu" {
 /* [   ] */        "Tapir"
 /* [  1] */        "Manage Script Shortcuts...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
@@ -152,6 +159,11 @@
 /* [  2] */ "Remove from favourites"
 }
 
+'STR#' ID_PALETTE_EDIT_STRINGS "Tapir Palette Edit Strings" {
+/* [  1] */ "Edit the script (in VS Code when it is installed)"
+/* [  2] */ "Only your own scripts can be edited here: this one comes from a repository and is replaced when it updates"
+}
+
 'STR#' ID_LOCAL_SCRIPT_STRINGS "Tapir Script Manager Scripts Tab Strings" {
 /* [  1] */ "Built-in"
 /* [  2] */ "Marketplace"
@@ -186,7 +198,7 @@
 'STR#' ID_AUTOUPDATE_STRINGS "Tapir Update Strings" {
 /* [  1] */ "Tapir Update"
 /* [  2] */ "You are using Tapir version %s. A new version %T is available."
-/* [  3] */ "Would you like to update to the latest version for the best experience?"
+/* [  3] */ "Archicad loads Add-Ons only when it starts. Install the update when you close Archicad, without interrupting your work, or restart Archicad now."
 /* [  4] */ "Update and Restart Archicad"
 /* [  5] */ "Continue with this version"
 /* [  6] */ "Tapir Update"
@@ -237,6 +249,11 @@
 /* [ 51] */ "If it has changes to keep, cancel and save it with File > Save As before updating."
 /* [ 52] */ "Failed to save the project (error %d). Tapir was not updated."
 /* [ 53] */ "Failed to send the changes to the Teamwork project (error %d). Tapir was not updated."
+/* [ 54] */ "Update when Archicad closes"
+/* [ 55] */ "Tapir %T will be installed when you close Archicad. Your work is not interrupted."
+/* [ 56] */ "Tapir %T is ready and will be installed when you close Archicad (every Archicad that uses this Tapir)."
+/* [ 57] */ "You are using Tapir %s."
+/* [ 58] */ "Failed to arrange the update."
 }
 
 'STR#' ID_SCRIPT_MANAGER_STRINGS "Tapir Script Manager Strings" {
@@ -301,6 +318,7 @@
 /* [ 59] */ "Source"
 /* [ 60] */ "Source"
 /* [ 61] */ "File"
+/* [ 62] */ "All sources"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -357,6 +375,7 @@
 /* [ 22] */ "Tapir: Failed to list %T/%T on GitHub: HTTP status %d"
 /* [ 23] */ "Tapir: Using the scripts of %T/%T downloaded before."
 /* [ 24] */ "Tapir: Failed to download %T: HTTP status %d"
+/* [ 25] */ "Tapir: The %T of %T is not a regular expression, so it is ignored: %T (%T). For all .py files write .*[.]py, not *.py"
 }
 
 'GDLG' ID_ABOUT_DIALOG Modal     40   40  280  237  "Tapir" {
@@ -373,12 +392,13 @@
 4    ""        VersionText
 }
 
-'GDLG' ID_PALETTE Palette | leftCaption | close   0   0  382  28  "Tapir Palette"  {
+'GDLG' ID_PALETTE Palette | leftCaption | close   0   0  410  28  "Tapir Palette"  {
 /* [  1] */ IconButton                 0   0  28  28    ID_TAPIR_LOGO_MINI noFrame
 /* [  2] */ PopupControl              28   3 270  22    80  3
 /* [  3] */ IconButton               298   0  28  28    ID_RUN_BUTTON_ICON noFrame
 /* [  4] */ IconButton               326   0  28  28    ID_STAR_BUTTON_ICON noFrame
-/* [  5] */ IconButton               354   0  28  28    ID_SCRIPTMANAGER_BUTTON_ICON noFrame
+/* [  5] */ IconButton               382   0  28  28    ID_SCRIPTMANAGER_BUTTON_ICON noFrame
+/* [  6] */ IconButton               354   0  28  28    ID_EDIT_BUTTON_ICON noFrame
 }
 
 'DLGH' ID_PALETTE Tapir_Palette {
@@ -387,6 +407,7 @@
 3    "Run Script"          RunButton
 4    ""        FavouriteButton
 5    "Script Manager"                  ScriptManagerButton
+6    ""        EditButton
 }
 
 'GDLG' ID_SCRIPT_MANAGER Palette | topCaption | close | grow   0   0  480  620  "Tapir Script Manager"  {
@@ -430,6 +451,7 @@
 /* [ 38] */ Button                   510 500 120  24    LargePlain  "Add script..."
 /* [ 39] */ PopupControl               10  62 270  22    80  3
 /* [ 40] */ Button                   800   9 130  24    LargePlain  "Scripts folder"
+/* [ 41] */ PopupControl               10  44 200  22    80  3
 }
 
 'DLGH' ID_SCRIPT_MANAGER Tapir_Script_Manager {
@@ -473,6 +495,7 @@
 38   "Add Python scripts of your own to the list"   AddScriptButton
 39   "Show the scripts of one category"             CategoryPopUp
 40   "Open the custom-scripts folder: the Python scripts put in it are listed in the Tapir Palette"   ScriptsFolderButton
+41   "Show the scripts of one source: built-in, marketplace, your own, or an added folder or repository"   SourcePopUp
 }
 
 'GDLG' ID_SCRIPTUI_PALETTE Palette | leftCaption | close | grow   0   0  600  450  "Tapir Script UI"  {

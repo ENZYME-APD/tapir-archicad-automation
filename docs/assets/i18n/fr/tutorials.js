@@ -2,15 +2,44 @@
    The videos themselves are in English; the page says so. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'Archicad automation tutorials | Tapir': 'Tutoriels d\'automatisation d\'Archicad | Tapir',
-    'Videos that show Tapir at work in Archicad and Grasshopper: installing it, selecting elements, columns, Grasshopper, spreadsheet sync and filtering.':
-        'Des vidéos qui montrent Tapir à l\'œuvre dans Archicad et Grasshopper : installation, sélection d\'éléments, poteaux, Grasshopper, synchronisation avec des tableurs et filtrage.',
-    '<a href="../">Tapir</a> / <a href="../community/">Community</a> / Tutorials':
-        '<a href="../">Tapir</a> / <a href="../community/">Communauté</a> / Tutoriels',
-    'Learn by <em>watching.</em>': 'Apprendre en <em>regardant.</em>',
-    'Short videos that show Tapir at work in Archicad and Grasshopper, all in one playlist on YouTube.':
-        'De courtes vidéos (en anglais) qui montrent Tapir à l\'œuvre dans Archicad et Grasshopper, toutes dans une playlist sur YouTube.',
+    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Tutorials': '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Tutoriels',
+
+    'Tutorials for automating Archicad with Tapir, found by task: export properties to Excel, rename views, number doors and windows, connect Grasshopper, write a first Python script, with videos on YouTube.':
+        'Des tutoriels pour automatiser Archicad avec Tapir, classés par tâche : exporter des propriétés vers Excel, renommer des vues, numéroter portes et fenêtres, connecter Grasshopper, écrire un premier script Python, avec des vidéos sur YouTube.',
+    'Learn by <em>doing.</em>': 'Apprendre en <em>faisant.</em>',
+    'Written tutorials that take one task in Archicad from start to finish, and short videos of Tapir at work. Start from what you want to do.':
+        'Des tutoriels écrits qui mènent une tâche dans Archicad du début à la fin, et de courtes vidéos de Tapir à l’œuvre. Partez de ce que vous voulez faire.',
+
+    // Find one by task
+    'Find one by <em>task.</em>': 'Trouver par <em>tâche.</em>',
+    'What you want to do in Archicad, what you use for it, and the tutorial and video that show it.':
+        'Ce que vous voulez faire dans Archicad, ce que vous utilisez pour cela, et le tutoriel et la vidéo qui le montrent.',
+    'Tutorials by task': 'Tutoriels par tâche',
+    'You want to': 'Vous voulez',
+    'You use': 'Vous utilisez',
+    'Read': 'Lire',
+    'Watch': 'Regarder',
+    'Install Tapir and run a first script': 'Installer Tapir et lancer un premier script',
+    'The Tapir palette': 'La palette Tapir',
+    'Export properties to Excel and bring the edits back':
+        'Exporter des propriétés vers Excel et réimporter les modifications',
+    'A script that comes with Tapir, no code': 'Un script fourni avec Tapir, sans code',
+    'Export properties to Excel': 'Exporter les propriétés vers Excel',
+    'Rename many views at once': 'Renommer de nombreuses vues d’un coup',
+    'Batch rename views': 'Renommer des vues en lot',
+    'Number doors and windows by room': 'Numéroter portes et fenêtres par pièce',
+    'Number doors and windows': 'Numéroter portes et fenêtres',
+    'Write a script of your own': 'Écrire votre propre script',
+    'Select and filter elements': 'Sélectionner et filtrer des éléments',
+    'Python or Grasshopper': 'Python ou Grasshopper',
+    'Connect Grasshopper and change an element': 'Connecter Grasshopper et modifier un élément',
+    'Place columns from Grasshopper': 'Placer des poteaux depuis Grasshopper',
+    'Let an AI assistant read and change the model': 'Laisser un assistant IA lire et modifier le modèle',
+    'An AI assistant': 'Un assistant IA',
 
     // Written tutorials
+    'Written tutorials': 'Tutoriels écrits',
+    'No code': 'Sans code',
     'Written <em>tutorials.</em>': 'Des tutoriels <em>écrits.</em>',
     'Step by step, for questions people ask about automating Archicad, each answered with what Tapir already has.':
         'Pas à pas, pour des questions que l’on pose sur l’automatisation d’Archicad, chacune résolue avec ce que Tapir propose déjà.',
@@ -25,7 +54,6 @@
     'Batch rename views in Archicad': 'Renommer des vues par lots dans Archicad',
     'Find and replace, a prefix or a counter in the names of the views.':
         'Rechercher et remplacer, un préfixe ou un compteur dans les noms des vues.',
-    'Elements': 'Éléments',
     'Number doors and windows by room in Archicad': 'Numéroter portes et fenêtres par pièce dans Archicad',
     'Element IDs such as 1.04-D1, from the zone each door or window opens into.':
         'Des ID d’élément comme 1.04-D1, d’après la zone dans laquelle chaque porte ou fenêtre s’ouvre.',
@@ -35,6 +63,9 @@
 
     // The videos
     'Videos': 'Vidéos',
+    'Watch it <em>done.</em>': 'Le voir <em>à l’œuvre.</em>',
+    'Short videos of Tapir at work in Archicad and Grasshopper, in English, all in one playlist on YouTube.':
+        'De courtes vidéos (en anglais) de Tapir à l’œuvre dans Archicad et Grasshopper, toutes dans une playlist sur YouTube.',
     'Getting started': 'Premiers pas',
     'Download and install': 'Télécharger et installer',
     'Setting up the Tapir add-on in Archicad and running your first automation.':
@@ -59,25 +90,6 @@
     'Isolating elements by classification, layer combination and nested properties.':
         'Isoler des éléments par classification, combinaison de calques et propriétés imbriquées.',
     'The whole playlist on YouTube': 'Toute la playlist sur YouTube',
-
-    // By topic
-    'By topic, with the written guides': 'Par thème, avec les guides écrits',
-    'Topics': 'Thèmes',
-    'Topic': 'Thème',
-    'Installing Tapir': 'Installer Tapir',
-    'Install the Add-On with the Tapir Installer, load it in Archicad and open the Tapir palette.':
-        'Installer l\'add-on avec le Tapir Installer, le charger dans Archicad et ouvrir la palette Tapir.',
-    'Written guide: Get started': 'Guide écrit : Démarrer',
-    'Scripts from the palette': 'Les scripts de la palette',
-    'Run the scripts that come with Tapir, and add your own, from the Tapir palette without writing code.':
-        'Lancer les scripts fournis avec Tapir, et ajouter les vôtres, depuis la palette Tapir sans écrire de code.',
-    'Written guide: Scripts': 'Guide écrit : Scripts',
-    'Send Tapir commands from a Python script, read the answers and change elements.':
-        'Envoyer des commandes Tapir depuis un script Python, lire les réponses et modifier des éléments.',
-    'Written guide: the command reference': 'Guide écrit : la référence des commandes',
-    'Connect Grasshopper to Archicad, read elements and create them from Rhino geometry.':
-        'Connecter Grasshopper à Archicad, lire des éléments et les créer à partir de géométrie Rhino.',
-    'Written guide: Grasshopper': 'Guide écrit : Grasshopper',
 
     // Next step
     'Next step': 'Étape suivante',

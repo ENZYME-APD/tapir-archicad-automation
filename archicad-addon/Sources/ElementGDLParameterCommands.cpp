@@ -1812,8 +1812,13 @@ GSErrCode SetGDLParametersOfElementsCommand::ApplyArrayParameterChanges (
 // object element changeMarker.markerGuid names, which ACAPI_Element_ChangeExt takes as the
 // ChangeMarker's marker sub-element the way it takes an opening's marker. A Change Marker
 // without a head (markerComponent CloudOnly) has no marker.
-static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Element& element, API_ElementMemo& memo, API_SubElement& marker, GS::UniString& errMessage, bool allowChangeMarker = false)
+// With a non-null `hasMarker` an element without a marker is not an error (#3236): `hasMarker`
+// is set to false and `marker` is left empty.
+static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Element& element, API_ElementMemo& memo, API_SubElement& marker, GS::UniString& errMessage, bool allowChangeMarker = false, bool* hasMarker = nullptr)
 {
+    if (hasMarker != nullptr) {
+        *hasMarker = false;
+    }
     element = {};
     memo = {};
     marker = {};
@@ -1838,6 +1843,9 @@ static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Elemen
 
     const API_Guid markerGuid = isChangeMarker ? element.changeMarker.markerGuid : element.window.openingBase.markGuid;
     if (markerGuid == APINULLGuid) {
+        if (hasMarker != nullptr) {
+            return NoError;
+        }
         errMessage = GS::UniString::Printf ("Element with guid %T has no marker.", APIGuidToString (elemGuid).ToPrintf ());
         return APIERR_GENERAL;
     }
@@ -1858,6 +1866,9 @@ static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Elemen
         return APIERR_GENERAL;
     }
 
+    if (hasMarker != nullptr) {
+        *hasMarker = true;
+    }
     return NoError;
 }
 
@@ -2377,6 +2388,21 @@ GS::Optional<GS::UniString> SetMarkerParametersOfElementsCommand::GetRawResponse
     })";
 }
 
+// An element of a hotlinked module cannot be changed in the host project: Archicad refuses the
+// change and ACAPI_Element_ChangeExt only answers a general error. So the setters refuse it first,
+// before the marker is looked at, with a message that says why and where to change it. Reading its
+// marker works as for any opening.
+static GSErrCode RefuseElementFromHotlink (const API_Guid& elemGuid, GS::UniString& errMessage)
+{
+    API_Elem_Head header = {};
+    header.guid = elemGuid;
+    if (ACAPI_Element_GetHeader (&header) != NoError || header.hotlinkGuid == APINULLGuid) {
+        return NoError;
+    }
+    errMessage = GS::UniString::Printf ("Element with guid %T comes from a hotlinked module, so its marker cannot be changed in this project; change it in the module's source file and update the hotlink.", APIGuidToString (elemGuid).ToPrintf ());
+    return APIERR_BADPARS;
+}
+
 GS::ObjectState SetMarkerParametersOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementsWithMarkerParameters;
@@ -2414,7 +2440,10 @@ GS::ObjectState SetMarkerParametersOfElementsCommand::Execute (const GS::ObjectS
             });
 
             GS::UniString errMessage;
-            GSErrCode err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage, true);
+            GSErrCode err = RefuseElementFromHotlink (elemGuid, errMessage);
+            if (err == NoError) {
+                err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage, true);
+            }
 
             for (const GS::ObjectState& parameter : markerParameters) {
                 if (err != NoError) {
@@ -2616,7 +2645,7 @@ GS::Optional<GS::UniString> SetMarkerLibraryPartOfElementsCommand::GetInputParam
     "properties": {
         "elementsWithMarkerLibraryPart": {
             "type": "array",
-            "description": "The elements with the library part their marker should use.",
+            "description": "The elements with the library part their marker should use. A Window or Door without a marker gets one with this library part.",
             "items": {
                 "type": "object",
                 "properties": {
@@ -2703,6 +2732,45 @@ static bool IsMarkerLibraryPartOf (const API_Element& opening, const API_LibPart
 #endif
 }
 
+// The marker object a window or door without a marker gets (#3236): the marker of the opening
+// tool's defaults (its pens and other object settings), as CreateWindows and
+// CreateDoors place it. When the tool defaults have no marker to read (the tool's Dimension
+// Marker is set to none, or its library part is missing), a bare object with the library part's
+// own pens, as PrepareWindowOrDoorDefaults fills in an unset pen. The caller sets libInd and
+// the parameters. `marker.memo` is the caller's to dispose.
+static void PrepareNewMarkerOfOpening (const API_Element& opening, API_SubElement& marker)
+{
+    API_Element defaults = {};
+    API_ElementMemo defaultsMemo = {};
+#ifdef ServerMainVers_2600
+    defaults.header.type = opening.header.type;
+#else
+    defaults.header.typeID = opening.header.typeID;
+#endif
+    marker = {};
+    marker.subType = APISubElement_MainMarker;
+    const GSErrCode err = ACAPI_Element_GetDefaultsExt (&defaults, &defaultsMemo, 1UL, &marker);
+    ACAPI_DisposeElemMemoHdls (&defaultsMemo);
+    if (err != NoError) {
+        ACAPI_DisposeElemMemoHdls (&marker.memo);
+        marker = {};
+        marker.subType = APISubElement_MainMarker;
+#ifdef ServerMainVers_2600
+        marker.subElem.header.type = API_ObjectID;
+#else
+        marker.subElem.header.typeID = API_ObjectID;
+#endif
+    }
+
+    // A marker of its own: none of the defaults' links to an existing element.
+    marker.subElem.header.guid = APINULLGuid;
+    marker.subElem.header.floorInd = opening.header.floorInd;
+    if (marker.subElem.object.pen <= 0) {
+        marker.subElem.object.pen = 166;
+        marker.subElem.object.useObjPens = true;
+    }
+}
+
 GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementsWithMarkerLibraryPart;
@@ -2743,7 +2811,11 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
             });
 
             GS::UniString errMessage;
-            GSErrCode err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage);
+            bool hasMarker = false;
+            GSErrCode err = RefuseElementFromHotlink (elemGuid, errMessage);
+            if (err == NoError) {
+                err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage, false, &hasMarker);
+            }
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, errMessage));
                 continue;
@@ -2765,10 +2837,16 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
                 continue;
             }
 
-            if (libPart.index == marker.subElem.object.libInd) {
+            if (hasMarker && libPart.index == marker.subElem.object.libInd) {
                 // Already this library part: the marker's parameters are kept as they are.
                 executionResults (CreateSuccessfulExecutionResult ());
                 continue;
+            }
+
+            // An opening without a marker gets one (#3236), built like the tool's own marker.
+            if (!hasMarker) {
+                ACAPI_DisposeElemMemoHdls (&marker.memo);
+                PrepareNewMarkerOfOpening (element, marker);
             }
 
             // The parameters the marker was read with belong to its previous library part, so it
@@ -2787,7 +2865,9 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
                 executionResults (CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, GS::UniString::Printf ("Failed to get the parameters of library part '%T'", libName.ToPrintf ())));
                 continue;
             }
-            ACAPI_DisposeAddParHdl (&marker.memo.params);
+            if (marker.memo.params != nullptr) {
+                ACAPI_DisposeAddParHdl (&marker.memo.params);
+            }
             marker.memo.params = addPars;
             marker.subElem.object.libInd = libPart.index;
 
@@ -2799,6 +2879,16 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to change the marker of element with guid %T", APIGuidToString (elemGuid).ToPrintf ())));
                 continue;
+            }
+
+            if (!hasMarker) {
+                // Whether Archicad took the new marker: success only when the opening now links to one.
+                API_Element readBack = {};
+                readBack.header.guid = element.header.guid != APINULLGuid ? element.header.guid : elemGuid;
+                if (ACAPI_Element_Get (&readBack) != NoError || readBack.window.openingBase.markGuid == APINULLGuid) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Archicad did not add a marker to element with guid %T, which had none.", APIGuidToString (elemGuid).ToPrintf ())));
+                    continue;
+                }
             }
 
             changeReporter.MarkChanged (elemGuid);

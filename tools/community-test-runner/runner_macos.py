@@ -129,7 +129,7 @@ class AddOnList:
         """The preferences domain and its Add-On Manager settings."""
         domain = manager_domain(self.prefs, self.version)
         if domain is None:
-            raise RuntimeError(f"Archicad {self.version} has no Add-On Manager settings yet; start it once, then run the runner again")
+            raise RuntimeError(rw.no_manager(self.version))
         return domain, self.prefs.read(domain)[MANAGER]
 
     def folder_tapirs(self, disabled: set[Path]) -> list[Path]:
@@ -157,7 +157,8 @@ class AddOnList:
 
     def install(self, addon: Path) -> None:
         if self.backup_file.exists():
-            raise RuntimeError(f"{self.backup_file} exists: a previous test did not finish; run 'restore' first")
+            raise RuntimeError(f"{self.backup_file} exists: a previous test did not finish; "
+                               "click 'Put my add-on back' (on the command line: restore) first")
         swap = ", ".join(str(p) for p in self.swap_files())
         if swap:
             raise RuntimeError(
@@ -192,6 +193,14 @@ def kept_original(addon: Path, version: str) -> Path:
     """Where the tester's own add-on waits while a test build takes its place (with 'addonFile'): outside
     the Add-Ons folder, where Archicad would load it next to the build."""
     return state_dir() / "originals" / f"AC{version}" / addon.name
+
+
+def addon_version(addon: Path) -> str | None:  # twin: tapir_installer.ReadAddOnVersionMac
+    """CFBundleShortVersionString of the bundle (CMakeCommon.cmake sets it to ADDON_VERSION). Older
+    add-ons put Archicad's four-part build there, which is no Tapir version: None."""
+    with open(addon / "Contents" / "Info.plist", "rb") as file:
+        version = plistlib.load(file).get("CFBundleShortVersionString")
+    return version if isinstance(version, str) and re.fullmatch(r"\d+\.\d+\.\d+", version) else None
 
 
 # --- builds --------------------------------------------------------------------------------------
@@ -258,7 +267,7 @@ def activate(pids: set[int]) -> None:
             pass
 
 
-def dialogs(pids: set[int]) -> list[str]:
+def dialogs(pids: set[int], text: bool = False) -> list[str]:
     """Titles of the dialogs these processes show. Not known on macOS yet: a start that waits at one runs
     into 'startTimeout'."""
     return []

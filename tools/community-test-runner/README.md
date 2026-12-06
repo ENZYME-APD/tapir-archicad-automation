@@ -5,8 +5,8 @@ the pull request. It needs Archicad, Python 3.10+ and a GitHub account. No Claud
 the checks are plain JSON, run against the Tapir API. Claude Code can drive it too, cheaply
 (see [For Claude Code](#for-claude-code)).
 
-**New to this? Read [GUIDE.md](GUIDE.md)**: a step-by-step guide without the command line
-(install Python, download, double-click `Start Tapir Test Runner.bat`).
+**New to this? Read the guide on the website, [Help test Tapir](https://archicad-api.com/test/)**: a step-by-step guide without the command line
+(install Python, download, double-click `Start Tapir Test Runner.bat`, or `Start Tapir Test Runner.command` on macOS).
 
 ## Quick start
 
@@ -34,6 +34,12 @@ The window lists the open pull requests with their checks, builds and last resul
 fork you don't trust). **Test selected**, **Test everything due**, **Pause automatic testing**
 (otherwise it tests what is labelled `needs-test` every 15 minutes), **Stop after this test**,
 **Put my add-on back**, and whether to post results on GitHub. Double-click a row to open it.
+While a test runs, a line under the buttons shows what it does (getting the build, starting
+Archicad, check 2 of 6, step 37 of 160, quitting, putting the add-on back) with the time it has
+taken, and **Stop now** ends it at the next safe point: between two steps, or while it waits for
+Archicad. The Archicad the test started is asked to quit and closed by force if it has not after a
+minute (`stopQuitTimeout`, never an Archicad that ran before the test), the add-on is put back
+and nothing is posted.
 
 The runner only works while the Archicad it tests is closed, and never touches an open one: close
 Archicad and the next pass runs.
@@ -92,11 +98,44 @@ place; they say some add-ons could not be loaded and load neither (#1150). `setu
 not tested yet. A Tapir that is only in the add-on list is no problem on any version.
 
 Ports follow the order in which Archicads start, so the runner asks each connection for its
-Archicad version and finds the right port itself. It never kills Archicad. If Archicad does not
-quit (a dialog, for instance), the runner stops and leaves the test build loaded; close Archicad
-and use **Put my add-on back** (or `restore`). A dialog during the start (project recovery,
-licence, add-ons that could not be loaded) stops it within seconds, naming the dialog, instead of
-waiting out `startTimeout` (Windows; on macOS the runner does not see dialogs yet and waits).
+Archicad version and finds the right port itself. It only ever closes the Archicad a test started,
+never one you run yourself, and waits only for that one to quit. When it shows a dialog at the end
+of a test, or has not quit after `quitTimeout`, the runner writes what the dialog says into the
+result (a failed `quit` row) and closes that Archicad by force; its untitled project is never
+saved. Only if that fails too does the test build stay loaded: close Archicad and use **Put my
+add-on back** (or `restore`). A dialog during the start (project recovery,
+licence, a template Archicad cannot read, add-ons that could not be loaded) stops it within seconds
+instead of waiting out `startTimeout` (Windows; on macOS the runner does not see dialogs yet and
+waits). The runner writes what the dialog says and which template it opened into the log, closes
+that Archicad by force (its untitled project is never saved) and puts your add-on back, as it does
+after `startTimeout`: a dialog on the runner's hidden desktop could not be answered anyway. To see
+it, start that Archicad yourself by double-clicking the template the log names; a wrong template is
+changed with `blankTemplate` in the configuration. An Archicad that answers on its port but not with Tapir
+(the test build did not load) stops the start after a minute, on both systems: the log then says
+what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
+not that a dialog waits.
+
+**Unsaved work from a crash.** After a crash, or when it is closed by force, Archicad keeps the open
+project in its AutoSave folder (`AutoSave-<version>`, `-1`, `-2` … per open Archicad, in your
+`Graphisoft` folder: `C:\Users\<you>\Graphisoft` by default) and empties it on a normal quit, also after
+"Don't Save". Started with a template, as the runner starts it, that Archicad first asks whether to open
+the recovered project, and declining deletes it for good. So the runner does not start an Archicad
+whose AutoSave folder holds files: a pass skips it with a note, and the window shows that note once
+as a warning. Start that Archicad yourself, open the recovered project and save it (or close it
+without saving if you don't need it); the next pass tests it again. An AutoSave folder moved in
+*Options > Work Environment > Data Safety* is named with `"autoSaveFolder"` in that Archicad's
+configuration (the folder that holds the `AutoSave-<version>` folders, or a list of them). What the
+Archicad a test started leaves there, when the runner closes it by force or it crashes, is the test's
+own empty project: after the test the runner moves it to `autosave-of-tests` in its state folder
+(the last five are kept), but only when that test found the folder empty and no Archicad of that
+version is running, so no other Archicad can have written it.
+
+**When the window seems stuck.** The window writes every line of its log, with the date, to
+`runner-log.txt` in `%LOCALAPPDATA%\TapirRunner` (`~/.local/share/TapirRunner` on macOS), and the
+questions it asked with their answers. When the window has not redrawn for a minute, or a test has
+reported nothing for 20 minutes, it writes where each of its threads is to a `hang-<date>-<time>.txt`
+next to it, once per such stretch, and says so in the log. Attach both files to a report about a runner
+that stopped moving.
 
 ## Command line
 
@@ -106,6 +145,7 @@ waiting out `startTimeout` (Windows; on macOS the runner does not see dialogs ye
 | `test` | what is labelled `needs-test`; `test 869 870` those; `test --all` every open non-draft one |
 | | `--ac 30` (repeatable), `--every-check`, `--no-post`, `--retest`, `--brief` |
 | `check [files]` | run checks against an Archicad that is open with an empty, untitled project (default: this checkout's `archicad-addon/Test/checks`); finds the port itself |
+| `try 3373` | try a change by hand (below): its build in an Archicad you see, your Tapir back when you quit it, then what you found is posted; `--ac 29`, `--no-post` |
 | `trial --ac 30 --build x.apx [files]` | the whole load, start, check, quit, restore cycle with a build of your own (an `.apx`, or a `.bundle` on macOS), no GitHub |
 | `record --out x.json` | write a check from the commands you send through it (below) |
 | `restore` | put your add-on back after a test that did not finish |
@@ -116,6 +156,36 @@ waiting out `startTimeout` (Windows; on macOS the runner does not see dialogs ye
 `--config` is only needed for a configuration somewhere else than the default. `--brief` prints
 the verdict line and at most five failures instead of the whole table. Exit codes: 0 passed or
 skipped, 1 a check failed, 2 the runner stopped.
+
+## Trying a change by hand
+
+Some changes no JSON check can test: a dialog, the palette, a menu, a message Archicad shows (the
+*Share a Script* dialog of #3373). A person has to try those. The pull request says how, under a
+heading with "Try" in it (or "How to test", "Test in Archicad", "Test by hand"), for example:
+
+```markdown
+## Try it in Archicad
+
+1. Open *Tapir > Share a Script...* and pick any script.
+2. The dialog shows the whole file, one field *Credit me as (optional)* and *Share*.
+3. Click *Share*: with no service set up yet it opens the website.
+```
+
+and is labelled `needs-try` (`tryLabel` in the configuration). The window lists such a pull request
+even without checks, with *try* in its Checks column. Select it and click **Try selected by hand**
+(or run `try <number>`): a window shows those steps and the Archicad versions it was built for (the
+newest of yours by default), and **Start Archicad with this build** loads the build as a test does,
+but starts Archicad where you see it, also when tests run hidden, with an empty project. Try the
+change, then quit Archicad without saving: your own Tapir is put back at once, as after a test.
+Then click **It works** or **Something is wrong**, with what you did and saw, or close the window to
+post nothing. Automatic testing waits while that window is open; **Stop now** closes Archicad as it
+does a test's.
+
+What is posted starts with a line of its own, `tapir-try: AC29 INT WORKS build 0d36b57 tapir 1.7.1`
+(or `PROBLEM`), then your words quoted. Unlike `tapir-test:` it sets no commit status, as a person's
+impression is no pass or fail of the change; a `PROBLEM` starts the review bot, which looks for the
+cause in the change. The runner never tries anything by itself: every try starts with your click,
+and a branch in a fork you don't trust is not tried either.
 
 ## Benchmark
 
@@ -232,6 +302,19 @@ The runner installs native code from a pull request. Hence:
 - the token is kept in Windows Credential Manager for your Windows user (on macOS in your login
   keychain); `TAPIR_RUNNER_TOKEN` still overrides it;
 - use a separate user account for the runner if you can.
+- it names its version (the date and commit of its last change, e.g. `2026-12-02 (98019b9)`) in
+  the window's title, with `--version` and under every result it posts. The website's zip carries it
+  in `VERSION`; a git checkout reads it from git.
+- a result is posted only when something was tested. When every check of a pull request needs a
+  newer Archicad (`minArchicad`), Archicad is not started at all, and a run that scored nothing
+  posts nothing (it posted `FAIL 0/0` before). It remembers such a commit in `untested.json` in its
+  state folder, so the next pass does not start Archicad for it again (`test --retest` does). A posted FAIL starts the review bot, which reads
+  the failing rows and says what causes them (`claude_pr_review.yml`).
+- it never updates itself. At start (the window, `prs`, `test`, `once`, `poll`) it compares its own
+  Python files with `main`'s, through GitHub's listing of this folder, and says when a newer runner is
+  there; downloading it is left to the tester (the website's guide, step 2, links to
+  `TapirTestRunner.zip`, which `site_data.yml` packs from `main` with `tools/package_test_runner.py`). A git checkout is not
+  checked: git shows what changed.
 
 ## Verified so far (Windows)
 
@@ -271,8 +354,13 @@ The runner installs native code from a pull request. Hence:
 
 ## Not verified yet
 
+- Unsaved work from a crash: the AutoSave folder's name and place come from Graphisoft's support
+  articles, not from a machine; on macOS the runner looks in `~/Graphisoft` too, which is not
+  confirmed. A tester saw the recovery dialog on Windows.
 - `once`/`poll`/`test` posting end to end: no pull request carries the `needs-test` label yet,
   and bot pull requests get no build today; the build check has to be dispatched for them.
 - macOS: only Archicad 29 was tried; the add-on list with a tester's Tapir that is only in the list
-  (a dev build), posting, and start-up dialogs (the runner does not see them on macOS). The window (`gui`, which needs Python with tkinter) is not tried on macOS; the start at
-  logon and the double-click start are Windows only.
+  (a dev build), posting, and start-up dialogs (the runner does not see them on macOS). The window (`gui`, which needs Python with tkinter, as python.org's Python has) is not tried on macOS
+  yet; on macOS it starts from `Start Tapir Test Runner.command`, its Settings button runs `setup` in
+  Terminal, and `setup` offers a launch agent (`~/Library/LaunchAgents/com.enzyme-apd.tapir-test-runner.plist`)
+  that opens it at login.

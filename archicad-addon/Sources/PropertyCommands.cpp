@@ -2231,7 +2231,7 @@ GS::ObjectState SetPropertyValuesOfAttributesCommand::Execute (const GS::ObjectS
         results.Push (CreateFailedExecutionResult (APIERR_BADPROPERTY, "The property is not available for the attribute"));
     }
 
-    ACAPI_CallUndoableCommand ("SetPropertyValuesOfAttributesCommand", [&]() -> GSErrCode {
+    CallUndoableCommand ("SetPropertyValuesOfAttributesCommand", [&]() -> GSErrCode {
         for (const auto& kv : propertiesForAttributes) {
 #ifdef ServerMainVers_2800
             const API_Guid& attGuid = kv.key;
@@ -2408,7 +2408,7 @@ GS::ObjectState SetBuiltInPropertyValuesOfAttributesCommand::Execute (const GS::
 
     PropertyConversionUtils conversionUtils;
 
-    ACAPI_CallUndoableCommand ("SetBuiltInPropertyValuesOfAttributesCommand", [&]() -> GSErrCode {
+    CallUndoableCommand ("SetBuiltInPropertyValuesOfAttributesCommand", [&]() -> GSErrCode {
         for (const AttributeToSet& attributeToSet : attributesToSet) {
             const auto setAllResults = [&] (const GSErrCode err, const GS::UniString& message) {
                 for (const PropertyValueToSet& valueToSet : attributeToSet.values) {
@@ -2583,7 +2583,7 @@ GS::ObjectState SetPropertyValueOfAttributesCommand::Execute (const GS::ObjectSt
         return CreateFailedExecutionResult (err, "the value cannot be converted to the type of the property");
     }
 
-    err = ACAPI_CallUndoableCommand ("SetPropertyValueOfAttributesCommand", [&]() -> GSErrCode {
+    err = CallUndoableCommand ("SetPropertyValueOfAttributesCommand", [&]() -> GSErrCode {
 #ifdef ServerMainVers_2700
         return ACAPI_Attribute_ModifyPropertyValue (property, attrHeads);
 #else
@@ -2951,7 +2951,7 @@ GS::ObjectState AddPropertyToAttributesCommand::Execute (const GS::ObjectState& 
         return failedResult;
     }
 
-    GSErrCode err = ACAPI_CallUndoableCommand ("AddPropertyToAttributesCommand", [&]() -> GSErrCode {
+    GSErrCode err = CallUndoableCommand ("AddPropertyToAttributesCommand", [&]() -> GSErrCode {
 #ifdef ServerMainVers_2700
         return ACAPI_Attribute_AddProperty (definition, attrHeads);
 #else
@@ -3047,7 +3047,7 @@ GS::ObjectState RemovePropertyFromAttributesCommand::Execute (const GS::ObjectSt
         return result;
     }
 
-    GSErrCode err = ACAPI_CallUndoableCommand ("RemovePropertyFromAttributesCommand", [&]() -> GSErrCode {
+    GSErrCode err = CallUndoableCommand ("RemovePropertyFromAttributesCommand", [&]() -> GSErrCode {
 #ifdef ServerMainVers_2700
         return ACAPI_Attribute_DeleteProperty (definition.guid, attrHeads);
 #else
@@ -3123,7 +3123,7 @@ GS::ObjectState CreatePropertyGroupsCommand::Execute (const GS::ObjectState& par
     GS::ObjectState response;
     const auto& propertyGroupIds = response.AddList<GS::ObjectState> ("propertyGroupIds");
 
-    ACAPI_CallUndoableCommand ("CreatePropertyGroups", [&]() -> GSErrCode {
+    CallUndoableCommand ("CreatePropertyGroups", [&]() -> GSErrCode {
         for (const GS::ObjectState& g : propertyGroups) {
             const GS::ObjectState* propertyGroup = g.Get ("propertyGroup");
             if (propertyGroup == nullptr) {
@@ -3404,6 +3404,23 @@ static bool ParseDefaultValue (const GS::ObjectState& defaultValue, API_Property
     return true;
 }
 
+// The Archicad API documents canValueBeEditable as "always true" for custom properties (DevKit
+// AC27-AC30), and Archicad 29 answers NoError to false and keeps the property editable (#3433).
+// isEditable false is therefore read back after it was written. Only false is checked: an
+// expression-based property may read as not editable whatever was asked.
+static const char* const NotEditableUnsupportedError =
+    "isEditable false is not supported: the Archicad API keeps every custom property editable";
+
+static bool StillEditableAfterAskingFalse (const API_Guid& propertyGuid)
+{
+    API_PropertyDefinition readBack;
+    readBack.guid = propertyGuid;
+    if (ACAPI_Property_GetPropertyDefinition (readBack) != NoError) {
+        return true;
+    }
+    return readBack.canValueBeEditable;
+}
+
 CreatePropertyDefinitionsCommand::CreatePropertyDefinitionsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -3458,7 +3475,7 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
     GS::ObjectState response;
     const auto& propertyIds = response.AddList<GS::ObjectState> ("propertyIds");
 
-    ACAPI_CallUndoableCommand ("CreatePropertyDefinitions", [&]() -> GSErrCode {
+    CallUndoableCommand ("CreatePropertyDefinitions", [&]() -> GSErrCode {
         for (const GS::ObjectState& p : propertyDefinitions) {
             const GS::ObjectState* propertyDefinition = p.Get ("propertyDefinition");
             if (propertyDefinition == nullptr) {
@@ -3568,11 +3585,19 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
                 }
             }
 
-            propertyDefinition->Get ("isEditable", apiPropertyDefinition.canValueBeEditable);
+            const bool hasIsEditable = propertyDefinition->Get ("isEditable", apiPropertyDefinition.canValueBeEditable);
 
             GSErrCode err = ACAPI_Property_CreatePropertyDefinition (apiPropertyDefinition);
             if (err != NoError) {
                 propertyIds (CreateErrorResponse (err, "failed to create the property"));
+                continue;
+            }
+
+            if (hasIsEditable && !apiPropertyDefinition.canValueBeEditable && StillEditableAfterAskingFalse (apiPropertyDefinition.guid)) {
+                // Archicad keeps a custom property editable whatever is asked (#3433): take the
+                // new property out again rather than answer with a property that is not as asked.
+                ACAPI_Property_DeletePropertyDefinition (apiPropertyDefinition.guid);
+                propertyIds (CreateErrorResponse (APIERR_BADPARS, NotEditableUnsupportedError));
                 continue;
             }
 
@@ -3888,7 +3913,7 @@ GS::ObjectState UpdatePropertyDefinitionsCommand::Execute (const GS::ObjectState
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
-    ACAPI_CallUndoableCommand ("UpdatePropertyDefinitions", [&]() -> GSErrCode {
+    CallUndoableCommand ("UpdatePropertyDefinitions", [&]() -> GSErrCode {
         for (const GS::ObjectState& item : propertyDefinitions) {
             const GS::ObjectState* propertyId = item.Get ("propertyId");
             if (propertyId == nullptr) {
@@ -3907,11 +3932,12 @@ GS::ObjectState UpdatePropertyDefinitionsCommand::Execute (const GS::ObjectState
                 continue;
             }
 
+            const API_PropertyDefinition original = definition;
             item.Get ("name", definition.name);
             item.Get ("description", definition.description);
-            // Whether users may edit the value of the property on elements (Property Manager:
-            // "Editable"). Left as it is when not given.
-            item.Get ("isEditable", definition.canValueBeEditable);
+            // Whether users may edit the value of the property on elements. Left as it is when
+            // not given; a change Archicad does not keep is read back and fails the item.
+            const bool hasIsEditable = item.Get ("isEditable", definition.canValueBeEditable);
             const GS::ObjectState* groupId = item.Get ("groupId");
             if (groupId != nullptr) {
                 definition.groupGuid = GetGuidFromObjectState (*groupId);
@@ -3975,6 +4001,12 @@ GS::ObjectState UpdatePropertyDefinitionsCommand::Execute (const GS::ObjectState
                 executionResults (CreateFailedExecutionResult (err, DescribeDefinitionChangeError (err)));
                 continue;
             }
+            if (hasIsEditable && !definition.canValueBeEditable && StillEditableAfterAskingFalse (definition.guid)) {
+                // Put the other fields of the item back too, so a failed item changed nothing.
+                ACAPI_Property_ChangePropertyDefinition (original);
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, NotEditableUnsupportedError));
+                continue;
+            }
             executionResults (CreateSuccessfulExecutionResult ());
         }
         return NoError;
@@ -4028,7 +4060,7 @@ GS::ObjectState UpdatePropertyGroupsCommand::Execute (const GS::ObjectState& par
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
-    ACAPI_CallUndoableCommand ("UpdatePropertyGroups", [&]() -> GSErrCode {
+    CallUndoableCommand ("UpdatePropertyGroups", [&]() -> GSErrCode {
         for (const GS::ObjectState& item : propertyGroups) {
             const GS::ObjectState* groupId = item.Get ("propertyGroupId");
             if (groupId == nullptr) {
@@ -4386,7 +4418,7 @@ GS::ObjectState ModifyPropertyValueOfElementsCommand::Execute (const GS::ObjectS
     // notification clients when it succeeds.
     ElementChangeReporter changeReporter (elemGuids);
 
-    err = ACAPI_CallUndoableCommand ("ModifyPropertyValueOfElementsCommand", [&]() -> GSErrCode {
+    err = CallUndoableCommand ("ModifyPropertyValueOfElementsCommand", [&]() -> GSErrCode {
 #ifdef ServerMainVers_2700
         return ACAPI_Property_ModifyPropertyValue (property, elemGuids);
 #else
@@ -5024,7 +5056,7 @@ GS::ObjectState MakePropertyAvailableForElementsCommand::Execute (const GS::Obje
         return failedResult;
     }
 
-    GSErrCode err = ACAPI_CallUndoableCommand ("MakePropertyAvailableForElements", [&]() -> GSErrCode {
+    GSErrCode err = CallUndoableCommand ("MakePropertyAvailableForElements", [&]() -> GSErrCode {
 #ifdef ServerMainVers_2700
         return ACAPI_Property_AddProperty (definition, elemGuids);
 #else
@@ -5089,7 +5121,7 @@ GS::ObjectState MakePropertyUnavailableForElementsCommand::Execute (const GS::Ob
         return failedResult;
     }
 
-    GSErrCode err = ACAPI_CallUndoableCommand ("MakePropertyUnavailableForElements", [&]() -> GSErrCode {
+    GSErrCode err = CallUndoableCommand ("MakePropertyUnavailableForElements", [&]() -> GSErrCode {
 #ifdef ServerMainVers_2700
         return ACAPI_Property_DeleteProperty (definition.guid, elemGuids);
 #else

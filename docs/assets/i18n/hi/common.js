@@ -13,18 +13,9 @@
     'Dark': 'डार्क',
     'Light': 'लाइट',
     'Display': 'डिस्प्ले',
-    'Look': 'रूप',
-    'Standard': 'स्टैंडर्ड',
-    'Legacy': 'पुराना रूप',
     'Mode': 'मोड',
     'System': 'सिस्टम',
     'High contrast': 'हाई कॉन्ट्रास्ट',
-    'Accent': 'एक्सेंट रंग',
-    'Green': 'हरा',
-    'Ochre': 'गेरुआ',
-    'Blue': 'नीला',
-    'Purple': 'बैंगनी',
-    'Orange': 'नारंगी',
     'Text size': 'टेक्स्ट का आकार',
     'Font': 'फ़ॉन्ट',
     'Readable': 'पढ़ने में आसान',
@@ -66,6 +57,13 @@
     'How fixes happen': 'बग कैसे ठीक होते हैं',
     'Roadmap': 'रोडमैप',
     'About Tapir': 'Tapir का परिचय',
+    'Grasshopper': 'Grasshopper',
+    'AI': 'AI',
+    'Grasshopper guide': 'Grasshopper गाइड',
+    'Grasshopper components': 'Grasshopper कंपोनेंट',
+    'Field coverage': 'Field कवरेज',
+    'Help test': 'टेस्ट में मदद',
+    'Downloads': 'डाउनलोड्स',
     'Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.':
         'Graphisoft से संबद्ध नहीं। Archicad, Graphisoft SE का ट्रेडमार्क है।',
     'Search': 'खोजें',
@@ -79,5 +77,7 @@
     'Page': 'पेज',
     'Section': 'सेक्शन',
     'Command': 'Command',
-    'Built-in script': 'पहले से शामिल script'
+    'Built-in script': 'पहले से शामिल script',
+    // the description of the link preview image (og:image:alt)
+    'Tapir: Automation for Archicad': 'Tapir: Archicad के लिए automation'
 });

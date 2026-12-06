@@ -3087,7 +3087,7 @@ GS::Optional<GS::UniString> InsertStoryCommand::GetInputParametersSchema () cons
             "height": {
                 "type": "number",
                 "description": "The height of the new story, greater than zero. Default is the height of the story of storyIndex.",
-                "minimum": 0, "exclusiveMinimum": true
+                "minimum": 0, "not": {"enum": [0]}
             },
             "dispOnSections": {
                 "type": "boolean",
@@ -3558,7 +3558,7 @@ GS::Optional<GS::UniString> ModifyStoryCommand::GetInputParametersSchema () cons
             "height": {
                 "type": "number",
                 "description": "The new height of the story, greater than zero. As in Archicad's Story Settings dialog, every story above moves up or down with the top of this story and keeps its height.",
-                "minimum": 0, "exclusiveMinimum": true
+                "minimum": 0, "not": {"enum": [0]}
             },
             "dispOnSections": {
                 "type": "boolean",
@@ -3655,6 +3655,39 @@ GS::ObjectState ModifyStoryCommand::Execute (const GS::ObjectState& parameters, 
 
     // How far the stories above this one move: with the top of this story when height is given.
     const double aboveShift = (hasHeight && !isTopStory) ? targetLevel + height - before[position + 1].level : 0.0;
+
+    // Archicad refuses every story settings change (rename, level line display, going to a
+    // story) while another window than the floor plan is in front, for example a worksheet or
+    // a layout (#3434). The floor plan window is brought to the front for the changes, and the
+    // window and database that were current are put back afterwards. This is declared before
+    // the active story is moved below, so the story is restored first, while the floor plan is
+    // still in front.
+    API_WindowInfo previousWindow = {};
+    API_DatabaseInfo previousDatabase = {};
+    bool windowSwitched = false;
+    if (ACAPI_Window_GetCurrentWindow (&previousWindow) == NoError && previousWindow.typeID != APIWind_FloorPlanID) {
+        if (ACAPI_Database_GetCurrentDatabase (&previousDatabase) != NoError) {
+            return CreateErrorResponse (APIERR_BADDATABASE, "Failed to read the current database before switching to the floor plan.");
+        }
+        API_WindowInfo floorPlanWindow = {};
+        floorPlanWindow.typeID = APIWind_FloorPlanID;
+        if (ACAPI_Window_GetDatabaseInfo (&floorPlanWindow) == NoError) {
+            ACAPI_Database_ChangeCurrentDatabase (&floorPlanWindow);
+        }
+        err = ACAPI_Window_ChangeWindow (&floorPlanWindow);
+        if (err != NoError) {
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+            return CreateErrorResponse (err, "Archicad changes stories only while the floor plan window is in front, and failed to switch to it; activate the floor plan first (see ChangeWindow).");
+        }
+        windowSwitched = true;
+    }
+    const GS::OnExit restoreWindow ([&] () {
+        if (windowSwitched) {
+            API_WindowInfo windowInfo = previousWindow;
+            ACAPI_Window_ChangeWindow (&windowInfo);
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        }
+    });
 
     // Neither renaming a story nor changing its level line display moves any story.
     if (hasDispOnSections && before[position].dispOnSections != dispOnSections) {
@@ -3807,7 +3840,7 @@ GS::Optional<GS::UniString> OpenProjectCommand::GetInputParametersSchema () cons
         "properties": {
             "projectFilePath": {
                 "type": "string",
-                "description": "The target project file to open."
+                "description": "The target project file to open, a .pln or a .pla. Opening a .pla shows Archicad's dialog for the archive's library parts, which someone has to answer."
             }
         },
         "additionalProperties": false,
@@ -4216,7 +4249,7 @@ GS::Optional<GS::UniString> SaveProjectAsArchiveCommand::GetInputParametersSchem
         "properties": {
             "archiveFilePath": {
                 "type": "string",
-                "description": "Absolute path of the .pla archive to write. An existing file is overwritten, unless overwrite is false. The archive becomes the open project, as Save As does."
+                "description": "Absolute path of the .pla archive to write. An existing file is overwritten, unless overwrite is false. A Teamwork project stays open as the shared project (tried in Archicad 27); whether a solo project switches to the archive, as Save As does, is not checked."
             },
             "overwrite": {
                 "type": "boolean",
@@ -4224,7 +4257,7 @@ GS::Optional<GS::UniString> SaveProjectAsArchiveCommand::GetInputParametersSchem
             },
             "includeLibraryParts": {
                 "type": "boolean",
-                "description": "Optional, true by default. Whether the library parts the project uses go into the archive, which makes the archive usable as a linked library of another project."
+                "description": "Optional, true by default. Whether the full library goes into the archive, which makes the archive usable as a linked library of another project. With false the archive is much smaller, and in Archicad 27 it still held every library part placed in the project."
             },
             "includeProperties": {
                 "type": "boolean",
@@ -6525,6 +6558,93 @@ static GS::Optional<GS::UniString> ApplyDimensions (const GS::ObjectState& os, A
     return GS::NoValue;
 }
 
+// Archicad 29 answers NoError to a written Dimensions page but may keep the formats of
+// the page as they were (#3428): the formats follow the dimension standard, which no
+// API function changes. So the page is read back after writing, and every given field
+// that kept its old value is named here.
+static void CollectUnappliedLengthDimFormatFields (const GS::ObjectState& os, const GS::UniString& key, const API_LengthDimFormat& wanted, const API_LengthDimFormat& got, GS::Array<GS::UniString>& fields)
+{
+    const auto check = [&] (const char* name, bool differs) {
+        if (differs && os.Contains (name)) {
+            fields.Push (key + "." + name);
+        }
+    };
+    check ("unit", wanted.unit != got.unit);
+    check ("decimals", wanted.lenDecimals != got.lenDecimals);
+    check ("roundInch", wanted.roundInch != got.roundInch);
+    check ("accuracy", wanted.showSmall5 != got.showSmall5);
+    check ("showZeroWhole", (wanted.show0Whole != 0) != (got.show0Whole != 0));
+    check ("showZeroInch", (wanted.show0Inch != 0) != (got.show0Inch != 0));
+    check ("hideZeroDecimals", (wanted.hide0Dec != 0) != (got.hide0Dec != 0));
+}
+
+static GS::Optional<GS::UniString> VerifyDimensions (const GS::ObjectState& os, const API_DimensionPrefs& wanted, const API_DimensionPrefs& got)
+{
+    GS::Array<GS::UniString> fields;
+    if (os.Contains ("dimensionStandardIndex") && wanted.index != got.index) {
+        fields.Push ("dimensionStandardIndex");
+    }
+
+    struct LengthDimFormatField {
+        const char* key;
+        API_LengthDimFormat API_DimensionPrefs::* format;
+    };
+    static const LengthDimFormatField lengthDimFormatFields[] = {
+        { "linear", &API_DimensionPrefs::linear },
+        { "radial", &API_DimensionPrefs::radial },
+        { "level", &API_DimensionPrefs::level },
+        { "elevation", &API_DimensionPrefs::elevation },
+        { "doorWindow", &API_DimensionPrefs::doorwindow },
+        { "parapet", &API_DimensionPrefs::parapet }
+    };
+    for (const LengthDimFormatField& field : lengthDimFormatFields) {
+        GS::ObjectState format;
+        if (os.Get (field.key, format)) {
+            CollectUnappliedLengthDimFormatFields (format, field.key, wanted.*(field.format), got.*(field.format), fields);
+        }
+    }
+
+    GS::ObjectState angle;
+    if (os.Get ("angle", angle)) {
+        if (wanted.angle.unit != got.angle.unit && angle.Contains ("unit")) {
+            fields.Push ("angle.unit");
+        }
+        if (wanted.angle.angleDecimals != got.angle.angleDecimals && angle.Contains ("decimals")) {
+            fields.Push ("angle.decimals");
+        }
+        if ((wanted.angle.hide0Dec != 0) != (got.angle.hide0Dec != 0) && angle.Contains ("hideZeroDecimals")) {
+            fields.Push ("angle.hideZeroDecimals");
+        }
+    }
+
+    GS::ObjectState area;
+    if (os.Get ("area", area)) {
+        if (wanted.area.unit != got.area.unit && area.Contains ("unit")) {
+            fields.Push ("area.unit");
+        }
+        if (wanted.area.lenDecimals != got.area.lenDecimals && area.Contains ("decimals")) {
+            fields.Push ("area.decimals");
+        }
+        if ((wanted.area.hide0Dec != 0) != (got.area.hide0Dec != 0) && area.Contains ("hideZeroDecimals")) {
+            fields.Push ("area.hideZeroDecimals");
+        }
+    }
+
+    if (fields.IsEmpty ()) {
+        return GS::NoValue;
+    }
+
+    GS::UniString names;
+    for (const GS::UniString& field : fields) {
+        if (!names.IsEmpty ()) {
+            names += ", ";
+        }
+        names += field;
+    }
+    return GS::UniString ("Archicad answered success but kept the previous value of these dimensions fields: ") + names +
+        ". The Archicad API cannot change the formats of a dimension standard; set them in Options > Project Preferences > Dimensions. The other given fields were written.";
+}
+
 // --- Zones page
 
 static GS::Optional<GS::UniString> ApplyZones (const GS::ObjectState& os, API_ZonePrefs& prefs, bool& changed)
@@ -6835,9 +6955,12 @@ static GS::Optional<GS::UniString> ApplyCalculationRules (const GS::ObjectState&
 // --- The commands
 
 // Reads the page `prefsType`, applies the fields of `pageFields` to it with `apply`
-// (one of the Apply functions above) and writes it back. Answers an ExecutionResult.
+// (one of the Apply functions above) and writes it back. When `verify` is given, the page
+// is read back and `verify` names the given fields Archicad did not keep (the page is then
+// written, but the item fails). Answers an ExecutionResult.
 template <typename PrefsType, typename ApplyFunction>
-static GS::ObjectState SetProjectPreferencesPage (const char* pageName, API_PrefsTypeID prefsType, const GS::ObjectState& pageFields, ApplyFunction apply)
+static GS::ObjectState SetProjectPreferencesPage (const char* pageName, API_PrefsTypeID prefsType, const GS::ObjectState& pageFields, ApplyFunction apply,
+    GS::Optional<GS::UniString> (*verify) (const GS::ObjectState&, const PrefsType&, const PrefsType&) = nullptr)
 {
     PrefsType prefs = {};
     GSErrCode err = ACAPI_ProjectSetting_GetPreferences (&prefs, prefsType);
@@ -6859,6 +6982,18 @@ static GS::ObjectState SetProjectPreferencesPage (const char* pageName, API_Pref
     });
     if (err != NoError) {
         return CreateFailedExecutionResult (err, GS::UniString ("Failed to set the ") + pageName + " preferences. In Teamwork the PreferencesDialog lockable object set has to be reserved first.");
+    }
+
+    if (verify != nullptr) {
+        PrefsType readBack = {};
+        err = ACAPI_ProjectSetting_GetPreferences (&readBack, prefsType);
+        if (err != NoError) {
+            return CreateFailedExecutionResult (err, GS::UniString ("The ") + pageName + " preferences were written but could not be read back.");
+        }
+        const GS::Optional<GS::UniString> unapplied = verify (pageFields, prefs, readBack);
+        if (unapplied.HasValue ()) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, unapplied.Get ());
+        }
     }
 
     return CreateSuccessfulExecutionResult ();
@@ -7473,7 +7608,7 @@ GS::ObjectState SetProjectPreferencesCommand::Execute (const GS::ObjectState& pa
     GS::ObjectState dimensions;
     if (parameters.Get ("dimensions", dimensions)) {
         anyPage = true;
-        response.Add ("dimensions", SetProjectPreferencesPage<API_DimensionPrefs> ("dimensions", APIPrefs_DimensionsID, dimensions, ApplyDimensions));
+        response.Add ("dimensions", SetProjectPreferencesPage<API_DimensionPrefs> ("dimensions", APIPrefs_DimensionsID, dimensions, ApplyDimensions, VerifyDimensions));
     }
 
     GS::ObjectState calculationUnits;

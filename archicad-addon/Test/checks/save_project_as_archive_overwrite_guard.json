@@ -1,0 +1,73 @@
+{
+  "title": "SaveProjectAsArchive refuses to overwrite an existing file when overwrite is false and leaves the open project untitled; only the refusal is checked, a real save would turn the runner's project into the archive",
+  "minTapir": "1.6.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan of the first story",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    },
+    {
+      "id": "the temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderTypes": [ "Temporary" ] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [ { "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" } ]
+    },
+    {
+      "id": "a wall to put in a file",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 2150, "y": 2150 },
+            "endCoordinate": { "x": 2154, "y": 2150 },
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" } ]
+    },
+    {
+      "id": "a file that exists: the wall as a module",
+      "command": "SaveAsModuleFile",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "moduleFilePath": "${tmp}/TapirCheckArchiveGuard.mod", "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [ { "path": "success", "eq": true, "name": "file written" } ]
+    },
+    {
+      "id": "[the archive path of a file that exists, overwrite false]",
+      "command": "SaveProjectAsArchive",
+      "creates": false,
+      "params": { "archiveFilePath": "${tmp}/TapirCheckArchiveGuard.mod", "overwrite": false },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        { "path": "error.message", "contains": "already exists and overwrite is false", "name": "and says why" }
+      ]
+    },
+    {
+      "id": "the project is still the untitled one",
+      "command": "GetProjectInfo",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "isUntitled", "eq": true, "name": "not turned into an archive" } ]
+    },
+    {
+      "id": "and its wall is still there",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Wall" },
+      "expect": [ { "path": "elements", "len": 1, "name": "the wall of the open project" } ]
+    }
+  ]
+}

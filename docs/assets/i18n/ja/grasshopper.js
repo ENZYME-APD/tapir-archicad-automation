@@ -4,8 +4,7 @@
     'Archicad Grasshopper live connection | Tapir': 'Archicad と Grasshopper のライブ接続 | Tapir',
     'Connect Grasshopper live to a running Archicad with the Tapir plugin: read, change and create Archicad elements from Rhino geometry, without writing code.':
         'Tapir プラグインで Grasshopper を起動中の Archicad にライブ接続し、コードを書かずに、Rhino のジオメトリから Archicad の要素を読み取り、変更し、作成します。',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Grasshopper':
-        '<a href="../">Tapir</a> / <a href="../docs/">ドキュメント</a> / Grasshopper',
+    '<a href="../">Tapir</a> / Grasshopper': '<a href="../">Tapir</a> / Grasshopper',
     'Grasshopper, <em>visually.</em>': 'Grasshopper で、<em>ビジュアルに。</em>',
     'The Tapir plugin connects Grasshopper to a running Archicad: read elements and their settings, change them, and create new ones from Rhino geometry, without writing code.':
         'Tapir プラグインは Grasshopper を起動中の Archicad につなぎます。要素とその設定を読み取り、変更し、Rhino のジオメトリから新しい要素を作成できます。コードを書く必要はありません。',
@@ -30,20 +29,22 @@
     'One per Archicad <em>tool.</em>': 'Archicad の<em>ツールごとに一つ。</em>',
     'A tool component works like the Archicad tool of the same name. One JSON input and one JSON output per panel of its settings dialog, keyed by the labels you see there, such as <code>Wall Height</code>.':
         'ツールコンポーネントは、同じ名前の Archicad ツールと同じように動作します。設定ダイアログのパネルごとに JSON の入力と出力が一つずつあり、キーはそこに表示される英語のラベル（<code>Wall Height</code> など）です。',
-    'Placed by <code>StartPoint</code> and <code>EndPoint</code>.': '<code>StartPoint</code> と <code>EndPoint</code> で配置します。',
-    'Placed in an <code>OwnerWall</code> at a <code>CenterOffset</code>.': '<code>OwnerWall</code> の <code>CenterOffset</code> の位置に配置します。',
-    'Placed along a <code>ReferenceLine</code>.': '<code>ReferenceLine</code> に沿って配置します。',
-    'Placed at a <code>Position</code>, optionally on a parent element.': '<code>Position</code> に配置します。親要素の上にも配置できます。',
+    'Tool': 'ツール',
+    'Group': 'グループ',
+    'Placed by': '配置に使う入力',
+    'Execute writes': 'Execute が書き込むもの',
+    'The settings': '設定',
+    'Element ID, layer and draw order': '要素 ID、レイヤー、表示順序',
     '<b>Refresh</b><strong>Reads</strong><span>Reads the elements in <code>ElementGuid</code> and fills every output.</span>':
         '<b>Refresh</b><strong>読み取る</strong><span><code>ElementGuid</code> の要素を読み取り、すべての出力を埋めます。</span>',
     '<b>Execute</b><strong>Writes</strong><span>Writes the given settings to those elements. Only the keys you give are written.</span>':
         '<b>Execute</b><strong>書き込む</strong><span>指定した設定をそれらの要素に書き込みます。書き込まれるのは指定したキーだけです。</span>',
     '<b>Create</b><strong>Makes new elements</strong><span>From the geometry inputs, starting from the tool\'s defaults or from a <code>FavoriteName</code>.</span>':
         '<b>Create</b><strong>新しい要素を作る</strong><span>ジオメトリの入力から、ツールの既定値または <code>FavoriteName</code> を基に作成します。</span>',
-    'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Archicad has no command to change railings or level dimensions after they are placed, so for those Execute only writes the ID, layer and draw order.':
-        'Execute か Create を押すまで、Archicad には何も書き込まれません。Refresh で読み取った JSON 出力は、そのまま同じ入力に戻せます。Archicad には配置後の手すりやレベル寸法を変更するコマンドがないため、これらについて Execute が書き込むのは ID、レイヤー、表示順序だけです。',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Walls remembers the walls its Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 注意</strong> Walls は、自身の Create で作成した壁を <code>.gh</code> ファイルに記憶します。次の Create では新しく作らずにそれらを更新します。この動作はコンポーネントのメニューでオフにしたり、記憶を消したりできます。',
+    'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute only writes the ID, layer and draw order, as the table shows.':
+        'Execute か Create を押すまで、Archicad には何も書き込まれません。Refresh で読み取った JSON 出力は、そのまま同じ入力に戻せます。配置後の要素を変更するコマンドが Tapir にない場合、表のとおり Execute が書き込むのは ID、レイヤー、表示順序だけです。',
+    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 注意</strong> Walls や Slabs など一部のツールコンポーネントは、自身の Create で作成した要素を <code>.gh</code> ファイルに記憶します。次の Create では新しく作らずにそれらを更新します。この動作はコンポーネントのメニューでオフにしたり、記憶を消したりできます。',
 
     // Install
     'Install': 'インストール',
@@ -88,5 +89,20 @@
     'Videos': '動画',
     'Watch it work': '動くところを見る',
     'The Archicad and Grasshopper tutorials.': 'Archicad と Grasshopper のチュートリアル。',
-    'Watch the tutorials': 'チュートリアルを見る'
+    'Watch the tutorials': 'チュートリアルを見る',
+
+    // The drawn definition of the first wall
+    'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
+        '定義:2 つの Point パラメーターを Walls コンポーネントの StartPoint と EndPoint に、Panel をその GeometryAndPositioning_JSON 入力につなぎます。Create で Archicad に長さ 5 m の壁ができます',
+
+    // The drawing of what Refresh, Execute and Create do
+    'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
+        'Refresh は Archicad の壁を Walls コンポーネントに読み込み、Execute は設定を同じ壁に書き戻し、Create は新しい壁を作ります',
+    // Drawings
+    'Rhino\'s Package Manager':
+        'Rhino の Package Manager',
+    '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
+        '<strong>Rhino の Package Manager。</strong><em>Online</em> タブで <span class="mono">tapir</span> を検索し、選んで <em>Install</em> をクリックし、Rhino を再起動します。',
+    // What to do with each code box
+    'Type into a Panel connected to GeometryAndPositioning_JSON': 'GeometryAndPositioning_JSON につないだ Panel に入力'
 });

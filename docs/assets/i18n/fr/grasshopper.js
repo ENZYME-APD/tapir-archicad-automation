@@ -4,8 +4,7 @@
     'Archicad Grasshopper live connection | Tapir': 'Connexion en direct entre Archicad et Grasshopper | Tapir',
     'Connect Grasshopper live to a running Archicad with the Tapir plugin: read, change and create Archicad elements from Rhino geometry, without writing code.':
         'Reliez Grasshopper en direct à un Archicad ouvert avec le plugin Tapir : lisez, modifiez et créez des éléments Archicad à partir de géométrie Rhino, sans écrire de code.',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Grasshopper':
-        '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Grasshopper',
+    '<a href="../">Tapir</a> / Grasshopper': '<a href="../">Tapir</a> / Grasshopper',
     'Grasshopper, <em>visually.</em>': 'Grasshopper, <em>visuellement.</em>',
     'The Tapir plugin connects Grasshopper to a running Archicad: read elements and their settings, change them, and create new ones from Rhino geometry, without writing code.':
         'Le plugin Tapir relie Grasshopper à un Archicad ouvert : lisez les éléments et leurs paramètres, modifiez-les et créez-en de nouveaux à partir de géométrie Rhino, sans écrire de code.',
@@ -30,20 +29,22 @@
     'One per Archicad <em>tool.</em>': 'Un par <em>outil</em> Archicad.',
     'A tool component works like the Archicad tool of the same name. One JSON input and one JSON output per panel of its settings dialog, keyed by the labels you see there, such as <code>Wall Height</code>.':
         'Un composant d\'outil fonctionne comme l\'outil Archicad du même nom. Une entrée JSON et une sortie JSON par panneau de sa boîte de dialogue de paramètres, avec pour clés les libellés anglais que vous y voyez, comme <code>Wall Height</code>.',
-    'Placed by <code>StartPoint</code> and <code>EndPoint</code>.': 'Placé par <code>StartPoint</code> et <code>EndPoint</code>.',
-    'Placed in an <code>OwnerWall</code> at a <code>CenterOffset</code>.': 'Placée dans un <code>OwnerWall</code> à un <code>CenterOffset</code>.',
-    'Placed along a <code>ReferenceLine</code>.': 'Placé le long d\'une <code>ReferenceLine</code>.',
-    'Placed at a <code>Position</code>, optionally on a parent element.': 'Placée à une <code>Position</code>, éventuellement sur un élément parent.',
+    'Tool': 'Outil',
+    'Group': 'Groupe',
+    'Placed by': 'Placé par',
+    'Execute writes': 'Execute écrit',
+    'The settings': 'Les réglages',
+    'Element ID, layer and draw order': 'ID de l\'élément, calque et ordre d\'affichage',
     '<b>Refresh</b><strong>Reads</strong><span>Reads the elements in <code>ElementGuid</code> and fills every output.</span>':
         '<b>Refresh</b><strong>Lit</strong><span>Lit les éléments de <code>ElementGuid</code> et remplit chaque sortie.</span>',
     '<b>Execute</b><strong>Writes</strong><span>Writes the given settings to those elements. Only the keys you give are written.</span>':
         '<b>Execute</b><strong>Écrit</strong><span>Écrit les paramètres donnés dans ces éléments. Seules les clés fournies sont écrites.</span>',
     '<b>Create</b><strong>Makes new elements</strong><span>From the geometry inputs, starting from the tool\'s defaults or from a <code>FavoriteName</code>.</span>':
         '<b>Create</b><strong>Crée de nouveaux éléments</strong><span>À partir des entrées de géométrie, en partant des valeurs par défaut de l\'outil ou d\'un <code>FavoriteName</code>.</span>',
-    'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Archicad has no command to change railings or level dimensions after they are placed, so for those Execute only writes the ID, layer and draw order.':
-        'Rien n\'est écrit dans Archicad tant que vous n\'appuyez pas sur Execute ou Create. Une sortie JSON lue par Refresh peut être renvoyée telle quelle dans la même entrée. Archicad n\'a pas de commande pour modifier les garde-corps ou les cotes de niveau une fois placés ; pour eux, Execute n\'écrit donc que l\'ID, le calque et l\'ordre d\'affichage.',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Walls remembers the walls its Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Remarque</strong> Walls retient les murs créés par son Create, dans le fichier <code>.gh</code>. Le Create suivant les met à jour au lieu d\'en créer de nouveaux. Désactivez cela, ou faites-les oublier, dans le menu du composant.',
+    'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute only writes the ID, layer and draw order, as the table shows.':
+        'Rien n\'est écrit dans Archicad tant que vous n\'appuyez pas sur Execute ou Create. Une sortie JSON lue par Refresh peut être renvoyée telle quelle dans la même entrée. Quand Tapir n\'a pas de commande pour modifier un élément une fois placé, Execute n\'écrit que l\'ID, le calque et l\'ordre d\'affichage, comme le montre le tableau.',
+    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Remarque</strong> Certains composants d\'outil, comme Walls et Slabs, retiennent les éléments créés par leur Create, dans le fichier <code>.gh</code>. Le Create suivant les met à jour au lieu d\'en créer de nouveaux. Désactivez cela, ou faites-les oublier, dans le menu du composant.',
 
     // Install
     'Install': 'Installation',
@@ -88,5 +89,20 @@
     'Videos': 'Vidéos',
     'Watch it work': 'Le voir à l\'œuvre',
     'The Archicad and Grasshopper tutorials.': 'Les tutoriels Archicad et Grasshopper.',
-    'Watch the tutorials': 'Voir les tutoriels'
+    'Watch the tutorials': 'Voir les tutoriels',
+
+    // The drawn definition of the first wall
+    'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
+        'La définition : deux paramètres Point vont à StartPoint et EndPoint du composant Walls, un Panel à son entrée GeometryAndPositioning_JSON ; Create crée un mur de 5 m dans Archicad',
+
+    // The drawing of what Refresh, Execute and Create do
+    'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
+        'Refresh lit le mur d\'Archicad dans le composant Walls, Execute réécrit les réglages dans ce même mur, et Create crée un nouveau mur',
+    // Drawings
+    'Rhino\'s Package Manager':
+        'Le Package Manager de Rhino',
+    '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
+        '<strong>Le Package Manager de Rhino.</strong> Dans l\'onglet <em>Online</em>, cherchez <span class="mono">tapir</span>, sélectionnez-le et cliquez sur <em>Install</em>, puis redémarrez Rhino.',
+    // What to do with each code box
+    'Type into a Panel connected to GeometryAndPositioning_JSON': 'Saisir dans un Panel relié à GeometryAndPositioning_JSON'
 });

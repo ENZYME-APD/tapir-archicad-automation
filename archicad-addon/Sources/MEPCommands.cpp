@@ -899,6 +899,14 @@ static std::optional<Domain> DomainFromString (const GS::UniString& domain)
     return std::nullopt;
 }
 
+// Archicad has a Flexible Segment tool for ducts and pipes only. Asked for the flexible segment default
+// of the CableCarrier domain, FlexibleSegmentDefault::Create ends Archicad (BugReporter::Terminate,
+// "Default does not exists with CableCarrier domain.") instead of returning an error, so nothing asks.
+static bool HasFlexibleSegmentTool (Domain domain)
+{
+    return domain == Domain::Ventilation || domain == Domain::Piping;
+}
+
 // Calls a modifier function that returns either nothing or an ACAPI::Result, and gives back its error code, if any.
 template <typename CallT>
 static std::optional<GSErrCode> GetErrorOfCall (CallT&& call)
@@ -8124,13 +8132,15 @@ GS::ObjectState GetMEPToolDefaultsCommand::Execute (const GS::ObjectState& param
         AddMEPToolDefault (domainOs, "branch", CreateBranchDefault (domain), [] (const BranchDefault& d) {
             return CreateMEPElementDefaultDetails (d);
         });
-        AddMEPToolDefault (domainOs, "flexibleSegment", CreateFlexibleSegmentDefault (domain), [] (const FlexibleSegmentDefault& d) {
-            GS::ObjectState flexibleSegmentOs;
-            flexibleSegmentOs.Add ("shape", ConnectorShapeToString (d.GetShape ()));
-            flexibleSegmentOs.Add ("width", d.GetWidth ());
-            flexibleSegmentOs.Add ("height", d.GetHeight ());
-            return flexibleSegmentOs;
-        });
+        if (HasFlexibleSegmentTool (domain)) {
+            AddMEPToolDefault (domainOs, "flexibleSegment", CreateFlexibleSegmentDefault (domain), [] (const FlexibleSegmentDefault& d) {
+                GS::ObjectState flexibleSegmentOs;
+                flexibleSegmentOs.Add ("shape", ConnectorShapeToString (d.GetShape ()));
+                flexibleSegmentOs.Add ("width", d.GetWidth ());
+                flexibleSegmentOs.Add ("height", d.GetHeight ());
+                return flexibleSegmentOs;
+            });
+        }
         AddMEPToolDefault (domainOs, "terminal", CreateTerminalDefault (domain), [] (const TerminalDefault& d) {
             return CreateMEPElementDefaultDetails (d);
         });
@@ -8489,6 +8499,10 @@ GS::ObjectState CreateMEPFlexibleSegmentsCommand::Execute (const GS::ObjectState
             const std::optional<Domain> domain = DomainFromString (domainStr);
             if (!domain.has_value ()) {
                 elements (CreateErrorResponse (APIERR_BADPARS, "Invalid 'domain' parameter."));
+                continue;
+            }
+            if (!HasFlexibleSegmentTool (domain.value ())) {
+                elements (CreateErrorResponse (APIERR_BADPARS, "Archicad has no Flexible Segment tool in the CableCarrier domain."));
                 continue;
             }
 
@@ -9696,6 +9710,63 @@ static std::optional<GS::UniString> FindPartDeletedWithRoute (const RoutingEleme
     return std::nullopt;
 }
 
+// The Solid Element Operation links of a route and of its parts with a 3D body (rigid segments, elbows,
+// transitions), by the guid of the route or part, read before RebuildMEPRoutingElements deletes them.
+static std::vector<std::pair<API_Guid, SolidElementLinksOfElement>> GetSolidElementLinksOfRouteAndParts (const API_Guid& routingElementGuid, const std::vector<RoutingSegmentRecord>& segments, const std::vector<RoutingNodeRecord>& nodes)
+{
+    std::vector<API_Guid> guids { routingElementGuid };
+    for (const RoutingSegmentRecord& segment : segments) {
+        guids.insert (guids.end (), segment.rigidSegmentGuids.begin (), segment.rigidSegmentGuids.end ());
+    }
+    for (const RoutingNodeRecord& node : nodes) {
+        guids.insert (guids.end (), node.elbowGuids.begin (), node.elbowGuids.end ());
+        guids.insert (guids.end (), node.transitionGuids.begin (), node.transitionGuids.end ());
+    }
+    std::vector<std::pair<API_Guid, SolidElementLinksOfElement>> linksByGuid;
+    for (const API_Guid& guid : guids) {
+        SolidElementLinksOfElement links;
+        GetSolidElementLinksOfElement (guid, links);
+        if (!links.operators.IsEmpty () || !links.targets.IsEmpty ()) {
+            linksByGuid.emplace_back (guid, links);
+        }
+    }
+    return linksByGuid;
+}
+
+// Links the rebuilt route and its parts as the old ones were linked: oldToNew gives the new guid of the
+// route and of each part the guidMap pairs with an old one. A link of an old part with no new one, or one
+// that Archicad refuses, is named in the returned warnings.
+static std::vector<GS::UniString> CarryOverSolidElementLinks (const std::vector<std::pair<API_Guid, SolidElementLinksOfElement>>& linksByOldGuid, const GS::HashTable<API_Guid, API_Guid>& oldToNew)
+{
+    std::vector<GS::UniString> warnings;
+    const auto newGuidOf = [&] (const API_Guid& guid) {
+        return oldToNew.ContainsKey (guid) ? oldToNew[guid] : guid;
+    };
+    for (const auto& oldGuidAndLinks : linksByOldGuid) {
+        const API_Guid& oldGuid = oldGuidAndLinks.first;
+        const SolidElementLinksOfElement& links = oldGuidAndLinks.second;
+        if (!oldToNew.ContainsKey (oldGuid)) {
+            warnings.push_back (GS::UniString::Printf ("The Solid Element Operation links of the old part %T, which has no counterpart in the rebuilt route, were not carried over.",
+                APIGuidToString (oldGuid).ToPrintf ()));
+            continue;
+        }
+        const API_Guid newGuid = oldToNew[oldGuid];
+        for (const SolidElementLink& link : links.operators) {
+            if (ACAPI_Element_SolidLink_Create (newGuid, newGuidOf (link.other), link.operation, link.flags) != NoError) {
+                warnings.push_back (GS::UniString::Printf ("The Solid Element Operation link cutting %T with operator %T was not carried over.",
+                    APIGuidToString (newGuid).ToPrintf (), APIGuidToString (newGuidOf (link.other)).ToPrintf ()));
+            }
+        }
+        for (const SolidElementLink& link : links.targets) {
+            if (ACAPI_Element_SolidLink_Create (newGuidOf (link.other), newGuid, link.operation, link.flags) != NoError) {
+                warnings.push_back (GS::UniString::Printf ("The Solid Element Operation link cutting %T with operator %T was not carried over.",
+                    APIGuidToString (newGuidOf (link.other)).ToPrintf (), APIGuidToString (newGuid).ToPrintf ()));
+            }
+        }
+    }
+    return warnings;
+}
+
 // Rebuilds one route in RebuildMEPRoutingElements: deletes it and places it again along the given
 // nodes, from its own settings, under its own guid when Archicad allows it, and gives its segments
 // and nodes the settings of the old ones they lie along or at. Runs inside the caller's undoable
@@ -9746,6 +9817,7 @@ static GS::ObjectState RebuildRoutingElement (const API_Guid& routingElementGuid
     }
     const std::vector<RoutingSegmentRecord> oldSegments = GetRoutingSegmentRecords (*routingElement);
     const std::vector<RoutingNodeRecord> oldNodes = GetRoutingNodeRecords (*routingElement);
+    const std::vector<std::pair<API_Guid, SolidElementLinksOfElement>> oldSolidLinks = GetSolidElementLinksOfRouteAndParts (routingElementGuid, oldSegments, oldNodes);
 
     // The route's own settings, with the uncustomized segment and node settings for every segment
     // and node; the customized ones are given to the parts after placing, unless reset.
@@ -9800,12 +9872,22 @@ static GS::ObjectState RebuildRoutingElement (const API_Guid& routingElementGuid
     GS::ObjectState result = CreateElementIdObjectState (rebuiltGuid);
     const auto& guidMap = result.AddList<GS::ObjectState> ("guidMap");
     ACAPI::Result<RoutingElement> rebuilt = RoutingElement::Get (rebuiltId.value ());
+    GS::HashTable<API_Guid, API_Guid> oldToNew;
+    oldToNew.Add (routingElementGuid, rebuiltGuid);
     if (rebuilt.IsOk ()) {
         for (const GS::ObjectState& guidMapItem : CreatePartsGuidMap (*rebuilt, oldSegments, oldNodes)) {
             guidMap (guidMapItem);
+            GS::UniString oldGuid;
+            GS::UniString newGuid;
+            if (guidMapItem.Get ("oldGuid", oldGuid) && guidMapItem.Get ("newGuid", newGuid)) {
+                oldToNew.Put (APIGuidFromString (oldGuid.ToCStr ()), APIGuidFromString (newGuid.ToCStr ()));
+            }
         }
     } else {
         warnings.push_back ("The parts of the rebuilt route could not be read, so the guidMap is empty.");
+    }
+    for (const GS::UniString& warning : CarryOverSolidElementLinks (oldSolidLinks, oldToNew)) {
+        warnings.push_back (warning);
     }
     if (!warnings.empty ()) {
         const auto& warningList = result.AddList<GS::UniString> ("warnings");
@@ -9835,7 +9917,7 @@ GS::Optional<GS::UniString> RebuildMEPRoutingElementsCommand::GetInputParameters
         "properties": {
             "routingElements": {
                 "type": "array",
-                "description": "The routing elements to rebuild. Each is deleted and placed again. Every segment, node and fitting gets a new guid (see guidMap); labels, dimensions and other things attached to them are not carried over. Use ModifyMEPRoutingElements nodePositions instead when the node count stays the same: it keeps every guid.",
+                "description": "The routing elements to rebuild. Each is deleted and placed again. Every segment, node and fitting gets a new guid (see guidMap); labels, dimensions and other things attached to them are not carried over (their Solid Element Operation links are). Use ModifyMEPRoutingElements nodePositions instead when the node count stays the same: it keeps every guid.",
                 "items": {
                     "$ref": "#/MEPRoutingElementRebuildData"
                 }

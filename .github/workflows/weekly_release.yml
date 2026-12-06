@@ -19,7 +19,8 @@ name: Weekly Release
 #      in the "introduced in" version of the commands registered with the
 #      skipped version (AddOnMain.cpp), and push it to main.
 #   3. Regenerate docs/archicad-addon from the Add-On sources
-#      (tools/generate_addon_docs.py, no Archicad needed) and the copies of
+#      (tools/generate_addon_docs.py, no Archicad needed), the Grasshopper
+#      component reference (tools/generate_gh_docs.py) and the copies of
 #      the site for AI assistants (tools/generate_llm_files.py), and push the
 #      result to main when it changed, so the release tags current docs.
 #   4. Tag HEAD with the release version.
@@ -57,6 +58,22 @@ name: Weekly Release
 # tag is then on an older commit, and the next run deletes it and re-tags the
 # fixed main under the same version, when the version shipped nowhere (no
 # published release, no Grasshopper run on the tag).
+#
+# A rehearsal (dispatch with 'rehearsal', on main or any branch) times the
+# release without releasing: the rehearsal job below runs instead of the
+# release job. It regenerates the docs and writes the release notes summary in
+# its own checkout (nothing is pushed), then dispatches the two pipelines on
+# the branch, one after the other as the release does, and waits for them.
+# Off a tag the pipelines only build: their draft release, signed installer
+# and yak push steps are all behind startsWith(github.ref, 'refs/tags/'), and
+# archicad_addon.yml signs nothing on a branch by default. The job summary
+# gives each stage's time and, per pipeline job, the time it waited for a
+# runner and the time it ran. Left out: the SignPath approval, which waits for
+# a person, and the tag, publish, announcement and version bump, a few seconds
+# each. A rehearsal on a branch times that branch's pipelines, e.g. a change to
+# the release builds before it is merged. Its Mac jobs take the organisation's
+# macOS runners (5 at a time) like a release does, so pull request checks wait
+# meanwhile.
 
 on:
   schedule:
@@ -80,9 +97,19 @@ on:
         description: Only report what would be released - no tag, builds, publish, announcement or version bump
         type: boolean
         default: false
+      rehearsal:
+        description: "Rehearsal: regenerate the docs, write the notes and run both build pipelines on this branch, and time each stage - no tag, release, signing, yak push, announcement or version bump (overrides the options above)"
+        type: boolean
+        default: false
 
+# A rehearsal names itself, so grasshopper_coverage_issues.yml can tell it from
+# a release (an empty run-name keeps GitHub's default).
+run-name: ${{ inputs.rehearsal && format('Release rehearsal on {0}', github.ref_name) || '' }}
+
+# A rehearsal has a group of its own: a pending run of a group is replaced by
+# the next one, so sharing it could cancel a release waiting to start.
 concurrency:
-  group: weekly-release
+  group: ${{ inputs.rehearsal && format('weekly-release-rehearsal-{0}', github.ref) || 'weekly-release' }}
   cancel-in-progress: false
 
 env:
@@ -110,7 +137,9 @@ jobs:
     # with nothing saying why, and picking a tag in the dispatch dialog is
     # an easy mistake (the pipeline workflows are legitimately dispatched
     # on tags).
-    if: github.repository == 'ENZYME-APD/tapir-archicad-automation' || github.event_name == 'workflow_dispatch'
+    if: >-
+      (github.repository == 'ENZYME-APD/tapir-archicad-automation' || github.event_name == 'workflow_dispatch')
+      && inputs.rehearsal != true
     runs-on: ubuntu-latest
     # Covers the Add-On pipeline's wait for the SignPath approval of the
     # Windows installer (up to 3 h, see archicad_addon.yml), the builds and
@@ -404,6 +433,14 @@ jobs:
           # guessed docs - fix the generator (or dispatch this workflow with
           # 'skip_docs_update') in that case.
           python3 tools/generate_addon_docs.py
+          # The reference of the Grasshopper components, from the plugin's
+          # sources, before the LLM files, which list each command's
+          # components. It never holds up a release either: when it fails, the
+          # reference of the last release stays.
+          if ! python3 tools/generate_gh_docs.py; then
+            echo "::warning::tools/generate_gh_docs.py failed; the Grasshopper component reference was not updated."
+            git checkout -- docs/grasshopper-components
+          fi
           # Then the copies of the site for AI assistants (llms.txt, llms-full.txt,
           # commands.json/.md, the pages as Markdown, sitemap.xml, robots.txt),
           # from those docs and the pages. They never hold up a release: when
@@ -412,9 +449,9 @@ jobs:
           if ! python3 tools/generate_llm_files.py; then
             echo "::warning::tools/generate_llm_files.py failed; the LLM files were not updated."
             # Undo everything it wrote, tracked or new, but keep the
-            # docs/archicad-addon the step above regenerated.
-            git checkout -- docs ':!docs/archicad-addon'
-            git clean -fdq -- docs ':!docs/archicad-addon'
+            # docs/archicad-addon and docs/grasshopper-components regenerated above.
+            git checkout -- docs ':!docs/archicad-addon' ':!docs/grasshopper-components'
+            git clean -fdq -- docs ':!docs/archicad-addon' ':!docs/grasshopper-components'
           fi
           git add -A -- docs
           if git diff --cached --quiet -- docs; then
@@ -925,6 +962,159 @@ jobs:
             exit 1
           fi
           echo "Started development of version **$NEXT_VERSION**." >> "$GITHUB_STEP_SUMMARY"
+
+  # See "A rehearsal" in the header. Never pushes, tags or publishes: it only
+  # reads the repository and starts the two pipelines on its own branch.
+  rehearsal:
+    if: github.event_name == 'workflow_dispatch' && inputs.rehearsal == true
+    runs-on: ubuntu-latest
+    # The same bound as the release job, which waits for the same pipelines.
+    timeout-minutes: 350
+    permissions:
+      contents: read
+      actions: write    # dispatch the two pipelines and read their runs
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      REF: ${{ github.ref_name }}
+    steps:
+      - name: Require a branch
+        # On a tag the pipelines would attach to its draft release, sign the
+        # installer and push to yak.
+        if: github.ref_type != 'branch'
+        run: |
+          echo "::error::A rehearsal runs on a branch, not on '${{ github.ref }}'."
+          exit 1
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Regenerate the docs and write the notes (not pushed)
+        run: |
+          set -u
+          echo "REHEARSAL_START=$(date -u +%s)" >> "$GITHUB_ENV"
+          echo "SOURCE_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+          STAGES="$RUNNER_TEMP/stages.md"
+          : > "$STAGES"
+          # One table row per stage: name, seconds, result.
+          stage () {
+            local name="$1" start result
+            shift
+            start=$(date -u +%s)
+            if "$@" > "$RUNNER_TEMP/stage.log" 2>&1; then result=ok; else result="**failed**"; tail -n 20 "$RUNNER_TEMP/stage.log"; fi
+            echo "| $name | $(( $(date -u +%s) - start )) s | $result |" >> "$STAGES"
+          }
+          stage "Add-On docs (generate_addon_docs.py)" python3 tools/generate_addon_docs.py
+          stage "Grasshopper docs (generate_gh_docs.py)" python3 tools/generate_gh_docs.py
+          stage "Files for AI assistants (generate_llm_files.py)" python3 tools/generate_llm_files.py
+          CHANGED=$(git status --porcelain -- docs | wc -l)
+          # The notes read the docs at --current, as the release reads its tag,
+          # so the regenerated docs are committed here, in this checkout only.
+          git -c user.name=rehearsal -c user.email=rehearsal@localhost add -A -- docs
+          git -c user.name=rehearsal -c user.email=rehearsal@localhost commit -qm "Rehearsal: regenerated docs" -- docs || true
+          VERSION=$(python3 -c "import json; print(json.load(open('tools/package_info.json'))['version'])")
+          LAST_TAG=$(git tag --merged HEAD --sort=-v:refname | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "LAST_TAG=$LAST_TAG" >> "$GITHUB_ENV"
+          # Without GitHub's generated notes (that call needs write access) the
+          # summary has no pull request authors; the rest is what the release writes.
+          stage "Release notes summary (release_notes.py)" sh -c \
+            "python3 tools/release_notes.py --previous '$LAST_TAG' --current HEAD --version '$VERSION' > '$RUNNER_TEMP/notes.md'"
+          echo "DOCS_CHANGED=$CHANGED" >> "$GITHUB_ENV"
+
+      - name: Run the two pipelines on this branch
+        run: |
+          set -u
+          STAGES="$RUNNER_TEMP/stages.md"
+          FAILED=0
+          : > "$RUNNER_TEMP/jobs.md"
+          for WF in archicad_addon.yml grasshopper_plugin.yml; do
+            CUT=$(date -u -d '-30 seconds' +%Y-%m-%dT%H:%M:%SZ)
+            START=$(date -u +%s)
+            # archicad_addon.yml gets its default signing policy, which signs
+            # nothing off a release tag.
+            if ! gh workflow run "$WF" --repo "$REPO" --ref "$REF"; then
+              echo "::error::Could not start $WF on $REF."
+              exit 1
+            fi
+            RUN_ID=''
+            for _ in $(seq 1 30); do
+              RUN_ID=$(gh api -X GET "repos/$REPO/actions/workflows/$WF/runs" -f event=workflow_dispatch \
+                -f branch="$REF" -f created=">=$CUT" -F per_page=20 \
+                --jq '[.workflow_runs[] | select(.triggering_actor.login == "github-actions[bot]")] | sort_by(.created_at) | .[0].id // empty' || true)
+              [ -n "$RUN_ID" ] && break
+              sleep 10
+            done
+            if [ -z "$RUN_ID" ]; then
+              echo "::error::The run of $WF on $REF never appeared."
+              exit 1
+            fi
+            echo "Waiting for $WF: $GITHUB_SERVER_URL/$REPO/actions/runs/$RUN_ID"
+            while [ "$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .status || echo unknown)" != completed ]; do
+              sleep 30
+            done
+            gh api "repos/$REPO/actions/runs/$RUN_ID" > "$RUNNER_TEMP/run.json"
+            gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[]' > "$RUNNER_TEMP/jobs.jsonl"
+            CONCLUSION=$(jq -r .conclusion "$RUNNER_TEMP/run.json")
+            [ "$CONCLUSION" = success ] || FAILED=1
+            echo "| [$WF]($GITHUB_SERVER_URL/$REPO/actions/runs/$RUN_ID) | $(( $(date -u +%s) - START )) s | $CONCLUSION |" >> "$STAGES"
+            python3 - "$WF" "$RUNNER_TEMP/jobs.jsonl" >> "$RUNNER_TEMP/jobs.md" <<'EOF'
+          import datetime, json, re, sys
+          def At (text):
+              return datetime.datetime.fromisoformat (text.replace ('Z', '+00:00')) if text else None
+          def Span (seconds):
+              return '{}:{:02d}'.format (int (seconds // 60), int (seconds % 60))
+          workflow, path = sys.argv[1], sys.argv[2]
+          jobs = [json.loads (line) for line in open (path) if line.strip ()]
+          print ('\n**{}**\n\n| Job | Waited for a runner | Ran | Result |\n|---|--:|--:|---|'.format (workflow))
+          for job in sorted (jobs, key=lambda j: j.get ('started_at') or ''):
+              created, started, completed = At (job.get ('created_at')), At (job.get ('started_at')), At (job.get ('completed_at'))
+              waited = Span ((started - created).total_seconds ()) if created and started else '-'
+              ran = Span ((completed - started).total_seconds ()) if started and completed and job.get ('conclusion') != 'skipped' else '-'
+              # "build_win (28, <DevKit URL>...)" -> "build_win (AC28)"
+              name = re.sub (r'\((\d+), [^)]*\)?$', r'(AC\1)', job['name'])
+              print ('| {} | {} | {} | {} |'.format (name, waited, ran, job.get ('conclusion') or job.get ('status')))
+          EOF
+          done
+          echo "PIPELINES_FAILED=$FAILED" >> "$GITHUB_ENV"
+
+      - name: Report the timings
+        if: always()
+        run: |
+          set -u
+          TOTAL=$(( $(date -u +%s) - ${REHEARSAL_START:-$(date -u +%s)} ))
+          {
+            echo "## Release rehearsal on \`$REF\` (${SOURCE_SHA:-?})"
+            echo
+            echo "Would release **${VERSION:-?}** (the type, patch, minor or major, is decided by the release; previous tag ${LAST_TAG:-none})."
+            echo "Nothing was tagged, signed, published, announced or pushed."
+            echo
+            echo "**Total: $(( TOTAL / 60 )) min $(( TOTAL % 60 )) s**"
+            echo
+            echo "| Stage | Time | Result |"
+            echo "|---|--:|---|"
+            cat "$RUNNER_TEMP/stages.md" 2>/dev/null || true
+            echo
+            echo "Left out: the SignPath approval of the Windows installer (a person, up to 3 h), and the tag, draft check, publish, Discord announcement and version bump (seconds each)."
+            echo "The docs step would have changed ${DOCS_CHANGED:-?} file(s) under \`docs/\`."
+            echo
+            echo "### Pipeline jobs (minutes:seconds)"
+            cat "$RUNNER_TEMP/jobs.md" 2>/dev/null || true
+            if [ -s "$RUNNER_TEMP/notes.md" ]; then
+              echo
+              echo "<details><summary>Release notes summary</summary>"
+              echo
+              cat "$RUNNER_TEMP/notes.md"
+              echo
+              echo "</details>"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${PIPELINES_FAILED:-0}" != 0 ]; then
+            echo "::error::A pipeline did not succeed; the release would have stopped there."
+            exit 1
+          fi
 
   # A release that stops on a build that really failed - a job with the
   # conclusion `failure` in a pipeline this run dispatched, not a runner that

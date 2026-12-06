@@ -1,0 +1,71 @@
+{
+  "title": "CreateGridElements creates grid elements from begin and end points, with a warning for an unknown GDL parameter and an error for a zero-length one, read back with GetGridElements",
+  "minTapir": "1.7.2",
+  "minArchicad": "26",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "no grid element in the new project",
+      "command": "GetGridElements",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "gridElements", "len": 0, "name": "the template has no grid" }
+      ]
+    },
+    {
+      "id": "grids: 10 m along X, 15 m along Y, 8 m with an unknown parameter, and a zero-length one",
+      "command": "CreateGridElements",
+      "params": {
+        "gridElements": [
+          { "begCoordinate": { "x": 700, "y": 700 }, "endCoordinate": { "x": 710, "y": 700 }, "floorIndex": 0 },
+          { "begCoordinate": { "x": 720, "y": 700 }, "endCoordinate": { "x": 720, "y": 715 }, "floorIndex": 0 },
+          { "begCoordinate": { "x": 730, "y": 700 }, "endCoordinate": { "x": 730, "y": 708 }, "parameters": [ { "name": "TapirCheckNoSuchParameter", "value": 1 } ] },
+          { "begCoordinate": { "x": 740, "y": 700 }, "endCoordinate": { "x": 740, "y": 700 } }
+        ]
+      },
+      "save": { "g0": "elements[0].elementId.guid", "g1": "elements[1].elementId.guid", "g2": "elements[2].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 4, "name": "one item per grid" },
+        { "path": "elements[3].error", "exists": true, "name": "a zero-length grid is an error item" },
+        { "path": "warnings", "len": 1, "name": "the unknown parameter is reported once" },
+        { "path": "warnings[0]", "contains": "item 2", "name": "the warning names the grid it belongs to" }
+      ]
+    },
+    {
+      "id": "the grids read back",
+      "command": "GetGridElements",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "gridElements", "len": 3, "name": "three grids exist" },
+        { "path": "gridElements[*].elementId.guid", "contains": "${g0}", "name": "grid 0 is listed" },
+        { "path": "gridElements[*].elementId.guid", "contains": "${g1}", "name": "grid 1 is listed" },
+        { "path": "gridElements[*].elementId.guid", "contains": "${g2}", "name": "grid 2 is listed" },
+        { "path": "gridElements[*].pos.x", "contains": 700.0, "name": "grid 0 starts at x = 700" },
+        { "path": "gridElements[*].pos.x", "contains": 720.0, "name": "grid 1 starts at x = 720" },
+        { "path": "gridElements[*].pos.x", "contains": 730.0, "name": "grid 2 starts at x = 730" },
+        { "path": "gridElements[*].length", "contains": 10.0, "name": "grid 0 is 10 m long" },
+        { "path": "gridElements[*].length", "contains": 15.0, "name": "grid 1 is 15 m long" },
+        { "path": "gridElements[*].length", "contains": 8.0, "name": "grid 2 is 8 m long" },
+        { "path": "gridElements[*].angle", "contains": 0.0, "name": "grid 0 runs along +X, angle 0" },
+        { "path": "gridElements[*].floorIndex", "contains": 0, "name": "on the home story 0" }
+      ]
+    },
+    {
+      "id": "grids read back with their GDL parameters",
+      "command": "GetGridElements",
+      "creates": false,
+      "params": { "includeParameters": true },
+      "expect": [
+        { "path": "gridElements", "len": 3, "name": "three grids" },
+        { "path": "gridElements[0].parameters", "exists": true, "name": "the GDL parameters are returned on request" }
+      ]
+    }
+  ]
+}

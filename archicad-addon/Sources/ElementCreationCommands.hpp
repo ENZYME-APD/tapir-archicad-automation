@@ -49,6 +49,11 @@ protected:
     // prepared it and the item's parameters, for what the create itself does not keep. An error
     // deletes the new element.
     virtual GSErrCode AfterCreate (const API_Element& /*requestedElement*/, const API_Guid& /*newElementGuid*/, const GS::ObjectState& /*parameters*/) const { return NoError; }
+    // Creates the element SetTypeSpecificParameters prepared. The default calls ACAPI_Element_Create;
+    // a command overrides it for what has to happen around the create itself (CreateWalls switches
+    // the Wall tool default to a Basic structure for a polygonal wall, #2563). Returns the error
+    // response of the item, or nothing when the element was created (element.header.guid is its guid).
+    virtual GS::Optional<GS::ObjectState> CreateElement (API_Element& element, API_ElementMemo& memo, const GS::ObjectState& parameters) const;
     // Called after AfterCreate: reads the new element back and names the settings of the item
     // Archicad did not keep (each starting with a space). A non-empty text deletes the new element
     // and fails the item with it.
@@ -59,6 +64,11 @@ protected:
     // Called when ACAPI_Element_Create refused the item: the input it was refused with, for the
     // error message, since Archicad names no reason. Each part starts with a space; empty by default.
     virtual GS::UniString GetCreateFailureContext (const API_Element& /*requestedElement*/, const GS::ObjectState& /*parameters*/) const { return {}; }
+    // Called once inside the undoable command, with the database the elements would be created in
+    // (the one given by databaseId, else the current one): a non-empty text says why this element
+    // type cannot be placed there, and the call fails with it before anything is created. Empty by
+    // default, so every database is accepted.
+    virtual GS::UniString GetDatabaseRefusal (const API_DatabaseInfo& /*database*/) const { return {}; }
 protected:
     GS::String     commandName;
     API_ElemTypeID elemTypeID;
@@ -75,6 +85,7 @@ public:
     CreateColumnsCommand ();
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+    virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
 };
 
 class CreateSlabsCommand : public CreateElementsCommandBase
@@ -99,6 +110,10 @@ public:
 // with a mask, marks them in it; it returns an error message for an unknown attribute id.
 void AddZoneContourAndCoverFill (const API_ZoneType& zone, GS::ObjectState& details);
 GS::Optional<GS::UniString> ApplyZoneContourAndCoverFill (const GS::ObjectState& details, API_ZoneType& zone, API_Element* mask);
+// Reads a changed zone back and names each of coverFill.useLocalOrigo, locOrigo and fillAngle given
+// in details that Archicad did not keep: ACAPI_Element_Change returns NoError while it leaves them
+// as they were (#3409), so ModifyZones and SetDetailsOfElements fail the item instead of a success.
+GS::Optional<GS::UniString> GetUnappliedZoneCoverFill (const API_Guid& guid, const GS::ObjectState& details);
 void AddZoneDisplayStampPenAndReduction (const API_ZoneType& zone, GS::ObjectState& details);
 GS::Optional<GS::UniString> ApplyZoneDisplayStampPenAndReduction (const GS::ObjectState& details, API_ZoneType& zone, API_Element* mask);
 
@@ -235,7 +250,19 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+    // Gives a railing made from templateElementId the template's renovation status and renovation filter,
+    // which ACAPI_Element_Create does not take from the header of a railing (#3146).
+    virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
+
+private:
+    GS::ObjectState CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const;
 };
+
+// Whether a railing that ACAPI_Element_Create answered NoError for is really in the project:
+// its header and its whole element can be read. Archicad 29 answered NoError for a railing of a
+// favorite whose posts, rails and panels were library parts not loaded in the project, and then
+// had no such railing (#3206). Shared by CreateRailings and RecreateRailings.
+bool IsRailingInProject (const API_Guid& railingGuid);
 
 // Railings along a 3D reference polyline with arc segments. Derived from CreateRailingsCommand for its
 // Execute, which creates each railing with its home story made active.
@@ -280,6 +307,7 @@ public:
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
     virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
+    virtual GS::UniString GetDatabaseRefusal (const API_DatabaseInfo& database) const override;
 
 private:
     // Kept here because CreateElementsCommandBase calls ACAPI_Element_Create after
@@ -461,6 +489,14 @@ GS::Optional<GS::ObjectState> ReadContentForStyleOnlyModify (const API_Guid& ele
 // justification, frame, ...) apply through their own masks, leaving the content - and any
 // autotext reference in it - untouched.
 bool StyleNeedsContentRebuild (const GS::ObjectState& style);
+// Whether a style change of a standalone Text has to be written into its paragraphs: Archicad reads
+// the justification and the line spacing of a multistyle text from its paragraphs, not from
+// API_TextType, so a change of those alone left the text as it was (#3407).
+bool StyleNeedsParagraphRebuild (const GS::ObjectState& style);
+// The element-level style fields given in 'style' (justification, spacing, the text frame fields)
+// whose read-back value 'got' differs from the value written, 'wanted', as a space-separated list
+// of their keys; empty when every one took effect.
+GS::UniString TextStyleFieldsNotApplied (const GS::ObjectState& style, const API_TextType& wanted, const API_TextType& got);
 // Builds memo.textContent/paragraphs from either a "runs" array or a plain "text" string.
 GS::Optional<GS::ObjectState> ApplyTextContent (API_ElementMemo& memo, API_TextType& textData, const GS::ObjectState& parameters);
 // Writes widthFactor and charSpaceFactor of a Text or text-class Label again, without a memo, when

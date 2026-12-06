@@ -118,6 +118,12 @@
 #define ID_ADDON_MENU_FOR_MY_SHARES          32134
 #define ID_ADDON_MENU_MY_SHARES                   1
 
+// When Tapir goes online by itself (OnlineChecks.hpp): the onlineChecks setting of config.json, one item each
+#define ID_ADDON_MENU_FOR_ONLINE_CHECKS      32136
+#define ID_ADDON_MENU_ONLINE_EVERY_START          1
+#define ID_ADDON_MENU_ONLINE_DAILY                2
+#define ID_ADDON_MENU_ONLINE_ON_REQUEST           3
+
 #define ID_PALETTE_STRINGS              32010
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_TITLE  1
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_BUTTON 2
@@ -239,6 +245,11 @@
 #define ID_AUTOUPDATE_UNTITLED_TEXT2            51
 #define ID_AUTOUPDATE_SAVE_FAILED               52
 #define ID_AUTOUPDATE_SEND_FAILED               53
+#define ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_BUTTON 54
+#define ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_TEXT   55
+#define ID_AUTOUPDATE_PENDING_TEXT              56
+#define ID_AUTOUPDATE_USING_VERSION_TEXT        57
+#define ID_AUTOUPDATE_ARRANGE_FAILED            58
 
 // The 'uv' messages of UvManager
 #define ID_UV_STRINGS                   32012
@@ -295,6 +306,7 @@
 #define ID_REPORT_STRINGS_LIST_FAILED_WITH_STATUS 22
 #define ID_REPORT_STRINGS_USING_EARLIER_DOWNLOAD 23
 #define ID_REPORT_STRINGS_DOWNLOAD_FAILED_WITH_STATUS 24
+#define ID_REPORT_STRINGS_INVALID_FILTER_PATTERN 25
 
 // The Script Manager (#2408): its window, its texts and its menu item. #2408 reserves 32120-32122 and the icons
 // 32540-32549 for it.
@@ -341,6 +353,7 @@
 #define ID_SCRIPT_MANAGER_ADD_SCRIPT             38
 #define ID_SCRIPT_MANAGER_CATEGORY_POPUP         39   // the categories as a dropdown, for the narrow layout
 #define ID_SCRIPT_MANAGER_SCRIPTS_FOLDER         40   // the Scripts tab: opens Documents/Tapir/custom-scripts (#3048)
+#define ID_SCRIPT_MANAGER_SOURCE_POPUP           41   // the Scripts tab: show the scripts of one source (#3203)
 
 #define ID_SCRIPT_MANAGER_STRINGS            32121
 // "All categories", then the display names of the 12 categories in the order of CategoryKeys in ScriptManager.cpp
@@ -393,6 +406,7 @@
 #define ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN  59
 #define ID_SCRIPT_MANAGER_STRINGS_SOURCE_LABEL   60
 #define ID_SCRIPT_MANAGER_STRINGS_FILE_LABEL     61
+#define ID_SCRIPT_MANAGER_STRINGS_ALL_SOURCES    62
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1
@@ -420,12 +434,21 @@
 #define ID_PALETTE_FAVOURITE_STRINGS_ADD        1
 #define ID_PALETTE_FAVOURITE_STRINGS_REMOVE     2
 
+// The palette's Edit button: opens the selected script in VS Code when it is installed, else in a text editor
+// (icons 32530-32539 and the 'STR#' list 32101)
+#define ID_EDIT_BUTTON_ICON                     32530
+#define ID_PALETTE_EDIT_STRINGS                 32101
+#define ID_PALETTE_EDIT_STRINGS_EDIT            1
+#define ID_PALETTE_EDIT_STRINGS_NOT_EDITABLE    2
+
 // The items of ID_PALETTE that are not created in the order of the bar
 #define ID_PALETTE_FAVOURITE_BUTTON     4
 #define ID_PALETTE_SCRIPTMANAGER_BUTTON 5   // opens the Script Manager (#2408)
+#define ID_PALETTE_EDIT_BUTTON          6   // opens the selected script in an editor
 
 #define ID_ABOUT_DIALOG                 32003
 #define ID_PALETTE                      32004
 
 #define ID_COMMON_SCHEMA_DEFINITIONS_FILE 32001
 #define ID_ACLIB_INIT_PY_FILE             32000
+#define ID_BUILTIN_SCRIPTS_FILE           32002   // builtin-scripts/, packed (Tools/PackBuiltInScripts.py)

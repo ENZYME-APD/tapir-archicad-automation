@@ -4,8 +4,7 @@
     'Archicad Grasshopper live connection | Tapir': 'Archicad 与 Grasshopper 实时连接 | Tapir',
     'Connect Grasshopper live to a running Archicad with the Tapir plugin: read, change and create Archicad elements from Rhino geometry, without writing code.':
         '用 Tapir 插件将 Grasshopper 与正在运行的 Archicad 实时连接：根据 Rhino 几何体读取、修改和创建 Archicad 构件，无需编写代码。',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Grasshopper':
-        '<a href="../">Tapir</a> / <a href="../docs/">文档</a> / Grasshopper',
+    '<a href="../">Tapir</a> / Grasshopper': '<a href="../">Tapir</a> / Grasshopper',
     'Grasshopper, <em>visually.</em>': 'Grasshopper，<em>可视化。</em>',
     'The Tapir plugin connects Grasshopper to a running Archicad: read elements and their settings, change them, and create new ones from Rhino geometry, without writing code.':
         'Tapir 插件把 Grasshopper 连接到正在运行的 Archicad：读取构件及其设置、修改它们，并从 Rhino 几何体创建新构件，无需编写代码。',
@@ -30,20 +29,22 @@
     'One per Archicad <em>tool.</em>': '每个 Archicad <em>工具一个。</em>',
     'A tool component works like the Archicad tool of the same name. One JSON input and one JSON output per panel of its settings dialog, keyed by the labels you see there, such as <code>Wall Height</code>.':
         '工具组件的用法与同名的 Archicad 工具相同。其设置对话框的每个面板对应一个 JSON 输入和一个 JSON 输出，键名是您在那里看到的英文标签，例如 <code>Wall Height</code>。',
-    'Placed by <code>StartPoint</code> and <code>EndPoint</code>.': '由 <code>StartPoint</code> 和 <code>EndPoint</code> 放置。',
-    'Placed in an <code>OwnerWall</code> at a <code>CenterOffset</code>.': '放置在 <code>OwnerWall</code> 中的 <code>CenterOffset</code> 处。',
-    'Placed along a <code>ReferenceLine</code>.': '沿 <code>ReferenceLine</code> 放置。',
-    'Placed at a <code>Position</code>, optionally on a parent element.': '放置在 <code>Position</code> 处，可选择附着在父构件上。',
+    'Tool': '工具',
+    'Group': '组',
+    'Placed by': '放置依据',
+    'Execute writes': 'Execute 写入的内容',
+    'The settings': '设置',
+    'Element ID, layer and draw order': '元素 ID、图层和显示顺序',
     '<b>Refresh</b><strong>Reads</strong><span>Reads the elements in <code>ElementGuid</code> and fills every output.</span>':
         '<b>Refresh</b><strong>读取</strong><span>读取 <code>ElementGuid</code> 中的构件并填充所有输出。</span>',
     '<b>Execute</b><strong>Writes</strong><span>Writes the given settings to those elements. Only the keys you give are written.</span>':
         '<b>Execute</b><strong>写入</strong><span>把给定的设置写入这些构件。只写入您给出的键。</span>',
     '<b>Create</b><strong>Makes new elements</strong><span>From the geometry inputs, starting from the tool\'s defaults or from a <code>FavoriteName</code>.</span>':
         '<b>Create</b><strong>创建新构件</strong><span>根据几何输入创建，以工具的默认设置或某个 <code>FavoriteName</code> 为起点。</span>',
-    'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Archicad has no command to change railings or level dimensions after they are placed, so for those Execute only writes the ID, layer and draw order.':
-        '在您按下 Execute 或 Create 之前，不会向 Archicad 写入任何内容。Refresh 读取的 JSON 输出可以直接送回同一个输入。Archicad 没有在放置后修改栏杆或标高标注的命令，因此对它们 Execute 只写入 ID、图层和绘制顺序。',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Walls remembers the walls its Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 注意</strong> Walls 会在 <code>.gh</code> 文件中记住其 Create 创建的墙。下一次 Create 会更新这些墙，而不是新建。可在组件的菜单中关闭此功能或让它忘记这些墙。',
+    'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute only writes the ID, layer and draw order, as the table shows.':
+        '在您按下 Execute 或 Create 之前，不会向 Archicad 写入任何内容。Refresh 读取的 JSON 输出可以直接送回同一个输入。对于 Tapir 没有放置后修改命令的构件，Execute 只写入 ID、图层和绘制顺序，如表中所示。',
+    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 注意</strong> Walls、Slabs 等部分工具组件会在 <code>.gh</code> 文件中记住其 Create 创建的构件。下一次 Create 会更新这些构件，而不是新建。可在组件的菜单中关闭此功能或让它忘记这些构件。',
 
     // Install
     'Install': '安装',
@@ -88,5 +89,20 @@
     'Videos': '视频',
     'Watch it work': '看看实际效果',
     'The Archicad and Grasshopper tutorials.': 'Archicad 和 Grasshopper 教程。',
-    'Watch the tutorials': '观看教程'
+    'Watch the tutorials': '观看教程',
+
+    // The drawn definition of the first wall
+    'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
+        '定义:两个 Point 参数连到 Walls 组件的 StartPoint 和 EndPoint,一个 Panel 连到它的 GeometryAndPositioning_JSON 输入;Create 在 Archicad 中创建一面 5 米长的墙',
+
+    // The drawing of what Refresh, Execute and Create do
+    'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
+        'Refresh 把 Archicad 中的墙读入 Walls 组件,Execute 把设置写回同一面墙,Create 创建一面新墙',
+    // Drawings
+    'Rhino\'s Package Manager':
+        'Rhino 的 Package Manager',
+    '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
+        '<strong>Rhino 的 Package Manager。</strong>在 <em>Online</em> 选项卡中搜索 <span class="mono">tapir</span>，选中它并点击 <em>Install</em>，然后重启 Rhino。',
+    // What to do with each code box
+    'Type into a Panel connected to GeometryAndPositioning_JSON': '输入到连接 GeometryAndPositioning_JSON 的 Panel 中'
 });

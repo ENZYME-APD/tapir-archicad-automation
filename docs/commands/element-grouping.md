@@ -138,12 +138,11 @@ Group: Element grouping Commands. Added in Tapir 1.8.0. Docs: https://archicad-a
 
 Parameters:
 
-- `elementSets` (array of object, required): The element sets to get the data of.
-  - `elementSetId` (object, required): The identifier of an element set.
+- `elementSets` (array of ElementSetIdArrayItem, required): The element sets to get the data of.
 
 Returns:
 
-- `elementSets` (array of object or ErrorItem, required): The data of each given element set, or an error.
+- `elementSets` (array of ElementSetDetails or ErrorItem, required): The data of each given element set, or an error.
 
 Grasshopper: `GetElementSetDataComponent`
 
@@ -161,7 +160,7 @@ Parameters:
 
 Returns:
 
-- `userDataOfGroups` (array of object or ErrorItem, required): The user data attached to each given group, or an error for groups that have none.
+- `userDataOfGroups` (array of GroupUserDataResult or ErrorItem, required): The user data attached to each given group, or an error for groups that have none.
 
 Grasshopper: `GetUserDataOfGroupsComponent`
 
@@ -234,7 +233,7 @@ Parameters:
 
 Returns:
 
-- `elementSets` (array of object or ErrorItem, required): The identifier of each created element set, or an error, in the order of the input.
+- `elementSets` (array of ElementSetIdArrayItem or ErrorItem, required): The identifier of each created element set, or an error, in the order of the input.
 
 Grasshopper: `CreateElementSetsComponent`
 
@@ -248,8 +247,7 @@ Group: Element grouping Commands. Added in Tapir 1.8.0. Docs: https://archicad-a
 
 Parameters:
 
-- `elementSets` (array of object, required): The element sets to delete, as returned by CreateElementSets or GetElementSetsOfElements. Only element sets created by the Tapir Add-On can be deleted. The elements of a deleted set are not deleted.
-  - `elementSetId` (object, required): The identifier of an element set.
+- `elementSets` (array of ElementSetIdArrayItem, required): The element sets to delete, as returned by CreateElementSets or GetElementSetsOfElements. Only element sets created by the Tapir Add-On can be deleted. The elements of a deleted set are not deleted.
 - `dryRun` (DryRun)
 
 Returns:
@@ -296,6 +294,29 @@ object
 
 object: The identifier of an element.
 - `guid` (Guid, required)
+
+### ElementSetIdArrayItem
+
+object: A wrapper containing an element set identifier.
+- `elementSetId` (ElementSetId, required)
+
+### ElementSetId
+
+object: The identifier of an element set.
+- `guid` (Guid, required)
+
+### ElementSetDetails
+
+object
+- `elements` (Elements, required): The elements of the element set.
+- `userData` (ElementSetUserData, required)
+
+### ElementSetUserData
+
+object: The custom data stored with the element set by the add-on that created it.
+- `dataVersion` (integer, required): The version of the data, as set by the add-on that created the element set.
+- `platformSign` (integer, required): The platform sign of the data, telling the byte order it was written with.
+- `data` (string, required): The raw bytes of the data, Base64 encoded. Empty when the element set has no data.
 
 ### Guid
 
@@ -353,6 +374,24 @@ SuccessfulExecutionResult or WouldDeleteExecutionResult or FailedExecutionResult
 
 array of DeletionExecutionResult: A list of deletion results.
 
+### GroupUserDataResult
+
+object
+- `userData` (GroupUserData, required)
+
+### GroupUserData
+
+object: The user data an add-on attached to the group.
+- `dataVersion` (integer, required): The version of the user data, as set by the add-on that attached it.
+- `platformSign` (integer, required): The platform sign of the user data, which tells the byte order the data was written in.
+- `flags` (integer, required): The flags of the user data (APIUserDataFlag_FillWith and APIUserDataFlag_Pickup bits), as set by the add-on that attached it.
+- `data` (string, required): The bytes of the user data, base64 encoded. Empty when the user data has no bytes.
+- `pairs` (UserDataPairs): The key-value pairs of the user data, decoded from data. Only present when dataVersion is 1, the layout SetUserDataOfGroups writes.
+
+### UserDataKey
+
+string: The key of the value. Scripts should prefix their keys (for example 'myscript.databaseId') so that different scripts do not overwrite each other's data.
+
 ### GroupId
 
 object: The identifier of a group.
@@ -366,7 +405,7 @@ object: A wrapper containing the group identifier.
 ### UserDataPair
 
 object: A string value stored under a key in user data.
-- `key` (string, required): The key of the value. Scripts should prefix their keys (for example 'myscript.databaseId') so that different scripts do not overwrite each other's data.
+- `key` (UserDataKey, required)
 - `value` (string, required): The stored value: any text, for example an id, a timestamp or a JSON document the script encodes itself.
 
 ### UserDataPairs
@@ -375,7 +414,7 @@ array of UserDataPair: Key-value pairs stored in user data.
 
 ### UserDataKeysToDelete
 
-array of string: The keys to remove from the user data. A key that is not stored is ignored. Applied after pairs.
+array of UserDataKey: The keys to remove from the user data. A key that is not stored is ignored. Applied after pairs.
 
 ### ElementsWrapper
 

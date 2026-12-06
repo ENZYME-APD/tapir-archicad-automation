@@ -1,0 +1,145 @@
+{
+  "title": "SetZoneLabelingSettings turns the automatic labeling of Zones on and off and selects a Label Favorite, GetZoneLabelingSettings reads it back, and a missing favorite or empty request is refused",
+  "minTapir": "1.8.0",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "the setting before the check, restored at the end",
+      "command": "GetZoneLabelingSettings",
+      "creates": false,
+      "params": {},
+      "save": { "wasOn": "isAutomaticLabelingOn", "wasFavorite": "selectedFavoriteName" },
+      "expect": [
+        { "path": "isAutomaticLabelingOn", "exists": true, "name": "the flag is always there" },
+        { "path": "selectedFavoriteName", "exists": true, "name": "the template has a Label Favorite selected (it is selected again at the end)" }
+      ]
+    },
+    {
+      "id": "turn the automatic labeling on",
+      "command": "SetZoneLabelingSettings",
+      "creates": false,
+      "params": { "automaticLabeling": true },
+      "expect": [
+        { "path": "success", "eq": true, "name": "set" }
+      ]
+    },
+    {
+      "id": "it is on",
+      "command": "GetZoneLabelingSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "isAutomaticLabelingOn", "eq": true, "name": "on" }
+      ]
+    },
+    {
+      "id": "turn the automatic labeling off",
+      "command": "SetZoneLabelingSettings",
+      "creates": false,
+      "params": { "automaticLabeling": false },
+      "expect": [
+        { "path": "success", "eq": true, "name": "set" }
+      ]
+    },
+    {
+      "id": "it is off",
+      "command": "GetZoneLabelingSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "isAutomaticLabelingOn", "eq": false, "name": "off" }
+      ]
+    },
+    {
+      "id": "nothing to change: an empty request is refused by the schema (minProperties 1)",
+      "command": "SetZoneLabelingSettings",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {},
+      "expect": [
+        { "path": "__envelopeError__", "exists": true, "name": "refused by the schema" }
+      ]
+    },
+    {
+      "id": "a favorite that does not exist",
+      "command": "SetZoneLabelingSettings",
+      "creates": false,
+      "params": { "favoriteName": "Tapir check no such label favorite" },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        { "path": "error.message", "contains": "Failed to select the Favorite", "name": "says the favorite could not be selected" }
+      ]
+    },
+    {
+      "id": "a text label, to make a Label favorite from",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "labelClass": "Text", "text": "Tapir zone label", "leaderLine": { "hasLeaderLine": false },
+            "begCoordinate": { "x": 940.0, "y": 940.0 }, "midCoordinate": { "x": 941.0, "y": 941.0 }, "endCoordinate": { "x": 943.0, "y": 941.0 } }
+        ]
+      },
+      "save": { "label": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
+      ]
+    },
+    {
+      "id": "the label as a favorite",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": { "favoritesFromElements": [ { "elementId": { "guid": "${label}" }, "favorite": "Tapir check zone labeling favorite" } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "favorite created" }
+      ]
+    },
+    {
+      "id": "select the favorite for the automatic labeling, and turn it on with it",
+      "command": "SetZoneLabelingSettings",
+      "creates": false,
+      "params": { "favoriteName": "Tapir check zone labeling favorite", "automaticLabeling": true },
+      "expect": [
+        { "path": "success", "eq": true, "name": "set" }
+      ]
+    },
+    {
+      "id": "the favorite is selected and the labeling is on",
+      "command": "GetZoneLabelingSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "isAutomaticLabelingOn", "eq": true, "name": "on" },
+        { "path": "selectedFavoriteName", "eq": "Tapir check zone labeling favorite", "name": "the selected Label Favorite" }
+      ]
+    },
+    {
+      "id": "turn it off and keep the favorite: only the given setting changes",
+      "command": "SetZoneLabelingSettings",
+      "creates": false,
+      "params": { "automaticLabeling": false },
+      "expect": [
+        { "path": "success", "eq": true, "name": "set" }
+      ]
+    },
+    {
+      "id": "off, with the same favorite",
+      "command": "GetZoneLabelingSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "isAutomaticLabelingOn", "eq": false, "name": "off" },
+        { "path": "selectedFavoriteName", "eq": "Tapir check zone labeling favorite", "name": "the favorite is still selected" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "SetZoneLabelingSettings", "params": { "automaticLabeling": "${wasOn}", "favoriteName": "${wasFavorite}" } },
+    { "command": "DeleteFavorites", "params": { "favorites": [ "Tapir check zone labeling favorite" ] } }
+  ]
+}

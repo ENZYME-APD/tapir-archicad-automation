@@ -237,15 +237,23 @@ static bool SplitUrl (const GS::UniString& url, GS::UniString& origin, GS::UniSt
     return true;
 }
 
-// Downloads the body of url, with the DevKit's HTTP client as VersionChecker uses it. error: why it failed.
-// An empty body is an error unless allowEmpty: a helper file may be empty (utilities/__init__.py is, #3045).
-static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS::UniString& error, bool allowEmpty = false)
+enum class FetchResult {
+    Answered,             // statusCode and body are the answer's
+    InvalidUrl,
+    Failed,               // exceptionText: why
+    FailedUnexpectedly
+};
+
+// Sends a GET request to url with the DevKit's HTTP client, as VersionChecker does, and reads the answer. It uses
+// no Archicad API function and no resource, so a background thread can call it (ScriptManager::FetchCatalogue).
+static FetchResult FetchUrl (const GS::UniString& url, std::vector<char>& body, int& statusCode, GS::UniString& exceptionText)
 {
+    body.clear ();
+    statusCode = 0;
     GS::UniString origin;
     GS::UniString pathAndQuery;
     if (!SplitUrl (url, origin, pathAndQuery)) {
-        error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_INVALID_URL), url.ToPrintf ());
-        return false;
+        return FetchResult::InvalidUrl;
     }
 
     try {
@@ -260,25 +268,49 @@ static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS
 
         HTTP::Client::Response response;
         body = ReadAllBytes (clientConnection.BeginReceive (response));
-        const int statusCode = static_cast<int> (response.GetStatusCode ());
+        statusCode = static_cast<int> (response.GetStatusCode ());
         clientConnection.FinishReceive ();
         clientConnection.Close (false);
-
-        if (statusCode != 200) {
-            error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_HTTP_STATUS), statusCode, origin.ToPrintf ());
-            return false;
-        }
-        if (body.empty () && !allowEmpty) {
-            error = UpdateText (ID_AUTOUPDATE_ERROR_EMPTY);
-            return false;
-        }
-        return true;
+        return FetchResult::Answered;
     } catch (const GS::Exception& e) {
-        error = e.GetMessage ().IsEmpty () ? GS::UniString (e.GetName ()) : e.GetMessage ();
+        exceptionText = e.GetMessage ().IsEmpty () ? GS::UniString (e.GetName ()) : e.GetMessage ();
+        return FetchResult::Failed;
     } catch (...) {
-        error = UpdateText (ID_AUTOUPDATE_ERROR_UNEXPECTED);
+        return FetchResult::FailedUnexpectedly;
     }
-    return false;
+}
+
+// Downloads the body of url (FetchUrl). error: why it failed. An empty body is an error unless allowEmpty: a helper
+// file may be empty (utilities/__init__.py is, #3045).
+static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS::UniString& error, bool allowEmpty = false)
+{
+    int statusCode = 0;
+    GS::UniString exceptionText;
+    switch (FetchUrl (url, body, statusCode, exceptionText)) {
+        case FetchResult::InvalidUrl:
+            error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_INVALID_URL), url.ToPrintf ());
+            return false;
+        case FetchResult::Failed:
+            error = exceptionText;
+            return false;
+        case FetchResult::FailedUnexpectedly:
+            error = UpdateText (ID_AUTOUPDATE_ERROR_UNEXPECTED);
+            return false;
+        case FetchResult::Answered:
+            break;
+    }
+    if (statusCode != 200) {
+        GS::UniString origin;
+        GS::UniString pathAndQuery;
+        SplitUrl (url, origin, pathAndQuery);
+        error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_HTTP_STATUS), statusCode, origin.ToPrintf ());
+        return false;
+    }
+    if (body.empty () && !allowEmpty) {
+        error = UpdateText (ID_AUTOUPDATE_ERROR_EMPTY);
+        return false;
+    }
+    return true;
 }
 
 static bool ReadFileBytes (const IO::Location& location, std::vector<char>& bytes)
@@ -641,6 +673,7 @@ ScriptManager::ScriptManager ()
     , addScriptButton (GetReference (), ID_SCRIPT_MANAGER_ADD_SCRIPT)
     , categoryPopUp (GetReference (), ID_SCRIPT_MANAGER_CATEGORY_POPUP)
     , scriptsFolderButton (GetReference (), ID_SCRIPT_MANAGER_SCRIPTS_FOLDER)
+    , sourcePopUp (GetReference (), ID_SCRIPT_MANAGER_SOURCE_POPUP)
 {
     SetGrowType (DG::Dialog::HVGrow);
     SetMinClientSize (MinWidth, MinHeight);
@@ -694,6 +727,7 @@ ScriptManager::ScriptManager ()
     addScriptButton.Attach (*this);
     scriptsFolderButton.Attach (*this);
     categoryPopUp.Attach (*this);
+    sourcePopUp.Attach (*this);
     categoryList.Attach (*this);
     fitsCheckBox.Attach (*this);
     scriptList.Attach (*this);
@@ -722,6 +756,7 @@ ScriptManager::~ScriptManager ()
     addScriptButton.Detach (*this);
     scriptsFolderButton.Detach (*this);
     categoryPopUp.Detach (*this);
+    sourcePopUp.Detach (*this);
     availableTab.Detach (*this);
     installedTab.Detach (*this);
     updatesTab.Detach (*this);
@@ -778,10 +813,41 @@ void ScriptManager::Hide ()
     DG::Palette::Hide ();
 }
 
-void ScriptManager::LoadCatalogue ()
+GS::UniString ScriptManager::CatalogueUrl ()
 {
     const GS::UniString& configuredUrl = Config::Instance ().MarketplaceCatalogueUrl ();
-    const GS::UniString url = configuredUrl.IsEmpty () ? GS::UniString (DefaultCatalogueUrl) : configuredUrl;
+    return configuredUrl.IsEmpty () ? GS::UniString (DefaultCatalogueUrl) : configuredUrl;
+}
+
+bool ScriptManager::FetchCatalogue (const GS::UniString& url, std::vector<char>& catalogue)
+{
+    int statusCode = 0;
+    GS::UniString exceptionText;
+    return FetchUrl (url, catalogue, statusCode, exceptionText) == FetchResult::Answered && statusCode == 200 && !catalogue.empty ();
+}
+
+void ScriptManager::ApplyFetchedCatalogue (const std::vector<char>& catalogue)
+{
+    GS::ObjectState catalogueOS;
+    std::vector<Script> fetchedScripts;
+    if (!BytesToObjectState (catalogue, catalogueOS) || !ParseCatalogue (catalogueOS, fetchedScripts)) {
+        return;
+    }
+    WriteCatalogueCache (catalogue, std::time (nullptr));
+
+    const MarketplaceInstalls::State state = MarketplaceInstalls::Load ();
+    GS::Array<GS::UniString> updatableSlugs;
+    for (const Script& script : fetchedScripts) {
+        if (FindUpdate (script, state.Find (script.slug)) != nullptr) {
+            updatableSlugs.Push (script.slug);
+        }
+    }
+    MarketplaceInstalls::SetUpdatableSlugs (updatableSlugs);
+}
+
+void ScriptManager::LoadCatalogue ()
+{
+    const GS::UniString url = CatalogueUrl ();
 
     std::vector<char> body;
     GS::UniString fetchError;
@@ -886,7 +952,11 @@ const MarketplaceInstalls::InstalledScript* ScriptManager::GetInstalled (const S
 
 const ScriptManager::ScriptVersion* ScriptManager::GetUpdate (const Script& script) const
 {
-    const MarketplaceInstalls::InstalledScript* installed = GetInstalled (script);
+    return FindUpdate (script, GetInstalled (script));
+}
+
+const ScriptManager::ScriptVersion* ScriptManager::FindUpdate (const Script& script, const MarketplaceInstalls::InstalledScript* installed)
+{
     if (installed == nullptr || !script.inCatalogue) {
         return nullptr;
     }
@@ -951,12 +1021,12 @@ GS::UniString ScriptManager::GetSelectedCategory () const
     return GS::UniString (CategoryKeys[item - AllCategoriesItem - 1]);
 }
 
-bool ScriptManager::FitsThisArchicad (const Script& script, GS::UniString& reason) const
+bool ScriptManager::FitsThisArchicad (const Script& script, GS::UniString& reason)
 {
     return FitsThisArchicad (script.versions.front (), reason);
 }
 
-bool ScriptManager::FitsThisArchicad (const ScriptVersion& version, GS::UniString& reason) const
+bool ScriptManager::FitsThisArchicad (const ScriptVersion& version, GS::UniString& reason)
 {
     reason = GS::EmptyUniString;
     if (ScriptRequirements::CheckMinTapirVersion (version.minTapirVersion.ToCStr (CC_UTF8).Get (), ADDON_VERSION) ==
@@ -1009,7 +1079,7 @@ std::vector<size_t> ScriptManager::GetScriptsOfTabAndSearch () const
     if (tab == Tab::Scripts) {
         for (UIndex i = 0; i < localScripts.GetSize (); ++i) {
             const LocalScript& script = localScripts[i];
-            if (MatchesLocalSearch (script, search)) {
+            if (MatchesLocalSearch (script, search) && (selectedSource.IsEmpty () || script.source == selectedSource)) {
                 result.push_back (i);
             }
         }
@@ -1089,6 +1159,7 @@ void ScriptManager::RefreshTabTexts ()
 
 void ScriptManager::RefreshCategoryList ()
 {
+    RefreshSourcePopUp ();
     const std::vector<size_t> tabScripts = GetScriptsOfTabAndSearch ();
     const int allCount = static_cast<int> (tabScripts.size ());
     categoryList.SetTabItemText (AllCategoriesItem, CategoryCountTab, GS::UniString::Printf ("%d", allCount));
@@ -1570,6 +1641,69 @@ bool ScriptManager::Remove (const Script& script)
 void ScriptManager::LoadLocalScripts ()
 {
     localScripts = localActions.getScripts ();
+    CollectLocalSources ();
+}
+
+void ScriptManager::CollectLocalSources ()
+{
+    localSources.Clear ();
+    const Int32 firstSources[] = { ID_LOCAL_SCRIPT_STRINGS_BUILT_IN, ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE, ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS };
+    for (Int32 index : firstSources) {
+        const GS::UniString source = LocalScriptText (index);
+        for (const LocalScript& script : localScripts) {
+            if (script.source == source) {
+                localSources.Push (source);
+                break;
+            }
+        }
+    }
+    for (const LocalScript& script : localScripts) {
+        if (!script.source.IsEmpty () && !localSources.Contains (script.source)) {
+            localSources.Push (script.source);
+        }
+    }
+    // A source whose scripts are all gone (a folder or repository removed): All sources again
+    if (!selectedSource.IsEmpty () && !localSources.Contains (selectedSource)) {
+        selectedSource = GS::EmptyUniString;
+    }
+}
+
+void ScriptManager::RefreshSourcePopUp ()
+{
+    const GS::UniString search = ToLowerCased (searchEdit.GetText ());
+    int allCount = 0;
+    std::vector<int> counts (localSources.GetSize (), 0);
+    for (const LocalScript& script : localScripts) {
+        if (!MatchesLocalSearch (script, search)) {
+            continue;
+        }
+        ++allCount;
+        const UIndex sourceIndex = localSources.FindFirst (script.source);
+        if (sourceIndex < localSources.GetSize ()) {
+            ++counts[sourceIndex];
+        }
+    }
+
+    // Filling it sends no change of the selection here (see PopUpChanged)
+    isFillingSourcePopUp = true;
+    const short itemCount = static_cast<short> (localSources.GetSize () + 1);
+    while (sourcePopUp.GetItemCount () > itemCount) {
+        sourcePopUp.DeleteItem (DG::PopUp::BottomItem);
+    }
+    while (sourcePopUp.GetItemCount () < itemCount) {
+        sourcePopUp.AppendItem ();
+    }
+    short itemToSelect = 1;
+    sourcePopUp.SetItemText (1, GS::UniString::Printf ("%T (%d)", ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_SOURCES).ToPrintf (), allCount));
+    for (UIndex i = 0; i < localSources.GetSize (); ++i) {
+        const short item = static_cast<short> (i + 2);
+        sourcePopUp.SetItemText (item, GS::UniString::Printf ("%T (%d)", localSources[i].ToPrintf (), counts[i]));
+        if (localSources[i] == selectedSource) {
+            itemToSelect = item;
+        }
+    }
+    sourcePopUp.SelectItem (itemToSelect);
+    isFillingSourcePopUp = false;
 }
 
 void ScriptManager::LocalScriptsChanged ()
@@ -2029,7 +2163,6 @@ void ScriptManager::LayoutItems ()
             const short folderWidth = static_cast<short> (width - 10 - folderX < 130 ? width - 10 - folderX : 130);
             place (scriptsFolderButton, folderX, 9, folderWidth, 24);
         }
-        place (categoryList, 10, 44, 200, static_cast<short> (height - 94));
         place (fitsCheckBox, 220, 44, 410, 18);
         place (scriptList, 220, 66, static_cast<short> (width - 530), static_cast<short> (height - 116));
         const short x = static_cast<short> (width - 300);
@@ -2071,8 +2204,7 @@ void ScriptManager::LayoutItems ()
         place (availableTab, static_cast<short> (margin + tabWidth), 36, tabWidth, 18);
         place (installedTab, static_cast<short> (margin + 2 * tabWidth), 36, tabWidth, 18);
         place (updatesTab, static_cast<short> (margin + 3 * tabWidth), 36, tabWidth, 18);
-        // Refresh and, on the Scripts tab, Scripts folder in its place, beside the categories
-        place (categoryPopUp, margin, 62, static_cast<short> (contentWidth - 118), 22);
+        // Refresh and, on the Scripts tab, Scripts folder in its place, beside the categories (see LayoutFilters)
         place (refreshButton, static_cast<short> (width - margin - 110), 61, 110, 24);
         place (scriptsFolderButton, static_cast<short> (width - margin - 110), 61, 110, 24);
 
@@ -2117,8 +2249,7 @@ void ScriptManager::LayoutItems ()
         place (updateAllButton, static_cast<short> (width - margin - 80 - 4 - 110), rowC, 110, 24);
         place (closeButton, static_cast<short> (width - margin - 80), rowC, 80, 24);
     }
-    categoryList.SetVisibility (!isNarrow);
-    categoryPopUp.SetVisibility (isNarrow);
+    LayoutFilters ();
     if (wasNarrow != isNarrow) {
         // The rows and the header that only one of the layouts has.
         RefreshTabTexts ();
@@ -2135,11 +2266,39 @@ void ScriptManager::LayoutItems ()
         &archicadLabel, &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText,
         &shareButton, &scriptsPageButton, &closeButton, &enabledCheckBox, &installButton, &removeButton, &updateButton,
         &updateAllButton, &readmeBrowser, &resultText, &runButton, &stopButton, &outputButton, &fixButton, &addScriptButton,
-        &scriptsFolderButton
+        &scriptsFolderButton, &sourcePopUp
     };
     for (DG::Item* item : allItems) {
         item->Invalidate ();
     }
+}
+
+// The Scripts tab has the Source pop-up too (#3203). Wide: above the categories, which start under it. Narrow: the
+// categories and the sources share the row beside Refresh / Scripts folder.
+void ScriptManager::LayoutFilters ()
+{
+    const bool showsSources = GetCurrentTab () == Tab::Scripts;
+    const short height = GetClientHeight ();
+    if (!isNarrow) {
+        categoryList.SetPosition (10, showsSources ? 72 : 44);
+        categoryList.SetSize (200, static_cast<short> (height - (showsSources ? 122 : 94)));
+        sourcePopUp.SetPosition (10, 44);
+        sourcePopUp.SetSize (200, 22);
+    } else {
+        constexpr short margin = 8;
+        const short filtersWidth = static_cast<short> (GetClientWidth () - 2 * margin - 118);
+        const short categoryWidth = showsSources ? static_cast<short> ((filtersWidth - 4) / 2) : filtersWidth;
+        categoryPopUp.SetPosition (margin, 62);
+        categoryPopUp.SetSize (categoryWidth, 22);
+        sourcePopUp.SetPosition (static_cast<short> (margin + categoryWidth + 4), 62);
+        sourcePopUp.SetSize (static_cast<short> (filtersWidth - categoryWidth - 4), 22);
+    }
+    categoryList.SetVisibility (!isNarrow);
+    categoryPopUp.SetVisibility (isNarrow);
+    sourcePopUp.SetVisibility (showsSources);
+    categoryList.Invalidate ();
+    categoryPopUp.Invalidate ();
+    sourcePopUp.Invalidate ();
 }
 
 void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
@@ -2229,11 +2388,25 @@ void ScriptManager::CheckItemChanged (const DG::CheckItemChangeEvent& ev)
 
 void ScriptManager::RadioItemChanged (const DG::RadioItemChangeEvent&)
 {
+    LayoutFilters ();   // the Source pop-up is on the Scripts tab only
     RefreshAll ();
 }
 
 void ScriptManager::PopUpChanged (const DG::PopUpChangeEvent& ev)
 {
+    if (ev.GetSource () == &sourcePopUp) {
+        if (isFillingSourcePopUp) {
+            return;
+        }
+        const short item = sourcePopUp.GetSelectedItem ();
+        selectedSource = item >= 2 && static_cast<UIndex> (item - 2) < localSources.GetSize ()
+            ? localSources[static_cast<UIndex> (item - 2)]
+            : GS::EmptyUniString;
+        // The categories count only the scripts of the selected source
+        RefreshCategoryList ();
+        RefreshScriptList ();
+        return;
+    }
     if (ev.GetSource () != &categoryPopUp) {
         return;
     }

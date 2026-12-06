@@ -328,9 +328,8 @@ GS::String GetLinkedPropertyObjectsOfElementsCommand::GetName () const
     return "GetLinkedPropertyObjectsOfElements";
 }
 
-// The element alternative of the oneOf is written out instead of a bare "$ref": "#/ElementIdArrayItem",
-// which was the only bare $ref alternative of an inline oneOf in an input schema and is suspected of
-// crashing Archicad 28's schema validation (#1911). It accepts the same objects.
+// The alternatives of an inline oneOf in an input schema are written out, never a bare "$ref": Archicad's
+// own schema validation crashes on them (#1911, #3210). They accept the same objects as the definitions.
 GS::Optional<GS::UniString> GetLinkedPropertyObjectsOfElementsCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -342,10 +341,29 @@ GS::Optional<GS::UniString> GetLinkedPropertyObjectsOfElementsCommand::GetInputP
                 "items": {
                     "oneOf": [
                         {
-                            "$ref": "#/ElementIdArrayItem"
+                            "type": "object",
+                            "properties": {
+                                "elementId": {
+                                    "$ref": "#/ElementId"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "elementId"
+                            ]
                         },
                         {
-                            "$ref": "#/PropertyObjectToolDefault"
+                            "type": "object",
+                            "properties": {
+                                "elementType": {
+                                    "$ref": "#/ElementType",
+                                    "description": "Read the links of the element defaults of this type instead of an element."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "elementType"
+                            ]
                         }
                     ]
                 }
@@ -436,6 +454,7 @@ GS::String SetLinkedPropertyObjectsOfElementsCommand::GetName () const
     return "SetLinkedPropertyObjectsOfElements";
 }
 
+// The oneOf alternatives are written out, never a bare "$ref" (#1911, #3210).
 GS::Optional<GS::UniString> SetLinkedPropertyObjectsOfElementsCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -447,10 +466,47 @@ GS::Optional<GS::UniString> SetLinkedPropertyObjectsOfElementsCommand::GetInputP
                 "items": {
                     "oneOf": [
                         {
-                            "$ref": "#/LinkedPropertyObjectsByElement"
+                            "type": "object",
+                            "properties": {
+                                "elementId": {
+                                    "$ref": "#/ElementId"
+                                },
+                                "linkByCriteria": {
+                                    "type": "boolean",
+                                    "description": "Link the property objects matching their criteria to the element."
+                                },
+                                "individualLibraryPartIndex": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "description": "The index of the library part of the property object to assign to the element individually, the same as the index returned by GetAvailableLibraryParts. 0 removes the individually assigned property object."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "elementId"
+                            ]
                         },
                         {
-                            "$ref": "#/LinkedPropertyObjectsByToolDefault"
+                            "type": "object",
+                            "properties": {
+                                "elementType": {
+                                    "$ref": "#/ElementType",
+                                    "description": "Set the links of the element defaults of this type instead of an element."
+                                },
+                                "linkByCriteria": {
+                                    "type": "boolean",
+                                    "description": "Link the property objects matching their criteria to the element defaults."
+                                },
+                                "individualLibraryPartIndex": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "description": "The index of the library part of the property object to assign to the element defaults individually, the same as the index returned by GetAvailableLibraryParts. 0 removes the individually assigned property object."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "elementType"
+                            ]
                         }
                     ]
                 }

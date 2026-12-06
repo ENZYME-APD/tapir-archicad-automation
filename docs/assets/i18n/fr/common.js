@@ -11,18 +11,9 @@
     'Dark': 'Sombre',
     'Light': 'Clair',
     'Display': 'Affichage',
-    'Look': 'Style',
-    'Standard': 'Standard',
-    'Legacy': 'Classique',
     'Mode': 'Mode',
     'System': 'Système',
     'High contrast': 'Contraste élevé',
-    'Accent': 'Couleur d’accent',
-    'Green': 'Vert',
-    'Ochre': 'Ocre',
-    'Blue': 'Bleu',
-    'Purple': 'Violet',
-    'Orange': 'Orange',
     'Text size': 'Taille du texte',
     'Font': 'Police',
     'Readable': 'Lisible',
@@ -64,6 +55,13 @@
     'How fixes happen': 'Comment les bugs sont corrigés',
     'Roadmap': 'Feuille de route',
     'About Tapir': 'À propos de Tapir',
+    'Grasshopper': 'Grasshopper',
+    'AI': 'IA',
+    'Grasshopper guide': 'Guide Grasshopper',
+    'Grasshopper components': 'Composants Grasshopper',
+    'Field coverage': 'Couverture des champs',
+    'Help test': 'Aider à tester',
+    'Downloads': 'Téléchargements',
     'Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.':
         'Non affilié à Graphisoft. Archicad est une marque de Graphisoft SE.',
     'Search': 'Rechercher',
@@ -77,5 +75,7 @@
     'Page': 'Page',
     'Section': 'Section',
     'Command': 'Commande',
-    'Built-in script': 'Script intégré'
+    'Built-in script': 'Script intégré',
+    // the description of the link preview image (og:image:alt)
+    'Tapir: Automation for Archicad': 'Tapir : l\'automatisation pour Archicad'
 });

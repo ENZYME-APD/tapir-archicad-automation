@@ -6,12 +6,16 @@ name: Tapir Installer Build Check
 #
 # Pull requests that only change files in the skip list of
 # .github/actions/build-gate - docs/**, archicad-addon/Test/**,
-# archicad-addon/Examples/**, archicad-addon/Workflows/**, builtin-scripts/**,
-# marketplace/**, branding/**, **/*.md - build nothing: the `changes` job
+# archicad-addon/Examples/**, archicad-addon/Workflows/**, marketplace/**,
+# branding/**, **/*.md but not builtin-scripts/** (packed into the add-on)
+# - build nothing: the `changes` job
 # finds that out and build_installer is skipped by its `if:`, so its check
 # still appears, as skipped, which the bot PR steward, auto-merge and
-# GitHub's required checks all count as passing. Pushes to main always
-# build. Not paths-ignore: that would skip the whole workflow, and the check
+# GitHub's required checks all count as passing. A pull request that
+# touches nothing the installer build reads (the `installer` output of
+# build-gate: Installer/**, the legacy update script, tools/package_info.json,
+# this workflow, build-gate) skips it the same way, so an add-on change no
+# longer takes a macOS runner for it. Pushes to main skip the same way, measured against main's last green build (see build-gate). Not paths-ignore: that would skip the whole workflow, and the check
 # the steward and auto-merge wait for would never appear.
 on:
   # Pushes to main only: a pull request's branch is built by its
@@ -24,21 +28,29 @@ on:
   workflow_dispatch:
 
 # A newer push to the same pull request or branch supersedes a run still
-# queued or building; main keeps every run.
+# queued or building, on main too: when several pull requests merge in a row,
+# only the newest commit, which holds them all, is built. GitHub runs at most
+# 5 macOS jobs of the organisation at once, and every main run that went on
+# building an older commit kept pull requests waiting for them.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 jobs:
   # Whether this change needs the build below (see the top of this file).
   # If it fails, it builds (`changes` outputs nothing, which is not 'false').
   changes:
     runs-on: ubuntu-latest
+    # actions: read for build-gate, which reads main's last green run on a push to main.
+    permissions:
+      contents: read
+      actions: read
     outputs:
       build: ${{ steps.gate.outputs.build }}
+      installer: ${{ steps.gate.outputs.installer }}
     steps:
     - name: Checkout repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       with:
         fetch-depth: 0
         filter: blob:none
@@ -49,7 +61,7 @@ jobs:
 
   build_installer:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' && needs.changes.outputs.installer != 'false' }}
     strategy:
       fail-fast: false
       matrix:
@@ -63,9 +75,9 @@ jobs:
       UNIVERSAL2_PYTHON: /Library/Frameworks/Python.framework/Versions/3.15/bin/python3
     steps:
     - name: Checkout Repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Setup Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v6
       with:
         python-version: '3.15'
     - name: Syntax Check
@@ -175,9 +187,29 @@ jobs:
         done
         exit "$failed"
     - name: Upload Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Tapir Installer ${{ runner.os }}
         path: |
           dist/TapirInstaller.exe
           dist/TapirInstaller.app
+
+  # A failed build of main names the pull requests merged since its last green build
+  # (.github/actions/main-build-suspects): a newer push to main cancels the older run, so one
+  # failing run can hold several merges.
+  suspects:
+    needs: [changes, build_installer]
+    if: ${{ failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+    - name: Checkout the action
+      uses: actions/checkout@v6
+      with:
+        sparse-checkout: .github/actions
+    - name: Name the merges
+      uses: ./.github/actions/main-build-suspects
+      with:
+        workflow: installer_build_check.yml

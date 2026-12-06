@@ -110,7 +110,7 @@ Example: [archicad-addon/Examples/Teamwork/GetReservationStatusOfElements.py](ht
 
 ### GrantElements
 
-Hands over the reservation of elements to another Teamwork user, given by user id, without a dialog. Available from Archicad 27.
+Hands over the reservation of elements to another Teamwork user, given by user id, without a dialog. Fails in a project that is not a Teamwork project. Available from Archicad 27.
 
 Group: Teamwork Commands. Added in Tapir 1.7.3. Docs: https://archicad-api.com/archicad-addon/#GrantElements
 
@@ -170,7 +170,7 @@ Parameters:
 
 Returns:
 
-- `status` (string ("Free", "Editable", "Locked", "NotAvailable", "NotExist"), required): Free: nobody has reserved it. Editable: the current user has reserved it. Locked: another user has reserved it (see conflicts). NotAvailable: the Teamwork server is offline or not available. NotExist: there is no Teamwork connection, for example the project is not a Teamwork project. An unknown object set name is reported as an error, not as a status.
+- `status` (LockableObjectSetStatus, required)
 - `conflicts` (array of User): The users who hold a reservation on the object set.
 
 Grasshopper: `GetLockableObjectSetStatusComponent`
@@ -228,7 +228,7 @@ Example: [archicad-addon/Examples/Teamwork/GetTeamworkStatus.py](https://github.
 
 ### GetTeamworkOwnersOfDatabases
 
-Returns the Teamwork owner (user id and name) of each given database, e.g. of a layout or a view database. The user id is 0 when nobody owns the database.
+Returns the Teamwork owner (user id and name) of each given database, e.g. of a layout or a view database. The user id is 0 when nobody owns the database, as for every database of a solo project.
 
 Group: Teamwork Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#GetTeamworkOwnersOfDatabases
 
@@ -286,7 +286,7 @@ Example: [archicad-addon/Examples/Teamwork/RemoveLibrariesFromBIMcloud.py](https
 
 ### GetTeamworkRightsOfObjects
 
-Returns for each given object, for example an element, whether the current Teamwork user has the right to create objects of its kind and to delete or modify it.
+Returns for each given object, for example an element, whether the current Teamwork user has the right to create objects of its kind and to delete or modify it. In a solo project both are true.
 
 Group: Teamwork Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#GetTeamworkRightsOfObjects
 
@@ -350,6 +350,10 @@ object: The identifier of an element.
 
 object: Identifier.
 - `guid` (Guid, required)
+
+### LockableObjectSetStatus
+
+string ("Free", "Editable", "Locked", "NotAvailable", "NotExist"): Free: nobody has reserved it. Editable: the current user has reserved it. Locked: another user has reserved it (see conflicts). NotAvailable: the Teamwork server is offline or not available. NotExist: there is no Teamwork connection, for example the project is not a Teamwork project. An unknown object set name is reported as an error, not as a status.
 
 ### Guid
 
