@@ -2952,6 +2952,24 @@ static GSErrCode AddFavoriteFolderToResponse (const ACAPI::Favorite::FavoriteFol
     return NoError;
 }
 
+// Refuses a name a subfolder of the parent already has: the commands find a
+// folder by its path, so two folders of the same name could not be told apart.
+static GSErrCode CheckFavoriteFolderNameIsFree (const ACAPI::Favorite::FavoriteFolder& parentFolder, const GS::UniString& name, GS::UniString& errorMessage)
+{
+    for (const ACAPI::Favorite::FavoriteFolder& sibling : parentFolder.GetSubFolders ()) {
+        const auto siblingName = sibling.GetName ();
+        if (siblingName.IsErr ()) {
+            errorMessage = "Failed to get the name of a Favorite folder.";
+            return siblingName.UnwrapErr ().kind;
+        }
+        if (siblingName.Unwrap () == name) {
+            errorMessage = GS::UniString::Printf ("A Favorite folder named '%T' already exists in the same folder.", name.ToPrintf ());
+            return APIERR_NAMEALREADYUSED;
+        }
+    }
+    return NoError;
+}
+
 #endif
 
 GetFavoriteContentsCommand::GetFavoriteContentsCommand () :
@@ -3191,7 +3209,7 @@ GS::Optional<GS::UniString> CreateFavoriteFolderCommand::GetInputParametersSchem
             },
             "name": {
                 "type": "string",
-                "description": "The name of the new folder.",
+                "description": "The name of the new folder. A name a folder in the parent folder already has is refused with an error, as RenameFavoriteFolder does.",
                 "minLength": 1
             }
         },
@@ -3239,6 +3257,11 @@ GS::ObjectState CreateFavoriteFolderCommand::Execute (const GS::ObjectState& par
         const GSErrCode findErr = FindFavoriteFolderOfPath (manager, parentPath, parentFolder, errorMessage);
         if (findErr != NoError) {
             return findErr;
+        }
+
+        const GSErrCode nameErr = CheckFavoriteFolderNameIsFree (*parentFolder, name, errorMessage);
+        if (nameErr != NoError) {
+            return nameErr;
         }
 
         const auto newFolder = manager.CreateFolder (*parentFolder, name);
@@ -3352,16 +3375,9 @@ GS::ObjectState RenameFavoriteFolderCommand::Execute (const GS::ObjectState& par
         // The folder is looked up by its new path after the rename, so a
         // sibling with the new name would be found instead of it.
         if (newName != path.GetLast ()) {
-            for (const ACAPI::Favorite::FavoriteFolder& sibling : parentFolder->GetSubFolders ()) {
-                const auto siblingName = sibling.GetName ();
-                if (siblingName.IsErr ()) {
-                    errorMessage = "Failed to get the name of a Favorite folder.";
-                    return siblingName.UnwrapErr ().kind;
-                }
-                if (siblingName.Unwrap () == newName) {
-                    errorMessage = GS::UniString::Printf ("A Favorite folder named '%T' already exists in the same folder.", newName.ToPrintf ());
-                    return APIERR_NAMEALREADYUSED;
-                }
+            const GSErrCode nameErr = CheckFavoriteFolderNameIsFree (*parentFolder, newName, errorMessage);
+            if (nameErr != NoError) {
+                return nameErr;
             }
         }
 

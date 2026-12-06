@@ -1803,6 +1803,7 @@ GSErrCode Initialize (void)
         err |= RegisterCommand<CreateFavoriteFolderCommand> (
             favoritesCommands, "1.8.0",
             "Creates a folder in the Favorites palette, in the parent folder given by its path. Returns the new folder. "
+            "A name a folder in the parent folder already has is refused. "
             "Available from Archicad 29."
         );
         err |= RegisterCommand<RenameFavoriteFolderCommand> (
