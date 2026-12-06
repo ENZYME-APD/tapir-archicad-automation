@@ -138,5 +138,7 @@
     "Reading the download counts…":
         "正在读取下载次数…",
     "The download counts could not be read. Reload the page in a minute.":
-        "无法读取下载次数。请在一分钟后重新加载页面。"
+        "无法读取下载次数。请在一分钟后重新加载页面。",
+    "Live from GitHub, read at {time}":
+        "来自 GitHub 的实时数据，读取于 {time}"
 });

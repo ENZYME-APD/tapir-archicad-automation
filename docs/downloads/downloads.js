@@ -21,22 +21,28 @@
    elsewhere, hides it, and it rests on the latest step when the page opens.
 
    Live: while the page is open and in view, the counter, the figures, the table and the downloads per
-   file and per version follow GitHub's own count, read from its releases API (LIVE_URL) every
-   LIVE_EVERY ms; the chart stays on the daily steps. The counter is an odometer, its digits rolling to
-   each new number; the downloads a read finds are ticked in one at a time over the time until the
-   next read (dripTo), like a live subscriber count, so it lags GitHub by at most one read and never
-   shows a number GitHub has not counted. A browser that is not signed in may make 60 calls an hour
-   to GitHub's API, from its address, and every call counts, a 304 too (GitHub leaves out only a
-   304 to a request with an Authorization header), so a read is made at most 30 times an hour: two
-   tabs, or a few readers behind one address, reach the limit's last LIVE_RESERVE calls and wait.
-   When few calls are left, or a read is refused, the page waits until GitHub's limit resets; until the first read, and when none can be made, the page shows the
-   daily numbers. The newest 100 releases are read live, the older ones keep their daily numbers.
-   The line under the counter, shown once a read worked, says when and "{diff} since {since}": the
-   counter less the daily file's total (counted at its generatedAt).
+   file and per version follow GitHub's own count, read from its releases API (LIVE_URL): at once, again
+   SECOND_READ later, then every LIVE_EVERY ms; the chart stays on the daily steps. The counter is an
+   odometer, its digits rolling to each new number. A jump of more than DRIP_MOST (the first read, a
+   day's downloads after the daily file) is counted up over COUNT_UP_MS (countUp); the downloads a later
+   read finds are ticked in one at a time over the time until the next read (dripTo), like a live
+   subscriber count, so it lags GitHub by at most one read and never shows a number GitHub has not
+   counted. A browser that is not signed in may make 60 calls an hour to GitHub's API, from its
+   address, and every call counts, a 304 too (GitHub leaves out only a 304 to a request with an
+   Authorization header), so a read is made about 30 times an hour: two tabs, or a few readers behind
+   one address, reach the limit's last LIVE_RESERVE calls and wait. When few calls are left, or a read
+   is refused, the page waits until GitHub's limit resets, and shows the daily numbers meanwhile. The
+   newest 100 releases are read live, the older ones keep their daily numbers. The line under the
+   counter, shown once a read worked, says when and "{diff} since {since}": the counter less the daily
+   file's total (counted at its generatedAt).
 
-   While the file is read, #download-loading says so; site.js reads it (TapirData), from jsDelivr's copy
-   when GitHub's raw files are slow. When it cannot be read, that line says so and the numbers stay
-   hidden. When a part of it does not look right, that part stays hidden: a
+   Loading: the page never waits for one source. The copy of downloads.json kept in localStorage
+   (CACHE_KEY) from the last visit fills it at once; downloads.json (through site.js's TapirData, from
+   jsDelivr's copy when GitHub's raw files are slow) and the first live read start together, and the
+   first to arrive fills the page: GitHub's count alone fills everything but the chart, with the line
+   "Live from GitHub, read at {time}", until a daily file arrives (useLive, useDaily). #download-loading
+   says the numbers are being read until then, and that they could not be read when the file failed
+   and nothing else has arrived. When a part of the data does not look right, that part stays hidden: a
    number that can't be read is left out, not shown wrong. Every text shown is in the page's HTML
    (the data-* templates of #stats-section and #files-section among them), and assets/site.js
    translates it (assets/i18n/<language>/downloads.js), so this starts once the page is translated
@@ -52,6 +58,10 @@
     var LIVE_RESERVE = 10;  // the calls left to the reader's other uses of GitHub's API
     var DRIP_MOST = 120;    // more new downloads than this in one read are shown at once, not ticked in
     var DRIP_STEP = 900;    // the least time between two ticks, longer than a digit's roll (downloads.css)
+    var COUNT_UP_MS = 2400; // a jump of more than DRIP_MOST is counted up over this time, in COUNT_UP_STEPS
+    var COUNT_UP_STEPS = 24;
+    var SECOND_READ = 30000; // the second live read comes this soon after the first, the rest LIVE_EVERY apart
+    var CACHE_KEY = 'tapir-downloads-v1'; // the last downloads.json read, in localStorage, shown at once next time
     var RELEASES_SHOWN = 6; // the releases By Tapir version lists before "Show all", as many as By Archicad version has rows
     // A version in a file name (TapirInstaller_Win_2.1.0.exe), written "<version>" in the kind of file,
     // as tools/generate_download_data.py writes it.
@@ -89,6 +99,11 @@
     var notBefore = 0;     // when the next live read is due
     var failures = 0;      // live reads that failed in a row
     var reading = false;   // a live read is waiting for GitHub
+    var liveReads = 0;     // live reads that worked
+    var lastLive = null;   // the last live read, merged again when a newer daily file arrives
+    var ready = false;     // the sections are shown and their controls listen
+    var chartReady = false; // the chart is shown and listens
+    var loading = null;    // the line that says the numbers are being read, or could not be
 
     function format (text, values) {
         return String (text || '').replace (/\{(\w+)\}/g, function (match, key) {
@@ -284,7 +299,7 @@
         shownTotal = value;
         odometer (value);
         var since = document.querySelector ('#download-live strong');
-        if (since && daily) {
+        if (since && daily && !daily.live) {
             since.textContent = signed (value - daily.total);
         }
     }
@@ -295,7 +310,11 @@
     function dripTo (target) {
         clearTimeout (dripTimer);
         var gap = target - shownTotal;
-        if (gap <= 0 || gap > DRIP_MOST) {
+        if (gap > DRIP_MOST) {
+            countUp (target);
+            return;
+        }
+        if (gap <= 0) {
             showTotal (target);
             return;
         }
@@ -307,6 +326,29 @@
                     tick ();
                 }
             }, every);
+        }) ();
+    }
+
+    // A big jump (the first live read, against a daily file up to a day old) is counted up in quick
+    // steps, slowing down at the end, so the counter moves at once; the digits roll faster meanwhile
+    // (.counting in downloads.css), so each roll ends before the next step.
+    function countUp (target) {
+        var box = document.querySelector ('#download-counter .dl-odometer');
+        var from = shownTotal;
+        var step = 0;
+        box.classList.add ('counting');
+        (function next () {
+            dripTimer = setTimeout (function () {
+                step++;
+                var done = step >= COUNT_UP_STEPS;
+                var eased = 1 - Math.pow (1 - step / COUNT_UP_STEPS, 3);
+                showTotal (done ? target : Math.round (from + (target - from) * eased));
+                if (done) {
+                    box.classList.remove ('counting');
+                } else {
+                    next ();
+                }
+            }, COUNT_UP_MS / COUNT_UP_STEPS);
         }) ();
     }
 
@@ -691,34 +733,87 @@
         renderReleaseBars (releases);
     }
 
-    function render (data) {
-        var releases = readReleases (data);
-        var end = Date.parse (data && data.generatedAt);
-        if (!releases || isNaN (end)) {
+    // Shows the sections and starts their controls, once there is a basis to show.
+    function setUp () {
+        if (ready) {
             return;
         }
-        var history = readHistory (data);
-        daily = { releases: releases, history: history, end: end, total: total (releases) };
-        current = releases;
-        steps = readSteps (releases, history, end);
-        renderNumbers (releases, end);
+        ready = true;
         document.getElementById ('download-counter').hidden = false;
-        showTotal (daily.total);
         stats.hidden = false;
-        if (steps.length) {
-            document.getElementById ('chart-card').hidden = false;
-            drawChart ();
+        files.hidden = false;
+        if (loading) {
+            loading.hidden = true;
+        }
+        document.getElementById ('releases-more').addEventListener ('click', function () {
+            allReleases = !allReleases;
+            renderReleaseBars (current);
+        });
+    }
+
+    function showChart () {
+        if (!steps.length) {
+            return;
+        }
+        document.getElementById ('chart-card').hidden = false;
+        drawChart ();
+        if (!chartReady) {
+            chartReady = true;
             listen ();
             if (phone && phone.addEventListener) {
                 phone.addEventListener ('change', drawChart);
             }
         }
-        files.hidden = false;
-        document.getElementById ('releases-more').addEventListener ('click', function () {
-            allReleases = !allReleases;
-            renderReleaseBars (current);
-        });
-        watch ();
+    }
+
+    // A downloads.json (from the network, or the copy kept from the last visit) as the basis, unless
+    // the basis is already a daily file at least as new. Returns whether it was used.
+    function useDaily (data) {
+        var releases = readReleases (data);
+        var end = Date.parse (data && data.generatedAt);
+        if (!releases || isNaN (end) || (daily && !daily.live && daily.end >= end)) {
+            return false;
+        }
+        var history = readHistory (data);
+        daily = { releases: releases, history: history, end: end, total: total (releases), live: false };
+        steps = readSteps (releases, history, end);
+        setUp ();
+        showChart ();
+        if (lastLive) {
+            showLive (merge (lastLive));
+        } else {
+            current = releases;
+            renderNumbers (releases, end);
+            showTotal (daily.total);
+        }
+        return true;
+    }
+
+    // Until a daily file arrives, GitHub's own count is the basis: everything but the chart, and the
+    // live line without "since".
+    function useLive (live) {
+        lastLive = live;
+        if (!daily) {
+            var releases = live.rows.slice ().sort (function (a, b) { return a.published - b.published; });
+            daily = { releases: releases, history: [], end: Date.now (), total: total (releases), live: true };
+            setUp ();
+            showTotal (daily.total);
+        }
+        showLive (merge (live));
+    }
+
+    function readCache () {
+        try {
+            return JSON.parse (window.localStorage.getItem (CACHE_KEY) || 'null');
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function writeCache (data) {
+        try {
+            window.localStorage.setItem (CACHE_KEY, JSON.stringify (data));
+        } catch (e) {}
     }
 
     // The kind of a file, as tools/generate_download_data.py's file_kind names it.
@@ -788,12 +883,13 @@
         // The line: its text around {diff}, which showTotal keeps in step with the counter.
         var line = document.getElementById ('download-live');
         var text = line.querySelector ('.live-text');
-        var parts = format (template (stats, 'read-live'), { time: timeText (Date.now ()), since: timeText (daily.end) }).split ('{diff}');
+        var parts = format (template (stats, daily.live ? 'read-live-only' : 'read-live'), { time: timeText (Date.now ()), since: timeText (daily.end) }).split ('{diff}');
         var diff = text.querySelector ('strong') || document.createElement ('strong');
         text.textContent = parts[0];
         text.appendChild (diff);
         text.appendChild (document.createTextNode (parts.slice (1).join ('')));
         diff.textContent = signed (shownTotal - daily.total);
+        diff.hidden = daily.live;
         line.hidden = false;
         dripTo (total (releases));
     }
@@ -823,7 +919,11 @@
                 throw new Error ('not read');
             }
             failures = 0;
-            showLive (merge (live));
+            liveReads++;
+            if (liveReads === 1) {
+                wait = Math.max (wait - LIVE_EVERY + SECOND_READ, SECOND_READ);
+            }
+            useLive (live);
         }).catch (function () {
             failures++;
             wait = Math.max (wait, LIVE_EVERY * Math.pow (2, Math.min (failures, 4)));
@@ -866,27 +966,31 @@
         });
     }
 
+    // The copy of downloads.json kept from the last visit is shown at once; downloads.json and GitHub's
+    // live count are read at the same time, and whichever arrives first fills the page. Only when
+    // neither the file nor a copy can be read and GitHub has not answered does the line say so.
     function start () {
         LOCALE = document.documentElement.lang || 'en';
-        var loading = document.getElementById ('download-loading');
+        loading = document.getElementById ('download-loading');
         if (loading) {
             loading.hidden = false;
         }
-        readDaily ().then (render).then (function () {
-            if (stats.hidden) {
-                throw new Error ('not read');
+        var cached = readCache ();
+        if (cached) {
+            useDaily (cached);
+        }
+        readDaily ().then (function (data) {
+            if (useDaily (data) || (daily && !daily.live && data && Date.parse (data.generatedAt) === daily.end)) {
+                writeCache (data);
+                return;
             }
-            if (loading) {
-                loading.hidden = true;
-            }
+            throw new Error ('not read');
         }).catch (function () {
-            stats.hidden = true;
-            files.hidden = true;
-            if (loading) {
+            if (!daily && loading) {
                 loading.textContent = loading.getAttribute ('data-failed');
-                loading.hidden = false;
             }
         });
+        watch ();
     }
 
     // The labels and the language are read from the page, so it starts once it is translated.
