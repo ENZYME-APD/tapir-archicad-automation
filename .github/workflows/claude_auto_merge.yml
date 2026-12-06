@@ -23,7 +23,9 @@ name: Auto Merge
 #     head passed in Archicad (an `archicad-test/AC<version>` success whose
 #     description archicad_test_status.yml ended in ", trusted tester": the
 #     repository's owner, members, collaborators and TRUSTED_TESTERS), which
-#     ends the wait at once: the change has been tried where it runs.
+#     ends the wait at once when the pull request adds or changes a check
+#     in archicad-addon/Test/checks/: the change has been tried where it
+#     runs, by checks written for it.
 #     Anyone can post a result, including whoever opened the issue, so
 #     anyone else's pass ends nothing; claude_pr_review.yml sets it from its verdict,
 #     in a job that runs no model; only jobs that run no model hold
@@ -426,8 +428,19 @@ jobs:
               delayHours=$BOT_DELAY_HOURS
               case "$delayHours" in ''|*[!0-9]*) delayHours=72 ;; esac
               if [ -n "$passedTests" ]; then
-                delayHours=0
-                echo "a trusted tester passed it in Archicad on this head ($passedTests): no waiting time"
+                # The runner's checks only say something about the change when
+                # it adds or changes one of them (the steward labels only such
+                # pull requests needs-test); otherwise the pass ends nothing.
+                if ! testedFiles=$(gh pr diff "$pr" --repo "$REPO" --name-only); then
+                  echo "skip: could not read the diff"
+                  echo "::endgroup::"; continue
+                fi
+                if grep -qE '^archicad-addon/Test/checks/[^/]+\.json$' <<<"$testedFiles"; then
+                  delayHours=0
+                  echo "a trusted tester passed its checks in Archicad on this head ($passedTests): no waiting time"
+                else
+                  echo "a trusted tester passed it ($passedTests), but it changes no check in archicad-addon/Test/checks/ - the usual waiting time applies"
+                fi
               fi
               if [ "${RELEASE_FIX:-}" != "false" ]; then
                 fixes=$(printf '%s\n' "$body" \

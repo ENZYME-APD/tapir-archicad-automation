@@ -715,7 +715,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (default 72), or at once when a trusted tester's community test of the head passed in
   Archicad (an `archicad-test/AC<version>` success that `archicad_test_status.yml` marks
   `, trusted tester` for the repository's owner, members, collaborators and the logins in the
-  `TRUSTED_TESTERS` repository variable, and then starts auto-merge; anyone can post a result,
+  `TRUSTED_TESTERS` repository variable, and then starts auto-merge; only on a pull request that
+  adds or changes a check in `archicad-addon/Test/checks/`; anyone can post a result,
   so anyone else's pass ends nothing, and anyone's failure blocks), with no open thread by a
   person and no changes requested;
   `BOT_AUTO_MERGE=false` turns that off. A `do-not-merge` or `needs-maintainer`
