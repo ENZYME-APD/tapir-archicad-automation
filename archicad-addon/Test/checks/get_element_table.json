@@ -1,0 +1,149 @@
+{
+  "title": "GetElementTable returns chosen columns as rows of strings, a page at a time",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "three walls",
+      "command": "CreateWalls",
+      "params": {"wallsData": [
+        {"begCoordinate": {"x": 0, "y": 0}, "endCoordinate": {"x": 4, "y": 0}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
+        {"begCoordinate": {"x": 0, "y": 3}, "endCoordinate": {"x": 4, "y": 3}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
+        {"begCoordinate": {"x": 0, "y": 6}, "endCoordinate": {"x": 4, "y": 6}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2}]},
+      "save": {"w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid", "w3": "elements[2].elementId.guid"}
+    },
+    {
+      "id": "the Element ID property",
+      "command": "API.GetPropertyIds",
+      "creates": false,
+      "params": {"properties": [{"type": "BuiltIn", "nonLocalizedName": "General_ElementID"}]},
+      "save": {"prop": "properties[0].propertyId.guid"}
+    },
+    {
+      "id": "an Element ID on each wall",
+      "command": "SetPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementPropertyValues": [
+          {"elementId": {"guid": "${w1}"}, "propertyId": {"guid": "${prop}"}, "propertyValue": {"value": "TapirTable-1"}},
+          {"elementId": {"guid": "${w2}"}, "propertyId": {"guid": "${prop}"}, "propertyValue": {"value": "TapirTable-2"}},
+          {"elementId": {"guid": "${w3}"}, "propertyId": {"guid": "${prop}"}, "propertyValue": {"value": "TapirTable-3"}}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true},
+        {"path": "executionResults[1].success", "eq": true},
+        {"path": "executionResults[2].success", "eq": true}
+      ]
+    },
+    {
+      "id": "the given walls, in the order given, with every field and the property",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {
+        "columns": [{"field": "ElementID"}, {"field": "ElementType"}, {"field": "Layer"}, {"field": "Story"}, {"field": "RenovationStatus"}, {"propertyId": {"guid": "${prop}"}}],
+        "elements": [{"elementId": {"guid": "${w2}"}}, {"elementId": {"guid": "${w1}"}}]
+      },
+      "expect": [
+        {"path": "columns", "len": 7, "name": "guid and six columns in the header"},
+        {"path": "columns[0]", "eq": "guid"},
+        {"path": "columns[1]", "eq": "ElementID"},
+        {"path": "totalRowCount", "eq": 2},
+        {"path": "rows", "len": 2},
+        {"path": "rows[0]", "len": 7, "name": "one value per column"},
+        {"path": "rows[0][0]", "eq": "${w2}", "name": "the order of the given elements kept"},
+        {"path": "rows[0][1]", "eq": "TapirTable-2", "name": "the Element ID read"},
+        {"path": "rows[0][2]", "eq": "Wall", "name": "the type read"},
+        {"path": "rows[0][3]", "exists": true, "name": "a layer name"},
+        {"path": "rows[0][5]", "eq": "Existing", "name": "the renovation status read"},
+        {"path": "rows[0][6]", "eq": "TapirTable-2", "name": "the property column agrees with the field"},
+        {"path": "rows[1][0]", "eq": "${w1}"},
+        {"path": "nextOffset", "exists": false, "name": "no next page"}
+      ]
+    },
+    {
+      "id": "the listing, two rows a page",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {"columns": [{"field": "ElementID"}], "filters": ["IsEditable"], "limit": 2},
+      "expect": [
+        {"path": "totalRowCount", "eq": 3, "name": "every wall counted"},
+        {"path": "rows", "len": 2, "name": "only the page"},
+        {"path": "nextOffset", "eq": 2}
+      ]
+    },
+    {
+      "id": "the second page",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {"columns": [{"field": "ElementID"}], "filters": ["IsEditable"], "offset": 2, "limit": 2},
+      "expect": [
+        {"path": "totalRowCount", "eq": 3},
+        {"path": "rows", "len": 1},
+        {"path": "rows[0][1]", "contains": "TapirTable-"},
+        {"path": "nextOffset", "exists": false}
+      ]
+    },
+    {
+      "id": "a property that does not exist is refused",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {"columns": [{"propertyId": {"guid": "00000000-0000-0000-0000-000000000001"}}]},
+      "expect": [
+        {"path": "error", "exists": true, "name": "an unknown property column is an error"}
+      ]
+    },
+    {
+      "id": "filter by type: no column, three walls",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {"columns": [{"field": "ElementID"}], "filter": {"types": ["Column"]}},
+      "expect": [
+        {"path": "totalRowCount", "eq": 0, "name": "no element of a type the project lacks"},
+        {"path": "rows", "len": 0}
+      ]
+    },
+    {
+      "id": "filter by type and story",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {"columns": [{"field": "ElementID"}], "filter": {"types": ["Wall"], "floorIndices": [0]}},
+      "expect": [
+        {"path": "totalRowCount", "eq": 3, "name": "the three walls of story 0"}
+      ]
+    },
+    {
+      "id": "property criteria: one Element ID, case-insensitive",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {"columns": [{"field": "ElementID"}], "propertyCriteria": [{"propertyId": {"guid": "${prop}"}, "operator": "equals", "value": "tapirtable-2"}]},
+      "expect": [
+        {"path": "totalRowCount", "eq": 1, "name": "only the matching wall"},
+        {"path": "rows[0][0]", "eq": "${w2}"},
+        {"path": "rows[0][1]", "eq": "TapirTable-2"}
+      ]
+    },
+    {
+      "id": "property criteria narrow the given elements too",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {
+        "columns": [{"field": "ElementID"}],
+        "elements": [{"elementId": {"guid": "${w1}"}}, {"elementId": {"guid": "${w2}"}}],
+        "propertyCriteria": [{"propertyId": {"guid": "${prop}"}, "operator": "notEquals", "value": "TapirTable-1"}]
+      },
+      "expect": [
+        {"path": "totalRowCount", "eq": 1},
+        {"path": "rows[0][0]", "eq": "${w2}", "name": "the given wall that does not match is left out"}
+      ]
+    },
+    {
+      "id": "a property criterion on a property that does not exist is refused",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {"columns": [{"field": "ElementID"}], "propertyCriteria": [{"propertyId": {"guid": "00000000-0000-0000-0000-000000000001"}, "operator": "hasValue"}]},
+      "expect": [
+        {"path": "error", "exists": true, "name": "an unknown property is an error, not an empty table"}
+      ]
+    }
+  ]
+}

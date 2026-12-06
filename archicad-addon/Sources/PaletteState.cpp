@@ -29,9 +29,8 @@ void PaletteState::Clear ()
 {
     favourites.Clear ();
     recent.Clear ();
+    hidden.Clear ();
     selected.Clear ();
-    followedCreators.Clear ();
-    knownScripts.Clear ();
 }
 
 void PaletteState::Load ()
@@ -62,6 +61,7 @@ void PaletteState::Load ()
 
         GS::Array<GS::UniString> readFavourites;
         GS::Array<GS::UniString> readRecent;
+        GS::Array<GS::UniString> readHidden;
         GS::UniString readSelected;
         if (os.Contains ("favourites")) {
             os.Get ("favourites", readFavourites);
@@ -69,25 +69,19 @@ void PaletteState::Load ()
         if (os.Contains ("recent")) {
             os.Get ("recent", readRecent);
         }
+        if (os.Contains ("hidden")) {
+            os.Get ("hidden", readHidden);
+        }
         if (os.Contains ("selected")) {
             os.Get ("selected", readSelected);
         }
-        GS::Array<GS::UniString> readFollowed;
-        GS::Array<GS::UniString> readKnown;
-        if (os.Contains ("followedCreators")) {
-            os.Get ("followedCreators", readFollowed);
-        }
-        if (os.Contains ("knownScripts")) {
-            os.Get ("knownScripts", readKnown);
-        }
-        followedCreators = WithoutEmptyAndDuplicates (readFollowed);
-        knownScripts = WithoutEmptyAndDuplicates (readKnown);
 
         favourites = WithoutEmptyAndDuplicates (readFavourites);
         recent = WithoutEmptyAndDuplicates (readRecent);
         while (recent.GetSize () > MaxRecentCount) {
             recent.DeleteLast ();
         }
+        hidden = WithoutEmptyAndDuplicates (readHidden);
         selected = readSelected;
     } catch (...) {
         Clear ();
@@ -108,13 +102,9 @@ void PaletteState::Save () const
             recentList (path);
         }
         os.Add ("selected", selected);
-        const auto& followedList = os.AddList<GS::UniString> ("followedCreators");
-        for (const GS::UniString& creator : followedCreators) {
-            followedList (creator);
-        }
-        const auto& knownList = os.AddList<GS::UniString> ("knownScripts");
-        for (const GS::UniString& slug : knownScripts) {
-            knownList (slug);
+        const auto& hiddenList = os.AddList<GS::UniString> ("hidden");
+        for (const GS::UniString& path : hidden) {
+            hiddenList (path);
         }
 
         const IO::Location fileLoc = GetFileLocation ();
@@ -153,6 +143,25 @@ void PaletteState::SetFavourite (const GS::UniString& scriptPath, bool isFavouri
     }
 }
 
+bool PaletteState::IsHidden (const GS::UniString& scriptPath) const
+{
+    return !scriptPath.IsEmpty () && hidden.Contains (scriptPath);
+}
+
+void PaletteState::SetHidden (const GS::UniString& scriptPath, bool isHidden)
+{
+    if (scriptPath.IsEmpty ()) {
+        return;
+    }
+    if (isHidden) {
+        if (!hidden.Contains (scriptPath)) {
+            hidden.Push (scriptPath);
+        }
+    } else {
+        hidden.DeleteAll (scriptPath);
+    }
+}
+
 void PaletteState::AddRecent (const GS::UniString& scriptPath)
 {
     if (scriptPath.IsEmpty ()) {
@@ -162,36 +171,5 @@ void PaletteState::AddRecent (const GS::UniString& scriptPath)
     recent.Insert (0, scriptPath);
     while (recent.GetSize () > MaxRecentCount) {
         recent.DeleteLast ();
-    }
-}
-
-bool PaletteState::IsFollowing (const GS::UniString& creatorKey) const
-{
-    return !creatorKey.IsEmpty () && followedCreators.Contains (creatorKey);
-}
-
-void PaletteState::SetFollowing (const GS::UniString& creatorKey, bool isFollowing)
-{
-    if (creatorKey.IsEmpty ()) {
-        return;
-    }
-    if (isFollowing) {
-        if (!followedCreators.Contains (creatorKey)) {
-            followedCreators.Push (creatorKey);
-        }
-    } else {
-        followedCreators.DeleteAll (creatorKey);
-    }
-}
-
-bool PaletteState::IsKnownScript (const GS::UniString& slug) const
-{
-    return !slug.IsEmpty () && knownScripts.Contains (slug);
-}
-
-void PaletteState::AddKnownScript (const GS::UniString& slug)
-{
-    if (!slug.IsEmpty () && !knownScripts.Contains (slug)) {
-        knownScripts.Push (slug);
     }
 }

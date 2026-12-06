@@ -23,7 +23,9 @@ else:
         'hotlinkNodes': [{'hotlinkNodeId': n['hotlinkNodeId']} for n in nodes]
     })
 
-    aclib.RunTapirCommand ('ChangeHotlinkNodes', {
+    # Archicad may give a relinked node a new id, so the update takes the one
+    # ChangeHotlinkNodes returns.
+    changed = aclib.RunTapirCommand ('ChangeHotlinkNodes', {
         'hotlinkNodes': [{
             'hotlinkNodeId': nodes[0]['hotlinkNodeId'],
             'sourceLocation': nodes[0]['location']
@@ -31,5 +33,5 @@ else:
     })
 
     aclib.RunTapirCommand ('UpdateHotlinks', {
-        'hotlinkNodes': [{'hotlinkNodeId': nodes[0]['hotlinkNodeId']}]
+        'hotlinkNodes': [{'hotlinkNodeId': changed['executionResults'][0]['hotlinkNodeId']}]
     })

@@ -1,0 +1,108 @@
+{
+  "title": "GetPropertyValueSummary counts the distinct values of a property, with duplicates and errors",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "three walls",
+      "command": "CreateWalls",
+      "params": {"wallsData": [
+        {"begCoordinate": {"x": 0, "y": 0}, "endCoordinate": {"x": 4, "y": 0}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
+        {"begCoordinate": {"x": 0, "y": 3}, "endCoordinate": {"x": 4, "y": 3}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
+        {"begCoordinate": {"x": 0, "y": 6}, "endCoordinate": {"x": 4, "y": 6}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2}]},
+      "save": {"w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid", "w3": "elements[2].elementId.guid"}
+    },
+    {
+      "id": "the Element ID property",
+      "command": "API.GetPropertyIds",
+      "creates": false,
+      "params": {"properties": [{"type": "BuiltIn", "nonLocalizedName": "General_ElementID"}]},
+      "save": {"prop": "properties[0].propertyId.guid"}
+    },
+    {
+      "id": "two walls share an ID, the third has its own",
+      "command": "SetPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementPropertyValues": [
+          {"elementId": {"guid": "${w1}"}, "propertyId": {"guid": "${prop}"}, "propertyValue": {"value": "TapirCheck-1"}},
+          {"elementId": {"guid": "${w2}"}, "propertyId": {"guid": "${prop}"}, "propertyValue": {"value": "TapirCheck-1"}},
+          {"elementId": {"guid": "${w3}"}, "propertyId": {"guid": "${prop}"}, "propertyValue": {"value": "TapirCheck-2"}}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true},
+        {"path": "executionResults[1].success", "eq": true},
+        {"path": "executionResults[2].success", "eq": true}
+      ]
+    },
+    {
+      "id": "the summary of the three walls",
+      "command": "GetPropertyValueSummary",
+      "creates": false,
+      "params": {
+        "properties": [{"propertyId": {"guid": "${prop}"}}],
+        "elements": [{"elementId": {"guid": "${w1}"}}, {"elementId": {"guid": "${w2}"}}, {"elementId": {"guid": "${w3}"}}]
+      },
+      "expect": [
+        {"path": "propertyValueSummaries", "len": 1},
+        {"path": "propertyValueSummaries[0].elementCount", "eq": 3, "name": "three elements read"},
+        {"path": "propertyValueSummaries[0].notAvailableCount", "eq": 0},
+        {"path": "propertyValueSummaries[0].blank.count", "eq": 0},
+        {"path": "propertyValueSummaries[0].distinctValueCount", "eq": 2, "name": "two distinct IDs"},
+        {"path": "propertyValueSummaries[0].values[0].value", "eq": "TapirCheck-1", "name": "the most frequent value first"},
+        {"path": "propertyValueSummaries[0].values[0].count", "eq": 2},
+        {"path": "propertyValueSummaries[0].values[0].sampleElements", "len": 2, "name": "both walls sampled"},
+        {"path": "propertyValueSummaries[0].values[1].value", "eq": "TapirCheck-2"},
+        {"path": "propertyValueSummaries[0].values[1].count", "eq": 1},
+        {"path": "propertyValueSummaries[0].valuesTruncated", "eq": false}
+      ]
+    },
+    {
+      "id": "minCount 2 keeps only the duplicate, samplesPerValue 0 drops the samples",
+      "command": "GetPropertyValueSummary",
+      "creates": false,
+      "params": {
+        "properties": [{"propertyId": {"guid": "${prop}"}}],
+        "elements": [{"elementId": {"guid": "${w1}"}}, {"elementId": {"guid": "${w2}"}}, {"elementId": {"guid": "${w3}"}}],
+        "minCount": 2,
+        "samplesPerValue": 0
+      },
+      "expect": [
+        {"path": "propertyValueSummaries[0].distinctValueCount", "eq": 2, "name": "distinct values counted before minCount"},
+        {"path": "propertyValueSummaries[0].values", "len": 1, "name": "only the duplicate listed"},
+        {"path": "propertyValueSummaries[0].values[0].value", "eq": "TapirCheck-1"},
+        {"path": "propertyValueSummaries[0].values[0].sampleElements", "exists": false}
+      ]
+    },
+    {
+      "id": "without elements it lists the walls of the project, and a property that does not exist is an error item",
+      "command": "GetPropertyValueSummary",
+      "creates": false,
+      "params": {
+        "properties": [{"propertyId": {"guid": "${prop}"}}, {"propertyId": {"guid": "00000000-0000-0000-0000-000000000001"}}],
+        "filters": ["IsEditable"]
+      },
+      "expect": [
+        {"path": "propertyValueSummaries", "len": 2},
+        {"path": "propertyValueSummaries[0].elementCount", "eq": 3},
+        {"path": "propertyValueSummaries[0].values[0].count", "eq": 2},
+        {"path": "propertyValueSummaries[1].error", "exists": true, "name": "an unknown property is reported"}
+      ]
+    },
+    {
+      "id": "the summary of the walls whose ID contains -1",
+      "command": "GetPropertyValueSummary",
+      "creates": false,
+      "params": {
+        "properties": [{"propertyId": {"guid": "${prop}"}}],
+        "filter": {"types": ["Wall"]},
+        "propertyCriteria": [{"propertyId": {"guid": "${prop}"}, "operator": "contains", "value": "-1"}]
+      },
+      "expect": [
+        {"path": "propertyValueSummaries[0].elementCount", "eq": 2, "name": "the two walls with TapirCheck-1"},
+        {"path": "propertyValueSummaries[0].distinctValueCount", "eq": 1},
+        {"path": "propertyValueSummaries[0].values[0].value", "eq": "TapirCheck-1"}
+      ]
+    }
+  ]
+}

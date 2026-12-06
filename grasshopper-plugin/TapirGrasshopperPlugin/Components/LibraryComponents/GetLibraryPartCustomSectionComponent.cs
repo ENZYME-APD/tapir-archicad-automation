@@ -44,7 +44,8 @@ namespace TapirGrasshopperPlugin.Components.LibraryComponents
 
             OutInteger(
                 "DataVersion",
-                "The data version stored with the section (empty when the section does not exist).");
+                "The data version of the section, always 0 as Archicad stores none for a custom section " +
+                "(empty when the section does not exist).");
 
             OutText(
                 "Data",

@@ -1,0 +1,114 @@
+{
+  "title": "CreateAssociativeDimensions: an Elevation dimension with one witness point (a level mark), coordinate3D of a static point, and one point refused for a Linear dimension (#3551)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "Elevation dimension with one static point",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "appearance": "Elevation",
+            "elevationOrigin": "ProjectZero",
+            "referencePoint": { "x": 910.0, "y": 909.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 910.0, "y": 910.0 } }
+            ]
+          }
+        ]
+      },
+      "save": { "d1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "one-point Elevation dimension created" }
+      ]
+    },
+    {
+      "id": "Elevation dimension with one static point given in 3D",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "appearance": "Elevation",
+            "elevationOrigin": "ProjectZero",
+            "referencePoint": { "x": 915.0, "y": 909.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate3D": { "x": 915.0, "y": 910.0, "z": 2.75 } }
+            ]
+          }
+        ]
+      },
+      "save": { "d2": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "one-point Elevation dimension with coordinate3D created" }
+      ]
+    },
+    {
+      "id": "both dimensions read back with one witness point",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${d1}" } },
+          { "elementId": { "guid": "${d2}" } }
+        ]
+      },
+      "expect": [
+        { "path": "dimensionsData[0].appearance", "eq": "Elevation", "name": "first is Elevation" },
+        { "path": "dimensionsData[0].witnessPoints", "len": 1, "name": "first has one witness point" },
+        { "path": "dimensionsData[0].witnessPoints[0].coordinate.x", "approx": 910.0, "tol": 0.001, "name": "first point x" },
+        { "path": "dimensionsData[0].witnessPoints[0].coordinate.y", "approx": 910.0, "tol": 0.001, "name": "first point y" },
+        { "path": "dimensionsData[1].appearance", "eq": "Elevation", "name": "second is Elevation" },
+        { "path": "dimensionsData[1].witnessPoints", "len": 1, "name": "second has one witness point" },
+        { "path": "dimensionsData[1].witnessPoints[0].coordinate.x", "approx": 915.0, "tol": 0.001, "name": "second point plan x" },
+        { "path": "dimensionsData[1].witnessPoints[0].coordinate.y", "approx": 910.0, "tol": 0.001, "name": "second point plan y" },
+        { "path": "dimensionsData[1].witnessPoints[0].coordinate3D.z", "approx": 2.75, "tol": 0.001, "name": "second point keeps z of coordinate3D" }
+      ]
+    },
+    {
+      "id": "a Linear dimension with one point is refused",
+      "command": "CreateAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsData": [
+          {
+            "appearance": "Linear",
+            "referencePoint": { "x": 920.0, "y": 909.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 920.0, "y": 910.0 } }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.code", "exists": true, "name": "one-point Linear dimension refused" }
+      ]
+    },
+    {
+      "id": "coordinate and coordinate3D together are refused",
+      "command": "CreateAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsData": [
+          {
+            "appearance": "Elevation",
+            "referencePoint": { "x": 925.0, "y": 909.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 925.0, "y": 910.0 }, "coordinate3D": { "x": 925.0, "y": 910.0, "z": 1.0 } }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.code", "exists": true, "name": "coordinate with coordinate3D refused" }
+      ]
+    }
+  ]
+}

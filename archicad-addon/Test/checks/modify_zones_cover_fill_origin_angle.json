@@ -1,0 +1,108 @@
+{
+  "title": "ModifyZones and SetDetailsOfElements apply a zone's cover fill origin and angle, or fail naming them (#3409)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "a fill",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Fill" },
+      "save": { "fill": "attributes[0].attributeId.guid" }
+    },
+    {
+      "id": "a manual zone of 5 x 4 m",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "TapirCheck fill origin zone",
+            "numberStr": "FO1",
+            "floorIndex": 0,
+            "geometry": {
+              "polygonCoordinates": [
+                { "x": 6130.0, "y": 6000.0 },
+                { "x": 6135.0, "y": 6000.0 },
+                { "x": 6135.0, "y": 6004.0 },
+                { "x": 6130.0, "y": 6004.0 }
+              ]
+            }
+          }
+        ]
+      },
+      "save": { "z1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "zone created" }
+      ]
+    },
+    {
+      "id": "step 1 of the issue: a cover fill",
+      "command": "ModifyZones",
+      "creates": false,
+      "params": {
+        "zonesWithDetails": [
+          { "elementId": { "guid": "${z1}" }, "coverFill": { "use": true, "fillId": { "guid": "${fill}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "cover fill set" }
+      ]
+    },
+    {
+      "id": "step 2 of the issue: origin and angle",
+      "command": "ModifyZones",
+      "creates": false,
+      "params": {
+        "zonesWithDetails": [
+          {
+            "elementId": { "guid": "${z1}" },
+            "coverFill": { "useLocalOrigo": true, "locOrigo": { "x": 6131.0, "y": 6001.0 }, "fillAngle": 0.5 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "origin and angle applied (a failure must name coverFill.locOrigo / coverFill.fillAngle)" }
+      ]
+    },
+    {
+      "id": "read the origin and angle back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.coverFill.useLocalOrigo", "eq": true, "name": "fill linked to the zone" },
+        { "path": "detailsOfElements[0].details.coverFill.locOrigo.x", "approx": 6131.0, "name": "origin x applied" },
+        { "path": "detailsOfElements[0].details.coverFill.locOrigo.y", "approx": 6001.0, "name": "origin y applied" },
+        { "path": "detailsOfElements[0].details.coverFill.fillAngle", "approx": 0.5, "name": "angle applied" },
+        { "path": "detailsOfElements[0].details.coverFill.fillId.guid", "eq": "${fill}", "name": "fill kept" }
+      ]
+    },
+    {
+      "id": "only the y of the origin with SetDetailsOfElements",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": { "guid": "${z1}" },
+            "details": { "typeSpecificDetails": { "coverFill": { "locOrigo": { "y": 6003.0 } } } }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "origin y applied by SetDetailsOfElements" }
+      ]
+    },
+    {
+      "id": "read the moved origin",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.coverFill.locOrigo.x", "approx": 6131.0, "name": "origin x kept" },
+        { "path": "detailsOfElements[0].details.coverFill.locOrigo.y", "approx": 6003.0, "name": "origin y moved (it was not masked before #3409)" },
+        { "path": "detailsOfElements[0].details.coverFill.fillAngle", "approx": 0.5, "name": "angle kept" }
+      ]
+    }
+  ]
+}

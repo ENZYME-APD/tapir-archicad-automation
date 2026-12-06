@@ -69,6 +69,43 @@
       ]
     },
     {
+      "id": "folder B in the root again",
+      "command": "CreateFavoriteFolder",
+      "creates": false,
+      "params": {
+        "parentPath": [],
+        "name": "Tapir check folder B"
+      },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "a name taken in the same folder is refused" },
+        { "path": "folder", "exists": false, "name": "no folder returned" }
+      ]
+    },
+    {
+      "id": "Sub in folder A again",
+      "command": "CreateFavoriteFolder",
+      "creates": false,
+      "params": {
+        "parentPath": [ "Tapir check folder A" ],
+        "name": "Sub"
+      },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "a name taken in a subfolder is refused" }
+      ]
+    },
+    {
+      "id": "Sub in folder B",
+      "command": "CreateFavoriteFolder",
+      "creates": false,
+      "params": {
+        "parentPath": [ "Tapir check folder B" ],
+        "name": "Sub"
+      },
+      "expect": [
+        { "path": "folder.path", "eq": [ "Tapir check folder B", "Sub" ], "name": "the same name in another folder is allowed" }
+      ]
+    },
+    {
       "id": "folder in a parent that does not exist",
       "command": "CreateFavoriteFolder",
       "creates": false,
