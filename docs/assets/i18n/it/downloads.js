@@ -53,8 +53,8 @@
         "12 mesi",
     "Since 2022":
         "Dal 2022",
-    "Downloads a day, stacked, on a square-root scale so the quiet months stay visible. GitHub keeps only a running total per file, so until the first daily count a day shows the average of the release that was newest then (its downloads over the days it was the newest); from then on, the change from one day's count to the next.":
-        "Download al giorno, impilati, su una scala a radice quadrata perché i mesi tranquilli restino visibili. GitHub tiene solo un totale progressivo per file, quindi fino al primo conteggio giornaliero un giorno mostra la media della release che era la più recente allora (i suoi download sui giorni in cui è stata la più recente); da lì in poi, la variazione da un conteggio giornaliero al successivo.",
+    "Downloads a day, on a square-root scale so the quiet months stay visible. GitHub keeps only totals, so before the first daily count a day shows the daily average of the release that was newest then.":
+        "Download al giorno, su una scala a radice quadrata perché i mesi tranquilli restino visibili. GitHub tiene solo i totali, quindi prima del primo conteggio giornaliero un giorno mostra la media giornaliera della release più recente in quel momento.",
     "Show the releases as a table":
         "Mostra le release come tabella",
     "Release":

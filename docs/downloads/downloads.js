@@ -52,7 +52,7 @@
     var LIVE_RESERVE = 10;  // the calls left to the reader's other uses of GitHub's API
     var DRIP_MOST = 120;    // more new downloads than this in one read are shown at once, not ticked in
     var DRIP_STEP = 900;    // the least time between two ticks, longer than a digit's roll (downloads.css)
-    var RELEASES_SHOWN = 12; // the releases By Tapir version lists before "Show all"
+    var RELEASES_SHOWN = 6; // the releases By Tapir version lists before "Show all", as many as By Archicad version has rows
     // A version in a file name (TapirInstaller_Win_2.1.0.exe), written "<version>" in the kind of file,
     // as tools/generate_download_data.py writes it.
     var VERSION_IN_NAME = /_[0-9]+(\.[0-9]+)+(?=\.[A-Za-z0-9]+$)/;

@@ -53,8 +53,8 @@
         "12 महीने",
     "Since 2022":
         "2022 से",
-    "Downloads a day, stacked, on a square-root scale so the quiet months stay visible. GitHub keeps only a running total per file, so until the first daily count a day shows the average of the release that was newest then (its downloads over the days it was the newest); from then on, the change from one day's count to the next.":
-        "हर दिन के डाउनलोड्स, एक के ऊपर एक, square-root scale पर ताकि शांत महीने भी दिखें। GitHub हर file का बस एक चालू कुल रखता है, इसलिए पहली दैनिक गिनती तक हर दिन उस release का औसत दिखाता है जो तब सबसे नया था (सबसे नया रहने के दिनों में उसके डाउनलोड्स); उसके बाद, एक दिन की गिनती से अगली तक का बदलाव।",
+    "Downloads a day, on a square-root scale so the quiet months stay visible. GitHub keeps only totals, so before the first daily count a day shows the daily average of the release that was newest then.":
+        "हर दिन के डाउनलोड, square-root scale पर ताकि शांत महीने भी दिखें। GitHub केवल कुल संख्या रखता है, इसलिए पहली दैनिक गिनती से पहले हर दिन उस समय के सबसे नए release का दैनिक औसत दिखाता है।",
     "Show the releases as a table":
         "Releases को table के रूप में दिखाएँ",
     "Release":
