@@ -29879,7 +29879,7 @@
             },
             "day": {
                 "type": "integer",
-                "description": "1 to 31. Archicad can also report 0, which SetGDLDate accepts back.",
+                "description": "1 to 31, at most the days of the month: SetGDLDate refuses 30 February or 31 April. Archicad can also report 0, which SetGDLDate accepts back.",
                 "minimum": 0,
                 "maximum": 31
             },
