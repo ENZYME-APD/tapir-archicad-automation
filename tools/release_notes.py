@@ -11,6 +11,12 @@ a busy week. This writes a summary instead, from what changed between the two re
   - the new marketplace scripts (marketplace/<slug>/listing.json), by name;
   - the merged pull requests and the people who made them, and the "New Contributors"
     section, read from GitHub's generated notes (--generated).
+Above those counts, "What's new" says in plain words what users of the add-on, the palette scripts
+and the Grasshopper plugin get: the `Release-note:` trailers of the commits between the two refs,
+one line each, oldest first, a line written twice shown once. A commit that changes what users see
+ends with one (CLAUDE.md, "Release notes"); one that changes only CI, the website or the bots has
+none. The new commands are also listed, each with the first sentence of its description, so a
+command such as GetModelSummary says what it is for.
 The full list stays one click away: the summary ends with the compare link. weekly_release.yml
 adds the installer links above it and the code signing line below it. Standard library only.
 """
@@ -41,8 +47,9 @@ def FileAt (ref, path):
         return None
 
 
-def CommandsAt (ref):
-    """{command name: group name} of the documented commands at ref."""
+def CommandsAt (ref, descriptions=None):
+    """{command name: group name} of the documented commands at ref; fills descriptions, when
+    given, with {command name: description}."""
     text = FileAt (ref, COMMAND_DEFINITIONS)
     if text is None:
         return {}
@@ -54,7 +61,29 @@ def CommandsAt (ref):
         name = re.sub (r'\s*\(extended\)$', '', name)
         for command in group['commands']:
             commands[command['name']] = name
+            if descriptions is not None:
+                descriptions[command['name']] = command.get ('description') or ''
     return commands
+
+
+def FirstSentence (text):
+    """The first sentence of a command's description, on one line."""
+    text = ' '.join (text.split ())
+    match = re.match (r'(.+?[.!?])(\s|$)', text)
+    return match.group (1) if match else text
+
+
+def ReleaseNotesBetween (previous, current):
+    """The Release-note: trailers of the commits after previous up to current, oldest first, each
+    once. Merge commits carry none of their own; the pull request's commits do."""
+    out = Git ('log', '--reverse', '--topo-order', '--no-merges', '--format=%(trailers:key=Release-note,valueonly,unfold)',
+               previous + '..' + current)
+    notes = []
+    for line in out.splitlines ():
+        note = ' '.join (line.split ())
+        if note and note.lower () not in ('none', 'n/a', '-') and note not in notes:
+            notes.append (note)
+    return notes
 
 
 def ComponentsAt (ref):
@@ -107,17 +136,23 @@ def Summary (previous, current, version, generatedPath):
         # workflow falls back to GitHub's list.
         if subprocess.run (['git', 'rev-parse', '--verify', '--quiet', ref + '^{commit}'], capture_output=True).returncode != 0:
             raise SystemExit ('release_notes.py: unknown ref ' + ref)
-    lines = ['## What changed since {}'.format (previous), '']
+    lines = []
+    notes = ReleaseNotesBetween (previous, current)
+    if notes:
+        lines += ["## What's new", ''] + ['- ' + note for note in notes] + ['']
+    lines += ['## What changed since {}'.format (previous), '']
+    start = len (lines)
 
-    before, after = CommandsAt (previous), CommandsAt (current)
+    descriptions = {}
+    before, after = CommandsAt (previous), CommandsAt (current, descriptions)
     added = sorted (set (after) - set (before))
     if added:
         perGroup = collections.Counter (after[name] for name in added)
         groups = ', '.join ('{} {}'.format (group, count) for group, count in perGroup.most_common ())
         lines.append ('- **{}** ({} → {}): {}. See the [command reference]({}/archicad-addon/).'.format (
             Plural (len (added), 'new JSON command'), len (before), len (after), groups, SITE_URL))
-        if len (added) <= 12:
-            lines.append ('  ' + ', '.join ('`{}`'.format (name) for name in added))
+        newCommands = ['- [`{0}`]({1}/archicad-addon/#{0}): {2}'.format (name, SITE_URL, FirstSentence (descriptions.get (name, '')))
+                       for name in sorted (added, key=lambda name: (after[name], name))]
 
     componentsBefore, componentsAfter = ComponentsAt (previous), ComponentsAt (current)
     newComponents = len (componentsAfter - componentsBefore)
@@ -143,8 +178,14 @@ def Summary (previous, current, version, generatedPath):
             merged += ('' if not people else ' and') + ' the Tapir issue bot ({})'.format (botPulls)
         lines.append (merged + '.')
 
-    if len (lines) == 2:
+    if len (lines) == start:
         lines.append ('- Fixes and smaller changes.')
+
+    if added:
+        # Each new command with what it does, folded: a busy week adds dozens.
+        lines += ['', '<details><summary>The {} and what each does</summary>'.format (Plural (len (added), 'new command')), '']
+        lines += newCommands
+        lines += ['', '</details>']
 
     if newContributors:
         lines += ['', '**New contributors:** welcome, and thank you!', '', newContributors]

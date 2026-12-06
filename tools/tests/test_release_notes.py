@@ -1,0 +1,70 @@
+"""Tests of tools/release_notes.py: the "What's new" lines it collects from the Release-note:
+trailers of the commits between two releases, and the first sentence of a new command.
+
+    python -m unittest discover tools/tests
+"""
+
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = pathlib.Path (__file__).resolve ().parent.parent.parent
+sys.path.insert (0, str (ROOT / 'tools'))
+
+import release_notes  # noqa: E402
+
+
+def git (*args, cwd):
+    subprocess.run (['git', '-c', 'user.name=t', '-c', 'user.email=t@t'] + list (args), cwd=cwd, check=True,
+                    capture_output=True, text=True)
+
+
+class ReleaseNoteTrailers (unittest.TestCase):
+
+    def setUp (self):
+        self.folder = tempfile.TemporaryDirectory ()
+        self.addCleanup (self.folder.cleanup)
+        self.cwd = os.getcwd ()
+        self.addCleanup (os.chdir, self.cwd)
+        root = self.folder.name
+        git ('init', '-q', '-b', 'main', cwd=root)
+        git ('commit', '-q', '--allow-empty', '-m', 'Start', cwd=root)
+        git ('tag', 'v1', cwd=root)
+
+        def commit (message):
+            git ('commit', '-q', '--allow-empty', '-m', message, cwd=root)
+
+        commit ('CI: faster builds\n\nCo-Authored-By: Someone <s@example.com>')
+        commit ('Palette: a Script Manager\n\nRelease-note: The palette has a Script Manager: add, update and remove\n'
+                '  scripts from one window.\nCo-Authored-By: Someone <s@example.com>')
+        git ('checkout', '-q', '-b', 'side', cwd=root)
+        commit ('Website: a page\n\nRelease-note: none')
+        commit ('GetModelSummary\n\nRelease-note: GetModelSummary counts the elements of a project in one small answer.')
+        git ('checkout', '-q', 'main', cwd=root)
+        git ('merge', '-q', '--no-ff', '-m', 'Merge pull request #2 from side\n\nRelease-note: from the merge commit', 'side', cwd=root)
+        commit ('Again\n\nRelease-note: GetModelSummary counts the elements of a project in one small answer.')
+        os.chdir (root)
+
+    def test_notes_are_collected_oldest_first_once_without_none (self):
+        self.assertEqual (release_notes.ReleaseNotesBetween ('v1', 'HEAD'), [
+            'The palette has a Script Manager: add, update and remove scripts from one window.',
+            'GetModelSummary counts the elements of a project in one small answer.',
+        ])
+
+    def test_no_notes_between_the_same_refs (self):
+        self.assertEqual (release_notes.ReleaseNotesBetween ('HEAD', 'HEAD'), [])
+
+
+class FirstSentence (unittest.TestCase):
+
+    def test_the_first_sentence_on_one_line (self):
+        self.assertEqual (release_notes.FirstSentence ('Returns the\n  rows. Each row is a list.'), 'Returns the rows.')
+        self.assertEqual (release_notes.FirstSentence ('No full stop'), 'No full stop')
+        self.assertEqual (release_notes.FirstSentence ('Uses e.g. a value. Then more.'), 'Uses e.g.')
+
+
+if __name__ == '__main__':
+    unittest.main ()

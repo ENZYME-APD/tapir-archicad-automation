@@ -487,6 +487,20 @@ version, so new commands keep using the version `main` carries. Label a PR
 `major-release` only for a significant change, not for a new command or
 Grasshopper component.
 
+## Release notes
+
+Users read the weekly release notes to learn what they can do now. A commit that changes what
+the users of the add-on, its palette scripts or the Grasshopper plugin notice (a new or changed
+command, a bug they could hit that is fixed, a new setting, dialog, menu item or palette feature,
+a new script) ends its message with a `Release-note:` trailer, in the same last paragraph as
+`Co-authored-by:`: one sentence in plain words for an architect, what they can do now or what no
+longer goes wrong, naming the command or the menu item, e.g. `Release-note: GetModelSummary counts
+the elements of a project per type, story, layer and classification in one small answer, so an AI
+assistant reads a large model without spending its tokens.` A change only to CI, the website,
+tests, docs or the bots gets none, nor does each fix-up commit of the same change. `tools/release_notes.py`
+lists the trailers of the commits since the last release under "What's new", oldest first, each
+once. The issue bot writes them too (its prompt in `claude_issue_triage.yml`).
+
 ## CI
 
 GitHub Actions in [.github/workflows/](.github/workflows/):
@@ -602,10 +616,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   each stage's time and each job's runner wait and run time in the summary; it has its own
   concurrency group, and `grasshopper_coverage_issues.yml` ignores it (`Release rehearsal` run name).
   The release notes are the installer links, a short summary written by
-  `tools/release_notes.py` (the new commands per group, the new Grasshopper components
-  and marketplace scripts, who made the pull requests, the new contributors and the
-  compare link) and the code signing line, not GitHub's list of every pull request,
-  which is used only when the summary cannot be written.
+  `tools/release_notes.py` ("What's new": the `Release-note:` trailers of the commits since the
+  last release, see *Release notes*; then the new commands per group, each listed with the first
+  sentence of its description in a folded list, the new Grasshopper components and marketplace
+  scripts, who made the pull requests, the new contributors and the compare link) and the code
+  signing line, not GitHub's list of every pull request, which is used only when the summary
+  cannot be written.
 - `claude_issue_triage.yml` — the issue bot. Every newly opened issue (`fix` job) and
   every new human comment on an issue (`reply` job), from anyone, runs Claude with
   write access: it answers, closes verified already-fixed issues, or opens a
