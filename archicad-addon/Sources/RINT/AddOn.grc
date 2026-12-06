@@ -381,6 +381,7 @@
 /* [122] */ "Hide in the Tapir palette"
 /* [123] */ "by %T - from the marketplace"
 /* [124] */ "Kept"
+/* [125] */ "Favourites"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {

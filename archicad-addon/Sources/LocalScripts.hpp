@@ -6,6 +6,8 @@
 
 #include <functional>
 
+class PaletteState;
+
 // Where a script of the palette's list comes from, which decides what the Script Manager offers for it.
 enum class LocalScriptKind
 {
@@ -28,6 +30,7 @@ struct LocalScript
     bool          isAdded = false;     // added with the Add script button (or dropped on the list): Remove removes it
     LocalScriptKind kind = LocalScriptKind::Custom;
     bool          isHidden = false;    // left out of the palette's dropdown (Show in the Tapir palette unticked)
+    bool          isFavourite = false; // one of the palette's favourites, listed first in its dropdown
     GS::UniString marketplaceSlug;     // the slug in installed.json of a marketplace script
     GS::UniString builtInEntry;        // the file name of a built-in script, which Keep this version keeps (#3047), also of its kept copy; empty for any other
     GS::UniString repoOwner;           // the repositories entry of config.json a repository's script comes from
@@ -56,4 +59,9 @@ struct LocalScriptActions
     std::function<void (const LocalScript&, bool)>            setHidden;     // takes the script out of the dropdown or puts it back
     std::function<void (bool)>                                reload;        // lists every source again; true: downloads the repositories too, as "Reload scripts..." does
     std::function<IO::Location ()>                            scriptsFolder; // the custom-scripts folder, made when missing
+    std::function<void (const LocalScript&, bool)>            setFavourite;  // adds it to the favourites or takes it out, as the star does
+    // palette.json: the favourites of marketplace scripts that are not installed, the followed creators and the
+    // scripts of theirs the user has seen (#3480); savePaletteState writes it.
+    std::function<PaletteState& ()>                           paletteState;
+    std::function<void ()>                                    savePaletteState;
 };

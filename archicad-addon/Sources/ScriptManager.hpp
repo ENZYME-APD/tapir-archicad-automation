@@ -265,6 +265,9 @@ private:
     static bool FitsThisArchicad (const ScriptVersion& version, GS::UniString& reason);
     bool MatchesSearch (const Script& script, const GS::UniString& lowerCasedSearch) const;
     bool IsNew (const Script& script) const;
+    // One of the Tapir palette's favourites (PaletteState): the star column and the Favourites filter (#3480).
+    bool IsFavourite (const Script& script) const;
+    void ToggleFavourite (short row);
     // The scripts of the current tab and search, Fits this Archicad included, before the filter: indexes into
     // localScripts on My scripts, into scripts on Get scripts.
     std::vector<size_t> GetScriptsOfTabAndSearch () const;
@@ -336,6 +339,7 @@ private:
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
     virtual void ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev) override;
     virtual void ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed) override;
+    virtual void ListBoxClicked (const DG::ListBoxClickEvent& ev) override;
     // Both overloads of ListBoxDragEntered, so that whichever DG calls accepts the files.
     virtual void ListBoxDragEntered (const DG::ListBoxDropTargetEvent& ev, DG::DragDrop::Effect* effect, bool* defBehaviour) override;
     virtual void ListBoxDragEntered (const DG::ListBoxDropTargetEvent& ev, DG::DragDrop::Effect* effect, bool* defBehaviour,

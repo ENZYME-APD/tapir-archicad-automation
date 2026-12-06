@@ -6,6 +6,7 @@
 #include "ScriptRequirements.hpp"
 #include "Sha256.hpp"
 #include "TapirPalette.hpp"
+#include "PaletteState.hpp"
 #include "ShareDialog.hpp"
 #include "WebLinks.hpp"
 #include "JSON/Value.hpp"
@@ -75,14 +76,16 @@ static const char* const CategoryKeys[] = {
 };
 static constexpr short CategoryCount = static_cast<short> (sizeof (CategoryKeys) / sizeof (CategoryKeys[0]));
 
-// The columns of the lists. The scripts list has the name, then on Installed the installed version, on Updates the
-// installed and the new version, and on the Scripts tab the source; Available lists the names only, what a script
-// does is in the details beside it (see LayoutScriptListColumns).
+// The columns of the lists. The scripts list has the favourite star, the name, a second column and the status (see
+// LayoutScriptListColumns).
 static constexpr short CategoryNameTab = 1;
 static constexpr short CategoryCountTab = 2;
-static constexpr short ScriptNameTab = 1;
-static constexpr short ScriptSecondTab = 2;
-static constexpr short ScriptThirdTab = 3;
+static constexpr short ScriptStarTab = 1;
+static constexpr short ScriptNameTab = 2;
+static constexpr short ScriptSecondTab = 3;
+static constexpr short ScriptThirdTab = 4;
+static constexpr short ScriptColumnCount = 4;
+static constexpr short StarColumnWidth = 22;
 // Below this client width the window has one column instead of three; it cannot be made smaller than the minimum.
 static constexpr short NarrowWidth = 780;
 static constexpr short MinWidth = 360;
@@ -102,6 +105,12 @@ static GS::UniString PaletteText (Int32 index)
 static GS::UniString UpdateText (Int32 index)
 {
     return RSGetIndString (ID_AUTOUPDATE_STRINGS, index, ACAPI_GetOwnResModule ());
+}
+
+// The star of a favourite (#3480), filled or empty, as the Tapir palette's star button shows it.
+static GS::UniString StarText (bool isFavourite)
+{
+    return GS::UniString (isFavourite ? "\xE2\x98\x85" : "\xE2\x98\x86", CC_UTF8);
 }
 
 static GS::UniString ToLowerCased (const GS::UniString& text)
@@ -840,6 +849,7 @@ static constexpr DGUserData FilterUpdates = 2;
 static constexpr DGUserData FilterHidden = 3;
 static constexpr DGUserData FilterNew = 4;
 static constexpr DGUserData FilterNotInstalled = 5;
+static constexpr DGUserData FilterFavourites = 6;
 static constexpr DGUserData FilterSourceFirst = 100;
 static constexpr DGUserData FilterCategoryFirst = 1000;
 
@@ -1600,6 +1610,9 @@ bool ScriptManager::MatchesFilter (size_t index, DGUserData filter) const
     }
     if (GetCurrentTab () == Tab::Mine) {
         const LocalScript& script = localScripts[static_cast<UIndex> (index)];
+        if (filter == FilterFavourites) {
+            return script.isFavourite;
+        }
         if (filter == FilterHidden) {
             return script.isHidden;
         }
@@ -1614,6 +1627,9 @@ bool ScriptManager::MatchesFilter (size_t index, DGUserData filter) const
         return false;
     }
     const Script& script = scripts[index];
+    if (filter == FilterFavourites) {
+        return IsFavourite (script);
+    }
     if (filter == FilterNew) {
         return IsNew (script);
     }
@@ -1707,8 +1723,8 @@ void ScriptManager::RefreshTabTexts ()
     ApplyNarrowVisibility ();
 }
 
-// The filter list and its pop-up. My scripts: All my scripts, each source, then Updates available and Hidden. Get
-// scripts: All categories, each category, then New and Not installed. A filter without scripts on this tab with this
+// The filter list and its pop-up. My scripts: All my scripts, each source, then Favourites, Updates available and
+// Hidden. Get scripts: All categories, each category, then Favourites, New and Not installed. A filter without scripts on this tab with this
 // search is left out, except the selected one, so that it does not vanish while it is shown. Both are filled again
 // only when the filters they list change; otherwise only their counts change.
 void ScriptManager::RefreshFilterList ()
@@ -1733,12 +1749,14 @@ void ScriptManager::RefreshFilterList ()
             filters.push_back (Filter { code, text, count });
         }
     };
+    const GS::UniString favouritesText = StarText (true) + " " + ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_FAVOURITES);
     if (tab == Tab::Mine) {
         addFilter (FilterAll, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_MINE), true);
         for (UIndex i = 0; i < localSources.GetSize (); ++i) {
             addFilter (FilterSourceFirst + static_cast<DGUserData> (i), localSources[i], false);
         }
         filters.push_back (Filter { FilterGap, GS::EmptyUniString, 0 });
+        addFilter (FilterFavourites, favouritesText, false);
         addFilter (FilterUpdates, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_UPDATES), false);
         addFilter (FilterHidden, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_HIDDEN), false);
     } else {
@@ -1747,6 +1765,7 @@ void ScriptManager::RefreshFilterList ()
             addFilter (FilterCategoryFirst + category, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category), false);
         }
         filters.push_back (Filter { FilterGap, GS::EmptyUniString, 0 });
+        addFilter (FilterFavourites, favouritesText, false);
         addFilter (FilterNew, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NEW), false);
         addFilter (FilterNotInstalled, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NOT_INSTALLED), false);
     }
@@ -1848,17 +1867,18 @@ void ScriptManager::SortShownScripts ()
 
 void ScriptManager::SetupScriptListColumns ()
 {
-    scriptList.SetTabFieldCount (3);
+    scriptList.SetTabFieldCount (ScriptColumnCount);
     scriptList.SetHeaderSynchronState (false);
-    scriptList.SetHeaderItemCount (3);
+    scriptList.SetHeaderItemCount (ScriptColumnCount);
     LayoutScriptListColumns ();
 }
 
-// Name, then on My scripts the source and on Get scripts what the list is ordered by (the category when it is the
-// name), then the status: an update, Kept, Hidden, Installed or New. The name takes what the others leave.
+// The favourite star (click it to star the script or take the star away), the name, then on My scripts the source
+// and on Get scripts what the list is ordered by (the category when it is the name), then the status: an update,
+// Kept, Hidden, Installed or New. The name takes what the others leave.
 void ScriptManager::LayoutScriptListColumns ()
 {
-    const short width = scriptList.GetItemWidth ();
+    const short width = static_cast<short> (scriptList.GetItemWidth () - StarColumnWidth);
     short secondWidth = 150;
     short statusWidth = 110;
     Int32 secondText = ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN;
@@ -1874,14 +1894,20 @@ void ScriptManager::LayoutScriptListColumns ()
         statusWidth = static_cast<short> (width / 4);
     }
     const short nameWidth = static_cast<short> (width - secondWidth - statusWidth);
+    const short nameStart = StarColumnWidth;
+    const short secondStart = static_cast<short> (nameStart + nameWidth);
+    const short statusStart = static_cast<short> (secondStart + secondWidth);
+    scriptList.SetHeaderItemText (ScriptStarTab, StarText (true));
+    scriptList.SetTabFieldProperties (ScriptStarTab, 0, nameStart, DG::ListBox::Center, DG::ListBox::NoTruncate, false);
+    scriptList.SetHeaderItemSize (ScriptStarTab, StarColumnWidth);
     scriptList.SetHeaderItemText (ScriptNameTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_NAME_COLUMN));
-    scriptList.SetTabFieldProperties (ScriptNameTab, 0, nameWidth, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
+    scriptList.SetTabFieldProperties (ScriptNameTab, nameStart, secondStart, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     scriptList.SetHeaderItemSize (ScriptNameTab, nameWidth);
     scriptList.SetHeaderItemText (ScriptSecondTab, ManagerText (secondText));
-    scriptList.SetTabFieldProperties (ScriptSecondTab, nameWidth, static_cast<short> (nameWidth + secondWidth), DG::ListBox::Left, DG::ListBox::EndTruncate, false);
+    scriptList.SetTabFieldProperties (ScriptSecondTab, secondStart, statusStart, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     scriptList.SetHeaderItemSize (ScriptSecondTab, secondWidth);
     scriptList.SetHeaderItemText (ScriptThirdTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATUS_COLUMN));
-    scriptList.SetTabFieldProperties (ScriptThirdTab, static_cast<short> (width - statusWidth), width, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
+    scriptList.SetTabFieldProperties (ScriptThirdTab, statusStart, static_cast<short> (StarColumnWidth + width), DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     scriptList.SetHeaderItemSize (ScriptThirdTab, statusWidth);
 }
 
@@ -1913,6 +1939,7 @@ void ScriptManager::RefreshScriptList ()
         const Script& script = scripts[shownScripts[row]];
         const short item = static_cast<short> (row + 1);
         scriptList.AppendItem ();
+        scriptList.SetTabItemText (item, ScriptStarTab, StarText (IsFavourite (script)));
         scriptList.SetTabItemText (item, ScriptNameTab, script.name);
 
         // What the list is ordered by
@@ -1943,7 +1970,7 @@ void ScriptManager::RefreshScriptList ()
         // A script that does not fit is only listed with Fits this Archicad off: greyed out, the reason in its details.
         GS::UniString reason;
         if (!FitsThisArchicad (script, reason)) {
-            for (short column = ScriptNameTab; column <= ScriptThirdTab; ++column) {
+            for (short column = ScriptStarTab; column <= ScriptThirdTab; ++column) {
                 scriptList.SetTabItemColor (item, column, grey);
             }
         }
@@ -2619,6 +2646,7 @@ void ScriptManager::RefreshLocalScriptList ()
         scriptList.AppendItem ();
         const short item = scriptList.GetItemCount ();
         scriptList.SetItemValue (item, static_cast<DGUserData> (index + 1));
+        scriptList.SetTabItemText (item, ScriptStarTab, StarText (script.isFavourite));
         scriptList.SetTabItemText (item, ScriptNameTab, script.name);
 
         const Script* marketplaceScript = GetMarketplaceScript (script);
@@ -2642,7 +2670,7 @@ void ScriptManager::RefreshLocalScriptList ()
         }
         // A hidden script is listed greyed out: it is not in the palette's dropdown.
         if (script.isHidden) {
-            for (short column = ScriptNameTab; column <= ScriptThirdTab; ++column) {
+            for (short column = ScriptStarTab; column <= ScriptThirdTab; ++column) {
                 scriptList.SetTabItemColor (item, column, grey);
             }
         }
@@ -3761,6 +3789,63 @@ void ScriptManager::ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev
     } else if (ev.GetSource () == &scriptList) {
         RefreshDetails ();
     }
+}
+
+// A click on a row's star adds the script to the Tapir palette's favourites or takes it out (#3480).
+void ScriptManager::ListBoxClicked (const DG::ListBoxClickEvent& ev)
+{
+    if (ev.GetSource () != &scriptList || ev.GetTabFieldIndex () != ScriptStarTab) {
+        return;
+    }
+    ToggleFavourite (ev.GetListItem ());
+}
+
+// A marketplace script is a favourite of the palette by its slug, installed or not; an installed one also by its path,
+// as it was named before #3480, which its LocalScript says.
+bool ScriptManager::IsFavourite (const Script& script) const
+{
+    for (const LocalScript& local : localScripts) {
+        if (local.kind == LocalScriptKind::Marketplace && local.marketplaceSlug == script.slug) {
+            return local.isFavourite;
+        }
+    }
+    return localActions.paletteState != nullptr && localActions.paletteState ().IsFavourite (PaletteState::MarketplaceKey (script.slug));
+}
+
+// The palette lists its dropdown again when an installed script's star changes, which lists My scripts again here
+// (LocalScriptsChanged); a script that is not installed only changes palette.json.
+void ScriptManager::ToggleFavourite (short row)
+{
+    const LocalScript* rowScript = nullptr;
+    if (GetCurrentTab () == Tab::Mine) {
+        rowScript = GetLocalScriptOfRow (row);
+    } else {
+        if (row < 1 || static_cast<size_t> (row) > shownScripts.size () || shownScripts[static_cast<size_t> (row - 1)] >= scripts.size ()) {
+            return;
+        }
+        const Script& script = scripts[shownScripts[static_cast<size_t> (row - 1)]];
+        for (const LocalScript& local : localScripts) {
+            if (local.kind == LocalScriptKind::Marketplace && local.marketplaceSlug == script.slug) {
+                rowScript = &local;
+            }
+        }
+        if (rowScript == nullptr) {
+            if (localActions.paletteState == nullptr || localActions.savePaletteState == nullptr) {
+                return;
+            }
+            const GS::UniString key = PaletteState::MarketplaceKey (script.slug);
+            PaletteState& state = localActions.paletteState ();
+            state.SetFavourite (key, !state.IsFavourite (key));
+            localActions.savePaletteState ();
+            RefreshAll ();
+            return;
+        }
+    }
+    if (rowScript == nullptr || localActions.setFavourite == nullptr) {
+        return;
+    }
+    const LocalScript copy = *rowScript;   // the palette's change lists My scripts again
+    localActions.setFavourite (copy, !copy.isFavourite);
 }
 
 void ScriptManager::TextEditChanged (const DG::TextEditChangeEvent&)
