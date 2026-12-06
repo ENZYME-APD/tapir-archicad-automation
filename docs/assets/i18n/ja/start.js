@@ -111,6 +111,8 @@
         '<strong>結果を見る。</strong>スクリプトが専用のウィンドウを開きます。<em>Run checks</em> を押し、見つかった項目をクリックすると、モデル上でハイライトされます。',
     '<em>Tapir &gt; Manage Script Shortcuts...</em> puts up to six scripts in the Tapir menu, as <em>Run Script Shortcut 1</em> to <em>6</em>.':
         '<em>Tapir &gt; Manage Script Shortcuts...</em> を使うと、最大 6 つのスクリプトを <em>Run Script Shortcut 1</em> 〜 <em>6</em> として Tapir メニューに置けます。',
+    'The round button at the right end of the palette, <em>Record</em>, records the commands Archicad is sent while it is on, by your scripts, Grasshopper or an AI assistant. Press it again to stop: Tapir saves them as a Python script that sends the same commands again, listed in the palette under <em>Recordings</em>. Official Archicad commands are in it when Tapir\'s scripts or its Grasshopper plugin sent them.':
+        'パレット右端の丸いボタン <em>Record</em> は、オンの間に Archicad が受け取ったコマンドを記録します。スクリプト、Grasshopper、AI アシスタントから送られたものです。もう一度押すと停止し、Tapir はそれを同じコマンドをもう一度送る Python スクリプトとして保存します。パレットでは <em>Recordings</em> の下に表示されます。Archicad の公式コマンドは、Tapir のスクリプトまたは Grasshopper プラグインが送ったときに含まれます。',
     'Show the text to paste':
         '貼り付けるテキストを表示',
     'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':

@@ -173,6 +173,7 @@ private:
     DG::IconButton favouriteButton;   // the star: adds the selected script to the favourites or removes it
     DG::IconButton scriptManagerButton;   // opens the Script Manager (#2408)
     DG::IconButton editButton;            // opens the selected script in an editor; only for the user's own scripts
+    DG::IconButton recordButton;          // starts the recorder (Recorder.hpp); while it records, stops it and saves
 
     // A script started by the palette, until it ended or was stopped. Any number of scripts run at the same time,
     // but a script at most once: Run, and its shortcut slot, stop it while it runs (issue #1819).
@@ -279,6 +280,15 @@ private:
     void ToggleFavourite ();         // the star
     void SetFavouriteButtonIcon ();  // StarFilled when the selected script is a favourite, else Star
     void SetEditButtonState ();      // enabled for a script of the user's own, not one from a repository
+    // The recorder (Recorder.hpp). The Record button starts it; pressed while it records, it stops it and runs the
+    // built-in script SaveRecordingAsScript.py, which saves the recording as a script in the custom-scripts folder.
+    // When that script ends the list is loaded again, and the script it saved is selected.
+    void SetRecordButtonIcon ();     // Recording while the recorder records, else Record
+    void ToggleRecording ();
+    GS::Ref<PopUpItemData> FindSaveRecordingScript () const;   // nullptr: the built-in scripts are not listed
+    void SaveRecordingScriptEnded (const IO::Location& fileLocation);   // when any script ended; acts on the saver only
+    bool savingRecording = false;    // the Record button started the saver, which still runs
+    GS::Array<GS::UniString> customScriptsBeforeSaving;   // GetScriptPath of each custom script when it started
     ScriptList GetAllScripts () const;   // in the order of the dropdown
     // The Script Manager's accessor of the script list: every script of the dropdown, in its order, with what the
     // Scripts tab shows of it.

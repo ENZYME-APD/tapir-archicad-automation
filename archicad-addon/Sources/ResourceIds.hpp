@@ -441,10 +441,23 @@
 #define ID_PALETTE_EDIT_STRINGS_EDIT            1
 #define ID_PALETTE_EDIT_STRINGS_NOT_EDITABLE    2
 
+// The palette's Record button, the recorder (Recorder.hpp): icons 32560-32569 and the 'STR#' list 32102
+#define ID_RECORD_BUTTON_ICON                   32560
+#define ID_RECORDING_BUTTON_ICON                32561
+#define ID_PALETTE_RECORDER_STRINGS             32102
+#define ID_PALETTE_RECORDER_STRINGS_RECORD      1
+#define ID_PALETTE_RECORDER_STRINGS_STOP        2
+#define ID_PALETTE_RECORDER_STRINGS_STARTED     3
+#define ID_PALETTE_RECORDER_STRINGS_NOTHING     4
+#define ID_PALETTE_RECORDER_STRINGS_NO_SAVER    5
+#define ID_PALETTE_RECORDER_STRINGS_TRUNCATED   6
+#define ID_PALETTE_RECORDER_STRINGS_SAVER_OPEN  7
+
 // The items of ID_PALETTE that are not created in the order of the bar
 #define ID_PALETTE_FAVOURITE_BUTTON     4
 #define ID_PALETTE_SCRIPTMANAGER_BUTTON 5   // opens the Script Manager (#2408)
 #define ID_PALETTE_EDIT_BUTTON          6   // opens the selected script in an editor
+#define ID_PALETTE_RECORD_BUTTON        7   // starts and stops the recorder
 
 #define ID_ABOUT_DIALOG                 32003
 #define ID_PALETTE                      32004

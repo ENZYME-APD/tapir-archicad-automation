@@ -7004,7 +7004,8 @@ var gSchemaDefinitions = {
         "type": "string",
         "enum": [
             "Straight",
-            "Trapezoid"
+            "Trapezoid",
+            "Polygonal"
         ],
         "description": "The wall's plan outline shape, distinct from its cross section shape."
     },
@@ -15215,7 +15216,7 @@ var gSchemaDefinitions = {
             },
             "customAngle": {
                 "type": "number",
-                "description": "The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam or column whose end you cut by hand in Archicad to see which angle gives which cut."
+                "description": "The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam or column whose end you cut by hand in Archicad to see which angle gives which cut. For a column, the Column Settings dialog (End Cuts and Axis) shows 90 degrees plus this angle: 0.392699 (22.5 degrees) shows 112.50 degrees, and a negative angle tilts the cut the other way (-22.5 degrees shows 67.50 degrees)."
             }
         },
         "additionalProperties": false,
@@ -26274,10 +26275,12 @@ var gSchemaDefinitions = {
                 "$ref": "#/ElectricalLoads"
             },
             "voltageDrop": {
-                "type": "number"
+                "type": "number",
+                "description": "The voltage drop as Archicad's API reports it (ElectricalCircuit::GetVoltageDrop), passed on unchanged. Not a voltage drop in volts or percent: in Archicad 30 build 3001 it equals the wiring type's cross-sectional area (mm2) times estimatedCableLength (m), and the load has no effect on it (#3451). To estimate the drop, use the circuit's demandLoad, voltage and estimatedCableLength with the crossSectionalArea of its wiring type from GetElectricalProjectSettings."
             },
             "estimatedCableLength": {
-                "type": "number"
+                "type": "number",
+                "description": "The estimated cable length of the circuit, in meters."
             }
         },
         "additionalProperties": false,
@@ -39338,6 +39341,75 @@ var gSchemaDefinitions = {
             "New"
         ],
         "description": "The renovation status compared by a graphic override criterion."
+    },
+    "RecordedCommand": {
+        "type": "object",
+        "description": "One command Archicad was sent while the recorder of the Tapir palette recorded: what was sent and what Archicad answered.",
+        "properties": {
+            "command": {
+                "type": "string",
+                "description": "The command: the name of a Tapir command (CreateWalls), or of an official Archicad command with API. before it (API.GetElementsByType).",
+                "minLength": 1
+            },
+            "parameters": {
+                "type": "object",
+                "description": "The parameters sent with the command; {} when it was sent without any. GetRecordedCommands always returns it.",
+                "additionalProperties": true
+            },
+            "succeeded": {
+                "type": "boolean",
+                "description": "False when the command failed as a whole: Archicad or the command answered with an error instead of a result. A command that answered with a result holding failed items (executionResults with success false) succeeded."
+            },
+            "result": {
+                "type": "object",
+                "description": "What the command answered. Only when it succeeded and the answer was kept.",
+                "additionalProperties": true
+            },
+            "resultOmitted": {
+                "type": "boolean",
+                "description": "True when the command succeeded but its answer was not kept, because it was larger than 4 MB; the command has no result then. A program that reports such a command with RecordArchicadCommand may send this instead of the result. GetRecordedCommands leaves it out otherwise."
+            },
+            "error": {
+                "$ref": "#/Error",
+                "description": "Why the command failed. Only when it did not succeed."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "command",
+            "succeeded"
+        ]
+    },
+    "RecordingStatus": {
+        "type": "object",
+        "description": "The state of the recorder of the Tapir palette.",
+        "properties": {
+            "isRecording": {
+                "type": "boolean",
+                "description": "True while the recorder records the commands Archicad is sent."
+            },
+            "commandCount": {
+                "type": "integer",
+                "description": "How many commands the current recording, or the last one when none runs, holds.",
+                "minimum": 0
+            },
+            "recordedBytes": {
+                "type": "integer",
+                "description": "How much memory the commands of the recording take, in bytes. A recording stops growing at 64 MB.",
+                "minimum": 0
+            },
+            "truncated": {
+                "type": "boolean",
+                "description": "True when the recording reached a limit, 10000 commands or 64 MB, and left out the later commands."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "isRecording",
+            "commandCount",
+            "recordedBytes",
+            "truncated"
+        ]
     }
 }
 ;

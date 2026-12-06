@@ -1,4 +1,5 @@
 #include "TapirPalette.hpp"
+#include "Recorder.hpp"
 #include "UvManager.hpp" 
 #include "ResourceIds.hpp"
 #include "VersionChecker.hpp"
@@ -104,6 +105,11 @@ static GS::UniString FavouriteText (Int32 index)
 static GS::UniString EditText (Int32 index)
 {
     return RSGetIndString (ID_PALETTE_EDIT_STRINGS, index, ACAPI_GetOwnResModule ());
+}
+
+static GS::UniString RecorderText (Int32 index)
+{
+    return RSGetIndString (ID_PALETTE_RECORDER_STRINGS, index, ACAPI_GetOwnResModule ());
 }
 
 static GS::UniString UpdateText (Int32 index)
@@ -649,9 +655,17 @@ TapirPalette::TapirPalette ()
     , favouriteButton (GetReference (), ID_PALETTE_FAVOURITE_BUTTON)
     , scriptManagerButton (GetReference (), ID_PALETTE_SCRIPTMANAGER_BUTTON)
     , editButton (GetReference (), ID_PALETTE_EDIT_BUTTON)
+    , recordButton (GetReference (), ID_PALETTE_RECORD_BUTTON)
 {
     Attach (*this);
     AttachToAllItems (*this);
+    // A script or a program may start and stop the recorder too (StartRecording, StopRecording).
+    Recorder::SetStateChangedCallback ([] () {
+        if (TapirPalette::HasInstance ()) {
+            TapirPalette::Instance ().SetRecordButtonIcon ();
+        }
+    });
+    SetRecordButtonIcon ();
 
     paletteState.Load ();
     LoadScriptsToPopUp ();
@@ -728,6 +742,7 @@ void TapirPalette::Release ()
             break;
         }
     }
+    Recorder::SetStateChangedCallback (nullptr);
     instance = nullptr;
 }
 
@@ -957,6 +972,8 @@ void TapirPalette::ButtonClicked (const DG::ButtonClickEvent& ev)
         if (selectedScript != nullptr && selectedScript->repo == nullptr) {
             OpenFileInEditor (selectedScript->fileLocation);
         }
+    } else if (ev.GetSource () == &recordButton) {
+        ToggleRecording ();
     }
 }
 
@@ -1491,6 +1508,10 @@ void TapirPalette::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniStr
         const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
         const bool isFavourite = selectedScript != nullptr && paletteState.IsFavourite (GetScriptPath (*selectedScript));
         *toolTipText = FavouriteText (isFavourite ? ID_PALETTE_FAVOURITE_STRINGS_REMOVE : ID_PALETTE_FAVOURITE_STRINGS_ADD);
+        return;
+    }
+    if (toolTipText != nullptr && ev.GetSource () == &recordButton) {
+        *toolTipText = RecorderText (Recorder::IsRecording () ? ID_PALETTE_RECORDER_STRINGS_STOP : ID_PALETTE_RECORDER_STRINGS_RECORD);
         return;
     }
     if (toolTipText != nullptr && ev.GetSource () == &editButton) {
@@ -2461,6 +2482,7 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
                 TapirPalette::Instance ().RefreshRunningMarks ();
                 TapirPalette::Instance ().SetRunButtonIcon ();
                 ScriptRunResults::Instance ().ScriptEnded (fileLocation, exitCode);
+                TapirPalette::Instance ().SaveRecordingScriptEnded (fileLocation);
             }
         };
 
@@ -5207,3 +5229,85 @@ void TapirPalette::RemoveAddedScript (const IO::Location& fileLocation)
     SaveScriptsToPreferences ();
 }
 
+// The recorder's built-in script, which saves a recording as a script (builtin-scripts/SaveRecordingAsScript.py).
+static bool IsSaveRecordingScript (const IO::Location& fileLocation)
+{
+    IO::Name fileName;
+    return fileLocation.GetLastLocalName (&fileName) == NoError && fileName.ToString () == "SaveRecordingAsScript.py";
+}
+
+void TapirPalette::SetRecordButtonIcon ()
+{
+    recordButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), Recorder::IsRecording () ? ID_RECORDING_BUTTON_ICON : ID_RECORD_BUTTON_ICON));
+}
+
+GS::Ref<TapirPalette::PopUpItemData> TapirPalette::FindSaveRecordingScript () const
+{
+    for (const GS::Ref<PopUpItemData>& script : listedScripts) {
+        if (script->repo != nullptr && IsBuiltInScriptsRepository (*script->repo) && IsSaveRecordingScript (script->fileLocation)) {
+            return script;
+        }
+    }
+    return nullptr;
+}
+
+void TapirPalette::ToggleRecording ()
+{
+    if (!Recorder::IsRecording ()) {
+        Recorder::Start ();   // the state callback sets the icon
+        ACAPI_WriteReport ("%T", false, RecorderText (ID_PALETTE_RECORDER_STRINGS_STARTED).ToPrintf ());
+        return;
+    }
+
+    Recorder::Stop ();
+    if (Recorder::IsTruncated ()) {
+        WriteReport (DG_WARNING, RecorderText (ID_PALETTE_RECORDER_STRINGS_TRUNCATED), (int) Recorder::MaxCommands,
+                     (int) (Recorder::MaxRecordingBytes / (1024 * 1024)));
+    }
+    if (Recorder::CommandCount () == 0) {
+        ACAPI_WriteReport ("%T", false, RecorderText (ID_PALETTE_RECORDER_STRINGS_NOTHING).ToPrintf ());
+        return;
+    }
+
+    const GS::Ref<PopUpItemData> saver = FindSaveRecordingScript ();
+    if (saver == nullptr) {
+        WriteReport (DG_WARNING, "%T", RecorderText (ID_PALETTE_RECORDER_STRINGS_NO_SAVER).ToPrintf ());
+        return;
+    }
+    if (IsScriptRunning (saver->fileLocation)) {
+        // Its window, opened for an earlier recording, is still open; it reads the recording again before it saves.
+        ACAPI_WriteReport ("%T", false, RecorderText (ID_PALETTE_RECORDER_STRINGS_SAVER_OPEN).ToPrintf ());
+        return;
+    }
+
+    customScriptsBeforeSaving.Clear ();
+    for (const GS::Ref<PopUpItemData>& script : customScripts) {
+        customScriptsBeforeSaving.Push (GetScriptPath (*script));
+    }
+    savingRecording = true;
+    RunOrStopScript (*saver);
+}
+
+void TapirPalette::SaveRecordingScriptEnded (const IO::Location& fileLocation)
+{
+    if (!IsSaveRecordingScript (fileLocation)) {
+        return;
+    }
+
+    // The saved script is in the custom-scripts folder, which is read when the list is loaded.
+    const GS::Ref<PopUpItemData> previousScript = GetSelectedScript ();
+    LoadScriptsToPopUp ();
+    GS::Ref<PopUpItemData> scriptToSelect = previousScript;
+    if (savingRecording) {
+        for (const GS::Ref<PopUpItemData>& script : customScripts) {
+            if (!customScriptsBeforeSaving.Contains (GetScriptPath (*script))) {
+                scriptToSelect = script;
+                break;
+            }
+        }
+    }
+    savingRecording = false;
+    customScriptsBeforeSaving.Clear ();
+    SelectScript (scriptToSelect);
+    SelectedScriptChanged ();
+}

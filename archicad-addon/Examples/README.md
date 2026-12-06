@@ -54,6 +54,11 @@ aclib.RequireTapir ('1.8.0')
 aclib.PrintJson (aclib.RunTapirCommand ('GetProjectInfo'))
 ```
 
+While the Tapir palette records (its *Record* button), `aclib.RunCommand` reports each official
+command it sends to the recorder with `RecordArchicadCommand`, so a script saved from the recording
+sends it too; `aclib.reportToRecorder = False` turns that off. A failed report never makes the
+command fail.
+
 `Test/test_aclib.py` tests these without Archicad: `python archicad-addon/Test/test_aclib.py`.
 
 ## Writing an example

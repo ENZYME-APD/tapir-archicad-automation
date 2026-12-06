@@ -3,7 +3,12 @@
         "groups": {},
         "items": {
             "GenerateDocumentation": "developer command that writes the Add-On's documentation files",
-            "GetAddOnStartupStatistics": "developer command that measures how long Archicad takes to load the add-on, for the community test runner's checks"
+            "GetAddOnStartupStatistics": "developer command that measures how long Archicad takes to load the add-on, for the community test runner's checks",
+            "StartRecording": "the palette's recorder is started with its Record button, and records what a Grasshopper definition sends without a component",
+            "StopRecording": "the palette's recorder is stopped with its Record button, which saves the recording as a script",
+            "GetRecordingStatus": "the plugin asks it itself, before it reports an official command to the palette's recorder",
+            "RecordArchicadCommand": "the plugin reports every official command it sends to the palette's recorder itself (ArchicadConnection)",
+            "GetRecordedCommands": "read by the palette's built-in script SaveRecordingAsScript.py, which writes the recording as a script"
         },
         "patterns": {}
     },

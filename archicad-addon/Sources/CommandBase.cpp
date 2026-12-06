@@ -1,6 +1,7 @@
 #include "CommandBase.hpp"
 
 #include "SchemaDefinitions.hpp"
+#include "Recorder.hpp"
 #include "MigrationHelper.hpp"
 #include "FileSystem.hpp"
 
@@ -132,7 +133,10 @@ bool ArchicadSchemaCommand::IsProcessWindowVisible () const
 
 GS::ObjectState ArchicadSchemaCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
 {
-    return mCommand->Execute (parameters, processControl);
+    GS::ObjectState response = mCommand->Execute (parameters, processControl);
+    // Every Tapir command passes here, so this is where the palette's recorder records them.
+    Recorder::AddTapirCommand (mCommand->GetName (), parameters, response);
+    return response;
 }
 
 void ArchicadSchemaCommand::OnResponseValidationFailed (const GS::ObjectState& response) const
