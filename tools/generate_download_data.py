@@ -1,9 +1,11 @@
 """Write downloads.json, the release download counts and their daily history.
 
 GitHub keeps one running download total per release file and no history of it, no visitor and no
-source: only which file was downloaded and how often. So each daily run of
-.github/workflows/site_data.yml adds the day's totals to `history`, carried over from the
-previous downloads.json (--previous) and never cut, as they are the only record of when the
+source: only which file was downloaded and how often. .github/workflows/site_data.yml runs this
+every hour, so `releases` and `generatedAt` are at most about an hour old, and the first run of each
+day (UTC) adds that day's totals to `history`, carried over from the previous downloads.json
+(--previous) and never cut; the later runs of the day leave its snapshot, so each step of the
+Downloads page's chart is a whole day, as they are the only record of when the
 downloads happened (a previous file that cannot be read stops the run, writing nothing); the change between two days is that day's downloads. A download is not a
 user: the add-on's auto-update downloads the installer and the add-on file on every update.
 
@@ -87,8 +89,11 @@ def previous_history (path):
 
 
 def add_day (history, day):
-    """history with today's snapshot in place of any earlier one of the same day, oldest first."""
-    return sorted ([d for d in history if d['date'] != day['date']] + [day], key=lambda d: d['date'])
+    """history with today's snapshot added, oldest first, unless the day has one already: the day's
+    first run sets it and the hourly runs after it leave it, so two snapshots are a whole day apart."""
+    if any (d['date'] == day['date'] for d in history):
+        return sorted (history, key=lambda d: d['date'])
+    return sorted (history + [day], key=lambda d: d['date'])
 
 
 def main ():
