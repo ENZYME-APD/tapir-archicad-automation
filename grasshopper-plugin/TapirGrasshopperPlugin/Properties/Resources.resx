@@ -2406,4 +2406,25 @@
   <data name="SetDrawOrder" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\SetDrawOrder.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="GetProfileValuesOfElements" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetProfileValuesOfElements.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetTypedPropertyValuesOfElements" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetTypedPropertyValuesOfElements.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="DuplicateAttributes" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\DuplicateAttributes.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="Create3DDocuments" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Create3DDocuments.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ChangeLayoutSubsetSettings" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ChangeLayoutSubsetSettings.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="CreateCameraSets" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\CreateCameraSets.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyCameraSets" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyCameraSets.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
 </root>

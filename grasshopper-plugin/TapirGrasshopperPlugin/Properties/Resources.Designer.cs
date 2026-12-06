@@ -6450,5 +6450,61 @@ namespace TapirGrasshopperPlugin.Properties
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
+
+        internal static System.Drawing.Bitmap GetProfileValuesOfElements
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetProfileValuesOfElements", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetTypedPropertyValuesOfElements
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetTypedPropertyValuesOfElements", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap DuplicateAttributes
+        {
+            get {
+                object obj = ResourceManager.GetObject ("DuplicateAttributes", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap Create3DDocuments
+        {
+            get {
+                object obj = ResourceManager.GetObject ("Create3DDocuments", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ChangeLayoutSubsetSettings
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ChangeLayoutSubsetSettings", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap CreateCameraSets
+        {
+            get {
+                object obj = ResourceManager.GetObject ("CreateCameraSets", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyCameraSets
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyCameraSets", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
     }
 }
