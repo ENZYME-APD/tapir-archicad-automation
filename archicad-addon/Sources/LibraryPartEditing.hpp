@@ -2,6 +2,13 @@
 
 #include "CommandBase.hpp"
 
+// Whether name ends with ".gsm", in any case.
+bool HasGsmExtension (const GS::UniString& name);
+
+// The index of the first loaded library part whose file name or document name is name, or name + ".gsm"
+// when name has no extension; 0 when there is none.
+Int32 FindLibPartIndexByFileOrDocumentName (const GS::UniString& name);
+
 #ifdef ServerMainVers_2800
 #include "ACAPI/Result.hpp"
 #include "ACAPI/Library/LibraryManager.hpp"
@@ -99,8 +106,12 @@ GS::UniString GetResultErrorText (const ACAPI::Error& error);
 
 // The loaded library part with the file name name. GetLibPartByName needs the file extension; a name
 // without it (the library part name GetGDLParametersOfLibraryParts takes) is also found as name + ".gsm",
-// and name is then set to that file name.
-ACAPI::Result<ACAPI::Library::LibPart> GetLibPartByFileName (ACAPI::Result<ACAPI::Library::LibraryManager>& libraryManager, GS::UniString& name);
+// and name is then set to that file name. Failing that, a part whose file name or document name is name
+// (with or without ".gsm") is found among the loaded parts, as GetLibraryPartPictures does.
+ACAPI::Result<ACAPI::Library::LibPart> GetLibPartByFileName (const ACAPI::Library::LibraryManager& libraryManager, GS::UniString& name);
+
+// GetLibPartByFileName for a name the caller keeps as given.
+ACAPI::Result<ACAPI::Library::LibPart> GetLibPartByAnyName (const ACAPI::Library::LibraryManager& libraryManager, const GS::UniString& name);
 
 // The DevKit (GSMObject::IsEditable) only says a part is editable when it is loaded from a writable
 // file on the file system, so the reasons below are the ones that rule that out. A part of a local

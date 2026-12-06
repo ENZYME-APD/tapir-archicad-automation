@@ -1,5 +1,42 @@
 #include "LibraryPartEditing.hpp"
 
+bool HasGsmExtension (const GS::UniString& name)
+{
+    GS::UniString lowerName = name;
+    lowerName.SetToLowerCase ();
+    return lowerName.EndsWith (".gsm");
+}
+
+// The index of the first loaded library part whose file name or document name is name, or name + ".gsm"
+// when name has no extension; 0 when there is none. FindLibraryParts and GetAvailableLibraryParts list both
+// names, and a search by either one alone misses parts whose names differ (e.g. "AUDIT_V16" and "AUDIT_V16.gsm").
+Int32 FindLibPartIndexByFileOrDocumentName (const GS::UniString& name)
+{
+    Int32 partCount = 0;
+    if (name.IsEmpty () || ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
+        return 0;
+    }
+
+    const GS::UniString nameWithExtension = HasGsmExtension (name) ? name : name + ".gsm";
+    Int32 foundIndex = 0;
+    for (Int32 i = 1; i <= partCount && foundIndex == 0; ++i) {
+        API_LibPart part = {};
+        part.index = i;
+        if (ACAPI_LibraryPart_Get (&part) != NoError) {
+            // part.location is not allocated on failure.
+            continue;
+        }
+        const GS::UniString fileName (part.file_UName);
+        const GS::UniString documentName (part.docu_UName);
+        if (fileName == name || documentName == name || fileName == nameWithExtension || documentName == nameWithExtension) {
+            foundIndex = i;
+        }
+        delete part.location;
+        part.location = nullptr;
+    }
+    return foundIndex;
+}
+
 #ifdef ServerMainVers_2800
 #include "MigrationHelper.hpp"
 #include "File.hpp"
@@ -279,25 +316,35 @@ const LibraryPartScriptSection* FindLibraryPartScriptSection (const GS::UniStrin
     return nullptr;
 }
 
-static bool HasGsmExtension (const GS::UniString& name)
+// The loaded library part with the file name name. GetLibPartByName needs the file extension; a name
+// without it (the library part name GetGDLParametersOfLibraryParts takes) is also found as name + ".gsm",
+// and name is then set to that file name. Failing that, a part whose file name or document name is name
+// (with or without ".gsm") is found among the loaded parts, as GetLibraryPartPictures does.
+ACAPI::Result<LibPart> GetLibPartByFileName (const LibraryManager& libraryManager, GS::UniString& name)
 {
-    GS::UniString lowerName = name;
-    lowerName.SetToLowerCase ();
-    return lowerName.EndsWith (".gsm");
-}
-
-ACAPI::Result<LibPart> GetLibPartByFileName (ACAPI::Result<LibraryManager>& libraryManager, GS::UniString& name)
-{
-    auto libPart = libraryManager->GetLibPartByName (name);
+    auto libPart = libraryManager.GetLibPartByName (name);
     if (libPart.IsErr () && !HasGsmExtension (name)) {
         const GS::UniString fileName = name + ".gsm";
-        auto libPartWithExtension = libraryManager->GetLibPartByName (fileName);
+        auto libPartWithExtension = libraryManager.GetLibPartByName (fileName);
         if (!libPartWithExtension.IsErr ()) {
             name = fileName;
             return libPartWithExtension;
         }
     }
+    if (libPart.IsErr ()) {
+        const Int32 foundIndex = FindLibPartIndexByFileOrDocumentName (name);
+        if (foundIndex > 0) {
+            return libraryManager.GetLibPartByLibInd (foundIndex);
+        }
+    }
     return libPart;
+}
+
+// GetLibPartByFileName for a name the caller keeps as given.
+ACAPI::Result<LibPart> GetLibPartByAnyName (const LibraryManager& libraryManager, const GS::UniString& name)
+{
+    GS::UniString foundName = name;
+    return GetLibPartByFileName (libraryManager, foundName);
 }
 
 const char* const NotEditableLibraryPartHint = " Archicad only lets a library part loaded from a writable file be modified: a part of the embedded library, or of a local library folder whose file is writable. A part of a library package (.lcf), a BIMcloud, built-in or read-only library or a file that is not writable is not editable: copy it with CopyLibraryParts under a new name into the embedded library or a local library folder (targetFolder) and modify the copy. When a part of the same name is in more than one library, the one Archicad finds by that name is the one modified.";
@@ -312,7 +359,7 @@ GS::ObjectState ModifyLibraryPart (
     UIndex resultIndex)
 {
     GS::UniString name = givenName;
-    auto libPart = GetLibPartByFileName (libraryManager, name);
+    auto libPart = GetLibPartByFileName (*libraryManager, name);
     if (libPart.IsErr ()) {
         return CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName returned by GetAvailableLibraryParts.");
     }

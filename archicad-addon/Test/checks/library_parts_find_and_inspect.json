@@ -1,6 +1,6 @@
 {
   "title": "Finding and inspecting library parts: a parent and a child part of the embedded library through the library part commands of the classic API",
-  "minTapir": "2.0.1",
+  "minTapir": "2.1.1",
   "minArchicad": "27",
   "requiresEmpty": [],
   "steps": [
@@ -415,14 +415,40 @@
       ]
     },
     {
-      "id": "last valid part of the embedded library",
+      "id": "last valid embedded part of the parent's name (#3518)",
       "command": "GetLastValidEmbeddedLibraryPartName",
       "creates": false,
-      "params": {},
+      "params": {
+        "name": "TapirCheckLibInspect Parent"
+      },
       "expect": [
-        { "path": "error", "exists": false, "name": "found (the embedded library holds the two new parts)" },
-        { "path": "name", "exists": true },
-        { "path": "path", "exists": true }
+        { "path": "error", "exists": false, "name": "found (the embedded library holds the parent)" },
+        { "path": "name", "eq": "TapirCheckLibInspect Parent", "name": "the name looked up, not an empty one" },
+        { "path": "path", "contains": "TapirCheckLibInspect Parent", "name": "the path of the parent's file" }
+      ]
+    },
+    {
+      "id": "[unknown name] last valid embedded part: an error (#3518)",
+      "command": "GetLastValidEmbeddedLibraryPartName",
+      "creates": false,
+      "params": {
+        "name": "TapirCheckLibInspect No Such Part"
+      },
+      "expect": [
+        { "path": "error", "exists": true, "name": "no part of that name: an error, not a made-up path" },
+        { "path": "path", "exists": false }
+      ]
+    },
+    {
+      "id": "[empty name] last valid embedded part: an error (#3518)",
+      "command": "GetLastValidEmbeddedLibraryPartName",
+      "creates": false,
+      "params": {
+        "name": ""
+      },
+      "expect": [
+        { "path": "error", "exists": true, "name": "empty name: an error, not the ' 1' path of the report" },
+        { "path": "path", "exists": false }
       ]
     }
   ],

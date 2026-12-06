@@ -198,7 +198,7 @@
 'STR#' ID_AUTOUPDATE_STRINGS "Tapir Update Strings" {
 /* [  1] */ "Tapir Update"
 /* [  2] */ "You are using Tapir version %s. A new version %T is available."
-/* [  3] */ "Would you like to update to the latest version for the best experience?"
+/* [  3] */ "Archicad loads Add-Ons only when it starts. Install the update when you close Archicad, without interrupting your work, or restart Archicad now."
 /* [  4] */ "Update and Restart Archicad"
 /* [  5] */ "Continue with this version"
 /* [  6] */ "Tapir Update"
@@ -249,6 +249,11 @@
 /* [ 51] */ "If it has changes to keep, cancel and save it with File > Save As before updating."
 /* [ 52] */ "Failed to save the project (error %d). Tapir was not updated."
 /* [ 53] */ "Failed to send the changes to the Teamwork project (error %d). Tapir was not updated."
+/* [ 54] */ "Update when Archicad closes"
+/* [ 55] */ "Tapir %T will be installed when you close Archicad. Your work is not interrupted."
+/* [ 56] */ "Tapir %T is ready and will be installed when you close Archicad (every Archicad that uses this Tapir)."
+/* [ 57] */ "You are using Tapir %s."
+/* [ 58] */ "Failed to arrange the update."
 }
 
 'STR#' ID_SCRIPT_MANAGER_STRINGS "Tapir Script Manager Strings" {
@@ -370,6 +375,7 @@
 /* [ 22] */ "Tapir: Failed to list %T/%T on GitHub: HTTP status %d"
 /* [ 23] */ "Tapir: Using the scripts of %T/%T downloaded before."
 /* [ 24] */ "Tapir: Failed to download %T: HTTP status %d"
+/* [ 25] */ "Tapir: The %T of %T is not a regular expression, so it is ignored: %T (%T). For all .py files write .*[.]py, not *.py"
 }
 
 'GDLG' ID_ABOUT_DIALOG Modal     40   40  280  237  "Tapir" {

@@ -1,7 +1,8 @@
-"""Prints the first autotext keys Archicad knows, each with its current value, with GetAllAutoTextKeys.
+"""Prints the first autotext keys Archicad resolves without a context, each with its current value, with GetAllAutoTextKeys.
 
-The values are resolved without an element context; the keys and values depend on the project,
-the Archicad version and the UI language.
+Property based keys and the ones that need a layout, drawing or revision context are not listed;
+GetAutoTextKeys lists every key. The keys and values depend on the project, the Archicad version
+and the UI language.
 """
 import aclib
 
