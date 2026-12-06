@@ -1,0 +1,16 @@
+{
+  "title": "GetHotlinkSourceStatus says a path without a hotlink node is not a hotlink source of the project (#3505)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {"id": "missing file, no hotlink node", "command": "GetHotlinkSourceStatus", "creates": false,
+     "params": {"hotlinks": [{"location": "C:/TapirCheck3505NoSuchFolder/nope.mod"}]},
+     "expect": [{"name": "one item per request", "path": "hotlinkSourceStatuses", "len": 1},
+                {"name": "an error item", "path": "hotlinkSourceStatuses[0].error.code", "exists": true},
+                {"name": "says there is no file", "path": "hotlinkSourceStatuses[0].error.message", "contains": "There is no file at"},
+                {"name": "says it is not a hotlink source", "path": "hotlinkSourceStatuses[0].error.message", "contains": "is not the source of a hotlink of this project"}]},
+    {"id": "missing location", "command": "GetHotlinkSourceStatus", "creates": false,
+     "params": {"hotlinks": [{"location": ""}]},
+     "expect": [{"name": "empty location is an error", "path": "hotlinkSourceStatuses[0].error.message", "contains": "location is missing"}]}
+  ]
+}

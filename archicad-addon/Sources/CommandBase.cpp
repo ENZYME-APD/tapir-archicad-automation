@@ -472,6 +472,16 @@ bool   IsSame2DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2)
     return IsSame2DCoordinate (Get2DCoordinateFromObjectState (o1), Get2DCoordinateFromObjectState (o2));
 }
 
+// Archicad may store an angle normalized to another full turn, so angles are compared modulo 2 pi.
+bool IsSameDirection (double angle1, double angle2)
+{
+    const double fullTurn = 2.0 * 3.14159265358979323846;
+    double diff = std::fmod (angle1 - angle2, fullTurn);
+    if (diff < 0.0)
+        diff += fullTurn;
+    return diff < 1e-6 || fullTurn - diff < 1e-6;
+}
+
 API_Coord Get2DCoordinateFromObjectState (const GS::ObjectState& objectState)
 {
     API_Coord coordinate = {};
@@ -746,6 +756,28 @@ API_OverriddenPen GetOverriddenPenFromObjectState (const GS::ObjectState& os)
         pen = APINullValue;
     }
     return pen;
+}
+
+API_Guid GetModelViewOptionGuid (const API_ModelViewOptions_Head& head, const GS::UniString& name)
+{
+    if (head.guid != APINULLGuid) {
+        return head.guid;
+    }
+
+    API_ModelViewOptions_Head searchHead = {};
+    searchHead.index = head.index;
+    CHTruncate (name.ToCStr (CC_UTF8).Get (), searchHead.name, sizeof (searchHead.name));
+    if (ACAPI_Navigator_ModelViewOptions_Search (&searchHead) != NoError || searchHead.index != head.index) {
+        return APINULLGuid;
+    }
+    return searchHead.guid;
+}
+
+void AddModelViewOptionId (GS::ObjectState& os, const API_Guid& guid)
+{
+    if (guid != APINULLGuid) {
+        os.Add ("modelViewOptionId", CreateGuidObjectState (guid));
+    }
 }
 #endif
 
@@ -1257,12 +1289,39 @@ API_Coord3D Get3DCoordinateFromObjectState (const GS::ObjectState& objectState)
     return coordinate;
 }
 
+// Archicad keeps a color component as a 16-bit integer, converting the double by truncating
+// component * 65535 to unsigned short: a value outside 0...1 wraps around (1.2 became 0.2), and
+// k / 65535, which Archicad itself returns, became k - 1 whenever the product came out a hair below k,
+// so every write of what a Get read lowered it by 1/65535 (#3429). The value is clamped to 0...1 and
+// sent as the nearest 16-bit step plus a quarter step, which truncating and rounding both turn into
+// that step; 0 and 1 are sent exactly.
+static double ToArchicadColorComponent (double value)
+{
+    if (!(value > 0.0)) {
+        return 0.0;
+    }
+    if (value >= 1.0) {
+        return 1.0;
+    }
+    const double step = std::round (value * 65535.0);
+    if (step <= 0.0) {
+        return 0.0;
+    }
+    if (step >= 65535.0) {
+        return 1.0;
+    }
+    return (step + 0.25) / 65535.0;
+}
+
 API_RGBColor GetColorFromObjectState (const GS::ObjectState& objectState)
 {
     API_RGBColor color = {};
     objectState.Get ("red", color.f_red);
     objectState.Get ("green", color.f_green);
     objectState.Get ("blue", color.f_blue);
+    color.f_red = ToArchicadColorComponent (color.f_red);
+    color.f_green = ToArchicadColorComponent (color.f_green);
+    color.f_blue = ToArchicadColorComponent (color.f_blue);
     return color;
 }
 
@@ -2354,6 +2413,20 @@ bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId)
     return false;
 }
 
+void OpenDatabasesIfNeverOpened (const GS::Array<API_Guid>& databaseIds)
+{
+    API_WindowInfo startingWindow = {};
+    const bool hasStartingWindow = ACAPI_Window_GetCurrentWindow (&startingWindow) == NoError;
+    bool openedWindow = false;
+    for (const API_Guid& databaseId : databaseIds) {
+        openedWindow = OpenDatabaseIfNeverOpened (databaseId) || openedWindow;
+    }
+    if (openedWindow && hasStartingWindow) {
+        ACAPI_Database_ChangeCurrentDatabase (&startingWindow);
+        ACAPI_Window_ChangeWindow (&startingWindow);
+    }
+}
+
 bool LoadElementHeaderByGuid (const API_Guid& elementGuid, API_Elem_Head& elementHeader)
 {
     elementHeader = {};
@@ -2586,4 +2659,31 @@ GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector,
     editPars.withDelete = !withCopy;
 
     return ACAPI_Element_Edit (&elementsToEdit, editPars);
+}
+
+// The name of every story by its index.
+std::map<short, GS::UniString> GetStoryNames ()
+{
+    std::map<short, GS::UniString> names;
+    API_StoryInfo storyInfo = {};
+    if (ACAPI_ProjectSetting_GetStorySettings (&storyInfo) == NoError && storyInfo.data != nullptr) {
+        const short storyCount = storyInfo.lastStory - storyInfo.firstStory + 1;
+        for (short i = 0; i < storyCount; ++i) {
+            const API_StoryType& story = (*storyInfo.data)[i];
+            names[story.index] = GS::UniString (story.uName);
+        }
+    }
+    BMKillHandle (reinterpret_cast<GSHandle*> (&storyInfo.data));
+    return names;
+}
+
+// The renovation status as the commands name it (#/RenovationStatus).
+const char* RenovationStatusToString (API_RenovationStatusType status)
+{
+    switch (status) {
+        case API_ExistingStatus:   return "Existing";
+        case API_NewStatus:        return "New";
+        case API_DemolishedStatus: return "Demolished";
+        default:                   return "Undefined";
+    }
 }

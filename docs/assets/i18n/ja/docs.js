@@ -112,5 +112,7 @@
         'Tapir のドキュメント：ガイドとチュートリアル、すべての JSON コマンド、Grasshopper コンポーネント、Python クライアント、Tapir がカバーする Archicad API、そして Tapir の呼び出し方。',
     // What to do with each code box
     'What a script sends': 'スクリプトが送るもの',
-    'What Archicad answers': 'Archicad の応答'
+    'What Archicad answers': 'Archicad の応答',
+    'Coming from Dynamo?': 'Dynamo から移行する方へ',
+    'Looking for macros?': 'マクロをお探しですか？'
 });

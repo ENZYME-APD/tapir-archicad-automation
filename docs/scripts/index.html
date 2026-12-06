@@ -26,7 +26,7 @@
 <meta property="og:title" id="og-title" content="Free Archicad Python scripts | Tapir">
 <meta property="og:description" id="og-description" content="Free Python scripts for the Tapir palette in Archicad, shared by architects, each one reviewed and adapted to work in any office before it is listed.">
 <meta property="og:url" id="og-url" content="https://archicad-api.com/scripts/">
-<meta property="og:image" content="https://archicad-api.com/assets/share/default.png">
+<meta property="og:image" content="https://archicad-api.com/assets/share/scripts.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
@@ -159,19 +159,108 @@
                 </ul>
             </section>
 
-            <p class="callout" id="scripts-opening" data-i18n>
-                <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Opening soon</strong>
-                The scripts move to this page, and the list appears here as soon as the first ones are in.
-                Until then, the scripts shared so far are on the <a href="https://tapir-marketplace.vercel.app/">current marketplace</a>,
-                and you can <a href="share/">share your own</a>.
-            </p>
-            <noscript>
-                <p class="callout">
-                    <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Note</strong>
-                    The list of scripts needs JavaScript. The scripts are also in the
-                    <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/marketplace">marketplace folder on GitHub</a>.
-                </p>
-            </noscript>
+            <!-- script-index: every marketplace script by category, in plain HTML for search engines and for
+                 a browser that cannot load the catalogue. Written by tools/generate_script_list.py from
+                 marketplace/*/listing.json, never by hand; scripts.js hides it when the schedule appears. -->
+            <section id="script-index" aria-labelledby="script-index-title">
+                <div class="sec-head">
+                    <h2 id="script-index-title" data-i18n>Every <em>script.</em></h2>
+                    <p data-i18n>Every script shared so far, by category. Open one to see what it does, its screenshots and its code.</p>
+                </div>
+                <div class="script-index">
+                    <div>
+                        <h3 data-i18n>Quality assurance</h3>
+                        <ul>
+                            <li><a href="?s=electrical-plumbing-check">Electrical and Plumbing Check</a> <span>Lists electrical symbols with an empty circuit, board or number, devices not on a circuit, empty circuits and sanitary objects outside every zone.</span></li>
+                            <li><a href="?s=label-finder">Label Finder</a> <span>Finds labels by text in the current view, whole project or selection, lists them, highlights chosen rows in red and selects them in Archicad.</span></li>
+                            <li><a href="?s=wall-clearance">Wall Clearance</a> <span>Finds doors, windows and objects too close to a wall, column or curtain wall and moves them just enough to keep the margin.</span></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 data-i18n>Quantities and scheduling</h3>
+                        <ul>
+                            <li><a href="?s=distribution-board-schedule">Distribution Board Schedule</a> <span>Lists the circuits of every distribution board with their loads and phase balance, flags overloads, and saves the schedule as CSV or Excel.</span></li>
+                            <li><a href="?s=material-take-off">Material Take-Off</a> <span>Totals the volume and projected area of every building material of walls, columns, beams, slabs, roofs and shells, per story, for Excel or CSV.</span></li>
+                            <li><a href="?s=object-counter">Object Counter</a> <span>Counts placed objects, lamps, doors, windows and electrical devices by library part, per story and zone, and saves the table as CSV or Excel.</span></li>
+                            <li><a href="?s=room-finishes-schedule">Room Finishes Schedule</a> <span>Lists the floor, wall and ceiling finish areas of every zone, the walls split by surface, and saves the table as CSV or Excel.</span></li>
+                            <li><a href="?s=run-lengths">Run Lengths</a> <span>Totals the lengths of MEP pipe, duct and cable runs and of the 2D lines drawn for them, side by side, and saves the table as CSV or Excel.</span></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 data-i18n>Documentation and layouts</h3>
+                        <ul>
+                            <li><a href="?s=drawing-status-report">Drawing Status Report</a> <span>Lists every drawing on the layouts with its Drawing Manager status, source and path, exports the list and updates the drawings you choose.</span></li>
+                            <li><a href="?s=text-find-replace">Find and Replace in Texts</a> <span>Finds a word in the Texts and text Labels and replaces it in the matches you check, keeping the styles and autotexts of the rest of the text.</span></li>
+                            <li><a href="?s=relink-drawing-keep-placement">Relink Drawing, Keep Placement</a> <span>Relinks a Drawing on a layout to another view and keeps it exactly where it was: same displayed scale, orientation and frame.</span></li>
+                            <li><a href="?s=sheet-index-export">Sheet Index Export</a> <span>Lists every layout of the Layout Book with its subset, number, name, paper size and current revision, and saves it as Excel or CSV.</span></li>
+                            <li><a href="?s=symbol-legend">Symbol Legend</a> <span>Draws a legend of the objects and lamps placed on a story in a new worksheet: one symbol each, with its name or description and optionally its count.</span></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 data-i18n>Zones and areas</h3>
+                        <ul>
+                            <li><a href="?s=zone-area-check">Zone Area Check</a> <span>Compares the area of every zone with a target area property within a tolerance, and highlights the zones over, under and on target.</span></li>
+                            <li><a href="?s=zone-area-dashboard">Zone Area Dashboard</a> <span>Zone areas grouped by name, category, story, property or classification as cards, a table and charts; highlights groups in Archicad, exports to Excel or CSV.</span></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 data-i18n>Element data and properties</h3>
+                        <ul>
+                            <li><a href="?s=copy-settings-to-selection">Copy Settings to Selection</a> <span>Copies the settings of one element to the selected elements of the same type, keeping their geometry, ID and the sizes you choose.</span></li>
+                            <li><a href="?s=door-window-numbering-by-zone">Door and Window Numbering by Zone</a> <span>Gives every door and window an ID built from its zone, such as 1.04-D1, numbered clockwise within each zone, in the Element ID or a property.</span></li>
+                            <li><a href="?s=symbol-numbering-by-circuit-and-zone">Electrical and Plumbing Symbol Numbering</a> <span>Numbers electrical and plumbing symbols by board, circuit and zone, such as DB1.3-04, writes the numbers to the Element ID or a parameter and can label them.</span></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 data-i18n>Modeling and geometry</h3>
+                        <ul>
+                            <li><a href="?s=assign-home-story">Assign Home Story</a> <span>Gives the selected elements the home story they sit on in 3D, by the centre, bottom or most of their height, and keeps them in place.</span></li>
+                            <li><a href="?s=contour-mesh">ContourMesh</a> <span>Creates one Archicad terrain mesh from a DXF file with 3D contour lines, with every contour as a ridge line of the mesh.</span></li>
+                            <li><a href="?s=hatch-to-3d">Hatch to 3D</a> <span>Turns selected floor plan hatches into Morph volumes, with each height taken from the hatch's foreground fill pen or its Element ID.</span></li>
+                            <li><a href="?s=place-symbols-in-rooms">Place Symbols in Rooms</a> <span>Places an object or lamp in the chosen zones, along the boundary (sockets) or in a grid (lights), with a preview before anything is placed.</span></li>
+                            <li><a href="?s=reduce-polyline-points">Reduce Polyline Points</a> <span>Reduces the number of points of the selected polylines, e.g. contour lines, with a live preview; can smooth them and turn them into splines.</span></li>
+                            <li><a href="?s=room-finishes-from-zones">Room Finishes from Zones</a> <span>Adds the floor finish, the ceiling with an optional cove and the wall finishes of the selected zones from favorites or materials; a re-run replaces them.</span></li>
+                            <li><a href="?s=story-level-keep-model">Story Level, Keep Model</a> <span>Changes the level of one story and keeps the 3D model where it was: its elements are moved back and story-linked tops keep their height.</span></li>
+                            <li><a href="?s=zones-to-walls-and-slabs">Zones to Walls and Slabs</a> <span>Turns selected zones into walls and slabs: partitions on shared edges, external walls elsewhere, a slab per story, terrace balustrades and doors between rooms.</span></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 data-i18n>Classifications and attributes</h3>
+                        <ul>
+                            <li><a href="?s=building-material-property-audit">Building Material Property Audit</a> <span>Lists a custom property of every Building Material so the empty values stand out, exports the list and fills in a value for the materials you choose.</span></li>
+                            <li><a href="?s=classification-overview">Classification Overview</a> <span>Counts the elements classified with each item of a classification system, shows the unclassified ones, highlights or selects them and exports the counts.</span></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 data-i18n>Navigator and views</h3>
+                        <ul>
+                            <li><a href="?s=bulk-view-renamer">Bulk View Renamer</a> <span>Renames the views of the View Map or the Project Map, or of one folder, in one go: find and replace, prefix and suffix, or a pattern with a counter.</span></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 data-i18n>Libraries and objects</h3>
+                        <ul>
+                            <li><a href="?s=missing-library-parts">Missing Library Parts</a> <span>Lists the library parts placed objects, lamps, windows and doors use but the loaded libraries lack, and replaces them with loaded ones.</span></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 data-i18n>Import and export</h3>
+                        <ul>
+                            <li><a href="?s=property-value-exporter">Property Value Exporter</a> <span>Writes the values of the properties you choose into an Excel or CSV file, one row per element, with its Element ID, type and story.</span></li>
+                            <li><a href="?s=property-value-importer">Property Value Importer</a> <span>Reads a CSV or Excel file from the Property Value Exporter and writes its values into the elements' properties, after a preview.</span></li>
+                            <li><a href="?s=stories-to-stl">Stories to STL for 3D printing</a> <span>Exports what is visible in the 3D window as one closed STL per story, cut just below each story level, ready to 3D print a model that comes apart.</span></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 data-i18n>Utilities</h3>
+                        <ul>
+                            <li><a href="?s=story-setup">Story Setup</a> <span>Sets up the stories of the project from a pasted table or a CSV file, shows what changes first, and refuses to delete a story with elements on it.</span></li>
+                            <li><a href="?s=tapir-note">Tapir Note</a> <span>Hands the manual steps of a task to a team member as an Archicad Issue: one comment per step, the selected elements attached, BCF export.</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+            <!-- /script-index -->
 
             <section id="scripts-browser" aria-labelledby="browse-scripts" hidden>
                 <h2 id="browse-scripts" class="visually-hidden" data-i18n>Browse scripts</h2>

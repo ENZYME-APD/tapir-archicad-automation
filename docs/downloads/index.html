@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n>Download Tapir for Archicad | Tapir</title>
-<meta name="description" data-i18n-attrs="content" content="Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: per day, per file and per Archicad version, counted daily.">
+<meta name="description" data-i18n-attrs="content" content="Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.">
 <link rel="canonical" href="https://archicad-api.com/downloads/">
 <!-- search engines: the page's place in the site, as the crumb above its heading shows it -->
 <script type="application/ld+json">
@@ -22,9 +22,9 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tapir">
 <meta property="og:title" content="Download Tapir for Archicad | Tapir">
-<meta property="og:description" content="Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: per day, per file and per Archicad version, counted daily.">
+<meta property="og:description" content="Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.">
 <meta property="og:url" content="https://archicad-api.com/downloads/">
-<meta property="og:image" content="https://archicad-api.com/assets/share/default.png">
+<meta property="og:image" content="https://archicad-api.com/assets/share/downloads.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
@@ -75,7 +75,7 @@
         <div class="wrap">
             <p class="crumb" data-i18n><a href="../">Tapir</a> / <a href="../community/">Community</a> / Downloads</p>
             <h1 data-i18n>Download <em>Tapir.</em></h1>
-            <p data-i18n>The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted every day.</p>
+            <p data-i18n>The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted live.</p>
         </div>
     </div>
 
@@ -113,24 +113,36 @@
             </div>
         </section>
 
+        <!-- Shown by downloads.js while downloads.json is read, and with data-failed when it can't be. -->
+        <p class="muted gap-top-sm" id="download-loading" role="status" hidden data-failed="The download counts could not be read. Reload the page in a minute." data-i18n data-i18n-attrs="data-failed">Reading the download counts…</p>
         <!-- The numbers: read from downloads.json (tools/generate_download_data.py) by downloads.js; hidden until it was read. -->
         <div id="stats-section" hidden
              data-change="{sign}{diff} in {days} days"
+             data-change-one="{sign}{diff} in 1 day"
              data-newest="A day for the newest release, {tag}"
              data-releases="Releases since {month}"
              data-chart-label="Downloads a day, Windows and Mac stacked, {first} to {last}. The table below lists every release."
              data-tip-release="Release {tag}, {from} to {to}"
              data-tip-days="{from} to {to}"
              data-total-label="Total"
-             data-i18n-attrs="data-change data-newest data-releases data-chart-label data-tip-release data-tip-days data-total-label">
+             data-read-live="Live from GitHub, read at {time}: {diff} since the hourly count at {since}"
+             data-read-live-only="Live from GitHub, read at {time}"
+             data-i18n-attrs="data-change data-change-one data-newest data-releases data-chart-label data-tip-release data-tip-days data-total-label data-read-live data-read-live-only">
             <div class="dim" aria-hidden="true"><i></i><span data-i18n>Downloads in numbers</span><i></i></div>
             <section aria-labelledby="numbers">
                 <div class="sec-head">
                     <h2 id="numbers" data-i18n>How often it is <em>downloaded.</em></h2>
                     <p data-i18n>Every file of every release since 2022, as GitHub counts them. A download is not a person: the Add-On's update downloads each new release again, and GitHub counts how often a file was fetched, never by whom.</p>
                 </div>
-                <div class="figures" id="download-figures">
-                    <div data-figure="total" hidden><strong></strong><span data-i18n>Downloads <span class="change"></span></span></div>
+                <!-- The counter: every download of every release, its digits rolling as GitHub's count grows (downloads.js). -->
+                <div class="dl-counter" id="download-counter" hidden>
+                    <span class="dl-counter-label" data-i18n>Downloads</span>
+                    <div class="dl-odometer" aria-hidden="true"></div>
+                    <span class="visually-hidden" id="download-count-text"></span>
+                    <span class="change"></span>
+                    <p class="dl-live" id="download-live" hidden><i class="live-dot" aria-hidden="true"></i><span class="live-text"></span></p>
+                </div>
+                <div class="figures gap-top-sm" id="download-figures">
                     <div data-figure="newest" hidden><strong></strong><span class="figure-label"></span></div>
                     <div data-figure="windows" hidden><strong></strong><span data-i18n>On Windows, the rest on a Mac</span></div>
                     <div data-figure="releases" hidden><strong></strong><span class="figure-label"></span></div>
@@ -150,10 +162,10 @@
                         </div>
                         <div class="dl-chart" id="download-chart" tabindex="0" role="group" aria-label="Downloads chart. Left and Right arrow keys read the numbers one step at a time, Home and End jump to the first and last, Esc hides them." data-i18n-attrs="aria-label"></div>
                         <p class="visually-hidden" id="download-readout" aria-live="polite"></p>
-                        <figcaption data-i18n>Downloads a day, stacked, on a square-root scale so the quiet months stay visible. GitHub keeps only a running total per file, so until the first daily count a day shows the average of the release that was newest then (its downloads over the days it was the newest); from then on, the change from one day's count to the next.</figcaption>
+                        <figcaption data-i18n>Downloads a day, on a square-root scale so the quiet months stay visible. GitHub keeps only totals, so before the first daily count a day shows the daily average of the release that was newest then.</figcaption>
                     </figure>
-                    <details class="dl-details">
-                        <summary data-i18n>Show the releases as a table</summary>
+                    <details class="reveal">
+                        <summary><span data-i18n>Show the releases as a table</span></summary>
                         <div class="dl-table-wrap">
                             <table class="dl-table" id="release-table">
                                 <thead><tr><th scope="col" data-i18n>Release</th><th scope="col" data-i18n>Published</th><th scope="col" data-i18n>Downloads</th><th scope="col" data-i18n>Days as the newest</th><th scope="col" data-i18n>A day while the newest</th></tr></thead>
@@ -165,44 +177,57 @@
             </section>
         </div>
 
-        <div id="files-section" hidden data-version="Archicad {version}" data-i18n-attrs="data-version">
+        <div id="files-section" hidden data-version="Archicad {version}"
+             data-releases-all="Show all {count} releases"
+             data-releases-newest="Show the newest {count}"
+             data-i18n-attrs="data-version data-releases-all data-releases-newest">
             <div class="dim" aria-hidden="true"><i></i><span data-i18n>Where they come from</span><i></i></div>
             <section aria-labelledby="files">
                 <div class="sec-head">
                     <h2 id="files" data-i18n>Which file is <em>downloaded.</em></h2>
                     <p data-i18n>GitHub names only the file, so the file tells where a download came from.</p>
                 </div>
-                <div class="two">
-                    <div class="dl-card">
-                        <h3 data-i18n>By file</h3>
-                        <ul class="dl-kinds" id="download-kinds">
-                            <li data-group="addon" hidden>
-                                <div class="dl-row"><span class="dl-name" data-i18n>Add-On files</span><span class="dl-count"></span></div>
-                                <div class="dl-bar" aria-hidden="true"><i></i></div>
-                                <p data-i18n>One per Archicad version and system. The installer downloads the ones it installs, on a first install and on every update.</p>
-                            </li>
-                            <li data-group="installer" hidden>
-                                <div class="dl-row"><span class="dl-name" data-i18n>Tapir Installer</span><span class="dl-count"></span></div>
-                                <div class="dl-bar" aria-hidden="true"><i></i></div>
-                                <p data-i18n>From this page, the README and the Add-On's own update, which runs the same installer.</p>
-                            </li>
-                            <li data-group="versioned" hidden>
-                                <div class="dl-row"><span class="dl-name" data-i18n>Installers from the release page</span><span class="dl-count"></span></div>
-                                <div class="dl-bar" aria-hidden="true"><i></i></div>
-                                <p data-i18n>The installers with the version in their name, linked only from each release's page.</p>
-                            </li>
-                            <li data-group="other" hidden>
-                                <div class="dl-row"><span class="dl-name" data-i18n>Other files</span><span class="dl-count"></span></div>
-                                <div class="dl-bar" aria-hidden="true"><i></i></div>
-                                <p data-i18n>Files of older releases, such as the first Grasshopper plugin.</p>
-                            </li>
-                        </ul>
+                <ul class="dl-legend">
+                    <li data-i18n><i class="swatch win"></i>Windows</li>
+                    <li data-i18n><i class="swatch mac"></i>Mac</li>
+                </ul>
+                <div class="two gap-top-xs">
+                    <div class="dl-card" id="releases-card" hidden>
+                        <h3 data-i18n>By Tapir version</h3>
+                        <p class="dl-note" data-i18n>The Windows and Mac files of each release, the newest first.</p>
+                        <ol class="dl-versions" id="download-releases"></ol>
+                        <button class="chip gap-top-xs" type="button" id="releases-more" aria-expanded="false" aria-controls="download-releases" hidden></button>
                     </div>
                     <div class="dl-card" id="versions-card" hidden>
                         <h3 data-i18n>By Archicad version</h3>
                         <p class="dl-note" data-i18n>The Add-On files of every release, Windows and Mac.</p>
                         <ol class="dl-versions" id="download-versions"></ol>
                     </div>
+                </div>
+                <div class="dl-card gap-top-sm">
+                    <h3 data-i18n>By file</h3>
+                    <ul class="dl-kinds" id="download-kinds">
+                        <li data-group="addon" hidden>
+                            <div class="dl-row"><span class="dl-name" data-i18n>Add-On files</span><span class="dl-count"></span></div>
+                            <div class="dl-bar" aria-hidden="true"><i></i></div>
+                            <p data-i18n>One per Archicad version and system. The installer downloads the ones it installs, on a first install and on every update.</p>
+                        </li>
+                        <li data-group="installer" hidden>
+                            <div class="dl-row"><span class="dl-name" data-i18n>Tapir Installer</span><span class="dl-count"></span></div>
+                            <div class="dl-bar" aria-hidden="true"><i></i></div>
+                            <p data-i18n>From this page, the README and the Add-On's own update, which runs the same installer.</p>
+                        </li>
+                        <li data-group="versioned" hidden>
+                            <div class="dl-row"><span class="dl-name" data-i18n>Installers from the release page</span><span class="dl-count"></span></div>
+                            <div class="dl-bar" aria-hidden="true"><i></i></div>
+                            <p data-i18n>The installers with the version in their name, linked only from each release's page.</p>
+                        </li>
+                        <li data-group="other" hidden>
+                            <div class="dl-row"><span class="dl-name" data-i18n>Other files</span><span class="dl-count"></span></div>
+                            <div class="dl-bar" aria-hidden="true"><i></i></div>
+                            <p data-i18n>Files of older releases, such as the first Grasshopper plugin.</p>
+                        </li>
+                    </ul>
                 </div>
             </section>
         </div>

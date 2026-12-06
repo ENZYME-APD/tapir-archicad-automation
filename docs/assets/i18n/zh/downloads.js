@@ -3,14 +3,14 @@
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     "Download Tapir for Archicad | Tapir":
         "下载适用于 Archicad 的 Tapir | Tapir",
-    "Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: per day, per file and per Archicad version, counted daily.":
-        "下载适用于 Windows 或 macOS 的 Tapir Installer，并查看 Tapir 的下载次数：按天、按文件和按 Archicad 版本，每天统计。",
+    "Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.":
+        "下载适用于 Windows 或 macOS 的 Tapir Installer，并查看 Tapir 的下载次数：实时统计，以及按天、按文件、按 Archicad 版本和按 Tapir 版本。",
     "<a href=\"../\">Tapir</a> / <a href=\"../community/\">Community</a> / Downloads":
         "<a href=\"../\">Tapir</a> / <a href=\"../community/\">社区</a> / 下载",
     "Download <em>Tapir.</em>":
         "下载 <em>Tapir。</em>",
-    "The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted every day.":
-        "安装程序会找到你电脑上的每个 Archicad，并为每个添加 Tapir。下方是 Tapir 的下载次数，每天统计。",
+    "The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted live.":
+        "安装程序会找到你电脑上的每个 Archicad，并为每个添加 Tapir。下方是 Tapir 的下载次数，实时统计。",
     "Get Tapir":
         "获取 Tapir",
     "For Windows":
@@ -41,8 +41,6 @@
         "下载了<em>多少次。</em>",
     "Every file of every release since 2022, as GitHub counts them. A download is not a person: the Add-On's update downloads each new release again, and GitHub counts how often a file was fetched, never by whom.":
         "自 2022 年以来每个版本的每个文件，按 GitHub 的统计。一次下载不等于一个人：Add-On 的更新会再次下载每个新版本，而 GitHub 只统计文件被获取的次数，从不记录是谁。",
-    "Downloads <span class=\"change\"></span>":
-        "下载次数 <span class=\"change\"></span>",
     "On Windows, the rest on a Mac":
         "在 Windows 上，其余在 Mac 上",
     "<i class=\"swatch win\"></i>Windows":
@@ -55,8 +53,8 @@
         "12 个月",
     "Since 2022":
         "自 2022 年",
-    "Downloads a day, stacked, on a square-root scale so the quiet months stay visible. GitHub keeps only a running total per file, so until the first daily count a day shows the average of the release that was newest then (its downloads over the days it was the newest); from then on, the change from one day's count to the next.":
-        "每天的下载次数，堆叠显示，采用平方根刻度，让下载较少的月份也清晰可见。GitHub 只为每个文件保存一个累计总数，因此在第一次每日统计之前，每天显示的是当时最新版本的平均值（它作为最新版本期间的下载次数除以天数）；此后则是相邻两次每日统计之间的变化。",
+    "Downloads a day, on a square-root scale so the quiet months stay visible. GitHub keeps only totals, so before the first daily count a day shows the daily average of the release that was newest then.":
+        "每天的下载次数，采用平方根刻度，让下载较少的月份也清晰可见。GitHub 只保存总数，因此在第一次每日统计之前，每天显示当时最新版本的日均下载次数。",
     "Show the releases as a table":
         "以表格显示各版本",
     "Release":
@@ -109,6 +107,8 @@
         "打开指南",
     "{sign}{diff} in {days} days":
         "{days} 天内 {sign}{diff}",
+    "{sign}{diff} in 1 day":
+        "1 天内 {sign}{diff}",
     "A day for the newest release, {tag}":
         "最新版本 {tag} 每天的下载次数",
     "Releases since {month}":
@@ -126,5 +126,21 @@
     "Downloads chart. Left and Right arrow keys read the numbers one step at a time, Home and End jump to the first and last, Esc hides them.":
         "下载图表。左右方向键逐步朗读数字，Home 和 End 跳到第一个和最后一个，Esc 隐藏。",
     "Archicad {version}":
-        "Archicad {version}"
+        "Archicad {version}",
+    "Live from GitHub, read at {time}: {diff} since the hourly count at {since}":
+        "来自 GitHub 的实时数据，读取于 {time}：自 {since} 的每小时统计起 {diff}",
+    "By Tapir version":
+        "按 Tapir 版本",
+    "The Windows and Mac files of each release, the newest first.":
+        "每个版本的 Windows 和 Mac 文件，最新的在前。",
+    "Show all {count} releases":
+        "显示全部 {count} 个版本",
+    "Show the newest {count}":
+        "显示最新的 {count} 个",
+    "Reading the download counts…":
+        "正在读取下载次数…",
+    "The download counts could not be read. Reload the page in a minute.":
+        "无法读取下载次数。请在一分钟后重新加载页面。",
+    "Live from GitHub, read at {time}":
+        "来自 GitHub 的实时数据，读取于 {time}"
 });

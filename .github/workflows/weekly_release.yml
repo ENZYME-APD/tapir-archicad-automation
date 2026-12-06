@@ -20,8 +20,9 @@ name: Weekly Release
 #      skipped version (AddOnMain.cpp), and push it to main.
 #   3. Regenerate docs/archicad-addon from the Add-On sources
 #      (tools/generate_addon_docs.py, no Archicad needed), the Grasshopper
-#      component reference (tools/generate_gh_docs.py) and the copies of
-#      the site for AI assistants (tools/generate_llm_files.py), and push the
+#      component reference (tools/generate_gh_docs.py), the index of every
+#      marketplace script in the Scripts page (tools/generate_script_list.py)
+#      and the copies of the site for AI assistants (tools/generate_llm_files.py), and push the
 #      result to main when it changed, so the release tags current docs.
 #   4. Tag HEAD with the release version.
 #   5. Start the two existing release pipelines (Add-On build + release,
@@ -441,6 +442,12 @@ jobs:
             echo "::warning::tools/generate_gh_docs.py failed; the Grasshopper component reference was not updated."
             git checkout -- docs/grasshopper-components
           fi
+          # The plain index of every marketplace script in the Scripts page,
+          # which search engines read. It never holds up a release either.
+          if ! python3 tools/generate_script_list.py; then
+            echo "::warning::tools/generate_script_list.py failed; the script index was not updated."
+            git checkout -- docs/scripts/index.html
+          fi
           # Then the copies of the site for AI assistants (llms.txt, llms-full.txt,
           # commands.json/.md, the pages as Markdown, sitemap.xml, robots.txt),
           # from those docs and the pages. They never hold up a release: when
@@ -449,8 +456,9 @@ jobs:
           if ! python3 tools/generate_llm_files.py; then
             echo "::warning::tools/generate_llm_files.py failed; the LLM files were not updated."
             # Undo everything it wrote, tracked or new, but keep the
-            # docs/archicad-addon and docs/grasshopper-components regenerated above.
-            git checkout -- docs ':!docs/archicad-addon' ':!docs/grasshopper-components'
+            # docs/archicad-addon, docs/grasshopper-components and the script index
+            # regenerated above.
+            git checkout -- docs ':!docs/archicad-addon' ':!docs/grasshopper-components' ':!docs/scripts/index.html'
             git clean -fdq -- docs ':!docs/archicad-addon' ':!docs/grasshopper-components'
           fi
           git add -A -- docs
@@ -461,6 +469,13 @@ jobs:
           git diff --cached --stat -- docs
           if [ '${{ inputs.dry_run }}' = 'true' ]; then
             echo "DRY RUN: the docs would be regenerated and pushed to main." >> "$GITHUB_STEP_SUMMARY"
+            # The notes read the new commands from the regenerated
+            # docs/archicad-addon, as the release does after its docs commit:
+            # keep them as a local commit under refs/dry-run/docs, never
+            # checked out or pushed, for "Report the dry run".
+            DOCS=$(git -c user.name=dry-run -c user.email=dry-run@localhost \
+              commit-tree "$(git write-tree)" -p HEAD -m "Dry run: regenerated docs")
+            git update-ref refs/dry-run/docs "$DOCS"
             git reset -q -- docs
             git checkout -- docs
             git clean -fdq -- docs
@@ -479,10 +494,37 @@ jobs:
 
       - name: Report the dry run
         if: steps.plan.outputs.release == 'true' && inputs.dry_run == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          LAST_TAG: ${{ steps.plan.outputs.last_tag }}
         run: |
-          echo "DRY RUN: would release **${{ steps.plan.outputs.version }}**" \
-               "(previous tag ${{ steps.plan.outputs.last_tag }}); no tag, build," \
+          set -u
+          echo "DRY RUN: would release **$VERSION**" \
+               "(previous tag $LAST_TAG); no tag, build," \
                "publish, Discord announcement or version bump was performed." >> "$GITHUB_STEP_SUMMARY"
+          # The notes the release would publish, from the same script and the
+          # commits since the last release (the release itself adds the
+          # installer links above them and the signing line below). GitHub's
+          # generated notes, which name who made the pull requests, are
+          # written without creating anything; without them the summary
+          # leaves the thanks out.
+          GENERATED=()
+          if gh api "repos/${{ github.repository }}/releases/generate-notes" \
+               -f tag_name="$VERSION" -f target_commitish="$(git rev-parse HEAD)" \
+               -f previous_tag_name="$LAST_TAG" --jq '.body' > "$RUNNER_TEMP/generated-notes.md"; then
+            GENERATED=(--generated "$RUNNER_TEMP/generated-notes.md")
+          fi
+          # With the docs the release would regenerate, when they changed (see
+          # "Regenerate the docs"), so its new commands are counted.
+          CURRENT=HEAD
+          if git rev-parse -q --verify refs/dry-run/docs > /dev/null; then CURRENT=refs/dry-run/docs; fi
+          if NOTES=$(python3 tools/release_notes.py --previous "$LAST_TAG" --current "$CURRENT" \
+               --version "$VERSION" "${GENERATED[@]}"); then
+            printf '\n## The release notes it would publish\n\n%s\n' "$NOTES" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::tools/release_notes.py failed; the release would list every pull request instead."
+          fi
 
       - name: Create and push the release tag
         if: steps.plan.outputs.release == 'true' && inputs.dry_run != true && steps.plan.outputs.tag_exists != 'true'
@@ -750,9 +792,11 @@ jobs:
             -f tag_name="$VERSION" -f previous_tag_name="$LAST_TAG" --jq '.body' > "$RUNNER_TEMP/generated-notes.md"
           # GitHub's notes list every merged pull request (hundreds of lines
           # in a busy week), so the release shows a summary of them instead:
-          # new commands per group, new Grasshopper components and marketplace
-          # scripts, and who made the pull requests, ending with the compare
-          # link to the full list. A summary that cannot be written never
+          # "What's new" and "Fixed" from the commits' Release-highlight:,
+          # Release-note: and Release-fix: trailers, new commands with what
+          # each does, new Grasshopper components and
+          # marketplace scripts, and who made the pull requests, ending with the
+          # compare link to the full list. A summary that cannot be written never
           # blocks the release: GitHub's list is used then.
           if ! NOTES=$(python3 tools/release_notes.py --previous "$LAST_TAG" --current "$VERSION" \
                --version "$VERSION" --generated "$RUNNER_TEMP/generated-notes.md"); then

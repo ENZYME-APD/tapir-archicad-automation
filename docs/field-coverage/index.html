@@ -24,7 +24,7 @@
 <meta property="og:title" content="Field coverage of the Archicad element types | Tapir">
 <meta property="og:description" content="Which settings of every Archicad element type a Tapir command has a key of its own for, and which a script can reach only through GetElementFields and SetElementFields.">
 <meta property="og:url" content="https://archicad-api.com/field-coverage/">
-<meta property="og:image" content="https://archicad-api.com/assets/share/default.png">
+<meta property="og:image" content="https://archicad-api.com/assets/share/field-coverage.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
@@ -551,6 +551,16 @@ function updateToolbarHeight () {
     document.documentElement.style.setProperty ('--toolbar-height', document.getElementById ('toolbar').offsetHeight + 'px');
 }
 
+// Reads a JSON file through ../assets/site.js's reader (TapirData), which turns to jsDelivr's copy when
+// GitHub's raw files are slow; site.js is deferred, so it waits for DOMContentLoaded, by when it has run.
+async function readJson (url) {
+    if (document.readyState === 'loading') await new Promise (resolve => document.addEventListener ('DOMContentLoaded', resolve, { once: true }));
+    if (window.TapirData) return window.TapirData.read (url, 'json');
+    const response = await fetch (url, { cache: 'no-cache' });
+    if (!response.ok) throw new Error (String (response.status));
+    return response.json ();
+}
+
 async function main () {
     const statuses = document.getElementById ('statuses');
     for (const [value, , label, cls] of STATUSES) {
@@ -573,8 +583,8 @@ async function main () {
     });
     for (const url of [DATA_URL, 'field-coverage.json']) {
         try {
-            const response = await fetch (url, { cache: 'no-cache' });
-            if (response.ok) { data = await response.json (); break; }
+            data = await readJson (url);
+            break;
         } catch (error) { /* try the next source */ }
     }
     if (!data) {

@@ -3,14 +3,14 @@
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     "Download Tapir for Archicad | Tapir":
         "Scarica Tapir per Archicad | Tapir",
-    "Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: per day, per file and per Archicad version, counted daily.":
-        "Scarica il Tapir Installer per Windows o macOS e guarda quante volte Tapir viene scaricato: al giorno, per file e per versione di Archicad, contato ogni giorno.",
+    "Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.":
+        "Scarica il Tapir Installer per Windows o macOS e guarda quante volte Tapir viene scaricato: in tempo reale, e al giorno, per file, per versione di Archicad e per versione di Tapir.",
     "<a href=\"../\">Tapir</a> / <a href=\"../community/\">Community</a> / Downloads":
         "<a href=\"../\">Tapir</a> / <a href=\"../community/\">Community</a> / Download",
     "Download <em>Tapir.</em>":
         "Scarica <em>Tapir.</em>",
-    "The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted every day.":
-        "L'installer trova ogni Archicad sul tuo computer e aggiunge Tapir a ciascuno. Sotto, quante volte Tapir viene scaricato, contato ogni giorno.",
+    "The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted live.":
+        "L'installer trova ogni Archicad sul tuo computer e aggiunge Tapir a ciascuno. Sotto, quante volte Tapir viene scaricato, contato in tempo reale.",
     "Get Tapir":
         "Ottieni Tapir",
     "For Windows":
@@ -41,8 +41,6 @@
         "Quante volte viene <em>scaricato.</em>",
     "Every file of every release since 2022, as GitHub counts them. A download is not a person: the Add-On's update downloads each new release again, and GitHub counts how often a file was fetched, never by whom.":
         "Ogni file di ogni release dal 2022, come li conta GitHub. Un download non è una persona: l'aggiornamento dell'Add-On riscarica ogni nuova release, e GitHub conta quante volte un file è stato scaricato, mai da chi.",
-    "Downloads <span class=\"change\"></span>":
-        "Download <span class=\"change\"></span>",
     "On Windows, the rest on a Mac":
         "Su Windows, il resto su Mac",
     "<i class=\"swatch win\"></i>Windows":
@@ -55,8 +53,8 @@
         "12 mesi",
     "Since 2022":
         "Dal 2022",
-    "Downloads a day, stacked, on a square-root scale so the quiet months stay visible. GitHub keeps only a running total per file, so until the first daily count a day shows the average of the release that was newest then (its downloads over the days it was the newest); from then on, the change from one day's count to the next.":
-        "Download al giorno, impilati, su una scala a radice quadrata perché i mesi tranquilli restino visibili. GitHub tiene solo un totale progressivo per file, quindi fino al primo conteggio giornaliero un giorno mostra la media della release che era la più recente allora (i suoi download sui giorni in cui è stata la più recente); da lì in poi, la variazione da un conteggio giornaliero al successivo.",
+    "Downloads a day, on a square-root scale so the quiet months stay visible. GitHub keeps only totals, so before the first daily count a day shows the daily average of the release that was newest then.":
+        "Download al giorno, su una scala a radice quadrata perché i mesi tranquilli restino visibili. GitHub tiene solo i totali, quindi prima del primo conteggio giornaliero un giorno mostra la media giornaliera della release più recente in quel momento.",
     "Show the releases as a table":
         "Mostra le release come tabella",
     "Release":
@@ -109,6 +107,8 @@
         "Apri la guida",
     "{sign}{diff} in {days} days":
         "{sign}{diff} in {days} giorni",
+    "{sign}{diff} in 1 day":
+        "{sign}{diff} in 1 giorno",
     "A day for the newest release, {tag}":
         "Al giorno per la release più recente, {tag}",
     "Releases since {month}":
@@ -126,5 +126,21 @@
     "Downloads chart. Left and Right arrow keys read the numbers one step at a time, Home and End jump to the first and last, Esc hides them.":
         "Grafico dei download. Le frecce sinistra e destra leggono i numeri un passo alla volta, Home e Fine saltano al primo e all'ultimo, Esc li nasconde.",
     "Archicad {version}":
-        "Archicad {version}"
+        "Archicad {version}",
+    "Live from GitHub, read at {time}: {diff} since the hourly count at {since}":
+        "In tempo reale da GitHub, letto alle {time}: {diff} dal conteggio orario delle {since}",
+    "By Tapir version":
+        "Per versione di Tapir",
+    "The Windows and Mac files of each release, the newest first.":
+        "I file Windows e Mac di ogni release, la più recente per prima.",
+    "Show all {count} releases":
+        "Mostra tutte le {count} release",
+    "Show the newest {count}":
+        "Mostra le {count} più recenti",
+    "Reading the download counts…":
+        "Lettura dei conteggi dei download…",
+    "The download counts could not be read. Reload the page in a minute.":
+        "Non è stato possibile leggere i conteggi dei download. Ricarica la pagina tra un minuto.",
+    "Live from GitHub, read at {time}":
+        "In tempo reale da GitHub, letto alle {time}"
 });

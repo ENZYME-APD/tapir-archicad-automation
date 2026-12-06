@@ -40,7 +40,9 @@ name: Claude Bot PR Steward
 #            reviews the new head.
 #
 # claude_auto_merge.yml then merges the pull request once every check is green
-# and the review's success has stood for three days (see there).
+# and the review's success has stood for BOT_AUTO_MERGE_DELAY_HOURS (default
+# 72), or at once when a trusted tester's community test of the head passed
+# (see there).
 #
 # The bot's pushes are made with GITHUB_TOKEN, which starts no push or
 # pull_request run; the workflow_dispatch this workflow sends with the same
@@ -179,6 +181,7 @@ jobs:
       # to hand a pull request over.
       MAX_EMPTY: ${{ vars.BOT_PR_MAX_EMPTY_REVIEWS || '8' }}
       BATCH: ${{ vars.BOT_PR_SWEEP_BATCH || '15' }}
+      DELAY_HOURS: ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }}   # claude_auto_merge.yml's waiting time, named in the links comment
     steps:
       # The issue bot, the review and every fix run start a sweep, so on a busy
       # day sweeps ran every few minutes, each reading every bot pull request
@@ -371,24 +374,34 @@ jobs:
           # step for that head without a call.
           markTestBuild() {
             gh api "repos/$REPO/statuses/$1" -f state=success -f context=steward-test-build \
-              -f description="The test build links are posted on the pull request" >/dev/null \
+              -f description="${2:-The test build links are posted on the pull request}" >/dev/null \
               || echo "::warning::could not set the steward-test-build status on ${1:0:7}"
           }
           testBuild() {
-            local pr=$1 head=$2 branch=$3 prBody=$4 links="" wf prefix run issue author kind body comments existing files
+            local pr=$1 head=$2 branch=$3 prBody=$4 links="" wf prefix run arts addOnRead=false issue author kind body comments existing files
             # A Markdown link per artifact of the successful run of each build
             # check on this head.
             for wf in archicad_addon_build_check.yml:Tapir_Add-On grasshopper_plugin_build_check.yml:Tapir_Grasshopper; do
               prefix=${wf#*:}; prefix=${prefix//_/ }
               run=$(gh run list --repo "$REPO" --workflow "${wf%%:*}" --commit "$head" \
-                --limit 20 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // ""')
+                --limit 20 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // ""') || run=""
               [ -n "$run" ] || continue
-              links+=$(gh api "repos/$REPO/actions/runs/$run/artifacts?per_page=100" \
+              arts=$(gh api "repos/$REPO/actions/runs/$run/artifacts?per_page=100" \
                 --jq '.artifacts[] | select((.expired | not) and (.name | startswith("'"$prefix"'")))
-                      | "- [\(.name)](https://github.com/'"$REPO"'/actions/runs/'"$run"'/artifacts/\(.id))"' | sort -V)$'\n'
+                      | "- [\(.name)](https://github.com/'"$REPO"'/actions/runs/'"$run"'/artifacts/\(.id))"') || continue
+              links+=$(sort -V <<<"$arts")$'\n'
+              [ "${wf%%:*}" != archicad_addon_build_check.yml ] || addOnRead=true
             done
             links=$(grep -v '^$' <<<"$links" || true)
             if ! grep -q 'Tapir Add-On' <<<"$links"; then
+              # The add-on build check passed on this head without building the
+              # add-on (build-gate skips it for a change to docs, tests or
+              # marketplace/ only), or its artifacts have expired: there is
+              # nothing to link, so later sweeps need not look again. A head
+              # whose runs could not be read is left for a later sweep.
+              if [ "$addOnRead" = true ]; then
+                markTestBuild "$head" "No add-on was built for this head, so there is nothing to link"
+              fi
               return 0
             fi
             comments=$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
@@ -443,7 +456,7 @@ jobs:
             fi
             body+="Test build of ${head:0:7} (downloading needs a GitHub login; each download is a zip - on macOS it holds another zip with the \`.bundle\`, and the Grasshopper \`.yak\` is a zip holding the \`.gha\`):"$'\n\n'"$links"$'\n\n'
             body+="In Archicad: *Options > Add-On Manager > Edit List of Available Add-Ons > Add*, pick the \`.apx\` (Windows) or \`.bundle\` (macOS) for your Archicad version, and remove or disable the installed Tapir Add-On meanwhile. "
-            body+="Then please say here whether it works and fixes your case - a problem reported here is fixed by the bot before merging. Without a report this pull request is merged automatically three days after its review comes back clean."$'\n'
+            body+="Then please say here whether it works and fixes your case - a problem reported here is fixed by the bot before merging. Unless a problem is reported, this pull request is merged automatically $DELAY_HOURS hours after its review comes back clean, or sooner once a trusted tester's community test of this build passes in Archicad."$'\n'
             body+="<!-- $head -->"
             if [ -n "$existing" ]; then
               # Nobody has commented since: update the links in place.

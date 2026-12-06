@@ -37,11 +37,13 @@ permissions:
 
 env:
   # Branches without a pull request that must stay: the API coverage data, the
-  # Community page's data and the images linked from pull request descriptions.
+  # Community page's data, the large demo files moved out of sandbox/ (#3174)
+  # and the images linked from pull request descriptions.
   KEEP: >-
     main
     api-coverage
     site-data
+    demo-files
     gh-pages
     claude/pr-1773-screenshots
     claude/gh-component-icons-sheets

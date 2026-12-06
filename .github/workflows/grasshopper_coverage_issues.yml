@@ -15,7 +15,7 @@ name: Grasshopper Coverage Issues
 # request, so they have the week until the next release to get in.
 #
 # After the release and not before it: a bot pull request waits
-# BOT_AUTO_MERGE_DELAY_HOURS (72) after its review, so it cannot make a release
+# BOT_AUTO_MERGE_DELAY_HOURS (default 72) after its review, so it cannot make a release
 # a few hours away, and the commands that just shipped are the ones still
 # without a component. The release's own schedule starts its runs hours after
 # 06:00 UTC, so this follows the release's run (workflow_run), not a time.

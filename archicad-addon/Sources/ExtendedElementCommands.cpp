@@ -56,6 +56,8 @@ struct AssociativeDimensionPoint {
     bool isStatic = false;              // not associated with any element
     bool hasCoordinate = false;         // coordinate given (always for a static point)
     API_Coord coordinate = {0.0, 0.0};  // position of a static point, or the location of an associative one
+    bool hasCoordinate3D = false;       // coordinate3D given (only for a static point, #3551)
+    API_Coord3D coordinate3D = {0.0, 0.0, 0.0};
     bool line = false;
     Int32 inIndex = 0;
     char special = 0;
@@ -313,7 +315,7 @@ GS::Optional<GS::UniString> CheckOpeningSize (const GS::ObjectState& data)
 // site ambiguous between the two.
 } // namespace
 
-GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDatabase, bool& switched)
+GSErrCode SwitchCurrentDatabase (API_WindowTypeID databaseType, API_DatabaseInfo& previousDatabase, bool& switched)
 {
     switched = false;
 
@@ -321,18 +323,18 @@ GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDatabase, 
     if (err != NoError) {
         return err;
     }
-    if (previousDatabase.typeID == APIWind_FloorPlanID) {
+    if (previousDatabase.typeID == databaseType) {
         return NoError;
     }
 
-    API_DatabaseInfo floorPlanDatabase = {};
-    floorPlanDatabase.typeID = APIWind_FloorPlanID;
-    err = ACAPI_Window_GetDatabaseInfo (&floorPlanDatabase);
+    API_DatabaseInfo targetDatabase = {};
+    targetDatabase.typeID = databaseType;
+    err = ACAPI_Window_GetDatabaseInfo (&targetDatabase);
     if (err != NoError) {
         return err;
     }
 
-    err = ACAPI_Database_ChangeCurrentDatabase (&floorPlanDatabase);
+    err = ACAPI_Database_ChangeCurrentDatabase (&targetDatabase);
     if (err != NoError) {
         return err;
     }
@@ -1047,7 +1049,7 @@ static const char* DimensionSettingsSchemaProperties = R"(
                         },
                         "textPlacement": {
                             "$ref": "#/DimensionTextPlacement",
-                            "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+                            "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
                         },
                         "defaultWitnessForm": {
                             "type": "string",
@@ -1061,7 +1063,7 @@ static const char* DimensionSettingsSchemaProperties = R"(
                         },
                         "staticDimension": {
                             "type": "boolean",
-                            "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). A new dimension is not static without it, whatever favoriteName or the Dimension tool defaults say. The witness points are written as given either way (by elementId or by coordinate)."
+                            "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one."
                         },
                         "onlyDimensionText": {
                             "type": "boolean",
@@ -1077,11 +1079,11 @@ static const char* DimensionSettingsSchemaProperties = R"(
                         },
                         "layeredElementDimensions": {
                             "$ref": "#/LayeredElementDimensions",
-                            "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+                            "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings."
                         },
                         "textBox": {
                             "$ref": "#/DimensionNote",
-                            "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item."
+                            "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
                         },
                         "textFillOrder": {
                             "type": "string",
@@ -2706,6 +2708,9 @@ GS::Optional<GS::UniString> CreateRadialDimensionsCommand::GetInputParametersSch
                         "type": "boolean",
                         "description": "Optional. Whether the dimension is linked to the line of the element (base.base.line: the arc or the circle itself, the wall's line) rather than to a node, as GetDetailsOfElements returns it. true when not given."
                     },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
+                    },
                     "layerIndex": {
                         "type": "integer",
                         "description": "Optional. Layer attribute index to place the dimension on. By default the layer of the favorite or the Radial Dimension tool default is used."
@@ -3174,9 +3179,13 @@ GS::Optional<GS::UniString> ParseAssociativeDimensionPoint (const GS::ObjectStat
 {
     const GS::ObjectState* elementId = pointData.Get ("elementId");
     const GS::ObjectState* coordinate = pointData.Get ("coordinate");
+    const GS::ObjectState* coordinate3D = pointData.Get ("coordinate3D");
     if (elementId == nullptr) {
-        if (coordinate == nullptr) {
-            return "Each witness point needs either 'elementId' or 'coordinate'.";
+        if (coordinate == nullptr && coordinate3D == nullptr) {
+            return "Each witness point needs either 'elementId' or 'coordinate' (or 'coordinate3D' for a static point).";
+        }
+        if (coordinate != nullptr && coordinate3D != nullptr) {
+            return "Give a static witness point either 'coordinate' or 'coordinate3D', not both.";
         }
         // Static witness point: not associated with any element, placed at the given
         // coordinate, as a point added by hand on empty space (zombie base, position in loc).
@@ -3184,8 +3193,19 @@ GS::Optional<GS::UniString> ParseAssociativeDimensionPoint (const GS::ObjectStat
         point.elementGuid = APINULLGuid;
         point.elementType = API_ZombieElemID;
         point.hasCoordinate = true;
-        point.coordinate = Get2DCoordinateFromObjectState (*coordinate);
+        if (coordinate3D != nullptr) {
+            // A point in 3D, as a level mark placed by hand in a 3D Document has it (#3551):
+            // its plan position in loc, the whole coordinate in loc3D.
+            point.hasCoordinate3D = true;
+            point.coordinate3D = Get3DCoordinateFromObjectState (*coordinate3D);
+            point.coordinate = { point.coordinate3D.x, point.coordinate3D.y };
+        } else {
+            point.coordinate = Get2DCoordinateFromObjectState (*coordinate);
+        }
         return {};
+    }
+    if (coordinate3D != nullptr) {
+        return "'coordinate3D' is only for a static witness point (without 'elementId').";
     }
 
     // Associative witness point with a coordinate: the location of the point on the referenced
@@ -3281,6 +3301,9 @@ GS::Optional<GS::UniString> PopulateAssociativeDimensionMemo (
         if (point.hasCoordinate) {
             dimElem.base.loc = point.coordinate;
         }
+        if (point.hasCoordinate3D) {
+            dimElem.base.loc3D = point.coordinate3D;
+        }
         dimElem.note = element.dimension.defNote;
         dimElem.witnessVal = element.dimension.defWitnessVal;
         dimElem.witnessForm = element.dimension.defWitnessForm;
@@ -3330,6 +3353,25 @@ GS::Optional<GS::UniString> CheckAssociativeDimensionPoints (
 
     for (UIndex pointIndex = 0; pointIndex < points.GetSize (); ++pointIndex) {
         const AssociativeDimensionPoint& point = points[pointIndex];
+        if (point.isStatic && point.hasCoordinate3D) {
+            // The 3D coordinate of a static point must be stored as it was given (#3551).
+            bool kept = false;
+            for (UIndex i = 0; i < nDimElems && !kept; ++i) {
+                const API_DimElem& candidate = (*memo.dimElems)[i];
+                kept = !used[i] && candidate.base.base.guid == APINULLGuid &&
+                    std::abs (candidate.base.loc3D.x - point.coordinate3D.x) < 1e-6 &&
+                    std::abs (candidate.base.loc3D.y - point.coordinate3D.y) < 1e-6 &&
+                    std::abs (candidate.base.loc3D.z - point.coordinate3D.z) < 1e-6;
+                if (kept) {
+                    used[i] = true;
+                }
+            }
+            if (!kept) {
+                return GS::UniString::Printf (
+                    "Archicad did not keep the coordinate3D of witness point %d, so the dimension was not created.", (int) pointIndex);
+            }
+            continue;
+        }
         if (point.isStatic || point.elementGuid == APINULLGuid) {
             continue;
         }
@@ -10215,6 +10257,9 @@ GS::Optional<GS::UniString> CreateWallsCommand::GetInputParametersSchema () cons
                             "type": "string",
                             "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
                         },
+                        "drawIndex": {
+                            "$ref": "#/NewElementDrawIndex"
+                        },
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
@@ -10518,6 +10563,9 @@ GS::Optional<GS::UniString> CreateBeamsCommand::GetInputParametersSchema () cons
                         "id": {
                             "type": "string",
                             "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+                        },
+                        "drawIndex": {
+                            "$ref": "#/NewElementDrawIndex"
                         },
                         "layerIndex": {
                             "type": "integer",
@@ -11069,6 +11117,9 @@ GS::Optional<GS::UniString> CreateStairsCommand::GetInputParametersSchema () con
                             "type": "string",
                             "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
                         },
+                        "drawIndex": {
+                            "$ref": "#/NewElementDrawIndex"
+                        },
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
@@ -11387,17 +11438,6 @@ GS::Optional<GS::ObjectState> CreateStairsCommand::SetTypeSpecificParameters (AP
     const auto floorIndexAndOffset = ResolveFloorIndexAndOffset (parameters, "floorIndex", zCoordinate, stories);
     element.header.floorInd = floorIndexAndOffset.first;
     element.stair.basePlane.basePoint.z = floorIndexAndOffset.second;
-
-    // finishVisible also switches the treads and risers of every part, so a stair created with
-    // finishVisible false models only its structure; a treads or risers item (applied below) can
-    // switch a part back on.
-    bool finishVisible = true;
-    if (parameters.Get ("finishVisible", finishVisible)) {
-        for (int role = 0; role < API_StairPartRoleNum; ++role) {
-            element.stair.tread[role].visible = finishVisible;
-            element.stair.riser[role].visible = finishVisible;
-        }
-    }
 
     auto treadDepth = GetOptionalDouble (parameters, "treadDepth");
     if (treadDepth.HasValue ()) {
@@ -12281,6 +12321,9 @@ GS::Optional<GS::UniString> CreateShellsCommand::GetInputParametersSchema () con
                         "type": "string",
                         "description": "Optional Element ID of the new element. When omitted the element gets the next automatic ID of its tool."
                     },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
+                    },
                     "shellClass": {
                         "$ref": "#/ShellClass",
                         "description": "Extruded: 'profile' swept along 'extrusionVector'. Revolved: 'profile' turned around 'axis'. Ruled: a surface ruled between 'profile' and 'secondProfile'."
@@ -12552,6 +12595,47 @@ GS::Optional<GS::ObjectState> CreateSkylightsCommand::SetTypeSpecificParameters 
         element.skylight.openingBase.libInd = libPart.index;
     }
 
+    return {};
+}
+
+// ACAPI_Element_Create keeps a new skylight unmirrored whatever openingBase.reflected it is given
+// (#3468), so a given reflected is written again by a change, as ModifySkylights writes it. An
+// error deletes the new skylight and fails the item.
+GSErrCode CreateSkylightsCommand::AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    if (!parameters.Contains ("reflected")) {
+        return NoError;
+    }
+    API_Element element = {};
+    element.header.guid = newElementGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return err;
+    }
+    if (element.skylight.openingBase.reflected == requestedElement.skylight.openingBase.reflected) {
+        return NoError;
+    }
+    element.skylight.openingBase.reflected = requestedElement.skylight.openingBase.reflected;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.reflected);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+// A new skylight that did not keep the given reflected is deleted again and the item fails.
+GS::UniString CreateSkylightsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    if (!parameters.Contains ("reflected")) {
+        return {};
+    }
+    API_Element created = {};
+    created.header.guid = newElementGuid;
+    if (ACAPI_Element_Get (&created) != NoError) {
+        return " The new skylight could not be read back to check 'reflected'.";
+    }
+    if (created.skylight.openingBase.reflected != requestedElement.skylight.openingBase.reflected) {
+        return GS::UniString (" Archicad kept 'reflected' ") + (created.skylight.openingBase.reflected ? "true" : "false") + ".";
+    }
     return {};
 }
 
@@ -14196,8 +14280,17 @@ static GS::Optional<GS::UniString> ApplyStairSettings (const GS::ObjectState& de
             return headroomError;
         }
     }
+    // finishVisible also switches the treads and risers of every part, so a stair with
+    // finishVisible false models only its structure; a treads or risers item (applied below) can
+    // switch a part back on. Writing the flag alone left it unchanged on ModifyStairs (#3408).
     if (details.Get ("finishVisible", stair.finishVisible)) {
         ACAPI_ELEMENT_MASK_SET (mask, API_StairType, finishVisible);
+        for (int role = 0; role < API_StairPartRoleNum; ++role) {
+            stair.tread[role].visible = stair.finishVisible;
+            stair.riser[role].visible = stair.finishVisible;
+            ACAPI_ELEMENT_MASK_SET (mask, API_StairType, tread[role].visible);
+            ACAPI_ELEMENT_MASK_SET (mask, API_StairType, riser[role].visible);
+        }
     }
     if (details.Get ("extraTopTread", stair.extraTopTread)) {
         ACAPI_ELEMENT_MASK_SET (mask, API_StairType, extraTopTread);
@@ -14862,6 +14955,39 @@ static GS::UniString CheckStairHeadroomApplied (const API_Element& wanted, const
     return notApplied;
 }
 
+// The flags of the stair (#3408) that ModifyStairs reads back after the change: Archicad
+// (29 build 3200) kept finishVisible and the uniform* flags as they were and answered success.
+static const struct {
+    const char* name;
+    bool API_StairType::* member;
+} StairFlagFields[] = {
+    { "finishVisible", &API_StairType::finishVisible },
+    { "uniformFinish", &API_StairType::uniformFinish },
+    { "uniformMonolithAttributes", &API_StairType::uniformMonolithAttributes },
+    { "uniformDrainings", &API_StairType::uniformDrainings }
+};
+
+// Names the flags of StairFlagFields marked in mask that differ after ModifyStairs changed the
+// stair. Empty when none were given or all were applied.
+static GS::UniString CheckStairFlagsApplied (const API_Element& wanted, const API_Element& mask, StairReadBack& readBack)
+{
+    GS::UniString notApplied;
+    for (const auto& field : StairFlagFields) {
+        if (*reinterpret_cast<const char*> (&(mask.stair.*field.member)) == 0) {
+            continue;
+        }
+        const API_Element* changed = readBack.Get ();
+        if (changed == nullptr) {
+            return StairNotReadBackText;
+        }
+        const bool got = changed->stair.*field.member;
+        if (got != wanted.stair.*field.member) {
+            notApplied += GS::UniString (" ") + field.name + " is " + StairVisibleText (got) + ".";
+        }
+    }
+    return notApplied;
+}
+
 GS::ObjectState ModifyStairsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> stairsWithDetails;
@@ -14975,6 +15101,19 @@ GS::ObjectState ModifyStairsCommand::Execute (const GS::ObjectState& parameters,
                 SetAllMaskBytes (mask.stair.structureVisibilityOnStories);
             }
 
+            // The reflected ceiling plan display (#3425): Archicad 29 kept its own showNumbering,
+            // showUpDownText and breakLineAngle of rcpdLayout when only their own mask bytes were set
+            // (without an error), while the same fields of fpdLayout and other fields of rcpdLayout
+            // were written. So a given reflected ceiling plan field marks the whole rcpdLayout and
+            // fpdLayout members, as the rules are marked above: element holds the stair's own layouts
+            // from ACAPI_Element_Get, so the fields not given are written back as they are. The given
+            // fields (givenDisplayMask) are read back after the change.
+            const API_Element givenDisplayMask = mask;
+            if (IsAnyStairLayoutMasked (mask.stair.rcpdLayout)) {
+                SetAllMaskBytes (mask.stair.rcpdLayout);
+                SetAllMaskBytes (mask.stair.fpdLayout);
+            }
+
             // No memo is passed, so the baseline and the position of the stair are kept.
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
             if (err != NoError) {
@@ -14987,7 +15126,7 @@ GS::ObjectState ModifyStairsCommand::Execute (const GS::ObjectState& parameters,
             StairReadBack readBack (element.header.guid);
             // The floor plan display is read back (#2530): Archicad may keep its own value for a
             // display setting without an error, which would otherwise be reported as a success.
-            const GS::UniString notApplied = CheckStairDisplayApplied (element, mask, readBack);
+            const GS::UniString notApplied = CheckStairDisplayApplied (element, givenDisplayMask, readBack);
             if (!notApplied.IsEmpty ()) {
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply every floor plan display setting:" + notApplied));
                 continue;
@@ -15028,6 +15167,12 @@ GS::ObjectState ModifyStairsCommand::Execute (const GS::ObjectState& parameters,
                 ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, walkingLineOffset));
             if (!directionNotApplied.IsEmpty ()) {
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply every walking direction and walking line setting:" + directionNotApplied));
+                continue;
+            }
+            // And for finishVisible and the uniform* flags (#3408).
+            const GS::UniString flagsNotApplied = CheckStairFlagsApplied (element, mask, readBack);
+            if (!flagsNotApplied.IsEmpty ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply every stair flag:" + flagsNotApplied));
                 continue;
             }
 
@@ -18216,7 +18361,7 @@ static const char* OpeningExtrusionParametersInputSchema = R"({
         "linkedStatus": {
             "type": "string",
             "enum": ["Linked", "NotLinked"],
-            "description": "Whether the opening's width and height are linked. While they are linked, giving both width and height makes a square of the height; give NotLinked with them to get a different width and height."
+            "description": "Whether the opening's width and height are linked. While they are linked, setting one sets the other to the same size, and a width and a height that differ are refused with an error item (or error) that changes nothing; give NotLinked with them to get a different width and height. The given linkedStatus counts, else the opening's (for PlaceOpenings, the Opening tool's)."
         },
         "shapeType": {
             "type": "string",
@@ -18382,6 +18527,23 @@ static GS::Optional<GS::UniString> GetOpeningExtrusionParametersChange (const GS
     return inputError;
 }
 
+// While an opening's width and height are linked, Archicad makes each of them the size last
+// set, so a width and a height that differ would end as a square of the height (#3469).
+// Returns an error message for that, checked against the current settings before any change.
+static GS::Optional<GS::UniString> CheckOpeningLinkedSize (const ACAPI::Element::OpeningExtrusionParameters& current, const OpeningExtrusionParametersChange& change)
+{
+    double width = 0.0;
+    double height = 0.0;
+    if (!change.data.Get ("width", width) || !change.data.Get ("height", height) || std::abs (width - height) < EPS) {
+        return GS::NoValue;
+    }
+    const std::optional<OpeningLinkedStatus> linkedStatus = change.linkedStatus.has_value () ? change.linkedStatus : current.GetLinkedStatus ();
+    if (!linkedStatus.has_value () || *linkedStatus != OpeningLinkedStatus::Linked) {
+        return GS::NoValue;
+    }
+    return GS::UniString::Printf ("The width (%g) and the height (%g) differ, but the opening's width and height are linked, so Archicad would make both %g. Give \"linkedStatus\": \"NotLinked\" with them for a different width and height.", width, height, height);
+}
+
 // Applies the switches first, so the sizes and offsets after them apply to the new constraint,
 // limit and shape. The first change that Archicad refuses stops the rest; the ones made before it stay.
 static GS::Optional<GS::UniString> ApplyOpeningExtrusionParametersChange (ACAPI::Element::ModifiableOpeningExtrusionParameters& extrusionParameters, const OpeningExtrusionParametersChange& change, GSErrCode& error)
@@ -18540,7 +18702,10 @@ static GS::ObjectState SetOpeningDetails (const GS::ObjectState& data)
     const bool hasExtrusionData = data.Get ("extrusionParameters", extrusionData);
     OpeningExtrusionParametersChange extrusionChange;
     if (hasExtrusionData) {
-        const GS::Optional<GS::UniString> inputError = GetOpeningExtrusionParametersChange (extrusionData, extrusionChange);
+        GS::Optional<GS::UniString> inputError = GetOpeningExtrusionParametersChange (extrusionData, extrusionChange);
+        if (!inputError.HasValue ()) {
+            inputError = CheckOpeningLinkedSize (opening->GetExtrusionParameters (), extrusionChange);
+        }
         if (inputError.HasValue ()) {
             return CreateFailedExecutionResult (APIERR_BADPARS, inputError.Get ());
         }
@@ -19390,7 +19555,8 @@ GS::Optional<GS::UniString> CreateAssociativeDimensionsCommand::GetInputParamete
                             "items": {
                                 "$ref": "#/AssociativeWitnessPoint"
                             },
-                            "minItems": 2
+                            "minItems": 1,
+                            "description": "The witness points: at least 2, or 1 for an Elevation dimension (appearance Elevation), a single level mark as Archicad places one by hand (#3551)."
                         }
                     },
                     "additionalProperties": false,
@@ -19484,6 +19650,12 @@ GS::ObjectState CreateAssociativeDimensionsCommand::Execute (const GS::ObjectSta
             auto settingsError = ApplyDimensionSettings (data, element, nullptr);
             if (settingsError.HasValue ()) {
                 elements.Push (settingsError.Get ());
+                continue;
+            }
+            // A single witness point is a level mark, which only an Elevation dimension can be,
+            // as Archicad places one by hand (#3551).
+            if (witnessPoints.GetSize () < 2 && element.dimension.dimAppear != APIApp_Elev) {
+                elements.Push (CreateErrorResponse (APIERR_BADPARS, "A dimension needs at least 2 witness points; only an Elevation dimension (appearance Elevation) can have 1."));
                 continue;
             }
             // After the favorite and the tool defaults, so an explicit layerIndex wins (#2663).
@@ -27605,6 +27777,32 @@ GS::Optional<GS::UniString> SetSectionsAndElevationsDetailsCommand::GetRawRespon
     })";
 }
 
+// Reads a Section or an Elevation back after ACAPI_Element_Change and names (each with a leading
+// space, with the value Archicad stored) the section line flags given in details that it did not
+// keep: Archicad 29 reports success for showLineAtBeginning, showLineAtMiddle and showLineAtEnd
+// but leaves them as they were (#3484).
+static GS::UniString GetSectionLineFlagsNotKept (const GS::ObjectState& details, const API_Guid& guid, API_ElemTypeID typeID)
+{
+    API_Element stored = {};
+    stored.header.guid = guid;
+    if (ACAPI_Element_Get (&stored) != NoError) {
+        return " the section line flags, as the element could not be read back";
+    }
+    const API_SectionSegment& seg = (typeID == API_CutPlaneID) ? stored.cutPlane.segment : stored.elevation.segment;
+
+    GS::UniString notKept;
+    const auto check = [&] (const char* key, bool storedValue) {
+        bool wanted = false;
+        if (details.Get (key, wanted) && wanted != storedValue) {
+            notKept += GS::UniString (notKept.IsEmpty () ? " " : ", ") + key + " (stored " + (storedValue ? "true" : "false") + ")";
+        }
+    };
+    check ("showLineAtBeginning", seg.begLine);
+    check ("showLineAtMiddle", seg.middleLine);
+    check ("showLineAtEnd", seg.endLine);
+    return notKept;
+}
+
 GS::ObjectState SetSectionsAndElevationsDetailsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
     GS::Array<GS::ObjectState> elementsWithDetails;
@@ -27647,7 +27845,15 @@ GS::ObjectState SetSectionsAndElevationsDetailsCommand::Execute (const GS::Objec
             }
 
             err = ACAPI_Element_Change (&elem, &mask, nullptr, 0, true);
-            results.Push (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, "Failed to modify the element."));
+            if (err != NoError) {
+                results.Push (CreateFailedExecutionResult (err, "Failed to modify the element."));
+                continue;
+            }
+
+            const GS::UniString notKept = GetSectionLineFlagsNotKept (*details, elem.header.guid, typeID);
+            results.Push (notKept.IsEmpty ()
+                ? CreateSuccessfulExecutionResult ()
+                : CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "."));
         }
     });
 }
@@ -27746,7 +27952,8 @@ static void AddSectionSegmentMaskBits (const API_Element& cutPlaneMask, API_Sect
 // AC28 runs of #2851). So the interior elevation is changed with ACAPI_Element_ChangeExt, which
 // changes one segment, subIndex, at a time, as the DevKit's Do_ChangeInteriorElevation does: once
 // for each changed segment, with the segment in element.interiorElevation.segment and in the memo,
-// or once with subIndex 0 and no segment fields in the mask when no segment changes. Both keep the
+// or once with subIndex 0, the unchanged segments in the memo and no segment fields in the mask
+// when no segment changes (without the memo, AC29 refused it, #3485). Both keep the
 // element's GUID and the segments' viewpoints. What Archicad still did not apply is read back and
 // reported as a failure rather than as a success.
 GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
@@ -27791,16 +27998,15 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
             GS::Optional<GS::UniString> segmentError;
             // The mask of each changed segment, by its index.
             std::map<Int32, API_SectionSegment> segmentMasks;
+            err = ACAPI_Element_GetMemo (elem.header.guid, &memo, APIMemoMask_All);
+            const GSSize nSegments = (err == NoError && memo.intElevSegments != nullptr)
+                ? BMGetPtrSize (reinterpret_cast<GSPtr> (memo.intElevSegments)) / sizeof (API_SectionSegment)
+                : 0;
+            if (nSegments == 0) {
+                results.Push (CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, "Failed to read the segments of the interior elevation."));
+                continue;
+            }
             if (!segmentChanges.IsEmpty ()) {
-                err = ACAPI_Element_GetMemo (elem.header.guid, &memo, APIMemoMask_All);
-                const GSSize nSegments = (err == NoError && memo.intElevSegments != nullptr)
-                    ? BMGetPtrSize (reinterpret_cast<GSPtr> (memo.intElevSegments)) / sizeof (API_SectionSegment)
-                    : 0;
-                if (nSegments == 0) {
-                    results.Push (CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, "Failed to read the segments of the interior elevation."));
-                    continue;
-                }
-
                 for (USize i = 0; i < segmentChanges.GetSize () && !segmentError.HasValue (); ++i) {
                     const GS::ObjectState& change = segmentChanges[i];
                     Int32 segmentIndex = -1;
@@ -27863,7 +28069,10 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
             }
 
             if (segmentMasks.empty ()) {
-                err = ACAPI_Element_ChangeExt (&elem, &mask, nullptr, 0, 0, nullptr, true, 0);
+                // The segments go along unchanged: without them Archicad refused the change of
+                // the element's own settings on AC29 (#3485), and the DevKit always passes them.
+                elem.interiorElevation.segment = memo.intElevSegments[0];
+                err = ACAPI_Element_ChangeExt (&elem, &mask, &memo, APIMemoMask_SectionSegments, 0, nullptr, true, 0);
             } else {
                 for (const auto& entry : segmentMasks) {
                     API_Element segmentChangeMask = mask;
@@ -27876,7 +28085,25 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
                 }
             }
             if (err != NoError) {
-                results.Push (CreateFailedExecutionResult (err, "Failed to modify the interior elevation."));
+                GS::UniString message ("Archicad refused to change the interior elevation (see the error code); the change asked for:");
+                const std::pair<bool, const char*> requestedFields[] = {
+                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, cutPlShow), "showOnStories" },
+                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, storyToShowOn), "storyToShowOn" },
+                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, useCommonMarker), "useCommonMarker" },
+                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerPen), "commonMarkerPenIndex" },
+                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerFont), "commonMarkerFontIndex" },
+                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerSize), "commonMarkerSize" },
+                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerTextSize), "commonMarkerTextSize" },
+                    { !segmentMasks.empty (), "segments" }
+                };
+                const char* separator = " ";
+                for (const auto& field : requestedFields) {
+                    if (field.first) {
+                        message += GS::UniString (separator) + field.second;
+                        separator = ", ";
+                    }
+                }
+                results.Push (CreateFailedExecutionResult (err, message + "."));
                 continue;
             }
 
@@ -29764,6 +29991,12 @@ static GS::Optional<GS::ObjectState> ApplyOpeningSettingsChange (ACAPI::Result<A
     if (!change.hasExtrusionParameters && !change.hasFloorPlanParameters) {
         return GS::NoValue;
     }
+    if (change.hasExtrusionParameters) {
+        const GS::Optional<GS::UniString> linkedSizeError = CheckOpeningLinkedSize (openingDefault->GetExtrusionParameters (), change.extrusionParameters);
+        if (linkedSizeError.HasValue ()) {
+            return CreateErrorResponse (APIERR_BADPARS, linkedSizeError.Get ());
+        }
+    }
 
     GSErrCode failedError = NoError;
     GS::Optional<GS::UniString> failedMessage;
@@ -29996,16 +30229,6 @@ GS::ObjectState PlaceOpeningsCommand::Execute (const GS::ObjectState& parameters
 // with linkData.sourceMarker, Archicad makes the new Detail or Worksheet viewpoint with it, as
 // CreateSections does for sections. API_WorksheetType is API_DetailType, so element.detail
 // serves both.
-
-// Archicad may store an angle normalized to another full turn, so angles are compared modulo 2 pi.
-static bool IsSameDirection (double angle1, double angle2)
-{
-    const double fullTurn = 2.0 * 3.14159265358979323846;
-    double diff = std::fmod (angle1 - angle2, fullTurn);
-    if (diff < 0.0)
-        diff += fullTurn;
-    return diff < 1e-6 || fullTurn - diff < 1e-6;
-}
 
 static void CopyToDetailString (GS::uchar_t (&target)[API_UniLongNameLen], const GS::UniString& source)
 {

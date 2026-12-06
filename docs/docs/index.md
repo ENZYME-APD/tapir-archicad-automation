@@ -21,6 +21,7 @@ From download to your first script in about ten minutes.
 - [Connect an AI assistant](https://archicad-api.com/start/#ai)
 - [Add more scripts](https://archicad-api.com/start/#marketplace)
 - [Write a script of your own](https://archicad-api.com/start/#python)
+- [Looking for macros?](https://archicad-api.com/macros-in-archicad/)
 
 One task each
 
@@ -45,6 +46,7 @@ Read, change and create Archicad elements from Rhino, without writing code.
 - [One component per Archicad tool](https://archicad-api.com/grasshopper/#tool-components)
 - [A first definition: one wall](https://archicad-api.com/grasshopper/#sample)
 - [Every component and its inputs](https://archicad-api.com/grasshopper-components/)
+- [Coming from Dynamo?](https://archicad-api.com/dynamo-for-archicad/)
 
 Plain words
 

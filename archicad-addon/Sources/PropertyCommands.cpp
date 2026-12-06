@@ -251,8 +251,40 @@ static GS::UniString NormalizeRealNumberText (const GS::UniString& text)
     return result;
 }
 
+// "true" and "false" in any case, the words GetPropertyValuesOfElements gives for a boolean
+// ("True", "False"), whatever the language of Archicad.
+static bool GetBooleanFromText (const GS::UniString& text, bool& value)
+{
+    GS::UniString trimmed (text);
+    trimmed.Trim ();
+    if (trimmed.Compare ("true", CaseInsensitive) == GS::UniString::Equal) {
+        value = true;
+        return true;
+    }
+    if (trimmed.Compare ("false", CaseInsensitive) == GS::UniString::Equal) {
+        value = false;
+        return true;
+    }
+    return false;
+}
+
 static GSErrCode SetPropertyValueFromText (const GS::UniString& text, const API_PropertyConversionUtilsInterface& conversionUtils, API_Property* property)
 {
+    // ACAPI_Property_SetPropertyValueFromString only takes "1", "0" and the words of Archicad's
+    // language ("Wahr" in German) for a boolean, so "true" and "false" are set here (#3530).
+    bool boolValue = false;
+    if (property != nullptr &&
+        property->definition.collectionType == API_PropertySingleCollectionType &&
+        property->definition.valueType == API_PropertyBooleanValueType &&
+        GetBooleanFromText (text, boolValue)) {
+        property->isDefault = false;
+        property->status = API_Property_HasValue;
+        property->value.variantStatus = API_VariantStatusNormal;
+        property->value.singleVariant.variant.type = API_PropertyBooleanValueType;
+        property->value.singleVariant.variant.boolValue = boolValue;
+        return NoError;
+    }
+
     if (property != nullptr &&
         property->definition.collectionType == API_PropertySingleCollectionType &&
         property->definition.valueType == API_PropertyRealValueType) {
@@ -3404,6 +3436,23 @@ static bool ParseDefaultValue (const GS::ObjectState& defaultValue, API_Property
     return true;
 }
 
+// The Archicad API documents canValueBeEditable as "always true" for custom properties (DevKit
+// AC27-AC30), and Archicad 29 answers NoError to false and keeps the property editable (#3433).
+// isEditable false is therefore read back after it was written. Only false is checked: an
+// expression-based property may read as not editable whatever was asked.
+static const char* const NotEditableUnsupportedError =
+    "isEditable false is not supported: the Archicad API keeps every custom property editable";
+
+static bool StillEditableAfterAskingFalse (const API_Guid& propertyGuid)
+{
+    API_PropertyDefinition readBack;
+    readBack.guid = propertyGuid;
+    if (ACAPI_Property_GetPropertyDefinition (readBack) != NoError) {
+        return true;
+    }
+    return readBack.canValueBeEditable;
+}
+
 CreatePropertyDefinitionsCommand::CreatePropertyDefinitionsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -3568,11 +3617,19 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
                 }
             }
 
-            propertyDefinition->Get ("isEditable", apiPropertyDefinition.canValueBeEditable);
+            const bool hasIsEditable = propertyDefinition->Get ("isEditable", apiPropertyDefinition.canValueBeEditable);
 
             GSErrCode err = ACAPI_Property_CreatePropertyDefinition (apiPropertyDefinition);
             if (err != NoError) {
                 propertyIds (CreateErrorResponse (err, "failed to create the property"));
+                continue;
+            }
+
+            if (hasIsEditable && !apiPropertyDefinition.canValueBeEditable && StillEditableAfterAskingFalse (apiPropertyDefinition.guid)) {
+                // Archicad keeps a custom property editable whatever is asked (#3433): take the
+                // new property out again rather than answer with a property that is not as asked.
+                ACAPI_Property_DeletePropertyDefinition (apiPropertyDefinition.guid);
+                propertyIds (CreateErrorResponse (APIERR_BADPARS, NotEditableUnsupportedError));
                 continue;
             }
 
@@ -3907,11 +3964,12 @@ GS::ObjectState UpdatePropertyDefinitionsCommand::Execute (const GS::ObjectState
                 continue;
             }
 
+            const API_PropertyDefinition original = definition;
             item.Get ("name", definition.name);
             item.Get ("description", definition.description);
-            // Whether users may edit the value of the property on elements (Property Manager:
-            // "Editable"). Left as it is when not given.
-            item.Get ("isEditable", definition.canValueBeEditable);
+            // Whether users may edit the value of the property on elements. Left as it is when
+            // not given; a change Archicad does not keep is read back and fails the item.
+            const bool hasIsEditable = item.Get ("isEditable", definition.canValueBeEditable);
             const GS::ObjectState* groupId = item.Get ("groupId");
             if (groupId != nullptr) {
                 definition.groupGuid = GetGuidFromObjectState (*groupId);
@@ -3973,6 +4031,12 @@ GS::ObjectState UpdatePropertyDefinitionsCommand::Execute (const GS::ObjectState
             const GSErrCode err = ACAPI_Property_ChangePropertyDefinition (definition);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, DescribeDefinitionChangeError (err)));
+                continue;
+            }
+            if (hasIsEditable && !definition.canValueBeEditable && StillEditableAfterAskingFalse (definition.guid)) {
+                // Put the other fields of the item back too, so a failed item changed nothing.
+                ACAPI_Property_ChangePropertyDefinition (original);
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, NotEditableUnsupportedError));
                 continue;
             }
             executionResults (CreateSuccessfulExecutionResult ());
