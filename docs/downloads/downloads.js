@@ -1,8 +1,9 @@
 /* The Downloads page (/downloads/): the counter of all downloads, the figures, the chart of downloads
    a day, the releases table, and the downloads per kind of file, per Archicad version and per Tapir
    version (release). It reads downloads.json from the
-   site-data branch on raw.githubusercontent.com, written daily by
-   tools/generate_download_data.py (.github/workflows/site_data.yml):
+   site-data branch on raw.githubusercontent.com, written every hour by
+   tools/generate_download_data.py (.github/workflows/site_data.yml), its history one snapshot a day;
+   the "daily" file below is this file, whatever hour it was written:
        {"version": 1, "generatedAt": "2026-12-05T03:17:00Z",
         "releases": [{"tag": "2.1.0", "published": "2026-12-03T07:35:00Z",
                       "files": {"TapirAddOn_AC29_Win": 812, "TapirInstaller_Win": 774, ...}}, ...],
@@ -24,9 +25,9 @@
    file, per Archicad version and per Tapir version follow GitHub's own count, read from its releases
    API (LIVE_URL): at once, again SECOND_READ later, then every LIVE_EVERY ms; the chart stays on the
    daily steps. The counter is an odometer, its digits rolling to each new number. It starts from the
-   last count this browser read live (SEEN_KEY), when that is newer than the daily file, so a reload
+   last count this browser read live (SEEN_KEY), when that is newer than the file, so a reload
    goes on from the number shown before. A jump of more than DRIP_MOST (a first visit, or one long after
-   the last, against a daily file up to a day old) is shown at once, the digits rolling to it, as
+   the last, or when the hourly file was missed for a while) is shown at once, the digits rolling to it, as
    counting through thousands of numbers would show downloads that did not happen then; the downloads a
    later read finds are ticked in one at a time over the time until the next read (dripTo), like a live
    subscriber count, so it lags GitHub by at most one read and never shows a number GitHub has not
@@ -38,7 +39,7 @@
    one address, reach the limit's last LIVE_RESERVE calls and wait. When few calls are left, or a read
    is refused, the page waits until GitHub's limit resets, and shows the daily numbers meanwhile. The
    newest 100 releases are read live, the older ones keep their daily numbers. The line under the
-   counter, shown once a read worked, says when and "{diff} since the daily count at {since}": the counter less the daily
+   counter, shown once a read worked, says when and "{diff} since the hourly count at {since}": the counter less the daily
    file's total (counted at its generatedAt).
 
    Loading: the page never waits for one source. The copy of downloads.json kept in localStorage
@@ -797,7 +798,7 @@
         setUp ();
         showChart ();
         // A live read older than the daily file (remembered from a visit before it) is behind it.
-        if (lastLive && lastLive.at < end) {
+        if (lastLive && lastLive.seen && lastLive.at < end) {
             lastLive = null;
             document.getElementById ('download-live').hidden = true;
         }
@@ -816,7 +817,8 @@
     // live line without "since"; only when the read holds every release (fewer than LIVE_PAGE), as a
     // part of them would show too small a total.
     function useLive (live, atOnce) {
-        if (daily && !daily.live && live.at < daily.end) {
+        // Only the remembered read: a fresh one is newer whatever this computer's clock says.
+        if (atOnce && daily && !daily.live && live.at < daily.end) {
             return;
         }
         lastLive = live;
@@ -843,7 +845,7 @@
             if (!rows || !rows.length || rows.some (function (row) { return !row; }) || !isCount (seen.at) || seen.at > Date.now ()) {
                 return null;
             }
-            return { rows: rows, complete: seen.complete === true, at: seen.at };
+            return { rows: rows, complete: seen.complete === true, at: seen.at, seen: true };
         } catch (e) {
             return null;
         }
