@@ -57,13 +57,11 @@
 #define ID_SHARE_DIALOG                      32130
 #define ID_SHARE_DIALOG_SHARE_BUTTON              1
 #define ID_SHARE_DIALOG_CANCEL_BUTTON             2
-#define ID_SHARE_DIALOG_SUMMARY_EDIT              5
-#define ID_SHARE_DIALOG_CREDIT_NAME_EDIT          7
-#define ID_SHARE_DIALOG_EMAIL_EDIT                9
-#define ID_SHARE_DIALOG_LICENCE_CHECK            10
-#define ID_SHARE_DIALOG_STATUS_TEXT              11
-#define ID_SHARE_DIALOG_OPEN_ISSUE_BUTTON        12
-#define ID_SHARE_DIALOG_YOUR_SHARES_BUTTON       13
+#define ID_SHARE_DIALOG_CREDIT_NAME_EDIT          5
+#define ID_SHARE_DIALOG_STATUS_TEXT               8
+#define ID_SHARE_DIALOG_OPEN_ISSUE_BUTTON         9
+#define ID_SHARE_DIALOG_YOUR_SHARES_BUTTON       10
+#define ID_SHARE_DIALOG_CONFIDENTIAL_CHECK       11
 
 #define ID_SHARE_STRINGS                     32131
 #define ID_SHARE_STRINGS_TITLE                    1

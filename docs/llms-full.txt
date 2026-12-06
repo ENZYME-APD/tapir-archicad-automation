@@ -812,6 +812,8 @@ Every shared script is free and open source. Unless you choose another open-sour
 
 Only share a script you wrote, or one whose author agreed to share it.
 
+The script is posted as you sent it in a public GitHub issue, where anyone can read it, before it is adapted. Remove anything confidential first: client, project and office names, trademarks, internal paths and codes.
+
 ### What the AI *changes.*
 
 It keeps what your script does. It changes how, so the script is safe and works in other offices, and lists every change in plain words in the pull request.
@@ -829,7 +831,7 @@ Made safe
 - installing packages while it runs (`pip install`);
 - deleting or overwriting files, and writing anywhere but the project's folder and `Documents/Tapir`;
 - passwords, tokens and keys;
-- user names, `C:\Users\…` paths, and project, client and office names, in the code and its comments.
+- user names, `C:\Users\…` paths, internal codes, and project, client, office and company names, trademarks and logos, in the code and its comments; the pull request says what kind of thing was removed, never the text itself.
 
 Made to fit other offices
 

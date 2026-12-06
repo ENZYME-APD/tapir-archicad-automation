@@ -46,6 +46,8 @@
         'Chaque script partagé est gratuit et open source. Sauf si vous choisissez une autre licence open source, le vôtre est publié sous <a class="inline" href="https://opensource.org/license/mit">licence MIT</a> : chacun peut l\'utiliser, le modifier et le partager, à condition de conserver votre nom et la licence. Il est fourni sans garantie. Vous en restez l\'auteur, et sa page vous crédite.',
     'Only share a script you wrote, or one whose author agreed to share it.':
         'Ne partagez qu\'un script que vous avez écrit, ou dont l\'auteur a accepté le partage.',
+    'The script is posted as you sent it in a public GitHub issue, where anyone can read it, before it is adapted. Remove anything confidential first: client, project and office names, trademarks, internal paths and codes.':
+        'Le script est publié tel que vous l\'avez envoyé dans une issue GitHub publique, que tout le monde peut lire, avant d\'être adapté. Retirez d\'abord tout ce qui est confidentiel : noms de clients, de projets et d\'agences, marques, chemins et codes internes.',
 
     // What the AI changes
     'What the AI changes': 'Ce que l\'IA modifie',
@@ -63,8 +65,8 @@
     'deleting or overwriting files, and writing anywhere but the project\'s folder and <code>Documents/Tapir</code>;':
         'la suppression ou l\'écrasement de fichiers, et l\'écriture ailleurs que dans le dossier du projet et <code>Documents/Tapir</code> ;',
     'passwords, tokens and keys;': 'les mots de passe, jetons et clés ;',
-    'user names, <code>C:\\Users\\…</code> paths, and project, client and office names, in the code and its comments.':
-        'les noms d\'utilisateur, les chemins <code>C:\\Users\\…</code>, et les noms de projets, de clients et d\'agences, dans le code et ses commentaires.',
+    'user names, <code>C:\\Users\\…</code> paths, internal codes, and project, client, office and company names, trademarks and logos, in the code and its comments; the pull request says what kind of thing was removed, never the text itself.':
+        'les noms d\'utilisateur, les chemins <code>C:\\Users\\…</code>, les codes internes, et les noms de projets, de clients, d\'agences et d\'entreprises, les marques et les logos, dans le code et ses commentaires ; la pull request indique quel type d\'information a été retiré, jamais le texte lui-même.',
     'Made to fit other offices': 'Adapté aux autres agences',
     'Settings instead of your names': 'Des réglages au lieu de vos noms',
     'Property names, layers, stories, paths and classification codes you typed in become settings at the top of the script, or fields of its window.':
