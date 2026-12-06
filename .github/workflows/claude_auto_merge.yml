@@ -45,6 +45,9 @@ name: Auto Merge
 #     exception is archicad-addon/devkits.json on the new Archicad version
 #     pull request of archicad_devkit_update.yml, when it only appends
 #     versions (see devkits_appended).
+# By hand. "Run workflow" with skip_wait merges the bot pull requests that
+# clear every gate but the waiting time, e.g. just before a release; only
+# people with write access can start it. With dry_run it only lists them.
 # Release fixes. A bot pull request that fixes a release-failure issue (opened
 # by weekly_release.yml's request_fix job when a release stopped on a failed
 # build: the Actions bot's issue, open, labelled `release-failure` and not
@@ -106,6 +109,10 @@ on:
         description: 'Only say what would be merged; merge nothing'
         type: boolean
         default: false
+      skip_wait:
+        description: 'Merge bot pull requests without the waiting time (every other gate still applies), e.g. before a release'
+        type: boolean
+        default: false
 
 # No concurrency group: with one, every finished build queued a run that the
 # next one replaced, and each replaced run showed as cancelled on main. A run
@@ -144,8 +151,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
+          SKIP_WAIT: ${{ inputs.skip_wait }}
         run: |
           set -euo pipefail
+          # A person's run without the waiting time does what a newer
+          # automatic run would not, so it never steps aside.
+          if [ "${SKIP_WAIT:-}" = "true" ]; then
+            echo "Started by hand without the waiting time: not stepping aside."
+            echo "count=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           newer=$(gh api "repos/$REPO/actions/workflows/claude_auto_merge.yml/runs?per_page=50" \
             --jq "[.workflow_runs[] | select(.id > $RUN_ID and .status != \"completed\")] | length")
           echo "Newer runs waiting or running: $newer"
@@ -160,6 +175,7 @@ jobs:
           BOT_DELAY_HOURS: ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }}
           RELEASE_FIX: ${{ vars.RELEASE_FIX }}
           DRY_RUN: ${{ inputs.dry_run }}
+          SKIP_WAIT: ${{ inputs.skip_wait }}
         run: |
           set -euo pipefail
 
@@ -427,7 +443,15 @@ jobs:
               # is stopped until it is merged. Every other gate still applies.
               delayHours=$BOT_DELAY_HOURS
               case "$delayHours" in ''|*[!0-9]*) delayHours=72 ;; esac
-              if [ -n "$passedTests" ]; then
+              # Started by hand with skip_wait (only people with write access
+              # can start a workflow): no waiting time for this run. Every
+              # other gate still applies - the labels, drafts, builds, a
+              # passing review, no failed Archicad test, no open thread or
+              # change request by a person, and the release critical paths.
+              if [ "${SKIP_WAIT:-}" = "true" ]; then
+                delayHours=0
+              fi
+              if [ -n "$passedTests" ] && [ "$delayHours" -ne 0 ]; then
                 # The runner's checks only say something about the change when
                 # it adds or changes one of them (the steward labels only such
                 # pull requests needs-test); otherwise the pass ends nothing.
