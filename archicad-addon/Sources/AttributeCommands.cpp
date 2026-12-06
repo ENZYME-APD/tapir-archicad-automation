@@ -6109,7 +6109,7 @@ GS::Optional<GS::UniString> CreateBuildingMaterialsCommand::GetInputParametersSc
                             "description": "Whether the Building Material participates in collision detection."
                         },
                         "cutFillOrientation": {
-                            "type": "string",
+                            "$ref": "#/CutFillOrientation",
                             "description": "ProjectOrigin, ElementOrigin, or FitToSkin. Orientation of the cut fill."
                         }
                     },
@@ -6526,7 +6526,7 @@ GS::Optional<GS::UniString> CreateLinesCommand::GetInputParametersSchema () cons
                             "description": "The floor plan scale the line type is defined with. Only used if scaleWithPlan is true."
                         },
                         "lineType": {
-                            "type": "string",
+                            "$ref": "#/LineTypeKind",
                             "description": "Solid, Dashed, or Symbol. Defaults to Solid."
                         },
                         "period": {
@@ -6728,7 +6728,7 @@ GS::Optional<GS::UniString> CreateFillsCommand::GetInputParametersSchema () cons
                             "minLength": 1
                         },
                         "subType": {
-                            "type": "string",
+                            "$ref": "#/FillSubType",
                             "description": "Vector, Solid, Empty, Symbol, LinearGradient, RadialGradient, or Image. Defaults to Vector. Only one Solid and one Empty fill may exist. Image fills use the texture field's name to reference the image library part."
                         },
                         "scaleWithPlan": {
