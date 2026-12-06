@@ -1906,7 +1906,7 @@ GS::Optional<GS::UniString> StoreViewSettingsCommand::GetInputParametersSchema (
     "properties": {
         "action": {
             "type": "string",
-            "description": "Store saves the current view settings, Restore puts the stored ones back. Call them in pairs: a second Store before a Restore is refused.",
+            "description": "Store saves the current view settings, Restore puts the stored ones back. Call them in pairs: a second Store before a Restore is refused. Restore does not bring back the zoom or the Partial Structure Display of the window.",
             "enum": [
                 "Store",
                 "Restore"

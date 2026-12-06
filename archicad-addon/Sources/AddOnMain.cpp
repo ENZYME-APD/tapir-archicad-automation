@@ -2979,7 +2979,9 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<StoreViewSettingsCommand> (
             navigatorCommands, "2.0.0",
-            "Stores the current view settings (action Store) and puts them back later (action Restore), for example before and after a script that changes the view. The two must be called in pairs and cannot be stacked. Restoring may rebuild the view."
+            "Stores the current view settings (action Store) and puts them back later (action Restore), for example before and after a script that changes the view. The two must be called in pairs and cannot be stacked. Restoring may rebuild the view. "
+            "Archicad does not document which settings it stores, and Restore does not bring back the zoom or the Partial Structure Display of the window (seen in Archicad 29): "
+            "a script that changes them reads them first (GetView2DTransformations, GetStructureDisplay) and sets them back itself (SetZoom, SetStructureDisplay)."
         );
         err |= RegisterCommand<ShowElementsIn3DCommand> (
             navigatorCommands, "2.0.0",
