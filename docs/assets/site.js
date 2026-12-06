@@ -42,7 +42,15 @@
                         field coverage badge the same workflow publishes
        release          the latest release, e.g. "1.8.0", from shields.io's release badge
        scripts          the number of scripts in the marketplace catalogue (site-data branch)
-   The values read are kept for an hour in sessionStorage, so moving between pages reads them once. */
+   The values read are kept for an hour in sessionStorage, so moving between pages reads them once.
+
+   Data: window.TapirData.read (url, 'json' | 'text' | 'arrayBuffer') reads a file and resolves with its content. A file on
+   raw.githubusercontent.com (the site-data and api-coverage branches, main, a commit) is also read from
+   jsDelivr's copy (cdn.jsdelivr.net/gh/<repository>@<branch>/<path>) when GitHub has failed or not
+   answered within three seconds, and the first good answer is used: some visitors' networks reach
+   GitHub's raw files very slowly. jsDelivr keeps a branch's file for up to 12 hours, so it is only the
+   second source. The live figures and the pages that read data from the repository use it; a page
+   script that runs before this one (the coverage pages' own scripts) waits for DOMContentLoaded. */
 (function () {
     'use strict';
 
@@ -66,6 +74,7 @@
     var CACHE_MS = 60 * 60 * 1000;
     var REPO = 'ENZYME-APD/tapir-archicad-automation';
     var RAW_BASE = 'https://raw.githubusercontent.com/' + REPO + '/';
+    var MIRROR_AFTER_MS = 3000;
     var SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
     var root = document.documentElement;
     var darkQuery = window.matchMedia ? window.matchMedia ('(prefers-color-scheme: dark)') : null;
@@ -314,6 +323,8 @@
     }
 
     var language = currentLanguage ();
+
+    window.TapirData = { read: readData };
 
     window.TapirI18n = {
         language: language.code,
@@ -1268,11 +1279,71 @@
     }
 
     function fetchJson (url) {
-        return fetch (url, { cache: 'no-cache' }).then (function (response) {
-            if (!response.ok) {
-                throw new Error (String (response.status));
+        return readData (url, 'json');
+    }
+
+    // The jsDelivr copy of a file on raw.githubusercontent.com (the same repository, branch or commit,
+    // and path), or null for any other address.
+    function mirrorOf (url) {
+        var match = /^https:\/\/raw\.githubusercontent\.com\/([^\/]+\/[^\/]+)\/([^\/]+)\/(.+)$/.exec (url);
+        return match ? 'https://cdn.jsdelivr.net/gh/' + match[1] + '@' + match[2] + '/' + match[3] : null;
+    }
+
+    // Reads a file as 'json', 'text' or 'arrayBuffer'. A file on raw.githubusercontent.com is also read from jsDelivr
+    // once GitHub has failed or not answered within MIRROR_AFTER_MS, and the first good answer wins;
+    // the other read is stopped. Some networks reach GitHub's raw files slowly. jsDelivr keeps a branch's
+    // file for up to 12 hours, so its copy can be older, which is why it is only the second source.
+    function readData (url, type) {
+        var as = type === 'text' || type === 'arrayBuffer' ? type : 'json';
+        var mirror = mirrorOf (url);
+        var reads = [];
+        function read (address) {
+            var stop = window.AbortController ? new AbortController () : null;
+            reads.push (stop);
+            return fetch (address, { cache: 'no-cache', signal: stop ? stop.signal : undefined }).then (function (response) {
+                if (!response.ok) {
+                    throw new Error (String (response.status));
+                }
+                return response[as] ();
+            });
+        }
+        if (!mirror) {
+            return read (url);
+        }
+        return new Promise (function (resolve, reject) {
+            var done = false;
+            var failed = 0;
+            var timer = 0;
+            function win (value) {
+                if (done) {
+                    return;
+                }
+                done = true;
+                clearTimeout (timer);
+                reads.forEach (function (stop) {
+                    if (stop) {
+                        stop.abort ();
+                    }
+                });
+                resolve (value);
             }
-            return response.json ();
+            function lose (error) {
+                failed++;
+                if (reads.length < 2) {
+                    readMirror ();
+                } else if (failed === 2 && !done) {
+                    done = true;
+                    reject (error);
+                }
+            }
+            function readMirror () {
+                clearTimeout (timer);
+                if (!done && reads.length < 2) {
+                    read (mirror).then (win, lose);
+                }
+            }
+            read (url).then (win, lose);
+            timer = setTimeout (readMirror, MIRROR_AFTER_MS);
         });
     }
 

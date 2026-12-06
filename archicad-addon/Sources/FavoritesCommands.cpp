@@ -1989,7 +1989,7 @@ GS::Optional<GS::UniString> ApplyFavoritesToElementsCommand::GetInputParametersS
             },
             "applySettings": {
                 "type": "boolean",
-                "description": "Whether to apply the Favorite's settings-type parameters (structure, materials, pens, etc.). Geometry (position, floor, and dimensions such as a Wall's height) is never applied - the element stays on its own home story - except that a Window or Door takes the Favorite's library part and parameters, size included, while keeping its wall, marker and placement. A Stair keeps its own baseline and flight width. For the hierarchical types (Stair, Railing, Curtain Wall) the settings of the sub-elements are not applied, because they are inseparable from the Favorite's own geometry. A Dimension's text size, text pen and text frame are not changed (tested in Archicad 28): the dimension creation commands take textHeight, textPen and textFrame for them. Default is true."
+                "description": "Whether to apply the Favorite's settings-type parameters (structure, materials, pens, etc.). The position and the home story are never applied - the element is not moved and stays on its own home story. The height, top link (relativeTopStory, topOffset) and reference line location of a Wall, and the height and top link of a Column, are settings of the Favorite and are applied; keepFields keeps them. A Window or Door takes the Favorite's library part and parameters, size included, while keeping its wall, marker and placement. A Stair keeps its own baseline and flight width. For the hierarchical types (Stair, Railing, Curtain Wall) the settings of the sub-elements are not applied, because they are inseparable from the Favorite's own geometry. A Dimension's text size, text pen and text frame are not changed (tested in Archicad 28): the dimension creation commands take textHeight, textPen and textFrame for them. Default is true."
             },
             "applyClassifications": {
                 "type": "boolean",
@@ -2844,7 +2844,7 @@ GS::ObjectState GetFavoriteFoldersCommand::Execute (const GS::ObjectState& /*par
 
 // The name, folder path, classifications, category values and properties of the
 // Favorite, or an error item when one of them cannot be read.
-static GS::ObjectState GetFavoriteContentObjectState (const ACAPI::Favorite::Favorite& favorite, const std::vector<GS::UniString>& folderPath)
+static GS::ObjectState GetFavoriteContentObjectState (const ACAPI::Favorite::Favorite& favorite, const GS::Array<GS::UniString>& folderPath)
 {
     const auto favoriteName = favorite.GetName ();
     if (favoriteName.IsErr ()) {
@@ -2916,10 +2916,11 @@ static GS::ObjectState GetFavoriteContentObjectState (const ACAPI::Favorite::Fav
     return favoriteOs;
 }
 
-// Collects the Favorites of the folder and of its subfolders, recursively.
-static void CollectFavoriteContentsOfFolder (const ACAPI::Favorite::FavoriteFolder& folder, GS::Array<GS::ObjectState>& favorites)
+// Collects the Favorites of the folder at folderPath and of its subfolders, recursively.
+// folderPath leaves the root folder out, as the folder commands take it: the path Archicad's
+// FavoriteFolder::GetPath gives starts with the root's name, which depends on the UI language.
+static void CollectFavoriteContentsOfFolder (const ACAPI::Favorite::FavoriteFolder& folder, const GS::Array<GS::UniString>& folderPath, GS::Array<GS::ObjectState>& favorites)
 {
-    const std::vector<GS::UniString> folderPath = folder.GetPath ();
     for (const ACAPI::Favorite::Favorite& favorite : folder.GetFavorites ()) {
         if (!favorite.IsValid ()) {
             continue;
@@ -2927,7 +2928,14 @@ static void CollectFavoriteContentsOfFolder (const ACAPI::Favorite::FavoriteFold
         favorites.Push (GetFavoriteContentObjectState (favorite, folderPath));
     }
     for (const ACAPI::Favorite::FavoriteFolder& subFolder : folder.GetSubFolders ()) {
-        CollectFavoriteContentsOfFolder (subFolder, favorites);
+        const auto subFolderName = subFolder.GetName ();
+        if (subFolderName.IsErr ()) {
+            favorites.Push (CreateErrorResponse (subFolderName.UnwrapErr ().kind, "Failed to get the name of a Favorites folder; its Favorites are left out."));
+            continue;
+        }
+        GS::Array<GS::UniString> subFolderPath = folderPath;
+        subFolderPath.Push (subFolderName.Unwrap ());
+        CollectFavoriteContentsOfFolder (subFolder, subFolderPath, favorites);
     }
 }
 
@@ -2949,6 +2957,24 @@ static GSErrCode AddFavoriteFolderToResponse (const ACAPI::Favorite::FavoriteFol
         return err;
     }
     response.Add ("folder", folderOs);
+    return NoError;
+}
+
+// Refuses a name a subfolder of the parent already has: the commands find a
+// folder by its path, so two folders of the same name could not be told apart.
+static GSErrCode CheckFavoriteFolderNameIsFree (const ACAPI::Favorite::FavoriteFolder& parentFolder, const GS::UniString& name, GS::UniString& errorMessage)
+{
+    for (const ACAPI::Favorite::FavoriteFolder& sibling : parentFolder.GetSubFolders ()) {
+        const auto siblingName = sibling.GetName ();
+        if (siblingName.IsErr ()) {
+            errorMessage = "Failed to get the name of a Favorite folder.";
+            return siblingName.UnwrapErr ().kind;
+        }
+        if (siblingName.Unwrap () == name) {
+            errorMessage = GS::UniString::Printf ("A Favorite folder named '%T' already exists in the same folder.", name.ToPrintf ());
+            return APIERR_NAMEALREADYUSED;
+        }
+    }
     return NoError;
 }
 
@@ -3024,7 +3050,7 @@ GS::ObjectState GetFavoriteContentsCommand::Execute (const GS::ObjectState& para
     }
 
     GS::Array<GS::ObjectState> favorites;
-    CollectFavoriteContentsOfFolder (*folder, favorites);
+    CollectFavoriteContentsOfFolder (*folder, folderPath, favorites);
 
     GS::ObjectState response;
     const auto& favoritesAdder = response.AddList<GS::ObjectState> ("favorites");
@@ -3191,7 +3217,7 @@ GS::Optional<GS::UniString> CreateFavoriteFolderCommand::GetInputParametersSchem
             },
             "name": {
                 "type": "string",
-                "description": "The name of the new folder.",
+                "description": "The name of the new folder. A name a folder in the parent folder already has is refused with an error, as RenameFavoriteFolder does.",
                 "minLength": 1
             }
         },
@@ -3239,6 +3265,11 @@ GS::ObjectState CreateFavoriteFolderCommand::Execute (const GS::ObjectState& par
         const GSErrCode findErr = FindFavoriteFolderOfPath (manager, parentPath, parentFolder, errorMessage);
         if (findErr != NoError) {
             return findErr;
+        }
+
+        const GSErrCode nameErr = CheckFavoriteFolderNameIsFree (*parentFolder, name, errorMessage);
+        if (nameErr != NoError) {
+            return nameErr;
         }
 
         const auto newFolder = manager.CreateFolder (*parentFolder, name);
@@ -3352,16 +3383,9 @@ GS::ObjectState RenameFavoriteFolderCommand::Execute (const GS::ObjectState& par
         // The folder is looked up by its new path after the rename, so a
         // sibling with the new name would be found instead of it.
         if (newName != path.GetLast ()) {
-            for (const ACAPI::Favorite::FavoriteFolder& sibling : parentFolder->GetSubFolders ()) {
-                const auto siblingName = sibling.GetName ();
-                if (siblingName.IsErr ()) {
-                    errorMessage = "Failed to get the name of a Favorite folder.";
-                    return siblingName.UnwrapErr ().kind;
-                }
-                if (siblingName.Unwrap () == newName) {
-                    errorMessage = GS::UniString::Printf ("A Favorite folder named '%T' already exists in the same folder.", newName.ToPrintf ());
-                    return APIERR_NAMEALREADYUSED;
-                }
+            const GSErrCode nameErr = CheckFavoriteFolderNameIsFree (*parentFolder, newName, errorMessage);
+            if (nameErr != NoError) {
+                return nameErr;
             }
         }
 

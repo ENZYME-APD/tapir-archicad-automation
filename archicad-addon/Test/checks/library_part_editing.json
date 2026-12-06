@@ -303,10 +303,29 @@
       ]
     },
     {
-      "id": "set the custom section",
+      "id": "a data version Archicad does not keep",
       "command": "SetLibraryPartCustomSection",
       "creates": false,
       "params": { "name": "TapirCheckEdit.gsm", "sectionId": 1414546251, "dataVersion": 3, "data": "dGFwaXI=" },
+      "expect": [
+        { "path": "success", "eq": false, "name": "a non-zero dataVersion is refused (#3510)" },
+        { "path": "error.message", "contains": "data version", "name": "the error says why" }
+      ]
+    },
+    {
+      "id": "custom section after the refused data version",
+      "command": "GetLibraryPartCustomSection",
+      "creates": false,
+      "params": { "name": "TapirCheckEdit.gsm", "sectionId": 1414546251 },
+      "expect": [
+        { "path": "exists", "eq": false, "name": "nothing was written" }
+      ]
+    },
+    {
+      "id": "set the custom section",
+      "command": "SetLibraryPartCustomSection",
+      "creates": false,
+      "params": { "name": "TapirCheckEdit.gsm", "sectionId": 1414546251, "dataVersion": 0, "data": "dGFwaXI=" },
       "expect": [
         { "path": "success", "eq": true, "name": "section created" }
       ]
@@ -318,7 +337,7 @@
       "params": { "name": "TapirCheckEdit.gsm", "sectionId": 1414546251 },
       "expect": [
         { "path": "exists", "eq": true, "name": "section exists" },
-        { "path": "dataVersion", "eq": 3, "name": "data version" },
+        { "path": "dataVersion", "eq": 0, "name": "data version" },
         { "path": "data", "eq": "dGFwaXI=", "name": "content ('tapir')" }
       ]
     },

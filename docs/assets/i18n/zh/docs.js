@@ -93,8 +93,8 @@
     '<a href="../limits/">API limits</a>: what people ask for that the Archicad API does not offer, with what to do instead.':
         '<a href="../limits/">API 限制</a>：人们想要但 Archicad API 不提供的功能，以及替代做法。',
     'Does Tapir use this function of the Archicad API?': 'Tapir 使用了 Archicad API 的这个函数吗？',
-    '<a href="../api-coverage/">API coverage</a>: every function of the API and whether Tapir uses it, is working on it or skipped it, updated every hour.':
-        '<a href="../api-coverage/">API 覆盖率</a>：API 的每个函数，以及 Tapir 是否使用、正在处理或已跳过，每小时更新。',
+    '<a href="../api-coverage/">API coverage</a>: every function of the API and whether Tapir uses it, is working on it or skipped it, updated several times a day.':
+        '<a href="../api-coverage/">API 覆盖率</a>：API 的每个函数，以及 Tapir 是否使用、正在处理或已跳过，每天更新数次。',
     'Can a command change this setting of an element?': '有命令能修改元素的这个设置吗？',
     '<a href="../field-coverage/">Field coverage</a>: the settings of each element type, and which a command has a key for.':
         '<a href="../field-coverage/">字段覆盖率</a>：每种元素类型的设置，以及哪些设置在命令中有对应的键。',
@@ -112,5 +112,7 @@
         'Tapir 文档：指南和教程、每条 JSON 命令、Grasshopper 组件、Python 客户端、Tapir 覆盖的 Archicad API，以及调用 Tapir 的方式。',
     // What to do with each code box
     'What a script sends': '脚本发送的内容',
-    'What Archicad answers': 'Archicad 的回答'
+    'What Archicad answers': 'Archicad 的回答',
+    'Coming from Dynamo?': '用过 Dynamo？',
+    'Looking for macros?': '在找宏？'
 });

@@ -854,7 +854,8 @@ GS::Optional<GS::UniString> FindModelViewOptionCommand::GetRawResponseSchema () 
                 "description": "The index of the model view option combination."
             },
             "modelViewOptionId": {
-                "$ref": "#/ModelViewOptionId"
+                "$ref": "#/ModelViewOptionId",
+                "description": "The identifier of the model view option combination. Missing when Archicad gives the combination no guid; find it by name or index then."
             },
             "name": {
                 "type": "string",
@@ -868,7 +869,6 @@ GS::Optional<GS::UniString> FindModelViewOptionCommand::GetRawResponseSchema () 
         "additionalProperties": false,
         "required": [
             "index",
-            "modelViewOptionId",
             "name",
             "flags"
         ]
@@ -920,7 +920,7 @@ GS::ObjectState FindModelViewOptionCommand::Execute (const GS::ObjectState& para
             }
             ACAPI_FreeGDLModelViewOptionsPtr (&modelViewOption.modelViewOpt.gdlOptions);
             const bool matches = (guidToSearch != APINULLGuid)
-                ? modelViewOption.head.guid == guidToSearch
+                ? GetModelViewOptionGuid (modelViewOption.head, name) == guidToSearch
                 : name.Compare (nameToSearch, CaseInsensitive) == GS::UniString::Equal;
             if (matches) {
                 searchHead.index = modelViewOption.head.index;
@@ -948,13 +948,14 @@ GS::ObjectState FindModelViewOptionCommand::Execute (const GS::ObjectState& para
         return CreateErrorResponse (err, "Failed to read the model view option combination found.");
     }
     ACAPI_FreeGDLModelViewOptionsPtr (&modelViewOption.modelViewOpt.gdlOptions);
-    if (guidToSearch != APINULLGuid && modelViewOption.head.guid != guidToSearch) {
+    const API_Guid foundGuid = GetModelViewOptionGuid (modelViewOption.head, name);
+    if (guidToSearch != APINULLGuid && foundGuid != guidToSearch) {
         return CreateErrorResponse (APIERR_BADID, "No model view option combination has the given modelViewOptionId.");
     }
 
     GS::ObjectState response;
     response.Add ("index", static_cast<Int32> (modelViewOption.head.index));
-    response.Add ("modelViewOptionId", CreateGuidObjectState (modelViewOption.head.guid));
+    AddModelViewOptionId (response, foundGuid);
     response.Add ("name", name);
     response.Add ("flags", static_cast<Int32> (modelViewOption.head.flags));
     return response;
@@ -1203,17 +1204,8 @@ GS::Optional<GS::UniString> GetModelViewOptionDetailsCommand::GetInputParameters
                 "type": "object",
                 "properties": {
                     "modelViewOptionId": {
-                        "type": "object",
-                        "description": "The identifier of the model view option combination (see FindModelViewOption).",
-                        "properties": {
-                            "guid": {
-                                "$ref": "#/Guid"
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "guid"
-                        ]
+                        "$ref": "#/ModelViewOptionId",
+                        "description": "The identifier of the model view option combination (see FindModelViewOption)."
                     },
                     "name": {
                         "type": "string",
@@ -1258,7 +1250,8 @@ GS::Optional<GS::UniString> GetModelViewOptionDetailsCommand::GetRawResponseSche
                                 "description": "The index of the model view option combination, the one SetViewOptions takes as modelViewOptionIndex."
                             },
                             "modelViewOptionId": {
-                                "$ref": "#/ModelViewOptionId"
+                                "$ref": "#/ModelViewOptionId",
+                                "description": "The identifier of the model view option combination. Missing when Archicad gives the combination no guid; find it by name then."
                             },
                             "name": {
                                 "type": "string",
@@ -1330,7 +1323,6 @@ GS::Optional<GS::UniString> GetModelViewOptionDetailsCommand::GetRawResponseSche
                         "additionalProperties": false,
                         "required": [
                             "index",
-                            "modelViewOptionId",
                             "name",
                             "modelViewOptions",
                             "gdlOptions"
@@ -1363,11 +1355,11 @@ struct StoredModelViewOption {
 // Serializes a combination read with ACAPI_Navigator_ModelViewOptions_Get. The gdlOptions array
 // (a GSPtr, sized as the DevKit's Environment_Control example sizes it) and the parameter handles
 // in it stay owned by the caller, who frees them with ACAPI_FreeGDLModelViewOptionsPtr.
-GS::ObjectState CreateModelViewOptionDetails (API_ModelViewOptionsType& modelViewOption, const GS::UniString& name)
+GS::ObjectState CreateModelViewOptionDetails (API_ModelViewOptionsType& modelViewOption, const GS::UniString& name, const API_Guid& guid)
 {
     GS::ObjectState details;
     details.Add ("index", static_cast<Int32> (modelViewOption.head.index));
-    details.Add ("modelViewOptionId", CreateGuidObjectState (modelViewOption.head.guid));
+    AddModelViewOptionId (details, guid);
     details.Add ("name", name);
 
     GS::ObjectState modelViewOptionsOS;
@@ -1414,9 +1406,9 @@ GS::ObjectState GetModelViewOptionDetailsCommand::Execute (const GS::ObjectState
             continue;
         }
         StoredModelViewOption storedOption;
-        storedOption.guid = modelViewOption.head.guid;
+        storedOption.guid = GetModelViewOptionGuid (modelViewOption.head, name);
         storedOption.name = name;
-        storedOption.details = CreateModelViewOptionDetails (modelViewOption, name);
+        storedOption.details = CreateModelViewOptionDetails (modelViewOption, name, storedOption.guid);
         ACAPI_FreeGDLModelViewOptionsPtr (&modelViewOption.modelViewOpt.gdlOptions);
         storedOptions.Push (storedOption);
     }
@@ -2016,6 +2008,39 @@ GS::Optional<GS::UniString> SetViewSettingsCommand::GetRawResponseSchema () cons
     })";
 }
 
+// Archicad keeps a view's rotation (its transformation tr) only together with a stored zoom
+// (saveZoom), and only applies it when the view is opened with its stored zoom (#3581). A view
+// that stores no zoom gets the axis-aligned extent of all elements of its database as zoom box,
+// read without changing the database's live zoom:
+// - ACAPI_Element_GetExtent returns the fit-in-window bounding box of all elements, always
+//   axis-aligned (independent of the current rotation).
+// - SetZoom/GetZoom are never called, so the zoom the database shows is not touched.
+// Returns whether the view stores a zoom afterwards; false when it stored none and the database
+// has no elements to take the extent of.
+static bool StoreZoomForTransformation (const API_NavigatorItem& navigatorItem, API_NavigatorView& navigatorView)
+{
+    if (navigatorView.saveZoom) {
+        return true;
+    }
+
+    API_DatabaseInfo startDb  = {};
+    API_DatabaseInfo targetDb = navigatorItem.db;
+    if (ACAPI_Database_GetCurrentDatabase (&startDb) == NoError &&
+        ACAPI_Window_GetDatabaseInfo      (&targetDb) == NoError &&
+        ACAPI_Database_ChangeCurrentDatabase (&targetDb) == NoError)
+    {
+        API_Box extent = {};
+        if (ACAPI_Element_GetExtent (&extent) == NoError &&
+            extent.xMax > extent.xMin)
+        {
+            navigatorView.zoom     = extent;
+            navigatorView.saveZoom = true;
+        }
+        ACAPI_Database_ChangeCurrentDatabase (&startDb);
+    }
+    return navigatorView.saveZoom;
+}
+
 GS::ObjectState SetViewSettingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> navigatorItemIdsWithViewSettings;
@@ -2092,8 +2117,10 @@ GS::ObjectState SetViewSettingsCommand::Execute (const GS::ObjectState& paramete
             navigatorView.saveZoom = true;
         }
 
+        bool transformationGiven = false;
         double rotation = 0.0;
         if (viewSettingsOS->Get ("rotation", rotation)) {
+            transformationGiven = true;
             const double c = cos (rotation);
             const double s = sin (rotation);
             navigatorView.tr.tmx[0]  = c;   navigatorView.tr.tmx[1]  = -s;  navigatorView.tr.tmx[2]  = 0.0;
@@ -2114,7 +2141,19 @@ GS::ObjectState SetViewSettingsCommand::Execute (const GS::ObjectState& paramete
             if (translationOS->Get ("x", tx) && translationOS->Get ("y", ty)) {
                 navigatorView.tr.tmx[3] = tx;
                 navigatorView.tr.tmx[7] = ty;
+                transformationGiven = true;
             }
+        }
+
+        // Archicad keeps the transformation only together with a stored zoom, and answers
+        // success while dropping it otherwise (#3581). So, as SetViewRotation does, giving
+        // rotation or translation turns the stored zoom on, with the extent of the view's
+        // elements as zoom box unless the view stores one or zoom is given above.
+        if (transformationGiven && !StoreZoomForTransformation (navigatorItem, navigatorView)) {
+            executionResults (CreateFailedExecutionResult (APIERR_BADPARS,
+                "Archicad keeps the rotation and translation of a view only together with a stored zoom, and this view stores none and has no elements to zoom to. "
+                "Give a zoom box (zoom) with them. Nothing was written."));
+            continue;
         }
 
         GS::UniString structureDisplayStr;
@@ -2182,6 +2221,12 @@ GS::ObjectState SetViewSettingsCommand::Execute (const GS::ObjectState& paramete
             saveFlagsOS->Get ("dimensions", navigatorView.saveDim);
             saveFlagsOS->Get ("penSet", navigatorView.savePenSet);
             saveFlagsOS->Get ("structureDisplay", navigatorView.saveStructureDisplay);
+        }
+
+        if (transformationGiven && !navigatorView.saveZoom) {
+            executionResults (CreateFailedExecutionResult (APIERR_BADPARS,
+                "Archicad keeps the rotation and translation of a view only together with a stored zoom, so they cannot be given with saveFlags.zoom false. Nothing was written."));
+            continue;
         }
 
         err = ACAPI_Navigator_ChangeNavigatorView (&navigatorItem, &navigatorView);
@@ -3348,32 +3393,8 @@ GS::ObjectState SetViewRotationCommand::Execute (const GS::ObjectState& paramete
         }
         const GS::OnExit freeView ([&navigatorView] () { FreeNavigatorView (navigatorView); });
 
-        // Obtain the axis-aligned model extent for this database without
-        // modifying the database's live zoom state.
-        // - ACAPI_Element_GetExtent returns the fit-in-window bounding box of
-        //   all elements, always axis-aligned (independent of current rotation).
-        // - We never call SetZoom/GetZoom, so the shared database zoom is
-        //   untouched. Views without their own saveZoom keep using whatever
-        //   the database currently shows.
-        // ArchiCAD only applies tr (rotation) when navigating to a view whose
-        // saveZoom flag is true.
-        if (!navigatorView.saveZoom) {
-            API_DatabaseInfo startDb  = {};
-            API_DatabaseInfo targetDb = navigatorItem.db;
-            if (ACAPI_Database_GetCurrentDatabase (&startDb) == NoError &&
-                ACAPI_Window_GetDatabaseInfo      (&targetDb) == NoError &&
-                ACAPI_Database_ChangeCurrentDatabase (&targetDb) == NoError)
-            {
-                API_Box extent = {};
-                if (ACAPI_Element_GetExtent (&extent) == NoError &&
-                    extent.xMax > extent.xMin)
-                {
-                    navigatorView.zoom     = extent;
-                    navigatorView.saveZoom = true;
-                }
-                ACAPI_Database_ChangeCurrentDatabase (&startDb);
-            }
-        }
+        // Archicad only keeps and applies tr (rotation) when the view stores its zoom.
+        StoreZoomForTransformation (navigatorItem, navigatorView);
 
         const double c = cos (rotation);
         const double s = sin (rotation);
@@ -4444,7 +4465,7 @@ GS::Optional<GS::UniString> RenameNavigatorItemCommand::GetInputParametersSchema
             },
             "newId": {
                 "type": "string",
-                "description": "The new ID of the item. On a layout it is the custom layout number (customLayoutNumbering is switched on); on a Project Map section, elevation, interior elevation, detail or worksheet it is the reference ID of the element behind the item; on any other item, a Project Map folder (Archicad 30) included, it is the custom ID of the navigator item (customUiId becomes true)."
+                "description": "The new ID of the item. On a layout it is the custom layout number (customLayoutNumbering is switched on); on a Project Map section, elevation, interior elevation, detail or worksheet it is the reference ID of the element behind the item (of its database, for an independent detail or worksheet); on any other item, a Project Map folder (Archicad 30) included, it is the custom ID of the navigator item (customUiId becomes true)."
             },
             "customName": {
                 "type": "boolean",
@@ -4594,6 +4615,42 @@ static GSErrCode RenameViewpointElement (const API_DatabaseInfo& dbInfo, const G
         failureMessage = "Failed to rename the element behind the navigator item.";
     }
     return err;
+}
+
+// An independent detail or worksheet (made with CreateDetails / CreateWorksheets, or in
+// the Project Map) has no marker element behind its viewpoint: its name and ID are the
+// name and the reference ID of its own database, which ACAPI_Database_ModifyDatabase
+// renames (see the remarks of API_DatabaseInfo in the DevKit) (#3481). The database is
+// read back, so a rename Archicad ignores is reported as an error.
+static GSErrCode RenameIndependentViewpointDatabase (const API_DatabaseInfo& dbInfo, const GS::UniString* newName, const GS::UniString* newId, GS::UniString& failureMessage)
+{
+    API_DatabaseInfo requested = dbInfo;
+    if (newName != nullptr) {
+        CopyToFixedLengthString (requested.name, *newName);
+    }
+    if (newId != nullptr) {
+        CopyToFixedLengthString (requested.ref, *newId);
+    }
+    GSErrCode err = ACAPI_Database_ModifyDatabase (&requested);
+    if (err != NoError) {
+        failureMessage = "Failed to rename the database of the detail or worksheet behind the navigator item.";
+        return err;
+    }
+
+    API_DatabaseInfo changed = {};
+    changed.typeID = dbInfo.typeID;
+    changed.databaseUnId = dbInfo.databaseUnId;
+    err = ACAPI_Window_GetDatabaseInfo (&changed);
+    if (err != NoError) {
+        failureMessage = "Failed to read back the database of the detail or worksheet after the change.";
+        return err;
+    }
+    if ((newName != nullptr && GS::UniString (changed.name) != GS::UniString (requested.name)) ||
+        (newId != nullptr && GS::UniString (changed.ref) != GS::UniString (requested.ref))) {
+        failureMessage = "Archicad did not apply the new name or ID to the database of the detail or worksheet, so the change was undone.";
+        return APIERR_REFUSEDPAR;
+    }
+    return NoError;
 }
 
 static bool ContainsNavigatorItem (API_NavigatorItem item, API_NavigatorMapID mapId, const API_Guid& guid)
@@ -4820,7 +4877,9 @@ GS::ObjectState RenameNavigatorItemCommand::Execute (const GS::ObjectState& para
     // elevations, worksheets, details and 3D documents) is an API_FolderNavItem without
     // an element behind it, and ACAPI_Navigator_ChangeNavigatorItem does rename it: the
     // Navigator shows the new name and so do its clone folders in the View Map (checked
-    // on Archicad 30 build 3001). Every other Project Map item is refused here.
+    // on Archicad 30 build 3001). An independent detail or worksheet has no element
+    // behind it; its name and ID are those of its database, which is renamed instead
+    // (#3481). Every other Project Map item is refused here.
     // A publisher set is named by its API_NavigatorSet, which the API only reads
     // (ACAPI_Navigator_GetNavigatorSet; there is no function that changes a set).
     // ACAPI_Navigator_ChangeNavigatorItem on the set's root item returns NoError and the
@@ -4835,12 +4894,18 @@ GS::ObjectState RenameNavigatorItemCommand::Execute (const GS::ObjectState& para
 
     const bool isProjectMapItem = (hasNewName || resetCustomName || hasNewId) && IsProjectMapItem (guid);
     API_DatabaseInfo dbInfo = navItem.db;
-    const bool renameLinkedElement = isProjectMapItem &&
-                                     !resetCustomName &&
-                                     ACAPI_Window_GetDatabaseInfo (&dbInfo) == NoError &&
-                                     dbInfo.linkedElement != APINULLGuid;
+    const bool isDetailOrWorksheet = navItem.itemType == API_DetailDrawingNavItem || navItem.itemType == API_WorksheetDrawingNavItem;
+    if (isDetailOrWorksheet) {
+        dbInfo.typeID = navItem.itemType == API_DetailDrawingNavItem ? APIWind_DetailID : APIWind_WorksheetID;
+    }
+    const bool hasDatabaseInfo = isProjectMapItem &&
+                                 !resetCustomName &&
+                                 ACAPI_Window_GetDatabaseInfo (&dbInfo) == NoError;
+    const bool renameLinkedElement = hasDatabaseInfo && dbInfo.linkedElement != APINULLGuid;
+    // An independent detail or worksheet has no element behind it; its database is renamed instead (#3481).
+    const bool renameIndependentDatabase = hasDatabaseInfo && !renameLinkedElement && isDetailOrWorksheet;
     const bool isProjectMapFolder = isProjectMapItem && navItem.itemType == API_FolderNavItem && !IsProjectMapRoot (guid);
-    if (isProjectMapItem && !renameLinkedElement && !isProjectMapFolder) {
+    if (isProjectMapItem && !renameLinkedElement && !renameIndependentDatabase && !isProjectMapFolder) {
         return CreateFailedExecutionResult (APIERR_REFUSEDPAR,
             "The name and the ID of this Project Map item cannot be changed (only those of sections, elevations, interior elevations, details, worksheets and folders can). Rename its view in the View Map instead.");
     }
@@ -4889,6 +4954,26 @@ GS::ObjectState RenameNavigatorItemCommand::Execute (const GS::ObjectState& para
             // The undo scope did not open (nested undoable command, teamwork state): the lambda never ran.
             err = undoErr;
             failureMessage = "Failed to rename the element behind the navigator item.";
+        }
+        if (err != NoError) {
+            return CreateFailedExecutionResult (err, failureMessage);
+        }
+        return CreateSuccessfulExecutionResult ();
+    }
+
+    if (renameIndependentDatabase) {
+        // As above, an error inside the undoable command rolls the change back.
+        GS::UniString failureMessage;
+        const GSErrCode undoErr = ACAPI_CallUndoableCommand ("RenameNavigatorItemCommand", [&]() -> GSErrCode {
+            err = RenameIndependentViewpointDatabase (dbInfo,
+                                                      hasNewName ? &newName : nullptr,
+                                                      hasNewId ? &newId : nullptr,
+                                                      failureMessage);
+            return err;
+        });
+        if (err == NoError && undoErr != NoError) {
+            err = undoErr;
+            failureMessage = "Failed to rename the database of the detail or worksheet behind the navigator item.";
         }
         if (err != NoError) {
             return CreateFailedExecutionResult (err, failureMessage);
