@@ -543,13 +543,6 @@ jobs:
               echo "::endgroup::"; continue
             fi
 
-            # Deleting the head branch of a fork's pull request needs write
-            # access to the fork, which this token does not have.
-            delete=--delete-branch
-            if [ "$fromFork" = "true" ]; then
-              delete=""
-            fi
-
             if [ "${DRY_RUN:-}" = "true" ]; then
               echo "would merge: all three gates passed ($total checks green, author $author: $permission)"
               echo "::endgroup::"; continue
@@ -565,12 +558,41 @@ jobs:
             # The merge is also allowed to fail without aborting the sweep:
             # branch protection, disabled merge commits or a stale pull request
             # must not leave every later candidate unevaluated.
-            if ! gh pr merge "$pr" --repo "$REPO" --merge $delete \
+            if ! gh pr merge "$pr" --repo "$REPO" --merge \
                  --match-head-commit "$headOid"; then
               echo "skip: the merge was refused - the head moved, branch protection, or merge commits are disabled"
               echo "::endgroup::"; continue
             fi
             echo "merged at $headOid"
+
+            # Delete the merged head branch, as `gh pr merge --delete-branch`
+            # did, but first move every open pull request stacked on it to
+            # this pull request's base. Deleting a branch through the API
+            # closes the pull requests based on it, and a closed pull request
+            # can no longer be retargeted (#3597, #3598); GitHub only
+            # retargets them itself for its own "Automatically delete head
+            # branches" setting, which is off here. A fork's branch is not
+            # ours to delete, and one that moved after the merge is kept.
+            if [ "$fromFork" != "true" ]; then
+              stacked=$(gh api "repos/$REPO/pulls?state=open&base=$headName&per_page=100" --jq '.[].number' || echo FAILED)
+              retargeted=true
+              for dependent in $stacked; do
+                if [ "$dependent" = "FAILED" ] || ! gh api -X PATCH "repos/$REPO/pulls/$dependent" -f base="$base" >/dev/null; then
+                  retargeted=false
+                  echo "::warning::could not move #${dependent} from $headName to $base: keeping $headName"
+                else
+                  echo "moved #$dependent from $headName to $base"
+                fi
+              done
+              tip=$(gh api "repos/$REPO/git/ref/heads/$headName" --jq '.object.sha' 2>/dev/null || true)
+              if [ "$retargeted" = "true" ] && [ "$tip" = "$headOid" ]; then
+                gh api -X DELETE "repos/$REPO/git/refs/heads/$headName" >/dev/null \
+                  && echo "deleted $headName" \
+                  || echo "::warning::could not delete $headName"
+              elif [ "$retargeted" = "true" ]; then
+                echo "keep $headName: its tip moved after the merge"
+              fi
+            fi
 
             # A release fix: start the release again, which re-tags the
             # unpublished version on the fixed main. A merge made with this
