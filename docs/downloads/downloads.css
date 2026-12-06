@@ -108,6 +108,12 @@
 .dl-versions .bars .mac { background: var(--dl-mac) }
 .dl-versions .count { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right }
 
+/* A count that just changed (downloads.js, setCount) lights up in the accent for a moment, and the bars
+   slide to their new lengths, as the numbers follow the counter. */
+.dl-card .dl-bump, .dl-table td.dl-bump, .figures strong.dl-bump { color: var(--link) }
+.motion .dl-count, .motion .dl-versions .count, .motion .dl-table td, .motion .figures strong { transition: color .6s var(--ease) }
+.motion .dl-bar i, .motion .dl-versions .bars i { transition: width .8s var(--ease) }
+
 @media (max-width: 900px) {
     .dl-kinds { grid-template-columns: minmax(0, 1fr) }
 }
