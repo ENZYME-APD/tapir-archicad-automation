@@ -313,7 +313,7 @@ GS::Optional<GS::UniString> CheckOpeningSize (const GS::ObjectState& data)
 // site ambiguous between the two.
 } // namespace
 
-GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDatabase, bool& switched)
+GSErrCode SwitchCurrentDatabase (API_WindowTypeID databaseType, API_DatabaseInfo& previousDatabase, bool& switched)
 {
     switched = false;
 
@@ -321,18 +321,18 @@ GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDatabase, 
     if (err != NoError) {
         return err;
     }
-    if (previousDatabase.typeID == APIWind_FloorPlanID) {
+    if (previousDatabase.typeID == databaseType) {
         return NoError;
     }
 
-    API_DatabaseInfo floorPlanDatabase = {};
-    floorPlanDatabase.typeID = APIWind_FloorPlanID;
-    err = ACAPI_Window_GetDatabaseInfo (&floorPlanDatabase);
+    API_DatabaseInfo targetDatabase = {};
+    targetDatabase.typeID = databaseType;
+    err = ACAPI_Window_GetDatabaseInfo (&targetDatabase);
     if (err != NoError) {
         return err;
     }
 
-    err = ACAPI_Database_ChangeCurrentDatabase (&floorPlanDatabase);
+    err = ACAPI_Database_ChangeCurrentDatabase (&targetDatabase);
     if (err != NoError) {
         return err;
     }

@@ -613,10 +613,15 @@ GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementL
 // ExtendedElementCommands.cpp, next to the Window/Door specific variant.
 GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API_ElemTypeID expectedTypeId);
 
-// Makes the floor plan the current database (not the front window) and reports in `switched`
-// whether it had to; the caller puts `previousDatabase` back when it did. Defined in
-// ExtendedElementCommands.cpp.
-GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDatabase, bool& switched);
+// Makes the database of the given window type (e.g. the floor plan or the 3D model) the current
+// database (not the front window) and reports in `switched` whether it had to; the caller puts
+// `previousDatabase` back when it did. Defined in ExtendedElementCommands.cpp.
+GSErrCode SwitchCurrentDatabase (API_WindowTypeID databaseType, API_DatabaseInfo& previousDatabase, bool& switched);
+
+inline GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDatabase, bool& switched)
+{
+    return SwitchCurrentDatabase (APIWind_FloorPlanID, previousDatabase, switched);
+}
 
 bool LoadElementHeaderByGuid (const API_Guid& elementGuid, API_Elem_Head& elementHeader);
 bool DoesElementExist (const API_Guid& elementGuid, API_ElemTypeID expectedTypeId);
