@@ -63,10 +63,10 @@ class ScriptDownloads (unittest.TestCase):
         data = downloads.add_to_catalogue (counts, catalogue ())
         self.assertEqual ({s['slug']: s['downloads'] for s in data['scripts']}, {'area': 17, 'doors': 4})
 
-    def test_a_file_read_for_the_first_time_asks_for_a_year (self):
+    def test_a_file_read_for_the_first_time_asks_for_the_last_month_by_day (self):
         fetch = Fetch ({A: [], B: None})
         counts = downloads.update ({'version': 1, 'files': {}}, catalogue (), fetch)
-        self.assertTrue (all ('period=year' in url for url in fetch.asked))
+        self.assertTrue (fetch.asked and all ('period=month' in url for url in fetch.asked))
         # Nothing counted yet: no "downloads" at all, so the page keeps its category order.
         self.assertNotIn ('downloads', downloads.add_to_catalogue (counts, catalogue ()) ['scripts'] [0])
         self.assertNotIn ('downloads', downloads.add_to_catalogue ({'version': 1, 'files': {}}, catalogue ()) ['scripts'] [1])

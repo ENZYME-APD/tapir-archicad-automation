@@ -17,7 +17,8 @@ It writes script-downloads.json, the daily counts of every entry file it has eve
 jsDelivr keeps a rolling window (and its numbers trail by about two days), so each run asks for the
 last month and merges it day by day into the previous file: a day's number is replaced by the newer
 one, and days that left jsDelivr's window are kept, so the counts never shrink. A file read for the
-first time is asked for the last year. Then it adds "downloads" to each script of catalogue.json (in
+first time is asked for the same month: the scripts were installed from jsDelivr only since the
+catalogue gave its addresses, and a longer period may come by month rather than by day. Then it adds "downloads" to each script of catalogue.json (in
 place): the sum of every day of every version's entry file, once any script has been downloaded. With --offline it asks jsDelivr nothing
 and only adds the previous counts to the catalogue (the hourly and push runs of site_data.yml).
 
@@ -98,8 +99,7 @@ def update (counts, catalogue, fetch=fetch_json):
     for _, repo, commit, path in entry_files (catalogue):
         commits.setdefault ((repo, commit), []).append (path)
     for (repo, commit), paths in sorted (commits.items ()):
-        period = 'month' if all (f'{commit}/{path}' in files for path in paths) else 'year'
-        answer = files_of_commit (repo, commit, period, fetch)
+        answer = files_of_commit (repo, commit, 'month', fetch)
         for path in paths:
             days = files.setdefault (f'{commit}/{path}', {})
             days.update (answer.get ('/' + path, {}))
