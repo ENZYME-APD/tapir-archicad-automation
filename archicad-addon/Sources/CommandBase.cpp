@@ -2649,6 +2649,18 @@ GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementL
     return NoError;
 }
 
+GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy)
+{
+    GS::Array<API_Neig> elementsToEdit = { API_Neig (elemGuid) };
+
+    API_EditPars editPars = {};
+    editPars.typeID = APIEdit_Drag;
+    editPars.endC = moveVector;
+    editPars.withDelete = !withCopy;
+
+    return ACAPI_Element_Edit (&elementsToEdit, editPars);
+}
+
 // The name of every story by its index.
 std::map<short, GS::UniString> GetStoryNames ()
 {
