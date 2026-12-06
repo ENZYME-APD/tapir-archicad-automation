@@ -583,7 +583,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetHotlinkSourceStatusCommand> (
             projectCommands, "1.8.0",
-            "Tells for each hotlink source file whether it is available, missing, not accessible, incompatible or offline. Available from Archicad 27."
+            "Tells for each source file of a hotlink of the project (the locations GetHotlinks returns) whether it is available, missing, not accessible, incompatible or offline; any other path gets an error item. Available from Archicad 27."
         );
         err |= RegisterCommand<OpenProjectCommand> (
             projectCommands, "1.0.7",
