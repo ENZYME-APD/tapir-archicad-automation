@@ -60,6 +60,10 @@
     'Move the lines or the arc of an angle dimension': 'Mover las líneas o el arco de una cota angular',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Bórrela y vuelva a crearla con <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.',
+    'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
+        'Cambiar la casilla «Cota estática» o las opciones de los elementos multicapa (total, núcleo, línea de referencia) de una cota lineal',
+    'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
+        'Para una cota estática, indique coordenadas como sus puntos de cota en <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; para una asociativa, indique elementos. Cambie las opciones de los elementos multicapa en Archicad, en la configuración de cotas de las cotas seleccionadas.',
     'Set the position or the offset of a stair\'s walking line': 'Definir la posición o el desfase de la línea de huella de una escalera',
     'Anchor the sill or header of a window or door to the project zero or to a reference level':
         'Anclar el antepecho o el dintel de una ventana o puerta al cero del proyecto o a un nivel de referencia',

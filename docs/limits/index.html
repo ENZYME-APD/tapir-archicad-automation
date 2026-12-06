@@ -230,6 +230,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label">&ndash;</td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>API_DimensionType</code> has <code>defStaticDim</code> and <code>compAutoThick</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30), and the <code>API_DimensionID</code> row of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>) says the setting parameters can be modified, but on Archicad 26, 28 and 29 both are kept as they were, also with each marked in the mask: a dimension of coordinates reads back static and one of walls not static, whatever is written, and two new dimensions created with opposite layered options read back the same ones.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3422">#3422</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Set the position or the offset of a stair's walking line</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Nothing yet</td>
