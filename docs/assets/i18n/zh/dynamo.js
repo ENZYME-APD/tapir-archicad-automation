@@ -1,7 +1,7 @@
 /* 中文: the Dynamo page (dynamo-for-archicad/index.html). See ../README.md.
    Product, tool and button names stay English, as the software shows them. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Dynamo for Archicad? What to use instead | Tapir': 'Archicad 有 Dynamo 吗？可以用什么代替 | Tapir',
+    'Dynamo or pyRevit for Archicad? What to use instead | Tapir': 'Archicad 有 Dynamo 或 pyRevit 吗？可以用什么代替 | Tapir',
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Dynamo for Archicad':
         '<a href="../">Tapir</a> / <a href="../docs/">文档</a> / Archicad 与 Dynamo',
     'Dynamo for <em>Archicad?</em>': 'Archicad 有 <em>Dynamo 吗？</em>',
