@@ -1,0 +1,167 @@
+{
+  "title": "SetInteriorElevationsDetails on segment 2 of a four-segment Interior Elevation changes only that segment and keeps every viewpoint database (#3567)",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [ "InteriorElevation" ],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "interior elevation of four segments",
+      "command": "CreateInteriorElevations",
+      "params": {
+        "interiorElevationsData": [
+          {
+            "nodeCoordinates": [
+              { "x": 1100.0, "y": 1100.0 },
+              { "x": 1106.0, "y": 1100.0 },
+              { "x": 1106.0, "y": 1104.0 },
+              { "x": 1100.0, "y": 1104.0 },
+              { "x": 1100.0, "y": 1100.5 }
+            ],
+            "depth": 2.0,
+            "name": "TapirCheck IE4",
+            "id": "TC-IE4",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "ie": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "interior elevation created" }
+      ]
+    },
+    {
+      "id": "the segments before the change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
+      "save": {
+        "n0": "detailsOfElements[0].details.segments[0].name",
+        "n1": "detailsOfElements[0].details.segments[1].name",
+        "n3": "detailsOfElements[0].details.segments[3].name",
+        "i0": "detailsOfElements[0].details.segments[0].idStr",
+        "i1": "detailsOfElements[0].details.segments[1].idStr",
+        "i3": "detailsOfElements[0].details.segments[3].idStr",
+        "r0": "detailsOfElements[0].details.segments[0].settings.verticalRange",
+        "r1": "detailsOfElements[0].details.segments[1].settings.verticalRange",
+        "r3": "detailsOfElements[0].details.segments[3].settings.verticalRange",
+        "min0": "detailsOfElements[0].details.segments[0].settings.verticalRangeMin",
+        "max0": "detailsOfElements[0].details.segments[0].settings.verticalRangeMax",
+        "min3": "detailsOfElements[0].details.segments[3].settings.verticalRangeMin",
+        "s2StartX": "detailsOfElements[0].details.segments[2].startCoordinate.x",
+        "s2StartY": "detailsOfElements[0].details.segments[2].startCoordinate.y"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments", "len": 4, "name": "four segments" }
+      ]
+    },
+    {
+      "id": "the viewpoint databases before the change",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "InteriorElevation" ] },
+      "save": {
+        "db0": "databases[0].databaseId.guid",
+        "db1": "databases[1].databaseId.guid",
+        "db2": "databases[2].databaseId.guid",
+        "db3": "databases[3].databaseId.guid"
+      },
+      "expect": [
+        { "path": "databases", "len": 4, "name": "one viewpoint per segment" }
+      ]
+    },
+    {
+      "id": "rename segment 2",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": {
+        "interiorElevationsWithDetails": [
+          {
+            "elementId": { "guid": "${ie}" },
+            "details": {
+              "segments": [ { "segmentIndex": 2, "name": "TapirCheck IE4 S2", "id": "TC-IE4-S2" } ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "applied to segment 2 only (a change to another segment is reported and undone)" }
+      ]
+    },
+    {
+      "id": "limit the vertical range of segment 2",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": {
+        "interiorElevationsWithDetails": [
+          {
+            "elementId": { "guid": "${ie}" },
+            "details": {
+              "segments": [
+                {
+                  "segmentIndex": 2,
+                  "settings": { "verticalRange": "Limited", "verticalRangeMin": -0.34, "verticalRangeMax": 3.16 }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "applied to segment 2 only (a change to another segment is reported and undone)" }
+      ]
+    },
+    {
+      "id": "read every segment back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
+      "save": {
+        "s2StartXAfter": "detailsOfElements[0].details.segments[2].startCoordinate.x",
+        "s2StartYAfter": "detailsOfElements[0].details.segments[2].startCoordinate.y"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments", "len": 4, "name": "still four segments" },
+        { "path": "detailsOfElements[0].details.segments[2].name", "eq": "TapirCheck IE4 S2", "name": "segment 2 renamed" },
+        { "path": "detailsOfElements[0].details.segments[2].idStr", "eq": "TC-IE4-S2", "name": "segment 2 got its ID" },
+        { "path": "detailsOfElements[0].details.segments[2].settings.verticalRange", "eq": "Limited", "name": "segment 2 limited" },
+        { "path": "detailsOfElements[0].details.segments[2].settings.verticalRangeMin", "approx": -0.34, "name": "segment 2 minimum" },
+        { "path": "detailsOfElements[0].details.segments[2].settings.verticalRangeMax", "approx": 3.16, "name": "segment 2 maximum" },
+        { "path": "detailsOfElements[0].details.segments[0].name", "eq": "${n0}", "name": "segment 0 keeps its name" },
+        { "path": "detailsOfElements[0].details.segments[1].name", "eq": "${n1}", "name": "segment 1 keeps its name" },
+        { "path": "detailsOfElements[0].details.segments[3].name", "eq": "${n3}", "name": "segment 3 keeps its name" },
+        { "path": "detailsOfElements[0].details.segments[0].idStr", "eq": "${i0}", "name": "segment 0 keeps its ID" },
+        { "path": "detailsOfElements[0].details.segments[1].idStr", "eq": "${i1}", "name": "segment 1 keeps its ID" },
+        { "path": "detailsOfElements[0].details.segments[3].idStr", "eq": "${i3}", "name": "segment 3 keeps its ID" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.verticalRange", "eq": "${r0}", "name": "segment 0 keeps its vertical range" },
+        { "path": "detailsOfElements[0].details.segments[1].settings.verticalRange", "eq": "${r1}", "name": "segment 1 keeps its vertical range" },
+        { "path": "detailsOfElements[0].details.segments[3].settings.verticalRange", "eq": "${r3}", "name": "segment 3 keeps its vertical range" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.verticalRangeMin", "approx": "${min0}", "name": "segment 0 keeps its minimum" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.verticalRangeMax", "approx": "${max0}", "name": "segment 0 keeps its maximum" },
+        { "path": "detailsOfElements[0].details.segments[3].settings.verticalRangeMin", "approx": "${min3}", "name": "segment 3 keeps its minimum" },
+        { "expr": "${s2StartXAfter} - ${s2StartX}", "approx": 0.0, "name": "segment 2 geometry kept (x)" },
+        { "expr": "${s2StartYAfter} - ${s2StartY}", "approx": 0.0, "name": "segment 2 geometry kept (y)" }
+      ]
+    },
+    {
+      "id": "the viewpoint databases after the change",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "InteriorElevation" ] },
+      "expect": [
+        { "path": "databases", "len": 4, "name": "still one viewpoint per segment" },
+        { "path": "databases[*].databaseId.guid", "contains": "${db0}", "name": "viewpoint database 0 kept" },
+        { "path": "databases[*].databaseId.guid", "contains": "${db1}", "name": "viewpoint database 1 kept" },
+        { "path": "databases[*].databaseId.guid", "contains": "${db2}", "name": "viewpoint database 2 kept" },
+        { "path": "databases[*].databaseId.guid", "contains": "${db3}", "name": "viewpoint database 3 kept" }
+      ]
+    }
+  ]
+}
