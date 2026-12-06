@@ -2406,4 +2406,25 @@
   <data name="SetDrawOrder" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\SetDrawOrder.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="CreateCameras" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\CreateCameras.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyCameras" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyCameras.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="SetInteriorElevationsDetails" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\SetInteriorElevationsDetails.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="CreateChangeMarkers" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\CreateChangeMarkers.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyChangeMarkers" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyChangeMarkers.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RebuildMEPRoutingElements" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RebuildMEPRoutingElements.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RemoveElementTrimDirection" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RemoveElementTrimDirection.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
 </root>

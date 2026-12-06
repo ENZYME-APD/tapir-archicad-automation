@@ -6450,5 +6450,61 @@ namespace TapirGrasshopperPlugin.Properties
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
+
+        internal static System.Drawing.Bitmap CreateCameras
+        {
+            get {
+                object obj = ResourceManager.GetObject ("CreateCameras", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyCameras
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyCameras", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap SetInteriorElevationsDetails
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetInteriorElevationsDetails", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap CreateChangeMarkers
+        {
+            get {
+                object obj = ResourceManager.GetObject ("CreateChangeMarkers", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyChangeMarkers
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyChangeMarkers", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap RebuildMEPRoutingElements
+        {
+            get {
+                object obj = ResourceManager.GetObject ("RebuildMEPRoutingElements", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap RemoveElementTrimDirection
+        {
+            get {
+                object obj = ResourceManager.GetObject ("RemoveElementTrimDirection", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
     }
 }
