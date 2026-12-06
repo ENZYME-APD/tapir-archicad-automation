@@ -101,7 +101,7 @@ created_guids = []
 def make_prop(name, ptype, expr_list):
     r = run('CreatePropertyDefinitions', {'propertyDefinitions': [
         {'propertyDefinition': {
-            'name': name, 'description': '', 'type': ptype, 'isEditable': False,
+            'name': name, 'description': '', 'type': ptype, 'isEditable': True,
             'defaultValue': {'expressions': expr_list},
             'group': {'propertyGroupId': {'guid': group_guid}},
             'availability': all_avail,

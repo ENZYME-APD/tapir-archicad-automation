@@ -829,5 +829,6 @@ jobs:
 # This workflow only reviews. Merging is claude_auto_merge.yml, which requires
 # every check green and a diff touching none of the release critical paths,
 # plus a collaborator author, or - for the issue bot's own pull requests - a
-# `claude-review` success recorded at least three days earlier. See that file's
+# `claude-review` success recorded at least BOT_AUTO_MERGE_DELAY_HOURS earlier
+# (or a trusted tester's passing community test of the head). See that file's
 # header for why those gates are shell rather than a model decision.

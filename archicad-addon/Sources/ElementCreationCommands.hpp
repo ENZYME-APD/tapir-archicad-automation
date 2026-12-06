@@ -75,6 +75,12 @@ protected:
     GS::String     arrayFieldName;
 };
 
+// Shared by SetDetailsOfElementsCommand (ElementCommands.cpp, where it is defined) and the optional
+// "drawIndex" of the Create* commands (#3496): moves an element that is not a door, window or
+// skylight to the Display Order level target (1-14), or to the default level of its type for 0,
+// with the Bring Forward / Send Backward / Reset tools. It does not read the result back.
+void MoveElementToDrawIndex (const API_Elem_Head& head, Int32 target);
+
 // Optional "layerIndex" of the Create* commands: puts the new element on that layer instead of the layer
 // of the favorite or of the tool defaults. Returns an error response for a missing or locked layer.
 GS::Optional<GS::ObjectState> ApplyLayerIndexFromParameters (const GS::ObjectState& parameters, API_Element& element);
@@ -110,6 +116,10 @@ public:
 // with a mask, marks them in it; it returns an error message for an unknown attribute id.
 void AddZoneContourAndCoverFill (const API_ZoneType& zone, GS::ObjectState& details);
 GS::Optional<GS::UniString> ApplyZoneContourAndCoverFill (const GS::ObjectState& details, API_ZoneType& zone, API_Element* mask);
+// Reads a changed zone back and names each of coverFill.useLocalOrigo, locOrigo and fillAngle given
+// in details that Archicad did not keep: ACAPI_Element_Change returns NoError while it leaves them
+// as they were (#3409), so ModifyZones and SetDetailsOfElements fail the item instead of a success.
+GS::Optional<GS::UniString> GetUnappliedZoneCoverFill (const API_Guid& guid, const GS::ObjectState& details);
 void AddZoneDisplayStampPenAndReduction (const API_ZoneType& zone, GS::ObjectState& details);
 GS::Optional<GS::UniString> ApplyZoneDisplayStampPenAndReduction (const GS::ObjectState& details, API_ZoneType& zone, API_Element* mask);
 
@@ -246,6 +256,8 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+    // A railing from a favorite (Archicad 29 and later) is created with its parts' GDL parameters.
+    virtual GS::Optional<GS::ObjectState> CreateElement (API_Element& element, API_ElementMemo& memo, const GS::ObjectState& parameters) const override;
     // Gives a railing made from templateElementId the template's renovation status and renovation filter,
     // which ACAPI_Element_Create does not take from the header of a railing (#3146).
     virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
@@ -485,6 +497,14 @@ GS::Optional<GS::ObjectState> ReadContentForStyleOnlyModify (const API_Guid& ele
 // justification, frame, ...) apply through their own masks, leaving the content - and any
 // autotext reference in it - untouched.
 bool StyleNeedsContentRebuild (const GS::ObjectState& style);
+// Whether a style change of a standalone Text has to be written into its paragraphs: Archicad reads
+// the justification and the line spacing of a multistyle text from its paragraphs, not from
+// API_TextType, so a change of those alone left the text as it was (#3407).
+bool StyleNeedsParagraphRebuild (const GS::ObjectState& style);
+// The element-level style fields given in 'style' (justification, spacing, the text frame fields)
+// whose read-back value 'got' differs from the value written, 'wanted', as a space-separated list
+// of their keys; empty when every one took effect.
+GS::UniString TextStyleFieldsNotApplied (const GS::ObjectState& style, const API_TextType& wanted, const API_TextType& got);
 // Builds memo.textContent/paragraphs from either a "runs" array or a plain "text" string.
 GS::Optional<GS::ObjectState> ApplyTextContent (API_ElementMemo& memo, API_TextType& textData, const GS::ObjectState& parameters);
 // Writes widthFactor and charSpaceFactor of a Text or text-class Label again, without a memo, when

@@ -24,9 +24,11 @@
 #include "WebLinks.hpp"
 #include "RepositoryDownloadState.hpp"
 #include "BuiltInScriptsBundle.hpp"
+#include "FilterPattern.hpp"
 #include "OnlineChecks.hpp"
 #include "RS.hpp"
 
+#include <cerrno>
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
@@ -35,7 +37,6 @@
 #include <functional>
 #include <initializer_list>
 #include <map>
-#include <regex>
 #include <string>
 #include <utility>
 #include <vector>
@@ -113,6 +114,39 @@ static GS::UniString UpdateText (Int32 index)
 static GS::UniString ReportText (Int32 index)
 {
     return RSGetIndString (ID_REPORT_STRINGS, index, ACAPI_GetOwnResModule ());
+}
+
+// A filter of config.json (includePattern, excludePattern, excludeFromDownloadPattern) as FilterPattern reads it.
+static FilterPattern ReadFilterPattern (const GS::UniString& pattern)
+{
+    return FilterPattern (pattern.ToCStr ().Get ());
+}
+
+// The token of a listed script's repository as config.json has it now, found by owner, name and folder; empty when
+// the repository is no longer configured. A script keeps a copy of its repository from when it was listed, and
+// config.json may have changed since (edited, Share, the online-checks menu): a token taken from that copy could be
+// out of date, and one read through a pointer into the config's list, as before, could be another repository's.
+static GS::UniString CurrentRepositoryToken (const Config::Repository& listed)
+{
+    for (const Config::Repository& repo : Config::Instance ().Repositories ()) {
+        if (repo.repoOwner == listed.repoOwner && repo.repoName == listed.repoName && repo.relativeLoc == listed.relativeLoc) {
+            return repo.token;
+        }
+    }
+    return GS::EmptyUniString;
+}
+
+// The Report window line for a filter of config.json that is no regular expression, which is then ignored. On the
+// main thread only (ACAPI_WriteReport and the resources).
+static void ReportInvalidFilterPattern (const FilterPattern& filter, const char* key, const GS::UniString& sourceName, const GS::UniString& pattern)
+{
+    if (!filter.IsInvalid ()) {
+        return;
+    }
+    const GS::UniString keyName (key);
+    const GS::UniString error (filter.Error ().c_str ());
+    ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_INVALID_FILTER_PATTERN), false,
+        keyName.ToPrintf (), sourceName.ToPrintf (), pattern.ToPrintf (), error.ToPrintf ());
 }
 
 // Report window lines of the repository download thread (StartRepositoryDownload). ACAPI_WriteReport and the
@@ -1381,7 +1415,7 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
             script.name = popUpItemData->info.title.IsEmpty () ? script.fileName : popUpItemData->info.title;
             // A kept copy of a built-in script is still Built-in to the user; it is installed like a marketplace script.
             script.source = list.first != &marketplaceScripts
-                ? GetScriptSource (popUpItemData->repo, popUpItemData->sourceName, list.second)
+                ? GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second)
                 : LocalScriptText (popUpItemData->keptBuiltInEntry.IsEmpty () ? ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE : ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
             if (!popUpItemData->repoRelLoc.IsEmpty ()) {
                 script.webUrl = GetScriptWebUrl (*popUpItemData);
@@ -1400,7 +1434,7 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
                 script.folderPath = popUpItemData->localFolderPath;
             } else {
                 script.kind = IsBuiltInScriptsRepository (*popUpItemData->repo) ? LocalScriptKind::BuiltIn : LocalScriptKind::Repository;
-                script.builtInEntry = GetBuiltInEntry (popUpItemData->repo, popUpItemData->repoRelLoc);
+                script.builtInEntry = GetBuiltInEntry (popUpItemData->repo.get (), popUpItemData->repoRelLoc);
                 script.repoOwner = popUpItemData->repo->repoOwner;
                 script.repoName = popUpItemData->repo->repoName;
                 script.repoFolder = popUpItemData->repo->relativeLoc;
@@ -1578,17 +1612,31 @@ void TapirPalette::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniStr
     }
 
     GS::Ref<PopUpItemData> popUpItemData = GetSelectedScript ();
-    if (popUpItemData == nullptr || (isRunButton && IsScriptRunning (popUpItemData->fileLocation))) {
+    if (isRunButton && popUpItemData != nullptr && IsScriptRunning (popUpItemData->fileLocation)) {
         return;
     }
 
-    const GS::UniString description = GetScriptDescription (popUpItemData->info);
-    if (description.IsEmpty ()) {
-        return;
+    // The Run button tells about an update that waits for Archicad to close
+    GS::UniString pendingUpdateText;
+    GS::UniString pendingVersion;
+    if (isRunButton && GetPendingAddOnUpdate (pendingVersion)) {
+        pendingUpdateText = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_PENDING_TEXT), pendingVersion.ToPrintf ());
     }
+
+    const GS::UniString description = popUpItemData != nullptr ? GetScriptDescription (popUpItemData->info) : GS::EmptyUniString;
     if (isRunButton) {
-        *toolTipText = PaletteText (ID_PALETTE_STRINGS_RUN_SCRIPT) + "\n" + description;
-    } else {
+        if (description.IsEmpty () && pendingUpdateText.IsEmpty ()) {
+            return;
+        }
+        GS::UniString text = PaletteText (ID_PALETTE_STRINGS_RUN_SCRIPT);
+        if (!description.IsEmpty ()) {
+            text += "\n" + description;
+        }
+        if (!pendingUpdateText.IsEmpty ()) {
+            text += "\n\n" + pendingUpdateText;
+        }
+        *toolTipText = text;
+    } else if (!description.IsEmpty ()) {
         *toolTipText = description;
     }
 }
@@ -2697,8 +2745,11 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
                 argv.Append ({"--project", popUpItemData.uvProjectPath, filePath});
             }
             argv.Append ({"--port", GS::ValueToUniString (GetConnectionPort ())});
-            if (popUpItemData.repo != nullptr && !popUpItemData.repo->token.IsEmpty ()) {
-                argv.Append ({"--token", popUpItemData.repo->token});
+            if (popUpItemData.repo != nullptr) {
+                const GS::UniString token = CurrentRepositoryToken (*popUpItemData.repo);
+                if (!token.IsEmpty ()) {
+                    argv.Append ({"--token", token});
+                }
             }
         } else {
             command = filePath;
@@ -2809,7 +2860,7 @@ bool TapirPalette::PrepareScript (PopUpItemData& popUpData)
 #endif
 
     if (popUpData.repo) {
-        auto* repo = popUpData.repo;
+        const Config::Repository* repo = popUpData.repo.get ();
         if (repo->displayName.IsEmpty ()) {
             popUpData.baseDisplayText = name.ToString () + " (" + repo->repoOwner + "/" + repo->repoName + ")";
         } else {
@@ -3042,7 +3093,7 @@ static bool DownloadChangedFiles (
     const Config::Repository& repo,
     const std::vector<GitHubEntry>& entries,
     const RepositoryDownloadState& previous,
-    const std::regex* excludeFromDownloadRegex,
+    const FilterPattern& excludeFromDownload,
     const std::map<GS::UniString, GS::UniString>& headers,
     RepositoryDownload& download,
     bool& complete,
@@ -3077,7 +3128,7 @@ static bool DownloadChangedFiles (
                 return false;
             }
             bool folderComplete = true;
-            if (!DownloadChangedFiles (repo, folderEntries, previous, excludeFromDownloadRegex, headers, download, folderComplete, counts, reports, cancelled)) {
+            if (!DownloadChangedFiles (repo, folderEntries, previous, excludeFromDownload, headers, download, folderComplete, counts, reports, cancelled)) {
                 return false;
             }
             if (folderComplete && !entry.sha.empty ()) {
@@ -3088,7 +3139,7 @@ static bool DownloadChangedFiles (
         }
 
         const GS::UniString repoLoc = repo.repoOwner + "/" + repo.repoName + "/" + entry.path;
-        if (excludeFromDownloadRegex && std::regex_match (repoLoc.ToCStr ().Get (), *excludeFromDownloadRegex)) {
+        if (excludeFromDownload.Matches (repoLoc.ToCStr ().Get ())) {
             reports.push_back ([=] () { ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_DOWNLOAD_EXCLUDED), false, repoLoc.ToPrintf ()); });
             continue;
         }
@@ -3166,7 +3217,16 @@ static std::vector<RepositoryDownload> DownloadRepositories (
         download.state.source = previous.source;
         download.state.exclude = previous.exclude;
 
-        const std::unique_ptr<std::regex> excludeFromDownloadRegex = repo.excludeFromDownloadPattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (repo.excludeFromDownloadPattern.ToCStr ().Get ());
+        const FilterPattern excludeFromDownload = ReadFilterPattern (repo.excludeFromDownloadPattern);
+        if (excludeFromDownload.IsInvalid ()) {
+            const GS::UniString sourceName = repo.repoOwner + "/" + repo.repoName;
+            const GS::UniString pattern = repo.excludeFromDownloadPattern;
+            const GS::UniString error (excludeFromDownload.Error ().c_str ());
+            reports.push_back ([=] () {
+                ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_INVALID_FILTER_PATTERN), false,
+                    GS::UniString ("excludeFromDownloadPattern").ToPrintf (), sourceName.ToPrintf (), pattern.ToPrintf (), error.ToPrintf ());
+            });
+        }
         std::map<GS::UniString, GS::UniString> headers;
         if (!repo.token.IsEmpty ()) {
             headers.emplace ("Authorization", "Bearer " + repo.token);
@@ -3181,7 +3241,7 @@ static std::vector<RepositoryDownload> DownloadRepositories (
             download.state = previous;
         } else if (listing == GitHubListing::Listed) {
             bool complete = true;
-            download.listed = DownloadChangedFiles (repo, entries, previous, excludeFromDownloadRegex.get (), headers, download, complete, counts, reports, cancelled);
+            download.listed = DownloadChangedFiles (repo, entries, previous, excludeFromDownload, headers, download, complete, counts, reports, cancelled);
             if (download.listed && complete) {
                 download.state.etag = etag;
             }
@@ -3355,14 +3415,8 @@ static bool UnpackBuiltInScripts (const IO::Location& tapirTempFolder, const Con
     result.packFound = true;
     result.files = static_cast<UInt32> (bundle.files.size ());
 
-    std::unique_ptr<std::regex> excludeRegex;
-    if (!exclude.empty ()) {
-        try {
-            excludeRegex = std::make_unique<std::regex> (exclude);
-        } catch (const std::regex_error&) {
-            excludeRegex = nullptr;
-        }
-    }
+    const FilterPattern excludeFilter (exclude);
+    ReportInvalidFilterPattern (excludeFilter, "excludeFromDownloadPattern", repo.repoOwner + "/" + repo.repoName, repo.excludeFromDownloadPattern);
 
     result.unpacked = true;
     IO::fileSystem.Delete (repoDownloadLoc);
@@ -3371,9 +3425,9 @@ static bool UnpackBuiltInScripts (const IO::Location& tapirTempFolder, const Con
     bool allWritten = true;
     for (const BundledFile& file : bundle.files) {
         const GS::UniString path = FromUtf8String (file.path);
-        if (excludeRegex) {
+        if (excludeFilter.IsSet ()) {
             const GS::UniString repoLoc = repo.repoOwner + "/" + repo.repoName + "/" + path;
-            if (std::regex_match (repoLoc.ToCStr ().Get (), *excludeRegex)) {
+            if (excludeFilter.Matches (repoLoc.ToCStr ().Get ())) {
                 continue;
             }
         }
@@ -3689,14 +3743,19 @@ void TapirPalette::AddScriptsFromRepositories ()
 {
     const IO::Location tapirTempFolder = GetTapirTemporaryFolder ();
 
-    const auto& repositories = Config::Instance ().Repositories ();
+    // A copy: Config::Instance () reads config.json again when it changed, which rebuilds its list.
+    const std::vector<Config::Repository> repositories = Config::Instance ().Repositories ();
     DeleteDownloadsOfRemovedRepositories (tapirTempFolder, repositories);
     for (auto& repo : repositories) {
         if (IsBuiltInScriptsRepository (repo)) {
             UnpackBuiltInScripts (tapirTempFolder, repo, lastBuiltInScriptsUnpack);
         }
-        const std::unique_ptr<std::regex> excludeRegex = repo.excludePattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (repo.excludePattern.ToCStr ().Get ());
-        const std::unique_ptr<std::regex> includeRegex = repo.includePattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (repo.includePattern.ToCStr ().Get ());
+        const FilterPattern exclude = ReadFilterPattern (repo.excludePattern);
+        const FilterPattern include = ReadFilterPattern (repo.includePattern);
+        ReportInvalidFilterPattern (exclude, "excludePattern", repo.repoOwner + "/" + repo.repoName, repo.excludePattern);
+        ReportInvalidFilterPattern (include, "includePattern", repo.repoOwner + "/" + repo.repoName, repo.includePattern);
+        // Each script keeps its own copy of the repository, never a pointer into the config's list (see PopUpItemData).
+        const std::shared_ptr<const Config::Repository> repoCopy = std::make_shared<const Config::Repository> (repo);
 
         IO::RelativeLocation repoRelativeLoc (repo.repoOwner);
         repoRelativeLoc.Append (IO::Name (repo.repoName));
@@ -3722,13 +3781,13 @@ void TapirPalette::AddScriptsFromRepositories ()
             const IO::Location& fileLoc = kv.second;
             IO::RelativeLocation relLoc = repoRelativeLoc;
             relLoc.Append (IO::RelativeLocation (kv.first));
-            if (excludeRegex) {
-                if (std::regex_match (kv.first.ToCStr ().Get (), *excludeRegex)) {
+            if (exclude.IsSet ()) {
+                if (exclude.Matches (kv.first.ToCStr ().Get ())) {
                     ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_USE_EXCLUDED), false, repoLoc.ToPrintf ());
                     continue;
                 }
-            } else if (includeRegex) {
-                if (!std::regex_match (kv.first.ToCStr ().Get (), *includeRegex)) {
+            } else if (include.IsSet ()) {
+                if (!include.Matches (kv.first.ToCStr ().Get ())) {
                     ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_USE_NOT_INCLUDED), false, repoLoc.ToPrintf ());
                     continue;
                 }
@@ -3745,7 +3804,7 @@ void TapirPalette::AddScriptsFromRepositories ()
                 }
             }
             ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_ADDED_TO_POPUP), false, repoLoc.ToPrintf ());
-            GS::Ref<PopUpItemData> popUpItemData = GS::NewRef<PopUpItemData> (fileLoc, kv.first, &repo);
+            GS::Ref<PopUpItemData> popUpItemData = GS::NewRef<PopUpItemData> (fileLoc, kv.first, repoCopy);
             popUpItemData->uvProjectPath = uvProjectPath;
             if (PrepareScript (*popUpItemData)) {
                 listedScripts.Push (popUpItemData);
@@ -3756,7 +3815,8 @@ void TapirPalette::AddScriptsFromRepositories ()
 
 void TapirPalette::AddScriptsFromLocalFolders ()
 {
-    const auto& localFolders = Config::Instance ().LocalFolders ();
+    // A copy: Config::Instance () reads config.json again when it changed, which rebuilds its list.
+    const std::vector<Config::LocalFolder> localFolders = Config::Instance ().LocalFolders ();
     for (auto& localFolder : localFolders) {
         if (localFolder.path.IsEmpty ()) {
             continue;
@@ -3768,8 +3828,10 @@ void TapirPalette::AddScriptsFromLocalFolders ()
             continue;
         }
 
-        const std::unique_ptr<std::regex> excludeRegex = localFolder.excludePattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (localFolder.excludePattern.ToCStr ().Get ());
-        const std::unique_ptr<std::regex> includeRegex = localFolder.includePattern.IsEmpty () ? nullptr : std::make_unique<std::regex> (localFolder.includePattern.ToCStr ().Get ());
+        const FilterPattern exclude = ReadFilterPattern (localFolder.excludePattern);
+        const FilterPattern include = ReadFilterPattern (localFolder.includePattern);
+        ReportInvalidFilterPattern (exclude, "excludePattern", localFolder.path, localFolder.excludePattern);
+        ReportInvalidFilterPattern (include, "includePattern", localFolder.path, localFolder.includePattern);
         GS::UniString sourceName = localFolder.displayName;
         if (sourceName.IsEmpty ()) {
             IO::Name folderName;
@@ -3782,13 +3844,13 @@ void TapirPalette::AddScriptsFromLocalFolders ()
         std::map<GS::UniString, IO::Location> files;
         CollectFilesInFolder (folderLoc, GS::EmptyUniString, files);
         for (const auto& kv : files) {
-            if (excludeRegex) {
-                if (std::regex_match (kv.first.ToCStr ().Get (), *excludeRegex)) {
+            if (exclude.IsSet ()) {
+                if (exclude.Matches (kv.first.ToCStr ().Get ())) {
                     ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_USE_EXCLUDED), false, kv.first.ToPrintf ());
                     continue;
                 }
-            } else if (includeRegex) {
-                if (!std::regex_match (kv.first.ToCStr ().Get (), *includeRegex)) {
+            } else if (include.IsSet ()) {
+                if (!include.Matches (kv.first.ToCStr ().Get ())) {
                     ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_USE_NOT_INCLUDED), false, kv.first.ToPrintf ());
                     continue;
                 }
@@ -3894,7 +3956,7 @@ void TapirPalette::AddScriptsFromMarketplace ()
 
     // A built-in script the user keeps a copy of (#3047) is not listed, the copy is, also while it is hidden.
     for (GS::Ref<PopUpItemData>& popUpItemData : listedScripts) {
-        const GS::UniString entry = GetBuiltInEntry (popUpItemData->repo, popUpItemData->repoRelLoc);
+        const GS::UniString entry = GetBuiltInEntry (popUpItemData->repo.get (), popUpItemData->repoRelLoc);
         popUpItemData->hiddenByKeptCopy = false;
         for (const MarketplaceInstalls::InstalledScript& script : state.scripts) {
             if (!entry.IsEmpty () && script.builtIn && script.entry == entry) {
@@ -3962,9 +4024,11 @@ void TapirPalette::SetRunButtonIcon ()
     // Stop while the selected script runs; other scripts may run meanwhile.
     const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
     short resId = ID_RUN_BUTTON_ICON;
+    GS::UniString pendingVersion;
     if (selectedScript != nullptr && IsScriptRunning (selectedScript->fileLocation)) {
         resId = ID_KILL_BUTTON_ICON;
-    } else if (VersionChecker::IsUsingLatestVersion ()) {
+    } else if (VersionChecker::IsUsingLatestVersion () || GetPendingAddOnUpdate (pendingVersion)) {
+        // An update that waits for Archicad to close is not offered again; the tooltip tells about it
         resId = ID_RUN_BUTTON_ICON;
     } else {
         resId = ID_RUNWITHUPDATE_BUTTON_ICON;
@@ -4044,6 +4108,15 @@ void TapirPalette::StartUpdateCheckAtStart ()
 
 void TapirPalette::CheckForUpdates ()
 {
+    GS::UniString pendingVersion;
+    if (GetPendingAddOnUpdate (pendingVersion)) {
+        // An update waits for Archicad to close: no second download
+        DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE),
+            GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_PENDING_TEXT), pendingVersion.ToPrintf ()),
+            GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_USING_VERSION_TEXT), ADDON_VERSION),
+            UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+        return;
+    }
     // A start that left the lookup out (the onlineChecks setting) has only what an earlier lookup found: look now,
     // and tell the result once it is in.
     if (!VersionChecker::HasStarted ()) {
@@ -4342,6 +4415,8 @@ static bool StartInstaller (const IO::Location& installerFile, const IO::Locatio
 
 #endif
 
+static bool IsProcessAlive (GS::UInt64 processId);
+
 // Every update downloads the installer into a new folder, named "<creation time>_<process id>": the installer
 // of an earlier update may still be open (its window stays open after a failure), and its files must not be
 // overwritten (Windows locks the running exe) or deleted (on macOS it would go on running from deleted files).
@@ -4354,8 +4429,9 @@ static bool CreateInstallerFolder (const GS::UniString& processIdStr, IO::Locati
 
     const GS::Int64 now = static_cast<GS::Int64> (std::time (nullptr));
 
-    // Folders younger than a day are kept, their installer may still be open. Deleting may fail, e.g. for the
-    // folder of a running installer on Windows; that folder is tried again next time.
+    // Folders younger than a day are kept, their installer may still be open. So are the folders of an Archicad
+    // that still runs: an update installed when Archicad closes waits for that Archicad for as long as it runs.
+    // Deleting may fail, e.g. for the folder of a running installer on Windows; that folder is tried again next time.
     GS::Array<IO::Location> oldFolders;
     IO::Folder folder (installersFolder);
     if (folder.GetStatus () == NoError) {
@@ -4363,7 +4439,8 @@ static bool CreateInstallerFolder (const GS::UniString& processIdStr, IO::Locati
             const auto nameCStr = name.ToString ().ToCStr ();
             char* nameEnd = nullptr;
             const GS::Int64 creationTime = std::strtoll (nameCStr.Get (), &nameEnd, 10);
-            if (isFolder && nameEnd != nameCStr.Get () && *nameEnd == '_' && now - creationTime > 24 * 60 * 60) {
+            if (isFolder && nameEnd != nameCStr.Get () && *nameEnd == '_' && now - creationTime > 24 * 60 * 60 &&
+                !IsProcessAlive (std::strtoull (nameEnd + 1, nullptr, 10))) {
                 oldFolders.Push (IO::Location (installersFolder, name));
             }
         });
@@ -4438,6 +4515,372 @@ private:
     Int32 percent;
 };
 
+// "Update when Archicad closes" (#2182): Archicad loads Add-Ons only when it starts, so the installer waits for this
+// Archicad to exit (--waitForArchicadExit) and replaces the Add-On then, without starting Archicad again. While it
+// waits, a marker file in the temporary folder tells the palette and the update menu command that the update is
+// pending, also in another Archicad that runs the same Add-On file: the marker is named after a hash of the Add-On
+// file's path, not after the port. The installer deletes it however the update ends (--pendingMarker); the Add-On
+// deletes it when it is stale. The legacy update script never reads it.
+//
+// The marker has five lines (below), then "key=value" lines: archicadStart and arrangedAt written here, the waiting
+// installer's installerPid and installerStart, and an alsoWaitFor line ("<pid> <start time>") from every other
+// Archicad that runs the same Add-On file, which the installer waits for too, so the update happens when the last
+// of them closes. Process ids are compared with their start times, as an id is reused once its process exited (after
+// a restart of the computer, any process may have the id of the Archicad that arranged the update). The installer's
+// copy of these rules is in Installer/tapir_installer.py (ReadPendingMarkerEntries, GetProcessStartTime).
+struct PendingProcess {
+    GS::UInt64 id = 0;
+    GS::Int64  startTime = -1;        // whole seconds since 1970, -1 when not known
+};
+
+struct PendingAddOnUpdate {
+    GS::UniString version;            // the version that was the latest when the update was arranged
+    GS::UniString installerPath;
+    GS::UniString addOnPath;
+    GS::UInt64    processId = 0;      // the Archicad the installer waits for
+    GS::UniString arrangedByVersion;  // the version of the Add-On that arranged the update
+    GS::Int64     archicadStartTime = -1;
+    GS::Int64     arrangedAt = 0;     // when the update was arranged, seconds since 1970
+    bool          hasInstaller = false;
+    PendingProcess installer;         // the installer that waits, once it registered
+    std::vector<PendingProcess> alsoWaitFor;
+};
+
+// Until the installer registered its process in the marker (it does so at once, after the Windows administrator
+// prompt), the marker counts as pending while the Archicad that arranged it runs; after this time without the
+// installer it is stale: the installer did not start, or was ended before it registered.
+static const GS::Int64 PendingInstallerStartGraceSeconds = 10 * 60;
+// A marker older than this is stale whatever it says: then the update is offered again, so that a process id that a
+// process the Add-On cannot inspect happens to reuse never hides updates for good.
+static const GS::Int64 PendingUpdateMaxAgeSeconds = 30 * 24 * 60 * 60;
+// The palette reads the marker for its Run button and tooltip: it is read again at most this often.
+static const double PendingUpdateCacheSeconds = 3.0;
+
+static GS::UniString GetOwnAddOnPath ()
+{
+    IO::Location addOnLocation;
+    ACAPI_GetOwnLocation (&addOnLocation);
+    GS::UniString addOnPath;
+    addOnLocation.ToPath (&addOnPath);
+    return addOnPath;
+}
+
+static IO::Location GetPendingUpdateMarkerLocation (const GS::UniString& addOnPath)
+{
+    GS::UniString normalizedPath = addOnPath;
+#if defined (WINDOWS)
+    // Windows file names are case-insensitive
+    normalizedPath.SetToLowerCase ();
+#endif
+    // FNV-1a: the same in every Archicad version and build, unlike std::hash
+    GS::UInt64 hash = 14695981039346656037ULL;
+    const auto pathCStr = normalizedPath.ToCStr (CC_UTF8);
+    for (const char* ch = pathCStr.Get (); *ch != '\0'; ++ch) {
+        hash ^= static_cast<unsigned char> (*ch);
+        hash *= 1099511628211ULL;
+    }
+    // Formatted by hand: an older DevKit (Archicad 25, 26) defines snprintf as a macro on Windows.
+    char hashText[17] = {};
+    for (int digit = 15; digit >= 0; --digit) {
+        hashText[digit] = "0123456789abcdef"[hash & 0xF];
+        hash >>= 4;
+    }
+
+    IO::Location markerLocation;
+    IO::fileSystem.GetSpecialLocation (IO::FileSystem::TemporaryFolder, &markerLocation);
+    markerLocation.AppendToLocal (IO::Name (GS::UniString ("TapirPendingUpdate_") + hashText + ".txt"));
+    return markerLocation;
+}
+
+static GS::UInt64 GetOwnProcessId ()
+{
+#if defined (WINDOWS)
+    return static_cast<GS::UInt64> (GetCurrentProcessId ());
+#else
+    return static_cast<GS::UInt64> (getpid ());
+#endif
+}
+
+static bool IsProcessAlive (GS::UInt64 processId)
+{
+    if (processId == 0) {
+        return false;
+    }
+#if defined (WINDOWS)
+    const HANDLE processHandle = OpenProcess (SYNCHRONIZE, FALSE, static_cast<DWORD> (processId));
+    if (processHandle == nullptr) {
+        // A process of another user (an elevated Archicad) cannot be opened, but it runs
+        return GetLastError () == ERROR_ACCESS_DENIED;
+    }
+    const bool isAlive = WaitForSingleObject (processHandle, 0) == WAIT_TIMEOUT;
+    CloseHandle (processHandle);
+    return isAlive;
+#else
+    return kill (static_cast<pid_t> (processId), 0) == 0 || errno == EPERM;
+#endif
+}
+
+// The start time of a process in whole seconds since 1970, or -1 when it cannot be read. The installer computes the
+// same value (GetProcessStartTime in tapir_installer.py).
+static GS::Int64 GetProcessStartTime (GS::UInt64 processId)
+{
+#if defined (WINDOWS)
+    const HANDLE processHandle = OpenProcess (PROCESS_QUERY_LIMITED_INFORMATION, FALSE, static_cast<DWORD> (processId));
+    if (processHandle == nullptr) {
+        return -1;
+    }
+    FILETIME creationTime = {};
+    FILETIME exitTime = {};
+    FILETIME kernelTime = {};
+    FILETIME userTime = {};
+    const BOOL hasTimes = GetProcessTimes (processHandle, &creationTime, &exitTime, &kernelTime, &userTime);
+    CloseHandle (processHandle);
+    if (!hasTimes) {
+        return -1;
+    }
+    // 100 ns steps since 1601
+    const GS::UInt64 creation = (static_cast<GS::UInt64> (creationTime.dwHighDateTime) << 32) | creationTime.dwLowDateTime;
+    return static_cast<GS::Int64> ((creation - 116444736000000000ULL) / 10000000ULL);
+#else
+    struct proc_bsdinfo info = {};
+    if (proc_pidinfo (static_cast<int> (processId), PROC_PIDTBSDINFO, 0, &info, sizeof (info)) != static_cast<int> (sizeof (info))) {
+        return -1;
+    }
+    return static_cast<GS::Int64> (info.pbi_start_tvsec);
+#endif
+}
+
+// Whether the process runs and is the one that was registered: a process with the same id that started later is not
+// (an id is reused only after its process exited). An earlier or unreadable start time counts as the same process.
+static bool IsPendingProcessRunning (const PendingProcess& process)
+{
+    if (!IsProcessAlive (process.id)) {
+        return false;
+    }
+    if (process.startTime < 0) {
+        return true;
+    }
+    const GS::Int64 startTime = GetProcessStartTime (process.id);
+    return startTime < 0 || startTime <= process.startTime + 1;
+}
+
+static GS::Int64 ParseInt64 (const GS::UniString& text, GS::Int64 defaultValue)
+{
+    const auto textCStr = text.ToCStr ();
+    char* end = nullptr;
+    const long long value = std::strtoll (textCStr.Get (), &end, 10);
+    return end != textCStr.Get () ? static_cast<GS::Int64> (value) : defaultValue;
+}
+
+// "<pid> <start time>", the start time may be missing
+static bool ParsePendingProcess (const GS::UniString& text, PendingProcess& process)
+{
+    const auto textCStr = text.ToCStr ();
+    char* end = nullptr;
+    process.id = std::strtoull (textCStr.Get (), &end, 10);
+    if (end == textCStr.Get () || process.id == 0) {
+        return false;
+    }
+    char* startEnd = nullptr;
+    const long long startTime = std::strtoll (end, &startEnd, 10);
+    process.startTime = startEnd != end && startTime > 0 ? static_cast<GS::Int64> (startTime) : -1;
+    return true;
+}
+
+// "<pid> <start time>", or only "<pid>" when the start time cannot be read
+static GS::UniString FormatPendingProcess (GS::UInt64 processId)
+{
+    const GS::Int64 startTime = GetProcessStartTime (processId);
+    if (startTime <= 0) {
+        return GS::UniString::Printf ("%llu", static_cast<unsigned long long> (processId));
+    }
+    return GS::UniString::Printf ("%llu %lld", static_cast<unsigned long long> (processId), static_cast<long long> (startTime));
+}
+
+static bool WriteMarkerContent (const IO::Location& markerLocation, const GS::UniString& content)
+{
+    const auto contentCStr = content.ToCStr (CC_UTF8);
+    IO::File file (markerLocation, IO::File::OnNotFound::Create);
+    if (file.GetStatus () != NoError || file.Open (IO::File::WriteEmptyMode) != NoError) {
+        return false;
+    }
+    const bool isWritten = file.WriteBin (contentCStr.Get (), static_cast<GS::USize> (strlen (contentCStr.Get ()))) == NoError;
+    file.Close ();
+    return isWritten;
+}
+
+static bool WritePendingUpdateMarker (const IO::Location& markerLocation, const PendingAddOnUpdate& pendingUpdate)
+{
+    GS::UniString content = pendingUpdate.version + "\n" + pendingUpdate.installerPath + "\n" + pendingUpdate.addOnPath + "\n" +
+        GS::ValueToUniString (pendingUpdate.processId) + "\n" + pendingUpdate.arrangedByVersion + "\n" +
+        GS::UniString::Printf ("arrangedAt=%lld\n", static_cast<long long> (pendingUpdate.arrangedAt));
+    // Only a start time that was read: the installer would take any other value as one
+    if (pendingUpdate.archicadStartTime > 0) {
+        content += GS::UniString::Printf ("archicadStart=%lld\n", static_cast<long long> (pendingUpdate.archicadStartTime));
+    }
+    const bool isWritten = WriteMarkerContent (markerLocation, content);
+    if (!isWritten) {
+        IO::fileSystem.Delete (markerLocation);
+    }
+    return isWritten;
+}
+
+static bool ReadMarkerContent (const IO::Location& markerLocation, std::string& content)
+{
+    IO::File file (markerLocation, IO::File::OnNotFound::Fail);
+    if (file.GetStatus () != NoError || file.Open (IO::File::ReadMode) != NoError) {
+        return false;
+    }
+    USize size = 0;
+    if (file.GetDataLength (&size) == NoError && size > 0 && size < 64 * 1024) {
+        content.resize (size);
+        USize readSize = 0;
+        if (file.ReadBin (&content[0], size, &readSize) != NoError) {
+            readSize = 0;
+        }
+        content.resize (readSize);
+    }
+    file.Close ();
+    return true;
+}
+
+// Whether the update is still pending: the installer that registered runs, or, before it registered, the Archicad
+// that arranged the update runs and the installer still has time to start.
+static bool IsPendingUpdateWaiting (const PendingAddOnUpdate& pendingUpdate)
+{
+    const GS::Int64 now = static_cast<GS::Int64> (std::time (nullptr));
+    if (now - pendingUpdate.arrangedAt > PendingUpdateMaxAgeSeconds) {
+        return false;
+    }
+    if (pendingUpdate.hasInstaller) {
+        return IsPendingProcessRunning (pendingUpdate.installer);
+    }
+    PendingProcess archicad;
+    archicad.id = pendingUpdate.processId;
+    archicad.startTime = pendingUpdate.archicadStartTime;
+    return now - pendingUpdate.arrangedAt < PendingInstallerStartGraceSeconds && IsPendingProcessRunning (archicad);
+}
+
+// Reads the marker of this Add-On file. A marker is stale when its installer is gone (it has run, gave up, crashed or
+// was ended), when this Add-On's version is not the one that arranged the update (it was installed), or when it
+// cannot be read; a stale marker is deleted. A pending update that this Archicad is not yet part of gets this
+// Archicad added (alsoWaitFor), so the installer waits for it too and the "when you close Archicad" text holds here.
+static bool ReadPendingUpdateMarker (PendingAddOnUpdate& pendingUpdate)
+{
+    const GS::UniString addOnPath = GetOwnAddOnPath ();
+    const IO::Location markerLocation = GetPendingUpdateMarkerLocation (addOnPath);
+
+    std::string content;
+    if (!ReadMarkerContent (markerLocation, content)) {
+        return false;
+    }
+
+    std::vector<GS::UniString> lines;
+    size_t lineStart = 0;
+    for (size_t lineEnd = content.find ('\n'); lineEnd != std::string::npos; lineEnd = content.find ('\n', lineStart)) {
+        lines.push_back (GS::UniString (content.c_str () + lineStart, static_cast<GS::USize> (lineEnd - lineStart), CC_UTF8));
+        lineStart = lineEnd + 1;
+    }
+
+    bool isValid = false;
+    if (lines.size () >= 5) {
+        pendingUpdate.version = lines[0];
+        pendingUpdate.installerPath = lines[1];
+        pendingUpdate.addOnPath = lines[2];
+        pendingUpdate.processId = std::strtoull (lines[3].ToCStr ().Get (), nullptr, 10);
+        pendingUpdate.arrangedByVersion = lines[4];
+        for (size_t lineIndex = 5; lineIndex < lines.size (); ++lineIndex) {
+            const GS::UniString& line = lines[lineIndex];
+            const UIndex separator = line.FindFirst (GS::UniChar ('='));
+            if (separator == MaxUIndex) {
+                continue;
+            }
+            const GS::UniString key = line.GetSubstring (0, separator);
+            const GS::UniString value = line.GetSubstring (separator + 1, line.GetLength () - separator - 1);
+            if (key == "archicadStart") {
+                pendingUpdate.archicadStartTime = ParseInt64 (value, -1);
+                if (pendingUpdate.archicadStartTime <= 0) {
+                    pendingUpdate.archicadStartTime = -1;
+                }
+            } else if (key == "arrangedAt") {
+                pendingUpdate.arrangedAt = ParseInt64 (value, 0);
+            } else if (key == "installerPid") {
+                pendingUpdate.installer.id = static_cast<GS::UInt64> (ParseInt64 (value, 0));
+                pendingUpdate.hasInstaller = pendingUpdate.installer.id != 0;
+            } else if (key == "installerStart") {
+                pendingUpdate.installer.startTime = ParseInt64 (value, -1);
+                if (pendingUpdate.installer.startTime <= 0) {
+                    pendingUpdate.installer.startTime = -1;
+                }
+            } else if (key == "alsoWaitFor") {
+                PendingProcess process;
+                if (ParsePendingProcess (value, process)) {
+                    pendingUpdate.alsoWaitFor.push_back (process);
+                }
+            }
+        }
+        // The path guards against a hash collision with another Add-On file
+        isValid = !pendingUpdate.version.IsEmpty () &&
+            pendingUpdate.addOnPath == addOnPath &&
+            pendingUpdate.arrangedByVersion == GS::UniString (ADDON_VERSION) &&
+            IsPendingUpdateWaiting (pendingUpdate);
+    }
+    if (!isValid) {
+        IO::fileSystem.Delete (markerLocation);
+        return false;
+    }
+
+    const GS::UInt64 ownProcessId = GetOwnProcessId ();
+    bool isWaitedFor = pendingUpdate.processId == ownProcessId;
+    for (const PendingProcess& process : pendingUpdate.alsoWaitFor) {
+        isWaitedFor = isWaitedFor || (process.id == ownProcessId && IsPendingProcessRunning (process));
+    }
+    if (!isWaitedFor) {
+        if (!content.empty () && content.back () != '\n') {
+            content += '\n';
+        }
+        const GS::UniString ownEntry = "alsoWaitFor=" + FormatPendingProcess (ownProcessId) + "\n";
+        content += ownEntry.ToCStr (CC_UTF8).Get ();
+        WriteMarkerContent (markerLocation, GS::UniString (content.c_str (), CC_UTF8));
+    }
+    return true;
+}
+
+static struct {
+    bool                                  isRead = false;
+    std::chrono::steady_clock::time_point readAt;
+    bool                                  isPending = false;
+    GS::UniString                         version;
+} pendingUpdateCache;
+
+static void SetPendingUpdateCache (bool isPending, const GS::UniString& version)
+{
+    pendingUpdateCache.isRead = true;
+    pendingUpdateCache.readAt = std::chrono::steady_clock::now ();
+    pendingUpdateCache.isPending = isPending;
+    pendingUpdateCache.version = version;
+}
+
+bool TapirPalette::GetPendingAddOnUpdate (GS::UniString& version)
+{
+    const auto now = std::chrono::steady_clock::now ();
+    if (!pendingUpdateCache.isRead || std::chrono::duration<double> (now - pendingUpdateCache.readAt).count () >= PendingUpdateCacheSeconds) {
+        PendingAddOnUpdate pendingUpdate;
+        const bool isPending = ReadPendingUpdateMarker (pendingUpdate);
+        SetPendingUpdateCache (isPending, isPending ? pendingUpdate.version : GS::EmptyUniString);
+    }
+    version = pendingUpdateCache.version;
+    return pendingUpdateCache.isPending;
+}
+
+void TapirPalette::JoinPendingAddOnUpdate ()
+{
+    // Reading the marker adds this Archicad to a pending update of the same Add-On file
+    GS::UniString version;
+    pendingUpdateCache.isRead = false;
+    GetPendingAddOnUpdate (version);
+}
+
 // The installer quits Archicad with the QuitArchicad command, which closes the project without Archicad's
 // own save or send prompt, so a solo project's unsaved changes and a Teamwork project's unsent changes were
 // lost (#2494). The API cannot tell whether the project has changes, so the user is asked each time: the
@@ -4510,17 +4953,28 @@ bool TapirPalette::UpdateAddOn ()
         return false;
     }
 
-    short response = DGAlert (DG_WARNING,
+    // An update of this Add-On file already waits for Archicad to close (also one arranged by another Archicad):
+    // no second download, and the script runs.
+    GS::UniString pendingVersion;
+    if (GetPendingAddOnUpdate (pendingVersion)) {
+        return false;
+    }
+
+    // "Update when Archicad closes" is the first, default button. The second one is the dialog's cancel button,
+    // so it is "Continue with this version": closing the dialog never quits Archicad.
+    const short response = DGAlert (DG_WARNING,
         UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE),
         GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT1),
             ADDON_VERSION, VersionChecker::LatestVersion ().ToPrintf ()),
         UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT2),
-        UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_BUTTON1),
-        UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_BUTTON2));
+        UpdateText (ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_BUTTON),
+        UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_BUTTON2),
+        UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_BUTTON1));
 
-    if (response != DG_OK) {
+    if (response != DG_OK && response != DG_THIRD) {
         return false;
     }
+    const bool updateWhenArchicadCloses = response == DG_OK;
 
     const GS::UniString& installerDownloadUrl = VersionChecker::LatestInstallerDownloadUrl ();
     if (installerDownloadUrl.IsEmpty ()) {
@@ -4529,7 +4983,9 @@ bool TapirPalette::UpdateAddOn ()
         return false;
     }
 
-    if (!SaveOrSendBeforeQuit ()) {
+    // Only "Update and Restart Archicad" quits Archicad without its own prompt: an update when Archicad closes leaves
+    // the closing, and Archicad's save prompt, to the user.
+    if (!updateWhenArchicadCloses && !SaveOrSendBeforeQuit ()) {
         return false;
     }
 
@@ -4574,13 +5030,43 @@ bool TapirPalette::UpdateAddOn ()
     GS::UniString addOnLocationStr;
     addOnLocation.ToPath (&addOnLocationStr);
 
-    // The installer quits this Archicad, replaces exactly this Add-On and starts Archicad again.
-    const GS::Array<GS::UniString> installerArguments = {
+    // The installer quits this Archicad, replaces exactly this Add-On and starts Archicad again. With
+    // --waitForArchicadExit it leaves Archicad running, replaces the Add-On once this Archicad process has exited
+    // and does not start Archicad again.
+    GS::Array<GS::UniString> installerArguments = {
         "--addOnFile", addOnLocationStr,
         "--versions", GS::ValueToUniString (VersionChecker::ArchicadMainVersion ()),
         "--archicadPort", GS::ValueToUniString (GetConnectionPort ()),
         "--archicadPid", processIdStr };
+    IO::Location markerLocation;
+    if (updateWhenArchicadCloses) {
+        // Written before the installer starts, which deletes it when the update ended
+        markerLocation = GetPendingUpdateMarkerLocation (addOnLocationStr);
+        PendingAddOnUpdate pendingUpdate;
+        pendingUpdate.version = VersionChecker::LatestVersion ();
+        installerFile.ToPath (&pendingUpdate.installerPath);
+        pendingUpdate.addOnPath = addOnLocationStr;
+        pendingUpdate.processId = static_cast<GS::UInt64> (processId);
+        pendingUpdate.arrangedByVersion = ADDON_VERSION;
+        pendingUpdate.archicadStartTime = GetProcessStartTime (pendingUpdate.processId);
+        pendingUpdate.arrangedAt = static_cast<GS::Int64> (std::time (nullptr));
+        GS::UniString markerPath;
+        markerLocation.ToPath (&markerPath);
+        if (!WritePendingUpdateMarker (markerLocation, pendingUpdate)) {
+            DGAlert (DG_ERROR, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_ARRANGE_FAILED),
+                GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_CANNOT_WRITE), markerPath.ToPrintf ()), UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+            return false;
+        }
+        installerArguments.Push ("--waitForArchicadExit");
+        installerArguments.Push ("--pendingMarker");
+        installerArguments.Push (markerPath);
+    }
     if (!StartInstaller (installerFile, addOnLocation, installerArguments, error)) {
+        // Nothing is pending when the installer did not start
+        if (updateWhenArchicadCloses) {
+            IO::fileSystem.Delete (markerLocation);
+            SetPendingUpdateCache (false, GS::EmptyUniString);
+        }
         const GS::UniString manualUpdateText = UpdateText (ID_AUTOUPDATE_MANUAL_UPDATE);
         if (error.IsEmpty ()) {
             // No error (Windows only): the user declined the administrator prompt, which the Add-On's folder needs.
@@ -4589,6 +5075,17 @@ bool TapirPalette::UpdateAddOn ()
         } else {
             DGAlert (DG_ERROR, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_INSTALLER_START_FAILED), error + "\n\n" + manualUpdateText, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
         }
+        return false;
+    }
+
+    if (updateWhenArchicadCloses) {
+        SetPendingUpdateCache (true, VersionChecker::LatestVersion ());
+        SetRunButtonIcon ();
+        DGAlert (DG_INFORMATION,
+            UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE),
+            GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_TEXT), VersionChecker::LatestVersion ().ToPrintf ()),
+            GS::EmptyUniString, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+        // Archicad keeps running, so the caller may run its script
         return false;
     }
 

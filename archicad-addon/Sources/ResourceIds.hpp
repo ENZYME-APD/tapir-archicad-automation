@@ -245,6 +245,11 @@
 #define ID_AUTOUPDATE_UNTITLED_TEXT2            51
 #define ID_AUTOUPDATE_SAVE_FAILED               52
 #define ID_AUTOUPDATE_SEND_FAILED               53
+#define ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_BUTTON 54
+#define ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_TEXT   55
+#define ID_AUTOUPDATE_PENDING_TEXT              56
+#define ID_AUTOUPDATE_USING_VERSION_TEXT        57
+#define ID_AUTOUPDATE_ARRANGE_FAILED            58
 
 // The 'uv' messages of UvManager
 #define ID_UV_STRINGS                   32012
@@ -301,6 +306,7 @@
 #define ID_REPORT_STRINGS_LIST_FAILED_WITH_STATUS 22
 #define ID_REPORT_STRINGS_USING_EARLIER_DOWNLOAD 23
 #define ID_REPORT_STRINGS_DOWNLOAD_FAILED_WITH_STATUS 24
+#define ID_REPORT_STRINGS_INVALID_FILTER_PATTERN 25
 
 // The Script Manager (#2408): its window, its texts and its menu item. #2408 reserves 32120-32122 and the icons
 // 32540-32549 for it.

@@ -69,6 +69,10 @@ change this with patterns, which are regular expressions that must match the who
 | `includePattern` | The same | Only the matching files are listed; ignored when `excludePattern` is set |
 | `excludeFromDownloadPattern` (repositories only) | `<repoOwner>/<repoName>/<path in the repository>` | The matching files are not downloaded (for the built-in scripts: not written out) |
 
+A wildcard is not a regular expression: for all `.py` files write `.*[.]py` (or `.*\\.py` in the JSON file), not
+`*.py`. A pattern that is not a regular expression is ignored, as if the key were missing, and the Report window
+says so each time the scripts are listed.
+
 A repository entry can also have a `token` (a GitHub token for a private repository; it is sent to
 GitHub and passed to the scripts as `--token`), and both kinds of entry a `uvProject` (the folder of
 a `pyproject.toml`, relative to `relativeLoc` or the local folder) to run the scripts in that uv

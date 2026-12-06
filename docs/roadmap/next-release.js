@@ -1,0 +1,159 @@
+/* The Roadmap page's "Coming on Monday" (/roadmap/#next): what the next weekly release brings. It reads
+   next-release.json from the site-data branch, which .github/workflows/site_data.yml writes every hour with
+   tools/release_notes.py --json:
+       {"version": 1, "since": "2.1.0", "date": "YYYY-MM-DD",
+        "groups": [{"key": "archicad" | "scripts" | "grasshopper" | "commands",
+                    "lines": [{"text", "highlight"}, ...], "count": n}, ...],
+        "fixes": [text, ...], "newScripts": [name, ...],
+        "newCommands": [{"group", "names": [name, ...]}, ...]}
+   One card per group (its count, its title and its lines, the highlights in bold), one for the fixes. The
+   lines are the release notes' own, in English; every text around them is in the page's HTML and translated
+   like the rest of the page (assets/i18n/README.md), so the section is filled once the translation is
+   applied (TapirI18n.ready). Anything missing or not as expected leaves the section hidden. */
+(function () {
+    'use strict';
+
+    var URL = 'https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/site-data/next-release.json';
+    var KEYS = ['archicad', 'scripts', 'grasshopper', 'commands'];
+    var COUNT_WORD = { scripts: 'script', grasshopper: 'component', commands: 'command' };
+    var DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+    function byId (id) { return document.getElementById (id); }
+    function isString (value) { return typeof value === 'string' && value.length > 0; }
+
+    function format (text, values) {
+        return text.replace (/\{(\w+)\}/g, function (match, key) {
+            return Object.prototype.hasOwnProperty.call (values, key) ? values[key] : match;
+        });
+    }
+
+    function counted (holder, word, count) {
+        return format (holder.getAttribute ('data-' + word + (count === 1 ? '-one' : '-many')), { count: count.toLocaleString (language ()) });
+    }
+
+    function language () {
+        return document.documentElement.lang || 'en';
+    }
+
+    function formatDate (date) {
+        var parts = date.split ('-');
+        var day = new Date (Date.UTC (Number (parts[0]), Number (parts[1]) - 1, Number (parts[2])));
+        try {
+            return day.toLocaleDateString (language (), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+        } catch (e) {
+            return date;
+        }
+    }
+
+    function card (who, title, items) {
+        var article = document.createElement ('article');
+        article.className = 'way';
+        var tagline = document.createElement ('span');
+        tagline.className = 'who';
+        tagline.textContent = who;
+        var heading = document.createElement ('h3');
+        heading.textContent = title;
+        article.appendChild (tagline);
+        article.appendChild (heading);
+        if (items.length) {
+            var list = document.createElement ('ul');
+            items.forEach (function (item) {
+                var line = document.createElement ('li');
+                if (item.highlight) {
+                    var strong = document.createElement ('strong');
+                    strong.textContent = item.text;
+                    line.appendChild (strong);
+                } else {
+                    line.textContent = item.text;
+                }
+                list.appendChild (line);
+            });
+            article.appendChild (list);
+        }
+        return article;
+    }
+
+    function show (data) {
+        var holder = byId ('next-groups');
+        if (!holder || !data || data.version !== 1 || !isString (data.since) || !DATE_PATTERN.test (data.date || '') ||
+                !Array.isArray (data.groups) || !Array.isArray (data.fixes)) {
+            return;
+        }
+        var cards = [];
+        data.groups.forEach (function (group) {
+            if (!group || KEYS.indexOf (group.key) === -1 || !Array.isArray (group.lines)) {
+                return;
+            }
+            var items = group.lines.filter (function (line) { return line && isString (line.text); })
+                .map (function (line) { return { text: line.text, highlight: line.highlight === true }; });
+            if (group.key === 'scripts' && Array.isArray (data.newScripts)) {
+                data.newScripts.filter (isString).forEach (function (name) { items.push ({ text: name, highlight: false }); });
+            }
+            var count = typeof group.count === 'number' && group.count > 0 ? group.count : 0;
+            if (!items.length && !count) {
+                return;
+            }
+            var who = count ? counted (holder, COUNT_WORD[group.key], count) : holder.getAttribute ('data-changed');
+            var article = card (who, holder.getAttribute ('data-' + group.key), items);
+            if (group.key === 'commands' && Array.isArray (data.newCommands) && data.newCommands.length) {
+                // The new commands by name, per command group, folded: the command reference says what each does.
+                var details = document.createElement ('details');
+                details.className = 'reveal';
+                var summary = document.createElement ('summary');
+                var label = document.createElement ('span');
+                label.textContent = holder.getAttribute ('data-command-list');
+                summary.appendChild (label);
+                details.appendChild (summary);
+                var list = document.createElement ('ul');
+                data.newCommands.forEach (function (entry) {
+                    if (!entry || !isString (entry.group) || !Array.isArray (entry.names)) {
+                        return;
+                    }
+                    var line = document.createElement ('li');
+                    var name = document.createElement ('strong');
+                    name.textContent = entry.group + ': ';
+                    line.appendChild (name);
+                    line.appendChild (document.createTextNode (entry.names.filter (isString).join (', ')));
+                    list.appendChild (line);
+                });
+                details.appendChild (list);
+                article.appendChild (details);
+            }
+            cards.push (article);
+        });
+        var fixes = data.fixes.filter (isString);
+        if (fixes.length) {
+            cards.push (card (counted (holder, 'fix', fixes.length), holder.getAttribute ('data-fixed'),
+                fixes.map (function (text) { return { text: text, highlight: false }; })));
+        }
+        if (!cards.length) {
+            return;
+        }
+        cards.forEach (function (article) { holder.appendChild (article); });
+        var when = byId ('next-when');
+        when.textContent = format (when.getAttribute ('data-text'), { version: data.since, date: formatDate (data.date) });
+        byId ('next-release').hidden = false;
+        byId ('next-dim').hidden = false;
+    }
+
+    function start () {
+        if (!window.TapirData) {
+            return;
+        }
+        window.TapirData.read (URL, 'json').then (show, function () {});
+    }
+
+    function ready () {
+        if (window.TapirI18n && typeof window.TapirI18n.ready === 'function') {
+            window.TapirI18n.ready (start);
+        } else {
+            start ();
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener ('DOMContentLoaded', ready);
+    } else {
+        ready ();
+    }
+}) ();
