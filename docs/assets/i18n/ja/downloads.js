@@ -107,6 +107,8 @@
         "ガイドを開く",
     "{sign}{diff} in {days} days":
         "{days} 日で {sign}{diff}",
+    "{sign}{diff} in 1 day":
+        "1 日で {sign}{diff}",
     "A day for the newest release, {tag}":
         "最新リリース {tag} の 1 日あたり",
     "Releases since {month}":
@@ -125,8 +127,8 @@
         "ダウンロードのグラフ。左右の矢印キーで数値を 1 ステップずつ読み上げ、Home と End で最初と最後に移動、Esc で非表示にします。",
     "Archicad {version}":
         "Archicad {version}",
-    "Live from GitHub, read at {time}: {diff} since {since}":
-        "GitHub からリアルタイムで取得、{time} に読み込み：{since} 以降 {diff}",
+    "Live from GitHub, read at {time}: {diff} since the daily count at {since}":
+        "GitHub からリアルタイムで取得、{time} に読み込み：{since} の日次集計以降 {diff}",
     "By Tapir version":
         "Tapir のバージョン別",
     "The Windows and Mac files of each release, the newest first.":

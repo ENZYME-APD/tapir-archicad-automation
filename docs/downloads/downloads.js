@@ -35,7 +35,7 @@
    one address, reach the limit's last LIVE_RESERVE calls and wait. When few calls are left, or a read
    is refused, the page waits until GitHub's limit resets, and shows the daily numbers meanwhile. The
    newest 100 releases are read live, the older ones keep their daily numbers. The line under the
-   counter, shown once a read worked, says when and "{diff} since {since}": the counter less the daily
+   counter, shown once a read worked, says when and "{diff} since the daily count at {since}": the counter less the daily
    file's total (counted at its generatedAt).
 
    Loading: the page never waits for one source. The copy of downloads.json kept in localStorage
@@ -379,8 +379,9 @@
         var change = document.querySelector ('#download-counter .change');
         if (change && earlier && earlier !== latest) {
             var diff = latest.total - earlier.total;
-            change.textContent = format (template (stats, 'change'), {
-                sign: diff >= 0 ? '+' : '−', diff: number (Math.abs (diff)), days: number ((latest.date - earlier.date) / DAY)
+            var days = Math.round ((latest.date - earlier.date) / DAY);
+            change.textContent = format (template (stats, days === 1 ? 'change-one' : 'change'), {
+                sign: diff >= 0 ? '+' : '−', diff: number (Math.abs (diff)), days: number (days)
             });
         }
         var newest = releases[releases.length - 1];
