@@ -757,6 +757,28 @@ API_OverriddenPen GetOverriddenPenFromObjectState (const GS::ObjectState& os)
     }
     return pen;
 }
+
+API_Guid GetModelViewOptionGuid (const API_ModelViewOptions_Head& head, const GS::UniString& name)
+{
+    if (head.guid != APINULLGuid) {
+        return head.guid;
+    }
+
+    API_ModelViewOptions_Head searchHead = {};
+    searchHead.index = head.index;
+    CHTruncate (name.ToCStr (CC_UTF8).Get (), searchHead.name, sizeof (searchHead.name));
+    if (ACAPI_Navigator_ModelViewOptions_Search (&searchHead) != NoError || searchHead.index != head.index) {
+        return APINULLGuid;
+    }
+    return searchHead.guid;
+}
+
+void AddModelViewOptionId (GS::ObjectState& os, const API_Guid& guid)
+{
+    if (guid != APINULLGuid) {
+        os.Add ("modelViewOptionId", CreateGuidObjectState (guid));
+    }
+}
 #endif
 
 GS::UniString CoverFillTransformationTypeToString (API_CoverFillTransformationTypeID type)

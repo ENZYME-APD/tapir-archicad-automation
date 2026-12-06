@@ -854,7 +854,8 @@ GS::Optional<GS::UniString> FindModelViewOptionCommand::GetRawResponseSchema () 
                 "description": "The index of the model view option combination."
             },
             "modelViewOptionId": {
-                "$ref": "#/ModelViewOptionId"
+                "$ref": "#/ModelViewOptionId",
+                "description": "The identifier of the model view option combination. Missing when Archicad gives the combination no guid; find it by name or index then."
             },
             "name": {
                 "type": "string",
@@ -868,7 +869,6 @@ GS::Optional<GS::UniString> FindModelViewOptionCommand::GetRawResponseSchema () 
         "additionalProperties": false,
         "required": [
             "index",
-            "modelViewOptionId",
             "name",
             "flags"
         ]
@@ -920,7 +920,7 @@ GS::ObjectState FindModelViewOptionCommand::Execute (const GS::ObjectState& para
             }
             ACAPI_FreeGDLModelViewOptionsPtr (&modelViewOption.modelViewOpt.gdlOptions);
             const bool matches = (guidToSearch != APINULLGuid)
-                ? modelViewOption.head.guid == guidToSearch
+                ? GetModelViewOptionGuid (modelViewOption.head, name) == guidToSearch
                 : name.Compare (nameToSearch, CaseInsensitive) == GS::UniString::Equal;
             if (matches) {
                 searchHead.index = modelViewOption.head.index;
@@ -948,13 +948,14 @@ GS::ObjectState FindModelViewOptionCommand::Execute (const GS::ObjectState& para
         return CreateErrorResponse (err, "Failed to read the model view option combination found.");
     }
     ACAPI_FreeGDLModelViewOptionsPtr (&modelViewOption.modelViewOpt.gdlOptions);
-    if (guidToSearch != APINULLGuid && modelViewOption.head.guid != guidToSearch) {
+    const API_Guid foundGuid = GetModelViewOptionGuid (modelViewOption.head, name);
+    if (guidToSearch != APINULLGuid && foundGuid != guidToSearch) {
         return CreateErrorResponse (APIERR_BADID, "No model view option combination has the given modelViewOptionId.");
     }
 
     GS::ObjectState response;
     response.Add ("index", static_cast<Int32> (modelViewOption.head.index));
-    response.Add ("modelViewOptionId", CreateGuidObjectState (modelViewOption.head.guid));
+    AddModelViewOptionId (response, foundGuid);
     response.Add ("name", name);
     response.Add ("flags", static_cast<Int32> (modelViewOption.head.flags));
     return response;
@@ -1203,17 +1204,8 @@ GS::Optional<GS::UniString> GetModelViewOptionDetailsCommand::GetInputParameters
                 "type": "object",
                 "properties": {
                     "modelViewOptionId": {
-                        "type": "object",
-                        "description": "The identifier of the model view option combination (see FindModelViewOption).",
-                        "properties": {
-                            "guid": {
-                                "$ref": "#/Guid"
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "guid"
-                        ]
+                        "$ref": "#/ModelViewOptionId",
+                        "description": "The identifier of the model view option combination (see FindModelViewOption)."
                     },
                     "name": {
                         "type": "string",
@@ -1258,7 +1250,8 @@ GS::Optional<GS::UniString> GetModelViewOptionDetailsCommand::GetRawResponseSche
                                 "description": "The index of the model view option combination, the one SetViewOptions takes as modelViewOptionIndex."
                             },
                             "modelViewOptionId": {
-                                "$ref": "#/ModelViewOptionId"
+                                "$ref": "#/ModelViewOptionId",
+                                "description": "The identifier of the model view option combination. Missing when Archicad gives the combination no guid; find it by name then."
                             },
                             "name": {
                                 "type": "string",
@@ -1330,7 +1323,6 @@ GS::Optional<GS::UniString> GetModelViewOptionDetailsCommand::GetRawResponseSche
                         "additionalProperties": false,
                         "required": [
                             "index",
-                            "modelViewOptionId",
                             "name",
                             "modelViewOptions",
                             "gdlOptions"
@@ -1363,11 +1355,11 @@ struct StoredModelViewOption {
 // Serializes a combination read with ACAPI_Navigator_ModelViewOptions_Get. The gdlOptions array
 // (a GSPtr, sized as the DevKit's Environment_Control example sizes it) and the parameter handles
 // in it stay owned by the caller, who frees them with ACAPI_FreeGDLModelViewOptionsPtr.
-GS::ObjectState CreateModelViewOptionDetails (API_ModelViewOptionsType& modelViewOption, const GS::UniString& name)
+GS::ObjectState CreateModelViewOptionDetails (API_ModelViewOptionsType& modelViewOption, const GS::UniString& name, const API_Guid& guid)
 {
     GS::ObjectState details;
     details.Add ("index", static_cast<Int32> (modelViewOption.head.index));
-    details.Add ("modelViewOptionId", CreateGuidObjectState (modelViewOption.head.guid));
+    AddModelViewOptionId (details, guid);
     details.Add ("name", name);
 
     GS::ObjectState modelViewOptionsOS;
@@ -1414,9 +1406,9 @@ GS::ObjectState GetModelViewOptionDetailsCommand::Execute (const GS::ObjectState
             continue;
         }
         StoredModelViewOption storedOption;
-        storedOption.guid = modelViewOption.head.guid;
+        storedOption.guid = GetModelViewOptionGuid (modelViewOption.head, name);
         storedOption.name = name;
-        storedOption.details = CreateModelViewOptionDetails (modelViewOption, name);
+        storedOption.details = CreateModelViewOptionDetails (modelViewOption, name, storedOption.guid);
         ACAPI_FreeGDLModelViewOptionsPtr (&modelViewOption.modelViewOpt.gdlOptions);
         storedOptions.Push (storedOption);
     }
