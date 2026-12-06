@@ -56,6 +56,8 @@ struct AssociativeDimensionPoint {
     bool isStatic = false;              // not associated with any element
     bool hasCoordinate = false;         // coordinate given (always for a static point)
     API_Coord coordinate = {0.0, 0.0};  // position of a static point, or the location of an associative one
+    bool hasCoordinate3D = false;       // coordinate3D given (only for a static point, #3551)
+    API_Coord3D coordinate3D = {0.0, 0.0, 0.0};
     bool line = false;
     Int32 inIndex = 0;
     char special = 0;
@@ -3174,9 +3176,13 @@ GS::Optional<GS::UniString> ParseAssociativeDimensionPoint (const GS::ObjectStat
 {
     const GS::ObjectState* elementId = pointData.Get ("elementId");
     const GS::ObjectState* coordinate = pointData.Get ("coordinate");
+    const GS::ObjectState* coordinate3D = pointData.Get ("coordinate3D");
     if (elementId == nullptr) {
-        if (coordinate == nullptr) {
-            return "Each witness point needs either 'elementId' or 'coordinate'.";
+        if (coordinate == nullptr && coordinate3D == nullptr) {
+            return "Each witness point needs either 'elementId' or 'coordinate' (or 'coordinate3D' for a static point).";
+        }
+        if (coordinate != nullptr && coordinate3D != nullptr) {
+            return "Give a static witness point either 'coordinate' or 'coordinate3D', not both.";
         }
         // Static witness point: not associated with any element, placed at the given
         // coordinate, as a point added by hand on empty space (zombie base, position in loc).
@@ -3184,8 +3190,19 @@ GS::Optional<GS::UniString> ParseAssociativeDimensionPoint (const GS::ObjectStat
         point.elementGuid = APINULLGuid;
         point.elementType = API_ZombieElemID;
         point.hasCoordinate = true;
-        point.coordinate = Get2DCoordinateFromObjectState (*coordinate);
+        if (coordinate3D != nullptr) {
+            // A point in 3D, as a level mark placed by hand in a 3D Document has it (#3551):
+            // its plan position in loc, the whole coordinate in loc3D.
+            point.hasCoordinate3D = true;
+            point.coordinate3D = Get3DCoordinateFromObjectState (*coordinate3D);
+            point.coordinate = { point.coordinate3D.x, point.coordinate3D.y };
+        } else {
+            point.coordinate = Get2DCoordinateFromObjectState (*coordinate);
+        }
         return {};
+    }
+    if (coordinate3D != nullptr) {
+        return "'coordinate3D' is only for a static witness point (without 'elementId').";
     }
 
     // Associative witness point with a coordinate: the location of the point on the referenced
@@ -3281,6 +3298,9 @@ GS::Optional<GS::UniString> PopulateAssociativeDimensionMemo (
         if (point.hasCoordinate) {
             dimElem.base.loc = point.coordinate;
         }
+        if (point.hasCoordinate3D) {
+            dimElem.base.loc3D = point.coordinate3D;
+        }
         dimElem.note = element.dimension.defNote;
         dimElem.witnessVal = element.dimension.defWitnessVal;
         dimElem.witnessForm = element.dimension.defWitnessForm;
@@ -3330,6 +3350,25 @@ GS::Optional<GS::UniString> CheckAssociativeDimensionPoints (
 
     for (UIndex pointIndex = 0; pointIndex < points.GetSize (); ++pointIndex) {
         const AssociativeDimensionPoint& point = points[pointIndex];
+        if (point.isStatic && point.hasCoordinate3D) {
+            // The 3D coordinate of a static point must be stored as it was given (#3551).
+            bool kept = false;
+            for (UIndex i = 0; i < nDimElems && !kept; ++i) {
+                const API_DimElem& candidate = (*memo.dimElems)[i];
+                kept = !used[i] && candidate.base.base.guid == APINULLGuid &&
+                    std::abs (candidate.base.loc3D.x - point.coordinate3D.x) < 1e-6 &&
+                    std::abs (candidate.base.loc3D.y - point.coordinate3D.y) < 1e-6 &&
+                    std::abs (candidate.base.loc3D.z - point.coordinate3D.z) < 1e-6;
+                if (kept) {
+                    used[i] = true;
+                }
+            }
+            if (!kept) {
+                return GS::UniString::Printf (
+                    "Archicad did not keep the coordinate3D of witness point %d, so the dimension was not created.", (int) pointIndex);
+            }
+            continue;
+        }
         if (point.isStatic || point.elementGuid == APINULLGuid) {
             continue;
         }
@@ -19501,7 +19540,8 @@ GS::Optional<GS::UniString> CreateAssociativeDimensionsCommand::GetInputParamete
                             "items": {
                                 "$ref": "#/AssociativeWitnessPoint"
                             },
-                            "minItems": 2
+                            "minItems": 1,
+                            "description": "The witness points: at least 2, or 1 for an Elevation dimension (appearance Elevation), a single level mark as Archicad places one by hand (#3551)."
                         }
                     },
                     "additionalProperties": false,
@@ -19595,6 +19635,12 @@ GS::ObjectState CreateAssociativeDimensionsCommand::Execute (const GS::ObjectSta
             auto settingsError = ApplyDimensionSettings (data, element, nullptr);
             if (settingsError.HasValue ()) {
                 elements.Push (settingsError.Get ());
+                continue;
+            }
+            // A single witness point is a level mark, which only an Elevation dimension can be,
+            // as Archicad places one by hand (#3551).
+            if (witnessPoints.GetSize () < 2 && element.dimension.dimAppear != APIApp_Elev) {
+                elements.Push (CreateErrorResponse (APIERR_BADPARS, "A dimension needs at least 2 witness points; only an Elevation dimension (appearance Elevation) can have 1."));
                 continue;
             }
             // After the favorite and the tool defaults, so an explicit layerIndex wins (#2663).
