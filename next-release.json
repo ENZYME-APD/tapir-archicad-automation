@@ -17,6 +17,14 @@
     {
      "text": "Palette: an Edit button opens a script in VS Code when it is installed.",
      "highlight": false
+    },
+    {
+     "text": "The Script Manager stars favourites, follows script creators, sorts by a click on a column header and explains greyed out buttons, from the design of strawbale23 (#3480).",
+     "highlight": false
+    },
+    {
+     "text": "The Script Manager's Get scripts has tick boxes: tick or untick several scripts, then Apply changes installs and uninstalls them in one go (#3480).",
+     "highlight": false
     }
    ],
    "count": 0
