@@ -8,8 +8,12 @@
     'The script <em>schedule.</em>': 'Die Skript-<em>Liste.</em>',
     'Scripts shared by architects. Each one is checked for safety and adapted to work in any office and any Archicad language before it is listed.':
         'Von Architekten geteilte Skripte. Jedes wird vor der Aufnahme auf Sicherheit geprüft und so angepasst, dass es in jedem Büro und jeder Sprachversion von Archicad funktioniert.',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Opening soon</strong> The scripts move to this page, and the list appears here as soon as the first ones are in. Until then, the scripts shared so far are on the <a href="https://tapir-marketplace.vercel.app/">current marketplace</a>, and you can <a href="share/">share your own</a>.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Bald verfügbar</strong> Die Skripte ziehen auf diese Seite um, und die Liste erscheint hier, sobald die ersten da sind. Bis dahin finden Sie die bisher geteilten Skripte auf dem <a href="https://tapir-marketplace.vercel.app/">aktuellen Marketplace</a>, und Sie können <a href="share/">Ihre eigenen teilen</a>.',
+    // the index of every script (tools/generate_script_list.py); the category names are above
+    'Every <em>script.</em>': 'Jedes <em>Skript.</em>',
+    'Every script shared so far, by category. Open one to see what it does, its screenshots and its code.':
+        'Alle bisher geteilten Skripte, nach Kategorie. Öffnen Sie eines, um zu sehen, was es tut, seine Screenshots und seinen Code.',
+    // the title of one script's page ({name} is the script's name, which stays as it is)
+    '{name} – free Archicad script | Tapir': '{name} – kostenloses Archicad-Skript | Tapir',
 
     // The built-in scripts, shown until the marketplace has listings
     'Built in to <em>Tapir.</em>': 'Mitgeliefert mit <em>Tapir.</em>',

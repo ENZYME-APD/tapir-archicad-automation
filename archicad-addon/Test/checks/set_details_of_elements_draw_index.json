@@ -1,0 +1,85 @@
+{
+  "title": "SetDetailsOfElements drawIndex takes a Display Order level from 0 to 14 and refuses 15, -1 and 2.5 with an error item (#3494)",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [ "Hatch" ],
+  "steps": [
+    {
+      "id": "a hatch",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          {
+            "floorInd": 0,
+            "coordinates": [ { "x": 1540.0, "y": 240.0 }, { "x": 1543.0, "y": 240.0 }, { "x": 1543.0, "y": 243.0 }, { "x": 1540.0, "y": 243.0 } ]
+          }
+        ]
+      },
+      "save": { "h": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "hatch created" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "level 14",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": { "elementsWithDetails": [ { "elementId": { "guid": "${h}" }, "details": { "drawIndex": 14 } } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true } ]
+    },
+    {
+      "id": "15, -1 and 2.5 are refused",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${h}" }, "details": { "drawIndex": 15 } },
+          { "elementId": { "guid": "${h}" }, "details": { "drawIndex": -1 } },
+          { "elementId": { "guid": "${h}" }, "details": { "drawIndex": 2.5 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "15 refused (was success)" },
+        { "path": "executionResults[0].error.message", "contains": "drawIndex", "name": "15: names drawIndex" },
+        { "path": "executionResults[1].success", "eq": false, "name": "-1 refused (was success)" },
+        { "path": "executionResults[2].success", "eq": false, "name": "2.5 refused (was floored to 2)" }
+      ]
+    },
+    {
+      "id": "the refused values changed nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${h}" } } ] },
+      "expect": [ { "path": "detailsOfElements[0].drawIndex", "eq": 14, "name": "still level 14" } ]
+    },
+    {
+      "id": "a whole number given as 3.0",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": { "elementsWithDetails": [ { "elementId": { "guid": "${h}" }, "details": { "drawIndex": 3.0 } } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true } ]
+    },
+    {
+      "id": "read level 3",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${h}" } } ] },
+      "expect": [ { "path": "detailsOfElements[0].drawIndex", "eq": 3, "name": "level 3 applied" } ]
+    },
+    {
+      "id": "0 resets to the default level",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": { "elementsWithDetails": [ { "elementId": { "guid": "${h}" }, "details": { "drawIndex": 0 } } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true } ]
+    },
+    {
+      "id": "read the default level",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${h}" } } ] },
+      "expect": [ { "path": "detailsOfElements[0].drawIndex", "eq": 6, "name": "a hatch's default level 6" } ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${h}" } } ] } }
+  ]
+}

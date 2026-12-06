@@ -60,6 +60,10 @@
     'Move the lines or the arc of an angle dimension': 'Spostare le linee o l’arco di una quota angolare',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Eliminatela e createla di nuovo con <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.',
+    'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
+        'Cambiare la casella «Quota statica» o le opzioni degli elementi multistrato (totale, nucleo, linea di riferimento) di una quota lineare',
+    'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
+        'Per una quota statica, date coordinate come suoi punti di quota in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; per una associativa, date elementi. Cambiate le opzioni degli elementi multistrato in Archicad, nelle Impostazioni quota delle quote selezionate.',
     'Set the position or the offset of a stair\'s walking line':
         'Impostare la posizione o lo scostamento della linea di passo di una scala',
     'Anchor the sill or header of a window or door to the project zero or to a reference level':
@@ -243,6 +247,10 @@
         'Salvare un’immagine di una finestra con una risoluzione o uno spessore di linea scelti, perché le linee sottili punteggiate e tratteggiate restino visibili',
     'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
         'Prima ingrandisci con <a href="../archicad-addon/#SetZoom">SetZoom</a> o <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, oppure allarga la finestra di Archicad, poi salva con <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; per la qualità di stampa, pubblica un’immagine o un PDF con <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.',
+    'Read the Drawing Manager status of a drawing placed on a master layout':
+        'Leggere lo stato nel Drawing Manager di un disegno posizionato su un layout master',
+    'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
+        'Controllalo nel Drawing Manager di Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> legge comunque l’origine e il percorso del disegno, e ne omette lo <code>status</code>.',
     'Read the voltage drop of an electrical circuit in volts or percent':
         'Leggere la caduta di tensione di un circuito elettrico in volt o in percentuale',
     'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':

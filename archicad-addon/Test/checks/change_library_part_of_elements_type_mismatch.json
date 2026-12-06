@@ -1,0 +1,164 @@
+{
+  "title": "ChangeLibraryPartOfElements refuses a door part for an Object, and still changes an Object to another Object part (#3545)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "an Object of the loaded library",
+      "command": "GetAvailableLibraryParts",
+      "creates": false,
+      "params": { "filterByTypeId": "Object" },
+      "save": { "objectParent": "libraryParts[0].guid" }
+    },
+    {
+      "id": "own object library parts",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Object 3545 A",
+            "parentId": "${objectParent}",
+            "type": "Object",
+            "path": "TapirCheckLibPartType3545/Tapir Check Object 3545 A.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5"
+          },
+          {
+            "name": "Tapir Check Object 3545 B",
+            "parentId": "${objectParent}",
+            "type": "Object",
+            "path": "TapirCheckLibPartType3545/Tapir Check Object 3545 B.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.8"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 2, "name": "one answer per part" },
+        { "path": "libraryParts[0].path", "exists": true, "name": "object part A created" },
+        { "path": "libraryParts[1].path", "exists": true, "name": "object part B created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "host wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 970.0, "y": 970.0 },
+            "endCoordinate": { "x": 976.0, "y": 970.0 },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+      ]
+    },
+    {
+      "id": "door",
+      "command": "CreateDoors",
+      "params": { "doorsData": [ { "ownerWallId": { "guid": "${wall}" }, "centerOffset": 3.0, "width": 0.9, "height": 2.1 } ] },
+      "save": { "door": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "door created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the door's library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${door}" } } ] },
+      "save": { "doorPart": "detailsOfElements[0].details.libPart.name" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "exists": true, "name": "door has a library part" }
+      ]
+    },
+    {
+      "id": "object",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "Tapir Check Object 3545 A",
+            "coordinates": { "x": 970.0, "y": 975.0, "z": 0.0 }
+          }
+        ]
+      },
+      "save": { "object": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "object created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "change the object to the door's part",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${object}" }, "libraryPart": { "name": "${doorPart}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "a door part is refused for an Object" }
+      ]
+    },
+    {
+      "id": "the object kept its part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Object", "name": "still an Object" },
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "Tapir Check Object 3545 A", "name": "still its own object part" }
+      ]
+    },
+    {
+      "id": "change the object to another object part",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${object}" }, "libraryPart": { "name": "Tapir Check Object 3545 B" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "an Object part of the same type is accepted" }
+      ]
+    },
+    {
+      "id": "the object has the new part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "Tapir Check Object 3545 B", "name": "the object part was changed" }
+      ]
+    },
+    {
+      "id": "change the door to an object part",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${door}" }, "libraryPart": { "name": "Tapir Check Object 3545 A" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "an Object part is refused for a Door" }
+      ]
+    }
+  ]
+}
