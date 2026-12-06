@@ -38161,15 +38161,15 @@
             },
             "showLineAtBeginning": {
                 "type": "boolean",
-                "description": "Show line at the beginning point."
+                "description": "Show line at the beginning point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
             },
             "showLineAtMiddle": {
                 "type": "boolean",
-                "description": "Show line at the middle point."
+                "description": "Show line at the middle point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
             },
             "showLineAtEnd": {
                 "type": "boolean",
-                "description": "Show line at the end point."
+                "description": "Show line at the end point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
             },
             "textSize": {
                 "type": "number",
