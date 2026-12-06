@@ -135,10 +135,10 @@
                     <div data-figure="windows" hidden><strong></strong><span data-i18n>On Windows, the rest on a Mac</span></div>
                     <div data-figure="releases" hidden><strong></strong><span class="figure-label"></span></div>
                 </div>
-                <div class="dl-card gap-top-sm" id="chart-card" hidden>
-                    <figure class="dl-chart-figure">
-                        <div class="dl-chart-head">
-                            <ul class="dl-legend">
+                <div class="data-card gap-top-sm" id="chart-card" hidden>
+                    <figure class="chart-figure">
+                        <div class="chart-head">
+                            <ul class="chart-legend">
                                 <li data-i18n><i class="swatch win"></i>Windows</li>
                                 <li data-i18n><i class="swatch mac"></i>Mac</li>
                             </ul>
@@ -148,7 +148,7 @@
                                 <button class="chip" type="button" data-range="all" aria-pressed="false" data-i18n>Since 2022</button>
                             </div>
                         </div>
-                        <div class="dl-chart" id="download-chart" tabindex="0" role="group" aria-label="Downloads chart. Left and Right arrow keys read the numbers one step at a time, Home and End jump to the first and last, Esc hides them." data-i18n-attrs="aria-label"></div>
+                        <div class="chart" id="download-chart" tabindex="0" role="group" aria-label="Downloads chart. Left and Right arrow keys read the numbers one step at a time, Home and End jump to the first and last, Esc hides them." data-i18n-attrs="aria-label"></div>
                         <p class="visually-hidden" id="download-readout" aria-live="polite"></p>
                         <figcaption data-i18n>Downloads a day, stacked, on a square-root scale so the quiet months stay visible. GitHub keeps only a running total per file, so until the first daily count a day shows the average of the release that was newest then (its downloads over the days it was the newest); from then on, the change from one day's count to the next.</figcaption>
                     </figure>
@@ -173,34 +173,34 @@
                     <p data-i18n>GitHub names only the file, so the file tells where a download came from.</p>
                 </div>
                 <div class="two">
-                    <div class="dl-card">
+                    <div class="data-card">
                         <h3 data-i18n>By file</h3>
-                        <ul class="dl-kinds" id="download-kinds">
+                        <ul class="bar-list" id="download-kinds">
                             <li data-group="addon" hidden>
-                                <div class="dl-row"><span class="dl-name" data-i18n>Add-On files</span><span class="dl-count"></span></div>
-                                <div class="dl-bar" aria-hidden="true"><i></i></div>
+                                <div class="bar-row"><span class="bar-name" data-i18n>Add-On files</span><span class="bar-value"></span></div>
+                                <div class="bar-track" aria-hidden="true"><i></i></div>
                                 <p data-i18n>One per Archicad version and system. The installer downloads the ones it installs, on a first install and on every update.</p>
                             </li>
                             <li data-group="installer" hidden>
-                                <div class="dl-row"><span class="dl-name" data-i18n>Tapir Installer</span><span class="dl-count"></span></div>
-                                <div class="dl-bar" aria-hidden="true"><i></i></div>
+                                <div class="bar-row"><span class="bar-name" data-i18n>Tapir Installer</span><span class="bar-value"></span></div>
+                                <div class="bar-track" aria-hidden="true"><i></i></div>
                                 <p data-i18n>From this page, the README and the Add-On's own update, which runs the same installer.</p>
                             </li>
                             <li data-group="versioned" hidden>
-                                <div class="dl-row"><span class="dl-name" data-i18n>Installers from the release page</span><span class="dl-count"></span></div>
-                                <div class="dl-bar" aria-hidden="true"><i></i></div>
+                                <div class="bar-row"><span class="bar-name" data-i18n>Installers from the release page</span><span class="bar-value"></span></div>
+                                <div class="bar-track" aria-hidden="true"><i></i></div>
                                 <p data-i18n>The installers with the version in their name, linked only from each release's page.</p>
                             </li>
                             <li data-group="other" hidden>
-                                <div class="dl-row"><span class="dl-name" data-i18n>Other files</span><span class="dl-count"></span></div>
-                                <div class="dl-bar" aria-hidden="true"><i></i></div>
+                                <div class="bar-row"><span class="bar-name" data-i18n>Other files</span><span class="bar-value"></span></div>
+                                <div class="bar-track" aria-hidden="true"><i></i></div>
                                 <p data-i18n>Files of older releases, such as the first Grasshopper plugin.</p>
                             </li>
                         </ul>
                     </div>
-                    <div class="dl-card" id="versions-card" hidden>
+                    <div class="data-card" id="versions-card" hidden>
                         <h3 data-i18n>By Archicad version</h3>
-                        <p class="dl-note" data-i18n>The Add-On files of every release, Windows and Mac.</p>
+                        <p class="data-note" data-i18n>The Add-On files of every release, Windows and Mac.</p>
                         <ol class="dl-versions" id="download-versions"></ol>
                     </div>
                 </div>
@@ -263,6 +263,7 @@
                     <li><a href="../roadmap/">Roadmap</a></li>
                     <li><a href="../test/">Help test</a></li>
                     <li><a href="../downloads/">Downloads</a></li>
+                    <li><a href="../support/">Support Tapir</a></li>
                     <li><a href="../about/">About Tapir</a></li>
                 </ul>
             </div>

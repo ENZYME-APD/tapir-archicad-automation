@@ -71,6 +71,7 @@
     'Community crowdfunding': 'Financement participatif',
     'Small contributions from many users make a big difference: regular small pledges can fund maintainers who update Tapir for each new Archicad version.':
         'De petites contributions de nombreux utilisateurs font une grande différence : de petits dons réguliers peuvent financer les mainteneurs qui mettent Tapir à jour pour chaque nouvelle version d\'Archicad.',
+    'Buy us a coffee': 'Offrez-nous un café',
     'Practices and firms': 'Agences et entreprises',
     'Corporate sponsoring': 'Parrainage d\'entreprise',
     'Offices and engineering firms that use Tapir in their own R&amp;D sponsor the commands their projects need, and those commands then serve everyone.':

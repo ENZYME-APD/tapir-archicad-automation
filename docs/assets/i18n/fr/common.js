@@ -62,6 +62,7 @@
     'Field coverage': 'Couverture des champs',
     'Help test': 'Aider à tester',
     'Downloads': 'Téléchargements',
+    'Support Tapir': 'Soutenir Tapir',
     'Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.':
         'Non affilié à Graphisoft. Archicad est une marque de Graphisoft SE.',
     'Search': 'Rechercher',
