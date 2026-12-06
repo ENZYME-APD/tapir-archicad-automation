@@ -2844,7 +2844,7 @@ GS::ObjectState GetFavoriteFoldersCommand::Execute (const GS::ObjectState& /*par
 
 // The name, folder path, classifications, category values and properties of the
 // Favorite, or an error item when one of them cannot be read.
-static GS::ObjectState GetFavoriteContentObjectState (const ACAPI::Favorite::Favorite& favorite, const std::vector<GS::UniString>& folderPath)
+static GS::ObjectState GetFavoriteContentObjectState (const ACAPI::Favorite::Favorite& favorite, const GS::Array<GS::UniString>& folderPath)
 {
     const auto favoriteName = favorite.GetName ();
     if (favoriteName.IsErr ()) {
@@ -2916,10 +2916,11 @@ static GS::ObjectState GetFavoriteContentObjectState (const ACAPI::Favorite::Fav
     return favoriteOs;
 }
 
-// Collects the Favorites of the folder and of its subfolders, recursively.
-static void CollectFavoriteContentsOfFolder (const ACAPI::Favorite::FavoriteFolder& folder, GS::Array<GS::ObjectState>& favorites)
+// Collects the Favorites of the folder at folderPath and of its subfolders, recursively.
+// folderPath leaves the root folder out, as the folder commands take it: the path Archicad's
+// FavoriteFolder::GetPath gives starts with the root's name, which depends on the UI language.
+static void CollectFavoriteContentsOfFolder (const ACAPI::Favorite::FavoriteFolder& folder, const GS::Array<GS::UniString>& folderPath, GS::Array<GS::ObjectState>& favorites)
 {
-    const std::vector<GS::UniString> folderPath = folder.GetPath ();
     for (const ACAPI::Favorite::Favorite& favorite : folder.GetFavorites ()) {
         if (!favorite.IsValid ()) {
             continue;
@@ -2927,7 +2928,14 @@ static void CollectFavoriteContentsOfFolder (const ACAPI::Favorite::FavoriteFold
         favorites.Push (GetFavoriteContentObjectState (favorite, folderPath));
     }
     for (const ACAPI::Favorite::FavoriteFolder& subFolder : folder.GetSubFolders ()) {
-        CollectFavoriteContentsOfFolder (subFolder, favorites);
+        const auto subFolderName = subFolder.GetName ();
+        if (subFolderName.IsErr ()) {
+            favorites.Push (CreateErrorResponse (subFolderName.UnwrapErr ().kind, "Failed to get the name of a Favorites folder; its Favorites are left out."));
+            continue;
+        }
+        GS::Array<GS::UniString> subFolderPath = folderPath;
+        subFolderPath.Push (subFolderName.Unwrap ());
+        CollectFavoriteContentsOfFolder (subFolder, subFolderPath, favorites);
     }
 }
 
@@ -3042,7 +3050,7 @@ GS::ObjectState GetFavoriteContentsCommand::Execute (const GS::ObjectState& para
     }
 
     GS::Array<GS::ObjectState> favorites;
-    CollectFavoriteContentsOfFolder (*folder, favorites);
+    CollectFavoriteContentsOfFolder (*folder, folderPath, favorites);
 
     GS::ObjectState response;
     const auto& favoritesAdder = response.AddList<GS::ObjectState> ("favorites");
