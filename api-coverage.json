@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-06 00:33 UTC",
+ "generatedAt": "2026-12-06 08:08 UTC",
  "versions": [
   25,
   26,
@@ -10,8 +10,9 @@
  ],
  "counts": {
   "not applicable": 563,
-  "done": 2284,
+  "done": 2282,
   "skipped": 31,
+  "open": 2,
   "merged": 1
  },
  "items": [
@@ -4033,10 +4034,6 @@
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    },
-    {
-     "number": 3488,
-     "title": "RenameNavigatorItem: rename an independent detail or worksheet through its database"
     }
    ],
    "issues": [
@@ -4765,30 +4762,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3587,
-     "title": "GetSurfaceTypesOfElements: answer for windows and doors, and with a section or elevation active"
-    },
-    {
-     "number": 3583,
-     "title": "SetViewSettings: rotation turns the stored zoom on instead of being dropped"
-    },
-    {
-     "number": 3552,
-     "title": "SetDetailsOfElements: change an element of another database in its own database"
-    },
-    {
-     "number": 3479,
-     "title": "GetSectionElements and GetStoryControlPrimitives: open a section whose window was never opened"
-    },
-    {
-     "number": 3477,
-     "title": "GetModelExtent works from the floor plan; 3DModel element states fail outside the 3D window"
-    },
-    {
-     "number": 3442,
-     "title": "ModifyStory: work while a worksheet or layout is in front"
-    },
-    {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
     },
@@ -4917,22 +4890,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3587,
-     "title": "GetSurfaceTypesOfElements: answer for windows and doors, and with a section or elevation active"
-    },
-    {
-     "number": 3583,
-     "title": "SetViewSettings: rotation turns the stored zoom on instead of being dropped"
-    },
-    {
-     "number": 3552,
-     "title": "SetDetailsOfElements: change an element of another database in its own database"
-    },
-    {
-     "number": 3442,
-     "title": "ModifyStory: work while a worksheet or layout is in front"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -5274,12 +5231,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3488,
-     "title": "RenameNavigatorItem: rename an independent detail or worksheet through its database"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -5819,10 +5771,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3584,
-     "title": "Marker commands: also take skylights"
-    },
-    {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     },
@@ -6182,12 +6130,7 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": [
-    {
-     "number": 3359,
-     "title": "Drawing Status Report: list the drawings placed on master layouts"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_Drawing_GetDrawingLink",
@@ -6679,12 +6622,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3526,
-     "title": "CreateLibraryPartFromElements: move the 2D symbol to the elements' bounding box minimum or a given origin"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -6705,14 +6643,9 @@
    "olderNames": [
     "APIAny_CalcCoreOffsetToSideOffsetID"
    ],
-   "status": "done",
+   "status": "open",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3473,
-     "title": "ConvertRevealOffsets: core -> side gives the right side offset on composite walls"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -6735,12 +6668,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3473,
-     "title": "ConvertRevealOffsets: core -> side gives the right side offset on composite walls"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -6811,22 +6739,6 @@
     {
      "number": 3593,
      "title": "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"
-    },
-    {
-     "number": 3492,
-     "title": "SetSectionsAndElevationsDetails: fail the item when Archicad keeps the section line flags"
-    },
-    {
-     "number": 3491,
-     "title": "ModifyCameraSets: rename and activate Camera Sets with ChangeParameters (#3483)"
-    },
-    {
-     "number": 3474,
-     "title": "CreateSkylights: keep reflected true (#3468)"
-    },
-    {
-     "number": 3441,
-     "title": "ModifyCameras: change cameras with ChangeParameters; GetCameras returns ids as {guid} (#3431)"
     },
     {
      "number": 3421,
@@ -6957,16 +6869,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3584,
-     "title": "Marker commands: also take skylights"
-    },
-    {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    },
-    {
-     "number": 3497,
-     "title": "SetInteriorElevationsDetails: pass the segments when only the element's settings change"
     }
    ],
    "issues": [
@@ -7053,16 +6957,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3491,
-     "title": "ModifyCameraSets: rename and activate Camera Sets with ChangeParameters (#3483)"
-    },
-    {
-     "number": 3441,
-     "title": "ModifyCameras: change cameras with ChangeParameters; GetCameras returns ids as {guid} (#3431)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7084,14 +6979,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3491,
-     "title": "ModifyCameraSets: rename and activate Camera Sets with ChangeParameters (#3483)"
-    },
-    {
-     "number": 3474,
-     "title": "CreateSkylights: keep reflected true (#3468)"
-    },
     {
      "number": 3421,
      "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
@@ -7178,10 +7065,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3439,
-     "title": "DeleteElements: delete a camera and its Camera Set in one call (#3432)"
-    },
     {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
@@ -7280,10 +7163,6 @@
     {
      "number": 3593,
      "title": "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"
-    },
-    {
-     "number": 3553,
-     "title": "MoveElements (and Rotate/Mirror/Elevate) with copy: true answer an error when Archicad made no copy"
     },
     {
      "number": 3421,
@@ -7414,32 +7293,8 @@
      "title": "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"
     },
     {
-     "number": 3584,
-     "title": "Marker commands: also take skylights"
-    },
-    {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    },
-    {
-     "number": 3540,
-     "title": "GetRevisionChangesOfElements: report the Change a Change Marker is linked to"
-    },
-    {
-     "number": 3522,
-     "title": "Hotlinks: return a relinked node's id; Break and Delete no longer report success when nothing happened"
-    },
-    {
-     "number": 3492,
-     "title": "SetSectionsAndElevationsDetails: fail the item when Archicad keeps the section line flags"
-    },
-    {
-     "number": 3474,
-     "title": "CreateSkylights: keep reflected true (#3468)"
-    },
-    {
-     "number": 3426,
-     "title": "ModifyStairs: write showNumbering, showUpDownText and breakLineAngle of the RCP display"
     },
     {
      "number": 3421,
@@ -7897,12 +7752,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3583,
-     "title": "SetViewSettings: rotation turns the stored zoom on instead of being dropped"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7925,12 +7775,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3477,
-     "title": "GetModelExtent works from the floor plan; 3DModel element states fail outside the 3D window"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7952,18 +7797,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3532,
-     "title": "CreateAnalyticalLoads: an error item, not a crash, for a load on an element that is not an analytical member"
-    },
-    {
-     "number": 3513,
-     "title": "MoveElements, RotateElements, MirrorElements and ElevateElements refuse a hotlink instance"
-    },
-    {
-     "number": 3500,
-     "title": "Create* commands: optional drawIndex, so a new element lands on its Display Order level in the same call"
-    },
     {
      "number": 3498,
      "title": "SetDetailsOfElements: an error, not success, for a drawIndex Archicad does not keep"
@@ -8018,10 +7851,6 @@
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    },
-    {
-     "number": 3497,
-     "title": "SetInteriorElevationsDetails: pass the segments when only the element's settings change"
     },
     {
      "number": 3478,
@@ -10743,10 +10572,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3500,
-     "title": "Create* commands: optional drawIndex, so a new element lands on its Display Order level in the same call"
-    },
-    {
      "number": 3498,
      "title": "SetDetailsOfElements: an error, not success, for a drawIndex Archicad does not keep"
     }
@@ -11051,12 +10876,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3514,
-     "title": "CreateHotlinkNodes: apply the given name, refuse it when Archicad does not take it"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -11127,10 +10947,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3522,
-     "title": "Hotlinks: return a relinked node's id; Break and Delete no longer report success when nothing happened"
-    },
-    {
      "number": 3520,
      "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
     }
@@ -11159,16 +10975,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3522,
-     "title": "Hotlinks: return a relinked node's id; Break and Delete no longer report success when nothing happened"
-    },
-    {
      "number": 3520,
      "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
-    },
-    {
-     "number": 3514,
-     "title": "CreateHotlinkNodes: apply the given name, refuse it when Archicad does not take it"
     }
    ],
    "issues": []
@@ -12100,16 +11908,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3548,
-     "title": "ChangeLibraryPartOfElements: refuse a library part of another element type"
-    },
-    {
-     "number": 3537,
-     "title": "Library part commands accept a part's name with and without .gsm"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -12243,12 +12042,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3535,
-     "title": "GetLastValidEmbeddedLibraryPartName: take the library part name as input"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -12364,12 +12158,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3584,
-     "title": "Marker commands: also take skylights"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -12388,12 +12177,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3537,
-     "title": "Library part commands accept a part's name with and without .gsm"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -13542,12 +13326,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3587,
-     "title": "GetSurfaceTypesOfElements: answer for windows and doors, and with a section or elevation active"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -13571,10 +13350,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3587,
-     "title": "GetSurfaceTypesOfElements: answer for windows and doors, and with a section or elevation active"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -14566,12 +14341,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3490,
-     "title": "Model View Options: no empty modelViewOptionId on Archicad 29"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -14609,12 +14379,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3490,
-     "title": "Model View Options: no empty modelViewOptionId on Archicad 29"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -15289,12 +15054,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3587,
-     "title": "GetSurfaceTypesOfElements: answer for windows and doors, and with a section or elevation active"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -16371,12 +16131,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3437,
-     "title": "SetProjectPreferences: fail the dimensions page when Archicad keeps a given format"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -16532,12 +16287,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3443,
-     "title": "Property definitions: isEditable false fails instead of answering success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -16644,12 +16394,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3443,
-     "title": "Property definitions: isEditable false fails instead of answering success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -16691,12 +16436,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3443,
-     "title": "Property definitions: isEditable false fails instead of answering success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -16961,12 +16701,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3542,
-     "title": "Boolean properties: accept \"true\"/\"false\" in every Archicad language"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -17521,12 +17256,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3540,
-     "title": "GetRevisionChangesOfElements: report the Change a Change Marker is linked to"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -19215,12 +18945,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3491,
-     "title": "ModifyCameraSets: rename and activate Camera Sets with ChangeParameters (#3483)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -19542,12 +19267,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3491,
-     "title": "ModifyCameraSets: rename and activate Camera Sets with ChangeParameters (#3483)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -20227,16 +19947,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3479,
-     "title": "GetSectionElements and GetStoryControlPrimitives: open a section whose window was never opened"
-    },
-    {
-     "number": 3442,
-     "title": "ModifyStory: work while a worksheet or layout is in front"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -20328,20 +20039,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3479,
-     "title": "GetSectionElements and GetStoryControlPrimitives: open a section whose window was never opened"
-    },
-    {
-     "number": 3477,
-     "title": "GetModelExtent works from the floor plan; 3DModel element states fail outside the 3D window"
-    },
-    {
-     "number": 3442,
-     "title": "ModifyStory: work while a worksheet or layout is in front"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -20365,22 +20063,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3583,
-     "title": "SetViewSettings: rotation turns the stored zoom on instead of being dropped"
-    },
-    {
-     "number": 3488,
-     "title": "RenameNavigatorItem: rename an independent detail or worksheet through its database"
-    },
-    {
-     "number": 3477,
-     "title": "GetModelExtent works from the floor plan; 3DModel element states fail outside the 3D window"
-    },
-    {
-     "number": 3442,
-     "title": "ModifyStory: work while a worksheet or layout is in front"
-    },
     {
      "number": 3421,
      "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
@@ -20891,12 +20573,7 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": [
-    {
-     "number": 3359,
-     "title": "Drawing Status Report: list the drawings placed on master layouts"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_ElemComponent_GetPropertyDefinitions",
@@ -23435,12 +23112,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3450,
-     "title": "Design option combinations: error on two options of one set instead of success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -23456,12 +23128,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3450,
-     "title": "Design option combinations: error on two options of one set instead of success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -23477,12 +23144,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3450,
-     "title": "Design option combinations: error on two options of one set instead of success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -23613,12 +23275,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3450,
-     "title": "Design option combinations: error on two options of one set instead of success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -23652,12 +23309,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3450,
-     "title": "Design option combinations: error on two options of one set instead of success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -23743,12 +23395,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3450,
-     "title": "Design option combinations: error on two options of one set instead of success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -23766,12 +23413,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3450,
-     "title": "Design option combinations: error on two options of one set instead of success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -23823,12 +23465,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3450,
-     "title": "Design option combinations: error on two options of one set instead of success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -24200,12 +23837,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3450,
-     "title": "Design option combinations: error on two options of one set instead of success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -24239,12 +23871,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3450,
-     "title": "Design option combinations: error on two options of one set instead of success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -24448,12 +24075,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3450,
-     "title": "Design option combinations: error on two options of one set instead of success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -24470,12 +24092,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3450,
-     "title": "Design option combinations: error on two options of one set instead of success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25688,40 +25305,8 @@
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     },
     {
-     "number": 3554,
-     "title": "CreateAssociativeDimensions: one witness point for an Elevation dimension, coordinate3D of a static point"
-    },
-    {
-     "number": 3522,
-     "title": "Hotlinks: return a relinked node's id; Break and Delete no longer report success when nothing happened"
-    },
-    {
      "number": 3520,
      "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
-    },
-    {
-     "number": 3514,
-     "title": "CreateHotlinkNodes: apply the given name, refuse it when Archicad does not take it"
-    },
-    {
-     "number": 3499,
-     "title": "SetDetailsOfElements: refuse a drawIndex outside 0-14 or not whole, and describe the levels"
-    },
-    {
-     "number": 3492,
-     "title": "SetSectionsAndElevationsDetails: fail the item when Archicad keeps the section line flags"
-    },
-    {
-     "number": 3490,
-     "title": "Model View Options: no empty modelViewOptionId on Archicad 29"
-    },
-    {
-     "number": 3475,
-     "title": "Openings: refuse a width different from the height while they are linked"
-    },
-    {
-     "number": 3437,
-     "title": "SetProjectPreferences: fail the dimensions page when Archicad keeps a given format"
     },
     {
      "number": 3262,
@@ -25794,12 +25379,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3475,
-     "title": "Openings: refuse a width different from the height while they are linked"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25901,12 +25481,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3475,
-     "title": "Openings: refuse a width different from the height while they are linked"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25991,12 +25566,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3475,
-     "title": "Openings: refuse a width different from the height while they are linked"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -26030,12 +25600,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3475,
-     "title": "Openings: refuse a width different from the height while they are linked"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -26256,12 +25821,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3475,
-     "title": "Openings: refuse a width different from the height while they are linked"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -27207,14 +26767,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3547,
-     "title": "GetFavoriteContents: folderPath without the root folder's name"
-    },
-    {
-     "number": 3462,
-     "title": "CreateFavoriteFolder: refuse a name the parent folder already has"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -27354,16 +26906,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3547,
-     "title": "GetFavoriteContents: folderPath without the root folder's name"
-    },
-    {
-     "number": 3462,
-     "title": "CreateFavoriteFolder: refuse a name the parent folder already has"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -27395,7 +26938,7 @@
     30
    ],
    "olderNames": [],
-   "status": "done",
+   "status": "open",
    "reason": "",
    "pullRequests": [],
    "issues": []
@@ -27414,12 +26957,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3462,
-     "title": "CreateFavoriteFolder: refuse a name the parent folder already has"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30120,12 +29658,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3525,
-     "title": "AddFilesToEmbeddedLibrary: say that an item already exists at outputPath"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30213,12 +29746,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3525,
-     "title": "AddFilesToEmbeddedLibrary: say that an item already exists at outputPath"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30649,12 +30177,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3537,
-     "title": "Library part commands accept a part's name with and without .gsm"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30673,10 +30196,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3537,
-     "title": "Library part commands accept a part's name with and without .gsm"
-    },
     {
      "number": 3536,
      "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
@@ -31532,20 +31051,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3538,
-     "title": "ReindexLayers: name the views it cannot read, skip the ones that do not exist yet"
-    },
-    {
      "number": 3536,
      "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
     },
     {
      "number": 3478,
      "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
-    },
-    {
-     "number": 3439,
-     "title": "DeleteElements: delete a camera and its Camera Set in one call (#3432)"
     },
     {
      "number": 3312,
@@ -38032,56 +37543,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3586,
-     "title": "CreatePolylines, ModifyPolylines: say which two points are the same"
-    },
-    {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     },
     {
-     "number": 3554,
-     "title": "CreateAssociativeDimensions: one witness point for an Elevation dimension, coordinate3D of a static point"
-    },
-    {
-     "number": 3526,
-     "title": "CreateLibraryPartFromElements: move the 2D symbol to the elements' bounding box minimum or a given origin"
-    },
-    {
-     "number": 3522,
-     "title": "Hotlinks: return a relinked node's id; Break and Delete no longer report success when nothing happened"
-    },
-    {
      "number": 3520,
      "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
-    },
-    {
-     "number": 3514,
-     "title": "CreateHotlinkNodes: apply the given name, refuse it when Archicad does not take it"
-    },
-    {
-     "number": 3500,
-     "title": "Create* commands: optional drawIndex, so a new element lands on its Display Order level in the same call"
-    },
-    {
-     "number": 3499,
-     "title": "SetDetailsOfElements: refuse a drawIndex outside 0-14 or not whole, and describe the levels"
-    },
-    {
-     "number": 3492,
-     "title": "SetSectionsAndElevationsDetails: fail the item when Archicad keeps the section line flags"
-    },
-    {
-     "number": 3475,
-     "title": "Openings: refuse a width different from the height while they are linked"
-    },
-    {
-     "number": 3443,
-     "title": "Property definitions: isEditable false fails instead of answering success"
-    },
-    {
-     "number": 3437,
-     "title": "SetProjectPreferences: fail the dimensions page when Archicad keeps a given format"
     },
     {
      "number": 3421,
@@ -44751,20 +44218,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3538,
-     "title": "ReindexLayers: name the views it cannot read, skip the ones that do not exist yet"
-    },
-    {
      "number": 3536,
      "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
     },
     {
      "number": 3478,
      "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
-    },
-    {
-     "number": 3439,
-     "title": "DeleteElements: delete a camera and its Camera Set in one call (#3432)"
     },
     {
      "number": 3312,
@@ -47895,20 +47354,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3538,
-     "title": "ReindexLayers: name the views it cannot read, skip the ones that do not exist yet"
-    },
-    {
      "number": 3536,
      "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
     },
     {
      "number": 3478,
      "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
-    },
-    {
-     "number": 3439,
-     "title": "DeleteElements: delete a camera and its Camera Set in one call (#3432)"
     },
     {
      "number": 3312,
@@ -49309,12 +48760,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3450,
-     "title": "Design option combinations: error on two options of one set instead of success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -54072,12 +53518,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3450,
-     "title": "Design option combinations: error on two options of one set instead of success"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -55192,12 +54633,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3539,
-     "title": "GetIFCSpatialStructure: the IFC story of an element from its home story"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -55359,12 +54795,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3539,
-     "title": "GetIFCSpatialStructure: the IFC story of an element from its home story"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -55418,7 +54849,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3129,
+     "title": "Sample surface elevations at XY points in one call"
+    }
+   ],
    "issues": []
   },
   {

@@ -1,10 +1,10 @@
 {
- "generatedAt": "2026-12-06 00:34 UTC",
+ "generatedAt": "2026-12-06 08:09 UTC",
  "devkit": 30,
  "counts": {
   "key, written": 1925,
-  "generic only": 876,
-  "key, read": 903,
+  "generic only": 846,
+  "key, read": 933,
   "not needed": 93,
   "read only": 109
  },
@@ -6779,42 +6779,42 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "defNote.begC.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "defNote.midC.x",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "defNote.midC.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "defNote.endC.x",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "defNote.endC.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "defNote.leaderPen",
@@ -7262,8 +7262,8 @@
    ],
    "counts": {
     "key, written": 68,
-    "generic only": 22,
-    "key, read": 1,
+    "generic only": 16,
+    "key, read": 7,
     "not needed": 9,
     "read only": 1
    }
@@ -9219,7 +9219,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -9229,7 +9229,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -9239,7 +9239,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -9249,7 +9249,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -9259,7 +9259,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -9269,7 +9269,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -9588,8 +9588,8 @@
    ],
    "counts": {
     "key, written": 52,
-    "generic only": 12,
-    "key, read": 6
+    "generic only": 6,
+    "key, read": 12
    }
   },
   {
@@ -11920,42 +11920,42 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note1.begC.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note1.midC.x",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note1.midC.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note1.endC.x",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note1.endC.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note1.leaderPen",
@@ -12179,42 +12179,42 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note2.begC.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note2.midC.x",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note2.midC.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note2.endC.x",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note2.endC.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note2.leaderPen",
@@ -12373,7 +12373,8 @@
    ],
    "counts": {
     "key, written": 73,
-    "generic only": 16
+    "generic only": 4,
+    "key, read": 12
    }
   },
   {
@@ -14821,42 +14822,42 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note.begC.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note.midC.x",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note.midC.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note.endC.x",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note.endC.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note.leaderPen",
@@ -15078,8 +15079,8 @@
    ],
    "counts": {
     "key, written": 56,
-    "generic only": 8,
-    "key, read": 1
+    "generic only": 2,
+    "key, read": 7
    }
   },
   {
