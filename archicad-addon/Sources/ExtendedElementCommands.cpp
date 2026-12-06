@@ -18266,7 +18266,7 @@ static const char* OpeningExtrusionParametersInputSchema = R"({
         "linkedStatus": {
             "type": "string",
             "enum": ["Linked", "NotLinked"],
-            "description": "Whether the opening's width and height are linked. While they are linked, giving both width and height makes a square of the height; give NotLinked with them to get a different width and height."
+            "description": "Whether the opening's width and height are linked. While they are linked, setting one sets the other to the same size, and a width and a height that differ are refused with an error item (or error) that changes nothing; give NotLinked with them to get a different width and height. The given linkedStatus counts, else the opening's (for PlaceOpenings, the Opening tool's)."
         },
         "shapeType": {
             "type": "string",
@@ -18432,6 +18432,23 @@ static GS::Optional<GS::UniString> GetOpeningExtrusionParametersChange (const GS
     return inputError;
 }
 
+// While an opening's width and height are linked, Archicad makes each of them the size last
+// set, so a width and a height that differ would end as a square of the height (#3469).
+// Returns an error message for that, checked against the current settings before any change.
+static GS::Optional<GS::UniString> CheckOpeningLinkedSize (const ACAPI::Element::OpeningExtrusionParameters& current, const OpeningExtrusionParametersChange& change)
+{
+    double width = 0.0;
+    double height = 0.0;
+    if (!change.data.Get ("width", width) || !change.data.Get ("height", height) || std::abs (width - height) < EPS) {
+        return GS::NoValue;
+    }
+    const std::optional<OpeningLinkedStatus> linkedStatus = change.linkedStatus.has_value () ? change.linkedStatus : current.GetLinkedStatus ();
+    if (!linkedStatus.has_value () || *linkedStatus != OpeningLinkedStatus::Linked) {
+        return GS::NoValue;
+    }
+    return GS::UniString::Printf ("The width (%g) and the height (%g) differ, but the opening's width and height are linked, so Archicad would make both %g. Give \"linkedStatus\": \"NotLinked\" with them for a different width and height.", width, height, height);
+}
+
 // Applies the switches first, so the sizes and offsets after them apply to the new constraint,
 // limit and shape. The first change that Archicad refuses stops the rest; the ones made before it stay.
 static GS::Optional<GS::UniString> ApplyOpeningExtrusionParametersChange (ACAPI::Element::ModifiableOpeningExtrusionParameters& extrusionParameters, const OpeningExtrusionParametersChange& change, GSErrCode& error)
@@ -18590,7 +18607,10 @@ static GS::ObjectState SetOpeningDetails (const GS::ObjectState& data)
     const bool hasExtrusionData = data.Get ("extrusionParameters", extrusionData);
     OpeningExtrusionParametersChange extrusionChange;
     if (hasExtrusionData) {
-        const GS::Optional<GS::UniString> inputError = GetOpeningExtrusionParametersChange (extrusionData, extrusionChange);
+        GS::Optional<GS::UniString> inputError = GetOpeningExtrusionParametersChange (extrusionData, extrusionChange);
+        if (!inputError.HasValue ()) {
+            inputError = CheckOpeningLinkedSize (opening->GetExtrusionParameters (), extrusionChange);
+        }
         if (inputError.HasValue ()) {
             return CreateFailedExecutionResult (APIERR_BADPARS, inputError.Get ());
         }
@@ -29834,6 +29854,12 @@ static GS::Optional<GS::ObjectState> ApplyOpeningSettingsChange (ACAPI::Result<A
 
     if (!change.hasExtrusionParameters && !change.hasFloorPlanParameters) {
         return GS::NoValue;
+    }
+    if (change.hasExtrusionParameters) {
+        const GS::Optional<GS::UniString> linkedSizeError = CheckOpeningLinkedSize (openingDefault->GetExtrusionParameters (), change.extrusionParameters);
+        if (linkedSizeError.HasValue ()) {
+            return CreateErrorResponse (APIERR_BADPARS, linkedSizeError.Get ());
+        }
     }
 
     GSErrCode failedError = NoError;
