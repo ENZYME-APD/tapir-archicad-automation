@@ -30,6 +30,8 @@ void PaletteState::Clear ()
     favourites.Clear ();
     recent.Clear ();
     selected.Clear ();
+    followedCreators.Clear ();
+    knownScripts.Clear ();
 }
 
 void PaletteState::Load ()
@@ -70,6 +72,16 @@ void PaletteState::Load ()
         if (os.Contains ("selected")) {
             os.Get ("selected", readSelected);
         }
+        GS::Array<GS::UniString> readFollowed;
+        GS::Array<GS::UniString> readKnown;
+        if (os.Contains ("followedCreators")) {
+            os.Get ("followedCreators", readFollowed);
+        }
+        if (os.Contains ("knownScripts")) {
+            os.Get ("knownScripts", readKnown);
+        }
+        followedCreators = WithoutEmptyAndDuplicates (readFollowed);
+        knownScripts = WithoutEmptyAndDuplicates (readKnown);
 
         favourites = WithoutEmptyAndDuplicates (readFavourites);
         recent = WithoutEmptyAndDuplicates (readRecent);
@@ -96,6 +108,14 @@ void PaletteState::Save () const
             recentList (path);
         }
         os.Add ("selected", selected);
+        const auto& followedList = os.AddList<GS::UniString> ("followedCreators");
+        for (const GS::UniString& creator : followedCreators) {
+            followedList (creator);
+        }
+        const auto& knownList = os.AddList<GS::UniString> ("knownScripts");
+        for (const GS::UniString& slug : knownScripts) {
+            knownList (slug);
+        }
 
         const IO::Location fileLoc = GetFileLocation ();
         IO::Location folderLoc = fileLoc;
@@ -142,5 +162,36 @@ void PaletteState::AddRecent (const GS::UniString& scriptPath)
     recent.Insert (0, scriptPath);
     while (recent.GetSize () > MaxRecentCount) {
         recent.DeleteLast ();
+    }
+}
+
+bool PaletteState::IsFollowing (const GS::UniString& creatorKey) const
+{
+    return !creatorKey.IsEmpty () && followedCreators.Contains (creatorKey);
+}
+
+void PaletteState::SetFollowing (const GS::UniString& creatorKey, bool isFollowing)
+{
+    if (creatorKey.IsEmpty ()) {
+        return;
+    }
+    if (isFollowing) {
+        if (!followedCreators.Contains (creatorKey)) {
+            followedCreators.Push (creatorKey);
+        }
+    } else {
+        followedCreators.DeleteAll (creatorKey);
+    }
+}
+
+bool PaletteState::IsKnownScript (const GS::UniString& slug) const
+{
+    return !slug.IsEmpty () && knownScripts.Contains (slug);
+}
+
+void PaletteState::AddKnownScript (const GS::UniString& slug)
+{
+    if (!slug.IsEmpty () && !knownScripts.Contains (slug)) {
+        knownScripts.Push (slug);
     }
 }

@@ -6,15 +6,21 @@
 #include "DGBrowser.hpp"
 #include "MarketplaceInstalls.hpp"
 #include "LocalScripts.hpp"
+#include "PaletteState.hpp"
 #include "ScriptRunResults.hpp"
 
 #include <ctime>
+#include <utility>
 #include <vector>
 
-// The Tapir Script Manager (#2408): a resizable window for the scripts of Tapir. Its Scripts tab lists every script of
-// the Tapir Palette (built-in, marketplace and the user's own) by source, category and search, shows what each one does, and
-// runs and stops it, with how its last run ended; a right-click menu, dropped .py files and Add script... are there
-// too. The other tabs are the marketplace, the scripts listed on https://archicad-api.com/scripts/. It reads the catalogue that tools/generate_catalogue.py writes to the
+// The Tapir Script Manager (#2408): a resizable window for the scripts of Tapir. One list holds every script: the
+// marketplace's, the scripts listed on https://archicad-api.com/scripts/, and the Tapir Palette's own (built-in, the
+// user's, added folders and repositories). The tabs All, Installed, Built-in, Custom and Updates filter it, the
+// categories filter within the tab, and the search filters both. A tick box beside each marketplace script shows
+// whether it is installed: ticking and unticking boxes stages the change, and Apply installs and removes them in one
+// go. The action bar under the list (Apply, Discard, Run, Stop, Details, Open folder, Update, Update all) works on
+// every tab. A right-click menu, dropped .py files and Add script... are there too. It reads the catalogue that
+// tools/generate_catalogue.py writes to the
 // site-data branch, from raw.githubusercontent.com (never through GitHub's API), when the window opens and on
 // Refresh; Documents/Tapir/config.json's marketplaceCatalogueUrl overrides the address for testing. The last good
 // copy is kept in Documents/Tapir/marketplace/catalogue.json and shown when the fetch fails.
@@ -87,7 +93,7 @@ public:
     static GSErrCode RegisterPaletteControlCallBack ();
 
     // The Tapir Palette's list of scripts changed (Add, Remove, Reload scripts, an installed script enabled or
-    // disabled): the Scripts tab reads it again.
+    // disabled): the list reads it again.
     void LocalScriptsChanged ();
 
     // Tears the window and its browser control down. Called from FreeData, while Archicad's browser subsystem is
@@ -107,15 +113,38 @@ public:
     static void          ApplyFetchedCatalogue (const std::vector<char>& catalogue);
 
 private:
+    // The tabs filter the one list of scripts; the categories filter within the tab, and every action works on any tab.
     enum class Tab {
-        Scripts,     // every script the Tapir Palette lists, to run
-        Available,   // the catalogue's scripts
-        Installed,
-        Updates
+        All,         // the catalogue's scripts and every script of the Tapir Palette
+        Installed,   // the installed marketplace scripts
+        BuiltIn,     // the scripts that come with Tapir
+        MyScripts,   // the user's own scripts, added files, folders and repositories
+        Favourites,  // the starred scripts, and the new scripts of the followed creators
+        Updates      // the installed marketplace scripts with a newer fitting version
+    };
+
+    // A row of the list: a script of the catalogue (index into scripts) or of the Tapir Palette that is not a
+    // marketplace install (index into localScripts). An installed catalogue script runs as the palette's copy of it,
+    // localIndex; -1 when the palette does not list it (disabled).
+    struct Row {
+        bool   isCatalogue = true;
+        size_t index = 0;
+        Int32  localIndex = -1;
+    };
+
+    // The list's columns, sortable by a click on their header.
+    enum Column : short {
+        CheckColumn = 1,   // the tick box: ticked = installed, after Apply
+        StarColumn,        // the favourite star
+        NameColumn,
+        StatusColumn,
+        SummaryColumn,
+        VersionColumn,
+        ColumnCount = VersionColumn
     };
 
     DG::TextEdit         searchEdit;
-    DG::RadioButton      availableTab;
+    DG::RadioButton      builtInTab;
     DG::RadioButton      installedTab;
     DG::RadioButton      updatesTab;
     DG::LeftText         catalogueTimeText;
@@ -140,42 +169,51 @@ private:
     DG::Button           scriptsPageButton;
     DG::Button           closeButton;
     DG::CheckBox         enabledCheckBox;
-    DG::Button           installButton;
-    DG::Button           removeButton;
+    DG::Button           applyButton;     // installs the ticked scripts and removes the unticked ones
+    DG::Button           discardButton;   // the tick boxes back to what is installed
     DG::Button           updateButton;
     DG::Button           updateAllButton;
     DG::Browser          readmeBrowser;
-    DG::RadioButton      scriptsTab;
-    DG::LeftText         resultText;     // the Scripts tab: how the last run of the selected script ended
+    DG::RadioButton      allTab;
+    DG::LeftText         resultText;     // how the last run of the selected script ended
     DG::Button           runButton;
     DG::Button           stopButton;
     DG::Button           outputButton;   // Details: the last lines of the script's output
     DG::Button           fixButton;      // Install uv, Try again or Report a problem
     DG::Button           addScriptButton;
     DG::PopUp            categoryPopUp;   // the categories, in place of categoryList when the window is narrow
-    DG::Button           scriptsFolderButton;   // the Scripts tab, in Refresh's place: opens the custom-scripts folder
-    DG::PopUp            sourcePopUp;     // the Scripts tab: All sources, then each source of localScripts (#3203)
+    DG::Button           scriptsFolderButton;   // opens the custom-scripts folder
+    DG::Button           openFolderButton;      // the selected script's folder, or its page on GitHub
+    DG::RadioButton      myScriptsTab;
+    DG::RadioButton      favouritesTab;
+    DG::CheckBox         followCheckBox;    // follows the creator of the selected script
+    DG::SingleSelListBox creatorList;       // "All creators", then the creators, the followed ones first
+    DG::PopUp            creatorPopUp;      // the creators, in place of creatorList when the window is narrow
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
     std::time_t         catalogueTime = 0;   // when the shown catalogue was fetched
-    std::vector<size_t> shownScripts;       // the index in scripts of each row of scriptList
-    GS::UniString       selectedSlug;       // the script selected last, selected again when the list is rebuilt
+    std::vector<Row>    rows;               // the rows of scriptList, in their order
+    GS::UniString       selectedSlug;       // the catalogue script selected last, selected again when the list is rebuilt
+    IO::Location        selectedLocalLocation;   // the palette script selected last, the same way
     bool                hiddenByArchicad = false;
     MarketplaceInstalls::State installs;     // installed.json
     GS::UniString       shownReadmeFolder;  // the folder whose README the browser shows; empty: none
+    short               sortColumn = NameColumn;
+    bool                sortAscending = true;
+    std::vector<GS::UniString> creatorKeys;   // the creator of each item of creatorList after "All creators"
+    GS::UniString       selectedCreator;          // its key; empty: All creators
+    // The tick boxes changed and not applied yet: the slug and whether it is to be installed (true) or removed.
+    std::vector<std::pair<GS::UniString, bool>> pendingChanges;
 
-    // The Scripts tab
     LocalScriptActions       localActions;
     GS::Array<LocalScript>   localScripts;      // the Tapir Palette's list, as it was read last
-    IO::Location             selectedLocalLocation;   // the script selected last on the Scripts tab, selected again when the list is rebuilt
-    GS::UniString            licenceLabelText;  // the Licence label's own text; the Scripts tab shows Source in its place
+    GS::UniString            licenceLabelText;  // the Licence label's own text; a palette script shows Source in its place
     bool                     isNarrow = false;   // the window is too narrow for three columns: the single column layout
-    // The Source filter: the sources of sourcePopUp's items after All sources, and the one selected (empty: All
-    // sources). The selection is kept while the window exists, and set back to All sources when no script has it.
-    GS::Array<GS::UniString> localSources;
-    GS::UniString            selectedSource;
-    bool                     isFillingSourcePopUp = false;
+    // The details column of the wide layout, for LayoutDetailsColumn: its left edge, width and the README's bottom.
+    short                    detailsX = 0;
+    short                    detailsWidthNow = 0;
+    short                    readmeBottom = 0;
 
     // Fetches the catalogue (falling back to the cached copy, see the top of the class) and fills the window.
     void LoadCatalogue ();
@@ -193,13 +231,21 @@ private:
     // version of it is installed (an update), that version's folder is removed afterwards, and Enabled and a
     // shortcut slot pointing at it are kept. False when it was not installed (the reason was shown).
     bool Install (const Script& script, const ScriptVersion& version);
-    bool Remove (const Script& script);
-    // Updates every installed script on the Updates tab; true when any was updated.
+    // Removes the script's folder; asks first when ask is true (Apply asked once for all of them).
+    bool Remove (const Script& script, bool ask);
+    // Updates every installed script that has an update; true when any was updated.
     bool UpdateAll ();
     void ShowInstallError (const Script& script, bool isUpdate, const GS::UniString& reason) const;
     // Tells the Tapir Palette which installed scripts have an update and has it list the installed scripts again;
     // called after a catalogue fetch, Install, Update, Remove and a change to Enabled.
     void NotifyPalette () const;
+
+    // The tick boxes: whether the script is to be installed after Apply, whether its box can be changed, the click
+    // on it, and Apply.
+    bool IsTicked (const Script& script) const;
+    bool CanTick (const Script& script) const;
+    void ToggleTick (const Script& script);
+    void ApplyPendingChanges ();
 
     Tab GetCurrentTab () const;
     GS::UniString GetSelectedCategory () const;   // empty: All categories
@@ -208,8 +254,29 @@ private:
     static bool FitsThisArchicad (const Script& script, GS::UniString& reason);
     static bool FitsThisArchicad (const ScriptVersion& version, GS::UniString& reason);
     bool MatchesSearch (const Script& script, const GS::UniString& lowerCasedSearch) const;
-    // The scripts of the current tab and search, the Fits and Source filters included, before the category filter.
-    std::vector<size_t> GetScriptsOfTabAndSearch () const;
+    bool IsBuiltIn (const LocalScript& script) const;
+    bool IsMarketplaceCopy (const LocalScript& script) const;
+    // The palette's copy of an installed catalogue script; -1 when it lists none.
+    Int32 FindLocalCopy (const Script& script) const;
+    // The rows of the current tab and search, the Fits filter included, before the category filter.
+    std::vector<Row> GetRowsOfTabAndSearch () const;
+    GS::UniString GetRowCategory (const Row& row) const;
+    // The favourites and creators, kept by the Tapir Palette in palette.json (PaletteState): a script's favourite key
+    // ("marketplace:<slug>" or its path), its creator's key ("github:<login>" or "name:<name>") and name.
+    PaletteState* GetPaletteState () const;
+    GS::UniString GetFavouriteKey (const Row& row) const;
+    bool IsFavouriteRow (const Row& row) const;
+    void ToggleFavourite (const Row& row);
+    GS::UniString GetCreatorKey (const Row& row) const;
+    GS::UniString GetCreatorName (const Row& row) const;
+    bool IsFollowing (const GS::UniString& creatorKey) const;
+    void SetFollowing (const GS::UniString& creatorKey, bool isFollowing);
+    // A marketplace script of a followed creator that is not installed and was not shown before.
+    bool IsNewScript (const Script& script) const;
+    void RefreshCreatorList ();
+    // The texts of a row's columns, as listed and as sorted.
+    GS::UniString GetRowText (const Row& row, short column) const;
+    void SortRows ();
 
     void RefreshAll ();          // the tab counts, the categories and the list
     void RefreshTabTexts ();
@@ -221,34 +288,36 @@ private:
     // The rows of the details that only the wide layout has room for stay hidden when the window is narrow.
     void ApplyNarrowVisibility ();
     void RefreshDetails ();
-    void RefreshDetailsOfTab ();
+    void RefreshCatalogueDetails (const Script& script);
+    void RefreshLocalDetails (const LocalScript& script);
+    // The action bar: Apply, Discard, Run, Stop, Details, Open folder, Update and Update all.
+    void RefreshActions ();
     // Shows the README and screenshots of the script in the browser; hides it when the catalogue gives no url.
     void RefreshReadme (const Script* script);
     void SetupScriptListColumns ();
     void LayoutScriptListColumns ();
-
-    const Script* GetSelectedScript () const;
-
-    // The Scripts tab
-    void LoadLocalScripts ();
-    // The sources of localScripts: Built-in, Marketplace and My scripts first, then the added folders and
-    // repositories in the order of the list.
-    void CollectLocalSources ();
-    // The Source pop-up's items with the number of scripts of each that match the search.
-    void RefreshSourcePopUp ();
-    // Places the Source pop-up (shown on the Scripts tab only) and the categories beside or under it.
     void LayoutFilters ();
-    void RefreshLocalScriptList ();
-    void RefreshLocalDetails ();
+    void LayoutDetailsColumn ();
+    GS::UniString GetDisabledButtonTip (const DG::Item* item) const;
+
+    const Row*         GetSelectedRow () const;
+    const Script*      GetSelectedScript () const;
+    // The palette script of the selected row: the row's own, or the palette's copy of an installed catalogue script.
     const LocalScript* GetSelectedLocalScript () const;
     const LocalScript* GetLocalScriptOfRow (short row) const;
+
+    void LoadLocalScripts ();
     // The Run and Stop buttons and the result line of the selected script.
     void ShowRunResult ();
     void ShowLocalContextMenu (const LocalScript& script);
+    void OpenSelectedFolder ();
     static GS::Array<IO::Location> GetDroppedScripts (const DG::ListBoxDropTargetEvent& ev);
     DG::DragDrop::Effect GetDropEffect (const DG::ListBoxDropTargetEvent& ev) const;
     bool HandleLocalButton (const DG::ButtonClickEvent& ev);
 
+    virtual void ListBoxClicked (const DG::ListBoxClickEvent& ev) override;
+    virtual void ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEvent& ev) override;
+    virtual void ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniString* toolTipText) override;
     virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;
     virtual void PanelResized (const DG::PanelResizeEvent& ev) override;
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;

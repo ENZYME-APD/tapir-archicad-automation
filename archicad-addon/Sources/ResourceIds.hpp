@@ -312,7 +312,7 @@
 // 32540-32549 for it.
 #define ID_SCRIPT_MANAGER                    32120
 #define ID_SCRIPT_MANAGER_SEARCH                  1
-#define ID_SCRIPT_MANAGER_AVAILABLE_TAB           2
+#define ID_SCRIPT_MANAGER_BUILT_IN_TAB            2
 #define ID_SCRIPT_MANAGER_INSTALLED_TAB           3
 #define ID_SCRIPT_MANAGER_UPDATES_TAB             4
 #define ID_SCRIPT_MANAGER_CATALOGUE_TIME          5
@@ -337,14 +337,14 @@
 #define ID_SCRIPT_MANAGER_SCRIPTS_PAGE           24
 #define ID_SCRIPT_MANAGER_CLOSE                  25
 #define ID_SCRIPT_MANAGER_ENABLED                26
-#define ID_SCRIPT_MANAGER_INSTALL                27
-#define ID_SCRIPT_MANAGER_REMOVE                 28
+#define ID_SCRIPT_MANAGER_APPLY                  27   // installs the ticked scripts, removes the unticked
+#define ID_SCRIPT_MANAGER_DISCARD                28   // the tick boxes back to what is installed
 #define ID_SCRIPT_MANAGER_UPDATE                 29
 #define ID_SCRIPT_MANAGER_UPDATE_ALL             30
 #define ID_SCRIPT_MANAGER_README                 31   // a browser: the README and the screenshots
 // The Scripts tab: its tab, the result of the last run of the selected script, the buttons that run and stop it, and
 // Add script
-#define ID_SCRIPT_MANAGER_SCRIPTS_TAB            32
+#define ID_SCRIPT_MANAGER_ALL_TAB                32
 #define ID_SCRIPT_MANAGER_RESULT                 33
 #define ID_SCRIPT_MANAGER_RUN                    34
 #define ID_SCRIPT_MANAGER_STOP                   35
@@ -352,13 +352,18 @@
 #define ID_SCRIPT_MANAGER_FIX                    37   // Install uv, Try again or Report a problem
 #define ID_SCRIPT_MANAGER_ADD_SCRIPT             38
 #define ID_SCRIPT_MANAGER_CATEGORY_POPUP         39   // the categories as a dropdown, for the narrow layout
-#define ID_SCRIPT_MANAGER_SCRIPTS_FOLDER         40   // the Scripts tab: opens Documents/Tapir/custom-scripts (#3048)
-#define ID_SCRIPT_MANAGER_SOURCE_POPUP           41   // the Scripts tab: show the scripts of one source (#3203)
+#define ID_SCRIPT_MANAGER_SCRIPTS_FOLDER         40   // opens Documents/Tapir/custom-scripts (#3048)
+#define ID_SCRIPT_MANAGER_OPEN_FOLDER            41   // the selected script's folder, or its page on GitHub
+#define ID_SCRIPT_MANAGER_MY_SCRIPTS_TAB         42
+#define ID_SCRIPT_MANAGER_FAVOURITES_TAB         43
+#define ID_SCRIPT_MANAGER_FOLLOW                 44   // follows the selected script's creator
+#define ID_SCRIPT_MANAGER_CREATORS               45   // the creators, under the categories
+#define ID_SCRIPT_MANAGER_CREATOR_POPUP          46   // the creators as a dropdown, for the narrow layout
 
 #define ID_SCRIPT_MANAGER_STRINGS            32121
 // "All categories", then the display names of the 12 categories in the order of CategoryKeys in ScriptManager.cpp
 #define ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES  1
-#define ID_SCRIPT_MANAGER_STRINGS_AVAILABLE_TAB  14
+#define ID_SCRIPT_MANAGER_STRINGS_BUILT_IN_TAB   14
 #define ID_SCRIPT_MANAGER_STRINGS_INSTALLED_TAB  15
 #define ID_SCRIPT_MANAGER_STRINGS_UPDATES_TAB    16
 #define ID_SCRIPT_MANAGER_STRINGS_CHECKED        17
@@ -402,11 +407,38 @@
 #define ID_SCRIPT_MANAGER_STRINGS_README_LOADING 55
 #define ID_SCRIPT_MANAGER_STRINGS_README_FAILED  56
 #define ID_SCRIPT_MANAGER_STRINGS_SCREENSHOTS    57
-#define ID_SCRIPT_MANAGER_STRINGS_SCRIPTS_TAB    58
-#define ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN  59
+#define ID_SCRIPT_MANAGER_STRINGS_ALL_TAB        58
+#define ID_SCRIPT_MANAGER_STRINGS_STATUS_COLUMN  59
 #define ID_SCRIPT_MANAGER_STRINGS_SOURCE_LABEL   60
 #define ID_SCRIPT_MANAGER_STRINGS_FILE_LABEL     61
-#define ID_SCRIPT_MANAGER_STRINGS_ALL_SOURCES    62
+#define ID_SCRIPT_MANAGER_STRINGS_MY_SCRIPTS_TAB 62
+#define ID_SCRIPT_MANAGER_STRINGS_BYLINE_LATEST  63
+#define ID_SCRIPT_MANAGER_STRINGS_STATUS_INSTALLED     64
+#define ID_SCRIPT_MANAGER_STRINGS_STATUS_NOT_INSTALLED 65
+#define ID_SCRIPT_MANAGER_STRINGS_STATUS_UPDATE        66
+#define ID_SCRIPT_MANAGER_STRINGS_STATUS_TO_INSTALL    67
+#define ID_SCRIPT_MANAGER_STRINGS_STATUS_TO_REMOVE     68
+#define ID_SCRIPT_MANAGER_STRINGS_STATUS_NOT_COMPATIBLE 69
+#define ID_SCRIPT_MANAGER_STRINGS_APPLY_COUNT          70
+#define ID_SCRIPT_MANAGER_STRINGS_APPLY_QUESTION       71
+#define ID_SCRIPT_MANAGER_STRINGS_APPLY_INSTALL_LINE   72
+#define ID_SCRIPT_MANAGER_STRINGS_APPLY_REMOVE_LINE    73
+#define ID_SCRIPT_MANAGER_STRINGS_APPLY                74
+#define ID_SCRIPT_MANAGER_STRINGS_APPLY_BUTTON         75
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_APPLY            76
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_INSTALL_TO_RUN   77
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_ENABLE_TO_RUN    78
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_NOT_RUNNING      79
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_NO_OUTPUT        80
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_INSTALL_TO_OPEN  81
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_NO_UPDATE        82
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_NO_UPDATES       83
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_SELECT_SCRIPT    84
+#define ID_SCRIPT_MANAGER_STRINGS_FAVOURITES_TAB       85
+#define ID_SCRIPT_MANAGER_STRINGS_ALL_CREATORS         86
+#define ID_SCRIPT_MANAGER_STRINGS_STATUS_NEW           87
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_COMPATIBLE       88
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_STAR             89
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1
