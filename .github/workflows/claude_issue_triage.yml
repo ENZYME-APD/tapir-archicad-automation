@@ -19,7 +19,7 @@ name: Claude Issue Triage
 # by a person any more - the maintainer's decision: its pull requests are
 # opened ready for review, claude_bot_pr_steward.yml builds, reviews and fixes
 # them, and claude_auto_merge.yml merges them BOT_AUTO_MERGE_DELAY_HOURS after a clean review
-# (sooner once a community test in Archicad passed)
+# (sooner once a trusted tester's community test in Archicad passed)
 # (see the bot gates in that file's header, which keep the release critical
 # paths for a person). Everything below about what an injected issue could
 # reach therefore reaches main too, unless the review catches it in time.
@@ -438,7 +438,8 @@ jobs:
             automatically; failures and blocking findings are fixed by the
             bot; and once every build is green and the review finds nothing
             blocking, it is merged automatically ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }} hours later (sooner
-            once a community test of its build passes in Archicad) unless a
+            once a trusted tester's community test of its build passes in
+            Archicad) unless a
             maintainer adds the `do-not-merge` label, requests changes or
             converts it to a draft. Nobody may read it before it is merged,
             so get it right. The body must also contain the line
@@ -975,7 +976,8 @@ jobs:
                automatically; failures and blocking findings are fixed by the
                bot; and once every build is green and the review finds nothing
                blocking, it is merged automatically ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }} hours later (sooner
-               once a community test of its build passes in Archicad) unless a
+               once a trusted tester's community test of its build passes in
+               Archicad) unless a
                maintainer adds the `do-not-merge` label, requests changes or
                converts it to a draft. Nobody may read it before it is merged,
                so get it right. The body must also contain the line

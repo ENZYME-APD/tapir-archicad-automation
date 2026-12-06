@@ -41,7 +41,8 @@ name: Claude Bot PR Steward
 #
 # claude_auto_merge.yml then merges the pull request once every check is green
 # and the review's success has stood for BOT_AUTO_MERGE_DELAY_HOURS (default
-# 72), or at once when a community test of the head passed (see there).
+# 72), or at once when a trusted tester's community test of the head passed
+# (see there).
 #
 # The bot's pushes are made with GITHUB_TOKEN, which starts no push or
 # pull_request run; the workflow_dispatch this workflow sends with the same
@@ -455,7 +456,7 @@ jobs:
             fi
             body+="Test build of ${head:0:7} (downloading needs a GitHub login; each download is a zip - on macOS it holds another zip with the \`.bundle\`, and the Grasshopper \`.yak\` is a zip holding the \`.gha\`):"$'\n\n'"$links"$'\n\n'
             body+="In Archicad: *Options > Add-On Manager > Edit List of Available Add-Ons > Add*, pick the \`.apx\` (Windows) or \`.bundle\` (macOS) for your Archicad version, and remove or disable the installed Tapir Add-On meanwhile. "
-            body+="Then please say here whether it works and fixes your case - a problem reported here is fixed by the bot before merging. Unless a problem is reported, this pull request is merged automatically $DELAY_HOURS hours after its review comes back clean, or sooner once a community test of this build passes in Archicad."$'\n'
+            body+="Then please say here whether it works and fixes your case - a problem reported here is fixed by the bot before merging. Unless a problem is reported, this pull request is merged automatically $DELAY_HOURS hours after its review comes back clean, or sooner once a trusted tester's community test of this build passes in Archicad."$'\n'
             body+="<!-- $head -->"
             if [ -n "$existing" ]; then
               # Nobody has commented since: update the links in place.

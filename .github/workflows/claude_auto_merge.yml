@@ -19,9 +19,13 @@ name: Auto Merge
 #     commit and passed (claude_bot_pr_steward.yml starts them);
 #   - the commit status `claude-review` on that head is a success, and has been
 #     for BOT_AUTO_MERGE_DELAY_HOURS (repository variable, default 72) - the
-#     time people get to look - or a community test of that head passed in
-#     Archicad (an `archicad-test/AC<version>` success, see below), which
-#     ends the wait at once: the change has been tried where it runs. claude_pr_review.yml sets it from its verdict,
+#     time people get to look - or a trusted tester's community test of that
+#     head passed in Archicad (an `archicad-test/AC<version>` success whose
+#     description archicad_test_status.yml ended in ", trusted tester": the
+#     repository's owner, members, collaborators and TRUSTED_TESTERS), which
+#     ends the wait at once: the change has been tried where it runs.
+#     Anyone can post a result, including whoever opened the issue, so
+#     anyone else's pass ends nothing; claude_pr_review.yml sets it from its verdict,
 #     in a job that runs no model; only jobs that run no model hold
 #     statuses: write (claude_bot_pr_steward.yml's sweep and restart, which
 #     set their own `steward-fix` status - pending while a pull request
@@ -31,7 +35,7 @@ name: Auto Merge
 #   - no Archicad test failed on that head: the newest status of each
 #     `archicad-test/AC<version>` context, which archicad_test_status.yml sets
 #     from a community test result (#1577), is not a failure. A head nobody
-#     tested has none, which does not block; a head tested with a pass needs
+#     tested has none, which does not block; a head with a trusted pass needs
 #     no waiting time (archicad_test_status.yml starts this workflow when it
 #     records one);
 #   - gates 2 and 3 hold, as for everyone: the release critical paths below
@@ -228,7 +232,7 @@ jobs:
                     author { login __typename }
                     labels(first: 50) { nodes { name } }
                     commits(last: 1) { nodes { commit { oid
-                      status { contexts { context state createdAt } }
+                      status { contexts { context state description createdAt } }
                       checkSuites(last: 10) { totalCount nodes {
                         workflowRun { workflow { name } }
                         checkRuns(last: 50) { totalCount nodes { name status conclusion startedAt } } } } } } }
@@ -301,7 +305,7 @@ jobs:
               echo "skip: could not read the checks of the head commit $headOid"
               echo "::endgroup::"; continue
             fi
-            statuses=$(jq -c '[.commits.nodes[0].commit.status.contexts[]? | {__typename: "StatusContext", context, state, createdAt}]' <<<"$pj")
+            statuses=$(jq -c '[.commits.nodes[0].commit.status.contexts[]? | {__typename: "StatusContext", context, state, description, createdAt}]' <<<"$pj")
             if jq -e '.commits.nodes[0].commit.checkSuites | .totalCount > 10 or any(.nodes[]; .checkRuns.totalCount > 50)' <<<"$pj" >/dev/null; then
               # More than the query reads: the head's check runs over REST.
               if ! runs=$(gh api --paginate "repos/$REPO/commits/$headOid/check-runs?per_page=100&filter=all" \
@@ -374,10 +378,12 @@ jobs:
                 echo "skip: the Archicad test failed on $headOid: $failedTests"
                 echo "::endgroup::"; continue
               fi
-              # A community test passed on this head (and none failed, above):
-              # it has been tried in Archicad, so it waits no longer (below).
+              # A trusted tester's community test passed on this head (and none
+              # failed, above): it has been tried in Archicad, so it waits no
+              # longer (below). Only archicad_test_status.yml writes that
+              # description ending (see its header); anyone's pass ends nothing.
               passedTests=$(jq -r '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
-                                   and .state == "SUCCESS") | .context] | join(" ")' <<<"$contexts")
+                                   and .state == "SUCCESS" and ((.description // "") | endswith(", trusted tester"))) | .context] | join(" ")' <<<"$contexts")
             fi
 
             # Gate 2: every check has to have passed. Pending, failing or
@@ -421,7 +427,7 @@ jobs:
               case "$delayHours" in ''|*[!0-9]*) delayHours=72 ;; esac
               if [ -n "$passedTests" ]; then
                 delayHours=0
-                echo "tested in Archicad on this head ($passedTests): no waiting time"
+                echo "a trusted tester passed it in Archicad on this head ($passedTests): no waiting time"
               fi
               if [ "${RELEASE_FIX:-}" != "false" ]; then
                 fixes=$(printf '%s\n' "$body" \

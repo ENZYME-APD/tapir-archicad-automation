@@ -11,8 +11,8 @@ name: Archicad DevKit Update
 # starts fix rounds on whatever the new DevKit breaks; those fix runs and the
 # review have the new version's headers (download-devkits reads the pull
 # request's devkits.json). claude_auto_merge.yml merges it
-# BOT_AUTO_MERGE_DELAY_HOURS after a clean review (sooner once a community test
-# passes), as for every bot pull request, and the weekly release then
+# BOT_AUTO_MERGE_DELAY_HOURS after a clean review (sooner once a trusted
+# tester's community test passes), as for every bot pull request, and the weekly release then
 # ships the new version's add-on with the others: archicad_addon.yml builds
 # every version in devkits.json, weekly_release.yml expects their assets, and
 # the Tapir Installer finds any Archicad version up to 39.
@@ -102,7 +102,7 @@ jobs:
             echo
             echo "**What this changes:** \`archicad-addon/devkits.json\` (the one list of supported versions) and the README's download table. The build checks, the release, the weekly release's asset count, the API coverage and the bots' DevKit headers all read that list."
             echo
-            echo "**What happens next, without a maintainer:** the steward builds this for every version, has it reviewed, and pushes fixes for whatever the new DevKit breaks (the fix runs and the review have its headers). $DELAY_HOURS hours after a clean review (sooner once a community test of its build passes in Archicad) it is merged, and the next weekly release ships the Archicad $NEWEST add-on; the Tapir Installer picks it up by itself."
+            echo "**What happens next, without a maintainer:** the steward builds this for every version, has it reviewed, and pushes fixes for whatever the new DevKit breaks (the fix runs and the review have its headers). $DELAY_HOURS hours after a clean review (sooner once a trusted tester's community test of its build passes in Archicad) it is merged, and the next weekly release ships the Archicad $NEWEST add-on; the Tapir Installer picks it up by itself."
             echo
             echo "**To stop it:** add \`do-not-merge\`, or convert it to a draft."
             echo
