@@ -26,6 +26,7 @@ adds the installer links above it and the code signing line below it. Standard l
 
 import argparse
 import collections
+import datetime
 import json
 import re
 import subprocess
@@ -117,6 +118,17 @@ def Classify (note):
     return 'commands'
 
 
+def UnderItsHeading (note, key):
+    """note as shown under its group's heading: a note for the plugin starts with "Grasshopper:" so that
+    Classify finds its group, which the heading already says."""
+    if key == 'grasshopper':
+        match = re.match (r'Grasshopper\s*:\s*(.+)$', note, re.S)
+        if match:
+            rest = match.group (1)
+            return rest[:1].upper () + rest[1:]
+    return note
+
+
 def ReleaseNotesBetween (previous, current):
     """(highlights, notes, fixes): the Release-highlight:, Release-note: and Release-fix: trailers of
     the commits after previous up to current, cleaned, oldest first, each once. Notes and fixes come
@@ -204,7 +216,8 @@ def Summary (previous, current, version, generatedPath):
     shown, folded = everything[:MAX_NEW], everything[MAX_NEW:]
     byGroup = collections.OrderedDict ((key, []) for key, _ in GROUPS)
     for text, note in shown:
-        byGroup[Classify (note)].append (text)
+        key = Classify (note)
+        byGroup[key].append (text.replace (note, UnderItsHeading (note, key)))
     count = {
         'scripts': '{} in the [script marketplace]({}/scripts/){}'.format (
             Plural (len (newScripts), 'new script'), SITE_URL,
@@ -262,13 +275,67 @@ def Summary (previous, current, version, generatedPath):
 
 
 
+def NextMonday (now=None):
+    """The day (YYYY-MM-DD, UTC) of the next weekly release: Mondays at 06:00 UTC (weekly_release.yml)."""
+    now = now or datetime.datetime.now (datetime.timezone.utc)
+    days = (7 - now.weekday ()) % 7
+    if days == 0 and now.hour >= 6:
+        days = 7
+    return (now + datetime.timedelta (days=days)).strftime ('%Y-%m-%d')
+
+
+def NextRelease (previous, current, now=None):
+    """What the next release brings, for the website's Roadmap page (docs/roadmap/next-release.js): the
+    same lines, groups and counts as Summary, as data. The page shows the lines as written (English,
+    like the release notes) and translates everything around them."""
+    for ref in (previous, current):
+        if subprocess.run (['git', 'rev-parse', '--verify', '--quiet', ref + '^{commit}'], capture_output=True).returncode != 0:
+            raise SystemExit ('release_notes.py: unknown ref ' + ref)
+    highlights, notes, fixes = ReleaseNotesBetween (previous, current)
+    before, after = CommandsAt (previous), CommandsAt (current)
+    added = sorted (set (after) - set (before), key=lambda name: (after[name], name))
+    newComponents = len (ComponentsAt (current) - ComponentsAt (previous))
+    scriptsBefore, scriptsAfter = MarketplaceAt (previous), MarketplaceAt (current)
+    newScripts = [scriptsAfter[slug] for slug in sorted (set (scriptsAfter) - set (scriptsBefore))]
+
+    lines = collections.OrderedDict ((key, []) for key, _ in GROUPS)
+    for note in highlights:
+        key = Classify (note)
+        lines[key].append ({'text': UnderItsHeading (note, key), 'highlight': True})
+    for note in notes:
+        key = Classify (note)
+        lines[key].append ({'text': UnderItsHeading (note, key), 'highlight': False})
+    counts = {'scripts': len (newScripts), 'grasshopper': newComponents, 'commands': len (added)}
+    groups = [{'key': key, 'lines': lines[key], 'count': counts.get (key, 0)}
+              for key, _ in GROUPS if lines[key] or counts.get (key)]
+    commands = collections.OrderedDict ()
+    for name in added:
+        commands.setdefault (after[name], []).append (name)
+    return {
+        'version': 1,
+        'since': previous,
+        'date': NextMonday (now),
+        'groups': groups,
+        'fixes': fixes,
+        'newScripts': newScripts,
+        'newCommands': [{'group': group, 'names': names} for group, names in commands.items ()],
+    }
+
+
 def main ():
     parser = argparse.ArgumentParser (description=__doc__.split ('\n')[0])
     parser.add_argument ('--previous', required=True, help='the previous release tag')
     parser.add_argument ('--current', default='HEAD', help='the ref being released (default: HEAD)')
-    parser.add_argument ('--version', required=True, help='the version being released, for the compare link')
+    parser.add_argument ('--version', help='the version being released, for the compare link (not needed with --json)')
     parser.add_argument ('--generated', help="GitHub's generated release notes (releases/generate-notes), as a file")
+    parser.add_argument ('--json', action='store_true', help='write what the next release brings as JSON, for the website')
     args = parser.parse_args ()
+    if args.json:
+        json.dump (NextRelease (args.previous, args.current), sys.stdout, ensure_ascii=False, indent=1)
+        sys.stdout.write ('\n')
+        return
+    if not args.version:
+        parser.error ('--version is needed for the release notes')
     sys.stdout.write (Summary (args.previous, args.current, args.version, args.generated))
 
 

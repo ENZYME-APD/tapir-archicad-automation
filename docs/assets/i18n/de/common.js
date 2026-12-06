@@ -5,6 +5,7 @@
     'Get started': 'Loslegen',
     'Docs': 'Doku',
     'Scripts': 'Skripte',
+    'In Archicad': 'In Archicad',
     'Share': 'Teilen',
     'Community': 'Community',
     'About': 'Über',

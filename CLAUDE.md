@@ -82,6 +82,8 @@ docs/                    Generated docs (archicad-addon command reference),
                          field-coverage/ page of the element field coverage,
                          limits/ page of what the Archicad API cannot do (hand-written),
                          community/ and about/ pages (growth chart, momentum, origin story),
+                         roadmap/ page (with "Coming on Monday", the next release's notes read
+                         from next-release.json by roadmap/next-release.js),
                          downloads/ page (the installers, and the release downloads per day,
                          file, Archicad version and Tapir version, read from downloads.json; while
                          it is open a counter and its figures follow GitHub's releases API live, the
@@ -517,6 +519,9 @@ the note's words, so a note for the plugin starts with "Grasshopper:" and one fo
 Under "Fixed" come at most three fixes, each oldest first and once, and the rest is folded, as are the
 new commands, by name per command group; links, @-mentions and HTML are taken out, and a line over 200
 characters is cut to its first sentence. Write one line per feature, not one per parameter.
+`release_notes.py --json` writes the same lines, groups and counts for the commits of `main` since
+the last release as `next-release.json` (`site_data.yml`, every hour), which the Roadmap page shows
+as "Coming on Monday", so what a commit's trailer says is on the website within the hour.
 The issue bot writes `Release-note:` and `Release-fix:` trailers too (its prompt in `claude_issue_triage.yml`).
 
 ## CI
@@ -888,6 +893,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   script count) to the same branch with `tools/generate_catalogue.py`, which needs
   the full history for each version's commit, URL and SHA-256; a push run writes
   only that (and `TapirTestRunner.zip`, below) and leaves `community.json` as it is. Every run also
+  writes `next-release.json` with `tools/release_notes.py --json` (after regenerating the command reference
+  in a throwaway worktree, so new commands count), for the Roadmap page's "Coming on Monday". Every run also
   writes `TapirTestRunner.zip` with `tools/package_test_runner.py`: the files of
   `tools/community-test-runner/` without its tests, plus a `VERSION` file (the date and commit of the
   runner's last change, which the runner shows and names under each result), the download the

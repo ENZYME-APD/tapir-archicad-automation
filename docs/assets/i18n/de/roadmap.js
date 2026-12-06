@@ -45,6 +45,22 @@
         'Jede Version mit ihren Hinweisen und Downloads. Die <span class="nowrap">Befehlsreferenz</span> zeigt, mit welcher Version jeder Befehl kam.',
     'See the releases': 'Die Versionen ansehen',
 
+    // Coming next (next-release.js)
+    'Coming next': 'Demnächst',
+    'Coming <em>on Monday.</em>': 'Kommt <em>am Montag.</em>',
+    'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'Seit Version {version} übernommen und in der Version vom {date} enthalten. Jede Zeile ist die der Versionshinweise, auf Englisch.',
+    'For scripts and AI assistants': 'Für Skripte und KI-Assistenten',
+    'Fixed': 'Behoben',
+    'What changes': 'Was sich ändert',
+    '1 new script': '1 neues Skript',
+    '{count} new scripts': '{count} neue Skripte',
+    '1 new component': '1 neue Komponente',
+    '{count} new components': '{count} neue Komponenten',
+    '1 new command': '1 neuer Befehl',
+    '{count} new commands': '{count} neue Befehle',
+    '1 fix': '1 Fehlerbehebung',
+    '{count} fixes': '{count} Fehlerbehebungen',
+    'The new commands': 'Die neuen Befehle',
     // Recently shipped
     'Recently shipped': 'Zuletzt erschienen',
     'Already <em>here.</em>': 'Schon <em>da.</em>',
