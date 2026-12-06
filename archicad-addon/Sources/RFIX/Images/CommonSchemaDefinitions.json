@@ -2211,7 +2211,7 @@
             "longitude": { "type": "number", "description": "Longitude in degrees." },
             "latitude": { "type": "number", "description": "Latitude in degrees." },
             "altitude": { "type": "number", "description": "Altitude in meters." },
-            "north": { "type": "number", "description": "The north direction in radians." },
+            "north": { "type": "number", "description": "The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like the sun azimuth, which it turns by the same angle." },
             "year": { "type": "integer", "minimum": 0, "maximum": 65535 },
             "month": { "type": "integer", "minimum": 1, "maximum": 12 },
             "day": { "type": "integer", "minimum": 1, "maximum": 31 },
@@ -22542,7 +22542,7 @@
             },
             "north": {
                 "type": "number",
-                "description": "north direction in radians"
+                "description": "The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like the sun azimuth, which it turns by the same angle."
             }
         },
         "additionalProperties": false,
@@ -22599,7 +22599,7 @@
             },
             "north": {
                 "type": "number",
-                "description": "north direction in radians"
+                "description": "The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like the sun azimuth, which it turns by the same angle."
             }
         },
         "additionalProperties": false,
@@ -22724,7 +22724,7 @@
         "properties": {
             "azimuth": {
                 "type": "number",
-                "description": "The sun azimuth in degrees: the direction of the sun in the project's XY plane, as the 3D Projection Settings show it."
+                "description": "The sun azimuth in degrees: the direction of the sun in the project's XY plane, as the 3D Projection Settings show it. It is counted counterclockwise, not clockwise like a compass bearing: azimuth = north of the project location (converted from radians to degrees) - the compass bearing of the sun (clockwise from geographic north), modulo 360. With north 0 it is 360 - the compass bearing: a morning sun at bearing 100 (east) has azimuth 260."
             },
             "altitude": {
                 "type": "number",
