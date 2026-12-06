@@ -497,9 +497,13 @@ a new script) ends its message with a `Release-note:` trailer, in the same last 
 longer goes wrong, naming the command or the menu item, e.g. `Release-note: GetModelSummary counts
 the elements of a project per type, story, layer and classification in one small answer, so an AI
 assistant reads a large model without spending its tokens.` A change only to CI, the website,
-tests, docs or the bots gets none, nor does each fix-up commit of the same change. `tools/release_notes.py`
-lists the trailers of the commits since the last release under "What's new", oldest first, each
-once. The issue bot writes them too (its prompt in `claude_issue_triage.yml`).
+tests, docs or the bots gets none, nor does each fix-up commit of the same change. A person may
+instead write `Release-highlight:` for one of the week's headline features (a new palette feature,
+a set of commands with a new use); bots never do. The notes are short, as they are what most users
+read: `tools/release_notes.py` shows the highlights first, in bold, then the notes, oldest first,
+each once, at most five lines in all, and folds the rest under "And N more changes"; links,
+@-mentions and HTML are taken out of a note, and a note over 200 characters is cut to its first
+sentence. The issue bot writes `Release-note:` trailers too (its prompt in `claude_issue_triage.yml`).
 
 ## CI
 
@@ -616,10 +620,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   each stage's time and each job's runner wait and run time in the summary; it has its own
   concurrency group, and `grasshopper_coverage_issues.yml` ignores it (`Release rehearsal` run name).
   The release notes are the installer links, a short summary written by
-  `tools/release_notes.py` ("What's new": the `Release-note:` trailers of the commits since the
-  last release, see *Release notes*; then the new commands per group, each listed with the first
-  sentence of its description in a folded list, the new Grasshopper components and marketplace
-  scripts, who made the pull requests, the new contributors and the compare link) and the code
+  `tools/release_notes.py` ("What's new": at most five lines from the `Release-highlight:` and
+  `Release-note:` trailers of the commits since the last release, see *Release notes*; one line
+  counting the new commands, Grasshopper components and marketplace scripts; the new commands
+  folded, each with the first sentence of its description; one line thanking who made the pull
+  requests and welcoming the new contributors; and the compare link) and the code
   signing line, not GitHub's list of every pull request, which is used only when the summary
   cannot be written.
 - `claude_issue_triage.yml` — the issue bot. Every newly opened issue (`fix` job) and

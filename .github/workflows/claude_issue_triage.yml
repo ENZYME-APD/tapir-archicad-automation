@@ -462,7 +462,8 @@ jobs:
             what no longer goes wrong, in plain words for an architect, naming
             the command or the menu item (CLAUDE.md, "Release notes"). Put it in
             the same last paragraph as any other trailer. A change to CI, the
-            website, tests or the bots gets none.
+            website, tests or the bots gets none. Never write `Release-highlight:`;
+            a maintainer picks the week's headlines.
 
             SPLITTING. When the issue is clearly wanted and well defined but
             too large for one reviewable pull request - several independent
@@ -916,7 +917,8 @@ jobs:
             what no longer goes wrong, in plain words for an architect, naming
             the command or the menu item (CLAUDE.md, "Release notes"). Put it in
             the same last paragraph as any other trailer. A change to CI, the
-            website, tests or the bots gets none.
+            website, tests or the bots gets none. Never write `Release-highlight:`;
+            a maintainer picks the week's headlines.
 
             Decide what the comment needs:
 

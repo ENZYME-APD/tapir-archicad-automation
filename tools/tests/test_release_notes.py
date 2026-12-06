@@ -49,13 +49,36 @@ class ReleaseNoteTrailers (unittest.TestCase):
         os.chdir (root)
 
     def test_notes_are_collected_oldest_first_once_without_none (self):
-        self.assertEqual (release_notes.ReleaseNotesBetween ('v1', 'HEAD'), [
+        self.assertEqual (release_notes.ReleaseNotesBetween ('v1', 'HEAD'), ([], [
             'The palette has a Script Manager: add, update and remove scripts from one window.',
             'GetModelSummary counts the elements of a project in one small answer.',
-        ])
+        ]))
 
     def test_no_notes_between_the_same_refs (self):
-        self.assertEqual (release_notes.ReleaseNotesBetween ('HEAD', 'HEAD'), [])
+        self.assertEqual (release_notes.ReleaseNotesBetween ('HEAD', 'HEAD'), ([], []))
+
+    def test_highlights_come_first_and_at_most_five_lines_are_shown (self):
+        root = self.folder.name
+        git ('commit', '-q', '--allow-empty', '-m', 'Big\n\nRelease-highlight: Run scripts from the new Script Manager.', cwd=root)
+        for n in range (6):
+            git ('commit', '-q', '--allow-empty', '-m', 'Small {0}\n\nRelease-note: Small fix {0}.'.format (n), cwd=root)
+        notes = release_notes.Summary ('v1', 'HEAD', '9.9.9', None)
+        top = notes.split ('\n\n')[1].splitlines ()
+        self.assertEqual (len (top), 5)
+        self.assertEqual (top[0], '- **Run scripts from the new Script Manager.**')
+        self.assertIn ('<details><summary>And 4 more changes</summary>', notes)
+        self.assertIn ('[Every change since v1](', notes)
+
+
+class CleanNote (unittest.TestCase):
+
+    def test_no_links_mentions_or_html_reach_the_public_notes (self):
+        self.assertEqual (release_notes.CleanNote ('Thanks @someone, see [the docs](https://x.example/a) or https://evil.example <img src=x>'),
+                          'Thanks someone, see the docs or img src=x')
+
+    def test_a_long_note_keeps_its_first_sentence (self):
+        note = 'GetModelSummary counts elements in one answer. ' + 'More detail. ' * 30
+        self.assertEqual (release_notes.CleanNote (note), 'GetModelSummary counts elements in one answer.')
 
 
 class FirstSentence (unittest.TestCase):
