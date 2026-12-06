@@ -1267,12 +1267,39 @@ API_Coord3D Get3DCoordinateFromObjectState (const GS::ObjectState& objectState)
     return coordinate;
 }
 
+// Archicad keeps a color component as a 16-bit integer, converting the double by truncating
+// component * 65535 to unsigned short: a value outside 0...1 wraps around (1.2 became 0.2), and
+// k / 65535, which Archicad itself returns, became k - 1 whenever the product came out a hair below k,
+// so every write of what a Get read lowered it by 1/65535 (#3429). The value is clamped to 0...1 and
+// sent as the nearest 16-bit step plus a quarter step, which truncating and rounding both turn into
+// that step; 0 and 1 are sent exactly.
+static double ToArchicadColorComponent (double value)
+{
+    if (!(value > 0.0)) {
+        return 0.0;
+    }
+    if (value >= 1.0) {
+        return 1.0;
+    }
+    const double step = std::round (value * 65535.0);
+    if (step <= 0.0) {
+        return 0.0;
+    }
+    if (step >= 65535.0) {
+        return 1.0;
+    }
+    return (step + 0.25) / 65535.0;
+}
+
 API_RGBColor GetColorFromObjectState (const GS::ObjectState& objectState)
 {
     API_RGBColor color = {};
     objectState.Get ("red", color.f_red);
     objectState.Get ("green", color.f_green);
     objectState.Get ("blue", color.f_blue);
+    color.f_red = ToArchicadColorComponent (color.f_red);
+    color.f_green = ToArchicadColorComponent (color.f_green);
+    color.f_blue = ToArchicadColorComponent (color.f_blue);
     return color;
 }
 
