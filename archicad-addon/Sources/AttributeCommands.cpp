@@ -6339,6 +6339,10 @@ GS::Optional<GS::UniString> CreateLayerCombinationsCommand::GetInputParametersSc
                             "type": "string",
                             "description": "Index of the existing Layer Combination to overwrite, ignored if overwriteExisting is false."
                         },
+                        "attributeIndex": {
+                            "type": "integer",
+                            "description": "Accepted and ignored, so that a layerCombination item returned by GetLayerCombinations can be sent back as it is. The Layer Combination to overwrite is found by attributeId, index or name; an index read in one project names a different Layer Combination in another."
+                        },
                         "name": {
                             "type": "string",
                             "description": "Name. If overwriteExisting is true, then the existing Layer Combination with the given name will be overwritten. It must not be empty.",
