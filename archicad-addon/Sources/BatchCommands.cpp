@@ -227,7 +227,7 @@ void SetElementType (API_Element& element, API_ElemTypeID type)
 }
 
 ExecuteCommandsCommand::ExecuteCommandsCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -322,6 +322,10 @@ GS::Optional<GS::UniString> ExecuteCommandsCommand::GetInputParametersSchema () 
             "undoName": {
                 "type": "string",
                 "description": "The name of the undo step in Archicad's Edit menu. Default: Execute Commands."
+            },
+            "dryRun": {
+                "$ref": "#/DryRun",
+                "description": "If true, the batch runs every command as a real run does, returns their answers, and then Archicad rolls back everything it did, as after a failed command, and puts the tool defaults back: the answers show what the batch would do, and the project is left unchanged, with no undo step. The elements and attributes the answers name no longer exist afterwards. Default is false."
             }
         },
         "additionalProperties": false,
@@ -338,7 +342,7 @@ GS::Optional<GS::UniString> ExecuteCommandsCommand::GetRawResponseSchema () cons
         "properties": {
             "success": {
                 "type": "boolean",
-                "description": "True when every command ran without an error: their changes are kept, as one undo step. False when the batch was refused before anything ran, or a command failed and Archicad rolled back everything the batch did."
+                "description": "True when every command ran without an error: their changes are kept, as one undo step (on a dry run: every command would succeed, and the changes were rolled back). False when the batch was refused before anything ran, or a command failed and Archicad rolled back everything the batch did."
             },
             "results": {
                 "type": "array",
@@ -387,7 +391,10 @@ GS::Optional<GS::UniString> ExecuteCommandsCommand::GetRawResponseSchema () cons
             },
             "rolledBack": {
                 "type": "boolean",
-                "description": "Only when success is false: true when commands had run and Archicad rolled back everything they did (and the tool defaults were put back), false when nothing ran."
+                "description": "When success is false, or on a dry run: true when commands had run and Archicad rolled back everything they did (and the tool defaults were put back), false when nothing ran."
+            },
+            "dryRun": {
+                "$ref": "#/DryRunFlag"
             }
         },
         "additionalProperties": false,
@@ -404,6 +411,9 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
     parameters.Get ("commands", commandItems);
     GS::UniString undoName ("Execute Commands");
     parameters.Get ("undoName", undoName);
+    // A dry run runs the batch as a real one and then rolls it back the way a failed command does (#1820 showed that an
+    // error returned from the undo step discards all of it), so its answers are those of a real run.
+    const bool dryRun = IsDryRun (parameters);
 
     GS::ObjectState response;
     GS::Array<GS::ObjectState> results;
@@ -412,6 +422,7 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
         AddResults (response, results);
         response.Add ("failure", CreateBatchFailure (index, name, reason));
         response.Add ("rolledBack", false);
+        AddDryRunField (response, dryRun);
         return response;
     };
 
@@ -472,9 +483,20 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
         SetElementType (snapshot.element, snapshot.type);
         snapshot.read = ACAPI_Element_GetDefaults (&snapshot.element, &snapshot.memo) == NoError;
     }
+    // After a rollback (a failed command or a dry run) the tool defaults are written back as they were.
+    const auto restoreDefaults = [&] () {
+        for (DefaultsSnapshot& snapshot : snapshots) {
+            if (snapshot.read) {
+                API_Element mask;
+                ACAPI_ELEMENT_MASK_SETFULL (mask);
+                ACAPI_Element_ChangeDefaults (&snapshot.element, &snapshot.memo, &mask);
+            }
+        }
+    };
 
     bool bodyRan = false;
     bool commandFailed = false;
+    bool allCommandsSucceeded = false;
     GS::ObjectState failure;
     const GSErrCode undoErr = ACAPI_CallUndoableCommand (undoName, [&] () -> GSErrCode {
         bodyRan = true;
@@ -509,18 +531,23 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
                 return APIERR_GENERAL;
             }
         }
-        return NoError;
+        allCommandsSucceeded = true;
+        // A dry run discards the whole undo step the same way, once every command has answered.
+        return dryRun ? APIERR_GENERAL : NoError;
     });
+
+    if (dryRun && bodyRan && allCommandsSucceeded) {
+        restoreDefaults ();
+        response.Add ("success", true);
+        AddResults (response, results);
+        response.Add ("rolledBack", true);
+        AddDryRunField (response, true);
+        return response;
+    }
 
     const bool success = bodyRan && !commandFailed && undoErr == NoError;
     if (!success) {
-        for (DefaultsSnapshot& snapshot : snapshots) {
-            if (snapshot.read) {
-                API_Element mask;
-                ACAPI_ELEMENT_MASK_SETFULL (mask);
-                ACAPI_Element_ChangeDefaults (&snapshot.element, &snapshot.memo, &mask);
-            }
-        }
+        restoreDefaults ();
     }
 
     response.Add ("success", success);
@@ -531,6 +558,7 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
     if (!bodyRan) {
         response.Add ("failure", CreateBatchFailure (0, GS::UniString (), "Archicad did not start the undo step of the batch, so nothing was run."));
         response.Add ("rolledBack", false);
+        AddDryRunField (response, dryRun);
         return response;
     }
     if (!commandFailed) {
@@ -539,5 +567,6 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
     }
     response.Add ("failure", failure);
     response.Add ("rolledBack", true);
+    AddDryRunField (response, dryRun);
     return response;
 }
