@@ -4426,11 +4426,15 @@ GS::ObjectState GetLibraryPartSectionsCommand::Execute (const GS::ObjectState& p
             sectionEntry.Add ("sectionType", SectionTypeToString (section.sectType));
             sectionEntry.Add ("subIdent", static_cast<Int32> (section.subIdent));
 
-            // Archicad fills sectionStr only for text sections; the handle holds the raw content of every section.
+            // Archicad fills sectionStr only for text sections; the handle holds the raw content of binary sections,
+            // but it may be left empty for a text section, whose size is then the length of its text in UTF-8.
             GSHandle sectionHdl = nullptr;
             GS::UniString sectionStr;
             if (ACAPI_LibraryPart_GetSection (index, &section, &sectionHdl, &sectionStr, hasPassword ? &password : nullptr) == NoError) {
-                const Int32 size = sectionHdl != nullptr ? static_cast<Int32> (BMGetHandleSize (sectionHdl)) : 0;
+                Int32 size = sectionHdl != nullptr ? static_cast<Int32> (BMGetHandleSize (sectionHdl)) : 0;
+                if (size == 0 && !sectionStr.IsEmpty ()) {
+                    size = static_cast<Int32> (std::string (sectionStr.ToCStr (CC_UTF8).Get ()).size ());
+                }
                 sectionEntry.Add ("size", size);
                 sectionEntry.Add ("isText", !sectionStr.IsEmpty () || size == 0);
             }
