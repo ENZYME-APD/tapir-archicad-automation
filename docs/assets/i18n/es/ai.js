@@ -242,5 +242,38 @@
     'Type in a new chat': 'Escribir en un chat nuevo',
     'Type in the chat': 'Escribir en el chat',
     'Add to your message in the chat': 'Añadir a tu mensaje en el chat',
-    'Attach to your message, as tapir_example.py': 'Adjuntar a tu mensaje, como tapir_example.py'
+    'Attach to your message, as tapir_example.py': 'Adjuntar a tu mensaje, como tapir_example.py',
+
+    // Graphisoft's own AI (Archicad 30): the comparison with Tapir
+    'Graphisoft’s own AI': 'La IA propia de Graphisoft',
+    'Graphisoft’s own <em>AI.</em>': 'La IA propia de <em>Graphisoft.</em>',
+    'Archicad 30 brings Graphisoft’s own MCP support, in beta: an AI Assistant inside Archicad, and a server that desktop AI apps connect to. It works next to Tapir, not instead of it.':
+        'Archicad 30 trae el soporte MCP propio de Graphisoft, en beta: un AI Assistant dentro de Archicad y un servidor al que se conectan las aplicaciones de IA de escritorio. Funciona junto a Tapir, no en su lugar.',
+    'Graphisoft’s Archicad MCP and Tapir': 'Archicad MCP de Graphisoft y Tapir',
+    'Topic': 'Tema',
+    'Graphisoft’s Archicad MCP (Beta)': 'Archicad MCP de Graphisoft (beta)',
+    'Tapir with an MCP server': 'Tapir con un servidor MCP',
+    'Archicad versions': 'Versiones de Archicad',
+    'What it costs': 'Qué cuesta',
+    'An Archicad Collaborate or Max subscription, and AI credits':
+        'Una suscripción a Archicad Collaborate o Max, y créditos de IA',
+    'Free and open source: no plan or credits needed': 'Gratuito y de código abierto: sin plan ni créditos',
+    'AI apps': 'Aplicaciones de IA',
+    'Archicad’s own AI Assistant, or Claude Desktop, Cursor and other MCP apps, or a local model':
+        'El AI Assistant propio de Archicad, o Claude Desktop, Cursor y otras aplicaciones MCP, o un modelo local',
+    'Claude, Codex, Antigravity, Cursor and other MCP apps, or a local model':
+        'Claude, Codex, Antigravity, Cursor y otras aplicaciones MCP, o un modelo local',
+    'What the AI can do': 'Qué puede hacer la IA',
+    'Read elements, and change their properties, parameters and attributes after a preview. Graphisoft lists door, window and object parameters among its limits.':
+        'Leer elementos y cambiar sus propiedades, parámetros y atributos tras una vista previa. Graphisoft incluye los parámetros de puertas, ventanas y objetos entre sus límites.',
+    'More than 800 commands: create walls, slabs, zones and objects, change element settings, properties and classifications, and work with views, layouts and issues.':
+        'Más de 800 comandos: crear muros, losas, zonas y objetos, cambiar ajustes, propiedades y clasificaciones de los elementos, y trabajar con vistas, layouts e issues.',
+    'Status': 'Estado',
+    'Beta': 'Beta',
+    'A new release every week': 'Una nueva versión cada semana',
+    '<strong>Use both.</strong> An AI app can connect to Graphisoft’s server and a Tapir MCP server at the same time, and use whichever has the command it needs.':
+        '<strong>Use ambos.</strong> Una aplicación de IA puede conectarse a la vez al servidor de Graphisoft y a un servidor MCP de Tapir, y usar el que tenga el comando que necesita.',
+    'From Graphisoft’s <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> page and the <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 help</a>, December 2026. Both are in beta and may change.':
+        'Según la página <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> de Graphisoft y la <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">ayuda de Archicad 30</a>, diciembre de 2026. Ambos están en beta y pueden cambiar.',
+    'Discord': 'Discord'
 });

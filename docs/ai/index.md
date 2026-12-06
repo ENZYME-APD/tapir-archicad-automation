@@ -41,6 +41,24 @@ Any AI tool can write a short Python script that sends Tapir commands. You read 
 
 [How it works](https://archicad-api.com/ai/#scripts)
 
+## Graphisoft’s own *AI.*
+
+Archicad 30 brings Graphisoft’s own MCP support, in beta: an AI Assistant inside Archicad, and a server that desktop AI apps connect to. It works next to Tapir, not instead of it.
+
+Graphisoft’s Archicad MCP and Tapir
+
+| Topic | Graphisoft’s Archicad MCP (Beta) | Tapir with an MCP server |
+| --- | --- | --- |
+| Archicad versions | Archicad 30 | Archicad |
+| What it costs | An Archicad Collaborate or Max subscription, and AI credits | Free and open source: no plan or credits needed |
+| AI apps | Archicad’s own AI Assistant, or Claude Desktop, Cursor and other MCP apps, or a local model | Claude, Codex, Antigravity, Cursor and other MCP apps, or a local model |
+| What the AI can do | Read elements, and change their properties, parameters and attributes after a preview. Graphisoft lists door, window and object parameters among its limits. | More than 800 commands: create walls, slabs, zones and objects, change element settings, properties and classifications, and work with views, layouts and issues. |
+| Status | Beta | A new release every week |
+
+**Use both.** An AI app can connect to Graphisoft’s server and a Tapir MCP server at the same time, and use whichever has the command it needs.
+
+From Graphisoft’s [AI Solutions](https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/) page and the [Archicad 30 help](https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html), December 2026. Both are in beta and may change.
+
 ## Connect it in *four steps.*
 
 The steps use Claude; for Antigravity, Codex, local models and other apps, only step 2 changes (see below). There is nothing to program, and the first time takes about ten minutes.
