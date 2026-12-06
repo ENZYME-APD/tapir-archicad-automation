@@ -28250,7 +28250,8 @@ static GS::ObjectState SetOneInteriorElevationDetails (const GS::ObjectState& it
 // Each interior elevation is changed in an undoable command of its own, not in the one of
 // ExecuteModifyWithResults: a write that touched a segment it was not asked for is undone by
 // returning an error from the command (as RecreateOneStair's steps are), and that must not undo
-// the other interior elevations of the call.
+// the other interior elevations of the call. Inside a batch (UndoableBatchScope) CallUndoableCommand
+// opens no undo step of its own, and the failed item makes the batch roll back its whole step.
 GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
     GS::Array<GS::ObjectState> interiorElevationsWithDetails;
@@ -28265,7 +28266,7 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
     GS::Array<GS::ObjectState> results;
     for (const GS::ObjectState& item : interiorElevationsWithDetails) {
         GS::Optional<GS::ObjectState> result;
-        const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Set Interior Elevations Details", [&] () -> GSErrCode {
+        const GSErrCode undoErr = CallUndoableCommand ("Set Interior Elevations Details", [&] () -> GSErrCode {
             bool rollBack = false;
             result = SetOneInteriorElevationDetails (item, rollBack);
             return rollBack ? APIERR_GENERAL : NoError;
