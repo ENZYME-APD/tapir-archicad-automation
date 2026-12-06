@@ -143,11 +143,11 @@
     // Drawn before and after of the built-in scripts, the Script Manager and the folded code
     'Before': 'पहले',
     'After': 'बाद में',
-    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Available</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
-        'Archicad में <em>Tapir &gt; Script Manager...</em> चुनें: इसका <em>Available</em> tab इस page की scripts दिखाता है, और <em>Install</em> किसी एक को Tapir palette में जोड़ देता है। Website देखने के लिए है; scripts Archicad में चलती हैं।',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Get scripts</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
+        'Archicad में <em>Tapir &gt; Script Manager...</em> चुनें: इसका <em>Get scripts</em> tab इस page की scripts दिखाता है, और <em>Install</em> किसी एक को Tapir palette में जोड़ देता है। Website देखने के लिए है; scripts Archicad में चलती हैं।',
     'Show the code': 'Code दिखाएँ',
-    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Available</em> tab and click <em>Install</em>.':
-        'Archicad में <em>Tapir &gt; Script Manager...</em> चुनें, <em>Available</em> tab में <strong class="detail-name-ref"></strong> ढूँढें और <em>Install</em> पर click करें।',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Get scripts</em> tab and click <em>Install</em>.':
+        'Archicad में <em>Tapir &gt; Script Manager...</em> चुनें, <em>Get scripts</em> tab में <strong class="detail-name-ref"></strong> ढूँढें और <em>Install</em> पर click करें।',
     // What to do with each code box
     'install it with the Script Manager': 'Script Manager से install करें'
 });
