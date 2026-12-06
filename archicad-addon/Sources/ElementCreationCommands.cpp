@@ -2426,7 +2426,7 @@ GS::Optional<GS::UniString> CreatePolylinesCommand::GetInputParametersSchema () 
                     },
                     "coordinates": {
                         "type": "array",
-                        "description": "The 2D coordinates of the polyline.",
+                        "description": "The 2D coordinates of the polyline. Two consecutive points must not be the same point: such a polyline is refused with an error naming them (RegularizePolylines removes them).",
                         "items": {
                             "$ref": "#/Coordinate2D"
                         },
@@ -2487,6 +2487,18 @@ static bool AddPolyToMemo (const GS::Array<GS::ObjectState>& coordinates,
         (*memo.parcs)[iArc++] = a;
     }
     return true;
+}
+
+// Archicad refuses a polyline with two consecutive points at the same place without saying why
+// (#3574), so it is named here first. Returns the message for the first such pair.
+static GS::Optional<GS::UniString> CheckPolylineRepeatedPoints (const GS::Array<GS::ObjectState>& coordinates)
+{
+    for (UIndex i = 1; i < coordinates.GetSize (); ++i) {
+        if (IsSame2DCoordinate (coordinates[i - 1], coordinates[i])) {
+            return GS::UniString::Printf ("Zero-length segment: coordinates[%u] and coordinates[%u] (points %u and %u) are the same point. Remove one of them, e.g. with RegularizePolylines.", i - 1, i, i, i + 1);
+        }
+    }
+    return {};
 }
 
 // Defined with the object commands below.
@@ -2605,6 +2617,11 @@ GS::Optional<GS::ObjectState> CreatePolylinesCommand::SetTypeSpecificParameters 
     GS::Array<GS::ObjectState> arcs;
     parameters.Get ("coordinates", coordinates);
     parameters.Get ("arcs", arcs);
+
+    const GS::Optional<GS::UniString> repeatedPointError = CheckPolylineRepeatedPoints (coordinates);
+    if (repeatedPointError.HasValue ()) {
+        return CreateErrorResponse (APIERR_BADPARS, repeatedPointError.Get ());
+    }
 
     if (!AddPolyToMemo (coordinates, arcs, element.polyLine.poly, memo)) {
         return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the polygon of the polyline.");
@@ -2784,7 +2801,7 @@ GS::Optional<GS::UniString> ModifyPolylinesCommand::GetInputParametersSchema () 
                     },
                     "coordinates": {
                         "type": "array",
-                        "description": "The new points of the polyline, replacing all of its points, as CreatePolylines takes them and GetDetailsOfElements returns them. Optional parameter.",
+                        "description": "The new points of the polyline, replacing all of its points, as CreatePolylines takes them and GetDetailsOfElements returns them; two consecutive points must not be the same point. Optional parameter.",
                         "items": {
                             "$ref": "#/Coordinate2D"
                         },
@@ -2862,6 +2879,10 @@ static GS::ObjectState ModifyOnePolyline (const GS::ObjectState& item)
     if (hasCoordinates) {
         if (coordinates.GetSize () < 2) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "'coordinates' needs at least 2 points.");
+        }
+        const GS::Optional<GS::UniString> repeatedPointError = CheckPolylineRepeatedPoints (coordinates);
+        if (repeatedPointError.HasValue ()) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, repeatedPointError.Get ());
         }
         const GS::Optional<GS::UniString> arcsError = CheckOutlineArcs (arcs, static_cast<Int32> (coordinates.GetSize ()) - 1);
         if (arcsError.HasValue ()) {
