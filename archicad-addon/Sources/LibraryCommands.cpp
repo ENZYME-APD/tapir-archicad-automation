@@ -5877,6 +5877,24 @@ GS::String GetLastValidEmbeddedLibraryPartNameCommand::GetName () const
     return "GetLastValidEmbeddedLibraryPartName";
 }
 
+GS::Optional<GS::UniString> GetLastValidEmbeddedLibraryPartNameCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the library part to look up in the embedded library, for example 'Chair 01'. Archicad takes it as the input of its lookup; it does not return a name of its own.",
+                "minLength": 1
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
+        ]
+    })";
+}
+
 GS::Optional<GS::UniString> GetLastValidEmbeddedLibraryPartNameCommand::GetRawResponseSchema () const
 {
     return R"({
@@ -5884,11 +5902,11 @@ GS::Optional<GS::UniString> GetLastValidEmbeddedLibraryPartNameCommand::GetRawRe
         "properties": {
             "name": {
                 "type": "string",
-                "description": "The name of the last valid library part of the embedded library."
+                "description": "The library part name that was looked up, as given in the input."
             },
             "path": {
                 "type": "string",
-                "description": "The path of the file of that library part."
+                "description": "The path of the last valid embedded library part of that name."
             }
         },
         "additionalProperties": false,
@@ -5899,13 +5917,25 @@ GS::Optional<GS::UniString> GetLastValidEmbeddedLibraryPartNameCommand::GetRawRe
     })";
 }
 
-GS::ObjectState GetLastValidEmbeddedLibraryPartNameCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
+GS::ObjectState GetLastValidEmbeddedLibraryPartNameCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
+    // The name is the input of the API call (see ACAPI_LibraryPart_GetLastValidEmbeddedLPName in the DevKit):
+    // Archicad looks up the last valid embedded library part of that name and only fills the location.
     GS::UniString name;
+    parameters.Get ("name", name);
+    if (name.IsEmpty ()) {
+        return CreateErrorResponse (APIERR_BADPARS, "The name of the library part to look up is empty.");
+    }
+
     IO::Location location;
     const GSErrCode err = ACAPI_LibraryPart_GetLastValidEmbeddedLPName (&name, &location);
     if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to get the last valid library part of the embedded library.");
+        return CreateErrorResponse (err, "Failed to get the last valid embedded library part named '" + name + "'.");
+    }
+
+    bool exists = false;
+    if (IO::fileSystem.Contains (location, &exists) != NoError || !exists) {
+        return CreateErrorResponse (APIERR_GENERAL, "The embedded library has no valid library part named '" + name + "'.");
     }
 
     GS::ObjectState response;
