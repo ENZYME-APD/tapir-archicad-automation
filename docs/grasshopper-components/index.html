@@ -299,7 +299,41 @@
             shown += groupShown;
         }
         status.textContent = shown + ' of ' + components.filter (c => showHidden.checked || !c.hidden).length + ' components';
+        scheduleCurrentGroup ();
     }
+
+    // Highlights the group being read, as the command reference does (archicad-addon/renderer.js):
+    // the last shown group whose top has passed a reading line under the pinned toolbar. Over the
+    // last screenful of the page the line slides down to the bottom of the window, so the short
+    // groups at the end, which can never scroll up to it, still get their turn.
+    const toolbar = document.getElementById ('toolbar');
+    let spyScheduled = false;
+    function updateCurrentGroup () {
+        spyScheduled = false;
+        const top = Math.max (toolbar.getBoundingClientRect ().bottom + 16, window.innerHeight * 0.3);
+        const remaining = Math.max (0, document.documentElement.scrollHeight - window.innerHeight - window.scrollY);
+        const sweep = window.innerHeight - top;
+        const line = remaining < sweep ? top + (sweep - remaining) : top;
+        let current = null;
+        for (const group of groups) {
+            if (group.section.hidden) continue;
+            if (group.section.getBoundingClientRect ().top > line) break;
+            current = group;
+        }
+        for (const group of groups) {
+            if (group === current) group.link.setAttribute ('aria-current', 'true'); else group.link.removeAttribute ('aria-current');
+        }
+    }
+    function scheduleCurrentGroup () {
+        if (!spyScheduled) {
+            spyScheduled = true;
+            window.requestAnimationFrame (updateCurrentGroup);
+        }
+    }
+    window.addEventListener ('scroll', scheduleCurrentGroup, { passive: true });
+    window.addEventListener ('resize', scheduleCurrentGroup);
+    // A component opened or closed changes where the groups below it are.
+    list.addEventListener ('toggle', scheduleCurrentGroup, true);
     search.addEventListener ('input', apply);
     showHidden.addEventListener ('change', apply);
     apply ();
