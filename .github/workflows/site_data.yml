@@ -47,8 +47,11 @@
 # tools/generate_download_data.py writes downloads.json, the download counts of every release
 # file and their daily history (GitHub keeps only a running total per file, so the history the
 # previous downloads.json carries is the only record of when downloads happened), for the
-# website's Downloads page. Every hour (the HOURLY schedule) and by hand, so the page's counter
-# starts at most about an hour behind GitHub's count; the first run of a day (UTC) adds the day's
+# website's Downloads page. Every hour and by hand, so the page's counter starts at most about an
+# hour behind GitHub's count. GitHub drops or delays most scheduled runs when it is busy (on
+# 6 Dec 2026 the hourly schedule did not run once in seven hours), so the Cloudflare Worker of
+# tools/discord-issue-bot/triage-command/ starts the same run every hour at minute 41 through
+# workflow_dispatch with downloads_only, and the HOURLY schedule below stays as a fallback; the first run of a day (UTC) adds the day's
 # snapshot to the history and the later ones leave it. The hourly runs count only the downloads,
 # list the marketplace scripts and pack the test runner; the community count and the map stay daily. When the releases, site-data or the previous
 # downloads.json cannot be read, nothing is written and the previous file stays, so the history
@@ -83,6 +86,10 @@ on:
     inputs:
       full:
         description: 'Read everything again (the community counts and the map), not only what changed since the last run'
+        type: boolean
+        default: false
+      downloads_only:
+        description: 'Only the hourly part: the release downloads, the marketplace list and the test runner'
         type: boolean
         default: false
   push:
@@ -121,7 +128,7 @@ jobs:
           persist-credentials: true
 
       - name: Read the previous data
-        if: github.event_name != 'push' && github.event.schedule != '41 * * * *'
+        if: github.event_name != 'push' && github.event.schedule != '41 * * * *' && !inputs.downloads_only
         run: |
           set -eu
           if git fetch -q origin site-data; then
@@ -131,7 +138,7 @@ jobs:
 
       # Without previous-state.json (or with "Read everything again") it reads everything.
       - name: Count the community
-        if: github.event_name != 'push' && github.event.schedule != '41 * * * *'
+        if: github.event_name != 'push' && github.event.schedule != '41 * * * *' && !inputs.downloads_only
         run: |
           python3 tools/generate_community_data.py --repo "$GITHUB_REPOSITORY" --previous previous.json \
             --state previous-state.json --state-out out/community-state.json ${FULL:+--full} --out out/community.json
@@ -147,7 +154,7 @@ jobs:
       # name or a message (see tools/generate_user_map.py; needs the bot's Message Content
       # Intent). When it cannot be written the previous user-map.json stays.
       - name: Place the community on the map
-        if: github.event_name != 'push' && github.event.schedule != '41 * * * *'
+        if: github.event_name != 'push' && github.event.schedule != '41 * * * *' && !inputs.downloads_only
         run: |
           set -eu
           if git fetch -q origin site-data; then

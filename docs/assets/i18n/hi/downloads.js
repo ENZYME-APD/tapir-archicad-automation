@@ -127,8 +127,8 @@
         "डाउनलोड्स chart. बाएँ और दाएँ arrow keys एक-एक कदम करके संख्याएँ पढ़ती हैं, Home और End पहले और आखिरी पर जाती हैं, Esc उन्हें छिपाती है।",
     "Archicad {version}":
         "Archicad {version}",
-    "Live from GitHub, read at {time}: {diff} since the hourly count at {since}":
-        "GitHub से लाइव, {time} पर पढ़ा गया: {since} की घंटेवार गिनती से {diff}",
+    "Live from GitHub, read at {time}: {diff} since the count at {since}":
+        "GitHub से लाइव, {time} पर पढ़ा गया: {since} की गिनती से {diff}",
     "By Tapir version":
         "Tapir version के हिसाब से",
     "The Windows and Mac files of each release, the newest first.":
