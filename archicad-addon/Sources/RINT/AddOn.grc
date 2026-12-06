@@ -329,7 +329,7 @@
 /* [ 70] */ "All my scripts"
 /* [ 71] */ "Updates available"
 /* [ 72] */ "Hidden"
-/* [ 73] */ "New in the last 30 days"
+/* [ 73] */ "New"
 /* [ 74] */ "Not installed"
 /* [ 75] */ "Status"
 /* [ 76] */ "Update to %T"
@@ -382,6 +382,7 @@
 /* [123] */ "by %T - from the marketplace"
 /* [124] */ "Kept"
 /* [125] */ "Favourites"
+/* [126] */ "All creators"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -522,6 +523,9 @@
 /* [ 46] */ Button                   787 466 143  24    LargePlain  "Report a problem"
 /* [ 47] */ LeftText                 220  44 260  18    SmallPlain  vCenter  ""
 /* [ 48] */ Button                   484  41  70  24    LargePlain  "Undo"
+/* [ 49] */ SingleSelList             10 330 200 160    LargePlain  PartialItems  18
+/* [ 50] */ PopupControl              180 456 170  22    80  3
+/* [ 51] */ CheckBox                 860  66  70  18    LargePlain  "Follow"
 }
 
 'DLGH' ID_SCRIPT_MANAGER Tapir_Script_Manager {
@@ -573,6 +577,9 @@
 46   "Open a new issue on GitHub about this script"   ReportButton
 47   ""                                UndoText
 48   "Put the script back"             UndoButton
+49   "Show the scripts of one creator; the creators you follow come first"   CreatorList
+50   "Show the scripts of one creator"   CreatorPopUp
+51   "Follow this creator: they come first in the creators list, and a script they publish later is New until you select it"   FollowCheckBox
 }
 
 'GDLG' ID_SCRIPT_MANAGER_INPUT_DIALOG Modal | noGrow    80   80  440  124  "" {

@@ -361,6 +361,9 @@
 #define ID_SCRIPT_MANAGER_REPORT                 46   // Report a problem with the script
 #define ID_SCRIPT_MANAGER_UNDO_TEXT              47
 #define ID_SCRIPT_MANAGER_UNDO                   48
+#define ID_SCRIPT_MANAGER_CREATORS               49   // Get scripts: the creators, under the filters (#3480)
+#define ID_SCRIPT_MANAGER_CREATOR_POPUP          50   // the creators as a dropdown, for the narrow layout
+#define ID_SCRIPT_MANAGER_FOLLOW                 51   // Follow the selected script's creator
 
 // The Script Manager's question for a text: the name of a new script, the address of a repository
 #define ID_SCRIPT_MANAGER_INPUT_DIALOG       32123
@@ -485,6 +488,7 @@
 #define ID_SCRIPT_MANAGER_STRINGS_STATUS_KEPT_BUILT_IN 124
 // The features of #3480 by @strawbale23: favourites, followed creators, sorting by header, tooltips
 #define ID_SCRIPT_MANAGER_STRINGS_FILTER_FAVOURITES 125
+#define ID_SCRIPT_MANAGER_STRINGS_ALL_CREATORS   126
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1

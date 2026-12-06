@@ -1161,6 +1161,9 @@ ScriptManager::ScriptManager ()
     , reportButton (GetReference (), ID_SCRIPT_MANAGER_REPORT)
     , undoText (GetReference (), ID_SCRIPT_MANAGER_UNDO_TEXT)
     , undoButton (GetReference (), ID_SCRIPT_MANAGER_UNDO)
+    , creatorList (GetReference (), ID_SCRIPT_MANAGER_CREATORS)
+    , creatorPopUp (GetReference (), ID_SCRIPT_MANAGER_CREATOR_POPUP)
+    , followCheckBox (GetReference (), ID_SCRIPT_MANAGER_FOLLOW)
 {
     SetGrowType (DG::Dialog::HVGrow);
     SetMinClientSize (MinWidth, MinHeight);
@@ -1185,6 +1188,9 @@ ScriptManager::ScriptManager ()
     categoryList.SetTabFieldCount (2);
     categoryList.SetTabFieldProperties (CategoryNameTab, 0, countStart, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     categoryList.SetTabFieldProperties (CategoryCountTab, countStart, categoryListWidth, DG::ListBox::Right, DG::ListBox::NoTruncate, false);
+    creatorList.SetTabFieldCount (2);
+    creatorList.SetTabFieldProperties (CategoryNameTab, 0, countStart, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
+    creatorList.SetTabFieldProperties (CategoryCountTab, countStart, categoryListWidth, DG::ListBox::Right, DG::ListBox::NoTruncate, false);
 
     for (Int32 order = 0; order < 4; ++order) {
         sortPopUp.AppendItem ();
@@ -1231,6 +1237,9 @@ ScriptManager::ScriptManager ()
     folderButton.Attach (*this);
     reportButton.Attach (*this);
     undoButton.Attach (*this);
+    creatorList.Attach (*this);
+    creatorPopUp.Attach (*this);
+    followCheckBox.Attach (*this);
 
     // A script that was started from the bar, a shortcut or this window changes the result line shown here.
     ScriptRunResults::Instance ().SetChangedHandler ([this] () { ShowRunResult (); });
@@ -1273,6 +1282,9 @@ ScriptManager::~ScriptManager ()
     folderButton.Detach (*this);
     reportButton.Detach (*this);
     undoButton.Detach (*this);
+    creatorList.Detach (*this);
+    creatorPopUp.Detach (*this);
+    followCheckBox.Detach (*this);
     EndEventProcessing ();
 }
 
@@ -1560,6 +1572,9 @@ bool ScriptManager::MatchesSearch (const Script& script, const GS::UniString& lo
 // New: its first version came out in the last NewScriptDays days.
 bool ScriptManager::IsNew (const Script& script) const
 {
+    if (IsNewOfFollowed (script)) {
+        return true;
+    }
     if (!script.inCatalogue || script.versions.back ().date.IsEmpty ()) {
         return false;
     }
@@ -1573,6 +1588,53 @@ bool ScriptManager::IsNew (const Script& script) const
     return std::string (script.versions.back ().date.ToCStr (CC_UTF8).Get ()) >= std::string (buffer);
 }
 
+// Followed creators (#3480), in palette.json by AuthorKey, the key the Allow question goes by.
+bool ScriptManager::IsFollowing (const Script& script) const
+{
+    return localActions.paletteState != nullptr && localActions.paletteState ().IsFollowing (AuthorKey (script));
+}
+
+bool ScriptManager::IsNewOfFollowed (const Script& script) const
+{
+    return script.inCatalogue && GetInstalled (script) == nullptr && IsFollowing (script) &&
+        !localActions.paletteState ().IsKnownScript (script.slug);
+}
+
+void ScriptManager::SetFollowing (const Script& script, bool follow)
+{
+    if (localActions.paletteState == nullptr || localActions.savePaletteState == nullptr) {
+        return;
+    }
+    PaletteState& state = localActions.paletteState ();
+    const GS::UniString creator = AuthorKey (script);
+    state.SetFollowing (creator, follow);
+    if (follow) {
+        // What they published so far is known: only a script they publish later is New.
+        for (const Script& other : scripts) {
+            if (other.inCatalogue && AuthorKey (other) == creator) {
+                state.AddKnownScript (other.slug);
+            }
+        }
+    }
+    localActions.savePaletteState ();
+}
+
+// The row stays as it is until the list is built again, so that it does not leave the New filter while it is selected;
+// only its status and the counts change.
+void ScriptManager::MarkSeen (const Script& script)
+{
+    if (!IsNewOfFollowed (script) || localActions.savePaletteState == nullptr) {
+        return;
+    }
+    localActions.paletteState ().AddKnownScript (script.slug);
+    localActions.savePaletteState ();
+    const short item = scriptList.GetSelectedItem ();
+    if (item > 0 && !IsNew (script)) {
+        scriptList.SetTabItemText (item, ScriptThirdTab, GS::EmptyUniString);
+    }
+    RefreshFilterList ();
+}
+
 // My scripts' search: the name, the file name, what the script does and where it comes from.
 static bool MatchesLocalSearch (const LocalScript& script, const GS::UniString& lowerCasedSearch)
 {
@@ -1581,7 +1643,7 @@ static bool MatchesLocalSearch (const LocalScript& script, const GS::UniString& 
         ToLowerCased (script.source).Contains (lowerCasedSearch);
 }
 
-std::vector<size_t> ScriptManager::GetScriptsOfTabAndSearch () const
+std::vector<size_t> ScriptManager::GetScriptsOfTabAndSearch (bool withCreator) const
 {
     std::vector<size_t> result;
     const GS::UniString search = ToLowerCased (searchEdit.GetText ());
@@ -1596,7 +1658,8 @@ std::vector<size_t> ScriptManager::GetScriptsOfTabAndSearch () const
     const bool onlyFitting = fitsCheckBox.IsChecked ();
     for (size_t i = 0; i < scripts.size (); ++i) {
         GS::UniString reason;
-        if (scripts[i].inCatalogue && MatchesSearch (scripts[i], search) && (!onlyFitting || FitsThisArchicad (scripts[i], reason))) {
+        if (scripts[i].inCatalogue && MatchesSearch (scripts[i], search) && (!onlyFitting || FitsThisArchicad (scripts[i], reason)) &&
+            (!withCreator || selectedCreator.IsEmpty () || AuthorKey (scripts[i]) == selectedCreator)) {
             result.push_back (i);
         }
     }
@@ -1715,6 +1778,8 @@ void ScriptManager::RefreshTabTexts ()
     const Tab tab = GetCurrentTab ();
     fitsCheckBox.SetVisibility (tab == Tab::Get);
     sortPopUp.SetVisibility (tab == Tab::Get);
+    creatorList.SetVisibility (tab == Tab::Get && !isNarrow);
+    creatorPopUp.SetVisibility (tab == Tab::Get && isNarrow);
     updateAllButton.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_UPDATE_ALL_COUNT), updateCount));
     updateAllButton.SetVisibility (tab == Tab::Mine && updateCount > 0);
     undoText.SetVisibility (tab == Tab::Mine && hasUndo);
@@ -1819,6 +1884,88 @@ void ScriptManager::RefreshFilterList ()
     categoryPopUp.SelectItem (selectedItem);
     categoryList.Redraw ();
     isFillingCategories = false;
+    RefreshCreatorList ();
+}
+
+// Get scripts' creators, with the search and the category filter: All creators, the followed creators with a star,
+// then the others, each by name. The selected creator stays listed when the filter leaves them no script.
+void ScriptManager::RefreshCreatorList ()
+{
+    struct Creator {
+        GS::UniString key;
+        GS::UniString name;
+        std::string   sortName;
+        bool          followed = false;
+        int           count = 0;
+    };
+    std::vector<Creator> creators;
+    int total = 0;
+    if (GetCurrentTab () == Tab::Get) {
+        const DGUserData filter = GetSelectedFilter ();
+        const auto findCreator = [&] (const Script& script) -> Creator& {
+            const GS::UniString key = AuthorKey (script);
+            for (Creator& creator : creators) {
+                if (creator.key == key) {
+                    return creator;
+                }
+            }
+            creators.push_back (Creator { key, script.authorName, std::string (ToLowerCased (script.authorName).ToCStr (CC_UTF8).Get ()), IsFollowing (script), 0 });
+            return creators.back ();
+        };
+        for (size_t index : GetScriptsOfTabAndSearch (false)) {
+            if (MatchesFilter (index, filter)) {
+                ++findCreator (scripts[index]).count;
+                ++total;
+            }
+        }
+        if (!selectedCreator.IsEmpty ()) {
+            for (const Script& script : scripts) {
+                if (script.inCatalogue && AuthorKey (script) == selectedCreator) {
+                    findCreator (script);
+                    break;
+                }
+            }
+        }
+        std::sort (creators.begin (), creators.end (), [] (const Creator& a, const Creator& b) {
+            return std::tie (b.followed, a.sortName, a.key) < std::tie (a.followed, b.sortName, b.key);
+        });
+    }
+
+    isFillingCreators = true;
+    creatorList.DisableDraw ();
+    if (creatorList.GetItemCount () > 0) {
+        creatorList.DeleteItem (DG::ListBox::AllItems);
+    }
+    while (creatorPopUp.GetItemCount () > 0) {
+        creatorPopUp.DeleteItem (DG::PopUp::BottomItem);
+    }
+    shownCreators.clear ();
+    const auto addCreator = [&] (const GS::UniString& key, const GS::UniString& text, int count) {
+        shownCreators.push_back (key);
+        creatorList.AppendItem ();
+        const short item = creatorList.GetItemCount ();
+        creatorList.SetTabItemText (item, CategoryNameTab, text);
+        creatorList.SetTabItemText (item, CategoryCountTab, GS::UniString::Printf ("%d", count));
+        creatorPopUp.AppendItem ();
+        creatorPopUp.SetItemText (creatorPopUp.GetItemCount (), GS::UniString::Printf ("%T (%d)", text.ToPrintf (), count));
+    };
+    addCreator (GS::EmptyUniString, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CREATORS), total);
+    creatorList.SetItemFontStyle (1, DG::Font::Bold);
+    short selectedItem = 1;
+    for (const Creator& creator : creators) {
+        addCreator (creator.key, creator.followed ? StarText (true) + " " + creator.name : creator.name, creator.count);
+        if (creator.key == selectedCreator) {
+            selectedItem = static_cast<short> (shownCreators.size ());
+        }
+    }
+    if (selectedItem == 1 && GetCurrentTab () == Tab::Get) {
+        selectedCreator = GS::EmptyUniString;   // no longer in the catalogue
+    }
+    creatorList.SelectItem (selectedItem);
+    creatorPopUp.SelectItem (selectedItem);
+    creatorList.EnableDraw ();
+    creatorList.Redraw ();
+    isFillingCreators = false;
 }
 
 // The orders of the Scripts page (docs/scripts/scripts.js): by name, ignoring case; by category, then name; by author,
@@ -2033,7 +2180,7 @@ void ScriptManager::ApplyNarrowVisibility ()
         &archicadLabel, &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &whatIsNewTitle,
         &changelogText, &catalogueTimeText, &versionLabel, &versionPopUp, &keepCheckBox, &copyButton, &removeButton,
         &folderButton, &reportButton, &enabledCheckBox, &undoText, &undoButton, &updateAllButton, &shareButton,
-        &scriptsPageButton
+        &scriptsPageButton, &creatorList
     };
     for (DG::Item* item : wideOnlyItems) {
         item->SetVisibility (false);
@@ -2175,6 +2322,7 @@ void ScriptManager::RefreshGetDetails ()
     for (DG::Item* item : detailItems) {
         item->SetVisibility (script != nullptr);
     }
+    followCheckBox.SetVisibility (script != nullptr && !script->authorName.IsEmpty ());
     RefreshReadme (script);
     RefreshVersions (script);
     RefreshVersionButton (script);
@@ -2182,6 +2330,7 @@ void ScriptManager::RefreshGetDetails ()
         return;
     }
     selectedSlug = script->slug;
+    followCheckBox.SetState (IsFollowing (*script));
 
     const MarketplaceInstalls::InstalledScript* installed = GetInstalled (*script);
     const ScriptVersion& newest = script->versions.front ();
@@ -2727,6 +2876,7 @@ void ScriptManager::RefreshLocalDetails ()
 
     // The controls of Get scripts
     installButton.SetVisibility (false);
+    followCheckBox.SetVisibility (false);
 
     DG::Item* const detailItems[] = {
         &nameText, &bylineText, &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText, &copyButton, &folderButton,
@@ -3517,7 +3667,11 @@ void ScriptManager::LayoutItems ()
         PlaceItem (searchLabel, 10, 12, 46, 18);
         PlaceItem (searchEdit, 58, 10, 172, 22);
         PlaceItem (refreshButton, static_cast<short> (width - 110), 9, 100, 24);
-        PlaceItem (categoryList, 10, 44, 200, static_cast<short> (height - 94));
+        // On Get scripts the creators take the lower part of the filters' column.
+        const short filtersHeight = static_cast<short> (height - 94);
+        const short categoriesHeight = onMine ? filtersHeight : static_cast<short> ((filtersHeight - 8) * 62 / 100);
+        PlaceItem (categoryList, 10, 44, 200, categoriesHeight);
+        PlaceItem (creatorList, 10, static_cast<short> (44 + categoriesHeight + 8), 200, static_cast<short> (filtersHeight - categoriesHeight - 8));
         const short listWidth = static_cast<short> (width - 530);
         PlaceItem (scriptList, 220, 68, listWidth, static_cast<short> (height - 118));
         // Above the list: Fits this Archicad and the order on Get scripts; Undo and Update all on My scripts.
@@ -3558,6 +3712,8 @@ void ScriptManager::LayoutItems ()
         PlaceItem (closeButton, static_cast<short> (width - 110), static_cast<short> (height - 40), 100, 24);
         categoryList.SetVisibility (true);
         categoryPopUp.SetVisibility (false);
+        creatorList.SetVisibility (!onMine);
+        creatorPopUp.SetVisibility (false);
         sortPopUp.SetVisibility (!onMine);
         fitsCheckBox.SetVisibility (!onMine);
     } else {
@@ -3573,6 +3729,7 @@ void ScriptManager::LayoutItems ()
         PlaceItem (refreshButton, static_cast<short> (width - margin - 110), 61, 110, 24);
         categoryList.SetVisibility (false);
         categoryPopUp.SetVisibility (true);
+        creatorList.SetVisibility (false);
         sortPopUp.SetVisibility (!onMine);
 
         // The bottom rows: how the last run ended or Fits this Archicad, Run or Install, and the window's buttons.
@@ -3589,7 +3746,9 @@ void ScriptManager::LayoutItems ()
         PlaceItem (scriptList, margin, listTop, contentWidth, listHeight);
         const short detailsTop = static_cast<short> (listTop + listHeight + 6);
         PlaceItem (nameText, margin, detailsTop, contentWidth, 20);
-        PlaceItem (bylineText, margin, static_cast<short> (detailsTop + 20), contentWidth, 16);
+        const short bylineWidth = static_cast<short> (onMine ? contentWidth : contentWidth - 80);   // Follow beside it
+        PlaceItem (bylineText, margin, static_cast<short> (detailsTop + 20), bylineWidth, 16);
+        PlaceItem (followCheckBox, static_cast<short> (width - margin - 76), static_cast<short> (detailsTop + 19), 76, 18);
         PlaceItem (summaryText, margin, static_cast<short> (detailsTop + 38), contentWidth, 48);
         PlaceItem (changesLabel, margin, static_cast<short> (detailsTop + 88), 100, 18);
         PlaceItem (changesValue, static_cast<short> (margin + 105), static_cast<short> (detailsTop + 88), static_cast<short> (contentWidth - 105), 18);
@@ -3602,8 +3761,12 @@ void ScriptManager::LayoutItems ()
 
         PlaceItem (resultText, margin, rowA, static_cast<short> (contentWidth - 138), 20);
         PlaceItem (fixButton, static_cast<short> (width - margin - 130), static_cast<short> (rowA - 2), 130, 24);
-        PlaceItem (fitsCheckBox, margin, rowA, contentWidth, 18);
+        // Get scripts: Compatible scripts only, and the creators beside it.
+        const short fitsWidth = static_cast<short> (contentWidth / 2 < 190 ? contentWidth / 2 : 190);
+        PlaceItem (fitsCheckBox, margin, rowA, fitsWidth, 18);
+        PlaceItem (creatorPopUp, static_cast<short> (margin + fitsWidth + 4), static_cast<short> (rowA - 2), static_cast<short> (contentWidth - fitsWidth - 4), 22);
         fitsCheckBox.SetVisibility (!onMine);
+        creatorPopUp.SetVisibility (!onMine);
         PlaceItem (runButton, margin, rowB, 64, 24);
         PlaceItem (stopButton, static_cast<short> (margin + 68), rowB, 64, 24);
         PlaceItem (outputButton, static_cast<short> (margin + 136), rowB, 70, 24);
@@ -3633,7 +3796,7 @@ void ScriptManager::LayoutItems ()
         &shareButton, &scriptsPageButton, &closeButton, &enabledCheckBox, &installButton, &removeButton, &updateButton,
         &updateAllButton, &readmeBrowser, &resultText, &runButton, &stopButton, &outputButton, &fixButton, &addScriptButton,
         &newScriptButton, &versionPopUp, &sortPopUp, &versionLabel, &copyButton, &keepCheckBox, &folderButton, &reportButton,
-        &undoText, &undoButton
+        &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox
     };
     for (DG::Item* item : allItems) {
         item->Invalidate ();
@@ -3680,7 +3843,8 @@ void ScriptManager::LayoutDetails ()
     short y = 44;
     PlaceItem (nameText, x, y, 290, 20);
     y = static_cast<short> (y + 22);
-    PlaceItem (bylineText, x, y, 290, 32);
+    PlaceItem (bylineText, x, y, static_cast<short> (followCheckBox.IsVisible () ? 290 - 80 : 290), 32);
+    PlaceItem (followCheckBox, static_cast<short> (x + 290 - 76), y, 76, 18);
     y = static_cast<short> (y + 34);
     if (summaryText.IsVisible ()) {
         PlaceItem (summaryText, x, y, 290, 48);
@@ -3786,8 +3950,20 @@ void ScriptManager::ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev
         SelectFilter (code);
         RefreshFilterList ();
         RefreshScriptList ();
+    } else if (ev.GetSource () == &creatorList) {
+        const short item = creatorList.GetSelectedItem ();
+        if (isFillingCreators || item < 1 || static_cast<size_t> (item) > shownCreators.size ()) {
+            return;
+        }
+        selectedCreator = shownCreators[static_cast<size_t> (item - 1)];
+        RefreshFilterList ();   // the categories' counts are of this creator's scripts
+        RefreshScriptList ();
     } else if (ev.GetSource () == &scriptList) {
         RefreshDetails ();
+        const Script* script = GetSelectedScript ();
+        if (script != nullptr) {
+            MarkSeen (*script);
+        }
     }
 }
 
@@ -3864,6 +4040,14 @@ void ScriptManager::CheckItemChanged (const DG::CheckItemChangeEvent& ev)
         }
         return;
     }
+    if (ev.GetSource () == &followCheckBox) {
+        const Script* script = GetSelectedScript ();
+        if (script != nullptr) {
+            SetFollowing (*script, followCheckBox.IsChecked ());
+        }
+        RefreshAll ();
+        return;
+    }
     if (ev.GetSource () == &keepCheckBox) {
         const LocalScript* local = GetSelectedLocalScript ();
         if (local == nullptr) {
@@ -3907,6 +4091,16 @@ void ScriptManager::PopUpChanged (const DG::PopUpChangeEvent& ev)
         if (!isFillingVersions) {
             RefreshVersionButton (GetDetailsScript ());
         }
+        return;
+    }
+    if (ev.GetSource () == &creatorPopUp) {
+        const short item = creatorPopUp.GetSelectedItem ();
+        if (isFillingCreators || item < 1 || static_cast<size_t> (item) > shownCreators.size ()) {
+            return;
+        }
+        selectedCreator = shownCreators[static_cast<size_t> (item - 1)];
+        RefreshFilterList ();
+        RefreshScriptList ();
         return;
     }
     if (ev.GetSource () != &categoryPopUp || isFillingCategories) {

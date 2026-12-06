@@ -175,6 +175,9 @@ private:
     DG::Button           reportButton;      // Report a problem with the script
     DG::LeftText         undoText;
     DG::Button           undoButton;
+    DG::SingleSelListBox creatorList;    // Get scripts: All creators, then the followed creators, then the others (#3480)
+    DG::PopUp            creatorPopUp;   // the creators, in place of creatorList when the window is narrow
+    DG::CheckBox         followCheckBox; // Follow the creator of the selected script
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
@@ -203,6 +206,11 @@ private:
     DGUserData               getFilter = 1;
     short                    selectedCategory = -1;
     std::vector<DGUserData>  shownFilters;      // the codes of the filter list's items, 0 for the gap between groups
+    // Get scripts' creator filter, combined with the category: the creator's key (AuthorKey), empty for All creators;
+    // and the key of each item of the creators list and its pop-up.
+    GS::UniString            selectedCreator;
+    std::vector<GS::UniString> shownCreators;
+    bool                     isFillingCreators = false;
     bool                     isFillingCategories = false;   // filling the filters sends no selection change here
     bool                     isFillingVersions = false;
     // The order of Get scripts' list, as the Scripts page offers them; the items of sortPopUp in this order.
@@ -264,13 +272,21 @@ private:
     static bool FitsThisArchicad (const Script& script, GS::UniString& reason);
     static bool FitsThisArchicad (const ScriptVersion& version, GS::UniString& reason);
     bool MatchesSearch (const Script& script, const GS::UniString& lowerCasedSearch) const;
+    // New: its first version came out in the last days, or it is a script of a followed creator the user has not
+    // selected yet (#3480).
     bool IsNew (const Script& script) const;
+    bool IsFollowing (const Script& script) const;
+    bool IsNewOfFollowed (const Script& script) const;
+    // Follow or unfollow the creator of the script; their scripts of now are not New.
+    void SetFollowing (const Script& script, bool follow);
+    // A script of a followed creator the user selects is not New any more.
+    void MarkSeen (const Script& script);
     // One of the Tapir palette's favourites (PaletteState): the star column and the Favourites filter (#3480).
     bool IsFavourite (const Script& script) const;
     void ToggleFavourite (short row);
-    // The scripts of the current tab and search, Fits this Archicad included, before the filter: indexes into
-    // localScripts on My scripts, into scripts on Get scripts.
-    std::vector<size_t> GetScriptsOfTabAndSearch () const;
+    // The scripts of the current tab and search, Fits this Archicad and on Get scripts the creator included (unless
+    // withCreator is false), before the filter: indexes into localScripts on My scripts, into scripts on Get scripts.
+    std::vector<size_t> GetScriptsOfTabAndSearch (bool withCreator = true) const;
     bool MatchesFilter (size_t index, DGUserData filter) const;
     DGUserData GetSelectedFilter () const;
     void SelectFilter (DGUserData filter);
@@ -278,6 +294,8 @@ private:
     void RefreshAll ();          // the tab counts, the filters and the list
     void RefreshTabTexts ();
     void RefreshFilterList ();
+    // The creators list and its pop-up, with the number of scripts of each with the search and the filter.
+    void RefreshCreatorList ();
     void RefreshScriptList ();
     // Places every item for the window's size: three columns when it is wide, one column when it is narrow (docked
     // in a side panel, say).
