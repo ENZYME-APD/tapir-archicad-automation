@@ -6562,5 +6562,61 @@ namespace TapirGrasshopperPlugin.Properties
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
+
+        internal static System.Drawing.Bitmap CreateAngleDimensions
+        {
+            get {
+                object obj = ResourceManager.GetObject ("CreateAngleDimensions", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap CreatePictures
+        {
+            get {
+                object obj = ResourceManager.GetObject ("CreatePictures", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap CreateRadialDimensions
+        {
+            get {
+                object obj = ResourceManager.GetObject ("CreateRadialDimensions", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyAngleDimensions
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyAngleDimensions", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyHatches
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyHatches", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyPictures
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyPictures", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyRadialDimensions
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyRadialDimensions", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
     }
 }
