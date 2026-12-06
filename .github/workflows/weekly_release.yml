@@ -456,8 +456,9 @@ jobs:
           if ! python3 tools/generate_llm_files.py; then
             echo "::warning::tools/generate_llm_files.py failed; the LLM files were not updated."
             # Undo everything it wrote, tracked or new, but keep the
-            # docs/archicad-addon and docs/grasshopper-components regenerated above.
-            git checkout -- docs ':!docs/archicad-addon' ':!docs/grasshopper-components'
+            # docs/archicad-addon, docs/grasshopper-components and the script index
+            # regenerated above.
+            git checkout -- docs ':!docs/archicad-addon' ':!docs/grasshopper-components' ':!docs/scripts/index.html'
             git clean -fdq -- docs ':!docs/archicad-addon' ':!docs/grasshopper-components'
           fi
           git add -A -- docs
