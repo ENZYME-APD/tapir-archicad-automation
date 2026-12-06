@@ -83,7 +83,9 @@ docs/                    Generated docs (archicad-addon command reference),
                          limits/ page of what the Archicad API cannot do (hand-written),
                          community/ and about/ pages (growth chart, momentum, origin story),
                          downloads/ page (the installers, and the release downloads per day,
-                         file and Archicad version, read from downloads.json),
+                         file, Archicad version and Tapir version, read from downloads.json; while
+                         it is open a counter and its figures follow GitHub's releases API live, the
+                         one page that calls it),
                          test/ page, the testers' guide to the community test runner (GUIDE.md
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,

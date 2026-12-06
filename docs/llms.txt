@@ -54,7 +54,7 @@ plugin send the same JSON. Every command is listed in [commands.md](https://arch
 - [Archicad automation community | Tapir](https://archicad-api.com/community/index.md): Ask on Discord, report a bug, test a fix in your Archicad: how Tapir's community and its bots turn a report into a release, and how the project grew.
 - [Archicad automation roadmap | Tapir](https://archicad-api.com/roadmap/index.md): How to ask for a feature in Tapir, the Archicad add-on, what people are asking for now, what shipped from the old list and which ideas are still open.
 - [Help test Tapir in your own Archicad | Tapir](https://archicad-api.com/test/index.md): Set up the Tapir test runner on Windows: it tries new Tapir features and fixes in your own Archicad while it is closed, puts your Tapir back and posts the result on GitHub.
-- [Download Tapir for Archicad | Tapir](https://archicad-api.com/downloads/index.md): Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: per day, per file and per Archicad version, counted daily.
+- [Download Tapir for Archicad | Tapir](https://archicad-api.com/downloads/index.md): Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.
 - [About the open-source Archicad add-on | Tapir](https://archicad-api.com/about/index.md): Why the open-source Archicad add-on Tapir exists, how it grew from Enzyme's R&D and Tibor Lorántfy's JSON template, who builds it and how to support it.
 
 ## Reference

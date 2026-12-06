@@ -18,6 +18,22 @@
 .dl-card h3 { margin: 0 0 4px }
 .dl-card .dl-note { margin: 0 0 16px; font-size: .8125rem; color: var(--muted) }
 .figures .change { display: block; margin-top: 4px; color: var(--link) }
+/* The counter: one big number, every digit a strip of 0-9 twice that slides to it (downloads.js), so a
+   digit rolls on through 9 to 0 like an odometer's. Without motion the strips jump. */
+.dl-counter { display: grid; justify-items: center; gap: 8px; padding: 32px 24px; border: 1.5px solid var(--fg); border-radius: var(--radius-card); background: var(--surface); text-align: center }
+.dl-counter-label { font: 500 .8125rem/1.4 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em }
+.dl-odometer { display: flex; font: 900 clamp(2.75rem, 7vw, 5.5rem)/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--fg) }
+.dl-odometer .digit { display: block; height: 1em; overflow: hidden }
+.dl-odometer .strip { display: flex; flex-direction: column }
+.dl-odometer .strip span { display: block; height: 1em }
+.motion .dl-odometer .strip { transition: transform .8s var(--ease) }
+.dl-counter .change { font-size: .875rem; color: var(--link) }
+/* The line under the counter once it follows GitHub's count, its dot breathing when motion is on. */
+.dl-live { margin: 4px 0 0; font: 500 .8125rem/1.4 var(--mono); color: var(--muted); text-wrap: balance }
+.dl-live strong { color: var(--fg); font-weight: 700; font-variant-numeric: tabular-nums }
+.dl-live .live-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--link); vertical-align: 1px }
+.motion .dl-live .live-dot { animation: dl-breathe 2.4s ease-in-out infinite }
+@keyframes dl-breathe { 50% { opacity: .3 } }
 
 /* The chart's head: the legend, and the time span chips on the right. */
 .dl-chart-figure { margin: 0 0 16px }
@@ -83,6 +99,7 @@
 .dl-versions { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px }
 .dl-versions li { display: grid; grid-template-columns: 7em minmax(0, 1fr) auto; align-items: center; gap: 12px; font-size: .875rem }
 .dl-versions .label { font-weight: 600 }
+.dl-versions .label a { color: var(--link) }
 .dl-versions .bars { display: flex; height: 16px; gap: 2px }
 .dl-versions .bars i { display: block; height: 100%; border-radius: 2px }
 .dl-versions .bars .win { background: var(--dl-win) }
