@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T04:51:25Z",
+ "generatedAt": "2026-12-06T10:18:58Z",
  "months": [
   {
    "month": "2022-07",
@@ -429,27 +429,27 @@
  ],
  "totals": {
   "commits": 1600,
-  "discordMessages": 12909,
+  "discordMessages": 12911,
   "discordMembers": 729,
   "discordMembersChange": {
    "diff": 89,
    "days": 30
   },
-  "participants": 594
+  "participants": 595
  },
  "topContributors": [
+  {
+   "name": "archispatialist",
+   "login": "archispatialist",
+   "commits": 234,
+   "reports": 287,
+   "tests": 0
+  },
   {
    "name": "tlorantfy",
    "login": "tlorantfy",
    "commits": 451,
    "reports": 16,
-   "tests": 0
-  },
-  {
-   "name": "archispatialist",
-   "login": "archispatialist",
-   "commits": 201,
-   "reports": 254,
    "tests": 0
   },
   {
@@ -469,8 +469,8 @@
   {
    "name": "MathiasJon",
    "login": "MathiasJon",
-   "commits": 131,
-   "reports": 29,
+   "commits": 132,
+   "reports": 30,
    "tests": 1
   },
   {
