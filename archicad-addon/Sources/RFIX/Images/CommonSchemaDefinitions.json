@@ -4875,6 +4875,44 @@
             }
         ]
     },
+    "HotlinkNodeChanged": {
+        "type": "object",
+        "description": "The result of a successful relink or update of a hotlink node.",
+        "properties": {
+            "success": {
+                "type": "boolean",
+                "enum": [ true ]
+            },
+            "hotlinkNodeId": {
+                "$ref": "#/HotlinkNodeId",
+                "description": "The id the node has afterwards, the one GetHotlinks lists and the commands that take a node need from now on. Archicad may give a relinked or updated node a new id and move its placed instances to it; the id given is then no longer the node."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "success",
+            "hotlinkNodeId"
+        ]
+    },
+    "HotlinkNodeChangedOrFailed": {
+        "type": "object",
+        "description": "The node's id afterwards, or why the change failed.",
+        "oneOf": [
+            {
+                "$ref": "#/HotlinkNodeChanged"
+            },
+            {
+                "$ref": "#/FailedExecutionResult"
+            }
+        ]
+    },
+    "HotlinkNodeChangeResults": {
+        "type": "array",
+        "description": "One result per requested node, in order: success with the id the node has afterwards, or why it failed.",
+        "items": {
+            "$ref": "#/HotlinkNodeChangedOrFailed"
+        }
+    },
     "HotlinkOwnersOfElement": {
         "type": "object",
         "description": "The hotlink an element comes from. Both ids are omitted when the element is not part of a hotlinked module.",

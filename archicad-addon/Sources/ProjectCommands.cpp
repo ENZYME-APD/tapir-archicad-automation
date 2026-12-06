@@ -8744,6 +8744,67 @@ GS::ObjectState ChangeHotlinkInstancesCommand::Execute (const GS::ObjectState& p
 // node at another file. Neither is wrapped in ACAPI_CallUndoableCommand: the
 // DevKit lists the hotlink node functions among the non-undoable data
 // structure modifiers.
+//
+// After a relink and update Archicad may list the node under a new guid, with
+// the placed instances moved to it, while the old guid stays readable without
+// them (measured on AC29, #3503). So both commands return the id the node has
+// afterwards: the node the instances read before the call point at now.
+
+static GS::Array<API_Guid> GetInstancesOfHotlinkNode (const API_Guid& nodeGuid)
+{
+    GS::Array<API_Guid> instances;
+    if (ACAPI_Hotlink_GetHotlinkInstances (&nodeGuid, &instances) != NoError) {
+        instances.Clear ();
+    }
+    return instances;
+}
+
+static bool IsHotlinkNodeReadable (const API_Guid& nodeGuid)
+{
+    API_HotlinkNode node = {};
+    node.guid = nodeGuid;
+    bool enableUnplaced = true;
+    return ACAPI_Hotlink_GetHotlinkNode (&node, &enableUnplaced) == NoError;
+}
+
+static bool AnyElementExists (const GS::Array<API_Guid>& elementGuids)
+{
+    for (const API_Guid& elementGuid : elementGuids) {
+        API_Elem_Head head = {};
+        if (LoadElementHeaderByGuid (elementGuid, head)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The id of the node after a relink or update: the node the first instance
+// that still exists points at; for a node without instances its own id while
+// it can be read, else the node that has the given source, if any.
+static API_Guid GetHotlinkNodeIdAfterwards (const API_Guid& nodeGuid, const GS::Array<API_Guid>& instancesBefore, const IO::Location* sourceLocation)
+{
+    for (const API_Guid& instanceGuid : instancesBefore) {
+        API_Element element = {};
+        element.header.guid = instanceGuid;
+        if (ACAPI_Element_Get (&element) == NoError && GetElemTypeId (element.header) == API_HotlinkID && element.hotlink.hotlinkNodeGuid != APINULLGuid) {
+            return element.hotlink.hotlinkNodeGuid;
+        }
+    }
+    if (!IsHotlinkNodeReadable (nodeGuid) && sourceLocation != nullptr) {
+        const GS::Optional<API_Guid> bySource = FindHotlinkNodeBySource (*sourceLocation);
+        if (bySource.HasValue ()) {
+            return bySource.Get ();
+        }
+    }
+    return nodeGuid;
+}
+
+static GS::ObjectState CreateHotlinkNodeChangedResult (const API_Guid& nodeGuidAfterwards)
+{
+    GS::ObjectState result = CreateSuccessfulExecutionResult ();
+    result.Add ("hotlinkNodeId", CreateGuidObjectState (nodeGuidAfterwards));
+    return result;
+}
 
 UpdateHotlinksCommand::UpdateHotlinksCommand () :
     CommandBase (CommonSchema::Used)
@@ -8762,7 +8823,7 @@ GS::Optional<GS::UniString> UpdateHotlinksCommand::GetInputParametersSchema () c
         "properties": {
             "hotlinkNodes": {
                 "type": "array",
-                "description": "The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does.",
+                "description": "The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does. Each result gives the id the node has afterwards, which after a relink may be a new one.",
                 "items": {
                     "$ref": "#/HotlinkNodeReference"
                 }
@@ -8781,7 +8842,7 @@ GS::Optional<GS::UniString> UpdateHotlinksCommand::GetRawResponseSchema () const
         "type": "object",
         "properties": {
             "executionResults": {
-                "$ref": "#/ExecutionResults"
+                "$ref": "#/HotlinkNodeChangeResults"
             }
         },
         "additionalProperties": false,
@@ -8816,13 +8877,14 @@ GS::ObjectState UpdateHotlinksCommand::Execute (const GS::ObjectState& parameter
             continue;
         }
         const GS::UniString sourcePath = node.sourceLocation != nullptr ? node.sourceLocation->ToDisplayText () : GS::UniString ();
+        const GS::Array<API_Guid> instancesBefore = GetInstancesOfHotlinkNode (node.guid);
 
         const GSErrCode err = ACAPI_Hotlink_UpdateHotlinkCache (&node.guid);
         if (err != NoError) {
             executionResults (CreateFailedExecutionResult (err, "Failed to update the hotlink from " + sourcePath));
             continue;
         }
-        executionResults (CreateSuccessfulExecutionResult ());
+        executionResults (CreateHotlinkNodeChangedResult (GetHotlinkNodeIdAfterwards (node.guid, instancesBefore, node.sourceLocation)));
     }
 
     return response;
@@ -8845,7 +8907,7 @@ GS::Optional<GS::UniString> ChangeHotlinkNodesCommand::GetInputParametersSchema 
         "properties": {
             "hotlinkNodes": {
                 "type": "array",
-                "description": "The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks on the same nodes to re-read the content from the new file.",
+                "description": "The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks to re-read the content from the new file, giving it the hotlinkNodeId each result returns: Archicad may give a relinked node a new id, and the id given then no longer has the placed instances.",
                 "items": {
                     "$ref": "#/HotlinkNodeChange"
                 }
@@ -8864,7 +8926,7 @@ GS::Optional<GS::UniString> ChangeHotlinkNodesCommand::GetRawResponseSchema () c
         "type": "object",
         "properties": {
             "executionResults": {
-                "$ref": "#/ExecutionResults"
+                "$ref": "#/HotlinkNodeChangeResults"
             }
         },
         "additionalProperties": false,
@@ -8910,13 +8972,14 @@ GS::ObjectState ChangeHotlinkNodesCommand::Execute (const GS::ObjectState& param
         // is freed here and the new one handed over the same way.
         delete node.sourceLocation;
         node.sourceLocation = new IO::Location (sourceLocation);
+        const GS::Array<API_Guid> instancesBefore = GetInstancesOfHotlinkNode (node.guid);
 
         const GSErrCode err = ACAPI_Hotlink_ModifyHotlinkNode (&node);
         if (err != NoError) {
             executionResults (CreateFailedExecutionResult (err, "Failed to change the hotlink node's source to " + sourcePath));
             continue;
         }
-        executionResults (CreateSuccessfulExecutionResult ());
+        executionResults (CreateHotlinkNodeChangedResult (GetHotlinkNodeIdAfterwards (node.guid, instancesBefore, &sourceLocation)));
     }
 
     return response;
@@ -8963,12 +9026,28 @@ static GS::ObjectState RemoveHotlinkNodes (const GS::ObjectState& parameters, Ho
                 continue;
             }
             const GS::UniString name (node.name);
+            const GS::Array<API_Guid> instancesBefore = GetInstancesOfHotlinkNode (node.guid);
 
             const GSErrCode err = isDelete
                 ? ACAPI_Hotlink_DeleteHotlinkNode (&node.guid)
                 : ACAPI_Hotlink_BreakHotlinkNode (&node.guid);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, (isDelete ? "Failed to delete the hotlink node " : "Failed to break the hotlink node ") + name));
+                continue;
+            }
+
+            // Archicad answers NoError for a node it leaves as it was, e.g. the
+            // old id of a relinked node (#3503), so the result is read back.
+            if (AnyElementExists (instancesBefore)) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad kept the placed instances of the hotlink node " + name +
+                    (isDelete ? ": nothing was deleted." : ": nothing was broken.")));
+                continue;
+            }
+            if (IsHotlinkNodeReadable (node.guid)) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad kept the hotlink node " + name +
+                    (instancesBefore.IsEmpty ()
+                        ? GS::UniString (", which has no placed instances. If it was relinked, its instances moved to the node whose id ChangeHotlinkNodes or UpdateHotlinks returned; GetHotlinks lists it.")
+                        : GS::UniString (" after removing its placed instances."))));
                 continue;
             }
             executionResults (CreateSuccessfulExecutionResult ());
