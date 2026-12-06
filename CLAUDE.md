@@ -111,8 +111,9 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Community page data (generate_community_data.py),
                          release downloads and their daily history (generate_download_data.py),
                          the test runner's download for the website (package_test_runner.py),
-                         marketplace folder checker (check_marketplace.py) and
-                         Scripts page catalogue (generate_catalogue.py),
+                         marketplace folder checker (check_marketplace.py),
+                         Scripts page catalogue (generate_catalogue.py) and its plain index of
+                         every script in the page, for search engines (generate_script_list.py),
                          website's hand-written lists checker (check_site_lists.py),
                          Grasshopper component reference (generate_gh_docs.py),
                          site copies for AI assistants (generate_llm_files.py),
@@ -460,6 +461,8 @@ which are copied next to it when it is installed, so keep those helpers backward
 build check runs it on every pull request); `tools/generate_catalogue.py` lists the folders on
 `main` that pass in `catalogue.json` (`site_data.yml`, `site-data` branch), which the website's
 Scripts page reads, so a merged script is listed within minutes and a wrong listing is left out.
+The page also holds a plain index of the same scripts for search engines, which the weekly release
+writes again with `tools/generate_script_list.py`; a script pull request need not touch it.
 
 ## Versioning
 
@@ -571,7 +574,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (see Versioning for which version it ships); first regenerates
   `docs/archicad-addon` with `tools/generate_addon_docs.py`, then the Grasshopper
   component reference `docs/grasshopper-components` with `tools/generate_gh_docs.py`
-  (a failure there only warns), then the site's copies
+  (a failure there only warns), then the index of every marketplace script in the Scripts page
+  with `tools/generate_script_list.py` (plain links and summaries for search engines, which
+  `scripts.js` hides when the schedule appears; a failure there only warns), then the site's copies
   for AI assistants with `tools/generate_llm_files.py` (`llms.txt`, `llms-full.txt`,
   `commands.json`/`.md`, an index with one file per command group under `docs/commands/`
   that holds every command's schemas, Grasshopper components and example, each page as

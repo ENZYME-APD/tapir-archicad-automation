@@ -20,8 +20,9 @@ name: Weekly Release
 #      skipped version (AddOnMain.cpp), and push it to main.
 #   3. Regenerate docs/archicad-addon from the Add-On sources
 #      (tools/generate_addon_docs.py, no Archicad needed), the Grasshopper
-#      component reference (tools/generate_gh_docs.py) and the copies of
-#      the site for AI assistants (tools/generate_llm_files.py), and push the
+#      component reference (tools/generate_gh_docs.py), the index of every
+#      marketplace script in the Scripts page (tools/generate_script_list.py)
+#      and the copies of the site for AI assistants (tools/generate_llm_files.py), and push the
 #      result to main when it changed, so the release tags current docs.
 #   4. Tag HEAD with the release version.
 #   5. Start the two existing release pipelines (Add-On build + release,
@@ -440,6 +441,12 @@ jobs:
           if ! python3 tools/generate_gh_docs.py; then
             echo "::warning::tools/generate_gh_docs.py failed; the Grasshopper component reference was not updated."
             git checkout -- docs/grasshopper-components
+          fi
+          # The plain index of every marketplace script in the Scripts page,
+          # which search engines read. It never holds up a release either.
+          if ! python3 tools/generate_script_list.py; then
+            echo "::warning::tools/generate_script_list.py failed; the script index was not updated."
+            git checkout -- docs/scripts/index.html
           fi
           # Then the copies of the site for AI assistants (llms.txt, llms-full.txt,
           # commands.json/.md, the pages as Markdown, sitemap.xml, robots.txt),
