@@ -437,7 +437,7 @@ GS::Optional<GS::UniString> AddFilesToEmbeddedLibraryCommand::GetInputParameters
             },
             "overwriteExisting": {
                 "type": "boolean",
-                "description": "Optional. When true, an embedded library item already existing on an outputPath is deleted first, so the newly added file replaces the loaded library part. By default false: the existing loaded part stays in use. Requires Archicad 27 or newer."
+                "description": "Optional. When true, an embedded library item already existing on an outputPath is deleted first, so the newly added file replaces the loaded library part. By default false: a file whose outputPath already holds an item is refused with an error, and the existing item stays in use. Replacing requires Archicad 27 or newer."
             }
         },
         "additionalProperties": false,
@@ -499,7 +499,17 @@ GS::ObjectState AddFilesToEmbeddedLibraryCommand::Execute (const GS::ObjectState
 		IO::Location outputFileLoc = embeddedLibraryFolder;
 		outputFileLoc.AppendToLocal (IO::RelativeLocation (outputPath));
 
-        if (overwriteExisting && IO::File (outputFileLoc, IO::File::OnNotFound::Fail).GetStatus () == NoError) {
+        const bool outputExists = IO::File (outputFileLoc, IO::File::OnNotFound::Fail).GetStatus () == NoError;
+        if (outputExists && !overwriteExisting) {
+#ifdef ServerMainVers_2700
+            executionResults (CreateFailedExecutionResult (APIERR_NAMEALREADYUSED, "An item already exists at the given outputPath. Set overwriteExisting to true to replace it."));
+#else
+            executionResults (CreateFailedExecutionResult (APIERR_NAMEALREADYUSED, "An item already exists at the given outputPath. Replacing it with overwriteExisting requires Archicad 27 or newer."));
+#endif
+            continue;
+        }
+
+        if (overwriteExisting && outputExists) {
 #ifdef ServerMainVers_2700
             const bool keepGSMFile = false;
             const bool silentMode = true;
@@ -516,9 +526,13 @@ GS::ObjectState AddFilesToEmbeddedLibraryCommand::Execute (const GS::ObjectState
 
         IO::Location outputFolder = outputFileLoc;
         if (outputFolder.DeleteLastLocalName () != NoError ||
-            IO::fileSystem.CreateFolderTree (outputFolder) != NoError ||
-            IO::fileSystem.Copy (inputFile.GetLocation (), outputFileLoc) != NoError) {
+            IO::fileSystem.CreateFolderTree (outputFolder) != NoError) {
             executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "The given outputPath is not a valid relative path."));
+            continue;
+        }
+
+        if (IO::fileSystem.Copy (inputFile.GetLocation (), outputFileLoc) != NoError) {
+            executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Failed to copy the file to the given outputPath."));
             continue;
         }
 
