@@ -129,8 +129,8 @@
         "来自 GitHub 的实时数据，读取于 {time}：自 {since} 起 {diff}",
     "By Tapir version":
         "按 Tapir 版本",
-    "Every file of each release, Windows and Mac, the newest first.":
-        "每个版本的所有文件，Windows 和 Mac，最新的在前。",
+    "The Windows and Mac files of each release, the newest first.":
+        "每个版本的 Windows 和 Mac 文件，最新的在前。",
     "Show all {count} releases":
         "显示全部 {count} 个版本",
     "Show the newest {count}":

@@ -26,10 +26,10 @@
    each new number; the downloads a read finds are ticked in one at a time over the time until the
    next read (dripTo), like a live subscriber count, so it lags GitHub by at most one read and never
    shows a number GitHub has not counted. A browser that is not signed in may make 60 calls an hour
-   to GitHub's API, from its address, so a read is made at most 40 times an hour, and with
-   cache: 'no-cache' the browser asks with the answer's ETag, so a read that finds nothing new gets a
-   304, which GitHub does not count. When few calls are left, or a read is refused, the page waits
-   until GitHub's limit resets; until the first read, and when none can be made, the page shows the
+   to GitHub's API, from its address, and every call counts, a 304 too (GitHub leaves out only a
+   304 to a request with an Authorization header), so a read is made at most 30 times an hour: two
+   tabs, or a few readers behind one address, reach the limit's last LIVE_RESERVE calls and wait.
+   When few calls are left, or a read is refused, the page waits until GitHub's limit resets; until the first read, and when none can be made, the page shows the
    daily numbers. The newest 100 releases are read live, the older ones keep their daily numbers.
    The line under the counter, shown once a read worked, says when and "{diff} since {since}": the
    counter less the daily file's total (counted at its generatedAt).
@@ -45,7 +45,7 @@
     var DATA_URL = 'https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/site-data/downloads.json';
     var RELEASE_URL = 'https://github.com/ENZYME-APD/tapir-archicad-automation/releases/tag/';
     var LIVE_URL = 'https://api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases?per_page=100';
-    var LIVE_EVERY = 90000;
+    var LIVE_EVERY = 120000;
     var LIVE_PAGE = 100;
     var LIVE_RESERVE = 10;  // the calls left to the reader's other uses of GitHub's API
     var DRIP_MOST = 120;    // more new downloads than this in one read are shown at once, not ticked in
@@ -425,7 +425,8 @@
         document.getElementById ('versions-card').hidden = keys.length === 0;
     }
 
-    // By Tapir version: every release's downloads, Windows and Mac, the newest first; the newest
+    // By Tapir version: every release's downloads of its Windows and Mac files (as By Archicad version;
+    // the first releases' Grasshopper file is left out), the newest first; the newest
     // RELEASES_SHOWN until the button shows them all.
     function renderReleaseBars (releases) {
         var list = document.getElementById ('download-releases');
@@ -453,7 +454,7 @@
             });
             var count = document.createElement ('span');
             count.className = 'count';
-            count.textContent = number (release.sums.all);
+            count.textContent = number (release.sums.win + release.sums.mac);
             count.title = 'Windows ' + number (release.sums.win) + ' · Mac ' + number (release.sums.mac);
             item.appendChild (label);
             item.appendChild (bars);

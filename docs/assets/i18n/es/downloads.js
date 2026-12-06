@@ -129,8 +129,8 @@
         "En directo desde GitHub, leído a las {time}: {diff} desde {since}",
     "By Tapir version":
         "Por versión de Tapir",
-    "Every file of each release, Windows and Mac, the newest first.":
-        "Todos los archivos de cada versión, Windows y Mac, la más reciente primero.",
+    "The Windows and Mac files of each release, the newest first.":
+        "Los archivos de Windows y Mac de cada versión, la más reciente primero.",
     "Show all {count} releases":
         "Mostrar las {count} versiones",
     "Show the newest {count}":

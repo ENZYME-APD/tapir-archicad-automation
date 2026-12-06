@@ -129,8 +129,8 @@
         "GitHub से लाइव, {time} पर पढ़ा गया: {since} से {diff}",
     "By Tapir version":
         "Tapir version के हिसाब से",
-    "Every file of each release, Windows and Mac, the newest first.":
-        "हर release की सभी files, Windows और Mac, सबसे नई पहले.",
+    "The Windows and Mac files of each release, the newest first.":
+        "हर release की Windows और Mac files, सबसे नई पहले.",
     "Show all {count} releases":
         "सभी {count} releases दिखाएँ",
     "Show the newest {count}":

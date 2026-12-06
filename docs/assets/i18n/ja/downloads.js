@@ -129,8 +129,8 @@
         "GitHub からリアルタイムで取得、{time} に読み込み：{since} 以降 {diff}",
     "By Tapir version":
         "Tapir のバージョン別",
-    "Every file of each release, Windows and Mac, the newest first.":
-        "各リリースのすべてのファイル、Windows と Mac、新しい順。",
+    "The Windows and Mac files of each release, the newest first.":
+        "各リリースの Windows と Mac のファイル、新しい順。",
     "Show all {count} releases":
         "{count} 件のリリースをすべて表示",
     "Show the newest {count}":
