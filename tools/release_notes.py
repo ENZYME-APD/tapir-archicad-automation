@@ -207,7 +207,7 @@ def Summary (previous, current, version, generatedPath):
     count = {
         'scripts': '{} in the [script marketplace]({}/scripts/){}'.format (
             Plural (len (newScripts), 'new script'), SITE_URL,
-            ': ' + ', '.join (newScripts) if 0 < len (newScripts) <= 4 else '') if newScripts else '',
+            ': ' + ', '.join ('*{}*'.format (name) for name in newScripts) if 0 < len (newScripts) <= 4 else '') if newScripts else '',
         'grasshopper': Plural (newComponents, 'new component') if newComponents else '',
         'commands': Plural (len (added), 'new command') if added else '',
     }
