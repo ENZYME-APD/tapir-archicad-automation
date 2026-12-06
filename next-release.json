@@ -1,0 +1,122 @@
+{
+ "version": 1,
+ "since": "2.1.0",
+ "date": "2026-12-07",
+ "groups": [
+  {
+   "key": "archicad",
+   "lines": [
+    {
+     "text": "The installer can now update Tapir when Archicad closes, instead of quitting Archicad for you.",
+     "highlight": false
+    },
+    {
+     "text": "A new setting, also in the Tapir menu, chooses whether Tapir checks online at every start, once a day or only when you ask, and the built-in scripts now come inside the add-on.",
+     "highlight": false
+    },
+    {
+     "text": "Palette: an Edit button opens a script in VS Code when it is installed.",
+     "highlight": false
+    }
+   ],
+   "count": 0
+  },
+  {
+   "key": "scripts",
+   "lines": [],
+   "count": 2
+  },
+  {
+   "key": "grasshopper",
+   "lines": [
+    {
+     "text": "New components create and modify perspective cameras and Change Markers, set Interior Elevation settings, rebuild MEP routes along new points and remove one direction of a roof or shell trim.",
+     "highlight": false
+    },
+    {
+     "text": "New components read the custom profile values and the typed property values of elements, duplicate attributes, create 3D Documents and Camera Sets, rename and activate Camera Sets, and change the settings of Layout Book subsets.",
+     "highlight": false
+    },
+    {
+     "text": "New components recreate curtain walls, railings, windows, skylights, zones and angle dimensions with a new shape or host, and assign a panel class to curtain wall panels (RecreateCurtainWalls, RecreateRailings, RecreateWindows, RecreateSkylights, RecreateZones, RecreateAngleDimensions, ModifyCurtainWallPanels).",
+     "highlight": false
+    },
+    {
+     "text": "New components place and change pictures, angle dimensions and radial dimensions, and change hatches (CreatePictures, ModifyPictures, ModifyHatches, CreateAngleDimensions, ModifyAngleDimensions, CreateRadialDimensions, ModifyRadialDimensions).",
+     "highlight": false
+    },
+    {
+     "text": "A SetDrawOrder component sets the Display Order of elements of any type.",
+     "highlight": false
+    },
+    {
+     "text": "New components run several commands as one undo step (ExecuteCommands), insert and modify stories, merge a project or module file into the model, set the category values of tool defaults, and read the vertex IDs of polygons and the segment patterns of railings.",
+     "highlight": false
+    },
+    {
+     "text": "New components read and write element fields and tool default fields by their API path, read and set the default zone stamp, and change existing polylines (ModifyPolylines).",
+     "highlight": false
+    }
+   ],
+   "count": 49
+  },
+  {
+   "key": "commands",
+   "lines": [
+    {
+     "text": "ExecuteCommands runs several commands as one undo step, so a single Undo takes back the whole batch, and its dry run shows what a batch would do without changing the model.",
+     "highlight": false
+    },
+    {
+     "text": "GetModelSummary counts a project's elements per type, story, layer, renovation status and classification in one small answer, so an AI assistant can read a large model cheaply.",
+     "highlight": false
+    },
+    {
+     "text": "GetPropertyValueSummary lists a property's values with their counts, and GetElementTable returns chosen columns of many elements as compact rows.",
+     "highlight": false
+    },
+    {
+     "text": "CreateWalls and ModifyWalls create and change polygonal walls, and columns read and write their end cuts.",
+     "highlight": false
+    },
+    {
+     "text": "The Create commands take a Display Order level, so a new element lands on it in the same call.",
+     "highlight": false
+    }
+   ],
+   "count": 6
+  }
+ ],
+ "fixes": [
+  "CreateAnalyticalSupports creates its supports again instead of failing on every one.",
+  "GetUnusedAttributes no longer hangs on projects with profiles.",
+  "Dozens of commands now report an error instead of success when Archicad ignores a change, such as hotlinks, stairs, zones, texts, labels and property definitions."
+ ],
+ "newScripts": [
+  "Hatch to 3D",
+  "Story Level, Keep Model"
+ ],
+ "newCommands": [
+  {
+   "group": "Application",
+   "names": [
+    "ExecuteCommands"
+   ]
+  },
+  {
+   "group": "Developer",
+   "names": [
+    "GetAddOnStartupStatistics"
+   ]
+  },
+  {
+   "group": "Element",
+   "names": [
+    "GetElementTable",
+    "GetModelSummary",
+    "GetPropertyValueSummary",
+    "ModifyCurtainWallClasses"
+   ]
+  }
+ ]
+}
