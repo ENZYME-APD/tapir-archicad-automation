@@ -523,7 +523,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetAllAutoTextKeysCommand> (
             projectCommands, "2.0.0",
-            "Retrieves every autotext key Archicad knows (not only the property-based ones returned by GetAutoTextKeys) with its current value, resolved without an element context."
+            "Retrieves the autotext keys Archicad resolves without a context (Project Info, date and similar autotexts), each with its current value. It is not a complete list: it leaves out the property-based keys (PROPERTY-...) and the autotexts that need a layout, drawing or revision context (e.g. MASTERLAYOUTNAME, CURRENTISSUEID). GetAutoTextKeys lists every key with its name; InterpretAutoTexts resolves any key, optionally for an element."
         );
         err |= RegisterCommand<InterpretAutoTextsCommand> (
             projectCommands, "2.0.0",
