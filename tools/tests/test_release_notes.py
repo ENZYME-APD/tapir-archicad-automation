@@ -1,5 +1,5 @@
-"""Tests of tools/release_notes.py: the "What's new" lines it collects from the Release-note:
-trailers of the commits between two releases, and the first sentence of a new command.
+"""Tests of tools/release_notes.py: the "What's new" and "Fixed" lines it collects from the
+Release-highlight:, Release-note: and Release-fix: trailers of the commits between two releases, and the first sentence of a new command.
 
     python -m unittest discover tools/tests
 """
@@ -52,10 +52,10 @@ class ReleaseNoteTrailers (unittest.TestCase):
         self.assertEqual (release_notes.ReleaseNotesBetween ('v1', 'HEAD'), ([], [
             'The palette has a Script Manager: add, update and remove scripts from one window.',
             'GetModelSummary counts the elements of a project in one small answer.',
-        ]))
+        ], []))
 
     def test_no_notes_between_the_same_refs (self):
-        self.assertEqual (release_notes.ReleaseNotesBetween ('HEAD', 'HEAD'), ([], []))
+        self.assertEqual (release_notes.ReleaseNotesBetween ('HEAD', 'HEAD'), ([], [], []))
 
     def test_highlights_come_first_and_at_most_five_lines_are_shown (self):
         root = self.folder.name
@@ -68,6 +68,17 @@ class ReleaseNoteTrailers (unittest.TestCase):
         self.assertEqual (top[0], '- **Run scripts from the new Script Manager.**')
         self.assertIn ('<details><summary>And 4 more changes</summary>', notes)
         self.assertIn ('[Every change since v1](', notes)
+
+    def test_fixes_get_their_own_section_of_at_most_three_lines (self):
+        root = self.folder.name
+        for n in range (5):
+            git ('commit', '-q', '--allow-empty', '-m', 'Fix {0}\n\nRelease-fix: CreateSlabs works again {0}.'.format (n), cwd=root)
+        self.assertEqual (len (release_notes.ReleaseNotesBetween ('v1', 'HEAD')[2]), 5)
+        notes = release_notes.Summary ('v1', 'HEAD', '9.9.9', None)
+        fixed = notes.split ('## Fixed\n\n')[1].split ('\n\n')[0].splitlines ()
+        self.assertEqual (fixed, ['- CreateSlabs works again {}.'.format (n) for n in range (3)])
+        self.assertIn ('<details><summary>And 2 more fixes</summary>', notes)
+        self.assertLess (notes.index ("## What's new"), notes.index ('## Fixed'))
 
 
 class CleanNote (unittest.TestCase):

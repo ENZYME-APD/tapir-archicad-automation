@@ -15,8 +15,9 @@ The notes are short, as they are what users read: "What's new" first, at most fi
 words, from the `Release-highlight:` trailers (a person's headline of the week, shown first, in
 bold) and then the `Release-note:` trailers of the commits between the two refs (CLAUDE.md,
 "Release notes"), each once, cleaned of links, @mentions and HTML; the rest of them folded. Then one
-line of counts, the new commands each with the first sentence of its description (folded), one
-line of thanks and the link to every change.
+line of counts; "Fixed", at most three lines from the `Release-fix:` trailers (a bug users could
+hit that no longer happens), the rest folded; the new commands each with the first sentence of its
+description (folded), one line of thanks and the link to every change.
 The full list stays one click away: the summary ends with the compare link. weekly_release.yml
 adds the installer links above it and the code signing line below it. Standard library only.
 """
@@ -74,6 +75,7 @@ def FirstSentence (text):
 
 
 MAX_NEW = 5                     # the lines of "What's new" shown; the rest are folded
+MAX_FIXES = 3                   # the lines of "Fixed" shown; the rest are folded
 URL = re.compile (r'https?://\S+|www\.\S+')
 MARKDOWN_LINK = re.compile (r'\[([^\]]*)\]\([^)]*\)')
 
@@ -93,10 +95,10 @@ def CleanNote (text):
 
 
 def ReleaseNotesBetween (previous, current):
-    """(highlights, notes): the Release-highlight: and Release-note: trailers of the commits after
-    previous up to current, cleaned, oldest first, each once. Merge commits carry none of their own;
-    the pull request's commits do."""
-    found = {'Release-highlight': [], 'Release-note': []}
+    """(highlights, notes, fixes): the Release-highlight:, Release-note: and Release-fix: trailers of
+    the commits after previous up to current, cleaned, oldest first, each once. Merge commits carry
+    none of their own; the pull request's commits do."""
+    found = {'Release-highlight': [], 'Release-note': [], 'Release-fix': []}
     for key, notes in found.items ():
         out = Git ('log', '--reverse', '--topo-order', '--no-merges',
                    '--format=%(trailers:key={},valueonly,unfold)'.format (key), previous + '..' + current)
@@ -105,7 +107,8 @@ def ReleaseNotesBetween (previous, current):
             if note and note.lower () not in ('none', 'n/a') and note not in notes:
                 notes.append (note)
     highlights = found['Release-highlight']
-    return highlights, [note for note in found['Release-note'] if note not in highlights]
+    notes = [note for note in found['Release-note'] if note not in highlights]
+    return highlights, notes, [fix for fix in found['Release-fix'] if fix not in highlights and fix not in notes]
 
 
 def ComponentsAt (ref):
@@ -154,8 +157,8 @@ def Plural (count, word, plural=None):
 
 def Summary (previous, current, version, generatedPath):
     """The notes, short: what's new first, at most MAX_NEW lines (the highlights, then the other
-    notes), the rest folded; then one line of counts, the new commands folded, one line of thanks
-    and the compare link."""
+    notes), the rest folded; then one line of counts; what is fixed, at most MAX_FIXES lines, the
+    rest folded; the new commands folded, one line of thanks and the compare link."""
     for ref in (previous, current):
         # A ref that is not there would count everything as new: fail, and the
         # workflow falls back to GitHub's list.
@@ -163,7 +166,7 @@ def Summary (previous, current, version, generatedPath):
             raise SystemExit ('release_notes.py: unknown ref ' + ref)
     lines = ["## What's new", '']
 
-    highlights, notes = ReleaseNotesBetween (previous, current)
+    highlights, notes, fixes = ReleaseNotesBetween (previous, current)
     everything = ['**{}**'.format (note) for note in highlights] + notes
     shown, folded = everything[:MAX_NEW], everything[MAX_NEW:]
     lines += ['- ' + note for note in shown]
@@ -185,7 +188,7 @@ def Summary (previous, current, version, generatedPath):
         named = ': ' + ', '.join (newScripts) if len (newScripts) <= 4 else ''
         counts.append ('**{}** in the [script marketplace]({}/scripts/){}'.format (Plural (len (newScripts), 'new script'), SITE_URL, named))
     if not shown and not counts:
-        lines.append ('- Fixes and smaller improvements.')
+        lines.append ('- Fixes and smaller improvements.' if not fixes else '- Fixes, listed below.')
     if counts:
         lines += ['', ('Also: ' if shown else '') + ', '.join (counts) + '.']
 
@@ -193,6 +196,14 @@ def Summary (previous, current, version, generatedPath):
         lines += ['', '<details><summary>And {}</summary>'.format (Plural (len (folded), 'more change')), '']
         lines += ['- ' + note for note in folded]
         lines += ['', '</details>']
+    if fixes:
+        # A bug users could hit that no longer happens: they need to know they can rely on it again.
+        lines += ['', '## Fixed', '']
+        lines += ['- ' + fix for fix in fixes[:MAX_FIXES]]
+        if fixes[MAX_FIXES:]:
+            lines += ['', '<details><summary>And {}</summary>'.format (Plural (len (fixes) - MAX_FIXES, 'more fix', 'more fixes')), '']
+            lines += ['- ' + fix for fix in fixes[MAX_FIXES:]]
+            lines += ['', '</details>']
     if added:
         # Each new command with what it does, folded: a busy week adds dozens.
         lines += ['', '<details><summary>The {} and what each does</summary>'.format (
