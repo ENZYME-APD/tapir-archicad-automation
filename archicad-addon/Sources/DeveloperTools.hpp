@@ -65,6 +65,30 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 };
 
+// The check #2193 waits for: whether a process window that the add-on opens from inside a JSON command appears in
+// Archicad, and whether its Cancel button (or Esc) reaches the command. Counts to a number of steps with a pause
+// between them in a process window, and reports what it saw. TestProgressWindowWithArchicadWindow does the same
+// with Archicad's own process window allowed (IsProcessWindowVisible true), which every other command hides.
+class TestProgressWindowCommand : public CommandBase
+{
+public:
+    TestProgressWindowCommand ();
+
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class TestProgressWindowWithArchicadWindowCommand : public TestProgressWindowCommand
+{
+public:
+    virtual GS::String GetName () const override;
+
+protected:
+    virtual bool ShowsArchicadProcessWindow () const override;
+};
+
 void AddCommandGroup (const CommandGroup& commandGroup);
 
 // The registered command of this name (ExecuteCommands runs commands through it, #1820), or nullptr.

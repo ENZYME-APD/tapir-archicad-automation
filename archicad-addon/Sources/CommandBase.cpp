@@ -32,9 +32,14 @@ void CommandBase::OnResponseValidationFailed (const GS::ObjectState& /*response*
 #ifdef ServerMainVers_2600
 bool CommandBase::IsProcessWindowVisible () const
 {
-    return false;
+    return ShowsArchicadProcessWindow ();
 }
 #endif
+
+bool CommandBase::ShowsArchicadProcessWindow () const
+{
+    return false;
+}
 
 GS::Optional<GS::UniString> CommandBase::GetSchemaDefinitions () const
 {

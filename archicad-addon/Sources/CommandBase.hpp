@@ -42,6 +42,11 @@ public:
     virtual GS::Optional<GS::UniString> GetResponseSchema () const override final;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const;
 
+protected:
+    // Whether Archicad shows its own process window while the command runs (IsProcessWindowVisible). Every command
+    // keeps it hidden; only TestProgressWindowWithArchicadWindow asks for it, to see what Archicad shows (#2193).
+    virtual bool ShowsArchicadProcessWindow () const;
+
 private:
     CommonSchema mCommonSchema;
     // Only the common definitions the schemas reference (see GetCommonSchemaDefinitionsFor),
