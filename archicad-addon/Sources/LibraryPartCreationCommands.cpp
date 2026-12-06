@@ -304,6 +304,65 @@ struct SymbolElement {
     API_ElementMemo memo;
 };
 
+void MoveCoord (API_Coord& coord, const API_Coord& origin)
+{
+    coord.x -= origin.x;
+    coord.y -= origin.y;
+}
+
+// Moves every coordinate of a memo coordinate handle; the unused first item of a polygon moves too.
+void MoveCoords (API_Coord** coords, const API_Coord& origin)
+{
+    if (coords == nullptr) {
+        return;
+    }
+    const USize count = static_cast<USize> (BMGetHandleSize (reinterpret_cast<GSHandle> (coords)) / sizeof (API_Coord));
+    for (USize i = 0; i < count; ++i) {
+        MoveCoord ((*coords)[i], origin);
+    }
+}
+
+void MoveNote (API_NoteType& note, const API_Coord& origin)
+{
+    MoveCoord (note.pos, origin);
+    MoveCoord (note.begC, origin);
+    MoveCoord (note.midC, origin);
+    MoveCoord (note.endC, origin);
+}
+
+// Moves the copy of a 2D drawing element so that origin (in plan coordinates) becomes the
+// origin of the 2D symbol (#3508). Spline directions are relative and stay as they are.
+void MoveSymbolElement (SymbolElement& symbolElement, const API_Coord& origin)
+{
+    API_Element& element = symbolElement.element;
+    switch (GetElemTypeId (element.header)) {
+        case API_LineID:
+            MoveCoord (element.line.begC, origin);
+            MoveCoord (element.line.endC, origin);
+            break;
+        case API_ArcID:
+            MoveCoord (element.arc.origC, origin);
+            break;
+        case API_CircleID:
+            MoveCoord (element.circle.origC, origin);
+            break;
+        case API_HatchID:
+            MoveCoord (element.hatch.hatchOrientation.origo, origin);
+            MoveNote (element.hatch.note, origin);
+            break;
+        case API_TextID:
+            MoveCoord (element.text.loc, origin);
+            break;
+        case API_HotspotID:
+            MoveCoord (element.hotspot.pos, origin);
+            break;
+        default:
+            break;
+    }
+    // The polygon of polylines and fills and the points of splines.
+    MoveCoords (symbolElement.memo.coords, origin);
+}
+
 // Writes a text section of the library part under creation. The DevKit's LibPart_Test
 // example streams it with NewSection, WriteSection and EndSection; WriteSection takes
 // bytes, and the DevKit does not say how text other than ASCII is encoded in them, so
@@ -369,11 +428,15 @@ GS::Optional<GS::UniString> CreateLibraryPartFromElementsCommand::GetInputParame
             },
             "elements": {
                 "type": "array",
-                "description": "The 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots) whose copies make up the 2D symbol of the new library part. They keep their plan coordinates, so the project origin becomes the origin of the symbol. The elements themselves are not changed.",
+                "description": "The 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots) whose copies make up the 2D symbol of the new library part. The copies are moved so that the origin (by default the bottom left corner of the elements' bounding box) becomes the origin of the symbol, as Save Selection as Object does. The elements themselves are not changed.",
                 "items": {
                     "$ref": "#/ElementIdArrayItem"
                 },
                 "minItems": 1
+            },
+            "origin": {
+                "$ref": "#/Coordinate2D",
+                "description": "Optional. The point of the plan, in plan coordinates, that becomes the origin of the 2D symbol: the insertion point of an object placed from it. By default the bottom left corner of the bounding box of the elements. Give {\"x\": 0, \"y\": 0} to keep the plan coordinates, as earlier versions of this command did."
             },
             "parentId": {
                 "type": "string",
@@ -471,6 +534,10 @@ GS::Optional<GS::UniString> CreateLibraryPartFromElementsCommand::GetRawResponse
             "b": {
                 "type": "number",
                 "description": "The default B (Y size) of the library part, the depth of its 2D symbol."
+            },
+            "origin": {
+                "$ref": "#/Coordinate2D",
+                "description": "The point of the plan, in plan coordinates, that became the origin of the 2D symbol: an object placed there covers the elements."
             }
         },
         "additionalProperties": false,
@@ -544,6 +611,41 @@ GS::ObjectState CreateLibraryPartFromElementsCommand::Execute (const GS::ObjectS
             return CreateErrorResponse (err, GS::UniString::Printf ("Failed to get the memo of element %u of the elements.", static_cast<unsigned int> (i + 1)));
         }
         symbolElements.Push (symbolElement);
+    }
+
+    // The point of the plan that becomes the origin of the 2D symbol: the given origin, or the
+    // bottom left corner of the elements' bounding box, as Save Selection as Object does (#3508).
+    // Without it the symbol kept the plan coordinates, and an object of elements drawn far from
+    // the project origin was drawn as far from where it was placed.
+    API_Coord origin = {};
+    if (const GS::ObjectState* originObject = parameters.Get ("origin")) {
+        origin = Get2DCoordinateFromObjectState (*originObject);
+    } else {
+        bool hasBounds = false;
+        for (UIndex i = 0; i < symbolElements.GetSize (); ++i) {
+            API_Box3D bounds = {};
+            const GSErrCode err = ACAPI_Element_CalcBounds (&symbolElements[i].element.header, &bounds);
+            if (err != NoError) {
+                return CreateErrorResponse (err, GS::UniString::Printf ("Failed to calculate the bounding box of element %u of the elements; give the origin instead.", static_cast<unsigned int> (i + 1)));
+            }
+            if (bounds.xMin > bounds.xMax || bounds.yMin > bounds.yMax) {
+                // An element without geometry has an empty, inverted box.
+                continue;
+            }
+            if (!hasBounds || bounds.xMin < origin.x) {
+                origin.x = bounds.xMin;
+            }
+            if (!hasBounds || bounds.yMin < origin.y) {
+                origin.y = bounds.yMin;
+            }
+            hasBounds = true;
+        }
+        if (!hasBounds) {
+            return CreateErrorResponse (APIERR_GENERAL, "The elements have no bounding box to take the origin of the 2D symbol from; give the origin instead.");
+        }
+    }
+    for (SymbolElement& symbolElement : symbolElements) {
+        MoveSymbolElement (symbolElement, origin);
     }
 
     IO::Location targetFolder;
@@ -738,6 +840,7 @@ GS::ObjectState CreateLibraryPartFromElementsCommand::Execute (const GS::ObjectS
     response.Add ("index", static_cast<Int32> (savedLibPart.index));
     response.Add ("a", a);
     response.Add ("b", b);
+    response.Add ("origin", Create2DCoordinateObjectState (origin));
     return response;
 }
 
