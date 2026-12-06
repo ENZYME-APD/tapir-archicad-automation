@@ -3,14 +3,14 @@
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     "Download Tapir for Archicad | Tapir":
         "Archicad के लिए Tapir डाउनलोड करें | Tapir",
-    "Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: per day, per file and per Archicad version, counted daily.":
-        "Windows या macOS के लिए Tapir Installer डाउनलोड करें, और देखें कि Tapir कितनी बार डाउनलोड होता है: हर दिन, हर file और हर Archicad version के हिसाब से, रोज़ गिना जाता है।",
+    "Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.":
+        "Windows या macOS के लिए Tapir Installer डाउनलोड करें, और देखें कि Tapir कितनी बार डाउनलोड होता है: लाइव, और हर दिन, हर file, हर Archicad version और हर Tapir version के हिसाब से।",
     "<a href=\"../\">Tapir</a> / <a href=\"../community/\">Community</a> / Downloads":
         "<a href=\"../\">Tapir</a> / <a href=\"../community/\">समुदाय</a> / डाउनलोड्स",
     "Download <em>Tapir.</em>":
         "Tapir <em>डाउनलोड करें।</em>",
-    "The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted every day.":
-        "Installer आपके कंप्यूटर पर हर Archicad ढूँढता है और हर एक में Tapir जोड़ देता है। नीचे, Tapir कितनी बार डाउनलोड होता है, रोज़ गिना हुआ।",
+    "The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted live.":
+        "Installer आपके कंप्यूटर पर हर Archicad ढूँढता है और हर एक में Tapir जोड़ देता है। नीचे, Tapir कितनी बार डाउनलोड होता है, लाइव गिना हुआ।",
     "Get Tapir":
         "Tapir पाएँ",
     "For Windows":
@@ -41,8 +41,6 @@
         "यह कितनी बार <em>डाउनलोड होता है।</em>",
     "Every file of every release since 2022, as GitHub counts them. A download is not a person: the Add-On's update downloads each new release again, and GitHub counts how often a file was fetched, never by whom.":
         "2022 से हर release की हर file, जैसे GitHub उन्हें गिनता है। एक डाउनलोड एक व्यक्ति नहीं है: Add-On का update हर नया release फिर से डाउनलोड करता है, और GitHub बस यह गिनता है कि कोई file कितनी बार ली गई, कभी यह नहीं कि किसने।",
-    "Downloads <span class=\"change\"></span>":
-        "डाउनलोड्स <span class=\"change\"></span>",
     "On Windows, the rest on a Mac":
         "Windows पर, बाकी Mac पर",
     "<i class=\"swatch win\"></i>Windows":
@@ -128,5 +126,13 @@
     "Archicad {version}":
         "Archicad {version}",
     "Live from GitHub, read at {time}: {diff} since {since}":
-        "GitHub से लाइव, {time} पर पढ़ा गया: {since} से {diff}"
+        "GitHub से लाइव, {time} पर पढ़ा गया: {since} से {diff}",
+    "By Tapir version":
+        "Tapir version के हिसाब से",
+    "Every file of each release, Windows and Mac, the newest first.":
+        "हर release की सभी files, Windows और Mac, सबसे नई पहले.",
+    "Show all {count} releases":
+        "सभी {count} releases दिखाएँ",
+    "Show the newest {count}":
+        "सबसे नई {count} दिखाएँ"
 });

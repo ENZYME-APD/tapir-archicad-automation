@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n>Download Tapir for Archicad | Tapir</title>
-<meta name="description" data-i18n-attrs="content" content="Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: per day, per file and per Archicad version, counted daily.">
+<meta name="description" data-i18n-attrs="content" content="Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.">
 <link rel="canonical" href="https://archicad-api.com/downloads/">
 <!-- search engines: the page's place in the site, as the crumb above its heading shows it -->
 <script type="application/ld+json">
@@ -22,7 +22,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tapir">
 <meta property="og:title" content="Download Tapir for Archicad | Tapir">
-<meta property="og:description" content="Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: per day, per file and per Archicad version, counted daily.">
+<meta property="og:description" content="Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.">
 <meta property="og:url" content="https://archicad-api.com/downloads/">
 <meta property="og:image" content="https://archicad-api.com/assets/share/default.png">
 <meta property="og:image:width" content="1200">
@@ -75,7 +75,7 @@
         <div class="wrap">
             <p class="crumb" data-i18n><a href="../">Tapir</a> / <a href="../community/">Community</a> / Downloads</p>
             <h1 data-i18n>Download <em>Tapir.</em></h1>
-            <p data-i18n>The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted every day.</p>
+            <p data-i18n>The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted live.</p>
         </div>
     </div>
 
@@ -130,14 +130,19 @@
                     <h2 id="numbers" data-i18n>How often it is <em>downloaded.</em></h2>
                     <p data-i18n>Every file of every release since 2022, as GitHub counts them. A download is not a person: the Add-On's update downloads each new release again, and GitHub counts how often a file was fetched, never by whom.</p>
                 </div>
-                <div class="figures" id="download-figures">
-                    <div data-figure="total" hidden><strong></strong><span data-i18n>Downloads <span class="change"></span></span></div>
+                <!-- The counter: every download of every release, its digits rolling as GitHub's count grows (downloads.js). -->
+                <div class="dl-counter" id="download-counter" hidden>
+                    <span class="dl-counter-label" data-i18n>Downloads</span>
+                    <div class="dl-odometer" aria-hidden="true"></div>
+                    <span class="visually-hidden" id="download-count-text"></span>
+                    <span class="change"></span>
+                    <p class="dl-live" id="download-live" hidden><i class="live-dot" aria-hidden="true"></i><span class="live-text"></span></p>
+                </div>
+                <div class="figures gap-top-sm" id="download-figures">
                     <div data-figure="newest" hidden><strong></strong><span class="figure-label"></span></div>
                     <div data-figure="windows" hidden><strong></strong><span data-i18n>On Windows, the rest on a Mac</span></div>
                     <div data-figure="releases" hidden><strong></strong><span class="figure-label"></span></div>
                 </div>
-                <!-- Shown once downloads.js has read GitHub's count; the figures then follow it while the page is open. -->
-                <p class="dl-live" id="download-live" hidden><i class="live-dot" aria-hidden="true"></i><span class="live-text"></span></p>
                 <div class="dl-card gap-top-sm" id="chart-card" hidden>
                     <figure class="dl-chart-figure">
                         <div class="dl-chart-head">
@@ -168,7 +173,10 @@
             </section>
         </div>
 
-        <div id="files-section" hidden data-version="Archicad {version}" data-i18n-attrs="data-version">
+        <div id="files-section" hidden data-version="Archicad {version}"
+             data-releases-all="Show all {count} releases"
+             data-releases-newest="Show the newest {count}"
+             data-i18n-attrs="data-version data-releases-all data-releases-newest">
             <div class="dim" aria-hidden="true"><i></i><span data-i18n>Where they come from</span><i></i></div>
             <section aria-labelledby="files">
                 <div class="sec-head">
@@ -206,6 +214,12 @@
                         <p class="dl-note" data-i18n>The Add-On files of every release, Windows and Mac.</p>
                         <ol class="dl-versions" id="download-versions"></ol>
                     </div>
+                </div>
+                <div class="dl-card gap-top-sm" id="releases-card" hidden>
+                    <h3 data-i18n>By Tapir version</h3>
+                    <p class="dl-note" data-i18n>Every file of each release, Windows and Mac, the newest first.</p>
+                    <ol class="dl-versions" id="download-releases"></ol>
+                    <button class="chip gap-top-xs" type="button" id="releases-more" aria-expanded="false" aria-controls="download-releases" hidden></button>
                 </div>
             </section>
         </div>

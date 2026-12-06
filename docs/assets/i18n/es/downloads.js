@@ -3,14 +3,14 @@
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     "Download Tapir for Archicad | Tapir":
         "Descargar Tapir para Archicad | Tapir",
-    "Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: per day, per file and per Archicad version, counted daily.":
-        "Descargue el Tapir Installer para Windows o macOS y vea cuántas veces se descarga Tapir: por día, por archivo y por versión de Archicad, contado a diario.",
+    "Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.":
+        "Descargue el Tapir Installer para Windows o macOS y vea cuántas veces se descarga Tapir: en directo, y por día, por archivo, por versión de Archicad y por versión de Tapir.",
     "<a href=\"../\">Tapir</a> / <a href=\"../community/\">Community</a> / Downloads":
         "<a href=\"../\">Tapir</a> / <a href=\"../community/\">Comunidad</a> / Descargas",
     "Download <em>Tapir.</em>":
         "Descargar <em>Tapir.</em>",
-    "The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted every day.":
-        "El instalador encuentra cada Archicad de su ordenador y añade Tapir a cada uno. Debajo, cuántas veces se descarga Tapir, contado cada día.",
+    "The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted live.":
+        "El instalador encuentra cada Archicad de su ordenador y añade Tapir a cada uno. Debajo, cuántas veces se descarga Tapir, contado en directo.",
     "Get Tapir":
         "Obtener Tapir",
     "For Windows":
@@ -41,8 +41,6 @@
         "Cuántas veces se <em>descarga.</em>",
     "Every file of every release since 2022, as GitHub counts them. A download is not a person: the Add-On's update downloads each new release again, and GitHub counts how often a file was fetched, never by whom.":
         "Cada archivo de cada versión desde 2022, tal como los cuenta GitHub. Una descarga no es una persona: la actualización del Add-On vuelve a descargar cada nueva versión, y GitHub cuenta cuántas veces se obtuvo un archivo, nunca quién.",
-    "Downloads <span class=\"change\"></span>":
-        "Descargas <span class=\"change\"></span>",
     "On Windows, the rest on a Mac":
         "En Windows, el resto en Mac",
     "<i class=\"swatch win\"></i>Windows":
@@ -128,5 +126,13 @@
     "Archicad {version}":
         "Archicad {version}",
     "Live from GitHub, read at {time}: {diff} since {since}":
-        "En directo desde GitHub, leído a las {time}: {diff} desde {since}"
+        "En directo desde GitHub, leído a las {time}: {diff} desde {since}",
+    "By Tapir version":
+        "Por versión de Tapir",
+    "Every file of each release, Windows and Mac, the newest first.":
+        "Todos los archivos de cada versión, Windows y Mac, la más reciente primero.",
+    "Show all {count} releases":
+        "Mostrar las {count} versiones",
+    "Show the newest {count}":
+        "Mostrar las {count} más recientes"
 });

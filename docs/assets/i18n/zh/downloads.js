@@ -3,14 +3,14 @@
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     "Download Tapir for Archicad | Tapir":
         "下载适用于 Archicad 的 Tapir | Tapir",
-    "Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: per day, per file and per Archicad version, counted daily.":
-        "下载适用于 Windows 或 macOS 的 Tapir Installer，并查看 Tapir 的下载次数：按天、按文件和按 Archicad 版本，每天统计。",
+    "Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.":
+        "下载适用于 Windows 或 macOS 的 Tapir Installer，并查看 Tapir 的下载次数：实时统计，以及按天、按文件、按 Archicad 版本和按 Tapir 版本。",
     "<a href=\"../\">Tapir</a> / <a href=\"../community/\">Community</a> / Downloads":
         "<a href=\"../\">Tapir</a> / <a href=\"../community/\">社区</a> / 下载",
     "Download <em>Tapir.</em>":
         "下载 <em>Tapir。</em>",
-    "The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted every day.":
-        "安装程序会找到你电脑上的每个 Archicad，并为每个添加 Tapir。下方是 Tapir 的下载次数，每天统计。",
+    "The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted live.":
+        "安装程序会找到你电脑上的每个 Archicad，并为每个添加 Tapir。下方是 Tapir 的下载次数，实时统计。",
     "Get Tapir":
         "获取 Tapir",
     "For Windows":
@@ -41,8 +41,6 @@
         "下载了<em>多少次。</em>",
     "Every file of every release since 2022, as GitHub counts them. A download is not a person: the Add-On's update downloads each new release again, and GitHub counts how often a file was fetched, never by whom.":
         "自 2022 年以来每个版本的每个文件，按 GitHub 的统计。一次下载不等于一个人：Add-On 的更新会再次下载每个新版本，而 GitHub 只统计文件被获取的次数，从不记录是谁。",
-    "Downloads <span class=\"change\"></span>":
-        "下载次数 <span class=\"change\"></span>",
     "On Windows, the rest on a Mac":
         "在 Windows 上，其余在 Mac 上",
     "<i class=\"swatch win\"></i>Windows":
@@ -128,5 +126,13 @@
     "Archicad {version}":
         "Archicad {version}",
     "Live from GitHub, read at {time}: {diff} since {since}":
-        "来自 GitHub 的实时数据，读取于 {time}：自 {since} 起 {diff}"
+        "来自 GitHub 的实时数据，读取于 {time}：自 {since} 起 {diff}",
+    "By Tapir version":
+        "按 Tapir 版本",
+    "Every file of each release, Windows and Mac, the newest first.":
+        "每个版本的所有文件，Windows 和 Mac，最新的在前。",
+    "Show all {count} releases":
+        "显示全部 {count} 个版本",
+    "Show the newest {count}":
+        "显示最新的 {count} 个"
 });
