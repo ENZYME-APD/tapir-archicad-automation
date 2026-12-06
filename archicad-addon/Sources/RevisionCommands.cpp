@@ -641,6 +641,19 @@ GS::ObjectState GetRevisionChangesOfElementsCommand::Execute (const GS::ObjectSt
     for (const API_Guid& elemId : elementIds) {
         GS::Array<GS::UniString> changeIds;
         GSErrCode err = ACAPI_Revision_GetRVMElemChangeIds (&elemId, &changeIds);
+
+        // ACAPI_Revision_GetRVMElemChangeIds does not report the Change a Change Marker is
+        // linked to (#3528), so the marker's own link is added.
+        API_Element element = {};
+        element.header.guid = elemId;
+        if (ACAPI_Element_Get (&element) == NoError && GetElemTypeId (element.header) == API_ChangeMarkerID) {
+            const GS::UniString markerChangeId (element.changeMarker.changeId);
+            if (!markerChangeId.IsEmpty () && !changeIds.Contains (markerChangeId)) {
+                changeIds.Push (markerChangeId);
+            }
+            err = NoError;
+        }
+
         if (err != NoError) {
             revisionChangesOfElements (CreateErrorResponse (err, "Failed to retrive changes of elements."));
             continue;

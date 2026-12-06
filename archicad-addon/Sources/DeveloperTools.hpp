@@ -67,6 +67,9 @@ public:
 
 void AddCommandGroup (const CommandGroup& commandGroup);
 
+// The registered command of this name (ExecuteCommands runs commands through it, #1820), or nullptr.
+const CommandBase* FindRegisteredCommand (const GS::UniString& name);
+
 // Measured while Archicad loads the add-on, for GetAddOnStartupStatistics: the time each command's registration
 // took (Archicad reads its schemas then) and the time Initialize took as a whole.
 void AddCommandRegistrationTime (std::chrono::steady_clock::duration duration);

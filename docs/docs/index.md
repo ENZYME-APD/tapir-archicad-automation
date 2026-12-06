@@ -21,6 +21,7 @@ From download to your first script in about ten minutes.
 - [Connect an AI assistant](https://archicad-api.com/start/#ai)
 - [Add more scripts](https://archicad-api.com/start/#marketplace)
 - [Write a script of your own](https://archicad-api.com/start/#python)
+- [Looking for macros?](https://archicad-api.com/macros-in-archicad/)
 
 One task each
 
@@ -45,6 +46,7 @@ Read, change and create Archicad elements from Rhino, without writing code.
 - [One component per Archicad tool](https://archicad-api.com/grasshopper/#tool-components)
 - [A first definition: one wall](https://archicad-api.com/grasshopper/#sample)
 - [Every component and its inputs](https://archicad-api.com/grasshopper-components/)
+- [Coming from Dynamo?](https://archicad-api.com/dynamo-for-archicad/)
 
 Plain words
 
@@ -113,7 +115,7 @@ Where to check
 | Your question | Where to look |
 | --- | --- |
 | Can the Archicad API do it at all? | [API limits](https://archicad-api.com/limits/): what people ask for that the Archicad API does not offer, with what to do instead. |
-| Does Tapir use this function of the Archicad API? | [API coverage](https://archicad-api.com/api-coverage/): every function of the API and whether Tapir uses it, is working on it or skipped it, updated every hour. |
+| Does Tapir use this function of the Archicad API? | [API coverage](https://archicad-api.com/api-coverage/): every function of the API and whether Tapir uses it, is working on it or skipped it, updated several times a day. |
 | Can a command change this setting of an element? | [Field coverage](https://archicad-api.com/field-coverage/): the settings of each element type, and which a command has a key for. |
 | Is there a Grasshopper component for this command? | [Grasshopper coverage](https://archicad-api.com/gh-coverage/): which commands have a component, and which inputs each component still lacks. |
 
