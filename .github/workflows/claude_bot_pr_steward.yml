@@ -294,14 +294,33 @@ jobs:
           # $4 narrows it to one conclusion: a run whose model call failed
           # (an API error, a spent usage limit) did no review or fix, so only
           # successful runs count as rounds; failed ones - "failure" also takes
-          # in a time-out, a startup failure and a cancelled run (a job past its
-          # timeout-minutes can end as cancelled; the steward starts a review or
-          # fix only when none is running, so nothing else replaces one) - have
-          # a cap of their own.
+          # in a time-out, a startup failure and a cancelled run that ran (a job
+          # past its timeout-minutes can end as cancelled) - have a cap of their
+          # own. A run cancelled before any of its steps ran did nothing and
+          # failed nothing: it waited in its concurrency queue and a newer run
+          # took its place there. For a review that newer run can be one any
+          # person's comment starts, so counting it would let anyone hand a
+          # pull request over with ten comments.
           countRuns() {
-            gh api --paginate "repos/$REPO/actions/workflows/$1/runs?event=workflow_dispatch&created=%3E%3D$3&per_page=100" \
-              --jq "[.workflow_runs[] | select(.display_title == \"$2\" and (\"$4\" == \"\" or .conclusion == \"$4\"
-                     or (\"$4\" == \"failure\" and (.conclusion == \"timed_out\" or .conclusion == \"startup_failure\" or .conclusion == \"cancelled\"))))] | length" | jq -s 'add // 0'
+            local matched n=0 id conclusion
+            matched=$(gh api --paginate "repos/$REPO/actions/workflows/$1/runs?event=workflow_dispatch&created=%3E%3D$3&per_page=100" \
+              --jq ".workflow_runs[] | select(.display_title == \"$2\" and (\"$4\" == \"\" or .conclusion == \"$4\"
+                     or (\"$4\" == \"failure\" and (.conclusion == \"timed_out\" or .conclusion == \"startup_failure\" or .conclusion == \"cancelled\"))))
+                     | \"\\(.id) \\(.conclusion)\"")
+            while read -r id conclusion; do
+              [ -n "$id" ] || continue
+              if [ "$conclusion" = cancelled ] && ! ranSteps "$id"; then continue; fi
+              n=$((n + 1))
+            done <<<"$matched"
+            echo "$n"
+          }
+          # Whether any job of run $1 ran a step. A run cancelled while it was
+          # queued ran none. When the jobs cannot be read, it counts as having
+          # run, as every cancelled run did before.
+          ranSteps() {
+            local steps
+            steps=$(gh api "repos/$REPO/actions/runs/$1/jobs?per_page=100" --jq '[.jobs[].steps[]?] | length') || return 0
+            [ "$steps" -gt 0 ]
           }
           # Whether a run with this title failed within the last 50 minutes:
           # then wait for the next hourly sweep instead of starting another
@@ -314,12 +333,19 @@ jobs:
           # head recorded none, whatever its conclusion. An earlier head's
           # review did, and must not hold back the new head's first one.
           failedRecently() {
-            local last from
+            local last from id conclusion updated
             from=$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)
             if [[ "${4:-}" > "$from" ]]; then from=$4; fi
-            last=$(gh api "repos/$REPO/actions/workflows/$1/runs?event=workflow_dispatch&per_page=100&created=%3E%3D$from" \
-              --jq "[.workflow_runs[] | select(.display_title == \"$2\" and .status == \"completed\")][0] // empty
-                     | select(\"${3:-}\" == \"any\" or .conclusion == \"failure\" or .conclusion == \"timed_out\" or .conclusion == \"startup_failure\" or .conclusion == \"cancelled\") | .updated_at")
+            # The newest completed run that ran: one cancelled in its queue
+            # (see countRuns) neither failed nor recorded anything.
+            last=""
+            while read -r id conclusion updated; do
+              [ -n "$id" ] || continue
+              if [ "$conclusion" = cancelled ] && ! ranSteps "$id"; then continue; fi
+              if [ "${3:-}" = any ] || [[ "$conclusion" =~ ^(failure|timed_out|startup_failure|cancelled)$ ]]; then last=$updated; fi
+              break
+            done <<<"$(gh api "repos/$REPO/actions/workflows/$1/runs?event=workflow_dispatch&per_page=100&created=%3E%3D$from" \
+              --jq ".workflow_runs[] | select(.display_title == \"$2\" and .status == \"completed\") | \"\\(.id) \\(.conclusion) \\(.updated_at)\"")"
             [ -n "$last" ] && [ $(( $(date -u +%s) - $(date -u -d "$last" +%s) )) -lt 3000 ]
           }
 
@@ -541,7 +567,11 @@ jobs:
             fi
 
             # Only the build checks: other workflows (an earlier review run)
-            # attach check runs to the head too. Only the latest run of each
+            # attach check runs to the head too. schema_compare and devkits
+            # count as well: schema_compare fails a refactor part that changes
+            # a command's schema (auto-merge then waits for ever on a head
+            # this would call green), and a failed devkits makes build_win and
+            # build_mac skip, which reads as passing. Only the latest run of each
             # counts, and a cancelled one (a later start of the same build
             # replaced it) counts as not run, so it is started again.
             # From the check suites read above (they include the builds' own
@@ -550,12 +580,12 @@ jobs:
             if jq -e '.checkSuites | .totalCount > 10 or any(.nodes[]; .checkRuns.totalCount > 50)' <<<"$commit" >/dev/null; then
               checks=$(gh api --paginate "repos/$REPO/commits/$head/check-runs?per_page=100" \
                 --jq '.check_runs[] | {id, name, status, conclusion}
-                      | select(.name == "build" or (.name | test("^(generate_docs|build_win|build_mac|build_installer)")))' \
+                      | select(.name == "build" or (.name | test("^(generate_docs|build_win|build_mac|build_installer|schema_compare|devkits)")))' \
                 | jq -s 'group_by(.name) | map(max_by(.id))')
             else
               checks=$(jq '[.checkSuites.nodes[].checkRuns.nodes[]
                             | {id: .databaseId, name, status: (.status | ascii_downcase), conclusion: (.conclusion // null | if . then ascii_downcase else . end)}
-                            | select(.name == "build" or (.name | test("^(generate_docs|build_win|build_mac|build_installer)")))]
+                            | select(.name == "build" or (.name | test("^(generate_docs|build_win|build_mac|build_installer|schema_compare|devkits)")))]
                            | group_by(.name) | map(max_by(.id))' <<<"$commit")
             fi
             cancelled=$(jq '[.[] | select(.conclusion == "cancelled")]' <<<"$checks")
@@ -625,6 +655,23 @@ jobs:
               fi
             fi
 
+            # A review a push started on this head (pull_request_target, named
+            # after the pull request's title, not "Claude review of PR #N"):
+            # a person's push or "Update branch" on the bot's branch starts
+            # one, and it records the verdict like a dispatched one. Only runs
+            # of a push to this branch in this repository count, which only
+            # people with write access can make; a review a comment starts is
+            # not looked for, so no one's comments can hold the steward back.
+            # When the runs cannot be read, none counts, as before. Asked only
+            # when it decides something (no verdict yet, or something to fix),
+            # so a green, reviewed pull request costs no call for it.
+            pushReview() {
+              local n
+              n=$(gh api "repos/$REPO/actions/workflows/claude_pr_review.yml/runs?event=pull_request_target&head_sha=$head&per_page=20" \
+                --jq "[.workflow_runs[] | select(.status != \"completed\" and .head_repository.full_name == \"$REPO\" and .head_branch == \"$branch\")] | length") || return 1
+              [ "${n:-0}" -ne 0 ]
+            }
+
             # 2. The review's verdict on this head (newest status first).
             review=$(statusOf claude-review | cut -d' ' -f1)
             if [ -z "$review" ] && [ "$buildFailed" = false ]; then
@@ -635,7 +682,7 @@ jobs:
               if [[ "$headSince" < "$since" ]]; then headSince=$since; fi
               total=$(countRuns claude_pr_review.yml "$reviewTitle" "$headSince" success)
               failed=$(countRuns claude_pr_review.yml "$reviewTitle" "$failSince" failure)
-              if [ "$active" -ne 0 ]; then
+              if [ "$active" -ne 0 ] || pushReview; then
                 echo "review queued or running"
               elif [ "$total" -ge "$MAX_EMPTY" ]; then
                 handOver "$pr" "$total reviews of its latest commit recorded no verdict"
@@ -655,7 +702,7 @@ jobs:
             # last fix run disputed the findings and restart started a fresh
             # review, whose verdict replaces this one.
             if [ "$buildFailed" = true ] || [ "$review" = "failure" ] || [ "$review" = "error" ]; then
-              if jq -e --arg t "Claude review of PR #$pr" 'any(.[]; .displayTitle == $t and .status != "completed")' <<<"$reviewRuns" >/dev/null; then
+              if jq -e --arg t "Claude review of PR #$pr" 'any(.[]; .displayTitle == $t and .status != "completed")' <<<"$reviewRuns" >/dev/null || pushReview; then
                 echo "a review is queued or running - waiting for its verdict"
               else
                 tryFix "did not make the builds and the review pass" "build failed: $buildFailed, review: ${review:-none}"
@@ -1016,7 +1063,13 @@ jobs:
               which renders it to Resources/ and registers it.
             - Fix every failed build that this change causes, and every
               finding marked blocking or that is a real defect, and answer
-              what a person asked. Keep each fix to what the failure or the
+              what a person asked.
+            - A failed `schema_compare` on a pull request that says
+              `Part <k> of <N> of #<n>` of a refactor issue (or is labelled
+              `refactor`): the refactor changed what a command accepts or
+              returns, which a refactor must not. Its log names the commands;
+              restore their schemas (compare with `tools/expand_schemas.py`),
+              never the check. Keep each fix to what the failure or the
               finding needs; do not widen the pull request.
             - A finding you are sure is wrong, or that the change cannot fix:
               do not change code for it; say why in your comment, briefly.
@@ -1236,7 +1289,7 @@ jobs:
               # check run of each name, as the sweep reads them).
               runs=$(gh api --paginate "repos/$REPO/commits/$HEAD/check-runs?per_page=100" \
                 --jq '.check_runs[] | {id, name, conclusion, details_url}
-                      | select(.name == "build" or (.name | test("^(generate_docs|build_win|build_mac|build_installer)")))' \
+                      | select(.name == "build" or (.name | test("^(generate_docs|build_win|build_mac|build_installer|schema_compare|devkits)")))' \
                 | jq -s -r 'group_by(.name) | map(max_by(.id))[]
                             | select(.conclusion as $c | ["success","skipped","neutral"] | index($c) | not) | .details_url // ""' \
                 | grep -oE '/actions/runs/[0-9]+' | grep -oE '[0-9]+$' | sort -u || true)

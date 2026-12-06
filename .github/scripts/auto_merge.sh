@@ -21,6 +21,10 @@ numberList() {
 }
 EXCLUDE=$(numberList "${EXCLUDE:-}")
 
+# botIssuePrs <issue>: the issue bot's pull requests of one issue, found
+# through the issue's timeline (BOT_ISSUE_PRS, the workflow's env).
+eval "${BOT_ISSUE_PRS:-}"
+
 # Anything matching this runs with repository credentials or produces
 # the signed binaries, so a pull request touching it is never merged
 # automatically, whoever wrote it. Build definitions are included
@@ -518,8 +522,8 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       | grep -oE 'Part [0-9]+ of [0-9]+ of #[0-9]+' | head -n 1 || true)
     if [ -n "$part" ]; then
       parts=$(awk '{print $4}' <<<"$part"); issue=${part##*#}
-      merged=$(gh pr list --repo "$REPO" --state merged --limit 500 --json headRefName,author \
-        --jq "[.[] | select(.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
+      merged=$(botIssuePrs "$issue" \
+        | jq "[.[] | select(.state == \"MERGED\") | select(.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
                | .headRefName | capture(\"^claude/issue-${issue}-part(?<k>[0-9]+)-\") | .k] | unique | length" || echo 0)
       echo "split issue #$issue: $merged of $parts parts merged"
       if [ "$merged" -ge "$parts" ]; then

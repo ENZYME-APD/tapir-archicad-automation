@@ -175,6 +175,29 @@ on:
 # failed run was for.
 run-name: "${{ github.event_name == 'schedule' && 'Retry refused fix runs' || format('Issue #{0}: {1}', github.event.issue.number || inputs.issue_number, github.event.issue.title || 'dispatched') }}"
 
+# The issue bot's pull requests of one issue, as `botIssuePrs <issue number>`
+# prints them: a JSON array like gh pr list --json headRefName,author,updatedAt,
+# plus state (OPEN, CLOSED or MERGED). Found through the issue's timeline, not
+# a list of recent pull requests: each of them names its issue ("Fixes #n" or
+# "Part k of N of #n"), which GitHub records there as a cross-reference, so a
+# part opened months ago is found too (`gh pr list --limit 500` covered about
+# three weeks). One call per pull request reads its branch. Steps load it with
+# eval "$BOT_ISSUE_PRS"; the same text is in claude_issue_triage.yml,
+# claude_split_next_part.yml and claude_auto_merge.yml - keep them the same.
+env:
+  BOT_ISSUE_PRS: |
+    botIssuePrs() {
+      local numbers n
+      numbers=$(gh api --paginate "repos/$REPO/issues/$1/timeline?per_page=100" \
+        --jq '.[] | select(.event == "cross-referenced" and .source.issue.pull_request != null
+                           and .source.issue.repository.full_name == env.REPO) | .source.issue.number' | sort -un)
+      for n in $numbers; do
+        gh api "repos/$REPO/pulls/$n" \
+          --jq '{headRefName: .head.ref, author: {login: .user.login}, updatedAt: .updated_at,
+                 state: (if .merged_at then "MERGED" elif .state == "open" then "OPEN" else "CLOSED" end)}'
+      done | jq -s '.'
+    }
+
 jobs:
   # ------------------------------------------------------------------- fix --
   # Runs on every newly opened issue, from anyone, with write access: answers
@@ -227,8 +250,20 @@ jobs:
           case "$ISSUE_NUMBER" in
             ''|*[!0-9]*) echo "::error::'$ISSUE_NUMBER' is not an issue number."; exit 1 ;;
           esac
-          OPEN_ISSUE=$(gh api "repos/${{ github.repository }}/issues/$ISSUE_NUMBER" \
-            --jq '.state == "open" and .pull_request == null')
+          # Three tries: GitHub's API answers a 5xx now and then. A run that
+          # still cannot read the issue fails here, and the retry job starts
+          # it again (it counts this step as interrupted before the model).
+          for attempt in 1 2 3; do
+            if OPEN_ISSUE=$(gh api "repos/${{ github.repository }}/issues/$ISSUE_NUMBER" \
+                 --jq '.state == "open" and .pull_request == null'); then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Could not read #$ISSUE_NUMBER."
+              exit 1
+            fi
+            sleep $((attempt * 20))
+          done
           if [ "$OPEN_ISSUE" != "true" ]; then
             echo "::error::#$ISSUE_NUMBER is not an open issue."
             exit 1
@@ -244,8 +279,9 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
         run: |
           set -euo pipefail
-          count=$(gh pr list --repo "$REPO" --state all --limit 500 --json headRefName,author \
-            --jq "[.[] | select(.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
+          eval "$BOT_ISSUE_PRS"
+          count=$(botIssuePrs "$ISSUE_NUMBER" \
+            | jq -r "[.[] | select(.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
                    | .headRefName | capture(\"^claude/issue-${ISSUE_NUMBER}-part(?<k>[0-9]+)-\") | .k] | unique | length")
           echo "Parts with a pull request: $count"
           echo "count=$count" >> "$GITHUB_OUTPUT"
@@ -634,6 +670,7 @@ jobs:
       - name: Retry on the escalation model if the run left nothing
         run: |
           set -euo pipefail
+          eval "$BOT_ISSUE_PRS"
           case "$ISSUE_NUMBER" in
             ''|*[!0-9]*) echo "::error::'$ISSUE_NUMBER' is not an issue number."; exit 1 ;;
           esac
@@ -647,8 +684,8 @@ jobs:
           botComments=$(gh api --paginate "repos/$REPO/issues/$ISSUE_NUMBER/comments" \
             --jq '.[] | select(.user.login == "github-actions[bot]") | {created_at, body}' | jq -s '.')
           left=$(jq --arg t "$STARTED_AT" '[.[] | select(.created_at >= $t)] | length' <<<"$botComments")
-          prs=$(gh pr list --repo "$REPO" --state all --limit 500 --json headRefName,author,updatedAt \
-            --jq "[.[] | select((.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
+          prs=$(botIssuePrs "$ISSUE_NUMBER" \
+            | jq "[.[] | select((.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
                    and (.headRefName | startswith(\"claude/issue-${ISSUE_NUMBER}-\")))]")
           touched=$(jq --arg t "$STARTED_AT" '[.[] | select(.updatedAt >= $t)] | length' <<<"$prs")
           echo "Since $STARTED_AT: $left comment(s) and $touched pull request(s) of the bot"
@@ -702,6 +739,7 @@ jobs:
       - name: Start the next part
         run: |
           set -euo pipefail
+          eval "$BOT_ISSUE_PRS"
           case "$ISSUE_NUMBER" in
             ''|*[!0-9]*) echo "::error::'$ISSUE_NUMBER' is not an issue number."; exit 1 ;;
           esac
@@ -722,8 +760,8 @@ jobs:
           if [ "$planned" -gt 6 ]; then
             planned=6
           fi
-          count=$(gh pr list --repo "$REPO" --state all --limit 500 --json headRefName,author \
-            --jq "[.[] | select(.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
+          count=$(botIssuePrs "$ISSUE_NUMBER" \
+            | jq -r "[.[] | select(.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
                    | .headRefName | capture(\"^claude/issue-${ISSUE_NUMBER}-part(?<k>[0-9]+)-\") | .k] | unique | length")
           echo "Planned parts: $planned, with a pull request: $count (before this run: $PARTS_BEFORE)"
           if [ "$count" -ge "$planned" ]; then
@@ -806,8 +844,9 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           set -euo pipefail
-          count=$(gh pr list --repo "$REPO" --state all --limit 500 --json headRefName,author \
-            --jq "[.[] | select(.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
+          eval "$BOT_ISSUE_PRS"
+          count=$(botIssuePrs "$ISSUE_NUMBER" \
+            | jq -r "[.[] | select(.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
                    | .headRefName | capture(\"^claude/issue-${ISSUE_NUMBER}-part(?<k>[0-9]+)-\") | .k] | unique | length")
           echo "Parts with a pull request: $count"
           echo "count=$count" >> "$GITHUB_OUTPUT"
@@ -1167,6 +1206,7 @@ jobs:
       - name: Start the refused and the interrupted fix runs again
         run: |
           set -euo pipefail
+          eval "$BOT_ISSUE_PRS"
           case "$BATCH" in ''|*[!0-9]*) BATCH=3 ;; esac
           since=$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ)
           dayAgo=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
@@ -1192,7 +1232,7 @@ jobs:
               || { echo "::warning::could not read the jobs of run $id"; continue; }
             if grep -qxE 'Stop on a refused run|Wait for a model slot' <<<"$failedSteps"; then
               refused=$(jq --argjson id "$id" '. + [$id]' <<<"$refused")
-            elif head -n 1 <<<"$failedSteps" | grep -qxE "Count the split parts|Checkout repository|Download the DevKit headers|Name the issue's author"; then
+            elif head -n 1 <<<"$failedSteps" | grep -qxE "Check the dispatched issue|Count the split parts|Checkout repository|Download the DevKit headers|Name the issue's author"; then
               interrupted=$(jq --argjson id "$id" '. + [$id]' <<<"$interrupted")
             fi
           done
@@ -1238,8 +1278,8 @@ jobs:
             fi
             comments=$(gh api --paginate "repos/$REPO/issues/$issue/comments" \
               --jq ".[] | select(.user.login == \"github-actions[bot]\" and .created_at >= \"$last\") | .id" | wc -l)
-            prs=$(gh pr list --repo "$REPO" --state all --limit 500 --json headRefName,author,updatedAt \
-              --jq "[.[] | select((.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
+            prs=$(botIssuePrs "$issue" \
+              | jq "[.[] | select((.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
                      and (.headRefName | startswith(\"claude/issue-${issue}-\")) and .updatedAt >= \"$last\")] | length")
             if [ "$comments" -gt 0 ] || [ "$prs" -gt 0 ]; then
               echo "#$issue: the bot has answered since"; continue
