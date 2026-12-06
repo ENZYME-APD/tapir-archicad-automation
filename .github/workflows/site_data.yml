@@ -33,6 +33,11 @@
 # on a push to main that changes marketplace/, so a merged script is listed
 # within minutes; those runs leave community.json as it is.
 #
+# tools/release_notes.py --json writes next-release.json, what the next weekly release brings (the
+# lines of Monday's notes, by group, the fixes and the new commands and scripts, from the commits of
+# main since the last release), for the Roadmap page's "Coming next". On every run, so it follows
+# main within an hour.
+#
 # tools/generate_download_data.py writes downloads.json, the download counts of every release
 # file and their daily history (GitHub keeps only a running total per file, so the history the
 # previous downloads.json carries is the only record of when downloads happened), for the
@@ -179,6 +184,28 @@ jobs:
       - name: List the marketplace scripts
         run: python3 tools/generate_catalogue.py --repo "$GITHUB_REPOSITORY" --out out/catalogue.json
 
+      # What the next release brings, for the Roadmap page's "Coming next": the lines, groups and
+      # counts tools/release_notes.py writes into Monday's notes, from the commits of main since the
+      # last release, as data. The command reference is regenerated first in a throwaway worktree
+      # (the weekly release does it only at the release), so the new commands are counted.
+      - name: List what the next release brings
+        run: |
+          set -eu
+          if ! last=$(git describe --tags --abbrev=0 --match '[0-9]*.[0-9]*.[0-9]*' --exclude '*-*' HEAD); then
+            echo '::warning::No release tag was found, so the next release is not listed.'; exit 0
+          fi
+          head=HEAD
+          git worktree add -q --detach next HEAD
+          if (cd next && python3 tools/generate_addon_docs.py > /dev/null && git add -A docs/archicad-addon &&
+              git -c user.name=site-data -c user.email=site-data@localhost commit -q --allow-empty -m 'The command reference of main'); then
+            head=$(git -C next rev-parse HEAD)
+          else
+            echo '::warning::The command reference was not regenerated, so the new commands are counted from the one main carries.'
+          fi
+          python3 tools/release_notes.py --previous "$last" --current "$head" --json > out/next-release.json ||
+            { echo '::warning::What the next release brings was not listed.'; rm -f out/next-release.json; }
+          git worktree remove --force next
+
       - name: Pack the test runner
         run: python3 tools/package_test_runner.py --out out/TapirTestRunner.zip
 
@@ -198,7 +225,7 @@ jobs:
           # On a push only catalogue.json and TapirTestRunner.zip are written; community.json,
           # community-state.json, user-map.json, user-map-state.json and downloads.json stay.
           # An hourly run writes downloads.json too, and leaves the community and map files.
-          for file in community.json community-state.json catalogue.json user-map.json user-map-state.json downloads.json TapirTestRunner.zip; do
+          for file in community.json community-state.json catalogue.json next-release.json user-map.json user-map-state.json downloads.json TapirTestRunner.zip; do
             if [ -f "out/$file" ]; then
               cp "out/$file" publish/
               git -C publish add "$file"

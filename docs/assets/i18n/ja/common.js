@@ -5,6 +5,7 @@
     'Get started': 'はじめる',
     'Docs': 'ドキュメント',
     'Scripts': 'スクリプト',
+    'In Archicad': 'Archicad では',
     'Share': '共有',
     'Community': 'コミュニティ',
     'About': '概要',
