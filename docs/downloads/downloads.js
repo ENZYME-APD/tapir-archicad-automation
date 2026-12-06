@@ -309,11 +309,14 @@
     // DRIP_MOST at once (the first read, or a read after a long pause) rolls there in one go.
     function dripTo (target) {
         clearTimeout (dripTimer);
+        var box = document.querySelector ('#download-counter .dl-odometer');
         var gap = target - shownTotal;
-        if (gap > DRIP_MOST) {
+        // A count-up still running (a newer daily file arrived meanwhile) goes on to the new target.
+        if (gap > DRIP_MOST || (gap > 0 && box.classList.contains ('counting'))) {
             countUp (target);
             return;
         }
+        box.classList.remove ('counting');
         if (gap <= 0) {
             showTotal (target);
             return;
@@ -790,9 +793,13 @@
     }
 
     // Until a daily file arrives, GitHub's own count is the basis: everything but the chart, and the
-    // live line without "since".
+    // live line without "since"; only when the read holds every release (fewer than LIVE_PAGE), as a
+    // part of them would show too small a total.
     function useLive (live) {
         lastLive = live;
+        if (!daily && !live.complete) {
+            return;
+        }
         if (!daily) {
             var releases = live.rows.slice ().sort (function (a, b) { return a.published - b.published; });
             daily = { releases: releases, history: [], end: Date.now (), total: total (releases), live: true };
