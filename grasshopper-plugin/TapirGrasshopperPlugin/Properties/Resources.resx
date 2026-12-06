@@ -2469,4 +2469,25 @@
   <data name="ModifyRadialDimensions" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\ModifyRadialDimensions.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="ModifyCurtainWallPanels" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyCurtainWallPanels.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RecreateAngleDimensions" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RecreateAngleDimensions.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RecreateCurtainWalls" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RecreateCurtainWalls.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RecreateRailings" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RecreateRailings.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RecreateSkylights" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RecreateSkylights.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RecreateWindows" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RecreateWindows.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RecreateZones" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RecreateZones.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
 </root>
