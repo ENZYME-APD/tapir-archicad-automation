@@ -14554,6 +14554,15 @@ static GS::ObjectState DuplicateAttribute (const GS::ObjectState& item)
     source.header.index = sourceHead.index;
     source.header.guid = sourceHead.guid;
     source.header.uniStringNamePtr = &sourceName;
+    // A building material's id, manufacturer and description are GS::UniString* out-parameters: Archicad only
+    // fills them in when they point at storage before the Get call, and the copy, which keeps these pointers,
+    // is created with them (#3447).
+    GS::UniString buildingMaterialId, buildingMaterialManufacturer, buildingMaterialDescription;
+    if (sourceHead.typeID == API_BuildingMaterialID) {
+        source.buildingMaterial.id = &buildingMaterialId;
+        source.buildingMaterial.manufacturer = &buildingMaterialManufacturer;
+        source.buildingMaterial.description = &buildingMaterialDescription;
+    }
     GSErrCode err = ACAPI_Attribute_Get (&source);
     if (err != NoError) {
         return CreateErrorResponse (err, "Attribute not found.");
