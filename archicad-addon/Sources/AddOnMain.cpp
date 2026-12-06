@@ -1391,7 +1391,7 @@ GSErrCode Initialize (void)
             "Creates grid elements, the elements the Grid Tool places, from begin and end coordinates, with optional story, layer and GDL parameters. Needs Archicad 26 or later."
         );
         err |= RegisterCommand<CreateMeshesCommand> (
-            elementCommands, "1.1.9",
+            elementCommands, "1.2.0",
             "Creates Mesh elements based on the given parameters."
         );
         err |= RegisterCommand<CreateLabelsCommand> (
@@ -1956,15 +1956,15 @@ GSErrCode Initialize (void)
             "Creates Property Groups based on the given parameters."
         );
         err |= RegisterCommand<DeletePropertyGroupsCommand> (
-            propertyCommands, "1.0.9",
+            propertyCommands, "1.1.1",
             "Deletes the given Custom Property Groups. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each property group that exists gets wouldDelete."
         );
         err |= RegisterCommand<CreatePropertyDefinitionsCommand> (
-            propertyCommands, "1.0.9",
+            propertyCommands, "1.1.1",
             "Creates Custom Property Definitions based on the given parameters."
         );
         err |= RegisterCommand<DeletePropertyDefinitionsCommand> (
-            propertyCommands, "1.0.9",
+            propertyCommands, "1.1.1",
             "Deletes the given Custom Property Definitions. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each property that exists gets wouldDelete."
         );
         err |= RegisterCommand<UpdatePropertyDefinitionsCommand> (
@@ -3204,7 +3204,7 @@ GSErrCode Initialize (void)
     { // Revision Management Commands
         CommandGroup issueCommands ("Revision Management Commands");
         err |= RegisterCommand<GetRevisionIssuesCommand> (
-            issueCommands, "1.1.9",
+            issueCommands, "1.2.0",
             "Retrieves all issues."
         );
         err |= RegisterCommand<ModifyRevisionIssuesCommand> (
@@ -3212,7 +3212,7 @@ GSErrCode Initialize (void)
             "Modifies the ID, the short description and the custom scheme data of the given revision issues. Only the given fields are changed. Issued revision issues may refuse the change."
         );
         err |= RegisterCommand<GetRevisionChangesCommand> (
-            issueCommands, "1.1.9",
+            issueCommands, "1.2.0",
             "Retrieves all changes."
         );
         err |= RegisterCommand<GetRevisionChangeCustomSchemeCommand> (
@@ -3220,15 +3220,15 @@ GSErrCode Initialize (void)
             "Retrieves the custom fields of changes (the change custom scheme): the key and the name of each field. The keys are the customSchemeKey values in the customSchemeData of changes."
         );
         err |= RegisterCommand<GetDocumentRevisionsCommand> (
-            issueCommands, "1.1.9",
+            issueCommands, "1.2.0",
             "Retrieves all document revisions."
         );
         err |= RegisterCommand<GetCurrentRevisionChangesOfLayoutsCommand> (
-            issueCommands, "1.1.9",
+            issueCommands, "1.2.0",
             "Retrieves all changes belong to the last revision of the given layouts."
         );
         err |= RegisterCommand<GetRevisionChangesOfElementsCommand> (
-            issueCommands, "1.1.9",
+            issueCommands, "1.2.0",
             "Retrieves the changes belong to the given elements: the Changes Archicad records for an element, and for a Change Marker the Change it is linked to."
         );
         err |= RegisterCommand<CreateChangeMarkersCommand> (
