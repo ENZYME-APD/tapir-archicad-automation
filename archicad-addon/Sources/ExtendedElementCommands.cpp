@@ -2708,6 +2708,9 @@ GS::Optional<GS::UniString> CreateRadialDimensionsCommand::GetInputParametersSch
                         "type": "boolean",
                         "description": "Optional. Whether the dimension is linked to the line of the element (base.base.line: the arc or the circle itself, the wall's line) rather than to a node, as GetDetailsOfElements returns it. true when not given."
                     },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
+                    },
                     "layerIndex": {
                         "type": "integer",
                         "description": "Optional. Layer attribute index to place the dimension on. By default the layer of the favorite or the Radial Dimension tool default is used."
@@ -10254,6 +10257,9 @@ GS::Optional<GS::UniString> CreateWallsCommand::GetInputParametersSchema () cons
                             "type": "string",
                             "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
                         },
+                        "drawIndex": {
+                            "$ref": "#/NewElementDrawIndex"
+                        },
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
@@ -10557,6 +10563,9 @@ GS::Optional<GS::UniString> CreateBeamsCommand::GetInputParametersSchema () cons
                         "id": {
                             "type": "string",
                             "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+                        },
+                        "drawIndex": {
+                            "$ref": "#/NewElementDrawIndex"
                         },
                         "layerIndex": {
                             "type": "integer",
@@ -11107,6 +11116,9 @@ GS::Optional<GS::UniString> CreateStairsCommand::GetInputParametersSchema () con
                         "id": {
                             "type": "string",
                             "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+                        },
+                        "drawIndex": {
+                            "$ref": "#/NewElementDrawIndex"
                         },
                         "layerIndex": {
                             "type": "integer",
@@ -12308,6 +12320,9 @@ GS::Optional<GS::UniString> CreateShellsCommand::GetInputParametersSchema () con
                     "id": {
                         "type": "string",
                         "description": "Optional Element ID of the new element. When omitted the element gets the next automatic ID of its tool."
+                    },
+                    "drawIndex": {
+                        "$ref": "#/NewElementDrawIndex"
                     },
                     "shellClass": {
                         "$ref": "#/ShellClass",

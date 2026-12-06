@@ -75,6 +75,12 @@ protected:
     GS::String     arrayFieldName;
 };
 
+// Shared by SetDetailsOfElementsCommand (ElementCommands.cpp, where it is defined) and the optional
+// "drawIndex" of the Create* commands (#3496): moves an element that is not a door, window or
+// skylight to the Display Order level target (1-14), or to the default level of its type for 0,
+// with the Bring Forward / Send Backward / Reset tools. It does not read the result back.
+void MoveElementToDrawIndex (const API_Elem_Head& head, Int32 target);
+
 // Optional "layerIndex" of the Create* commands: puts the new element on that layer instead of the layer
 // of the favorite or of the tool defaults. Returns an error response for a missing or locked layer.
 GS::Optional<GS::ObjectState> ApplyLayerIndexFromParameters (const GS::ObjectState& parameters, API_Element& element);
