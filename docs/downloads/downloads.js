@@ -23,11 +23,14 @@
    Live: while the page is open and in view, the counter, the figures, the table and the downloads per
    file, per Archicad version and per Tapir version follow GitHub's own count, read from its releases
    API (LIVE_URL): at once, again SECOND_READ later, then every LIVE_EVERY ms; the chart stays on the
-   daily steps. The counter is an odometer, its digits rolling to each new number. A jump of more than
-   DRIP_MOST (the first read, a day's downloads after the daily file) is counted up over COUNT_UP_MS
-   (countUp); the downloads a later read finds are ticked in one at a time over the time until the next
-   read (dripTo), like a live subscriber count, so it lags GitHub by at most one read and never shows a
-   number GitHub has not counted. Every other number moves in step with the counter (wayTo, follow): its
+   daily steps. The counter is an odometer, its digits rolling to each new number. It starts from the
+   last count this browser read live (SEEN_KEY), when that is newer than the daily file, so a reload
+   goes on from the number shown before. A jump of more than DRIP_MOST (a first visit, or one long after
+   the last, against a daily file up to a day old) is shown at once, the digits rolling to it, as
+   counting through thousands of numbers would show downloads that did not happen then; the downloads a
+   later read finds are ticked in one at a time over the time until the next read (dripTo), like a live
+   subscriber count, so it lags GitHub by at most one read and never shows a number GitHub has not
+   counted. Every other number moves in step with the counter (wayTo, follow): its
    share of the new downloads the counter has shown so far, so they all add up to the counter, and a
    count that changed lights up for a moment (setCount). A browser that is not signed in may make 60 calls an hour to GitHub's API, from its
    address, and every call counts, a 304 too (GitHub leaves out only a 304 to a request with an
@@ -60,10 +63,9 @@
     var LIVE_RESERVE = 10;  // the calls left to the reader's other uses of GitHub's API
     var DRIP_MOST = 120;    // more new downloads than this in one read are shown at once, not ticked in
     var DRIP_STEP = 900;    // the least time between two ticks, longer than a digit's roll (downloads.css)
-    var COUNT_UP_MS = 2400; // a jump of more than DRIP_MOST is counted up over this time, in COUNT_UP_STEPS
-    var COUNT_UP_STEPS = 24;
     var SECOND_READ = 30000; // the second live read comes this soon after the first, the rest LIVE_EVERY apart
     var CACHE_KEY = 'tapir-downloads-v1'; // the last downloads.json read, in localStorage, shown at once next time
+    var SEEN_KEY = 'tapir-downloads-seen-v1'; // the last live read, in localStorage: where the counter starts next time
     var BUMP_MS = 600;      // how long a count that changed stays lit (setCount)
     var MOST_UNITS = 200000; // more new downloads than this at once are shown at once, not moved in step
     var RELEASES_SHOWN = 6; // the releases By Tapir version lists before "Show all", as many as By Archicad version has rows
@@ -316,15 +318,8 @@
     // DRIP_MOST at once (the first read, or a read after a long pause) rolls there in one go.
     function dripTo (target) {
         clearTimeout (dripTimer);
-        var box = document.querySelector ('#download-counter .dl-odometer');
         var gap = target - shownTotal;
-        // A count-up still running (a newer daily file arrived meanwhile) goes on to the new target.
-        if (gap > DRIP_MOST || (gap > 0 && box.classList.contains ('counting'))) {
-            countUp (target);
-            return;
-        }
-        box.classList.remove ('counting');
-        if (gap <= 0) {
+        if (gap <= 0 || gap > DRIP_MOST) {
             showTotal (target);
             return;
         }
@@ -339,28 +334,6 @@
         }) ();
     }
 
-    // A big jump (the first live read, against a daily file up to a day old) is counted up in quick
-    // steps, slowing down at the end, so the counter moves at once; the digits roll faster meanwhile
-    // (.counting in downloads.css), so each roll ends before the next step.
-    function countUp (target) {
-        var box = document.querySelector ('#download-counter .dl-odometer');
-        var from = shownTotal;
-        var step = 0;
-        box.classList.add ('counting');
-        (function next () {
-            dripTimer = setTimeout (function () {
-                step++;
-                var done = step >= COUNT_UP_STEPS;
-                var eased = 1 - Math.pow (1 - step / COUNT_UP_STEPS, 3);
-                showTotal (done ? target : Math.round (from + (target - from) * eased));
-                if (done) {
-                    box.classList.remove ('counting');
-                } else {
-                    next ();
-                }
-            }, COUNT_UP_MS / COUNT_UP_STEPS);
-        }) ();
-    }
 
     function signed (value) {
         return (value < 0 ? '−' : '+') + number (Math.abs (value));
@@ -823,6 +796,11 @@
         steps = readSteps (releases, history, end);
         setUp ();
         showChart ();
+        // A live read older than the daily file (remembered from a visit before it) is behind it.
+        if (lastLive && lastLive.at < end) {
+            lastLive = null;
+            document.getElementById ('download-live').hidden = true;
+        }
         if (lastLive) {
             showLive (merge (lastLive));
         } else {
@@ -837,7 +815,10 @@
     // Until a daily file arrives, GitHub's own count is the basis: everything but the chart, and the
     // live line without "since"; only when the read holds every release (fewer than LIVE_PAGE), as a
     // part of them would show too small a total.
-    function useLive (live) {
+    function useLive (live, atOnce) {
+        if (daily && !daily.live && live.at < daily.end) {
+            return;
+        }
         lastLive = live;
         if (!daily && !live.complete) {
             return;
@@ -848,7 +829,33 @@
             setUp ();
             showTotal (daily.total);
         }
-        showLive (merge (live));
+        showLive (merge (live), atOnce);
+    }
+
+    // The live read remembered from the last visit, or null when it is missing or does not look right.
+    function readSeen () {
+        try {
+            var seen = JSON.parse (window.localStorage.getItem (SEEN_KEY) || 'null');
+            var rows = seen && Array.isArray (seen.rows) && seen.rows.map (function (row) {
+                var sum = row && typeof row.tag === 'string' && isCount (row.published) && sums (row.files);
+                return sum ? { tag: row.tag, published: row.published, files: row.files, sums: sum } : null;
+            });
+            if (!rows || !rows.length || rows.some (function (row) { return !row; }) || !isCount (seen.at) || seen.at > Date.now ()) {
+                return null;
+            }
+            return { rows: rows, complete: seen.complete === true, at: seen.at };
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function writeSeen (live) {
+        try {
+            window.localStorage.setItem (SEEN_KEY, JSON.stringify ({
+                at: live.at, complete: live.complete,
+                rows: live.rows.map (function (row) { return { tag: row.tag, published: row.published, files: row.files }; })
+            }));
+        } catch (e) {}
     }
 
     function readCache () {
@@ -897,7 +904,7 @@
             rows.push ({ tag: release.tag_name, published: published, files: counts, sums: sum });
             return !!sum;
         });
-        return good ? { rows: rows, complete: answer.length < LIVE_PAGE } : null;
+        return good ? { rows: rows, complete: answer.length < LIVE_PAGE, at: Date.now () } : null;
     }
 
     // The daily releases with GitHub's numbers for those it read. A release it did not read stays
@@ -926,8 +933,10 @@
         }
     }
 
-    function showLive (releases) {
-        moving = wayTo (current, releases, Date.now ());
+    // GitHub's count shown: moved to in step with the counter, or at once (the read remembered from the
+    // last visit, which is where the counter starts).
+    function showLive (releases, atOnce) {
+        moving = atOnce ? null : wayTo (current, releases, Date.now ());
         if (!moving) {
             current = releases;
             renderNumbers (releases, Date.now ());
@@ -935,7 +944,7 @@
         // The line: its text around {diff}, which showTotal keeps in step with the counter.
         var line = document.getElementById ('download-live');
         var text = line.querySelector ('.live-text');
-        var parts = format (template (stats, daily.live ? 'read-live-only' : 'read-live'), { time: timeText (Date.now ()), since: timeText (daily.end) }).split ('{diff}');
+        var parts = format (template (stats, daily.live ? 'read-live-only' : 'read-live'), { time: timeText (lastLive.at), since: timeText (daily.end) }).split ('{diff}');
         var diff = text.querySelector ('strong') || document.createElement ('strong');
         text.textContent = parts[0];
         text.appendChild (diff);
@@ -943,7 +952,12 @@
         diff.textContent = signed (shownTotal - daily.total);
         diff.hidden = daily.live;
         line.hidden = false;
-        dripTo (total (releases));
+        if (atOnce) {
+            clearTimeout (dripTimer);
+            showTotal (total (releases));
+        } else {
+            dripTo (total (releases));
+        }
     }
 
     // The way from the releases shown to newer ones, for follow: every new download is a unit, in an
@@ -1036,6 +1050,7 @@
                 wait = Math.max (wait - LIVE_EVERY + SECOND_READ, SECOND_READ);
             }
             useLive (live);
+            writeSeen (live);
         }).catch (function () {
             failures++;
             wait = Math.max (wait, LIVE_EVERY * Math.pow (2, Math.min (failures, 4)));
@@ -1090,6 +1105,10 @@
         var cached = readCache ();
         if (cached) {
             useDaily (cached);
+        }
+        var seen = readSeen ();
+        if (seen) {
+            useLive (seen, true);
         }
         readDaily ().then (function (data) {
             if (useDaily (data) || (daily && !daily.live && data && Date.parse (data.generatedAt) === daily.end)) {
