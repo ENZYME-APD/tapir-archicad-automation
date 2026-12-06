@@ -24091,7 +24091,7 @@
             },
             "name": {
                 "type": "string",
-                "description": "The name of the library part, as GetAvailableLibraryParts returns it in documentName and GetDetailsOfElements in libPart.name."
+                "description": "The name of the library part, as GetAvailableLibraryParts returns it in documentName or fileName, FindLibraryParts in name and GetDetailsOfElements in libPart.name. It is found with or without the '.gsm' extension."
             },
             "unId": {
                 "type": "string",
@@ -29623,7 +29623,7 @@
         "properties": {
             "name": {
                 "type": "string",
-                "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts or the name field of FindLibraryParts (e.g. 'Door 26.gsm')."
+                "description": "The name of the loaded library part: its file name, as returned in the fileName field of GetAvailableLibraryParts or the name field of FindLibraryParts (e.g. 'Door 26.gsm'), or its documentName. It is found with or without the '.gsm' extension."
             },
             "index": {
                 "type": "integer",
@@ -30103,7 +30103,7 @@
         "properties": {
             "name": {
                 "type": "string",
-                "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+                "description": "The name of the loaded library part: its file name, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm'), or its documentName. It is found with or without the '.gsm' extension."
             }
         },
         "additionalProperties": false,
@@ -30608,7 +30608,7 @@
         "properties": {
             "name": {
                 "type": "string",
-                "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'Door 26.gsm')."
+                "description": "The name of the loaded library part: its file name, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'Door 26.gsm'), or its documentName. It is found with or without the '.gsm' extension."
             }
         },
         "additionalProperties": false,

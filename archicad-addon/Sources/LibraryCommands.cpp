@@ -63,6 +63,44 @@ static bool LibPartTypeIdFromString (const GS::UniString& typeStr, API_LibTypeID
     }
     return true;
 }
+
+static bool HasGsmExtension (const GS::UniString& name)
+{
+    GS::UniString lowerName = name;
+    lowerName.SetToLowerCase ();
+    return lowerName.EndsWith (".gsm");
+}
+
+// The index of the first loaded library part whose file name or document name is name, or name + ".gsm"
+// when name has no extension; 0 when there is none. FindLibraryParts and GetAvailableLibraryParts list both
+// names, and a search by either one alone misses parts whose names differ (e.g. "AUDIT_V16" and "AUDIT_V16.gsm").
+static Int32 FindLibPartIndexByFileOrDocumentName (const GS::UniString& name)
+{
+    Int32 partCount = 0;
+    if (name.IsEmpty () || ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
+        return 0;
+    }
+
+    const GS::UniString nameWithExtension = HasGsmExtension (name) ? name : name + ".gsm";
+    Int32 foundIndex = 0;
+    for (Int32 i = 1; i <= partCount && foundIndex == 0; ++i) {
+        API_LibPart part = {};
+        part.index = i;
+        if (ACAPI_LibraryPart_Get (&part) != NoError) {
+            // part.location is not allocated on failure.
+            continue;
+        }
+        const GS::UniString fileName (part.file_UName);
+        const GS::UniString documentName (part.docu_UName);
+        if (fileName == name || documentName == name || fileName == nameWithExtension || documentName == nameWithExtension) {
+            foundIndex = i;
+        }
+        delete part.location;
+        part.location = nullptr;
+    }
+    return foundIndex;
+}
+
 #ifdef ServerMainVers_2800
 #include "ACAPI/Result.hpp"
 #include "ACAPI/Library/LibraryManager.hpp"
@@ -211,6 +249,37 @@ static GS::UniString GetResultErrorText (const ACAPI::Error& error)
     return text.IsEmpty () ? GS::UniString () : " (" + text + ")";
 }
 
+// The loaded library part with the file name name. GetLibPartByName needs the file extension; a name
+// without it (the library part name GetGDLParametersOfLibraryParts takes) is also found as name + ".gsm",
+// and name is then set to that file name. Failing that, a part whose file name or document name is name
+// (with or without ".gsm") is found among the loaded parts, as GetLibraryPartPictures does.
+static ACAPI::Result<ACAPI::Library::LibPart> GetLibPartByFileName (const ACAPI::Library::LibraryManager& libraryManager, GS::UniString& name)
+{
+    auto libPart = libraryManager.GetLibPartByName (name);
+    if (libPart.IsErr () && !HasGsmExtension (name)) {
+        const GS::UniString fileName = name + ".gsm";
+        auto libPartWithExtension = libraryManager.GetLibPartByName (fileName);
+        if (!libPartWithExtension.IsErr ()) {
+            name = fileName;
+            return libPartWithExtension;
+        }
+    }
+    if (libPart.IsErr ()) {
+        const Int32 foundIndex = FindLibPartIndexByFileOrDocumentName (name);
+        if (foundIndex > 0) {
+            return libraryManager.GetLibPartByLibInd (foundIndex);
+        }
+    }
+    return libPart;
+}
+
+// GetLibPartByFileName for a name the caller keeps as given.
+static ACAPI::Result<ACAPI::Library::LibPart> GetLibPartByAnyName (const ACAPI::Library::LibraryManager& libraryManager, const GS::UniString& name)
+{
+    GS::UniString foundName = name;
+    return GetLibPartByFileName (libraryManager, foundName);
+}
+
 // Finds the library part given by 'libraryPartName' or by the element in 'elementId'.
 static std::optional<ACAPI::Library::LibPart> FindLibPartOfItem (const ACAPI::Library::LibraryManager& libraryManager, const GS::ObjectState& item, GS::ObjectState& error)
 {
@@ -221,9 +290,9 @@ static std::optional<ACAPI::Library::LibPart> FindLibPartOfItem (const ACAPI::Li
             error = CreateErrorResponse (APIERR_BADPARS, "Missing 'libraryPartName' or 'elementId' parameter.");
             return std::nullopt;
         }
-        auto libPart = libraryManager.GetLibPartByName (name);
+        auto libPart = GetLibPartByAnyName (libraryManager, name);
         if (libPart.IsErr ()) {
-            error = CreateErrorResponse (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts.");
+            error = CreateErrorResponse (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName or documentName returned by GetAvailableLibraryParts.");
             return std::nullopt;
         }
         return libPart.Unwrap ();
@@ -336,31 +405,6 @@ static const LibraryPartBoolMetadata libraryPartBoolMetadata[] = {
     { "hierarchicalPagesUsed", [] (GSMObject::Modifier& modifier, bool value) { return modifier.SetHierarchicalPagesUsed (value); } }
 };
 
-static bool HasGsmExtension (const GS::UniString& name)
-{
-    GS::UniString lowerName = name;
-    lowerName.SetToLowerCase ();
-    return lowerName.EndsWith (".gsm");
-}
-
-// The loaded library part with the file name name. GetLibPartByName needs the file extension; a name
-// without it (the library part name GetGDLParametersOfLibraryParts takes) is also found as name + ".gsm",
-// and name is then set to that file name.
-template <typename LibraryManagerResult>
-static auto GetLibPartByFileName (LibraryManagerResult& libraryManager, GS::UniString& name)
-{
-    auto libPart = libraryManager->GetLibPartByName (name);
-    if (libPart.IsErr () && !HasGsmExtension (name)) {
-        const GS::UniString fileName = name + ".gsm";
-        auto libPartWithExtension = libraryManager->GetLibPartByName (fileName);
-        if (!libPartWithExtension.IsErr ()) {
-            name = fileName;
-            return libPartWithExtension;
-        }
-    }
-    return libPart;
-}
-
 // The DevKit (GSMObject::IsEditable) only says a part is editable when it is loaded from a writable
 // file on the file system, so the reasons below are the ones that rule that out. A part of a local
 // library folder is modified in its own file and a part of the embedded library in a temporary copy
@@ -383,7 +427,7 @@ static GS::ObjectState ModifyLibraryPart (
     UIndex resultIndex)
 {
     GS::UniString name = givenName;
-    auto libPart = GetLibPartByFileName (libraryManager, name);
+    auto libPart = GetLibPartByFileName (*libraryManager, name);
     if (libPart.IsErr ()) {
         return CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName returned by GetAvailableLibraryParts.");
     }
@@ -2340,7 +2384,7 @@ GS::ObjectState GetLibrariesOfLibPartsCommand::Execute (const GS::ObjectState& p
 
         // Result and LibPart have no default constructor and no copy assignment.
         const ACAPI::Result<ACAPI::Library::LibPart> libPart = hasName
-            ? manager->GetLibPartByName (name)
+            ? GetLibPartByAnyName (*manager, name)
             : manager->GetLibPartByLibInd (libPartIndex);
         if (libPart.IsErr ()) {
             librariesAdder (CreateLibraryErrorEntry (libPart.UnwrapErr ().kind, "Library part not found."));
@@ -2420,6 +2464,17 @@ static GSErrCode ResolveLibraryPart (const GS::ObjectState& identifier, API_LibP
     } else if (identifier.Get ("name", name)) {
         GS::ucscpy (libPart.docu_UName, name.ToUStr (0, GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1)).Get ());
         err = ACAPI_LibraryPart_Search (&libPart, false, false);
+        if (err != NoError) {
+            // The search only knows the document name; the file name, and either one with or without ".gsm",
+            // are found among the loaded library parts.
+            const Int32 foundIndex = FindLibPartIndexByFileOrDocumentName (name);
+            if (foundIndex > 0) {
+                delete libPart.location;
+                libPart = {};
+                libPart.index = foundIndex;
+                err = ACAPI_LibraryPart_Get (&libPart);
+            }
+        }
         errorMessage = GS::UniString::Printf ("Not found library part with name '%T'.", name.ToPrintf ());
     } else if (identifier.Get ("unId", unId)) {
         CHTruncate (unId.ToCStr ().Get (), libPart.ownUnID, sizeof (libPart.ownUnID));
@@ -3689,7 +3744,7 @@ GS::ObjectState GetLibraryPartDetailsCommand::Execute (const GS::ObjectState& pa
     std::optional<GS::UnID> subTypeToCheck;
     GS::UniString subTypeOf;
     if (parameters.Get ("subTypeOf", subTypeOf)) {
-        auto subTypeLibPart = libraryManager->GetLibPartByName (subTypeOf);
+        auto subTypeLibPart = GetLibPartByAnyName (*libraryManager, subTypeOf);
         if (subTypeLibPart.IsErr ()) {
             return CreateErrorResponse (subTypeLibPart.UnwrapErr ().kind, "No loaded library part with the name '" + subTypeOf + "' given in subTypeOf.");
         }
@@ -3718,13 +3773,13 @@ GS::ObjectState GetLibraryPartDetailsCommand::Execute (const GS::ObjectState& pa
 
         auto libPart = [&] () {
             if (hasName) {
-                return libraryManager->GetLibPartByName (name);
+                return GetLibPartByAnyName (*libraryManager, name);
             }
             return libraryManager->GetLibPartByLibInd (index);
         } ();
         if (libPart.IsErr ()) {
             detailsAdder (CreateErrorResponse (libPart.UnwrapErr ().kind, hasName ?
-                "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts." :
+                "No loaded library part with the name '" + name + "'. Use the fileName or documentName returned by GetAvailableLibraryParts." :
                 "No loaded library part with the index " + GS::ValueToUniString (index) + "."));
             continue;
         }
@@ -4026,9 +4081,9 @@ GS::ObjectState GetLibraryPartMetadataCommand::Execute (const GS::ObjectState& p
             continue;
         }
 
-        auto libPart = libraryManager->GetLibPartByName (name);
+        auto libPart = GetLibPartByAnyName (*libraryManager, name);
         if (libPart.IsErr ()) {
-            metadataAdder (CreateErrorResponse (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts."));
+            metadataAdder (CreateErrorResponse (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName or documentName returned by GetAvailableLibraryParts."));
             continue;
         }
 
@@ -4922,7 +4977,7 @@ GS::ObjectState SetLibraryPartParametersCommand::Execute (const GS::ObjectState&
                 continue;
             }
 
-            auto libPart = GetLibPartByFileName (libraryManager, name);
+            auto libPart = GetLibPartByFileName (*libraryManager, name);
             if (libPart.IsErr ()) {
                 executionResults (CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName returned by GetAvailableLibraryParts."));
                 continue;
@@ -5688,9 +5743,9 @@ GS::ObjectState GetLibraryPartParameterValuesCommand::Execute (const GS::ObjectS
             continue;
         }
 
-        auto libPart = libraryManager->GetLibPartByName (name);
+        auto libPart = GetLibPartByAnyName (*libraryManager, name);
         if (libPart.IsErr ()) {
-            libraryPartsAdder (CreateErrorResponse (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts."));
+            libraryPartsAdder (CreateErrorResponse (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName or documentName returned by GetAvailableLibraryParts."));
             continue;
         }
 
@@ -6145,9 +6200,9 @@ GS::ObjectState SetLibraryPartPictureImagesCommand::Execute (const GS::ObjectSta
         return CreateFailedExecutionResult (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
     }
 
-    auto libPart = libraryManager->GetLibPartByName (name);
+    auto libPart = GetLibPartByAnyName (*libraryManager, name);
     if (libPart.IsErr ()) {
-        return CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts.");
+        return CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName or documentName returned by GetAvailableLibraryParts.");
     }
 
     LibraryPartFileChanges fileChanges;
