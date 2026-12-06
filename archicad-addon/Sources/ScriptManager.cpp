@@ -1196,6 +1196,8 @@ ScriptManager::ScriptManager ()
         sortPopUp.AppendItem ();
         sortPopUp.SetItemText (static_cast<short> (order + 1), ManagerText (ID_SCRIPT_MANAGER_STRINGS_SORT_FIRST + order));
     }
+    sortPopUp.AppendItem ();
+    sortPopUp.SetItemText (5, ManagerText (ID_SCRIPT_MANAGER_STRINGS_SORT_STATUS));
     sortPopUp.SelectItem (1);
 
     SetupScriptListColumns ();
@@ -1978,6 +1980,7 @@ void ScriptManager::SortShownScripts ()
         std::string author;
         std::string date;
         short       category;
+        int         status;
         size_t      index;
     };
     std::vector<Key> keys;
@@ -1986,7 +1989,7 @@ void ScriptManager::SortShownScripts ()
         const Script& script = scripts[index];
         keys.push_back (Key { std::string (ToLowerCased (script.name).ToCStr (CC_UTF8).Get ()),
             std::string (ToLowerCased (script.authorName).ToCStr (CC_UTF8).Get ()),
-            std::string (script.versions.front ().date.ToCStr (CC_UTF8).Get ()), CategoryOrder (script.category), index });
+            std::string (script.versions.front ().date.ToCStr (CC_UTF8).Get ()), CategoryOrder (script.category), GetStatusRank (script), index });
     }
     const SortOrder order = sortOrder;
     std::sort (keys.begin (), keys.end (), [order] (const Key& a, const Key& b) {
@@ -1995,6 +1998,8 @@ void ScriptManager::SortShownScripts ()
                 return std::tie (a.category, a.name, a.index) < std::tie (b.category, b.name, b.index);
             case SortOrder::Author:
                 return std::tie (a.author, a.name, a.category, a.index) < std::tie (b.author, b.name, b.category, b.index);
+            case SortOrder::Status:
+                return std::tie (a.status, a.name, a.category, a.index) < std::tie (b.status, b.name, b.category, b.index);
             case SortOrder::Updated:
                 if (a.date.empty () != b.date.empty ()) {
                     return b.date.empty ();
@@ -2007,9 +2012,24 @@ void ScriptManager::SortShownScripts ()
                 return std::tie (a.name, a.category, a.index) < std::tie (b.name, b.category, b.index);
         }
     });
+    if (sortReversed) {
+        std::reverse (keys.begin (), keys.end ());
+    }
     for (size_t i = 0; i < keys.size (); ++i) {
         shownScripts[i] = keys[i].index;
     }
+}
+
+int ScriptManager::GetStatusRank (const Script& script) const
+{
+    const MarketplaceInstalls::InstalledScript* installed = GetInstalled (script);
+    if (GetUpdate (script) != nullptr) {
+        return 0;
+    }
+    if (installed == nullptr) {
+        return IsNew (script) ? 1 : 4;
+    }
+    return installed->keep ? 2 : 3;
 }
 
 void ScriptManager::SetupScriptListColumns ()
@@ -2017,6 +2037,7 @@ void ScriptManager::SetupScriptListColumns ()
     scriptList.SetTabFieldCount (ScriptColumnCount);
     scriptList.SetHeaderSynchronState (false);
     scriptList.SetHeaderItemCount (ScriptColumnCount);
+    scriptList.SetHeaderPushableButtons (true);   // a click on a column's header sorts by it (#3480)
     LayoutScriptListColumns ();
 }
 
@@ -2056,6 +2077,20 @@ void ScriptManager::LayoutScriptListColumns ()
     scriptList.SetHeaderItemText (ScriptThirdTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATUS_COLUMN));
     scriptList.SetTabFieldProperties (ScriptThirdTab, statusStart, static_cast<short> (StarColumnWidth + width), DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     scriptList.SetHeaderItemSize (ScriptThirdTab, statusWidth);
+
+    // The arrow on the column the list is ordered by: up from A to Z (and for Recently updated, which starts with the
+    // newest), down when reversed.
+    short sortColumn = ScriptNameTab;
+    bool reversed = mineSortReversed;
+    if (GetCurrentTab () == Tab::Mine) {
+        sortColumn = mineSortOrder == MineSortOrder::Source ? ScriptSecondTab : mineSortOrder == MineSortOrder::Status ? ScriptThirdTab : ScriptNameTab;
+    } else {
+        sortColumn = sortOrder == SortOrder::Name ? ScriptNameTab : sortOrder == SortOrder::Status ? ScriptThirdTab : ScriptSecondTab;
+        reversed = sortReversed;
+    }
+    for (short column = ScriptStarTab; column <= ScriptThirdTab; ++column) {
+        scriptList.SetHeaderItemArrowType (column, column != sortColumn ? DG::ListBox::NoArrow : (reversed ? DG::ListBox::Down : DG::ListBox::Up));
+    }
 }
 
 void ScriptManager::RefreshScriptList ()
@@ -2782,6 +2817,29 @@ void ScriptManager::RefreshLocalScriptList ()
     SortByName (rows,
         [this] (size_t index) -> const GS::UniString& { return localScripts[static_cast<UIndex> (index)].name; },
         [this] (size_t index) -> const GS::UniString& { return localScripts[static_cast<UIndex> (index)].info.category; });
+    // By the source or the status, the scripts of the same one by name; stable, so that they keep the order by name.
+    if (mineSortOrder != MineSortOrder::Name) {
+        const auto keyOf = [this] (size_t index) {
+            const LocalScript& script = localScripts[static_cast<UIndex> (index)];
+            if (mineSortOrder == MineSortOrder::Source) {
+                return std::string (ToLowerCased (script.source).ToCStr (CC_UTF8).Get ());
+            }
+            // An update, kept, hidden, then the others, as the Status column shows them.
+            const Script* marketplaceScript = GetMarketplaceScript (script);
+            const MarketplaceInstalls::InstalledScript* installed = marketplaceScript != nullptr ? GetInstalled (*marketplaceScript) : nullptr;
+            if (marketplaceScript != nullptr && GetUpdate (*marketplaceScript) != nullptr) {
+                return std::string ("0");
+            }
+            if (installed != nullptr && (installed->builtIn || installed->keep)) {
+                return std::string ("1");
+            }
+            return std::string (script.isHidden ? "2" : "3");
+        };
+        std::stable_sort (rows.begin (), rows.end (), [&keyOf] (size_t a, size_t b) { return keyOf (a) < keyOf (b); });
+    }
+    if (mineSortReversed) {
+        std::reverse (rows.begin (), rows.end ());
+    }
 
     const Gfx::Color grey (128, 128, 128);
     scriptList.DisableDraw ();
@@ -3976,6 +4034,38 @@ void ScriptManager::ListBoxClicked (const DG::ListBoxClickEvent& ev)
     ToggleFavourite (ev.GetListItem ());
 }
 
+// A click on a column's header orders the list by it, a second click on the same header reverses the order (#3480).
+// On Get scripts the second column is what the list is ordered by, the category when it is the name, and the Sort
+// pop-up follows.
+void ScriptManager::ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEvent& ev)
+{
+    if (ev.GetSource () != &scriptList) {
+        return;
+    }
+    const short column = ev.GetHeaderItem ();
+    if (column != ScriptNameTab && column != ScriptSecondTab && column != ScriptThirdTab) {
+        return;
+    }
+    if (GetCurrentTab () == Tab::Mine) {
+        const MineSortOrder order = column == ScriptSecondTab ? MineSortOrder::Source : column == ScriptThirdTab ? MineSortOrder::Status : MineSortOrder::Name;
+        mineSortReversed = order == mineSortOrder && !mineSortReversed;
+        mineSortOrder = order;
+        RefreshScriptList ();
+        return;
+    }
+    SortOrder order = SortOrder::Name;
+    if (column == ScriptThirdTab) {
+        order = SortOrder::Status;
+    } else if (column == ScriptSecondTab) {
+        order = (sortOrder == SortOrder::Author || sortOrder == SortOrder::Updated) ? sortOrder : SortOrder::Category;
+    }
+    sortReversed = order == sortOrder && !sortReversed;
+    sortOrder = order;
+    const short item = order == SortOrder::Category ? 2 : order == SortOrder::Author ? 3 : order == SortOrder::Updated ? 4 : order == SortOrder::Status ? 5 : 1;
+    sortPopUp.SelectItem (item);
+    RefreshScriptList ();
+}
+
 // A marketplace script is a favourite of the palette by its slug, installed or not; an installed one also by its path,
 // as it was named before #3480, which its LocalScript says.
 bool ScriptManager::IsFavourite (const Script& script) const
@@ -4083,7 +4173,12 @@ void ScriptManager::PopUpChanged (const DG::PopUpChangeEvent& ev)
 {
     if (ev.GetSource () == &sortPopUp) {
         const short item = sortPopUp.GetSelectedItem ();
-        sortOrder = item == 2 ? SortOrder::Category : item == 3 ? SortOrder::Author : item == 4 ? SortOrder::Updated : SortOrder::Name;
+        // The header click selects the item too: only another order starts from A to Z again.
+        const SortOrder order = item == 2 ? SortOrder::Category : item == 3 ? SortOrder::Author : item == 4 ? SortOrder::Updated : item == 5 ? SortOrder::Status : SortOrder::Name;
+        if (order != sortOrder) {
+            sortOrder = order;
+            sortReversed = false;
+        }
         RefreshScriptList ();
         return;
     }

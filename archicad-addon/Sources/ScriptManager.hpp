@@ -218,9 +218,20 @@ private:
         Name,       // A to Z
         Category,   // by the order of the categories, then by name
         Author,     // by the author's name, then by name
-        Updated     // the newest version's day, the newest first, then by name; scripts without a day last
+        Updated,    // the newest version's day, the newest first, then by name; scripts without a day last
+        Status      // an update, New, kept, installed, then the others; then by name (#3480)
     };
     SortOrder                sortOrder = SortOrder::Name;
+    // My scripts' order, by the column header clicked last (#3480).
+    enum class MineSortOrder {
+        Name,
+        Source,
+        Status
+    };
+    MineSortOrder            mineSortOrder = MineSortOrder::Name;
+    // A second click on the same column header reverses the order, on either tab.
+    bool                     sortReversed = false;
+    bool                     mineSortReversed = false;
 
     // What Undo puts back: the script uninstalled or the file deleted last, moved to removed-scripts, until another
     // one is (the folder is emptied when the window opens in the next session).
@@ -315,8 +326,10 @@ private:
     // Shows the README and screenshots of the script in the browser; hides it when the catalogue gives no url.
     void RefreshReadme (const Script* script);
     void SetupScriptListColumns ();
-    // Orders shownScripts by sortOrder.
+    // Orders shownScripts by sortOrder, reversed with sortReversed.
     void SortShownScripts ();
+    // The rank of the script's status in the Status order: an update, New, kept, installed, then the others.
+    int GetStatusRank (const Script& script) const;
     void LayoutScriptListColumns ();
 
     const Script* GetSelectedScript () const;
@@ -358,6 +371,7 @@ private:
     virtual void ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev) override;
     virtual void ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed) override;
     virtual void ListBoxClicked (const DG::ListBoxClickEvent& ev) override;
+    virtual void ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEvent& ev) override;
     // Both overloads of ListBoxDragEntered, so that whichever DG calls accepts the files.
     virtual void ListBoxDragEntered (const DG::ListBoxDropTargetEvent& ev, DG::DragDrop::Effect* effect, bool* defBehaviour) override;
     virtual void ListBoxDragEntered (const DG::ListBoxDropTargetEvent& ev, DG::DragDrop::Effect* effect, bool* defBehaviour,

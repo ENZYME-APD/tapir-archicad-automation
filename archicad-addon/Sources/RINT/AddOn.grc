@@ -383,6 +383,7 @@
 /* [124] */ "Kept"
 /* [125] */ "Favourites"
 /* [126] */ "All creators"
+/* [127] */ "By status"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {

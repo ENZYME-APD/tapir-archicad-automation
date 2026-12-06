@@ -489,6 +489,7 @@
 // The features of #3480 by @strawbale23: favourites, followed creators, sorting by header, tooltips
 #define ID_SCRIPT_MANAGER_STRINGS_FILTER_FAVOURITES 125
 #define ID_SCRIPT_MANAGER_STRINGS_ALL_CREATORS   126
+#define ID_SCRIPT_MANAGER_STRINGS_SORT_STATUS    127   // the Sort pop-up's item for SortOrder::Status
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1
