@@ -1197,15 +1197,15 @@ GS::Optional<GS::ObjectState> GetElementOfType (const API_Guid& elemGuid, const 
 
 // Creates one element of the given type from the tool defaults; setElement fills it from the support
 // or link (SetElementFromSupport and SetElementFromLink set the type and the external element data).
+// No memo is read or passed, as in the DevKit's StructuralAnalyticalModel_Test: the memo of the defaults
+// carries the default support or link in its externalElemData, which refers to no member; with that memo
+// ACAPI_Element_Create threw and the whole command failed with APIERR_COMMANDFAILED (#3606).
 template <typename SetElement>
 GS::ObjectState CreateAnalyticalElement (const API_Guid& classID, const char* typeName, const SetElement& setElement)
 {
     API_Element element = {};
-    API_ElementMemo memo = {};
-    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-
     element.header.type = API_ElemType (classID);
-    GSErrCode err = ACAPI_Element_GetDefaults (&element, &memo);
+    GSErrCode err = ACAPI_Element_GetDefaults (&element, nullptr);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to get the defaults of the %s.", typeName));
     }
@@ -1213,7 +1213,7 @@ GS::ObjectState CreateAnalyticalElement (const API_Guid& classID, const char* ty
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to fill the %s element.", typeName));
     }
-    err = ACAPI_Element_Create (&element, &memo);
+    err = ACAPI_Element_Create (&element, nullptr);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to create the %s.", typeName));
     }
