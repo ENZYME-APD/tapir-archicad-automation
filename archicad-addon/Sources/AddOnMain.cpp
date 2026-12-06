@@ -2903,7 +2903,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetView2DTransformationsCommand> (
             navigatorCommands, "1.1.7",
-            "Get zoom and rotation of 2D views"
+            "Get the zoom and rotation of 2D windows. For a View Map view that saves its zoom (as SetViewRotation makes it do) it returns the zoom and rotation the view is saved with, like GetViewSettings; for any other navigator item, and for databases, the current zoom and rotation of the database behind it."
         );
         err |= RegisterCommand<SetViewRotationCommand> (
             navigatorCommands, "1.1.7",
