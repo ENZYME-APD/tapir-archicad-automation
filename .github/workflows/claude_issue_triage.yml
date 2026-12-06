@@ -462,7 +462,9 @@ jobs:
             could hit (what no longer goes wrong), else `Release-note: <sentence>`
             for something new or changed (a command, setting, dialog, palette
             feature or script: what they can do now). Put it in
-            the same last paragraph as any other trailer. A change to CI, the
+            the same last paragraph as any other trailer. One line per feature,
+            not per parameter; a line about the Grasshopper plugin starts with
+            "Grasshopper:". A change to CI, the
             website, tests or the bots gets none. Never write `Release-highlight:`;
             a maintainer picks the week's headlines.
 
@@ -918,7 +920,9 @@ jobs:
             could hit (what no longer goes wrong), else `Release-note: <sentence>`
             for something new or changed (a command, setting, dialog, palette
             feature or script: what they can do now). Put it in
-            the same last paragraph as any other trailer. A change to CI, the
+            the same last paragraph as any other trailer. One line per feature,
+            not per parameter; a line about the Grasshopper plugin starts with
+            "Grasshopper:". A change to CI, the
             website, tests or the bots gets none. Never write `Release-highlight:`;
             a maintainer picks the week's headlines.
 

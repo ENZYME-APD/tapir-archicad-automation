@@ -14,10 +14,12 @@ a busy week. This writes a summary instead, from what changed between the two re
 The notes are short, as they are what users read: "What's new" first, at most ten lines in plain
 words, from the `Release-highlight:` trailers (a person's headline of the week, shown first, in
 bold) and then the `Release-note:` trailers of the commits between the two refs (CLAUDE.md,
-"Release notes"), each once, cleaned of links, @mentions and HTML; the rest of them folded. Then one
-line of counts; "Fixed", at most three lines from the `Release-fix:` trailers (a bug users could
-hit that no longer happens), the rest folded; the new commands each with the first sentence of its
-description (folded), one line of thanks and the link to every change.
+"Release notes"), each once, cleaned of links, @mentions and HTML, grouped by what the user works
+with (In Archicad, Scripts, Grasshopper, For scripts and AI assistants; Classify), each group's
+heading with its count of new scripts, components or commands; the rest folded. Then "Fixed", at
+most three lines from the `Release-fix:` trailers (a bug users could hit that no longer happens),
+the rest folded; the new commands by name per command group (folded), one line of thanks and the
+link to every change.
 The full list stays one click away: the summary ends with the compare link. weekly_release.yml
 adds the installer links above it and the code signing line below it. Standard library only.
 """

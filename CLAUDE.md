@@ -507,8 +507,13 @@ architect, naming the command or the menu item.
 A change only to CI, the website, tests, docs or the bots gets none, nor does each fix-up commit of
 the same change. The notes are short, as they are what most users read: `tools/release_notes.py`
 shows under "What's new" the highlights first, in bold, then the notes, at most ten lines in all,
-and under "Fixed" at most three fixes, each oldest first and once, and folds the rest; links,
-@-mentions and HTML are taken out, and a line over 200 characters is cut to its first sentence.
+grouped by what the user works with: *In Archicad* (palette, Script Manager, menus, dialogs, installer,
+updates), *Scripts* (built-in and marketplace), *Grasshopper*, and *For scripts and AI assistants* (the
+commands), each heading with its count of new scripts, components or commands; it picks the group from
+the note's words, so a note for the plugin starts with "Grasshopper:" and one for the palette names it.
+Under "Fixed" come at most three fixes, each oldest first and once, and the rest is folded, as are the
+new commands, by name per command group; links, @-mentions and HTML are taken out, and a line over 200
+characters is cut to its first sentence. Write one line per feature, not one per parameter.
 The issue bot writes `Release-note:` and `Release-fix:` trailers too (its prompt in `claude_issue_triage.yml`).
 
 ## CI
@@ -627,11 +632,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   concurrency group, and `grasshopper_coverage_issues.yml` ignores it (`Release rehearsal` run name).
   The release notes are the installer links, a short summary written by
   `tools/release_notes.py` ("What's new": at most ten lines from the `Release-highlight:` and
-  `Release-note:` trailers of the commits since the last release, see *Release notes*; one line
-  counting the new commands, Grasshopper components and marketplace scripts; "Fixed", at most
-  three lines from the `Release-fix:` trailers; the new commands
-  folded, each with the first sentence of its description; one line thanking who made the pull
-  requests and welcoming the new contributors; and the compare link) and the code
+  `Release-note:` trailers of the commits since the last release, see *Release notes*, grouped by
+  what the user works with, each group's heading counting its new scripts, components or commands;
+  "Fixed", at most three lines from the `Release-fix:` trailers; the new commands folded, by name
+  per command group; one line thanking who made the pull requests and welcoming the new
+  contributors; and the compare link) and the code
   signing line, not GitHub's list of every pull request, which is used only when the summary
   cannot be written.
 - `claude_issue_triage.yml` — the issue bot. Every newly opened issue (`fix` job) and
