@@ -4,8 +4,11 @@ site-data, and the totals added to catalogue.json. No network: jsDelivr's answer
     python -m unittest discover tools/tests
 """
 
+import json
 import pathlib
+import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = pathlib.Path (__file__).resolve ().parent.parent.parent
@@ -73,6 +76,18 @@ class ScriptDownloads (unittest.TestCase):
             downloads.update ({'files': {}}, catalogue (), Fetch ({A: {'error': 'nope'}, B: []}))
         with self.assertRaises (ValueError):
             downloads.update ({'files': {}}, catalogue (), Fetch ({A: [{'name': '/x', 'hits': {'total': 3}}], B: []}))
+
+    def test_the_whole_tool_runs_before_anything_was_counted (self):
+        # The first runs after the change (--offline, no counts yet) must finish and leave the catalogue without counts.
+        with tempfile.TemporaryDirectory () as folder:
+            path = pathlib.Path (folder) / 'catalogue.json'
+            path.write_text (json.dumps (catalogue ()), encoding='utf-8')
+            for previous in ([], ['--previous', str (pathlib.Path (folder) / 'missing.json')]):
+                done = subprocess.run ([sys.executable, str (ROOT / 'tools' / 'generate_script_downloads.py'),
+                                        '--catalogue', str (path), '--offline'] + previous, capture_output=True, text=True)
+                self.assertEqual (done.returncode, 0, done.stderr)
+                self.assertIn ('none counted yet', done.stdout)
+                self.assertNotIn ('downloads', json.loads (path.read_text (encoding='utf-8')) ['scripts'] [0])
 
     def test_only_addresses_on_jsdelivr_are_counted (self):
         data = catalogue ()

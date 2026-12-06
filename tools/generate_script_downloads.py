@@ -142,7 +142,8 @@ def main ():
     with open (args.catalogue, 'w', encoding='utf-8', newline='\n') as file:
         json.dump (catalogue, file, ensure_ascii=False, indent=2)
         file.write ('\n')
-    print ('Downloads: ' + ', '.join (f'{s["slug"]} {s["downloads"]}' for s in catalogue.get ('scripts', [])))
+    counted = [s for s in catalogue.get ('scripts', []) if 'downloads' in s]
+    print ('Downloads: ' + (', '.join (f'{s["slug"]} {s["downloads"]}' for s in counted) if counted else 'none counted yet'))
 
 
 if __name__ == '__main__':
