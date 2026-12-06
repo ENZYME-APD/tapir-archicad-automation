@@ -112,5 +112,6 @@
         'La documentazione di Tapir: guide e tutorial, ogni comando JSON, i componenti Grasshopper, il client Python, ciò che Tapir copre dell\'API di Archicad e come funziona una chiamata a Tapir.',
     // What to do with each code box
     'What a script sends': 'Cosa invia uno script',
-    'What Archicad answers': 'Cosa risponde Archicad'
+    'What Archicad answers': 'Cosa risponde Archicad',
+    'Coming from Dynamo?': 'Arrivi da Dynamo?'
 });
