@@ -6307,7 +6307,7 @@ GS::Optional<GS::UniString> SetDetailsOfElementsCommand::GetInputParametersSchem
                                 },
                                 "drawIndex": {
                                     "type": "number",
-                                    "description": "The element's level in Archicad's Display Order (Bring Forward, Send Backward): a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front), or 0 to reset the element to the default level of its type (Reset Display Order), e.g. 6 for a fill. Only the level changes; among the elements of the same level the element keeps its place. Doors, windows and skylights cannot go below level 7 or below their wall or roof. Any other value (15, -1, 2.5) gives an error item and changes nothing of the element."
+                                    "description": "The element's level in Archicad's Display Order (Bring Forward, Send Backward): a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front), or 0 to reset the element to the default level of its type (Reset Display Order), e.g. 6 for a fill. Only the level changes; among the elements of the same level the element keeps its place. Doors, windows and skylights cannot go below level 7 or below their wall or roof. Any other value (15, -1, 2.5) gives an error item and changes nothing of the element. A level Archicad does not keep (below 7 or below the host for a door, window or skylight; an Opening (Opening tool) element cannot be moved) is an error that names the level the element stayed on; the other details given are applied."
                                 },
                                 "typeSpecificDetails": {
                                     "$ref": "#/TypeSpecificSettings"
@@ -6433,6 +6433,9 @@ GS::Optional<GS::UniString> SetDetailsOfElementsCommand::GetRawResponseSchema ()
 //   due to multi-host nature (can span Wall, Slab, Roof, Shell, Beam, Column).
 // • Morph, Railing, PolyLine: ResetOrder is a no-op; reset (drawIndex = 0)
 //   is simulated by stepping from current position to the class default.
+// • A level 1-14 the element did not reach is read back and reported as a
+//   failed execution result (DescribeDrawIndexNotApplied, #3495); a reset is
+//   not checked.
 // ============================================================
 
 static bool IsOpeningType (const API_Elem_Head& head)
@@ -6697,6 +6700,51 @@ static GS::UniString DescribeHeaderNotApplied (const API_Elem_Head&       elemHe
             break;
         default:
             message += " If the element is a part of another element (of a Stair, Railing, Beam or Column, for example), its layer and story follow that element; set them on it.";
+            break;
+    }
+    message += " The other details given were applied.";
+    return message;
+}
+
+// The Display Order commands (ACAPI_Grouping_Tool) do not fail when Archicad keeps the element
+// where it was: a door, window or skylight never goes below 7 or below its host, and an Opening
+// tool element does not move at all (see the notes above). The level is read back so a drawIndex
+// not taken is reported, not answered with success (#3495). elem is the element as it was read
+// before the change, for the host of a door, window or skylight. Returns the error message, or an
+// empty string when the element is on the requested level. A reset (drawIndex 0) is not checked.
+static GS::UniString DescribeDrawIndexNotApplied (const API_Element& elem, short requestedDrawIndex)
+{
+    if (requestedDrawIndex <= 0) {
+        return GS::UniString ();
+    }
+    const Int32 expected = GS::Max (1, GS::Min ((Int32) requestedDrawIndex, 14));
+
+    API_Elem_Head changedHead = {};
+    changedHead.guid = elem.header.guid;
+    if (ACAPI_Element_GetHeader (&changedHead) != NoError || (Int32) changedHead.drwIndex == expected) {
+        return GS::UniString ();
+    }
+
+    GS::UniString message = GS::UniString::Printf ("Archicad did not apply drawIndex: the element stayed on display order level %d instead of %d.",
+        static_cast<int> (changedHead.drwIndex), static_cast<int> (expected));
+    switch (GetElemTypeId (elem.header)) {
+        case API_DoorID:
+        case API_WindowID:
+        case API_SkylightID: {
+            API_Elem_Head hostHead = {};
+            hostHead.guid = (GetElemTypeId (elem.header) == API_SkylightID) ? elem.skylight.owner : elem.window.owner;
+            if (ACAPI_Element_GetHeader (&hostHead) == NoError) {
+                message += GS::UniString::Printf (" A door, window or skylight cannot go below level 7, nor below its host wall or roof, which is on level %d.",
+                    static_cast<int> (hostHead.drwIndex));
+            } else {
+                message += " A door, window or skylight cannot go below level 7, nor below its host wall or roof.";
+            }
+            message += " drawIndex 0 resets its host and the host's openings to their default level.";
+        } break;
+        case API_OpeningID:
+            message += " The display order of an Opening (Opening tool) element cannot be changed.";
+            break;
+        default:
             break;
     }
     message += " The other details given were applied.";
@@ -7644,6 +7692,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         continue;
                     }
                 }
+            }
+            // Checked last, after the other read-backs and the move back (#3495).
+            const GS::UniString drawIndexNotApplied = DescribeDrawIndexNotApplied (elem, drwIndexTarget);
+            if (!drawIndexNotApplied.IsEmpty ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, drawIndexNotApplied));
+                continue;
             }
 
             changeReporter.MarkChanged (elem.header.guid);
