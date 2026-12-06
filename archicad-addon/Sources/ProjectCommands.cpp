@@ -902,8 +902,7 @@ GS::Optional<GS::UniString> GetNoteAutotextsCommand::GetInputParametersSchema ()
                 "description": "The type of the element that owns the note, e.g. 'Dimension', 'RadialDimension', 'LevelDimension' or 'AngleDimension'."
             },
             "dimensionAppearance": {
-                "type": "string",
-                "enum": ["Linear", "Cumulative", "Baseline", "Elevation"],
+                "$ref": "#/DimensionAppearance",
                 "description": "Optional dimension type, as in the Dimension Settings, whose note autotexts are listed when noteOwnerType is 'Dimension'. Defaults to Linear. Not allowed with other owner types."
             }
         },

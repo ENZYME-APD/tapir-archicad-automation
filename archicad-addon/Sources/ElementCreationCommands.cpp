@@ -9679,17 +9679,15 @@ static const char* LevelDimensionSettingsSchemaProperties = R"(
                         "description": "Hide the dimension together with its associated element (the 'Hide with associated element' setting). Available from Archicad 29; on earlier versions the command fails when it is given. Optional parameter."
                     },
                     "textContent": {
-                        "type": "string",
-                        "enum": ["Measured", "Custom"],
-                        "description": "Content of the dimension text: 'Measured' shows the level value, 'Custom' shows customText. Optional parameter; giving customText alone also switches to 'Custom'."
+                        "$ref": "#/LevelDimensionTextContent",
+                        "description": "Optional. Giving customText alone also switches to Custom."
                     },
                     "customText": {
                         "type": "string",
                         "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'FBOK <MEASUREDVALUE>'. Write the Autotext keys as GetDetailsOfElements returns them in customText for a level dimension set up in Archicad with the wanted Autotext (they are read with the autotext flag off). Sets textContent to 'Custom'; fails together with textContent 'Measured'. Optional parameter."
                     },
                     "secondTextContent": {
-                        "type": "string",
-                        "enum": ["Measured", "Custom"],
+                        "$ref": "#/LevelDimensionTextContent",
                         "description": "Content of the second text, shown by the marker types with two texts: 'Measured' or 'Custom' (secondCustomText). Optional parameter; giving secondCustomText alone also switches to 'Custom'."
                     },
                     "secondCustomText": {
@@ -10195,13 +10193,11 @@ static const char* AngleDimensionSettingsSchemaProperties = R"(
                         "description": "Where the dimension text is: above, in or below the dimension arc (API textPos). Optional parameter."
                     },
                     "textDirection": {
-                        "type": "string",
-                        "enum": ["Parallel", "Horizontal", "Perpendicular"],
-                        "description": "The direction of the dimension text: parallel or perpendicular to the dimension arc, or horizontal (API textWay). Optional parameter."
+                        "$ref": "#/AngleDimensionTextDirection",
+                        "description": "Optional."
                     },
                     "witnessForm": {
-                        "type": "string",
-                        "enum": ["None", "Small", "Large", "Fix"],
+                        "$ref": "#/DimensionWitnessForm",
                         "description": "The witness line form: none, small, large (witnessValue is their length) or fixed gap (witnessValue is the gap) (API witnessForm). Optional parameter."
                     },
                     "witnessValue": {
