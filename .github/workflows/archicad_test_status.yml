@@ -13,8 +13,10 @@ name: Archicad Test Status
 # the commit status `archicad-test/AC<version>` on the pull request's head:
 # success for PASS, failure for FAIL. claude_auto_merge.yml does not merge a
 # bot pull request whose newest status of any `archicad-test/*` context is a
-# failure; a head nobody tested has none, which does not block. A new push
-# makes a new head without the status, so the test is repeated for it.
+# failure; a head nobody tested has none, which does not block, and a head with
+# a pass is merged without the waiting time (BOT_AUTO_MERGE_DELAY_HOURS), so
+# this starts claude_auto_merge.yml after setting a success. A new push makes a
+# new head without the status, so the test is repeated for it.
 #
 # Who counts: everyone (the maintainer's decision). Testers run the runner
 # under their own GitHub accounts, which need no access to this repository, and
@@ -48,6 +50,7 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write        # the archicad-test/AC<version> status
+      actions: write         # start claude_auto_merge.yml after a pass
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
@@ -99,3 +102,18 @@ jobs:
             -f description="$verdict $passed/$scored, tested by $AUTHOR" \
             -f target_url="$COMMENT_URL" >/dev/null
           echo "archicad-test/AC$version = $status on $head"
+
+          # A pass ends a bot pull request's waiting time (claude_auto_merge.yml
+          # checks every other gate), and auto-merge otherwise wakes only on a
+          # finished build or every six hours. A status set with GITHUB_TOKEN
+          # starts no workflow, so start it here, unless a run already waits.
+          if [ "$status" = success ]; then
+            waiting=$(gh api "repos/$REPO/actions/workflows/claude_auto_merge.yml/runs?per_page=50" \
+              --jq '[.workflow_runs[] | select(.status == "queued" or .status == "pending" or .status == "waiting" or .status == "requested")] | length' || echo 1)
+            if [ "$waiting" -eq 0 ]; then
+              gh workflow run claude_auto_merge.yml --repo "$REPO" --ref main \
+                || echo "::warning::could not start claude_auto_merge.yml"
+            else
+              echo "An auto-merge run is already waiting to run."
+            fi
+          fi
