@@ -113,5 +113,6 @@
     // What to do with each code box
     'What a script sends': 'Ce qu\'un script envoie',
     'What Archicad answers': 'Ce qu\'Archicad répond',
-    'Coming from Dynamo?': 'Vous venez de Dynamo ?'
+    'Coming from Dynamo?': 'Vous venez de Dynamo ?',
+    'Looking for macros?': 'Vous cherchez des macros ?'
 });

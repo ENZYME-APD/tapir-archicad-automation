@@ -113,5 +113,6 @@
     // What to do with each code box
     'What a script sends': '脚本发送的内容',
     'What Archicad answers': 'Archicad 的回答',
-    'Coming from Dynamo?': '用过 Dynamo？'
+    'Coming from Dynamo?': '用过 Dynamo？',
+    'Looking for macros?': '在找宏？'
 });
