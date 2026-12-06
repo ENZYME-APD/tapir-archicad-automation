@@ -107,6 +107,8 @@
         "Ouvrir le guide",
     "{sign}{diff} in {days} days":
         "{sign}{diff} en {days} jours",
+    "{sign}{diff} in 1 day":
+        "{sign}{diff} en 1 jour",
     "A day for the newest release, {tag}":
         "Par jour pour la dernière version, {tag}",
     "Releases since {month}":
@@ -125,8 +127,8 @@
         "Graphique des téléchargements. Les flèches gauche et droite lisent les chiffres pas à pas, Début et Fin vont au premier et au dernier, Échap les masque.",
     "Archicad {version}":
         "Archicad {version}",
-    "Live from GitHub, read at {time}: {diff} since {since}":
-        "En direct de GitHub, lu à {time} : {diff} depuis {since}",
+    "Live from GitHub, read at {time}: {diff} since the hourly count at {since}":
+        "En direct de GitHub, lu à {time} : {diff} depuis le comptage horaire de {since}",
     "By Tapir version":
         "Par version de Tapir",
     "The Windows and Mac files of each release, the newest first.":
