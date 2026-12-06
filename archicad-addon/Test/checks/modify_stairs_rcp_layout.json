@@ -1,0 +1,86 @@
+{
+  "title": "ModifyStairs writes showNumbering, showUpDownText and the break line angle of the reflected ceiling plan display, independently of the floor plan display (#3425)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "create a straight stair",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [
+              { "x": 812.0, "y": 744.0 },
+              { "x": 818.0, "y": 744.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2
+          }
+        ]
+      },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "stair created" }
+      ]
+    },
+    {
+      "id": "turn the RCP numbering and up/down text on and the floor plan ones off",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          {
+            "elementId": { "guid": "${s}" },
+            "floorPlanLayout": { "showNumbering": false, "showUpDownText": false },
+            "reflectedCeilingPlanLayout": { "showNumbering": true, "showUpDownText": true }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "RCP numbering and up/down text applied and read back as given" }
+      ]
+    },
+    {
+      "id": "read the numbering and up/down text back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showNumbering", "eq": true, "name": "RCP numbering shown" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showUpDownText", "eq": true, "name": "RCP up/down text shown" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showNumbering", "eq": false, "name": "floor plan numbering stays off" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showUpDownText", "eq": false, "name": "floor plan up/down text stays off" },
+        { "path": "detailsOfElements[0].details.flightWidth", "approx": 1.2, "name": "flight width unchanged" }
+      ]
+    },
+    {
+      "id": "set the RCP break line angle alone",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          {
+            "elementId": { "guid": "${s}" },
+            "reflectedCeilingPlanLayout": { "breakLineAngleType": "AngleToVertical", "breakLineAngle": 0.45 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "RCP break line angle applied and read back as given" }
+      ]
+    },
+    {
+      "id": "read the break line angle back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.breakLineAngleType", "eq": "AngleToVertical", "name": "RCP break line angle type" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.breakLineAngle", "approx": 0.45, "name": "RCP break line angle" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showNumbering", "eq": true, "name": "RCP numbering kept from the earlier change" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showNumbering", "eq": false, "name": "floor plan numbering kept from the earlier change" }
+      ]
+    }
+  ]
+}

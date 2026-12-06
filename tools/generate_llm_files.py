@@ -52,12 +52,12 @@ DISCORD = 'https://discord.gg/NAnSennmpY'
 PAGES = [
     ('', 'Docs'), ('start/', 'Docs'), ('docs/', 'Docs'), ('scripts/', 'Docs'), ('scripts/share/', 'Docs'),
     ('grasshopper/', 'Docs'), ('ai/', 'Docs'), ('tutorials/', 'Docs'),
-    ('community/', 'Project'), ('roadmap/', 'Project'), ('test/', 'Project'), ('about/', 'Project'),
+    ('community/', 'Project'), ('roadmap/', 'Project'), ('test/', 'Project'), ('downloads/', 'Project'), ('about/', 'Project'),
 ]
 LIVE_PAGES = [
     ('archicad-addon/', 'The command reference, also as Markdown and JSON: commands.md and commands.json '
                         '(the index) and one file per command group under commands/.'),
-    ('api-coverage/', 'Which parts of the Archicad API Tapir uses, updated hourly; data: '
+    ('api-coverage/', 'Which parts of the Archicad API Tapir uses, updated several times a day; data: '
                       + RAW + '/api-coverage/api-coverage.md'),
     ('gh-coverage/', 'Which Tapir commands have a Grasshopper component; data: '
                      + RAW + '/api-coverage/gh-coverage.md'),

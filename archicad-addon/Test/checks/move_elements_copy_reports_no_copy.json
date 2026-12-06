@@ -1,0 +1,182 @@
+{
+  "title": "MoveElements copy: true answers an error, not success, when Archicad makes no copy (a dimension in a 3D Document), and still copies a dimension of the floor plan (#3550)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "requiresEmpty": [ "Dimension" ],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "an elevation dimension on the floor plan",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "appearance": "Elevation",
+            "referencePoint": { "x": 1110.0, "y": 1109.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 1110.0, "y": 1110.0 } },
+              { "coordinate": { "x": 1113.0, "y": 1110.0 } }
+            ]
+          }
+        ]
+      },
+      "save": { "planDim": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "floor plan dimension created" }
+      ]
+    },
+    {
+      "id": "move a copy of the floor plan dimension by (2, 1)",
+      "command": "MoveElements",
+      "creates": false,
+      "params": {
+        "elementsWithMoveVectors": [
+          { "elementId": { "guid": "${planDim}" }, "moveVector": { "x": 2.0, "y": 1.0, "z": 0.0 }, "copy": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1 },
+        { "path": "executionResults[0].success", "eq": true, "name": "the copy made on the floor plan is still a success" }
+      ]
+    },
+    {
+      "id": "the floor plan has the dimension and its copy",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Dimension" },
+      "save": { "planDims": "elements" },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "one new dimension, not none" }
+      ]
+    },
+    {
+      "id": "a 3D Document",
+      "command": "Create3DDocuments",
+      "creates": false,
+      "params": {
+        "documentsData": [
+          { "name": "TapirCheck 3D Document 3550", "referenceId": "TC3D-3550" }
+        ]
+      },
+      "save": {
+        "docDb": "databases[0].databaseId.guid",
+        "docNav": "databases[0].navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "3D Document created" }
+      ]
+    },
+    {
+      "id": "activate the 3D Document",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${docDb}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "it is a 3D Document window",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "3DDocument" }
+      ]
+    },
+    {
+      "id": "an elevation dimension in the 3D Document (deleted with the document)",
+      "command": "CreateAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsData": [
+          {
+            "appearance": "Elevation",
+            "referencePoint": { "x": 1120.0, "y": 1119.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "witnessPoints": [
+              { "coordinate": { "x": 1120.0, "y": 1120.0 } },
+              { "coordinate": { "x": 1123.0, "y": 1120.0 } }
+            ]
+          }
+        ]
+      },
+      "save": { "docDim": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "3D Document dimension created" }
+      ]
+    },
+    {
+      "id": "the 3D Document holds one dimension",
+      "command": "GetElementsByCriteria",
+      "creates": false,
+      "params": { "types": [ "Dimension" ], "databases": [ { "databaseId": { "guid": "${docDb}" } } ] },
+      "expect": [
+        { "path": "executionResultForDatabases[0].success", "eq": true, "name": "the 3D Document was read" },
+        { "path": "count", "eq": 1, "name": "the dimension is in the 3D Document" }
+      ]
+    },
+    {
+      "id": "[move a copy of the 3D Document dimension by (2, 1)]",
+      "command": "MoveElements",
+      "creates": false,
+      "params": {
+        "elementsWithMoveVectors": [
+          { "elementId": { "guid": "${docDim}" }, "moveVector": { "x": 2.0, "y": 1.0, "z": 0.0 }, "copy": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1 },
+        { "path": "executionResults[0].success", "eq": false, "name": "no copy made, so no success (#3550)" },
+        { "path": "executionResults[0].error.message", "contains": "made no copy", "name": "the error says no copy was made" }
+      ]
+    },
+    {
+      "id": "the 3D Document still holds one dimension",
+      "command": "GetElementsByCriteria",
+      "creates": false,
+      "params": { "types": [ "Dimension" ], "databases": [ { "databaseId": { "guid": "${docDb}" } } ] },
+      "expect": [
+        { "path": "count", "eq": 1, "name": "no copy appeared, as the error said" }
+      ]
+    },
+    {
+      "id": "[CopyElements of the 3D Document dimension by (1, 1)]",
+      "command": "CopyElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${docDim}" } } ],
+        "offset": { "x": 1.0, "y": 1.0, "z": 0.0 }
+      },
+      "expect": [
+        { "path": "copies", "len": 1 },
+        { "path": "copies[0].elements", "len": 0, "name": "no copy listed" },
+        { "path": "copies[0].error.message", "contains": "made no copy", "name": "CopyElements says so too" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "command": "DeleteElements",
+      "params": { "elements": "${planDims}" }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${docNav}" } } ] }
+    }
+  ]
+}
