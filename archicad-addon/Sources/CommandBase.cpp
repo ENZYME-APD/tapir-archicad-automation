@@ -2601,3 +2601,14 @@ std::map<short, GS::UniString> GetStoryNames ()
     BMKillHandle (reinterpret_cast<GSHandle*> (&storyInfo.data));
     return names;
 }
+
+// The renovation status as the commands name it (#/RenovationStatus).
+const char* RenovationStatusToString (API_RenovationStatusType status)
+{
+    switch (status) {
+        case API_ExistingStatus:   return "Existing";
+        case API_NewStatus:        return "New";
+        case API_DemolishedStatus: return "Demolished";
+        default:                   return "Undefined";
+    }
+}

@@ -1909,16 +1909,6 @@ struct ModelSummary {
     GS::HashSet<API_Guid>                                  countedElements;
 };
 
-static const char* ModelSummaryRenovationStatusName (int status)
-{
-    switch (status) {
-        case API_ExistingStatus:   return "Existing";
-        case API_NewStatus:        return "New";
-        case API_DemolishedStatus: return "Demolished";
-        default:                   return "Undefined";
-    }
-}
-
 // Counts one listed element. An element listed twice (in two of the given databases) is counted once.
 static void AddToModelSummary (const API_Guid& elemGuid, bool includeClassifications, ModelSummary& summary)
 {
@@ -2019,7 +2009,7 @@ static GS::ObjectState CreateModelSummaryResponse (const ModelSummary& summary, 
 
     const auto& byRenovationStatus = response.AddList<GS::ObjectState> ("byRenovationStatus");
     for (const auto& status : summary.byRenovationStatus) {
-        byRenovationStatus (GS::ObjectState ("renovationStatus", ModelSummaryRenovationStatusName (status.first), "count", status.second));
+        byRenovationStatus (GS::ObjectState ("renovationStatus", RenovationStatusToString (static_cast<API_RenovationStatusType> (status.first)), "count", status.second));
     }
 
     if (includeClassifications) {
@@ -2156,8 +2146,7 @@ GS::Optional<GS::UniString> GetModelSummaryCommand::GetRawResponseSchema () cons
                     "type": "object",
                     "properties": {
                         "renovationStatus": {
-                            "type": "string",
-                            "enum": ["Existing", "New", "Demolished", "Undefined"]
+                            "$ref": "#/RenovationStatus"
                         },
                         "count": {
                             "type": "integer"

@@ -391,6 +391,8 @@ using Stories = std::map<short, Story>;
 Stories GetStories ();
 // The name of every story by its index.
 std::map<short, GS::UniString> GetStoryNames ();
+// The renovation status as the commands name it: Existing, New, Demolished or Undefined (#/RenovationStatus).
+const char* RenovationStatusToString (API_RenovationStatusType status);
 // Returns the index of the highest story whose level is at or below zPos and the offset of zPos
 // from that level. A zPos below every story resolves to the lowest story with a negative offset.
 GS::Pair<short, double> GetFloorIndexAndOffset (const double zPos, const Stories& stories);
