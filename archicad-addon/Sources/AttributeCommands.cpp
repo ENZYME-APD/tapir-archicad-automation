@@ -10050,7 +10050,7 @@ GS::Optional<GS::UniString> ReindexLayersCommand::GetRawResponseSchema () const
                                 },
                                 "warnings": {
                                     "type": "array",
-                                    "description": "What did not work after the layer was moved: its name and flags, or the move into its attribute folder.",
+                                    "description": "What did not work after the layer was moved: its name and flags, or the move into its attribute folder. With dryRun, also the view and layout databases that were not read, by name: one Archicad reports as not existing yet (a view never opened or generated, such as in a new project) holds no element and is skipped, also without dryRun; one that could not be read for another reason is listed with its error, and its elements are missing from elements. Without dryRun such a database stops the move with an error that names it, since deleting the old layer would delete its elements there.",
                                     "items": {
                                         "type": "string"
                                     }
@@ -10149,23 +10149,45 @@ void AddDatabaseOnce (GS::Array<API_DatabaseInfo>& databases, const API_Database
 }
 
 // Lists the elements on the layer in every database. Any database that cannot be read fails the whole scan,
-// because the scan decides whether the layer may be deleted, and deleting a layer deletes its elements.
+// because the scan decides whether the layer may be deleted, and deleting a layer deletes its elements. The one
+// exception is a database Archicad reports as not existing (APIERR_BADDATABASE, "the requested database does not
+// exist"), such as a view of a new project that was never opened or generated (#3527): it holds no element, so it is
+// skipped. Every database that is skipped or fails is named in problems, and the scan goes on, so that all of them are
+// named; the first error is returned.
 // The model elements shown in a section, elevation, interior elevation or 3D document (API_SectElemID) are not
 // listed: changing their layer reports success but keeps it, and a rebuild of their view recreates them from the
 // element they show, on that element's layer (tested on Archicad 29). Their views are added to sectionElementViews.
-GSErrCode CollectElementsOnLayer (const GS::Array<API_DatabaseInfo>& databases, const API_AttributeIndex& layer, GS::Array<ElementInDatabase>& elements, GS::Array<API_DatabaseInfo>* sectionElementViews = nullptr)
+GSErrCode CollectElementsOnLayer (const GS::Array<API_DatabaseInfo>& databases, const API_AttributeIndex& layer, GS::Array<ElementInDatabase>& elements, GS::Array<API_DatabaseInfo>* sectionElementViews = nullptr, GS::Array<GS::UniString>* problems = nullptr)
 {
     elements.Clear ();
+    GSErrCode firstError = NoError;
+    const auto addProblem = [&] (GSErrCode err, const GS::UniString& problem) {
+        if (problems != nullptr) {
+            problems->Push (problem);
+        }
+        if (firstError == NoError) {
+            firstError = err;
+        }
+    };
     for (const API_DatabaseInfo& database : databases) {
+        const GS::UniString databaseName = GS::UniString (database.name);
         API_DatabaseInfo current = database;
         GSErrCode err = ACAPI_Database_ChangeCurrentDatabase (&current);
+        if (err == APIERR_BADDATABASE) {
+            if (problems != nullptr) {
+                problems->Push ("The view or layout database '" + databaseName + "' does not exist yet (Archicad has not generated it), so it holds no element and was skipped.");
+            }
+            continue;
+        }
         if (err != NoError) {
-            return err;
+            addProblem (err, GS::UniString::Printf ("The view or layout database '%T' could not be opened (error %d).", databaseName.ToPrintf (), (int) err));
+            continue;
         }
         GS::Array<API_Guid> guids;
         err = ACAPI_Element_GetElemList (API_ZombieElemID, &guids);
         if (err != NoError) {
-            return err;
+            addProblem (err, GS::UniString::Printf ("The elements of the view or layout database '%T' could not be listed (error %d).", databaseName.ToPrintf (), (int) err));
+            continue;
         }
         for (const API_Guid& guid : guids) {
             API_Elem_Head head = {};
@@ -10182,7 +10204,16 @@ GSErrCode CollectElementsOnLayer (const GS::Array<API_DatabaseInfo>& databases, 
             elements.Push ({ database, guid });
         }
     }
-    return NoError;
+    return firstError;
+}
+
+GS::UniString JoinProblems (const GS::Array<GS::UniString>& problems)
+{
+    GS::UniString joined;
+    for (const GS::UniString& problem : problems) {
+        joined += (joined.IsEmpty () ? "" : " ") + problem;
+    }
+    return joined;
 }
 
 GSErrCode SetLayerOfElementInDatabase (const ElementInDatabase& element, const API_AttributeIndex& layer)
@@ -10400,9 +10431,15 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
 
     GS::Array<ElementInDatabase> elements;
     GS::Array<API_DatabaseInfo> sectionElementViews;
-    err = CollectElementsOnLayer (databases, oldIndex, elements, &sectionElementViews);
-    if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to read the elements of every view and layout, so the layer was not moved.");
+    // Only a dry run goes on when a database cannot be read: it deletes nothing, and the databases are named in its
+    // warnings. A move deletes the old layer, which would delete its elements in a database that was not read.
+    GS::Array<GS::UniString> warnings;
+    err = CollectElementsOnLayer (databases, oldIndex, elements, &sectionElementViews, &warnings);
+    if (err != NoError && !dryRun) {
+        return CreateErrorResponse (err, "Failed to read the elements of every view and layout, so the layer was not moved. " + JoinProblems (warnings));
+    }
+    if (!dryRun) {
+        warnings.Clear (); // Only databases that do not exist were skipped, and they hold no element.
     }
     GS::Array<ElementInDatabase> blocked;
     for (const ElementInDatabase& element : elements) {
@@ -10437,6 +10474,9 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
         const auto& toolDefaults = result.AddList<GS::UniString> ("toolDefaults");
         for (API_ElemTypeID typeID : UpdateToolDefaultsOnLayer (oldIndex, GS::NoValue)) {
             toolDefaults (GetElementTypeNonLocalizedName (typeID));
+        }
+        if (!warnings.IsEmpty ()) {
+            result.Add ("warnings", warnings);
         }
         return result;
     }
@@ -10565,7 +10605,6 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
     finalLayer.header.uniStringNamePtr = &finalName;
     finalLayer.header.flags = oldFlags;
     // The layer is moved at this point, so what fails from here on is reported as a warning with the result.
-    GS::Array<GS::UniString> warnings;
     if (ACAPI_Attribute_Modify (&finalLayer, nullptr) != NoError) {
         warnings.Push (GS::UniString::Printf ("Its name and flags could not be set back; it is called '%T'.", copyName.ToPrintf ()));
     }
@@ -11395,12 +11434,12 @@ void ScanElements (const GS::Array<API_DatabaseInfo>& databases, const ReindexJo
     for (const API_DatabaseInfo& database : databases) {
         API_DatabaseInfo current = database;
         if (ACAPI_Database_ChangeCurrentDatabase (&current) != NoError) {
-            scan.warnings.Push ("A view or layout database could not be opened, so its elements were not checked.");
+            scan.warnings.Push ("The view or layout database '" + GS::UniString (database.name) + "' could not be opened, so its elements were not checked.");
             continue;
         }
         GS::Array<API_Guid> guids;
         if (ACAPI_Element_GetElemList (API_ZombieElemID, &guids) != NoError) {
-            scan.warnings.Push ("The elements of a view or layout database could not be listed.");
+            scan.warnings.Push ("The elements of the view or layout database '" + GS::UniString (database.name) + "' could not be listed.");
             continue;
         }
         for (const API_Guid& guid : guids) {
@@ -12353,9 +12392,14 @@ GS::ObjectState DeleteAndReplaceLayer (const GS::Array<API_DatabaseInfo>& databa
 
     GS::Array<ElementInDatabase> elements;
     GS::Array<API_DatabaseInfo> sectionElementViews;
-    GSErrCode err = CollectElementsOnLayer (databases, oldIndex, elements, &sectionElementViews);
-    if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to read the elements of every view and layout, so the layer was not deleted.");
+    // As in ReindexLayer, only a dry run goes on when a database cannot be read, and names it in its warnings.
+    GS::Array<GS::UniString> warnings;
+    GSErrCode err = CollectElementsOnLayer (databases, oldIndex, elements, &sectionElementViews, &warnings);
+    if (err != NoError && !dryRun) {
+        return CreateErrorResponse (err, "Failed to read the elements of every view and layout, so the layer was not deleted. " + JoinProblems (warnings));
+    }
+    if (!dryRun) {
+        warnings.Clear (); // Only databases that do not exist were skipped, and they hold no element.
     }
     GS::Array<ElementInDatabase> hotlinked;
     for (const ElementInDatabase& element : elements) {
@@ -12375,7 +12419,6 @@ GS::ObjectState DeleteAndReplaceLayer (const GS::Array<API_DatabaseInfo>& databa
     GS::ObjectState result;
     result.Add ("attributeId", CreateGuidObjectState (layerGuid));
     result.Add ("replacementAttributeId", CreateGuidObjectState (replacementGuid));
-    GS::Array<GS::UniString> warnings;
     const auto addLists = [&] (const GS::Array<ElementInDatabase>& listedElements, const GS::Array<API_ElemTypeID>& toolDefaults, const GS::Array<GS::UniString>& favorites) {
         result.Add ("elements", GetElementIds (listedElements));
         result.Add ("hotlinkElements", GS::Array<GS::ObjectState> ());
@@ -12879,12 +12922,12 @@ StructureUsage CollectStructureUsageInProject (const GS::Array<API_DatabaseInfo>
     for (const API_DatabaseInfo& database : databases) {
         API_DatabaseInfo current = database;
         if (ACAPI_Database_ChangeCurrentDatabase (&current) != NoError) {
-            warnings.Push ("A view or layout database could not be opened, so its elements were not checked.");
+            warnings.Push ("The view or layout database '" + GS::UniString (database.name) + "' could not be opened, so its elements were not checked.");
             continue;
         }
         GS::Array<API_Guid> guids;
         if (ACAPI_Element_GetElemList (API_ZombieElemID, &guids) != NoError) {
-            warnings.Push ("The elements of a view or layout database could not be listed.");
+            warnings.Push ("The elements of the view or layout database '" + GS::UniString (database.name) + "' could not be listed.");
             continue;
         }
         for (const API_Guid& guid : guids) {
@@ -13764,12 +13807,12 @@ GS::ObjectState GetMissingAttributesCommand::Execute (const GS::ObjectState& par
     for (const API_DatabaseInfo& database : databases) {
         API_DatabaseInfo current = database;
         if (ACAPI_Database_ChangeCurrentDatabase (&current) != NoError) {
-            warnings.Push ("A view or layout database could not be opened, so its elements were not checked.");
+            warnings.Push ("The view or layout database '" + GS::UniString (database.name) + "' could not be opened, so its elements were not checked.");
             continue;
         }
         GS::Array<API_Guid> guids;
         if (ACAPI_Element_GetElemList (API_ZombieElemID, &guids) != NoError) {
-            warnings.Push ("The elements of a view or layout database could not be listed.");
+            warnings.Push ("The elements of the view or layout database '" + GS::UniString (database.name) + "' could not be listed.");
             continue;
         }
         for (const API_Guid& guid : guids) {
