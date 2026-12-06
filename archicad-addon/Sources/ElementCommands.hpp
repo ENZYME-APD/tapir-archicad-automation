@@ -33,6 +33,19 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 };
 
+// The values of up to 20 properties across the listed elements: per property the distinct values with their counts and a
+// few sample elements, the blanks and the elements it does not apply to, instead of every element's value.
+class GetPropertyValueSummaryCommand : public CommandBase
+{
+public:
+    GetPropertyValueSummaryCommand ();
+
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
 class GetElementTypeNamesCommand : public CommandBase
 {
 public:

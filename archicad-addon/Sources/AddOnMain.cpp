@@ -760,6 +760,10 @@ GSErrCode Initialize (void)
             elementCommands, "2.1.1",
             "Returns in one small answer what the current database (or the given databases) holds: the number of elements per type, per home story, per layer and per renovation status, and with includeClassifications per classification item. It counts the elements GetAllElements lists, with the same filters, so a script, a dashboard or an AI assistant learns the make-up of the model without listing every element."
         );
+        err |= RegisterCommand<GetPropertyValueSummaryCommand> (
+            elementCommands, "2.1.1",
+            "Returns, per given property, the distinct values of the elements with the number of elements that have each, the number with an empty value and the number for which the property is not available, plus a few sample elements per value. It reads the given elements, or the elements GetAllElements lists with the same filters, so finding duplicate IDs (minCount 2), checking a naming scheme or spotting missing values needs one small answer instead of every element's value."
+        );
         err |= RegisterCommand<CaptureElementStateCommand> (
             elementCommands, "1.8.0",
             "Captures the current state of the elements of the project and returns a stateId for it, so that GetElementChangesSince can later list what was created, modified and deleted since. The optional type selects how changes are detected (modification stamps by default, or the 3D model). The state is kept in a file in the temporary folder for the Archicad session only: it is lost when the project is closed or Archicad restarts, and ReleaseElementState frees it earlier."
