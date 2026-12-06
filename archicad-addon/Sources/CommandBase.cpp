@@ -2649,6 +2649,32 @@ GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementL
     return NoError;
 }
 
+// Whether the element is in the floor plan database (model elements and the 2D elements drawn
+// on the floor plan). False when its database cannot be determined.
+bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid)
+{
+    API_DatabaseInfo elemDb = {};
+    if (ACAPI_Database_GetContainingDatabase (&elemGuid, &elemDb) != NoError) {
+        return false;
+    }
+    if (ACAPI_Window_GetDatabaseInfo (&elemDb) != NoError) {
+        return false;
+    }
+    return elemDb.typeID == APIWind_FloorPlanID;
+}
+
+GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy)
+{
+    GS::Array<API_Neig> elementsToEdit = { API_Neig (elemGuid) };
+
+    API_EditPars editPars = {};
+    editPars.typeID = APIEdit_Drag;
+    editPars.endC = moveVector;
+    editPars.withDelete = !withCopy;
+
+    return ACAPI_Element_Edit (&elementsToEdit, editPars);
+}
+
 // The name of every story by its index.
 std::map<short, GS::UniString> GetStoryNames ()
 {
