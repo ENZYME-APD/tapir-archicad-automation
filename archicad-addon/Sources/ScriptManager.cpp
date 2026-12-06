@@ -1954,8 +1954,12 @@ void ScriptManager::RefreshCreatorList ()
                 }
             }
         }
-        std::sort (creators.begin (), creators.end (), [] (const Creator& a, const Creator& b) {
-            return std::tie (b.followed, a.sortName, a.key) < std::tie (a.followed, b.sortName, b.key);
+        // Stable: creators of the same name keep the order of the catalogue.
+        std::stable_sort (creators.begin (), creators.end (), [] (const Creator& a, const Creator& b) {
+            if (a.followed != b.followed) {
+                return a.followed;
+            }
+            return a.sortName < b.sortName;
         });
     }
 
