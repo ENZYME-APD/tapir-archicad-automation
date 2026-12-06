@@ -3773,6 +3773,43 @@ static void ForEachProfileEdge (const HatchObject& hatch, Func&& func)
 #endif
 }
 
+// Calls func (ProfileEdgeData&) for every edge of a profile hatch; func returns whether it changed the edge, and
+// the changed edges are written back into the hatch. From AC27 this reads and writes the hatch's edge vector
+// through the header's inline accessors only, never through VectorImage's GetProfileEdgeData (UIndex): on some
+// profiles that call traps inside Archicad even for an index within the vector, and on Archicad 30 for Mac the
+// trap is not a crash but a loop that keeps Archicad at 100 % CPU, so the attribute reference scan never
+// returned (#3543, after the crash of #2772).
+template <typename Func>
+static bool RewriteProfileEdges (HatchObject& hatch, Func&& func)
+{
+    bool changed = false;
+#ifdef ServerMainVers_2700
+    if (!hatch.HasProfileInfo ()) {
+        return false;
+    }
+    std::vector<ProfileEdgeData> edges = hatch.GetProfileEdgeData ();
+    for (ProfileEdgeData& edgeData : edges) {
+        if (func (edgeData)) {
+            changed = true;
+        }
+    }
+    if (changed) {
+        HatchProfileData profileData = hatch.GetProfileData ().Clone ();
+        profileData.SetProfileEdgeData (edges);
+        hatch.SetProfileData (std::move (profileData));
+    }
+#else
+    const UIndex edgeCount = GetHatchProfileEdgeCount (hatch);
+    for (UIndex i = 0; i < edgeCount; ++i) {
+        ProfileEdgeData* edgeData = hatch.GetProfileEdgeData (i);
+        if (edgeData != nullptr && func (*edgeData)) {
+            changed = true;
+        }
+    }
+#endif
+    return changed;
+}
+
 static GS::Optional<double> GetProfileModifierValue (const ProfileVectorImage& pvi, const PVI::ProfileVectorImageParameter& param, const GS::HashTable<GS::Guid, HatchObject>& hatches)
 {
     if (param.GetType () != PVI::ProfileVectorImageParameter::ParameterType::EdgeOffset) {
@@ -11767,22 +11804,22 @@ void ScanAttributes (const ReindexJob& job, bool apply, ReferenceScan& scan)
                         changed = true;
                     }
                     if (profileItem != nullptr && (job.type == API_LinetypeID || job.type == API_MaterialID)) {
-                        const UIndex edgeCount = GetHatchProfileEdgeCount (hatch);
-                        for (UIndex e = 0; e < edgeCount; ++e) {
-                            ProfileEdgeData* edgeData = hatch.GetProfileEdgeData (e);
-                            if (edgeData == nullptr) {
-                                continue;
-                            }
-                            if (job.type == API_LinetypeID && RewritePlain (ToPlainAttrIndex (edgeData->GetLineType ()), job, newPlain)) {
-                                edgeData->SetLineType (FromPlainAttrIndex (newPlain));
-                                changed = true;
+                        const bool edgesChanged = RewriteProfileEdges (hatch, [&] (ProfileEdgeData& edgeData) {
+                            Int32 newEdgePlain = 0;
+                            if (job.type == API_LinetypeID && RewritePlain (ToPlainAttrIndex (edgeData.GetLineType ()), job, newEdgePlain)) {
+                                edgeData.SetLineType (FromPlainAttrIndex (newEdgePlain));
+                                return true;
                             }
                             // The edge's material is its custom surface, an attribute reference only when the edge
                             // does not take the surface of the skin's building material.
-                            if (job.type == API_MaterialID && !edgeData->IsSurfaceFromBuildMat () && RewritePlain (ToPlainAttrIndex (edgeData->GetMaterial ()), job, newPlain)) {
-                                edgeData->SetMaterial (FromPlainAttrIndex (newPlain));
-                                changed = true;
+                            if (job.type == API_MaterialID && !edgeData.IsSurfaceFromBuildMat () && RewritePlain (ToPlainAttrIndex (edgeData.GetMaterial ()), job, newEdgePlain)) {
+                                edgeData.SetMaterial (FromPlainAttrIndex (newEdgePlain));
+                                return true;
                             }
+                            return false;
+                        });
+                        if (edgesChanged) {
+                            changed = true;
                         }
                     }
                 }
