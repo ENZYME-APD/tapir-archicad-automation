@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-05T11:53:33Z",
+ "generatedAt": "2026-12-06T04:51:25Z",
  "months": [
   {
    "month": "2022-07",
@@ -420,7 +420,7 @@
   },
   {
    "month": "2026-11",
-   "commits": 341,
+   "commits": 345,
    "issuesOpened": 529,
    "pullRequestsMerged": 1071,
    "discordMembers": 710,
@@ -428,14 +428,14 @@
   }
  ],
  "totals": {
-  "commits": 1593,
-  "discordMessages": 12899,
+  "commits": 1600,
+  "discordMessages": 12909,
   "discordMembers": 729,
   "discordMembersChange": {
    "diff": 89,
-   "days": 29
+   "days": 30
   },
-  "participants": 595
+  "participants": 594
  },
  "topContributors": [
   {
@@ -448,14 +448,14 @@
   {
    "name": "archispatialist",
    "login": "archispatialist",
-   "commits": 171,
-   "reports": 225,
+   "commits": 201,
+   "reports": 254,
    "tests": 0
   },
   {
    "name": "parikshit99",
    "login": "parikshit99",
-   "commits": 144,
+   "commits": 150,
    "reports": 202,
    "tests": 3
   },
@@ -476,7 +476,7 @@
   {
    "name": "Cri5chan",
    "login": "Cri5chan",
-   "commits": 137,
+   "commits": 138,
    "reports": 2,
    "tests": 0
   },
@@ -518,7 +518,7 @@
   {
    "name": "cmartif",
    "login": "cmartif",
-   "commits": 29,
+   "commits": 34,
    "reports": 20,
    "tests": 0
   },
@@ -681,6 +681,13 @@
    "tests": 0
   },
   {
+   "name": "SHINYA-OZ",
+   "login": "shinya-oz",
+   "commits": 3,
+   "reports": 4,
+   "tests": 0
+  },
+  {
    "name": "Agnes Gaschitz",
    "login": "Gaschitz",
    "commits": 6,
@@ -707,13 +714,6 @@
    "commits": 0,
    "reports": 0,
    "tests": 6
-  },
-  {
-   "name": "guimoretao",
-   "login": "guimoretao",
-   "commits": 2,
-   "reports": 3,
-   "tests": 0
   }
  ],
  "memberHistory": [
@@ -831,6 +831,10 @@
   },
   {
    "date": "2026-12-05",
+   "members": 729
+  },
+  {
+   "date": "2026-12-06",
    "members": 729
   }
  ]
