@@ -432,7 +432,7 @@
 
         update ();
         byId ('builtin-scripts').hidden = true;
-        byId ('scripts-opening').hidden = true;
+        byId ('script-index').hidden = true;
         byId ('scripts-browser').hidden = false;
     }
 
@@ -772,7 +772,9 @@
 
     function showScript (script, categories) {
         var newest = script.newest;
-        document.title = script.name + ' - ' + document.title;
+        // The title says what the page is in the words people search with: the script, Archicad, free.
+        document.title = window.TapirI18n ? window.TapirI18n.t ('{name} – free Archicad script | Tapir').replace ('{name}', script.name)
+                                          : script.name + ' – free Archicad script | Tapir';
         setScriptHead (script);
 
         // The name in the page head, with its last word in italics.
