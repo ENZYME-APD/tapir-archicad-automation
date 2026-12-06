@@ -6786,5 +6786,13 @@ namespace TapirGrasshopperPlugin.Properties
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
+
+        internal static System.Drawing.Bitmap ExportPythonScript
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ExportPythonScript", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
     }
 }
