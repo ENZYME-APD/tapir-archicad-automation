@@ -774,7 +774,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   API limit all workflows share (5 Dec 2026). A dispatch with `dry_run` only says what it would merge;
   one with `pr_smasher` (the PR Smasher: "Run workflow" by a person, e.g. before a release; its run is
   named "PR Smasher") merges bot PRs without the
-  waiting time, every other gate (labels, drafts, builds, review, tests, people, critical paths) kept.
+  waiting time, every other gate (labels, drafts, builds, review, tests, people, critical paths) kept,
+  and none of the numbers in its `leave_out` input. Every run's summary lists every open pull request
+  (ready ones first, the others with why not), so a person runs it with `dry_run` first to see the list.
+  The pass is `.github/scripts/auto_merge.sh`, the table `.github/scripts/auto_merge_summary.py`.
   This is a deliberate maintainer decision to minimize human maintenance.
   A bot PR that fixes a `release-failure` issue (the Actions bot's open issue with
   that label, whose body starts with `<!-- release-failure: <version> run=<id> -->`
