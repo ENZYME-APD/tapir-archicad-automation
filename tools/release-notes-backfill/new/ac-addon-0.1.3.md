@@ -1,13 +1,14 @@
 ## What's new
 
-- GetBuildingMaterialPhysicalProperties reads the physical properties of building materials, such as thermal conductivity and density.
-- The Tapir Python package can list the classification systems' items and read their details.
+**For scripts and AI assistants** · 1 new command
+- Read the physical properties of building materials, such as thermal conductivity and density.
+- The Tapir Python package lists the items of classification systems and reads their details.
 
-Also: **1 new command** (what each does is listed below).
+<details><summary>The 1 new command</summary>
 
-<details><summary>The 1 new command and what each does</summary>
+- **Attribute:** GetBuildingMaterialPhysicalProperties
 
-- [`GetBuildingMaterialPhysicalProperties`](https://archicad-api.com/archicad-addon/#GetBuildingMaterialPhysicalProperties): Retrieves the physical properties of the given Building Materials.
+What each does: the [command reference](https://archicad-api.com/archicad-addon/).
 
 </details>
 
