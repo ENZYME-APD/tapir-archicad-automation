@@ -780,6 +780,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   For an approved list, preview `python tools/queue_schema_refinements.py 123 456`;
   add `--merge` to run sequentially. Use one queue at a time; see `--help` for options.
   Results appear in PR comments and the `schema-report` download.
+- `rewrite_release_notes.yml` — one-off, by hand on `main` (dry run by default): writes the notes
+  of every past release from `tools/release-notes-backfill/new/` (the short format, written once
+  from each release's pull requests) or puts the old ones back from `old/`. Delete both once done.
 - `delete_merged_branches.yml` — deletes the head branch of every merged pull
   request of this repository, however it was merged, when its tip is still the
   merged head and no open pull request uses it; run by hand (dry run by default)
