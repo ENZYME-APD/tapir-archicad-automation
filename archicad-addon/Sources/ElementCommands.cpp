@@ -2581,6 +2581,317 @@ GS::ObjectState GetPropertyValueSummaryCommand::Execute (const GS::ObjectState& 
     return response;
 }
 
+// GetElementTable: chosen columns of the listed elements as rows of strings, a page at a time.
+enum class ElementTableField {
+    ElementID,
+    ElementType,
+    Layer,
+    Story,
+    RenovationStatus,
+    Property
+};
+
+struct ElementTableColumn {
+    ElementTableField field = ElementTableField::Property;
+    API_Guid          propertyGuid = APINULLGuid;
+};
+
+static const std::vector<std::pair<const char*, ElementTableField>>& ElementTableFieldNames ()
+{
+    static const std::vector<std::pair<const char*, ElementTableField>> names = {
+        { "ElementID", ElementTableField::ElementID },
+        { "ElementType", ElementTableField::ElementType },
+        { "Layer", ElementTableField::Layer },
+        { "Story", ElementTableField::Story },
+        { "RenovationStatus", ElementTableField::RenovationStatus }
+    };
+    return names;
+}
+
+// The row of one element: its guid, then one string per column ("" when it has no value or the property is not
+// available for it).
+static GS::Array<GS::UniString> CreateElementTableRow (const API_Guid& elemGuid, const std::vector<ElementTableColumn>& columns,
+    const GS::Array<API_Guid>& propertyGuids, const std::map<short, GS::UniString>& storyNames,
+    std::map<Int32, GS::UniString>& layerNames)
+{
+    GS::Array<GS::UniString> row;
+    row.Push (APIGuidToString (elemGuid));
+
+    API_Elem_Head header = {};
+    header.guid = elemGuid;
+    const bool hasHeader = ACAPI_Element_GetHeader (&header) == NoError;
+
+    GS::Array<API_Property> properties;
+    if (hasHeader && !propertyGuids.IsEmpty () && ACAPI_Element_GetPropertyValuesByGuid (elemGuid, propertyGuids, properties) != NoError) {
+        properties.Clear ();
+    }
+
+    for (const ElementTableColumn& column : columns) {
+        GS::UniString value;
+        if (!hasHeader) {
+            row.Push (value);
+            continue;
+        }
+        switch (column.field) {
+            case ElementTableField::ElementID:
+                GetElementId (elemGuid, value);
+                break;
+            case ElementTableField::ElementType:
+                value = GetElementTypeNonLocalizedName (GetElemTypeId (header));
+                break;
+            case ElementTableField::Layer: {
+                const Int32 layerKey = GetAttributeIndex (header.layer);
+                const auto cached = layerNames.find (layerKey);
+                if (cached != layerNames.end ()) {
+                    value = cached->second;
+                    break;
+                }
+                API_Attribute layerAttribute = {};
+                layerAttribute.header.typeID = API_LayerID;
+                layerAttribute.header.index = header.layer;
+                layerAttribute.header.uniStringNamePtr = &value;
+                if (ACAPI_Attribute_Get (&layerAttribute) != NoError) {
+                    value.Clear ();
+                }
+                layerNames[layerKey] = value;
+                break;
+            }
+            case ElementTableField::Story: {
+                const auto storyName = storyNames.find (header.floorInd);
+                value = storyName != storyNames.end () && !storyName->second.IsEmpty () ? storyName->second : GS::ValueToUniString (static_cast<Int32> (header.floorInd));
+                break;
+            }
+            case ElementTableField::RenovationStatus:
+                value = RenovationStatusToString (header.renovationStatus);
+                break;
+            case ElementTableField::Property:
+                for (const API_Property& property : properties) {
+                    if (property.definition.guid == column.propertyGuid) {
+                        if (property.status != API_Property_NotAvailable && property.status != API_Property_NotEvaluated &&
+                            GetPropertyValueString (property, value) != NoError) {
+                            value.Clear ();
+                        }
+                        break;
+                    }
+                }
+                break;
+        }
+        row.Push (value);
+    }
+    return row;
+}
+
+GetElementTableCommand::GetElementTableCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String GetElementTableCommand::GetName () const
+{
+    return "GetElementTable";
+}
+
+GS::Optional<GS::UniString> GetElementTableCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "columns": {
+                "type": "array",
+                "description": "The columns of the table after the element's guid, in this order, at most 50: a field of every element, or a property.",
+                "items": {
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "field": {
+                                    "type": "string",
+                                    "description": "ElementID, the element's type (its non-localized name, as GetModelSummary gives it), its layer's name, its home story's name (its floor index when the story has no name) or its renovation status.",
+                                    "enum": [
+                                        "ElementID",
+                                        "ElementType",
+                                        "Layer",
+                                        "Story",
+                                        "RenovationStatus"
+                                    ]
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "field"
+                            ]
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "propertyId": {
+                                    "$ref": "#/PropertyId",
+                                    "description": "A property, its value as Archicad displays it (GetPropertyIds finds the id)."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "propertyId"
+                            ]
+                        }
+                    ]
+                },
+                "minItems": 1,
+                "maxItems": 50
+            },
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "The elements to list, for example the selection, in this order. Without it the elements of the current database, or of the given databases, are listed as GetAllElements lists them, with the filters."
+            },
+            "filters": {
+                "type": "array",
+                "description": "Without elements: list only the elements that pass every filter, as GetAllElements lists them.",
+                "items": {
+                    "$ref": "#/ElementFilter"
+                },
+                "minItems": 1
+            },
+            "databases": {
+                "$ref": "#/Databases",
+                "description": "Without elements: the databases to list, together. Default: the current database. An element in several of them is listed once."
+            },
+            "offset": {
+                "type": "integer",
+                "description": "Skip this many rows: the nextOffset of the previous page. Default: 0.",
+                "minimum": 0
+            },
+            "limit": {
+                "type": "integer",
+                "description": "Return at most this many rows. Default: 500.",
+                "minimum": 1,
+                "maximum": 5000
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "columns"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> GetElementTableCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "columns": {
+                "type": "array",
+                "description": "The header of the table: guid, then the field name or the property's name of each given column.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "rows": {
+                "type": "array",
+                "description": "One row per element of this page: its guid, then the value of each column as a string, in the order of columns. A value is empty when the element has none or the property is not available for it.",
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            },
+            "totalRowCount": {
+                "type": "integer",
+                "description": "The number of listed elements, on every page."
+            },
+            "nextOffset": {
+                "type": "integer",
+                "description": "Only when more rows follow: the offset of the next page."
+            },
+            "executionResultForDatabases": {
+                "type": "array",
+                "description": "Only with databases: whether each database could be read, in the order given.",
+                "items": {
+                    "$ref": "#/ExecutionResult"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "columns",
+            "rows",
+            "totalRowCount"
+        ]
+    })";
+}
+
+GS::ObjectState GetElementTableCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> columnInputs;
+    parameters.Get ("columns", columnInputs);
+    Int32 offset = 0;
+    parameters.Get ("offset", offset);
+    Int32 limit = 500;
+    parameters.Get ("limit", limit);
+
+    std::vector<ElementTableColumn> columns;
+    GS::Array<GS::UniString> header;
+    header.Push ("guid");
+    GS::Array<API_Guid> propertyGuids;
+    for (UIndex i = 0; i < columnInputs.GetSize (); ++i) {
+        ElementTableColumn column;
+        GS::UniString fieldName;
+        if (columnInputs[i].Get ("field", fieldName)) {
+            bool known = false;
+            for (const auto& name : ElementTableFieldNames ()) {
+                if (fieldName == name.first) {
+                    column.field = name.second;
+                    known = true;
+                    break;
+                }
+            }
+            if (!known) {
+                return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("Column %u: unknown field.", static_cast<unsigned> (i + 1)));
+            }
+            header.Push (fieldName);
+        } else {
+            const GS::ObjectState* propertyId = columnInputs[i].Get ("propertyId");
+            API_PropertyDefinition definition = {};
+            definition.guid = propertyId != nullptr ? GetGuidFromObjectState (*propertyId) : APINULLGuid;
+            if (ACAPI_Property_GetPropertyDefinition (definition) != NoError) {
+                return CreateErrorResponse (APIERR_BADPROPERTY, GS::UniString::Printf ("Column %u: the property does not exist.", static_cast<unsigned> (i + 1)));
+            }
+            column.propertyGuid = definition.guid;
+            if (!propertyGuids.Contains (definition.guid)) {
+                propertyGuids.Push (definition.guid);
+            }
+            header.Push (definition.name);
+        }
+        columns.push_back (column);
+    }
+
+    const std::map<short, GS::UniString> storyNames = GetStoryNames ();
+    std::map<Int32, GS::UniString> layerNames;
+    GS::Array<GS::Array<GS::UniString>> rows;
+    Int32 rowCount = 0;
+    GS::Array<GS::ObjectState> databaseResults;
+    const GS::Optional<GS::ObjectState> error = ForEachListedElement (parameters, [&] (const API_Guid& elemGuid) {
+        if (rowCount >= offset && rowCount - offset < limit) {
+            rows.Push (CreateElementTableRow (elemGuid, columns, propertyGuids, storyNames, layerNames));
+        }
+        ++rowCount;
+    }, databaseResults);
+    if (error.HasValue ()) {
+        return error.Get ();
+    }
+
+    GS::ObjectState response;
+    response.Add ("columns", header);
+    response.Add ("rows", rows);
+    response.Add ("totalRowCount", rowCount);
+    if (offset + static_cast<Int32> (rows.GetSize ()) < rowCount) {
+        response.Add ("nextOffset", offset + static_cast<Int32> (rows.GetSize ()));
+    }
+    AddDatabaseResults (response, databaseResults);
+    return response;
+}
+
 // The elements drawn in a section/elevation/interior elevation database, together with the
 // owner element each of them was generated from. Every other listing command converts a
 // section element to its owner (GetParentElemOfSectElem above), so this is the only way to
