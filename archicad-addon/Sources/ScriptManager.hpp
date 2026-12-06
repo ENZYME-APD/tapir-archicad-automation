@@ -178,6 +178,8 @@ private:
     DG::SingleSelListBox creatorList;    // Get scripts: All creators, then the followed creators, then the others (#3480)
     DG::PopUp            creatorPopUp;   // the creators, in place of creatorList when the window is narrow
     DG::CheckBox         followCheckBox; // Follow the creator of the selected script
+    DG::Button           applyButton;    // Get scripts: installs the ticked scripts and uninstalls the unticked ones
+    DG::Button           discardButton;  // the tick boxes back to what is installed
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
@@ -211,6 +213,9 @@ private:
     GS::UniString            selectedCreator;
     std::vector<GS::UniString> shownCreators;
     bool                     isFillingCreators = false;
+    // Get scripts' tick boxes that differ from what is installed (#3480): the slug, and true to install it, false to
+    // uninstall it. Apply changes does it; Discard empties it.
+    std::vector<std::pair<GS::UniString, bool>> pendingChanges;
     bool                     isFillingCategories = false;   // filling the filters sends no selection change here
     bool                     isFillingVersions = false;
     // The order of Get scripts' list, as the Scripts page offers them; the items of sortPopUp in this order.
@@ -292,6 +297,15 @@ private:
     void SetFollowing (const Script& script, bool follow);
     // A script of a followed creator the user selects is not New any more.
     void MarkSeen (const Script& script);
+    // The tick boxes of Get scripts (#3480): ticked is installed, or to be installed by Apply changes. An installed
+    // script can always be unticked; one that is not only when its newest version can be downloaded and fits.
+    bool IsTicked (const Script& script) const;
+    bool CanTick (const Script& script) const;
+    void ToggleTick (const Script& script);
+    // Asks once, listing them, then uninstalls the unticked scripts and installs the newest version of the ticked ones.
+    void ApplyPendingChanges ();
+    // Apply changes with their number, and Discard: on Get scripts, enabled when a tick box was changed.
+    void RefreshApplyButtons ();
     // One of the Tapir palette's favourites (PaletteState): the star column and the Favourites filter (#3480).
     bool IsFavourite (const Script& script) const;
     void ToggleFavourite (short row);

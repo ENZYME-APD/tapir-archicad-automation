@@ -390,6 +390,15 @@
 /* [131] */ "This version is installed: choose another one above to update or go back"
 /* [132] */ "The catalogue has no download for this version"
 /* [133] */ "by %T - %T installed (latest)"
+/* [134] */ "Apply changes"
+/* [135] */ "Apply changes (%d)"
+/* [136] */ "Install %d and uninstall %d scripts?"
+/* [137] */ "Install: %T"
+/* [138] */ "Uninstall: %T"
+/* [139] */ "Apply"
+/* [140] */ "To install"
+/* [141] */ "To uninstall"
+/* [142] */ "Tick or untick scripts first: Apply changes installs the ticked ones and uninstalls the unticked ones"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -533,6 +542,8 @@
 /* [ 49] */ SingleSelList             10 330 200 160    LargePlain  PartialItems  18
 /* [ 50] */ PopupControl              180 456 170  22    80  3
 /* [ 51] */ CheckBox                 860  66  70  18    LargePlain  "Follow"
+/* [ 52] */ Button                   516 500 150  24    LargePlain  "Apply changes"
+/* [ 53] */ Button                   432 500  80  24    LargePlain  "Discard"
 }
 
 'DLGH' ID_SCRIPT_MANAGER Tapir_Script_Manager {
@@ -587,6 +598,8 @@
 49   "Show the scripts of one creator; the creators you follow come first"   CreatorList
 50   "Show the scripts of one creator"   CreatorPopUp
 51   "Follow this creator: they come first in the creators list, and a script they publish later is New until you select it"   FollowCheckBox
+52   "Install the ticked scripts and uninstall the unticked ones"   ApplyButton
+53   "Set the tick boxes back to what is installed"   DiscardButton
 }
 
 'GDLG' ID_SCRIPT_MANAGER_INPUT_DIALOG Modal | noGrow    80   80  440  124  "" {

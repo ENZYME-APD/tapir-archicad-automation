@@ -76,16 +76,18 @@ static const char* const CategoryKeys[] = {
 };
 static constexpr short CategoryCount = static_cast<short> (sizeof (CategoryKeys) / sizeof (CategoryKeys[0]));
 
-// The columns of the lists. The scripts list has the favourite star, the name, a second column and the status (see
-// LayoutScriptListColumns).
+// The columns of the lists. The scripts list has the tick box (Get scripts only), the favourite star, the name, a
+// second column and the status (see LayoutScriptListColumns).
 static constexpr short CategoryNameTab = 1;
 static constexpr short CategoryCountTab = 2;
-static constexpr short ScriptStarTab = 1;
-static constexpr short ScriptNameTab = 2;
-static constexpr short ScriptSecondTab = 3;
-static constexpr short ScriptThirdTab = 4;
-static constexpr short ScriptColumnCount = 4;
+static constexpr short ScriptTickTab = 1;
+static constexpr short ScriptStarTab = 2;
+static constexpr short ScriptNameTab = 3;
+static constexpr short ScriptSecondTab = 4;
+static constexpr short ScriptThirdTab = 5;
+static constexpr short ScriptColumnCount = 5;
 static constexpr short StarColumnWidth = 22;
+static constexpr short TickColumnWidth = 22;
 // Below this client width the window has one column instead of three; it cannot be made smaller than the minimum.
 static constexpr short NarrowWidth = 780;
 static constexpr short MinWidth = 360;
@@ -136,6 +138,12 @@ static GS::UniString UpdateText (Int32 index)
 static GS::UniString StarText (bool isFavourite)
 {
     return GS::UniString (isFavourite ? "\xE2\x98\x85" : "\xE2\x98\x86", CC_UTF8);
+}
+
+// A tick box of Get scripts (#3480), as a ballot box character: DG's own check icons do not show in this list.
+static GS::UniString TickText (bool isTicked)
+{
+    return GS::UniString (isTicked ? "\xE2\x98\x91" : "\xE2\x98\x90", CC_UTF8);
 }
 
 static GS::UniString ToLowerCased (const GS::UniString& text)
@@ -1189,6 +1197,8 @@ ScriptManager::ScriptManager ()
     , creatorList (GetReference (), ID_SCRIPT_MANAGER_CREATORS)
     , creatorPopUp (GetReference (), ID_SCRIPT_MANAGER_CREATOR_POPUP)
     , followCheckBox (GetReference (), ID_SCRIPT_MANAGER_FOLLOW)
+    , applyButton (GetReference (), ID_SCRIPT_MANAGER_APPLY)
+    , discardButton (GetReference (), ID_SCRIPT_MANAGER_DISCARD)
 {
     SetGrowType (DG::Dialog::HVGrow);
     SetMinClientSize (MinWidth, MinHeight);
@@ -1268,6 +1278,8 @@ ScriptManager::ScriptManager ()
     creatorList.Attach (*this);
     creatorPopUp.Attach (*this);
     followCheckBox.Attach (*this);
+    applyButton.Attach (*this);
+    discardButton.Attach (*this);
 
     // A script that was started from the bar, a shortcut or this window changes the result line shown here.
     ScriptRunResults::Instance ().SetChangedHandler ([this] () { ShowRunResult (); });
@@ -1313,6 +1325,8 @@ ScriptManager::~ScriptManager ()
     creatorList.Detach (*this);
     creatorPopUp.Detach (*this);
     followCheckBox.Detach (*this);
+    applyButton.Detach (*this);
+    discardButton.Detach (*this);
     EndEventProcessing ();
 }
 
@@ -1808,6 +1822,8 @@ void ScriptManager::RefreshTabTexts ()
     sortPopUp.SetVisibility (tab == Tab::Get);
     creatorList.SetVisibility (tab == Tab::Get && !isNarrow);
     creatorPopUp.SetVisibility (tab == Tab::Get && isNarrow);
+    applyButton.SetVisibility (tab == Tab::Get);
+    discardButton.SetVisibility (tab == Tab::Get);
     updateAllButton.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_UPDATE_ALL_COUNT), updateCount));
     updateAllButton.SetVisibility (tab == Tab::Mine && updateCount > 0);
     undoText.SetVisibility (tab == Tab::Mine && hasUndo);
@@ -2076,7 +2092,9 @@ void ScriptManager::SetupScriptListColumns ()
 // Kept, Hidden, Installed or New. The name takes what the others leave.
 void ScriptManager::LayoutScriptListColumns ()
 {
-    const short width = static_cast<short> (scriptList.GetItemWidth () - StarColumnWidth);
+    const short tickWidth = GetCurrentTab () == Tab::Get ? TickColumnWidth : static_cast<short> (0);   // My scripts has none
+    const short starStart = tickWidth;
+    const short width = static_cast<short> (scriptList.GetItemWidth () - tickWidth - StarColumnWidth);
     short secondWidth = 150;
     short statusWidth = 110;
     Int32 secondText = ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN;
@@ -2092,11 +2110,14 @@ void ScriptManager::LayoutScriptListColumns ()
         statusWidth = static_cast<short> (width / 4);
     }
     const short nameWidth = static_cast<short> (width - secondWidth - statusWidth);
-    const short nameStart = StarColumnWidth;
+    const short nameStart = static_cast<short> (starStart + StarColumnWidth);
     const short secondStart = static_cast<short> (nameStart + nameWidth);
     const short statusStart = static_cast<short> (secondStart + secondWidth);
+    scriptList.SetHeaderItemText (ScriptTickTab, GS::EmptyUniString);
+    scriptList.SetTabFieldProperties (ScriptTickTab, 0, tickWidth, DG::ListBox::Center, DG::ListBox::NoTruncate, false);
+    scriptList.SetHeaderItemSize (ScriptTickTab, tickWidth);
     scriptList.SetHeaderItemText (ScriptStarTab, StarText (true));
-    scriptList.SetTabFieldProperties (ScriptStarTab, 0, nameStart, DG::ListBox::Center, DG::ListBox::NoTruncate, false);
+    scriptList.SetTabFieldProperties (ScriptStarTab, starStart, nameStart, DG::ListBox::Center, DG::ListBox::NoTruncate, false);
     scriptList.SetHeaderItemSize (ScriptStarTab, StarColumnWidth);
     scriptList.SetHeaderItemText (ScriptNameTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_NAME_COLUMN));
     scriptList.SetTabFieldProperties (ScriptNameTab, nameStart, secondStart, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
@@ -2105,7 +2126,7 @@ void ScriptManager::LayoutScriptListColumns ()
     scriptList.SetTabFieldProperties (ScriptSecondTab, secondStart, statusStart, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     scriptList.SetHeaderItemSize (ScriptSecondTab, secondWidth);
     scriptList.SetHeaderItemText (ScriptThirdTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATUS_COLUMN));
-    scriptList.SetTabFieldProperties (ScriptThirdTab, statusStart, static_cast<short> (StarColumnWidth + width), DG::ListBox::Left, DG::ListBox::EndTruncate, false);
+    scriptList.SetTabFieldProperties (ScriptThirdTab, statusStart, static_cast<short> (nameStart + width), DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     scriptList.SetHeaderItemSize (ScriptThirdTab, statusWidth);
 
     // The arrow on the column the list is ordered by: up from A to Z (and for Recently updated, which starts with the
@@ -2118,7 +2139,7 @@ void ScriptManager::LayoutScriptListColumns ()
         sortColumn = sortOrder == SortOrder::Name ? ScriptNameTab : sortOrder == SortOrder::Status ? ScriptThirdTab : ScriptSecondTab;
         reversed = sortReversed;
     }
-    for (short column = ScriptStarTab; column <= ScriptThirdTab; ++column) {
+    for (short column = ScriptTickTab; column <= ScriptThirdTab; ++column) {
         scriptList.SetHeaderItemArrowType (column, column != sortColumn ? DG::ListBox::NoArrow : (reversed ? DG::ListBox::Down : DG::ListBox::Up));
     }
 }
@@ -2151,6 +2172,7 @@ void ScriptManager::RefreshScriptList ()
         const Script& script = scripts[shownScripts[row]];
         const short item = static_cast<short> (row + 1);
         scriptList.AppendItem ();
+        scriptList.SetTabItemText (item, ScriptTickTab, TickText (IsTicked (script)));
         scriptList.SetTabItemText (item, ScriptStarTab, StarText (IsFavourite (script)));
         scriptList.SetTabItemText (item, ScriptNameTab, script.name);
 
@@ -2168,7 +2190,11 @@ void ScriptManager::RefreshScriptList ()
 
         const MarketplaceInstalls::InstalledScript* installed = GetInstalled (script);
         const ScriptVersion* update = GetUpdate (script);
-        if (update != nullptr) {
+        if (IsTicked (script) != (installed != nullptr)) {
+            // A tick box changed: what Apply changes will do
+            scriptList.SetTabItemText (item, ScriptThirdTab, ManagerText (installed == nullptr ? ID_SCRIPT_MANAGER_STRINGS_STATUS_TO_INSTALL : ID_SCRIPT_MANAGER_STRINGS_STATUS_TO_REMOVE));
+            scriptList.SetTabItemFontStyle (item, ScriptThirdTab, DG::Font::Bold);
+        } else if (update != nullptr) {
             scriptList.SetTabItemText (item, ScriptThirdTab, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATUS_UPDATE), update->version.ToPrintf ()));
             scriptList.SetTabItemFontStyle (item, ScriptThirdTab, DG::Font::Bold);
         } else if (installed != nullptr && installed->keep) {
@@ -2182,7 +2208,7 @@ void ScriptManager::RefreshScriptList ()
         // A script that does not fit is only listed with Compatible scripts only off: greyed out, the reason in its details.
         GS::UniString reason;
         if (!FitsThisArchicad (script, reason)) {
-            for (short column = ScriptStarTab; column <= ScriptThirdTab; ++column) {
+            for (short column = ScriptTickTab; column <= ScriptThirdTab; ++column) {
                 scriptList.SetTabItemColor (item, column, grey);
             }
         }
@@ -2199,6 +2225,7 @@ void ScriptManager::RefreshScriptList ()
     scriptList.EnableDraw ();
     scriptList.Redraw ();
 
+    RefreshApplyButtons ();
     RefreshDetails ();
 }
 
@@ -3805,6 +3832,8 @@ void ScriptManager::LayoutItems ()
         PlaceItem (shareButton, 248, static_cast<short> (height - 40), 130, 24);
         PlaceItem (scriptsPageButton, 382, static_cast<short> (height - 40), 180, 24);
         PlaceItem (closeButton, static_cast<short> (width - 110), static_cast<short> (height - 40), 100, 24);
+        PlaceItem (applyButton, static_cast<short> (width - 264), static_cast<short> (height - 40), 150, 24);
+        PlaceItem (discardButton, static_cast<short> (width - 348), static_cast<short> (height - 40), 80, 24);
         categoryList.SetVisibility (true);
         categoryPopUp.SetVisibility (false);
         creatorList.SetVisibility (!onMine);
@@ -3866,6 +3895,8 @@ void ScriptManager::LayoutItems ()
         PlaceItem (stopButton, static_cast<short> (margin + 68), rowB, 64, 24);
         PlaceItem (outputButton, static_cast<short> (margin + 136), rowB, 70, 24);
         PlaceItem (updateButton, static_cast<short> (width - margin - 140), rowB, 140, 24);
+        PlaceItem (applyButton, margin, rowB, 110, 24);   // Get scripts, where Run, Stop and Details are not
+        PlaceItem (discardButton, static_cast<short> (margin + 114), rowB, 64, 24);
         PlaceItem (installButton, static_cast<short> (width - margin - 140), rowB, 140, 24);
         PlaceItem (newScriptButton, margin, rowC, 110, 24);
         PlaceItem (addScriptButton, static_cast<short> (margin + 114), rowC, 120, 24);
@@ -3891,7 +3922,7 @@ void ScriptManager::LayoutItems ()
         &shareButton, &scriptsPageButton, &closeButton, &enabledCheckBox, &installButton, &removeButton, &updateButton,
         &updateAllButton, &readmeBrowser, &resultText, &runButton, &stopButton, &outputButton, &fixButton, &addScriptButton,
         &newScriptButton, &versionPopUp, &sortPopUp, &versionLabel, &copyButton, &keepCheckBox, &folderButton, &reportButton,
-        &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox
+        &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox, &applyButton, &discardButton
     };
     for (DG::Item* item : allItems) {
         item->Invalidate ();
@@ -4004,6 +4035,11 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
         Undo ();
     } else if (ev.GetSource () == &reportButton) {
         ReportProblem (nullptr, GetSelectedScript ());
+    } else if (ev.GetSource () == &applyButton) {
+        ApplyPendingChanges ();
+    } else if (ev.GetSource () == &discardButton) {
+        pendingChanges.clear ();
+        RefreshScriptList ();
     } else if (ev.GetSource () == &updateAllButton) {
         if (UpdateAll ()) {
             LoadInstalls ();
@@ -4068,10 +4104,143 @@ void ScriptManager::ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev
 // A click on a row's star adds the script to the Tapir palette's favourites or takes it out (#3480).
 void ScriptManager::ListBoxClicked (const DG::ListBoxClickEvent& ev)
 {
-    if (ev.GetSource () != &scriptList || ev.GetTabFieldIndex () != ScriptStarTab) {
+    if (ev.GetSource () != &scriptList) {
         return;
     }
-    ToggleFavourite (ev.GetListItem ());
+    if (ev.GetTabFieldIndex () == ScriptStarTab) {
+        ToggleFavourite (ev.GetListItem ());
+        return;
+    }
+    // A click on a tick box of Get scripts ticks or unticks it; nothing is installed or uninstalled before Apply changes.
+    const short row = ev.GetListItem ();
+    if (ev.GetTabFieldIndex () != ScriptTickTab || GetCurrentTab () != Tab::Get || row < 1 || static_cast<size_t> (row) > shownScripts.size () ||
+        shownScripts[static_cast<size_t> (row - 1)] >= scripts.size ()) {
+        return;
+    }
+    const Script& script = scripts[shownScripts[static_cast<size_t> (row - 1)]];
+    selectedSlug = script.slug;
+    ToggleTick (script);
+    RefreshScriptList ();
+}
+
+bool ScriptManager::IsTicked (const Script& script) const
+{
+    for (const auto& change : pendingChanges) {
+        if (change.first == script.slug) {
+            return change.second;
+        }
+    }
+    return GetInstalled (script) != nullptr;
+}
+
+bool ScriptManager::CanTick (const Script& script) const
+{
+    if (GetInstalled (script) != nullptr) {
+        return true;
+    }
+    if (!script.inCatalogue || script.versions.empty ()) {
+        return false;
+    }
+    const ScriptVersion& newest = script.versions.front ();
+    GS::UniString reason;
+    return !newest.url.IsEmpty () && !newest.sha256.IsEmpty () && FitsThisArchicad (newest, reason);
+}
+
+void ScriptManager::ToggleTick (const Script& script)
+{
+    if (!CanTick (script)) {
+        return;
+    }
+    const bool installed = GetInstalled (script) != nullptr;
+    const bool ticked = !IsTicked (script);
+    std::vector<std::pair<GS::UniString, bool>> kept;
+    for (const auto& change : pendingChanges) {
+        if (change.first != script.slug) {
+            kept.push_back (change);
+        }
+    }
+    if (ticked != installed) {   // ticked back to what is installed: nothing to do for it any more
+        kept.emplace_back (script.slug, ticked);
+    }
+    pendingChanges = std::move (kept);
+}
+
+void ScriptManager::ApplyPendingChanges ()
+{
+    std::vector<Script> toInstall;
+    std::vector<Script> toRemove;
+    for (const auto& change : pendingChanges) {
+        const Script* script = FindScript (change.first);
+        if (script == nullptr) {
+            continue;
+        }
+        const bool installed = GetInstalled (*script) != nullptr;
+        if (change.second && !installed && CanTick (*script)) {
+            toInstall.push_back (*script);
+        } else if (!change.second && installed) {
+            toRemove.push_back (*script);
+        }
+    }
+    if (toInstall.empty () && toRemove.empty ()) {
+        pendingChanges.clear ();
+        RefreshAll ();
+        return;
+    }
+
+    GS::UniString details;
+    for (const Script& script : toInstall) {
+        details += GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_APPLY_INSTALL_LINE), script.name.ToPrintf ()) + "\n";
+    }
+    for (const Script& script : toRemove) {
+        details += GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_APPLY_REMOVE_LINE), script.name.ToPrintf ()) + "\n";
+    }
+    const short response = DGAlert (DG_WARNING, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALERT_TITLE),
+        GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_APPLY_QUESTION), static_cast<int> (toInstall.size ()), static_cast<int> (toRemove.size ())),
+        details,
+        ManagerText (ID_SCRIPT_MANAGER_STRINGS_APPLY),
+        ManagerText (ID_SCRIPT_MANAGER_STRINGS_CANCEL));
+    if (response != DG_OK) {
+        return;
+    }
+
+    // Uninstalled as the Uninstall button does: moved to removed-scripts, Undo puts back the last one. A script that
+    // cannot be installed (the reason was shown) keeps its box unticked.
+    bool changed = false;
+    for (const Script& script : toRemove) {
+        if (Uninstall (script)) {
+            changed = true;
+            LoadInstalls ();
+        }
+    }
+    for (const Script& script : toInstall) {
+        if (Install (script, script.versions.front ())) {
+            changed = true;
+            LoadInstalls ();
+        }
+    }
+    pendingChanges.clear ();
+    if (changed) {
+        LoadInstalls ();
+        NotifyPalette ();
+    }
+    RefreshAll ();
+}
+
+void ScriptManager::RefreshApplyButtons ()
+{
+    // A change that no longer is one (installed or uninstalled since, or gone from the catalogue) is dropped.
+    std::vector<std::pair<GS::UniString, bool>> kept;
+    for (const auto& change : pendingChanges) {
+        const Script* script = FindScript (change.first);
+        if (script != nullptr && change.second != (GetInstalled (*script) != nullptr)) {
+            kept.push_back (change);
+        }
+    }
+    pendingChanges = std::move (kept);
+    applyButton.SetText (pendingChanges.empty () ? ManagerText (ID_SCRIPT_MANAGER_STRINGS_APPLY_BUTTON) :
+        GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_APPLY_COUNT), static_cast<int> (pendingChanges.size ())));
+    applyButton.SetStatus (!pendingChanges.empty ());
+    discardButton.SetStatus (!pendingChanges.empty ());
 }
 
 // A click on a column's header orders the list by it, a second click on the same header reverses the order (#3480).
@@ -4273,7 +4442,9 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
         return;
     }
     // A greyed out button says why; an enabled one keeps its own help text.
-    if (ev.GetSource () == &stopButton && !stopButton.IsEnabled ()) {
+    if ((ev.GetSource () == &applyButton && !applyButton.IsEnabled ()) || (ev.GetSource () == &discardButton && !discardButton.IsEnabled ())) {
+        *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_APPLY);
+    } else if (ev.GetSource () == &stopButton && !stopButton.IsEnabled ()) {
         *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_NOT_RUNNING);
     } else if (ev.GetSource () == &runButton && !runButton.IsEnabled ()) {
         *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_RUNNING);
