@@ -74,6 +74,10 @@
         { "path": "libraryParts", "len": 2, "name": "one item per library part" },
         { "expr": "${listedIdx} - ${idx}", "eq": 0, "name": "the index of the new part is echoed" },
         { "path": "libraryParts[0].sections[0].sectionType", "exists": true, "name": "the new part has sections" },
+        { "path": "libraryParts[0].sections[*].sectionType", "contains": "3DSC", "name": "the 3D script is listed" },
+        { "path": "libraryParts[0].sections[*].size", "contains": 15, "name": "the master script 'tapirMaster = 1' is listed with its 15 bytes, not 0 (#3531)" },
+        { "path": "libraryParts[0].sections[*].size", "contains": 16, "name": "the 2D script 'RECT2 0, 0, A, B' is listed with its 16 bytes, not 0 (#3531)" },
+        { "path": "libraryParts[0].sections[*].size", "contains": 13, "name": "the 3D script 'BLOCK A, B, 1' is listed with its 13 bytes, not 0 (#3531)" },
         { "path": "libraryParts[1].error", "exists": true, "name": "index 0 is an error" }
       ]
     },

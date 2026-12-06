@@ -91,6 +91,13 @@
             "activeDesignOptions": [
               { "designOptionId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
             ]
+          },
+          {
+            "name": "TapirCheck combo same set",
+            "activeDesignOptions": [
+              { "designOptionId": { "guid": "${a1}" } },
+              { "designOptionId": { "guid": "${a2}" } }
+            ]
           }
         ]
       },
@@ -99,7 +106,10 @@
         "c2": "designOptionCombinationIdsOrErrors[1].designOptionCombinationId.guid"
       },
       "expect": [
-        { "path": "designOptionCombinationIdsOrErrors[2].error.code", "exists": true, "name": "unknown option rejected" }
+        { "path": "designOptionCombinationIdsOrErrors[0].designOptionCombinationId.guid", "exists": true },
+        { "path": "designOptionCombinationIdsOrErrors[2].error.code", "exists": true, "name": "unknown option rejected" },
+        { "path": "designOptionCombinationIdsOrErrors[3].error.code", "exists": true, "name": "two options of one set rejected (#3448)" },
+        { "path": "designOptionCombinationIdsOrErrors[3].error.message", "contains": "TapirCheck set A", "name": "the error names the set" }
       ]
     },
     {
@@ -108,7 +118,7 @@
       "creates": false,
       "params": {},
       "expect": [
-        { "path": "designOptionCombinations", "len": 2, "name": "the rejected one was not created" },
+        { "path": "designOptionCombinations", "len": 2, "name": "the rejected ones were not created" },
         { "path": "designOptionCombinations[0].name", "eq": "TapirCheck combo 1" },
         { "path": "designOptionCombinations[0].activeDesignOptions", "len": 2 },
         { "path": "designOptionCombinations[0].isEditable", "eq": true },
@@ -134,12 +144,21 @@
             "activeDesignOptions": [
               { "designOptionId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
             ]
+          },
+          {
+            "designOptionCombinationId": { "guid": "${c1}" },
+            "activeDesignOptions": [
+              { "designOptionId": { "guid": "${a2}" } },
+              { "designOptionId": { "guid": "${a1}" } }
+            ]
           }
         ]
       },
       "expect": [
         { "path": "executionResults[0].success", "eq": true },
-        { "path": "executionResults[1].success", "eq": false, "name": "unknown option rejected" }
+        { "path": "executionResults[1].success", "eq": false, "name": "unknown option rejected" },
+        { "path": "executionResults[2].success", "eq": false, "name": "two options of one set rejected (#3448)" },
+        { "path": "executionResults[2].error.message", "contains": "TapirCheck set A", "name": "the error names the set" }
       ]
     },
     {
@@ -148,7 +167,7 @@
       "creates": false,
       "params": {},
       "expect": [
-        { "path": "designOptionCombinations[0].activeDesignOptions", "len": 2, "name": "combo 1 unchanged by the rejected input" },
+        { "path": "designOptionCombinations[0].activeDesignOptions", "len": 2, "name": "combo 1 unchanged by the rejected inputs (A1 and B1)" },
         { "path": "designOptionCombinations[1].activeDesignOptions", "len": 2, "name": "combo 2 has A2 and B1" }
       ]
     },

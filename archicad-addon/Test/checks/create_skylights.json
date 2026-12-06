@@ -1,0 +1,84 @@
+{
+  "title": "CreateSkylights keeps reflected true and false, as ModifySkylights writes it (#3468)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "30 degree roof",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 3.0,
+            "polygonCoordinates": [
+              { "x": 3000, "y": 1000 },
+              { "x": 3010, "y": 1000 },
+              { "x": 3010, "y": 1008 },
+              { "x": 3000, "y": 1008 }
+            ],
+            "pivotLine": {
+              "begCoordinate": { "x": 3000, "y": 1000 },
+              "endCoordinate": { "x": 3010, "y": 1000 }
+            },
+            "angle": 0.5236
+          }
+        ]
+      },
+      "save": {
+        "roof": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "one mirrored and one not mirrored skylight",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          {
+            "ownerId": { "guid": "${roof}" },
+            "anchorPosition": { "x": 3003, "y": 1003 },
+            "anchorPoint": "BottomLeft",
+            "width": 0.9,
+            "height": 1.1,
+            "reflected": true
+          },
+          {
+            "ownerId": { "guid": "${roof}" },
+            "anchorPosition": { "x": 3007, "y": 1003 },
+            "anchorPoint": "BottomLeft",
+            "width": 0.9,
+            "height": 1.1,
+            "reflected": false
+          }
+        ]
+      },
+      "save": {
+        "mirrored": "elements[0].elementId.guid",
+        "plain": "elements[1].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "one answer per item" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "mirrored skylight created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "plain skylight created" }
+      ]
+    },
+    {
+      "id": "read both skylights back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${mirrored}" } },
+          { "elementId": { "guid": "${plain}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.reflected", "eq": true, "name": "reflected true kept on create" },
+        { "path": "detailsOfElements[0].details.anchorPoint", "eq": "BottomLeft", "name": "mirrored anchor point kept" },
+        { "path": "detailsOfElements[0].details.width", "approx": 0.9, "tol": 1e-6, "name": "mirrored width kept" },
+        { "path": "detailsOfElements[0].details.height", "approx": 1.1, "tol": 1e-6, "name": "mirrored height kept" },
+        { "path": "detailsOfElements[1].details.reflected", "eq": false, "name": "reflected false kept on create" },
+        { "path": "detailsOfElements[1].details.anchorPoint", "eq": "BottomLeft", "name": "plain anchor point kept" }
+      ]
+    }
+  ]
+}

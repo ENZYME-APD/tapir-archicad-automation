@@ -1,0 +1,102 @@
+{
+  "title": "ModifyTexts: justification and spacing apply on their own, an out-of-range spacing is refused (#3407)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "a two-line text and a two-run text",
+      "command": "CreateTexts",
+      "params": {
+        "textsData": [
+          {
+            "coordinate": { "x": 6000.0, "y": 6000.0, "z": 0.0 },
+            "text": "Verify\nSecond line",
+            "floorIndex": 0,
+            "style": { "height": 2.5, "justification": "Left", "spacing": -1.0 }
+          },
+          {
+            "coordinate": { "x": 6000.0, "y": 5990.0, "z": 0.0 },
+            "floorIndex": 0,
+            "runs": [
+              { "text": "Title\n", "bold": true },
+              { "text": "Body", "bold": false }
+            ],
+            "style": { "height": 2.5, "justification": "Left", "spacing": -1.0 }
+          }
+        ]
+      },
+      "save": {
+        "t0": "elements[0].elementId.guid",
+        "t1": "elements[1].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "two-run text created" }
+      ]
+    },
+    {
+      "id": "justification alone, spacing alone, both on the two-run text",
+      "command": "ModifyTexts",
+      "creates": false,
+      "params": {
+        "textsWithDetails": [
+          { "elementId": { "guid": "${t0}" }, "style": { "justification": "Center" } },
+          { "elementId": { "guid": "${t0}" }, "style": { "spacing": -1.5 } },
+          { "elementId": { "guid": "${t1}" }, "style": { "justification": "Right", "spacing": -2.0 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "justification alone accepted" },
+        { "path": "executionResults[1].success", "eq": true, "name": "spacing alone accepted" },
+        { "path": "executionResults[2].success", "eq": true, "name": "justification and spacing on two runs accepted" }
+      ]
+    },
+    {
+      "id": "read them back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${t0}" } },
+          { "elementId": { "guid": "${t1}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.style.justification", "eq": "Center", "name": "justification alone took effect" },
+        { "path": "detailsOfElements[0].details.style.spacing", "approx": -1.5, "tol": 0.001, "name": "spacing alone took effect" },
+        { "path": "detailsOfElements[0].details.style.height", "approx": 2.5, "tol": 0.001, "name": "height kept" },
+        { "path": "detailsOfElements[0].details.text", "eq": "Verify\nSecond line", "name": "content kept" },
+        { "path": "detailsOfElements[1].details.style.justification", "eq": "Right", "name": "two-run text justified right" },
+        { "path": "detailsOfElements[1].details.style.spacing", "approx": -2.0, "tol": 0.001, "name": "two-run text spacing set" },
+        { "path": "detailsOfElements[1].details.runs[0].bold", "eq": true, "name": "first run still bold" },
+        { "path": "detailsOfElements[1].details.runs[1].bold", "eq": false, "name": "second run still not bold" }
+      ]
+    },
+    {
+      "id": "spacing outside -10.0 to -1.0",
+      "command": "ModifyTexts",
+      "creates": false,
+      "params": {
+        "textsWithDetails": [
+          { "elementId": { "guid": "${t0}" }, "style": { "spacing": -0.95 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "out-of-range spacing refused" },
+        { "path": "executionResults[0].error.message", "contains": "spacing", "name": "the error names spacing" }
+      ]
+    },
+    {
+      "id": "the refused spacing changed nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${t0}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.style.spacing", "approx": -1.5, "tol": 0.001, "name": "spacing still -1.5" }
+      ]
+    }
+  ]
+}
