@@ -54,6 +54,17 @@ class ReleaseNoteTrailers (unittest.TestCase):
             'GetModelSummary counts the elements of a project in one small answer.',
         ], []))
 
+    def test_a_highlight_in_a_merge_commit_is_read (self):
+        root = self.folder.name
+        git ('checkout', '-q', '-b', 'other', cwd=root)
+        git ('commit', '-q', '--allow-empty', '-m', 'Work', cwd=root)
+        git ('checkout', '-q', 'main', cwd=root)
+        git ('merge', '-q', '--no-ff', '-m', 'Merge pull request #3 from other\n\nScript Manager\n\n'
+             'Release-highlight: Install scripts from the new Script Manager.\nRelease-note: not from a merge', 'other', cwd=root)
+        highlights, notes, _ = release_notes.ReleaseNotesBetween ('v1', 'HEAD')
+        self.assertEqual (highlights, ['Install scripts from the new Script Manager.'])
+        self.assertNotIn ('not from a merge', notes)
+
     def test_no_notes_between_the_same_refs (self):
         self.assertEqual (release_notes.ReleaseNotesBetween ('HEAD', 'HEAD'), ([], [], []))
 

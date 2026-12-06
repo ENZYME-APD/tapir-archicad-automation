@@ -96,11 +96,13 @@ def CleanNote (text):
 
 def ReleaseNotesBetween (previous, current):
     """(highlights, notes, fixes): the Release-highlight:, Release-note: and Release-fix: trailers of
-    the commits after previous up to current, cleaned, oldest first, each once. Merge commits carry
-    none of their own; the pull request's commits do."""
+    the commits after previous up to current, cleaned, oldest first, each once. Notes and fixes come
+    from the pull request's own commits; a highlight may also be in a merge commit, as a maintainer
+    may write it in the merge dialog (the repository merges with merge commits)."""
     found = {'Release-highlight': [], 'Release-note': [], 'Release-fix': []}
     for key, notes in found.items ():
-        out = Git ('log', '--reverse', '--topo-order', '--no-merges',
+        merges = [] if key == 'Release-highlight' else ['--no-merges']
+        out = Git ('log', '--reverse', '--topo-order', *merges,
                    '--format=%(trailers:key={},valueonly,unfold)'.format (key), previous + '..' + current)
         for line in out.splitlines ():
             note = CleanNote (line)
