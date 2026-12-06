@@ -11,6 +11,6 @@ Also: **1 new command** (what each does is listed below).
 
 </details>
 
-Thanks to [leceta](https://github.com/leceta), [Gaschitz](https://github.com/Gaschitz) for the 2 pull requests of this release.
+Thanks to @leceta, @Gaschitz for the 2 pull requests of this release.
 
 [Every change since ac-addon-0.1.2](https://github.com/ENZYME-APD/tapir-archicad-automation/compare/ac-addon-0.1.2...ac-addon-0.1.3)
