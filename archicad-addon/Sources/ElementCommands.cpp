@@ -1959,7 +1959,8 @@ static void AddToModelSummary (const API_Guid& elemGuid, bool includeClassificat
         return;
     }
     for (const GS::Pair<API_Guid, API_Guid>& classification : classifications) {
-        const auto key = (APIGuidToString (classification.first) + "/" + APIGuidToString (classification.second)).ToCStr (CC_UTF8);
+        const GS::UniString keyText = APIGuidToString (classification.first) + "/" + APIGuidToString (classification.second);
+        const auto key = keyText.ToCStr (CC_UTF8);
         ModelSummaryClassification& entry = summary.byClassification[std::string (key.Get ())];
         entry.systemGuid = classification.first;
         entry.itemGuid = classification.second;
