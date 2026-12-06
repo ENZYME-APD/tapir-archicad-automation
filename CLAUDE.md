@@ -504,7 +504,7 @@ architect, naming the command or the menu item.
 
 A change only to CI, the website, tests, docs or the bots gets none, nor does each fix-up commit of
 the same change. The notes are short, as they are what most users read: `tools/release_notes.py`
-shows under "What's new" the highlights first, in bold, then the notes, at most five lines in all,
+shows under "What's new" the highlights first, in bold, then the notes, at most ten lines in all,
 and under "Fixed" at most three fixes, each oldest first and once, and folds the rest; links,
 @-mentions and HTML are taken out, and a line over 200 characters is cut to its first sentence.
 The issue bot writes `Release-note:` and `Release-fix:` trailers too (its prompt in `claude_issue_triage.yml`).
@@ -624,7 +624,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   each stage's time and each job's runner wait and run time in the summary; it has its own
   concurrency group, and `grasshopper_coverage_issues.yml` ignores it (`Release rehearsal` run name).
   The release notes are the installer links, a short summary written by
-  `tools/release_notes.py` ("What's new": at most five lines from the `Release-highlight:` and
+  `tools/release_notes.py` ("What's new": at most ten lines from the `Release-highlight:` and
   `Release-note:` trailers of the commits since the last release, see *Release notes*; one line
   counting the new commands, Grasshopper components and marketplace scripts; "Fixed", at most
   three lines from the `Release-fix:` trailers; the new commands

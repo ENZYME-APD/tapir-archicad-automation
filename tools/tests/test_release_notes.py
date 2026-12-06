@@ -57,14 +57,14 @@ class ReleaseNoteTrailers (unittest.TestCase):
     def test_no_notes_between_the_same_refs (self):
         self.assertEqual (release_notes.ReleaseNotesBetween ('HEAD', 'HEAD'), ([], [], []))
 
-    def test_highlights_come_first_and_at_most_five_lines_are_shown (self):
+    def test_highlights_come_first_and_at_most_ten_lines_are_shown (self):
         root = self.folder.name
         git ('commit', '-q', '--allow-empty', '-m', 'Big\n\nRelease-highlight: Run scripts from the new Script Manager.', cwd=root)
-        for n in range (6):
+        for n in range (11):
             git ('commit', '-q', '--allow-empty', '-m', 'Small {0}\n\nRelease-note: Small fix {0}.'.format (n), cwd=root)
         notes = release_notes.Summary ('v1', 'HEAD', '9.9.9', None)
         top = notes.split ('\n\n')[1].splitlines ()
-        self.assertEqual (len (top), 5)
+        self.assertEqual (len (top), 10)
         self.assertEqual (top[0], '- **Run scripts from the new Script Manager.**')
         self.assertIn ('<details><summary>And 4 more changes</summary>', notes)
         self.assertIn ('[Every change since v1](', notes)

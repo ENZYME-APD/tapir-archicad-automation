@@ -11,7 +11,7 @@ a busy week. This writes a summary instead, from what changed between the two re
   - the new marketplace scripts (marketplace/<slug>/listing.json), by name;
   - the merged pull requests and the people who made them, and the "New Contributors"
     section, read from GitHub's generated notes (--generated).
-The notes are short, as they are what users read: "What's new" first, at most five lines in plain
+The notes are short, as they are what users read: "What's new" first, at most ten lines in plain
 words, from the `Release-highlight:` trailers (a person's headline of the week, shown first, in
 bold) and then the `Release-note:` trailers of the commits between the two refs (CLAUDE.md,
 "Release notes"), each once, cleaned of links, @mentions and HTML; the rest of them folded. Then one
@@ -74,7 +74,7 @@ def FirstSentence (text):
     return match.group (1) if match else text
 
 
-MAX_NEW = 5                     # the lines of "What's new" shown; the rest are folded
+MAX_NEW = 10                    # the lines of "What's new" shown; the rest are folded
 MAX_FIXES = 3                   # the lines of "Fixed" shown; the rest are folded
 URL = re.compile (r'https?://\S+|www\.\S+')
 MARKDOWN_LINK = re.compile (r'\[([^\]]*)\]\([^)]*\)')
