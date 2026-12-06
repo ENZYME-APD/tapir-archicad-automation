@@ -112,5 +112,6 @@
         'Tapir के दस्तावेज़: गाइड और tutorials, हर JSON कमांड, Grasshopper components, Python client, Tapir Archicad API का कितना कवर करता है, और Tapir को call कैसे काम करता है।',
     // What to do with each code box
     'What a script sends': 'script क्या भेजता है',
-    'What Archicad answers': 'Archicad क्या जवाब देता है'
+    'What Archicad answers': 'Archicad क्या जवाब देता है',
+    'Coming from Dynamo?': 'Dynamo से आ रहे हैं?'
 });

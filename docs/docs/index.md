@@ -45,6 +45,7 @@ Read, change and create Archicad elements from Rhino, without writing code.
 - [One component per Archicad tool](https://archicad-api.com/grasshopper/#tool-components)
 - [A first definition: one wall](https://archicad-api.com/grasshopper/#sample)
 - [Every component and its inputs](https://archicad-api.com/grasshopper-components/)
+- [Coming from Dynamo?](https://archicad-api.com/dynamo-for-archicad/)
 
 Plain words
 

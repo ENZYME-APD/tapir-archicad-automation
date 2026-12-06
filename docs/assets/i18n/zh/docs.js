@@ -112,5 +112,6 @@
         'Tapir 文档：指南和教程、每条 JSON 命令、Grasshopper 组件、Python 客户端、Tapir 覆盖的 Archicad API，以及调用 Tapir 的方式。',
     // What to do with each code box
     'What a script sends': '脚本发送的内容',
-    'What Archicad answers': 'Archicad 的回答'
+    'What Archicad answers': 'Archicad 的回答',
+    'Coming from Dynamo?': '用过 Dynamo？'
 });
