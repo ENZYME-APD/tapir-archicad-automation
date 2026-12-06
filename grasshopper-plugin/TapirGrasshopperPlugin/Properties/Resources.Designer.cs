@@ -6563,14 +6563,6 @@ namespace TapirGrasshopperPlugin.Properties
             }
         }
 
-        internal static System.Drawing.Bitmap ExportPythonScript
-        {
-            get {
-                object obj = ResourceManager.GetObject ("ExportPythonScript", resourceCulture);
-                return ((System.Drawing.Bitmap) (obj));
-            }
-        }
-
         internal static System.Drawing.Bitmap CreateAngleDimensions
         {
             get {
@@ -6791,6 +6783,14 @@ namespace TapirGrasshopperPlugin.Properties
         {
             get {
                 object obj = ResourceManager.GetObject ("SetInteriorElevationsDetails", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ExportPythonScript
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ExportPythonScript", resourceCulture);
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
