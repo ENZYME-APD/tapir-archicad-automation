@@ -22291,7 +22291,7 @@
                 "items": {
                     "$ref": "#/DesignOptionIdArrayItem"
                 },
-                "description": "The list of active design options in the combination."
+                "description": "The list of active design options in the combination. A combination has one active design option per set, so at most one option of each set may be listed; two options of the same set give an error and the combination is not created."
             }
         },
         "additionalProperties": false,
