@@ -53,8 +53,8 @@
         "12 か月",
     "Since 2022":
         "2022 年以降",
-    "Downloads a day, stacked, on a square-root scale so the quiet months stay visible. GitHub keeps only a running total per file, so until the first daily count a day shows the average of the release that was newest then (its downloads over the days it was the newest); from then on, the change from one day's count to the next.":
-        "1 日あたりのダウンロード数を積み上げて、平方根スケールで表示しています（静かな月も見えるように）。GitHub はファイルごとの累計しか保持しないため、最初の日次集計までは、各日はその時点で最新だったリリースの平均値（最新だった期間のダウンロード数を日数で割ったもの）を示し、それ以降は日次集計の前日からの増加分を示します。",
+    "Downloads a day, on a square-root scale so the quiet months stay visible. GitHub keeps only totals, so before the first daily count a day shows the daily average of the release that was newest then.":
+        "1 日あたりのダウンロード数を、静かな月も見えるように平方根スケールで表示しています。GitHub は合計しか保存しないため、最初の日次カウントより前の日は、その時点で最新だったリリースの 1 日平均を示します。",
     "Show the releases as a table":
         "リリースを表で表示",
     "Release":

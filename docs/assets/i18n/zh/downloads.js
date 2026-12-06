@@ -53,8 +53,8 @@
         "12 个月",
     "Since 2022":
         "自 2022 年",
-    "Downloads a day, stacked, on a square-root scale so the quiet months stay visible. GitHub keeps only a running total per file, so until the first daily count a day shows the average of the release that was newest then (its downloads over the days it was the newest); from then on, the change from one day's count to the next.":
-        "每天的下载次数，堆叠显示，采用平方根刻度，让下载较少的月份也清晰可见。GitHub 只为每个文件保存一个累计总数，因此在第一次每日统计之前，每天显示的是当时最新版本的平均值（它作为最新版本期间的下载次数除以天数）；此后则是相邻两次每日统计之间的变化。",
+    "Downloads a day, on a square-root scale so the quiet months stay visible. GitHub keeps only totals, so before the first daily count a day shows the daily average of the release that was newest then.":
+        "每天的下载次数，采用平方根刻度，让下载较少的月份也清晰可见。GitHub 只保存总数，因此在第一次每日统计之前，每天显示当时最新版本的日均下载次数。",
     "Show the releases as a table":
         "以表格显示各版本",
     "Release":

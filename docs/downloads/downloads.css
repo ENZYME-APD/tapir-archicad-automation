@@ -20,16 +20,16 @@
 .figures .change { display: block; margin-top: 4px; color: var(--link) }
 /* The counter: one big number, every digit a strip of 0-9 twice that slides to it (downloads.js), so a
    digit rolls on through 9 to 0 like an odometer's. Without motion the strips jump. */
-.dl-counter { display: grid; justify-items: center; gap: 8px; padding: 32px 24px; border: 1.5px solid var(--fg); border-radius: var(--radius-card); background: var(--surface); text-align: center }
-.dl-counter-label { font: 500 .8125rem/1.4 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em }
-.dl-odometer { display: flex; font: 900 clamp(2.75rem, 7vw, 5.5rem)/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--fg) }
+.dl-counter { display: grid; justify-items: center; gap: 8px; padding: 24px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); text-align: center }
+.dl-counter-label { font-size: .8125rem; font-weight: 500; color: var(--muted) }
+.dl-odometer { display: flex; font: 700 clamp(2.75rem, 7vw, 5.5rem)/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--fg) }
 .dl-odometer .digit { display: block; height: 1em; overflow: hidden }
 .dl-odometer .strip { display: flex; flex-direction: column }
 .dl-odometer .strip span { display: block; height: 1em }
 .motion .dl-odometer .strip { transition: transform .8s var(--ease) }
 .dl-counter .change { font-size: .875rem; color: var(--link) }
 /* The line under the counter once it follows GitHub's count, its dot breathing when motion is on. */
-.dl-live { margin: 4px 0 0; font: 500 .8125rem/1.4 var(--mono); color: var(--muted); text-wrap: balance }
+.dl-live { margin: 4px 0 0; font-size: .8125rem; line-height: 1.4; color: var(--muted); text-wrap: balance }
 .dl-live strong { color: var(--fg); font-weight: 700; font-variant-numeric: tabular-nums }
 .dl-live .live-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--link); vertical-align: 1px }
 .motion .dl-live .live-dot { animation: dl-breathe 2.4s ease-in-out infinite }
@@ -40,7 +40,7 @@
 .dl-chart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px }
 .dl-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: .875rem; font-weight: 600; color: var(--muted) }
 .dl-legend li { display: inline-flex; align-items: center; gap: 8px }
-.swatch { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 2px }
+.swatch { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: var(--radius-small) }
 .swatch.win { background: var(--dl-win) }
 .swatch.mac { background: var(--dl-mac) }
 .dl-ranges { display: flex; flex-wrap: wrap; gap: 8px }
@@ -75,9 +75,8 @@
 .dl-tip .tip-total .tip-name { color: var(--fg) }
 .dl-chart-figure figcaption { margin-top: 8px; font-size: .8125rem; color: var(--muted); max-width: 46em }
 
-/* The releases under the chart. */
-.dl-details > summary { cursor: pointer; color: var(--link); font-weight: 600; min-height: 44px; display: flex; align-items: center }
-.dl-table-wrap { overflow-x: auto; margin-top: 8px }
+/* The releases under the chart, in the shared folded block (details.reveal). */
+.dl-table-wrap { overflow-x: auto }
 .dl-table { border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums }
 .dl-table th, .dl-table td { padding: 8px 16px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap }
 .dl-table th:first-child, .dl-table td:first-child { text-align: left; padding-left: 0 }
@@ -85,15 +84,16 @@
 .dl-table td { color: var(--muted) }
 .dl-table td:last-child { color: var(--fg); font-weight: 600 }
 
-/* By file: a row per kind of file, with its share of all downloads as a bar. */
-.dl-kinds { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 20px }
+/* By file: a row per kind of file, with its share of all downloads as a bar; two columns on a wide
+   screen, one below 900 px. */
+.dl-kinds { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px }
 .dl-kinds li { display: grid; gap: 8px }
 .dl-kinds p { margin: 0; font-size: .8125rem; color: var(--muted) }
 .dl-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
 .dl-name { font-weight: 600 }
 .dl-count { font-weight: 700; font-variant-numeric: tabular-nums }
-.dl-bar { height: 8px; border-radius: 4px; background: var(--dl-track); overflow: hidden }
-.dl-bar i { display: block; height: 100%; border-radius: 4px; background: var(--dl-win) }
+.dl-bar { height: 8px; border-radius: var(--radius-small); background: var(--dl-track); overflow: hidden }
+.dl-bar i { display: block; height: 100%; border-radius: var(--radius-small); background: var(--dl-win) }
 
 /* By Archicad version: Windows and Mac side by side in one bar per version. */
 .dl-versions { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px }
@@ -101,11 +101,14 @@
 .dl-versions .label { font-weight: 600 }
 .dl-versions .label a { color: var(--link) }
 .dl-versions .bars { display: flex; height: 16px; gap: 2px }
-.dl-versions .bars i { display: block; height: 100%; border-radius: 2px }
+.dl-versions .bars i { display: block; height: 100%; border-radius: var(--radius-small) }
 .dl-versions .bars .win { background: var(--dl-win) }
 .dl-versions .bars .mac { background: var(--dl-mac) }
 .dl-versions .count { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right }
 
+@media (max-width: 900px) {
+    .dl-kinds { grid-template-columns: minmax(0, 1fr) }
+}
 @media (max-width: 640px) {
     .dl-card { padding: 16px }
     .dl-tip { padding: 8px; font-size: .75rem }
