@@ -8215,8 +8215,9 @@ GS::ObjectState SetAutoIntersectCommand::Execute (const GS::ObjectState& paramet
 // GetDetailsOfElements reads its placement, and the elements inside a
 // placed instance report it as their hotlinkId.
 //
-// MoveElements and RotateElements do NOT work on an instance - the drag edit
-// returns NoError and moves nothing - which is why ChangeHotlinkInstances
+// MoveElements and RotateElements do NOT work on an instance - the edit
+// returns NoError and moves the instance's origin but not the hotlinked
+// elements (#3504), so they refuse it - which is why ChangeHotlinkInstances
 // exists: an instance moves by changing its transformation.
 // ---------------------------------------------------------------------------
 

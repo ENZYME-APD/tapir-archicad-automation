@@ -10648,6 +10648,19 @@ static GS::ObjectState EditElementsOneByOne (const GS::ObjectState& parameters,
                 floorPlanSwitched = false;
             }
 
+            // #3504: the edit of a hotlink instance returns NoError and changes the instance's
+            // origin, but not the hotlinked elements, which stay where they were; the instance
+            // and its content then disagree. An instance is placed by its transformation, which
+            // ChangeHotlinkInstances changes, so it is refused here with an error naming that.
+            API_Elem_Head header = {};
+            header.guid = elemGuid;
+            if (ACAPI_Element_GetHeader (&header) == NoError && GetElemTypeId (header) == API_HotlinkID) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADELEMENTTYPE,
+                    GS::UniString::Printf ("The element with guid %T is a hotlink instance and was not %s: Archicad would move its origin but not the hotlinked elements. Use ChangeHotlinkInstances to move, rotate or mirror a hotlink instance.",
+                        APIGuidToString (elemGuid).ToPrintf (), operation)));
+                continue;
+            }
+
             const GS::Optional<GS::ObjectState> notEditableResult = GetFailedExecutionResultIfNotEditable (elemGuid, operation);
             if (notEditableResult.HasValue ()) {
                 executionResults (*notEditableResult);
