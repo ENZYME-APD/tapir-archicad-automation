@@ -242,5 +242,38 @@
     'Type in a new chat': '在新对话中输入',
     'Type in the chat': '在对话中输入',
     'Add to your message in the chat': '添加到你在对话中的消息',
-    'Attach to your message, as tapir_example.py': '作为 tapir_example.py 附在消息中'
+    'Attach to your message, as tapir_example.py': '作为 tapir_example.py 附在消息中',
+
+    // Graphisoft's own AI (Archicad 30): the comparison with Tapir
+    'Graphisoft’s own AI': 'Graphisoft 自己的 AI',
+    'Graphisoft’s own <em>AI.</em>': 'Graphisoft 自己的 <em>AI。</em>',
+    'Archicad 30 brings Graphisoft’s own MCP support, in beta: an AI Assistant inside Archicad, and a server that desktop AI apps connect to. It works next to Tapir, not instead of it.':
+        'Archicad 30 带来了 Graphisoft 自己的 MCP 支持（测试版）：Archicad 内置的 AI Assistant，以及供桌面 AI 应用连接的服务器。它与 Tapir 并用，而不是取代 Tapir。',
+    'Graphisoft’s Archicad MCP and Tapir': 'Graphisoft 的 Archicad MCP 与 Tapir',
+    'Topic': '项目',
+    'Graphisoft’s Archicad MCP (Beta)': 'Graphisoft 的 Archicad MCP（测试版）',
+    'Tapir with an MCP server': '通过 MCP 服务器使用 Tapir',
+    'Archicad versions': 'Archicad 版本',
+    'What it costs': '费用',
+    'An Archicad Collaborate or Max subscription, and AI credits': 'Archicad Collaborate 或 Max 订阅，以及 AI 点数',
+    'Free and open source: no plan or credits needed': '免费且开源：无需订阅方案或点数',
+    'AI apps': 'AI 应用',
+    'Archicad’s own AI Assistant, or Claude Desktop, Cursor and other MCP apps, or a local model':
+        'Archicad 自带的 AI Assistant，或 Claude Desktop、Cursor 等 MCP 应用，或本地模型',
+    'Claude, Codex, Antigravity, Cursor and other MCP apps, or a local model':
+        'Claude、Codex、Antigravity、Cursor 等 MCP 应用，或本地模型',
+    'What the AI can do': 'AI 能做什么',
+    'Read elements, and change their properties, parameters and attributes after a preview. Graphisoft lists door, window and object parameters among its limits.':
+        '读取元素，并在预览后修改其属性、参数和属性设置。Graphisoft 将门、窗和对象的参数列为其限制之一。',
+    'More than 800 commands: create walls, slabs, zones and objects, change element settings, properties and classifications, and work with views, layouts and issues.':
+        '800 多个命令：创建墙、楼板、区域和对象，修改元素设置、属性和分类，并处理视图、布图和 issue。',
+    'Status': '状态',
+    'Beta': '测试版',
+    'A new release every week': '每周发布新版本',
+    '<strong>Use both.</strong> An AI app can connect to Graphisoft’s server and a Tapir MCP server at the same time, and use whichever has the command it needs.':
+        '<strong>两者都用。</strong>一个 AI 应用可以同时连接 Graphisoft 的服务器和 Tapir 的 MCP 服务器，并使用拥有所需命令的那一个。',
+    'From Graphisoft’s <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> page and the <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 help</a>, December 2026. Both are in beta and may change.':
+        '信息来自 Graphisoft 的 <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> 页面和 <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 帮助</a>，2026 年 12 月。两者都是测试版，可能会变化。',
+    'Discord': 'Discord',
+    'Every Archicad version Tapir supports': 'Tapir 支持的所有 Archicad 版本'
 });
