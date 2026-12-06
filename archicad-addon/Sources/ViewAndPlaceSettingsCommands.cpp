@@ -846,10 +846,10 @@ GS::Optional<GS::UniString> SetPlaceSettingsCommand::GetRawResponseSchema () con
             "type": "object",
             "description": "The place settings read back after the change. sunAngXY and sunAngZ are the sun position Archicad calculated for the place, date and time, in radians.",
             "properties": {
-                "longitude": { "type": "number" },
-                "latitude": { "type": "number" },
-                "altitude": { "type": "number" },
-                "north": { "type": "number" },
+                "longitude": { "type": "number", "description": "Longitude in degrees." },
+                "latitude": { "type": "number", "description": "Latitude in degrees." },
+                "altitude": { "type": "number", "description": "Altitude in meters." },
+                "north": { "type": "number", "description": "The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like sunAngXY, which it turns by the same angle." },
                 "year": { "type": "integer" },
                 "month": { "type": "integer" },
                 "day": { "type": "integer" },
@@ -859,8 +859,8 @@ GS::Optional<GS::UniString> SetPlaceSettingsCommand::GetRawResponseSchema () con
                 "sumTime": { "type": "boolean" },
                 "timeZoneInMinutes": { "type": "integer" },
                 "timeZoneOffset": { "type": "integer" },
-                "sunAngXY": { "type": "number" },
-                "sunAngZ": { "type": "number" }
+                "sunAngXY": { "type": "number", "description": "The sun azimuth in radians, counted counterclockwise, not clockwise like a compass bearing: sunAngXY = north - the compass bearing of the sun (clockwise from geographic north, in radians), modulo 2 pi. CalculateSunPosition and GetSunSettings return it in degrees as azimuth." },
+                "sunAngZ": { "type": "number", "description": "The sun altitude in radians: its elevation above the horizon." }
             },
             "additionalProperties": false,
             "required": [

@@ -1,0 +1,61 @@
+{
+  "title": "CreateHatches and CreateLineElements put the new element on the Display Order level drawIndex gives, in the same call (#3496)",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [ "Hatch", "Line" ],
+  "steps": [
+    {
+      "id": "a hatch moved up to level 8 (its default is 6)",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          {
+            "floorInd": 0,
+            "drawIndex": 8,
+            "coordinates": [
+              { "x": 1640.0, "y": 640.0 },
+              { "x": 1642.0, "y": 640.0 },
+              { "x": 1642.0, "y": 642.0 },
+              { "x": 1640.0, "y": 642.0 }
+            ]
+          }
+        ]
+      },
+      "save": { "h1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "hatch with drawIndex created" }
+      ]
+    },
+    {
+      "id": "a line moved down to level 6 (its default is 9)",
+      "command": "CreateLineElements",
+      "params": {
+        "linesData": [
+          {
+            "begCoordinate": { "x": 1640.0, "y": 650.0 },
+            "endCoordinate": { "x": 1644.0, "y": 650.0 },
+            "floorInd": 0,
+            "drawIndex": 6
+          }
+        ]
+      },
+      "save": { "l1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "line with drawIndex created" }
+      ]
+    },
+    {
+      "id": "read the levels back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${h1}" } }, { "elementId": { "guid": "${l1}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Hatch" },
+        { "path": "detailsOfElements[0].drawIndex", "eq": 8, "name": "the hatch is on level 8" },
+        { "path": "detailsOfElements[1].type", "eq": "Line" },
+        { "path": "detailsOfElements[1].drawIndex", "eq": 6, "name": "the line is on level 6" }
+      ]
+    }
+  ]
+}

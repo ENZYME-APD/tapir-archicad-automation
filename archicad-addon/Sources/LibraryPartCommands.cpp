@@ -570,7 +570,7 @@ GS::Optional<GS::UniString> GetLibraryPartCustomSectionCommand::GetRawResponseSc
             },
             "dataVersion": {
                 "type": "integer",
-                "description": "The data version stored with the section. Left out when the section does not exist."
+                "description": "The data version Archicad reports for the section; Archicad does not store one for a custom section, so it is 0. Left out when the section does not exist."
             },
             "data": {
                 "type": "string",
@@ -655,7 +655,7 @@ GS::Optional<GS::UniString> SetLibraryPartCustomSectionCommand::GetInputParamete
                 "type": "integer",
                 "minimum": -32768,
                 "maximum": 32767,
-                "description": "Optional. The data version stored with the section. By default 0. Only used with data."
+                "description": "Optional. Only 0 is accepted (the default): Archicad does not store a data version for a custom section, so any other value is refused with an error and nothing is changed. Store a version inside the data instead."
             },
             "data": {
                 "type": "string",
@@ -706,15 +706,16 @@ GS::ObjectState SetLibraryPartCustomSectionCommand::Execute (const GS::ObjectSta
 
     GSMSectionData sectionData = {};
     if (hasData) {
+        // Archicad keeps no data version for a custom section (API_LibPartSection::version: "not used for custom
+        // sections"), it reads back as 0, so any other value is refused before anything is written.
         Int32 dataVersion = 0;
         parameters.Get ("dataVersion", dataVersion);
-        if (dataVersion < -32768 || dataVersion > 32767) {
-            return CreateFailedExecutionResult (APIERR_BADPARS, "The 'dataVersion' parameter must be between -32768 and 32767.");
+        if (dataVersion != 0) {
+            return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "Archicad does not store a data version for a custom section, it always reads back as 0, so only 'dataVersion' 0 is accepted. Nothing was changed. Store the version inside the data instead.");
         }
         if (!DecodeBase64 (data, sectionData.data)) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "The 'data' parameter is not valid base64.");
         }
-        sectionData.dataVersion = static_cast<int16_t> (dataVersion);
     }
 
     return WithGSMObject (name, true, [&] (auto& gsmObject) -> GS::ObjectState {

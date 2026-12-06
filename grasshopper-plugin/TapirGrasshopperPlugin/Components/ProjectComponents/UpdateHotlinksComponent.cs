@@ -34,6 +34,12 @@ namespace TapirGrasshopperPlugin.Components.ProjectComponents
         {
             OutErrorMessages(
                 "Error message of each node (empty when it was updated successfully).");
+
+            // After ErrorMessages, so saved definitions keep their wires.
+            OutGenerics(
+                "HotlinkNodeIds",
+                "Identifier each node has afterwards (null for failed items). Archicad may " +
+                "give a relinked node a new identifier; pass this one to the next command.");
         }
 
         protected override void Solve(
@@ -63,11 +69,47 @@ namespace TapirGrasshopperPlugin.Components.ProjectComponents
                     });
             }
 
-            SetCadValuesWithErrorMessages(
-                CommandName,
-                new JObject { ["hotlinkNodes"] = nodes },
-                ToAddOn,
-                da);
+            if (!TryGetCadResponse(
+                    CommandName,
+                    new JObject { ["hotlinkNodes"] = nodes },
+                    ToAddOn,
+                    out JObject response))
+            {
+                return;
+            }
+
+            SetErrorMessagesAndNodeIds(
+                da,
+                response);
+        }
+
+        // UpdateHotlinks and ChangeHotlinkNodes answer with one result per node:
+        // the id the node has afterwards, or an error. ErrorMessages is output 0,
+        // HotlinkNodeIds output 1.
+        internal static void SetErrorMessagesAndNodeIds(
+            IGH_DataAccess da,
+            JObject response)
+        {
+            var ids = new List<HotlinkNodeGuid>();
+            var errorMessages = new List<string>();
+
+            foreach (var item in JsonOutputHelp.Items(response, "executionResults"))
+            {
+                if (JsonOutputHelp.IsError(item))
+                {
+                    ids.Add(null);
+                    errorMessages.Add(JsonOutputHelp.ErrorMessage(item));
+                    continue;
+                }
+
+                ids.Add(
+                    HotlinkNodeGuid.FromString(
+                        JsonOutputHelp.GuidOf(item["hotlinkNodeId"])));
+                errorMessages.Add("");
+            }
+
+            da.SetDataList(0, errorMessages);
+            da.SetDataList(1, ids);
         }
 
         // Shares the Hotlinks icon until a badged one is drawn for it.

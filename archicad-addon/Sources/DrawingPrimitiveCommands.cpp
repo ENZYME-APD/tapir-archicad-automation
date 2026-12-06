@@ -73,16 +73,6 @@ static const char* PrimitiveTypeToString (API_PrimTypeID typeID)
     }
 }
 
-static const char* RenovationStatusToString (API_RenovationStatusType status)
-{
-    switch (status) {
-        case API_ExistingStatus:   return "Existing";
-        case API_NewStatus:        return "New";
-        case API_DemolishedStatus: return "Demolished";
-        default:                   return "Undefined";
-    }
-}
-
 static GS::ObjectState CreatePrimitiveHeadObjectState (const API_Prim_Head& head, DrawingPrimitiveCollectorContext& ctx)
 {
     GS::ObjectState os ("type", PrimitiveTypeToString (head.typeID));
@@ -481,6 +471,10 @@ GS::ObjectState GetStoryControlPrimitivesCommand::Execute (const GS::ObjectState
     if (databaseId == nullptr) {
         return CreateErrorResponse (APIERR_BADPARS, "Missing parameter: databaseId.");
     }
+
+    // #3472: a section just made by CreateSections has no story levels drawn, so an empty list came
+    // back, until its window was opened once.
+    OpenDatabasesIfNeverOpened (GS::Array<API_Guid> { GetGuidFromObjectState (*databaseId) });
 
     API_DatabaseInfo database = DatabaseIdResolver::Instance ().GetDatabaseWithId (GetGuidFromObjectState (*databaseId));
     GSErrCode err = ACAPI_Window_GetDatabaseInfo (&database);
