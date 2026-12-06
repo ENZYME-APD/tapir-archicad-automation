@@ -500,7 +500,9 @@ architect, naming the command or the menu item.
 - `Release-fix:` for a bug they could hit that is fixed: what no longer goes wrong, e.g.
   `Release-fix: CreateAnalyticalSupports creates its supports again instead of failing on every one.`
 - `Release-highlight:` for one of the week's headline features (a new palette feature, a set of
-  commands with a new use), instead of `Release-note:`. Only a person writes it; bots never do.
+  commands with a new use), instead of `Release-note:`. Only a person writes it; bots never do. It
+  may also go in the merge commit's message, written in GitHub's merge dialog (the other two are
+  read only from the pull request's own commits).
 
 A change only to CI, the website, tests, docs or the bots gets none, nor does each fix-up commit of
 the same change. The notes are short, as they are what most users read: `tools/release_notes.py`
